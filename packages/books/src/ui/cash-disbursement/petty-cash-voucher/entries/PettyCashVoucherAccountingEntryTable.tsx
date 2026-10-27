@@ -25,8 +25,6 @@ import { joinClasses } from "@gr8books/shared/ui/modules/record-list-tables/util
 
 export function PettyCashVoucherAccountingEntryTable({
   rows,
-  isReadonly,
-  onUpdateParticulars,
   title = "Accounting Entries",
   totalCredit,
   totalDebit,
@@ -53,8 +51,8 @@ export function PettyCashVoucherAccountingEntryTable({
   });
 
   const allColumns = useMemo(
-    () => createPettyCashVoucherAccountingColumns(columnLabels, columnWidths, isReadonly, onUpdateParticulars),
-    [columnLabels, columnWidths, isReadonly, onUpdateParticulars],
+    () => createPettyCashVoucherAccountingColumns(columnLabels, columnWidths),
+    [columnLabels, columnWidths],
   );
 
   const columns = useMemo(

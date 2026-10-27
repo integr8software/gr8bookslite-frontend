@@ -169,20 +169,20 @@ export const PettyCashVoucherDefaultColumnVisibility = Object.fromEntries(
 
 // Petty cash detail entry table columns
 export const PettyCashVoucherDetailColumns = [
-  { id: "supplierName", label: "Supplier/Payee Name", width: 180, defaultVisible: true, protected: true },
-  { id: "disbursementType", label: "Disbursement Type", width: 190, defaultVisible: true, protected: true },
+  { id: "supplierName", label: "Supplier/Payee Name", width: 160, defaultVisible: true, protected: true },
+  { id: "disbursementType", label: "Disbursement Type", width: 155, defaultVisible: true, protected: true },
   { id: "amount", label: "Gross Amount", width: 110, defaultVisible: true, protected: true },
-  { id: "vatType", label: "VAT Type", width: 130, defaultVisible: true, protected: false },
+  { id: "vatType", label: "VAT Type", width: 112, defaultVisible: true, protected: false },
   { id: "vatPercent", label: "VAT %", width: 70, defaultVisible: false, protected: false },
-  { id: "vatAmount", label: "VAT Amount", width: 90, defaultVisible: true, protected: false },
+  { id: "vatAmount", label: "VAT Amount", width: 100, defaultVisible: true, protected: false },
   { id: "netAmount", label: "Net of VAT", width: 100, defaultVisible: true, protected: false },
-  { id: "atcCode", label: "EWT Code", width: 125, defaultVisible: true, protected: false },
+  { id: "atcCode", label: "EWT Code", width: 110, defaultVisible: true, protected: false },
   { id: "atcTreatment", label: "EWT Treatment", width: 120, defaultVisible: true, protected: false },
   { id: "atcPercent", label: "EWT %", width: 70, defaultVisible: false, protected: false },
-  { id: "atcAmount", label: "EWT Amount", width: 105, defaultVisible: true, protected: false },
-  { id: "disburseAmount", label: "Net Disbursement", width: 150, defaultVisible: true, protected: true },
+  { id: "atcAmount", label: "EWT Amount", width: 100, defaultVisible: true, protected: false },
+  { id: "disburseAmount", label: "Net Disbursement", width: 135, defaultVisible: true, protected: true },
   { id: "responsibilityCenterName", label: "Responsibility Center", width: 190, defaultVisible: false, protected: false },
-  { id: "particulars", label: "Particulars", width: 200, defaultVisible: true, protected: false },
+  { id: "particulars", label: "Particulars", width: 220, defaultVisible: true, protected: false },
   { id: "date", label: "Date", width: 100, defaultVisible: false, protected: false },
 ] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherItemColumnId>[];
 

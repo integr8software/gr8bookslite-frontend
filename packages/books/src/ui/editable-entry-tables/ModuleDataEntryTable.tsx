@@ -557,7 +557,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
       onKeyDown={handleGridKeyDown}
       onPaste={handleGridPaste}
     >
-      <table className="w-max min-w-full table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy">
+      <table className={`${fitColumnsToContainer ? "w-full" : "w-max"} min-w-full table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy`}>
         <colgroup>
           <col
             style={{
@@ -567,7 +567,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
             }}
           />
           {displayColumns.map((column) => (
-            <col key={column.id} style={createColumnWidthStyle(getColumnDisplayWidth(column))} />
+            <col key={column.id} style={createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth)} />
           ))}
         </colgroup>
         <ModuleDataEntryTableHeader

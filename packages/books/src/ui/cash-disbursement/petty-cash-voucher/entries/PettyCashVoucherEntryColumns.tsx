@@ -250,10 +250,11 @@ export function createPettyCashVoucherItemColumns({
     },
     vatPercent: calculatedMoney("vatPercent"),
     netAmount: { ...calculatedMoney("netAmount"), preserveWidth: true },
-    vatAmount: calculatedMoney("vatAmount"),
+    vatAmount: { ...calculatedMoney("vatAmount"), preserveWidth: true },
     date: text("date", "date"),
     atcCode: {
       ...dropdown("atcCode", ewtOptions),
+      preserveWidth: true,
       renderCell: (row, _index, context) => (
         <ModuleDataEntryDropdownCell
           id={context.fieldId}
@@ -303,7 +304,7 @@ export function createPettyCashVoucherItemColumns({
         />
       ),
     },
-    atcAmount: calculatedMoney("atcAmount"),
+    atcAmount: { ...calculatedMoney("atcAmount"), preserveWidth: true },
     disburseAmount: { ...calculatedMoney("disburseAmount"), preserveWidth: true },
     responsibilityCenterName: {
       header: columnLabels.responsibilityCenterName,
@@ -343,8 +344,6 @@ export function createPettyCashVoucherItemColumns({
 export function createPettyCashVoucherAccountingColumns(
   labels: Record<PettyCashVoucherAccountingColumnId, string>,
   widths: Record<PettyCashVoucherAccountingColumnId, number>,
-  isReadonly: boolean,
-  onUpdateParticulars: (sourceItemId: string, particulars: string) => void,
 ): Record<PettyCashVoucherAccountingColumnId, ModuleDataEntryColumn<PettyCashVoucherAccountingEntry>> {
   const column = (id: PettyCashVoucherAccountingColumnId): ModuleDataEntryColumn<PettyCashVoucherAccountingEntry> => ({
     header: labels[id],
@@ -380,14 +379,12 @@ export function createPettyCashVoucherAccountingColumns(
         <ModuleDataEntryRemarksCell
           inputId={context.fieldId}
           inputName={context.fieldName}
-          isReadonly={isReadonly || !row.sourceItemId}
+          isReadonly
           dialogTitle="Particulars"
           placeholder=""
           value={row.particulars}
           textareaId={`${context.fieldId}-dialog`}
-          onChange={(value) => {
-            if (row.sourceItemId) onUpdateParticulars(row.sourceItemId, value);
-          }}
+          onChange={() => undefined}
         />
       ),
     },

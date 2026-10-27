@@ -133,8 +133,6 @@ export function PettyCashVoucherEntrySection({
       />
       <PettyCashVoucherAccountingEntryTable
         rows={accountingRows}
-        isReadonly={page.isReadonly}
-        onUpdateParticulars={(sourceItemId, particulars) => page.updateItem(sourceItemId, { particulars })}
         totalCredit={accountingTotals.credit}
         totalDebit={accountingTotals.debit}
         variance={variance}

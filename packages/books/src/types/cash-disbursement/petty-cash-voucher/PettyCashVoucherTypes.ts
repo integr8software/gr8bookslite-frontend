@@ -196,8 +196,6 @@ export type PettyCashVoucherDetailEntryTableProps = {
 };
 export type PettyCashVoucherAccountingEntryTableProps = {
   rows: PettyCashVoucherAccountingEntry[];
-  isReadonly: boolean;
-  onUpdateParticulars: (sourceItemId: string, particulars: string) => void;
   title?: string;
   totalCredit: number;
   totalDebit: number;

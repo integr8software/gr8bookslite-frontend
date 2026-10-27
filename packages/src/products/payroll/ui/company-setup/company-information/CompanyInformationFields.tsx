@@ -32,13 +32,6 @@ export function CompanyInformationFields(props: Props) {
   if (tab === "general") {
     return (
       <div className="grid gap-5">
-        <FieldSection title="Company identity" description="Legal and payroll-facing company details.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {CompanyIdentityFields.map((field) => (
-              <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
-            ))}
-          </div>
-        </FieldSection>
         <FieldSection title="Company logo" description="Used to identify this company in the mock payroll workspace.">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border border-darknavy/10 bg-offwhite text-lg font-semibold text-darknavy/55">
@@ -82,6 +75,13 @@ export function CompanyInformationFields(props: Props) {
                 </label>
               </div>
             </FormField>
+          </div>
+        </FieldSection>
+        <FieldSection title="Company identity" description="Legal and payroll-facing company details.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {CompanyIdentityFields.map((field) => (
+              <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
+            ))}
           </div>
         </FieldSection>
       </div>
@@ -188,7 +188,7 @@ function CompanyField({
 }) {
   const id = `payroll-company-${field.key}`;
   return (
-    <FormField label={field.label} htmlFor={id} required={field.required} error={error}>
+    <FormField label={field.label} htmlFor={id} required={field.required} error={error} helper={field.helper}>
       {field.options ? (
         <select id={id} value={value} onChange={(event) => onChange(field.key, event.target.value)}>
           <option value="">Select {field.label.toLowerCase()}</option>

@@ -20,6 +20,7 @@ export const PayrollSetupTabs: { id: PayrollSetupTab; label: string }[] = [
 export type PayrollListField = {
   key: string;
   label: string;
+  helper?: string;
   type?: "date" | "month" | "time" | "number" | "account";
   options?: readonly string[];
   optionsFrom?: "payrollGroups" | "shifts";
@@ -42,13 +43,11 @@ export const PayrollPolicyFields: PayrollListField[] = [
   { key: "name", label: "Policy name", required: true },
   { key: "groupCode", label: "Payroll group", optionsFrom: "payrollGroups", required: true },
   { key: "effectiveDate", label: "Effective from", type: "date", required: true },
-  { key: "reviewOwner", label: "Review owner" },
-  { key: "reviewStatus", label: "Review status", options: ["Draft", "For review"] },
-  { key: "category", label: "Category" },
+  { key: "category", label: "Category", helper: "Optional reference for your team." },
   { key: "scheduleType", label: "Schedule type", section: "Timekeeping", options: ["Fixed", "Flexible", "Weekly group", "Individual"] },
   { key: "timekeepingProcess", label: "Timekeeping process", options: ["Upload logs", "Summary"], required: true },
   { key: "lateMethod", label: "Late computation", options: ["Actual minutes", "Rounded", "Grace period"] },
-  { key: "graceMinutes", label: "Grace period (minutes)", type: "number" },
+  { key: "graceMinutes", label: "Grace period (minutes)", type: "number", helper: "Allowed late minutes for this payroll group." },
   { key: "undertimeMethod", label: "Undertime computation", options: ["Actual minutes", "Rounded"] },
   { key: "applyBreaktime", label: "Apply breaktime", options: YesNoOptions },
   { key: "minimumHoursBeforeBreak", label: "Minimum hours before break", type: "number" },
@@ -79,10 +78,20 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Branches",
     description: "Locations where employees work.",
     fields: [
-      { key: "name", label: "Branch name" },
-      { key: "code", label: "Code" },
+      { key: "name", label: "Branch name", required: true },
+      { key: "code", label: "Code", required: true },
       { key: "location", label: "Location" },
       { key: "status", label: "Status", options: ["Active", "Inactive"] },
+    ],
+  },
+  {
+    key: "organizationGroups",
+    title: "Organization groups",
+    description: "Company groups used in employee assignments.",
+    fields: [
+      { key: "name", label: "Group name", required: true },
+      { key: "code", label: "Code", required: true },
+      { key: "status", label: "Status", options: ActiveStatusOptions },
     ],
   },
   {
@@ -90,8 +99,8 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Departments",
     description: "Core organizational departments.",
     fields: [
-      { key: "name", label: "Department name" },
-      { key: "code", label: "Code" },
+      { key: "name", label: "Department name", required: true },
+      { key: "code", label: "Code", required: true },
       { key: "status", label: "Status", options: ["Active", "Inactive"] },
     ],
   },
@@ -100,8 +109,8 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Sections and teams",
     description: "Teams grouped under departments.",
     fields: [
-      { key: "name", label: "Team name" },
-      { key: "code", label: "Code" },
+      { key: "name", label: "Team name", required: true },
+      { key: "code", label: "Code", required: true },
       { key: "department", label: "Department" },
     ],
   },
@@ -110,8 +119,8 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Positions and job levels",
     description: "Roles used in employee records.",
     fields: [
-      { key: "name", label: "Position" },
-      { key: "code", label: "Code" },
+      { key: "name", label: "Position", required: true },
+      { key: "code", label: "Code", required: true },
       { key: "jobLevel", label: "Job level" },
     ],
   },
@@ -120,8 +129,8 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Cost centers",
     description: "Allocate payroll costs by center.",
     fields: [
-      { key: "name", label: "Cost center" },
-      { key: "code", label: "Code" },
+      { key: "name", label: "Cost center", required: true },
+      { key: "code", label: "Code", required: true },
     ],
   },
   ...(["organizationLevels", "areas", "divisions"] as const).map((key) => ({
@@ -141,9 +150,9 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Payroll groups",
     description: "Group employees by pay frequency.",
     fields: [
-      { key: "name", label: "Group name" },
-      { key: "code", label: "Group code" },
-      { key: "frequency", label: "Frequency", options: PayFrequencyOptions },
+      { key: "name", label: "Group name", required: true },
+      { key: "code", label: "Group code", required: true },
+      { key: "frequency", label: "Frequency", options: PayFrequencyOptions, required: true },
       { key: "province", label: "Province" },
       { key: "city", label: "City" },
       { key: "status", label: "Status", options: ["Active", "Inactive"] },
@@ -152,7 +161,7 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
   {
     key: "policies",
     title: "Payroll and timekeeping policies",
-    description: "Draft, effective-dated settings per payroll group. These do not calculate DTR or pay in this preview.",
+    description: "Choose the rules your company uses. Related details appear only when needed; this preview does not calculate DTR or pay.",
     fields: PayrollPolicyFields,
   },
   {
@@ -160,14 +169,14 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Payroll period templates",
     description: "Reusable cutoff and payout patterns only; actual periods are not generated by this preview.",
     fields: [
-      { key: "code", label: "Template code" },
-      { key: "name", label: "Template name" },
-      { key: "frequency", label: "Period type", options: PayFrequencyOptions },
-      { key: "firstCutoff", label: "First cutoff (start–end)" },
-      { key: "firstPayoutDay", label: "First payout day" },
+      { key: "code", label: "Template code", required: true },
+      { key: "name", label: "Template name", required: true },
+      { key: "frequency", label: "Period type", options: PayFrequencyOptions, required: true },
+      { key: "firstCutoff", label: "First cutoff (start–end)", required: true },
+      { key: "firstPayoutDay", label: "First payout day", required: true },
       { key: "secondCutoff", label: "Second cutoff (start–end)" },
       { key: "secondPayoutDay", label: "Second payout day" },
-      { key: "effectiveYear", label: "Generation year" },
+      { key: "effectiveYear", label: "Generation year", required: true },
     ],
   },
   {
@@ -183,7 +192,6 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
       { key: "cutoff", label: "Cutoff", options: ["First", "Second", "Special"] },
       { key: "payrollMonth", label: "Payroll month", type: "month" },
       { key: "payDate", label: "Pay date", type: "date", required: true },
-      { key: "status", label: "Preview status", options: ["Draft", "For review"] },
     ],
   },
   {
@@ -228,6 +236,7 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
         key: day.toLowerCase(),
         label: day,
         optionsFrom: "shifts" as const,
+        required: true,
       })),
       { key: "expectedHours", label: "Expected weekly hours", type: "number" },
       { key: "status", label: "Status", options: ActiveStatusOptions },
@@ -238,10 +247,10 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Leave types",
     description: "Company-approved leave codes; balances and payroll treatment need a later integration.",
     fields: [
-      { key: "code", label: "Leave code" },
-      { key: "name", label: "Description" },
-      { key: "payTreatment", label: "Pay treatment", options: ["With pay", "Without pay"] },
-      { key: "status", label: "Status", options: ["Active", "Inactive"] },
+      { key: "code", label: "Leave code", required: true },
+      { key: "name", label: "Description", required: true },
+      { key: "payTreatment", label: "Pay treatment", options: ["With pay", "Without pay"], required: true },
+      { key: "status", label: "Status", options: ["Active", "Inactive"], required: true },
     ],
   },
   {
@@ -249,10 +258,10 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Holiday calendar",
     description: "Dates used by pay-date and attendance rules.",
     fields: [
-      { key: "name", label: "Holiday name" },
-      { key: "date", label: "Date", type: "date" },
-      { key: "type", label: "Type", options: ["Regular holiday", "Special non-working holiday", "Special working holiday"] },
-      { key: "scope", label: "Scope", options: ["All company", "Selected groups", "Local"] },
+      { key: "name", label: "Holiday name", required: true },
+      { key: "date", label: "Date", type: "date", required: true },
+      { key: "type", label: "Type", options: ["Regular holiday", "Special non-working holiday", "Special working holiday"], required: true },
+      { key: "scope", label: "Scope", options: ["All company", "Selected groups", "Local"], required: true },
       { key: "recurring", label: "Repeats yearly", options: ["No", "Yes"] },
       { key: "province", label: "Province / locality" },
       { key: "city", label: "City" },
@@ -293,7 +302,6 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
       { key: "code", label: "Version / reference ID", required: true },
       { key: "effectiveDate", label: "Effective from", type: "date", required: true },
       { key: "name", label: "Official source / notes" },
-      { key: "status", label: "Review status", options: ["Draft", "Needs verification"] },
     ],
   },
   {
@@ -301,9 +309,9 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Bank & payments",
     description: "Disbursement accounts for payroll payments. Only the final four account digits are saved in this mock.",
     fields: [
-      { key: "bank", label: "Bank" },
-      { key: "accountName", label: "Account name" },
-      { key: "accountNumber", label: "Account number", type: "account" },
+      { key: "bank", label: "Bank", required: true },
+      { key: "accountName", label: "Account name", required: true },
+      { key: "accountNumber", label: "Account number", type: "account", required: true, helper: "Only the final four digits are kept in this mock." },
       { key: "purpose", label: "Purpose" },
     ],
   },
@@ -312,15 +320,16 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     title: "Authorized signatories",
     description: "People authorized for payroll approvals and government documents.",
     fields: [
-      { key: "name", label: "Full name" },
+      { key: "name", label: "Full name", required: true },
       { key: "title", label: "Title" },
-      { key: "authority", label: "Authority" },
+      { key: "authority", label: "Authority", required: true, helper: "For example, payroll approval or government documents." },
     ],
   },
 ];
 
 export const PayrollSetupProgressKeys: PayrollSetupListKey[] = [
   "branches",
+  "organizationGroups",
   "departments",
   "payrollGroups",
   "policies",
@@ -340,6 +349,7 @@ export const PayrollSetupProgressKeys: PayrollSetupListKey[] = [
 export const PayrollTabListKeys: Record<PayrollSetupTab, PayrollSetupListKey[]> = {
   organization: [
     "branches",
+    "organizationGroups",
     "departments",
     "teams",
     "positions",

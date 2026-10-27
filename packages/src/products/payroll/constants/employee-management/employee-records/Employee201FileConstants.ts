@@ -12,7 +12,6 @@ export const Employee201Tabs: { id: Employee201Tab; label: string }[] = [
   { id: "payroll", label: "Payroll & payment" },
   { id: "timekeeping", label: "Timekeeping & leave" },
   { id: "background", label: "Family & background" },
-  { id: "lifecycle", label: "Lifecycle & audit" },
 ];
 
 export const Employee201MasterFields: Employee201Field[] = [
@@ -70,10 +69,12 @@ export const Employee201Sections: Employee201Section[] = [
     tab: "employment",
     fields: [
       field("organizationGroup", "Organization group"),
+      field("payrollGroup", "Payroll group"),
       field("department", "Department"),
       field("location", "Location"),
       field("positionLevel", "Position level"),
       field("positionTitle", "Position title"),
+      field("costCenter", "Cost center"),
       field("hiringDate", "Hiring date"),
       field("hiredAs", "Hired as"),
       field("regularizationDate", "Regularization date"),
@@ -81,9 +82,6 @@ export const Employee201Sections: Employee201Section[] = [
       field("employeeStatus", "Employee status"),
       field("timekeepingStatus", "Timekeeping status"),
       field("withGracePeriod", "With grace period"),
-      field("approver", "Approver flag"),
-      field("timekeeper", "Timekeeper flag"),
-      field("admin", "Admin flag"),
       field("taxComputation", "Tax computation"),
     ],
   },
@@ -219,15 +217,15 @@ export const Employee201Sections: Employee201Section[] = [
   {
     id: "lifecycle",
     title: "Separation & reactivation history",
-    description: "Lifecycle events never replace the original employee master or assignment history.",
-    tab: "lifecycle",
+    description: "Past separation and reactivation events are kept alongside employment assignments.",
+    tab: "employment",
     fields: [field("event", "Event"), field("date", "Effective date"), field("type", "Separation type"), field("reason", "Reason")],
   },
   {
     id: "audit",
     title: "Change history",
     description: "Mock provenance only; this is not a secure backend audit trail.",
-    tab: "lifecycle",
+    tab: "employment",
     fields: [
       field("actor", "Actor"),
       field("timestamp", "Timestamp"),

@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { PayrollCompanyInformationHref } from "@gr8books/frontend/products/payroll/constants/PayrollRoutes";
 import {
   PayrollListDefinitions,
   PayrollSetupTabs,
@@ -20,31 +18,28 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
   const definitions = PayrollListDefinitions.filter((definition) => PayrollTabListKeys[tab].includes(definition.key));
   const sectionTitle = PayrollSetupTabs.find((section) => section.id === tab)?.label ?? "Payroll setup";
   const isCustomCutoff = page.values.cutoffSchedule !== CutoffOptions[0] && page.values.cutoffSchedule !== CutoffOptions[1];
+  const tabNotice = page.noticeTab === tab ? page.notice : "";
 
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-5 py-5">
       <ModuleHeader
         titleAs="h1"
         title={sectionTitle}
-        description="Configure organization and payroll rules before adding employees."
+        description="Configure this part of your payroll workspace."
         actions={
-          <button type="button" disabled={!page.isLoaded} onClick={page.save} className={moduleHeaderActionClassNames.primary}>
+          <button type="button" disabled={!page.isLoaded} onClick={() => page.save(tab)} className={moduleHeaderActionClassNames.primary}>
             Save mock changes
           </button>
         }
       />
       <p className="text-xs font-medium text-darknavy/55">Mock workspace data · Saved in this browser</p>
       <p className="rounded-lg border border-skyblue/25 bg-skyblue/5 px-4 py-3 text-sm text-darknavy/70">
-        Start with{" "}
-        <Link href={PayrollCompanyInformationHref} className="font-semibold text-skyblue underline underline-offset-2">
-          Company information
-        </Link>
-        , then define payroll groups before adding group-specific policies, periods, and schedules. These are editable drafts, not approved
-        payroll settings.
+        Fields marked * are required when you add an entry. Save checks this section only; you can complete other sections later. Payroll groups
+        are needed for group-specific rules and schedules. These are editable drafts, not approved payroll settings.
       </p>
-      {page.notice ? (
+      {tabNotice ? (
         <p role="status" className="rounded-md border border-darknavy/10 bg-white px-4 py-3 text-sm text-darknavy">
-          {page.notice}
+          {tabNotice}
         </p>
       ) : null}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -66,8 +61,9 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
                     ))}
                   </select>
                 </FormField>
-                <FormField label="Cut-off schedule" required>
+                <FormField label="Cut-off schedule" required error={page.fieldErrors["calendar.cutoffSchedule"]}>
                   <select
+                    aria-invalid={Boolean(page.fieldErrors["calendar.cutoffSchedule"])}
                     value={isCustomCutoff ? CutoffOptions[2] : page.values.cutoffSchedule}
                     onChange={(event) => page.updateCalendar("cutoffSchedule", event.target.value)}
                   >
@@ -79,8 +75,9 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
                   </select>
                 </FormField>
                 {isCustomCutoff ? (
-                  <FormField label="Custom cut-off details" required>
+                  <FormField label="Custom cut-off details" required error={page.fieldErrors["calendar.cutoffSchedule"]}>
                     <input
+                      aria-invalid={Boolean(page.fieldErrors["calendar.cutoffSchedule"])}
                       value={page.values.cutoffSchedule === CutoffOptions[2] ? "" : page.values.cutoffSchedule}
                       placeholder="e.g. 10–25 / 26–9"
                       onChange={(event) => page.updateCalendar("cutoffSchedule", event.target.value)}
@@ -105,6 +102,7 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
                 rows={page.values[definition.key]}
                 groupOptions={page.values.payrollGroups.map((group) => group.code).filter(Boolean)}
                 shiftOptions={page.values.schedules.map((schedule) => schedule.code).filter(Boolean)}
+                fieldErrors={page.fieldErrors}
                 onAdd={page.addRow}
                 onRemove={page.removeRow}
                 onUpdate={page.updateRow}
@@ -136,9 +134,9 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm">
         <p role="status" className="text-xs text-darknavy/60">
-          {page.notice || (page.isDirty ? "Unsaved changes" : "Changes are saved only in this browser.")}
+          {tabNotice || (page.isDirty ? "Unsaved changes" : "Changes are saved only in this browser.")}
         </p>
-        <button type="button" disabled={!page.isLoaded} onClick={page.save} className={moduleHeaderActionClassNames.primary}>
+        <button type="button" disabled={!page.isLoaded} onClick={() => page.save(tab)} className={moduleHeaderActionClassNames.primary}>
           Save mock changes
         </button>
       </div>

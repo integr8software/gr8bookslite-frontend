@@ -12,13 +12,14 @@ type Props = {
   rows: PayrollSetupRow[];
   groupOptions: string[];
   shiftOptions: string[];
+  fieldErrors: Record<string, string>;
   onAdd: (key: PayrollSetupListKey) => void;
   onRemove: (key: PayrollSetupListKey, id: string) => void;
   onUpdate: (key: PayrollSetupListKey, id: string, field: string, value: string) => void;
   onMaskBankAccount: (id: string) => void;
 };
 
-export function PayrollEditableList({ definition, rows, groupOptions, shiftOptions, onAdd, onRemove, onUpdate, onMaskBankAccount }: Props) {
+export function PayrollEditableList({ definition, rows, groupOptions, shiftOptions, fieldErrors, onAdd, onRemove, onUpdate, onMaskBankAccount }: Props) {
   const [focusedAccountId, setFocusedAccountId] = useState<string | null>(null);
   return (
     <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
@@ -51,7 +52,7 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
               </button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {definition.fields.map((field) => {
+              {definition.fields.filter((field) => isVisibleField(definition.key, row, field.key)).map((field) => {
                 const id = `payroll-${definition.key}-${row.id}-${field.key}`;
                 const options =
                   field.optionsFrom === "payrollGroups"
@@ -59,6 +60,8 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
                     : field.optionsFrom === "shifts"
                       ? ["REST DAY", ...shiftOptions]
                       : field.options;
+                const required = isRequiredField(definition.key, row, field.key, field.required);
+                const error = fieldErrors[`${definition.key}.${row.id}.${field.key}`];
                 return (
                   <Fragment key={field.key}>
                     {field.section ? (
@@ -66,10 +69,17 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
                         {field.section}
                       </h3>
                     ) : null}
-                    <FormField label={field.label} htmlFor={id} required={field.required}>
+                    <FormField
+                      label={field.label}
+                      htmlFor={id}
+                      required={required}
+                      helper={field.helper}
+                      error={error}
+                    >
                       {options ? (
                         <select
                           id={id}
+                          aria-invalid={Boolean(error)}
                           value={row[field.key] ?? ""}
                           onChange={(event) => onUpdate(definition.key, row.id, field.key, event.target.value)}
                         >
@@ -83,6 +93,7 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
                       ) : (
                         <input
                           id={id}
+                          aria-invalid={Boolean(error)}
                           type={
                             field.type === "date" || field.type === "month"
                               ? field.type
@@ -127,4 +138,35 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
       </div>
     </section>
   );
+}
+
+function isRequiredField(listKey: PayrollSetupListKey, row: PayrollSetupRow, fieldKey: string, defaultRequired?: boolean): boolean {
+  if (listKey === "policies") {
+    if (fieldKey === "graceMinutes") return row.lateMethod === "Grace period";
+    if (fieldKey === "breakMinutes") return row.applyBreaktime === "Yes";
+  }
+  if (listKey === "holidays") {
+    if (fieldKey === "province") return row.scope === "Local";
+    if (fieldKey === "groupCode") return row.scope === "Selected groups";
+  }
+  return defaultRequired ?? false;
+}
+
+function isVisibleField(listKey: PayrollSetupListKey, row: PayrollSetupRow, fieldKey: string): boolean {
+  if (listKey === "policies") {
+    if (fieldKey === "graceMinutes") return row.lateMethod === "Grace period";
+    if (["minimumHoursBeforeBreak", "breakMinutes"].includes(fieldKey)) return row.applyBreaktime === "Yes";
+    if (["minimumOtMinutes", "allowEarlyOt"].includes(fieldKey)) return row.allowOvertime === "Yes";
+    if (["minimumEarlyOtMinutes", "fillShiftBeforeEarlyOt"].includes(fieldKey)) {
+      return row.allowOvertime === "Yes" && row.allowEarlyOt === "Yes";
+    }
+    if (fieldKey === "minimumNdMinutes") return row.allowNightDifferential === "Yes";
+  }
+
+  if (listKey === "holidays") {
+    if (["province", "city"].includes(fieldKey)) return row.scope === "Local";
+    if (fieldKey === "groupCode") return row.scope === "Selected groups";
+  }
+
+  return true;
 }

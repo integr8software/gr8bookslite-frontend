@@ -62,8 +62,9 @@ export function CompanyInformationPage() {
             <div className="h-full rounded-full bg-skyblue" style={{ width: `${page.completion}%` }} />
           </div>
           <dl className="mt-5 space-y-3 border-t border-darknavy/10 pt-4 text-sm">
-            <SummaryLine label="Company code" value={page.values.companyCode || "Not set"} />
+            <SummaryLine label="Mock company code" value={page.values.companyCode || "Not set"} />
             <SummaryLine label="Status" value={page.values.companyStatus} />
+            <SummaryLine label="Payroll account status" value={page.values.payrollAccountStatus} />
             <SummaryLine label="Approval" value={page.values.approvalStatus} />
           </dl>
         </aside>
@@ -81,7 +82,7 @@ export function CompanyInformationPage() {
           </button>
           <button
             type="button"
-            disabled={!page.isLoaded || page.completion < 100}
+            disabled={!page.isLoaded}
             onClick={page.submitForApproval}
             className={moduleHeaderActionClassNames.primary}
           >

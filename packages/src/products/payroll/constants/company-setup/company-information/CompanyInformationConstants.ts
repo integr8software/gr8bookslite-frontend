@@ -13,12 +13,12 @@ export type CompanyFieldDefinition = {
   key: CompanyTextField;
   label: string;
   required?: boolean;
+  helper?: string;
   type?: "email" | "tel" | "url";
   options?: readonly string[];
 };
 
 export const CompanyIdentityFields: CompanyFieldDefinition[] = [
-  { key: "companyCode", label: "Company Code", required: true },
   { key: "companyStatus", label: "Company Status", required: true, options: ["Active", "Inactive", "Suspended"] },
   { key: "registeredName", label: "Registered Company Name", required: true },
   { key: "tradeName", label: "Trade Name / Business Name" },
@@ -38,13 +38,12 @@ export const CompanyIdentityFields: CompanyFieldDefinition[] = [
   },
   { key: "registrationNumber", label: "SEC / CDA / DTI Registration Number", required: true },
   { key: "authorizedRepresentative", label: "Authorized Representative" },
-  { key: "payrollAccountStatus", label: "Payroll Account Status", required: true, options: ["Active", "Inactive", "Pending"] },
 ];
 
 export const CompanyGovernmentFields: CompanyFieldDefinition[] = [
   { key: "tin", label: "Taxpayer Identification Number", required: true },
   { key: "birBranchCode", label: "BIR Branch Code" },
-  { key: "birRegisteredName", label: "BIR Registered Business Name" },
+  { key: "birRegisteredName", label: "BIR Registered Business Name", helper: "Only fill this in if it differs from the registered company name." },
   { key: "revenueDistrictOffice", label: "Revenue District Office", required: true },
   { key: "taxClassification", label: "Tax Classification" },
   { key: "sssEmployerNumber", label: "SSS Employer Number", required: true },

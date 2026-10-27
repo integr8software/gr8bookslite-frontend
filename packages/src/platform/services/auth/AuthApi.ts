@@ -109,6 +109,22 @@ export async function CreateFrontendAuthSession(accessToken: string, rememberMe 
   }
 }
 
+export async function ExchangeGoogleAuthHandoffCode(handoffCode: string) {
+  try {
+    await FrontendAuthClient.post("/api/auth/google/session", { handoffCode }, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch (error) {
+    throw new AuthApiError(GetFrontendAuthErrorMessage(error, "Unable to create frontend auth session."));
+  }
+}
+
+export async function LogoutFrontendAuthSession() {
+  await FrontendAuthClient.post("/api/auth/logout", undefined, {
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
 export async function GetFrontendAuthSession(timeoutMs = 3000) {
   try {
     const response = await FrontendAuthClient.get<{ authenticated?: boolean }>("/api/auth/session", {

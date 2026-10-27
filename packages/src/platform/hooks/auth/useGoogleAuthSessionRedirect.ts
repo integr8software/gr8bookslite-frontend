@@ -12,6 +12,7 @@ import {
 } from "@gr8books/frontend/platform/services/auth/AuthRedirects";
 import { AuthQueryKeys } from "@gr8books/frontend/platform/services/auth/AuthQueryKeys";
 import { GetAuthProfileCompanyId } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
+import { ExchangeGoogleAuthHandoffCode } from "@gr8books/frontend/platform/services/auth/AuthApi";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 
 export type GoogleAuthRedirectState = "idle" | "resolving" | "system" | "onboarding";
@@ -55,23 +56,7 @@ function readGoogleAuthCallbackParams() {
 }
 
 async function createFrontendAuthSession(handoffCode: string) {
-  const sessionResponse = await fetch("/api/auth/google/session", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ handoffCode }),
-    cache: "no-store",
-  });
-
-  if (!sessionResponse.ok) {
-    const payload = (await sessionResponse.json().catch(() => null)) as {
-      message?: string;
-    } | null;
-
-    throw new Error(payload?.message ?? "Unable to create frontend auth session.");
-  }
-
+  await ExchangeGoogleAuthHandoffCode(handoffCode);
   return ResolvePostAuthDestination();
 }
 

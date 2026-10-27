@@ -8,7 +8,7 @@ import {
   ClearLegacyAuthStorage,
 } from "@gr8books/frontend/platform/data/auth/AuthSessionStorage";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { GetFrontendAuthSession } from "@gr8books/frontend/platform/services/auth/AuthApi";
+import { GetFrontendAuthSession, LogoutFrontendAuthSession } from "@gr8books/frontend/platform/services/auth/AuthApi";
 import { CreateQueryClient } from "@gr8books/frontend/shared/services/app/QueryClient";
 import {
   AuthLogoutStartedEventName,
@@ -132,10 +132,7 @@ export function AppProviders({ children }: AppProvidersProps) {
     queryClient.clear();
     setIsSessionExpiredDialogOpen(false);
 
-    await fetch("/api/auth/logout", {
-      method: "POST",
-      cache: "no-store",
-    }).catch(() => {
+    await LogoutFrontendAuthSession().catch(() => {
       // The browser session is already invalid; continue to login.
     });
 

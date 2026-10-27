@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { PartyManagementFormPage } from "@gr8books/books/ui/party-management/PartyManagementFormPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { PartyManagementFormPage } from "@gr8books/frontend/products/books/ui/party-management/PartyManagementFormPage";
 
 const PageTitle = "Add Party Management";
 

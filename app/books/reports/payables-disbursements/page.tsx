@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { PayablesDisbursementsReportPage } from "@gr8books/books/ui/reports/payables-disbursements/PayablesDisbursementsReportPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { PayablesDisbursementsReportPage } from "@gr8books/frontend/products/books/ui/reports/payables-disbursements/PayablesDisbursementsReportPage";
 
 const PageTitle = "Payables & Disbursements";
 

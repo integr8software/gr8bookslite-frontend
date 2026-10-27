@@ -6,7 +6,7 @@ export default defineConfig({
       target: "../gr8bookslite-backend/openapi.json",
     },
     output: {
-      target: "packages/shared/src/generated/api",
+      target: "packages/src/shared/generated/api",
       mode: "tags-split",
       client: "react-query",
       httpClient: "axios",
@@ -16,11 +16,11 @@ export default defineConfig({
           ...operation,
           mutator: operation.mutator && {
             ...operation.mutator,
-            path: "@gr8books/shared/services/api/OrvalApiClient",
+            path: "@gr8books/frontend/shared/services/api/OrvalApiClient",
           },
         }),
         mutator: {
-          path: "./packages/shared/src/services/api/OrvalApiClient.ts",
+          path: "./packages/src/shared/services/api/OrvalApiClient.ts",
           name: "OrvalApiClient",
         },
       },

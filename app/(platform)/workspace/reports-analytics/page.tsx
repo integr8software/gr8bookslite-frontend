@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { CustomizeReportPage } from "@gr8books/books/ui/system-administration/customized-reports/CustomizeReportPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { CustomizeReportPage } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/CustomizeReportPage";
 
 export const metadata: Metadata = {
 	title: `Customize Report | ${AppName}`,

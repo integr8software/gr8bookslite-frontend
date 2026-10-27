@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { PostDatedCheckActionPage } from "@gr8books/books/ui/cash-receipt/post-dated-check/action/PostDatedCheckActionPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { PostDatedCheckActionPage } from "@gr8books/frontend/products/books/ui/cash-receipt/post-dated-check/action/PostDatedCheckActionPage";
 
 const PageTitle = "Edit Post Dated Check";
 

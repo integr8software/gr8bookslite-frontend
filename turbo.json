@@ -3,11 +3,11 @@
   "globalEnv": ["AUTH_COOKIE_DOMAIN", "AUTH_COOKIE_SECURE", "NEXT_APP_URL", "NEXT_PUBLIC_*", "NODE_ENV"],
   "tasks": {
     "build": {
-      "inputs": ["$TURBO_DEFAULT$", "packages/**", ".env*"],
+      "inputs": ["$TURBO_DEFAULT$", "packages/src/**", "packages/package.json", ".env*"],
       "outputs": [".next/**", "!.next/cache/**"]
     },
     "lint": {
-      "inputs": ["$TURBO_DEFAULT$", "packages/**"],
+      "inputs": ["$TURBO_DEFAULT$", "packages/src/**", "packages/package.json"],
       "outputs": []
     },
     "format:check": {

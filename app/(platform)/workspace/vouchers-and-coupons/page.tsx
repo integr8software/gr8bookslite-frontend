@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { WorkspaceVouchersAndCouponsPage } from "@gr8books/platform/ui/workspace/vouchers-and-coupons/WorkspaceVouchersAndCouponsPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { WorkspaceVouchersAndCouponsPage } from "@gr8books/frontend/platform/ui/workspace/vouchers-and-coupons/WorkspaceVouchersAndCouponsPage";
 
 export const metadata: Metadata = {
   title: `Vouchers and Coupons | ${AppName}`,

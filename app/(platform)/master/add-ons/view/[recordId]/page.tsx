@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { MasterAddOnDetailsPage } from "@gr8books/platform/ui/master/add-ons/MasterAddOnDetailsPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { MasterAddOnDetailsPage } from "@gr8books/frontend/platform/ui/master/add-ons/MasterAddOnDetailsPage";
 
 export const metadata: Metadata = {
 	title: `View Add-On | ${AppName}`,

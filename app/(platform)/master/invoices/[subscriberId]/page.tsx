@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { MasterInvoiceSubscriberPage } from "@gr8books/platform/ui/master/invoices/MasterInvoiceSubscriberPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { MasterInvoiceSubscriberPage } from "@gr8books/frontend/platform/ui/master/invoices/MasterInvoiceSubscriberPage";
 
 export const metadata: Metadata = {
 	title: `Subscriber Ledger | ${AppName}`,

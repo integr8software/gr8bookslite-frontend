@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { WarehouseInventoryStockListPage } from "@gr8books/books/ui/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockListPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { WarehouseInventoryStockListPage } from "@gr8books/frontend/products/books/ui/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockListPage";
 
 const PageTitle = "Warehouse Inventory Stock";
 

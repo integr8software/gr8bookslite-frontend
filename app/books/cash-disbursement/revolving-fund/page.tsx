@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { RevolvingFundOverviewPage } from "@gr8books/books/ui/cash-disbursement/revolving-fund/overview/RevolvingFundOverviewPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { RevolvingFundOverviewPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/overview/RevolvingFundOverviewPage";
 
 const PageTitle = "Revolving Fund";
 

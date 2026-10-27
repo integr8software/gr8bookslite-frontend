@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { PriceListsListPage } from "@gr8books/books/ui/item-management/item-price-lists/PriceListsListPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { PriceListsListPage } from "@gr8books/frontend/products/books/ui/item-management/item-price-lists/PriceListsListPage";
 
 const PageTitle = "Item Price List";
 

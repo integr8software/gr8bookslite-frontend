@@ -56,8 +56,8 @@ graph TD
 ```
 
 - `app/books`: Books routes under `/books`, including financial maintenance, inventory, sales, purchasing, and reports.
-- `app/crm` and `app/payroll`: product entry routes. `/payroll/dashboard` links to mock Company Information (`/payroll/company-information`) and Payroll Setup (`/payroll/payroll-setup`). Their UI, hooks, data, types, constants, and validation live under `packages/payroll/src/`; local drafts use browser storage. The Payroll sidebar uses the shared Accounting sidebar pattern: direct Dashboard, expandable Company Setup, Payroll Setup, and Timekeeping Setup sections. Its entries live in `packages/payroll/src/data/PayrollPreviewNavigationData.ts`; setup child links select tabs through the `tab` query parameter without adding separate route files.
-- `packages/crm/src` and `packages/payroll/src`: each has `ui`, `hooks`, `data`, `types`, `services`, `constants`, and `validations`. Empty layers are tracked placeholders until a feature needs them.
+- `app/crm` and `app/payroll`: product entry routes. `/payroll/dashboard` links to mock Company Information (`/payroll/company-information`) and Payroll Setup (`/payroll/payroll-setup`). Their UI, hooks, data, types, constants, and validation live under `packages/src/products/payroll/`; local drafts use browser storage. The Payroll sidebar uses the shared Accounting sidebar pattern: direct Dashboard, expandable Company Setup, Payroll Setup, and Timekeeping Setup sections. Its entries live in `packages/src/products/payroll/data/PayrollPreviewNavigationData.ts`; setup child links select tabs through the `tab` query parameter without adding separate route files.
+- `packages/src/products/crm` and `packages/src/products/payroll`: each has `ui`, `hooks`, `data`, `types`, `services`, `constants`, and `validations`. Empty layers are tracked placeholders until a feature needs them.
 - `app/(platform)`: auth, workspace, master administration, account, billing, settings, and onboarding routes; route group does not appear in URLs.
 - `app/(public)`: landing, pricing, and legal routes; route group does not appear in URLs.
 - `app/(platform)/(auth)`: login, signup, password recovery, and verification routes.
@@ -77,7 +77,7 @@ app/books/
   warehouse-management/
   delivery-vehicle-management/
 
-packages/books/src/{ui,hooks,services,data,types,constants,validations}/
+packages/src/products/books/{ui,hooks,services,data,types,constants,validations}/
   financial-maintenance/
   item-management/
   party-management/
@@ -95,9 +95,10 @@ Legacy browser paths under `/maintenance/...` redirect temporarily to the corres
 
 ```mermaid
 graph TD
-  Src["packages"] --> Books[books]
-  Src --> Crm[crm]
-  Src --> Payroll[payroll]
+  Src["packages"] --> Products[products]
+  Products --> Books[books]
+  Products --> Crm[crm]
+  Products --> Payroll[payroll]
   Src --> Platform[platform]
   Src --> Shared[shared]
   Src --> Public[public-site]
@@ -114,19 +115,19 @@ graph TD
 
 ### What Belongs Where
 
-- `packages/<product>/src/...`: product features, with `ui`, `hooks`, `services`, `data`, `types`, `constants`, and `validations` as needed.
-- `packages/platform/src/<concern>/<feature>/...`: auth, workspace, billing, navigation, account, and app shell behavior shared by products. Concerns include `ui`, `hooks`, `data`, `services`, `types`, `constants`, and `validations`.
-- `packages/shared/src/...`: cross-product UI, hooks, services, types, and pure helpers.
-- `packages/public-site/src/...`: marketing, pricing, and legal UI.
-- `packages/shared/src/generated/...`: generated API clients.
-- `packages/shared/src/utils/...`: generic, pure formatting and normalization helpers shared
+- `packages/src/products/<product>/...`: Books, CRM, and Payroll features share one workspace package. Each product keeps `ui`, `hooks`, `services`, `data`, `types`, `constants`, and `validations` as needed.
+- `packages/src/platform/<concern>/<feature>/...`: auth, workspace, billing, navigation, account, and app shell behavior shared by products. Concerns include `ui`, `hooks`, `data`, `services`, `types`, `constants`, and `validations`.
+- `packages/src/shared/...`: cross-product UI, hooks, services, types, and pure helpers.
+- `packages/src/public-site/...`: marketing, pricing, and legal UI.
+- `packages/src/shared/generated/...`: generated API clients.
+- `packages/src/shared/utils/...`: generic, pure formatting and normalization helpers shared
   across unrelated modules.
 - Keep validation in the owning product or platform feature's `validations` folder.
 
 ### Shared Utilities
 
 ```txt
-packages/shared/src/utils/
+packages/src/shared/utils/
   currency.util.ts  # formatCurrency(value, currencyCode = "PHP")
   date.util.ts      # formatDateTime(value, options)
   file.util.ts      # formatFileSize(bytes)
@@ -138,7 +139,7 @@ Utilities are framework-independent and side-effect-free. They receive their
 inputs through parameters and must not own React state, API access, browser
 storage, feature business rules, or validation rules.
 
-Use `packages/shared/src/utils` when the same generic behavior is needed by unrelated
+Use `packages/src/shared/utils` when the same generic behavior is needed by unrelated
 features. Keep feature-only helpers with the feature until they become genuinely
 shared. Keep pure feature mappers in `data`, external operations in `services`,
 stateful behavior in `hooks`, and Zod or application validation in
@@ -147,11 +148,11 @@ stateful behavior in `hooks`, and Zod or application validation in
 ## Shared Runtime Files
 
 - `app/layout.tsx`: root HTML/body, app metadata, providers, toaster.
-- `packages/platform/src/ui/app-shell/AppProviders.tsx`: mounts TanStack Query provider, loads session token into Zustand, applies theme.
-- `packages/shared/src/services/app/QueryClient.ts`: shared TanStack Query defaults.
-- `packages/shared/src/services/api/ApiClient.ts`: Axios client and error normalization.
-- `packages/shared/src/services/api/ApiUrl.ts`: reads and normalizes `NEXT_PUBLIC_API_BASE_URL`.
-- `packages/platform/src/hooks/app-shell/app/useAppStore.ts`: global Zustand state for access token, active company, auth readiness, sidebar open state.
+- `packages/src/platform/ui/app-shell/AppProviders.tsx`: mounts TanStack Query provider, loads session token into Zustand, applies theme.
+- `packages/src/shared/services/app/QueryClient.ts`: shared TanStack Query defaults.
+- `packages/src/shared/services/api/ApiClient.ts`: Axios client and error normalization.
+- `packages/src/shared/services/api/ApiUrl.ts`: reads and normalizes `NEXT_PUBLIC_API_BASE_URL`.
+- `packages/src/platform/hooks/app-shell/app/useAppStore.ts`: global Zustand state for access token, active company, auth readiness, sidebar open state.
 - `proxy.ts`: guards `/onboarding/:path*` using the `gr8booksneo.accessToken` cookie.
 
 ## Main Shell
@@ -174,17 +175,17 @@ Main shell entry points:
 - `app/(platform)/workspace/layout.tsx`
 - `app/(platform)/master/layout.tsx`
 - `app/books/layout.tsx`
-- `packages/platform/src/ui/app-shell/AppShell.tsx`
-- `packages/platform/src/hooks/app-shell/useMainLayout.ts`
-- `packages/platform/src/ui/app-shell/topbar/*`
-- `packages/platform/src/ui/app-shell/sidebar/*`
-- `packages/platform/src/ui/app-shell/notifications/*`
+- `packages/src/platform/ui/app-shell/AppShell.tsx`
+- `packages/src/platform/hooks/app-shell/useMainLayout.ts`
+- `packages/src/platform/ui/app-shell/topbar/*`
+- `packages/src/platform/ui/app-shell/sidebar/*`
+- `packages/src/platform/ui/app-shell/notifications/*`
 
 Platform BIR Reports are available at `/master/bir-reports`. The route renders
-`packages/platform/src/ui/master/bir-reports/MasterBirReportsPage.tsx`; mock records and report
-definitions live under `packages/platform/src/data/master/bir-reports/` and
-`packages/platform/src/constants/master/bir-reports/`, with view state and browser exports in
-`packages/platform/src/hooks/master/bir-reports/`.
+`packages/src/platform/ui/master/bir-reports/MasterBirReportsPage.tsx`; mock records and report
+definitions live under `packages/src/platform/data/master/bir-reports/` and
+`packages/src/platform/constants/master/bir-reports/`, with view state and browser exports in
+`packages/src/platform/hooks/master/bir-reports/`.
 
 ## Feature Module Pattern
 
@@ -197,7 +198,7 @@ app/books/<domain>/<feature>/
   edit/[recordId]/page.tsx
   view/[recordId]/page.tsx
 
-packages/books/src/ui/<domain>/<feature>/
+packages/src/products/books/ui/<domain>/<feature>/
   FeatureListPage.tsx
   FeatureFormPage.tsx
   FeatureTable.tsx
@@ -206,12 +207,12 @@ packages/books/src/ui/<domain>/<feature>/
   FeatureDetailsPanel.tsx
   FeatureNotFound.tsx
 
-packages/books/src/hooks/<domain>/<feature>/
-packages/books/src/services/<domain>/<feature>/
-packages/books/src/data/<domain>/<feature>/
-packages/books/src/types/<domain>/<feature>/
-packages/books/src/constants/<domain>/<feature>/
-packages/books/src/validations/<domain>/<feature>/
+packages/src/products/books/hooks/<domain>/<feature>/
+packages/src/products/books/services/<domain>/<feature>/
+packages/src/products/books/data/<domain>/<feature>/
+packages/src/products/books/types/<domain>/<feature>/
+packages/src/products/books/constants/<domain>/<feature>/
+packages/src/products/books/validations/<domain>/<feature>/
 ```
 
 For read-only or display-only modules, it is normal to omit unused `add`, `edit`, `view`, `services`, or `validations` folders. The folder structure should stay clean and reflect real files.
@@ -239,24 +240,24 @@ graph TD
 
 ## Shared UI To Reuse
 
-- Module list chrome: `packages/shared/src/ui/modules/screen-elements/ModuleHeader.tsx`.
-- Table shell: `packages/shared/src/ui/modules/record-list-tables/ModuleTable.tsx`.
+- Module list chrome: `packages/src/shared/ui/modules/screen-elements/ModuleHeader.tsx`.
+- Table shell: `packages/src/shared/ui/modules/record-list-tables/ModuleTable.tsx`.
 - Table pieces: `ModuleTableHeader.tsx`, `ModuleTableBody.tsx`, `ModuleTablePagination.tsx`, `utils.ts`.
 - Module utilities: `ModuleTableToolbar.tsx`, `ModuleTableActions.tsx`, `ModuleStatisticCards.tsx`, `ModuleDrawer.tsx`, `ModuleNotFound.tsx`.
-- App shell: `packages/platform/src/ui/app-shell/*`.
-- Dialogs and reusable inputs: `packages/shared/src/ui/dialogs/*`, `form-controls/advanced-dropdown`, and `tour`.
+- App shell: `packages/src/platform/ui/app-shell/*`.
+- Dialogs and reusable inputs: `packages/src/shared/ui/dialogs/*`, `form-controls/advanced-dropdown`, and `tour`.
 
 ## Common Change Paths
 
 - Add a route: create a thin `page.tsx` under `app/...`, then put real UI in its product or platform folder.
 - Add a CRUD module: create routes plus matching `ui`, `hooks`, `data`, `types`, `constants`, `validations`, and `services` folders as needed.
-- Add API access: use `ApiClient` from `packages/shared/src/services/api/ApiClient.ts`; keep query keys in a service file near the feature.
+- Add API access: use `ApiClient` from `packages/src/shared/services/api/ApiClient.ts`; keep query keys in a service file near the feature.
 - Add form validation: put Zod schema and helpers in the owner's `validations/` folder.
 - Add shared formatting or normalization: put a focused, pure helper under
-  `packages/shared/src/utils/*.util.ts`; do not create a catch-all `helpers.ts`.
+  `packages/src/shared/utils/*.util.ts`; do not create a catch-all `helpers.ts`.
 - Add table behavior: build table state/columns in hooks/constants and render with shared `ModuleTable`.
-- Change shell navigation: start with `useMainLayout.ts`, sidebar files, topbar files, and the accounting catalog at `packages/books/src/data/navigation/ModuleCatalogData.ts`.
-- Change auth/session behavior: check `packages/platform/src/services/auth/*`, `packages/platform/src/data/auth/*`, `AppProviders.tsx`, and `useAppStore.ts`.
+- Change shell navigation: start with `useMainLayout.ts`, sidebar files, topbar files, and the accounting catalog at `packages/src/products/books/data/navigation/ModuleCatalogData.ts`.
+- Change auth/session behavior: check `packages/src/platform/services/auth/*`, `packages/src/platform/data/auth/*`, `AppProviders.tsx`, and `useAppStore.ts`.
 - Change onboarding access: check `proxy.ts` and onboarding service/hook/UI files.
 
 ## Checks

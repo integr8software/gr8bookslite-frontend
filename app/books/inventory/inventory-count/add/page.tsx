@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { InventoryCountFormPage } from "@gr8books/books/ui/inventory/inventory-count/InventoryCountFormPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { InventoryCountFormPage } from "@gr8books/frontend/products/books/ui/inventory/inventory-count/InventoryCountFormPage";
 
 const PageTitle = "Add Inventory Count";
 

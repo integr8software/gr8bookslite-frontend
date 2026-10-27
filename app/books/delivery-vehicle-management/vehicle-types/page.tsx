@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { VehicleTypesListPage } from "@gr8books/books/ui/delivery-vehicle-management/vehicle-types/VehicleTypesListPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { VehicleTypesListPage } from "@gr8books/frontend/products/books/ui/delivery-vehicle-management/vehicle-types/VehicleTypesListPage";
 
 const PageTitle = "Vehicle Types";
 

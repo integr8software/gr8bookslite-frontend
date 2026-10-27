@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { ManagementMain } from "@gr8books/books/ui/dashboard/Main";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { ManagementMain } from "@gr8books/frontend/products/books/ui/dashboard/Main";
 
 const PageTitle = "Dashboard";
 

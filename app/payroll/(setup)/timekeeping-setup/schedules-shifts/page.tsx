@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { SchedulesShiftsPage } from "@gr8books/payroll/ui/timekeeping-setup/schedules-shifts/SchedulesShiftsPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { SchedulesShiftsPage } from "@gr8books/frontend/products/payroll/ui/timekeeping-setup/schedules-shifts/SchedulesShiftsPage";
 
 const PageTitle = "Schedules & Shifts";
 

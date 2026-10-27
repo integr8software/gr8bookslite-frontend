@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Edit3, Eye, Printer, Trash2 } from "lucide-react";
+import { Edit3, Printer, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CountSheetListLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/count-sheet/CountSheetConstants";
 import { deleteCountSheet } from "@gr8books/frontend/products/books/services/cash-disbursement/count-sheet/CountSheetApi";
 import type { CountSheetRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/count-sheet/CountSheetTypes";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
-import { ModuleTableActionLink, ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
+import Link from "next/link";
+import { ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
 
 export function CountSheetRecordActions({ record, onPreview, onDeleted }: {
   record: CountSheetRecord;
@@ -17,6 +18,7 @@ export function CountSheetRecordActions({ record, onPreview, onDeleted }: {
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const items: ModuleActionMenuItem[] = [
+    { type: "link", icon: Edit3, label: "Edit count sheet", href: `${CountSheetListLink}/edit/${record.id}` },
     { type: "button", icon: Printer, label: "Preview report", onSelect: () => onPreview(record) },
   ];
   if (record.status.toLowerCase() === "draft") {
@@ -26,9 +28,14 @@ export function CountSheetRecordActions({ record, onPreview, onDeleted }: {
   return (
     <>
       <ModuleTableActions className="!justify-center">
-        <ModuleTableActionLink href={`${CountSheetListLink}/view/${record.id}`} icon={Eye} label={`View count sheet ${record.sheetNo}`} title="View" variant="view" />
-        <ModuleTableActionLink href={`${CountSheetListLink}/edit/${record.id}`} icon={Edit3} label={`Edit count sheet ${record.sheetNo}`} title="Edit" variant="edit" />
-        <ModuleActionMenu items={items} label={`More actions for count sheet ${record.sheetNo}`} className="[&>button]:h-9 [&>button]:w-9" />
+        <Link
+          href={`${CountSheetListLink}/view/${record.id}`}
+          aria-label={`View count sheet ${record.sheetNo}`}
+          className="inline-flex h-8 items-center rounded-md border border-skyblue/25 bg-white px-3 text-sm font-semibold text-skyblue transition hover:bg-skyblue/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25"
+        >
+          View
+        </Link>
+        <ModuleActionMenu items={items} label={`More actions for count sheet ${record.sheetNo}`} className="[&>button]:!h-8 [&>button]:w-9 [&>button]:!border-skyblue/25 [&>button>svg]:!w-5" />
       </ModuleTableActions>
       {confirmDelete ? (
         <AppDialog

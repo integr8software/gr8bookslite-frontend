@@ -112,6 +112,14 @@ export function RequestForPaymentDetailEntryTable({
     const nextRow = {
       ...row,
       id: `rfp-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      sourceModule: undefined,
+      sourceRecordId: undefined,
+      sourceDetailId: undefined,
+      sourceTransactionNoSnapshot: undefined,
+      sourcePartyCodeSnapshot: undefined,
+      sourcePartyNameSnapshot: undefined,
+      sourceCurrencyCodeSnapshot: undefined,
+      sourceAmountSnapshot: undefined,
     };
     page.updateField("items", [...page.values.items, nextRow]);
   }

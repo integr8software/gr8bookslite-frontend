@@ -87,7 +87,7 @@ export function RecurringTransactionsActionPage() {
   const title = isEdit ? "Edit Recurring Template" : "New Recurring Template";
 
   return (
-    <section className="grid gap-5 text-darknavy">
+    <section className="books-compact-page grid gap-5 text-darknavy">
       {/* Top Header with Action Buttons */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>

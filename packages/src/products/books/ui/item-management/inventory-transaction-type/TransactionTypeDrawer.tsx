@@ -35,6 +35,7 @@ function TransactionTypeDrawerPanel({
 
 	return (
 		<ModuleDrawer
+			className="books-compact-drawer item-management-form"
 			description={copy.description}
 			eyebrow={TransactionTypeParentLabel}
 			formId={TransactionTypeDrawerFormId}

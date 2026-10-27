@@ -43,7 +43,7 @@ function ResponsibilityCenterDrawerPanel({ center, initialValues, isOpen, mode, 
   }
 
   return (
-    <ModuleDrawer
+    <ModuleDrawer className="books-compact-drawer"
       description={copy.description}
       eyebrow={ResponsibilityCenterTitle}
       formId={ResponsibilityCenterDrawerFormId}

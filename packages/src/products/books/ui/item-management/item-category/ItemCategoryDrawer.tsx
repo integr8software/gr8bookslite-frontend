@@ -74,6 +74,7 @@ function ItemCategoryDrawerPanel({
 	return (
 		<>
 			<ModuleDrawer
+				className="books-compact-drawer item-management-form"
 				description={ItemCategoryDrawerDescription}
 				eyebrow="Item setup"
 				formId={FormId}

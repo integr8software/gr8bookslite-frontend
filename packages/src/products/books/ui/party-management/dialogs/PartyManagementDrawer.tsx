@@ -584,7 +584,7 @@ export function PartyManagementDrawer({
   }
 
   return (
-    <ModuleDrawer
+    <ModuleDrawer className="books-compact-drawer"
       description={description}
       eyebrow="Party Management"
       formId={PartyManagementDrawerFormId}

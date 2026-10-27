@@ -20,6 +20,7 @@ export function ItemVariationsTable({
 }: ItemVariationsTableProps) {
   return (
     <ModuleTable
+      density="compact"
       emptyDescription={
         emptyDescription ?? "Add an item variation to start maintaining reusable item values."
       }
@@ -28,7 +29,7 @@ export function ItemVariationsTable({
       isLoading={isLoading}
       isSyncing={isRefreshing}
       lastSyncedAt={lastSyncedAt}
-      minWidthClassName="min-w-[64rem]"
+      minWidthClassName="min-w-0"
       paginationStorageKey={ItemVariationsPaginationStorageKey}
       table={table}
       tableTitle="Item Variations"

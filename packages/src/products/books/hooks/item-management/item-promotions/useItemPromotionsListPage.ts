@@ -11,7 +11,7 @@ import {
 	getSortedRowModel,
 	useReactTable,
 } from "@tanstack/react-table";
-import { ItemPromotionsTableColumns } from "@gr8books/frontend/products/books/constants/item-management/item-promotions/ItemPromotionsConstants";
+import { ItemPromotionsDefaultColumnVisibility, ItemPromotionsTableColumns } from "@gr8books/frontend/products/books/constants/item-management/item-promotions/ItemPromotionsConstants";
 import { createItemPromotionListRecords } from "@gr8books/frontend/products/books/data/item-management/item-promotions/ItemPromotionsData";
 import { MockItems } from "@gr8books/frontend/products/books/data/item-management/items/ItemManagementData";
 import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
@@ -106,6 +106,7 @@ export function useItemPromotionsListPage() {
 	const table = useReactTable({
 		data: filteredRecords,
 		columns,
+		initialState: { columnVisibility: ItemPromotionsDefaultColumnVisibility },
 		state: { pagination, sorting },
 		onPaginationChange: setPagination,
 		onSortingChange: setSorting,

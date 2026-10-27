@@ -17,16 +17,16 @@ export const RequestForPaymentBackendModuleKey = "cash-disbursement:request-for-
 
 export const RequestForPaymentCopyFromSources = [
   "Purchase Order",
-  "Billing Invoice",
-  "Expense Claim",
+  "Accounts Payable Voucher",
 ] as const;
 
 export const RequestForPaymentColumnLabels = {
   transactionNo: "RFP No.",
   documentDate: "Document Date",
   dateNeeded: "Date Needed",
-  partyCode: "Payee Code",
   partyName: "Payee Name",
+  currency: "Currency",
+  exchangeRate: "Exchange Rate",
   paymentTypeName: "Payment Method",
   responsibilityCenterName: "Responsibility Center",
   amount: "Total Amount",
@@ -155,6 +155,7 @@ export const RequestForPaymentProtectedItemColumnIds = new Set<RequestForPayment
 
 export const RequestForPaymentRefTypeOptions: AppAdvancedDropdownOption[] = [
   { label: "PO", name: "Purchase Order", value: "PO" },
+  { label: "APV", name: "Accounts Payable Voucher", value: "APV" },
   { label: "Billing", name: "Billing Invoice", value: "Billing" },
   { label: "Expense", name: "Expense Claim", value: "Expense" },
   { label: "Contract", name: "Contract / Agreement", value: "Contract" },

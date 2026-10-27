@@ -84,8 +84,9 @@ export function TransactionTypeListPage() {
 			/>
 
 			<ModuleStatisticCards
+				compact
 				items={statisticCards}
-				className="xl:grid-cols-4"
+				className="!gap-3 xl:grid-cols-4"
 			/>
 
 			<TransactionTypeTable

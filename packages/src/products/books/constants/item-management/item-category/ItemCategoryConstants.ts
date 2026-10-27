@@ -64,19 +64,19 @@ export const ItemCategoryTableColumns: Array<
 			className: string;
 	  }
 > = [
-	{ key: "name", label: "Category Name", className: "w-[34rem]" },
-	{ key: "parentName", label: "Parent Category", className: "w-[12rem]" },
+	{ key: "name", label: "Category Name", className: "w-[50%]" },
+	{ key: "parentName", label: "Parent Category", className: "w-[18%]" },
 	{
 		key: "accountingSetupStatus",
 		label: "Accounting Setup",
-		className: "w-[12rem] text-center",
+		className: "w-[22%] text-center",
 	},
-	{ key: "status", label: "Status", className: "w-[8rem] text-center" },
-	{ key: "createdBy", label: "Created By", className: "w-[12rem]" },
-	{ key: "createdAt", label: "Date Created", className: "w-[14rem]" },
-	{ key: "updatedBy", label: "Updated By", className: "w-[12rem]" },
-	{ key: "updatedAt", label: "Date Modified", className: "w-[14rem]" },
-	{ id: "actions", label: "Actions", className: "w-[9rem] text-center" },
+	{ key: "status", label: "Status", className: "w-[12%] text-center" },
+	{ key: "createdBy", label: "Created By", className: "w-[10%]" },
+	{ key: "createdAt", label: "Date Created", className: "w-[12%]" },
+	{ key: "updatedBy", label: "Updated By", className: "w-[10%]" },
+	{ key: "updatedAt", label: "Date Modified", className: "w-[12%]" },
+	{ id: "actions", label: "Actions", className: "w-[16%] text-center" },
 ];
 
 export const ItemCategoryDefaultColumnOrder = ItemCategoryTableColumns.map(
@@ -150,13 +150,3 @@ export const ItemCategoryExportColumns: ModuleTableExportColumn<ItemCategoryTabl
 			value: "usedByItemCount",
 		},
 	];
-
-export function getItemCategoryTableMinWidthClassName(
-	visibleColumnCount: number,
-) {
-	if (visibleColumnCount >= 8) return "min-w-[118rem]";
-	if (visibleColumnCount >= 6) return "min-w-[96rem]";
-	if (visibleColumnCount >= 5) return "min-w-[78rem]";
-	if (visibleColumnCount === 4) return "min-w-[66rem]";
-	return "min-w-[54rem]";
-}

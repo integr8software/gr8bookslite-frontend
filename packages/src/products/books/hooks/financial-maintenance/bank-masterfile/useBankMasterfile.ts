@@ -107,21 +107,13 @@ export function useBankMasterfileStore<TSelected = BankMasterfileStoreState>(
   );
   const addBankMutation = useMutation({
     mutationFn: createBank,
-    onSuccess: async (savedBank) => {
+    onSuccess: async () => {
       void queryClient.invalidateQueries({
         queryKey: BankMasterfileQueryKeys.all(companyId),
       });
       await refreshLinkedChartAccounts();
 
-      const savedCode = savedBank.accountCode?.trim();
-      const savedTitle = (savedBank.accountTitle || savedBank.accountName)?.trim();
-
-      toast.success(
-        savedBank.message ||
-          (savedCode
-            ? `Bank account created successfully. Saved with Account Code - Account Title: ${savedCode} - ${savedTitle}.`
-            : "Bank account created successfully."),
-      );
+      toast.success("Bank account created successfully.");
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : "Could not create bank account. Please try again.");

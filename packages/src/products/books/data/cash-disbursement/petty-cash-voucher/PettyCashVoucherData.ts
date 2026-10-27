@@ -304,6 +304,7 @@ export function createPettyCashVoucherAccountingRows(
     // Debits
     debitRows.push({
       id: `${item.id || index}-expense`,
+      sourceItemId: item.id,
       accountCode: disbursementAccountCode,
       accountTitle: disbursementAccountTitle,
       debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
@@ -316,6 +317,7 @@ export function createPettyCashVoucherAccountingRows(
     if (vatAmount > 0) {
       debitRows.push({
         id: `${item.id || index}-vat`,
+        sourceItemId: item.id,
         accountCode: vatAccount.accountCode,
         accountTitle: vatAccount.accountTitle,
         debit: vatAmount.toFixed(2),
@@ -330,6 +332,7 @@ export function createPettyCashVoucherAccountingRows(
     if (atcAmount > 0) {
       creditRows.push({
         id: `${item.id || index}-ewt`,
+        sourceItemId: item.id,
         accountCode: ewtAccount.accountCode,
         accountTitle: ewtAccount.accountTitle,
         debit: "0.00",
@@ -342,6 +345,7 @@ export function createPettyCashVoucherAccountingRows(
 
     creditRows.push({
       id: `${item.id || index}-cash`,
+      sourceItemId: item.id,
       accountCode: cashAccountCode,
       accountTitle: cashAccountTitle,
       debit: "0.00",
@@ -360,6 +364,7 @@ export function createPettyCashVoucherAccountingRows(
     return [
       {
         id: "pcf-accounting-default-1",
+        sourceItemId: firstItem?.id,
         accountCode: cashAccountCode,
         accountTitle: cashAccountTitle,
         debit: "0.00",

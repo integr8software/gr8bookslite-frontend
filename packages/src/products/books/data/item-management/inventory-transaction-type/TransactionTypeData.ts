@@ -288,7 +288,3 @@ function createMockTransactionType({
 		status,
 	};
 }
-
-export function getTransactionTypeTableMinWidthClassName(columnCount: number) {
-	return columnCount > 5 ? "min-w-[72rem]" : "min-w-[64rem]";
-}

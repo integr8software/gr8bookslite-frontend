@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { DiscountMaintenanceHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
+import { DiscountMaintenanceHref, DiscountMaintenanceMaxPercentage } from "@gr8books/frontend/products/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
 import {
   DiscountMaintenanceInitialFormValues,
   createDiscountFromForm,
@@ -70,10 +70,15 @@ export function useDiscountMaintenanceFormPage(options: DiscountMaintenanceFormP
       return;
     }
 
-    setValues((current) => ({
-      ...current,
-      [field]: value,
-    }));
+    setValues((current) => {
+      const nextValues = { ...current, [field]: value };
+
+      if (nextValues.discountType === "Percentage" && Number(nextValues.amount) > DiscountMaintenanceMaxPercentage) {
+        nextValues.amount = String(DiscountMaintenanceMaxPercentage);
+      }
+
+      return nextValues;
+    });
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 

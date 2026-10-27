@@ -2,7 +2,6 @@
 
 import { Search } from "lucide-react";
 import { TransactionTypePaginationStorageKey } from "@gr8books/frontend/products/books/constants/item-management/inventory-transaction-type/TransactionTypeConstants";
-import { getTransactionTypeTableMinWidthClassName } from "@gr8books/frontend/products/books/data/item-management/inventory-transaction-type/TransactionTypeData";
 import { createTransactionTypeTableRecord } from "@gr8books/frontend/products/books/hooks/item-management/inventory-transaction-type/useTransactionTypeTable";
 import type { TransactionTypeTableProps } from "@gr8books/frontend/products/books/types/item-management/inventory-transaction-type/TransactionTypeTypes";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
@@ -30,9 +29,6 @@ export function TransactionTypeTable({
 	onToggleStatus,
 	onView,
 }: TransactionTypeTableProps) {
-	const tableMinWidthClassName = getTransactionTypeTableMinWidthClassName(
-		table.getVisibleLeafColumns().length,
-	);
 	const exportAllRows = transactionTypes.map(createTransactionTypeTableRecord);
 	const exportFilteredRows = filteredTransactionTypes.map(
 		createTransactionTypeTableRecord,
@@ -41,6 +37,7 @@ export function TransactionTypeTable({
 	return (
 		<div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
 			<ModuleTable
+				density="compact"
 				variant="embedded"
 				emptyDescription="Add an inventory transaction type to start classifying goods receipt and goods issue movements."
 				emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
@@ -48,7 +45,7 @@ export function TransactionTypeTable({
 				isLoading={isLoading}
 				isSyncing={isSyncing}
 				lastSyncedAt={lastSyncedAt}
-				minWidthClassName={`${tableMinWidthClassName} table-fixed`}
+				minWidthClassName="min-w-0"
 				paginationStorageKey={TransactionTypePaginationStorageKey}
 				table={table}
 				tableTitle="Inventory Transaction Types"

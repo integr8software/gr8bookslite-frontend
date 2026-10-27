@@ -9,9 +9,13 @@ export type PriceListRecord = {
 	customerGroup: string;
 	currencyCode: string;
 	status: PriceListStatus;
+	createdBy?: string;
+	createdAt?: string;
+	updatedBy?: string;
+	updatedAt?: string;
 };
 
-export type PriceListFormValues = Omit<PriceListRecord, "id">;
+export type PriceListFormValues = Omit<PriceListRecord, "id" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt">;
 
 export type PriceListDrawerMode = "add" | "edit" | "view";
 

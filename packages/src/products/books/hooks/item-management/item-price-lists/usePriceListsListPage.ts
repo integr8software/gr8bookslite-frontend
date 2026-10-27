@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-table";
 import {
 	PriceListsDefaultSorting,
+	PriceListsDefaultColumnVisibility,
 	PriceListsTableColumns,
 } from "@gr8books/frontend/products/books/constants/item-management/item-price-lists/PriceListsConstants";
 import {
@@ -69,7 +70,7 @@ export function usePriceListsListPage() {
 		data: filteredRecords,
 		columns,
 		state: { pagination },
-		initialState: { sorting: PriceListsDefaultSorting },
+		initialState: { sorting: PriceListsDefaultSorting, columnVisibility: PriceListsDefaultColumnVisibility },
 		onPaginationChange: setPagination,
 		getCoreRowModel: getCoreRowModel(),
 		getPaginationRowModel: getPaginationRowModel(),
@@ -119,6 +120,8 @@ export function usePriceListsListPage() {
 								...currentRecord,
 								status:
 									currentRecord.status === "Active" ? "Inactive" : "Active",
+								updatedBy: "Current User",
+								updatedAt: new Date().toISOString(),
 							}
 						: currentRecord,
 				),

@@ -17,6 +17,10 @@ export type ItemBundleRecord = {
 	lines: ItemBundleLine[];
 	name: string;
 	status: ItemStatus;
+	createdBy?: string;
+	createdAt?: string;
+	updatedBy?: string;
+	updatedAt?: string;
 };
 
 export type ItemBundleComponentSummary = {
@@ -58,7 +62,11 @@ export type ItemBundleTableColumnKey =
 	| "originalSelling"
 	| "bundlePrice"
 	| "savings"
-	| "status";
+	| "status"
+	| "createdBy"
+	| "createdAt"
+	| "updatedBy"
+	| "updatedAt";
 
 export type ItemBundleFormPageState = {
 	errors: ItemBundleFormErrors;

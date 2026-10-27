@@ -79,7 +79,7 @@ function CollectionTypeDrawerPanel({
   }
 
   return (
-    <ModuleDrawer
+    <ModuleDrawer className="books-compact-drawer"
       description={copy.description}
       eyebrow={CollectionTypeParentLabel}
       formId={CollectionTypeDrawerFormId}
@@ -93,7 +93,7 @@ function CollectionTypeDrawerPanel({
       submitLabel={mode === "edit" ? "Update Collection Type" : "Save Collection Type"}
       title={copy.title}
     >
-      <form id={CollectionTypeDrawerFormId} onSubmit={page.handleSubmit} className="grid gap-5 px-6 py-5">
+      <form id={CollectionTypeDrawerFormId} onSubmit={page.handleSubmit} className="grid gap-2 px-6 py-5">
         <CollectionTypeFields
           errors={page.errors}
           hideTypeField
@@ -104,7 +104,7 @@ function CollectionTypeDrawerPanel({
           values={page.values}
         />
 
-        <hr className="border-darknavy/10" />
+        <hr className="my-1 border-darknavy/10" />
 
         <section className="grid gap-4">
           <CollectionTypeAccountingSetupTab
@@ -120,7 +120,7 @@ function CollectionTypeDrawerPanel({
           />
         </section>
 
-        <hr className="border-darknavy/10" />
+        <hr className="my-1 border-darknavy/10" />
 
         <FormField label="Description" error={page.errors.description}>
           <AppLimitedTextarea
@@ -131,8 +131,6 @@ function CollectionTypeDrawerPanel({
             counterMode="used"
           />
         </FormField>
-
-        <hr className="border-darknavy/10" />
 
         <div className="grid gap-4 lg:grid-cols-2">
           <FormField label="Status" error={page.errors.status} required>

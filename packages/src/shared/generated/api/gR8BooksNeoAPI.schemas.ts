@@ -15355,6 +15355,11 @@ export interface CashVoucherRecordResponseDto {
   remarks?: string | null;
   /** Status */
   status: CashVoucherRecordResponseDtoStatus;
+  /**
+     * Journal entry number created for this voucher
+     * @nullable
+     */
+  journalEntryNo?: string | null;
   /** Details / Line items */
   details: CashVoucherDetailResponseDto[];
   /**
@@ -16275,6 +16280,11 @@ export interface DisbursementVoucherRecordResponseDto {
   remarks?: string | null;
   /** Status */
   status: DisbursementVoucherRecordResponseDtoStatus;
+  /**
+     * Journal entry number created for this voucher
+     * @nullable
+     */
+  journalEntryNo?: string | null;
   /** Details / Line items */
   details: DisbursementVoucherDetailResponseDto[];
   /**
@@ -19631,16 +19641,27 @@ export interface UpdateRevolvingFundReplenishmentStatusDto {
   reason?: string;
 }
 
-export type RequestForPaymentDetailDtoAtcTreatment = typeof RequestForPaymentDetailDtoAtcTreatment[keyof typeof RequestForPaymentDetailDtoAtcTreatment];
+/**
+ * Copied source module
+ */
+export type RequestForPaymentDetailResponseDtoSourceModule = typeof RequestForPaymentDetailResponseDtoSourceModule[keyof typeof RequestForPaymentDetailResponseDtoSourceModule];
 
 
-export const RequestForPaymentDetailDtoAtcTreatment = {
+export const RequestForPaymentDetailResponseDtoSourceModule = {
+  PO: 'PO',
+  APV: 'APV',
+} as const;
+
+export type RequestForPaymentDetailResponseDtoAtcTreatment = typeof RequestForPaymentDetailResponseDtoAtcTreatment[keyof typeof RequestForPaymentDetailResponseDtoAtcTreatment];
+
+
+export const RequestForPaymentDetailResponseDtoAtcTreatment = {
   Inclusive: 'Inclusive',
   Top_Up: 'Top Up',
   None: 'None',
 } as const;
 
-export interface RequestForPaymentDetailDto {
+export interface RequestForPaymentDetailResponseDto {
   id?: string;
   /** @minimum 1 */
   lineNumber?: number;
@@ -19649,6 +19670,12 @@ export interface RequestForPaymentDetailDto {
   refType?: string;
   /** @maxLength 120 */
   refNumber?: string;
+  /** Copied source module */
+  sourceModule?: RequestForPaymentDetailResponseDtoSourceModule;
+  /** Source document primary key */
+  sourceRecordId?: string;
+  /** Source line primary key */
+  sourceDetailId?: string;
   /** @maxLength 500 */
   particulars?: string;
   responsibilityCenterId?: string;
@@ -19658,7 +19685,7 @@ export interface RequestForPaymentDetailDto {
   responsibilityCenter?: string;
   /** @minimum 0 */
   amount?: number;
-  atcTreatment?: RequestForPaymentDetailDtoAtcTreatment;
+  atcTreatment?: RequestForPaymentDetailResponseDtoAtcTreatment;
   /**
      * @minimum 0
      * @maximum 100
@@ -19672,6 +19699,31 @@ export interface RequestForPaymentDetailDto {
   totalAmount?: number;
   /** @maxLength 500 */
   remarks?: string;
+  /**
+     * Source transaction number captured when copied
+     * @nullable
+     */
+  sourceTransactionNoSnapshot?: string | null;
+  /**
+     * Source party code captured when copied
+     * @nullable
+     */
+  sourcePartyCodeSnapshot?: string | null;
+  /**
+     * Source party name captured when copied
+     * @nullable
+     */
+  sourcePartyNameSnapshot?: string | null;
+  /**
+     * Source currency captured when copied
+     * @nullable
+     */
+  sourceCurrencyCodeSnapshot?: string | null;
+  /**
+     * Source line amount captured when copied
+     * @nullable
+     */
+  sourceAmountSnapshot?: number | null;
 }
 
 /**
@@ -19807,12 +19859,72 @@ export interface RequestForPaymentResponseDto {
   /** Updated At */
   updatedAt: string;
   /** Request Details */
-  details?: RequestForPaymentDetailDto[];
+  details?: RequestForPaymentDetailResponseDto[];
 }
 
 export interface RequestForPaymentListResponseDto {
   items: RequestForPaymentResponseDto[];
   meta: NavigablePaginationMetaDto;
+}
+
+/**
+ * Copied source module
+ */
+export type RequestForPaymentDetailDtoSourceModule = typeof RequestForPaymentDetailDtoSourceModule[keyof typeof RequestForPaymentDetailDtoSourceModule];
+
+
+export const RequestForPaymentDetailDtoSourceModule = {
+  PO: 'PO',
+  APV: 'APV',
+} as const;
+
+export type RequestForPaymentDetailDtoAtcTreatment = typeof RequestForPaymentDetailDtoAtcTreatment[keyof typeof RequestForPaymentDetailDtoAtcTreatment];
+
+
+export const RequestForPaymentDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
+export interface RequestForPaymentDetailDto {
+  id?: string;
+  /** @minimum 1 */
+  lineNumber?: number;
+  date?: string;
+  /** @maxLength 40 */
+  refType?: string;
+  /** @maxLength 120 */
+  refNumber?: string;
+  /** Copied source module */
+  sourceModule?: RequestForPaymentDetailDtoSourceModule;
+  /** Source document primary key */
+  sourceRecordId?: string;
+  /** Source line primary key */
+  sourceDetailId?: string;
+  /** @maxLength 500 */
+  particulars?: string;
+  responsibilityCenterId?: string;
+  /** @maxLength 80 */
+  responsibilityCenterCode?: string;
+  /** @maxLength 150 */
+  responsibilityCenter?: string;
+  /** @minimum 0 */
+  amount?: number;
+  atcTreatment?: RequestForPaymentDetailDtoAtcTreatment;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  atcPercent?: number;
+  /** @minimum 0 */
+  atcAmount?: number;
+  /** @minimum 0 */
+  grossAmount?: number;
+  /** @minimum 0 */
+  totalAmount?: number;
+  /** @maxLength 500 */
+  remarks?: string;
 }
 
 export type CreateRequestForPaymentDtoStatus = typeof CreateRequestForPaymentDtoStatus[keyof typeof CreateRequestForPaymentDtoStatus];
@@ -26348,6 +26460,23 @@ export const RequestForPaymentControllerFindAllV1Status = {
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
 } as const;
+
+export type RequestForPaymentControllerFindCopyFromCandidatesV1Params = {
+/**
+ * Branch unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
 
 export type RequestForPaymentControllerGetAuditTrailV1Params = {
 all?: string;

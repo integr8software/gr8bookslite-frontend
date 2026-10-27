@@ -4,7 +4,6 @@ import { useRef, useState, type ReactNode } from "react";
 import { ArrowDownAZ, ArrowUpAZ, CheckCircle2, CirclePause, GripVertical, Plus, Save, Trash2 } from "lucide-react";
 import {
   ItemVariationsDrawerFormId,
-  ItemVariationsFieldClassName,
 } from "@gr8books/frontend/products/books/constants/item-management/item-variations/ItemVariationsConstants";
 import {
   createVariationValue,
@@ -21,6 +20,7 @@ import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modul
 import { validateItemVariationsForm } from "@gr8books/frontend/products/books/validations/item-management/item-variations/ItemVariationsValidation";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@gr8books/frontend/shared/utils/status.util";
+import { ModuleInputDefaultClassName } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 
 type ItemVariationsDrawerProps = {
@@ -141,6 +141,7 @@ export function ItemVariationsDrawer({ drawer, records, onClose, onSave }: ItemV
 
   return (
     <ModuleDrawer
+      className="books-compact-drawer item-management-form"
       isOpen
       title={title}
       description="Maintain the variation name and reusable values."
@@ -181,7 +182,7 @@ export function ItemVariationsDrawer({ drawer, records, onClose, onSave }: ItemV
               }))
             }
             onInput={() => setErrors((current) => ({ ...current, name: undefined }))}
-            className={ItemVariationsFieldClassName}
+            className={ModuleInputDefaultClassName}
           />
         </FormField>
         <div className="flex min-h-0 flex-1 flex-col">
@@ -270,7 +271,7 @@ export function ItemVariationsDrawer({ drawer, records, onClose, onSave }: ItemV
                   value={value.label}
                   readOnly={isReadonly}
                   onChange={(event) => updateValue(index, event.target.value)}
-                  className={`${ItemVariationsFieldClassName} ${value.status === "Inactive" ? "text-darknavy/45 line-through" : ""}`}
+                  className={`${ModuleInputDefaultClassName} ${value.status === "Inactive" ? "text-darknavy/45 line-through" : ""}`}
                 />
                 {!isReadonly ? (
                   <>

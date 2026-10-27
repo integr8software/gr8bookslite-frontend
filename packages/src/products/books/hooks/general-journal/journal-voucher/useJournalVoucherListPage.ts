@@ -79,16 +79,6 @@ export function useJournalVoucherListPage() {
           };
         }
 
-        if (column.key === "totalDebit" || column.key === "totalCredit") {
-          return {
-            id: column.key,
-            header: column.label,
-            accessorFn: (record) => getJournalVoucherTotals(record.lines, record)[column.key],
-            sortingFn: "basic",
-            meta: { className: column.className, label: column.label },
-          };
-        }
-
         return createColumn(column.key, column.label, column.className);
       }),
     [],
@@ -177,7 +167,12 @@ function createColumn(key: keyof JournalVoucherRecord, header: string, className
   return {
     accessorKey: key,
     header,
-    sortingFn: key === "documentDate" ? "datetime" : "alphanumeric",
+    sortingFn:
+      key === "currencyRate"
+        ? "basic"
+        : key === "documentDate" || key === "createdAt" || key === "updatedAt"
+          ? "datetime"
+          : "alphanumeric",
     meta: { className, label: header },
   };
 }

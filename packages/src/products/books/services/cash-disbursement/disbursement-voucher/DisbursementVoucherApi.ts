@@ -347,6 +347,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
     taxDetails: createApiTaxDetails(displayAmount),
     history: [],
     status: mapDisbursementVoucherStatusFromApi(record.status),
+    journalEntryNo: record.journalEntryNo ?? null,
     referenceModule: record.referenceModule ?? "",
     referenceId: record.referenceId ?? null,
     voucherReferenceNo: record.voucherReferenceNo ?? "",

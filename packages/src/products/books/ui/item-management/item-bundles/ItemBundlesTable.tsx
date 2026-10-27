@@ -4,6 +4,7 @@ import type { useItemBundlesListPage } from "@gr8books/frontend/products/books/h
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import {
 	ModuleTableFilterSelect,
+	ModuleTableColumnVisibilityButton,
 	ModuleTableResetButton,
 	ModuleTableSearch,
 	ModuleTableToolbar,
@@ -15,12 +16,13 @@ type ItemBundlesListPageState = ReturnType<typeof useItemBundlesListPage>;
 export function ItemBundlesTable({ page }: { page: ItemBundlesListPageState }) {
 	return (
 		<ModuleTable
+			density="compact"
 			emptyDescription="Add a bundle to group multiple component items under one sales item."
 			emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
 			emptyTitle="No item bundles found"
 			isLoading={page.isLoading}
 			lastSyncedAt={page.lastSyncedAt}
-			minWidthClassName="min-w-[96rem]"
+			minWidthClassName="min-w-0"
 			paginationStorageKey={ItemBundlesTablePaginationStorageKey}
 			table={page.table}
 			tableTitle="Item Bundles"
@@ -39,12 +41,13 @@ export function ItemBundlesTable({ page }: { page: ItemBundlesListPageState }) {
 						onChange={page.handleStatusFilterChange}
 					/>
 					<ModuleTableResetButton onClick={page.resetFilters} />
+					<ModuleTableColumnVisibilityButton table={page.table} />
 				</ModuleTableToolbar>
 			}
-			renderRow={({ id, original }) => (
+			renderRow={(row) => (
 				<ItemBundlesTableRow
-					key={id}
-					row={original}
+					key={row.id}
+					row={row}
 					onStatusChange={page.setPendingStatusRow}
 				/>
 			)}

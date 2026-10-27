@@ -131,6 +131,7 @@ export function ModuleDataEntryColumnSettingsButton({
             <div
               data-column-settings-menu
               role="menu"
+              onClick={(event) => event.stopPropagation()}
               style={menuStyle}
               className="fixed z-130 flex w-[22.5rem] flex-col overflow-hidden rounded-lg border border-darknavy/10 bg-white p-2 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
             >

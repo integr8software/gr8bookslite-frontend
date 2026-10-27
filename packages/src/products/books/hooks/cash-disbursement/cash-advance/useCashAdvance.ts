@@ -539,25 +539,11 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
         meta: { label: "Document Date" },
       },
       {
-        accessorKey: "partyCode",
-        id: "partyCode",
-        header: "Employee Code",
-        size: CashAdvanceOverviewColumnWidths.partyCode,
-        meta: { label: "Employee Code" },
-      },
-      {
         accessorKey: "partyName",
         id: "partyName",
         header: "Employee Name",
         size: CashAdvanceOverviewColumnWidths.partyName,
         meta: { label: "Employee Name" },
-      },
-      {
-        accessorKey: "accountCode",
-        id: "accountCode",
-        header: "Default Account Code",
-        size: CashAdvanceOverviewColumnWidths.accountCode,
-        meta: { label: "Default Account Code" },
       },
       {
         accessorFn: (record) => record.currency ?? record.formValues?.currency ?? "PHP",

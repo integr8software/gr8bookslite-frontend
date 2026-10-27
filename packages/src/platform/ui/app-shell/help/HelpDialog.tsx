@@ -31,7 +31,7 @@ export function HelpDialog({
         return true;
       }
 
-      return [article.title, article.path, article.summary]
+      return [article.title, article.path, article.summary, ...article.content]
         .join(" ")
         .toLowerCase()
         .includes(normalizedQuery);
@@ -63,6 +63,14 @@ export function HelpDialog({
       ),
     [articles, currentArticle.key, currentArticle.relatedKeys, matchesQuery],
   );
+  const remainingGroups = useMemo(() => {
+    const groups = new Map<string, ModuleHelpArticle[]>();
+    for (const article of remainingArticles) {
+      const section = article.section ?? "More guides";
+      groups.set(section, [...(groups.get(section) ?? []), article]);
+    }
+    return [...groups];
+  }, [remainingArticles]);
   const shouldShowCurrentArticle = matchesQuery(currentArticle);
   const hasManualResults =
     shouldShowCurrentArticle ||
@@ -148,9 +156,9 @@ export function HelpDialog({
               </ArticleGroup>
             ) : null}
 
-            {remainingArticles.length ? (
-              <ArticleGroup title="More manuals">
-                {remainingArticles.map((article) => (
+            {remainingGroups.map(([section, sectionArticles]) => (
+              <ArticleGroup key={section} title={section}>
+                {sectionArticles.map((article) => (
                   <ArticleButton
                     key={article.key}
                     article={article}
@@ -159,7 +167,7 @@ export function HelpDialog({
                   />
                 ))}
               </ArticleGroup>
-            ) : null}
+            ))}
 
             {!hasManualResults ? (
               <p className="px-3 py-8 text-center text-sm text-darknavy/55">
@@ -170,7 +178,7 @@ export function HelpDialog({
 
           <article className="min-h-0 overflow-y-auto px-5 py-5 sm:px-7">
             <p className="text-xs font-semibold uppercase text-darknavy/45">
-              {selectedArticle.path}
+              {selectedArticle.section ?? "Help guide"}
             </p>
             <h3 className="mt-2 text-2xl font-semibold text-darknavy">
               {selectedArticle.title}
@@ -236,7 +244,7 @@ function ArticleButton({ article, isActive, onClick }: ArticleButtonProps) {
           {article.title}
         </span>
         <span className="mt-1 block truncate text-xs text-darknavy/45">
-          {article.path}
+          {article.summary}
         </span>
       </span>
       <ChevronRight

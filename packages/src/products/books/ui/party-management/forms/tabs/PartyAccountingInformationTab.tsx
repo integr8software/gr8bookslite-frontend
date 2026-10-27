@@ -176,7 +176,7 @@ function AccountFields({
               name: option,
               value: option,
             }))}
-            placeholder="--Select Purchase Type--"
+            placeholder="Select Purchase Type"
             removeSelectionOnSelectedOptionClick
             selectionMode="multiple"
             showSelectionRemoveButton={false}
@@ -248,7 +248,7 @@ function AccountFields({
           emptyMessage="No Active Terms Found."
           options={termOptions}
           preserveOptionOrder
-          placeholder="--Select Terms--"
+          placeholder="Select Terms"
           searchPlaceholder="Search Terms"
           value={values.termId}
           onChange={onSelectTerm}
@@ -271,7 +271,7 @@ function AccountFields({
           disabled={disabled}
           emptyMessage="No matching responsibility center found."
           options={responsibilityCenterOptions ?? []}
-          placeholder="--Select Responsibility Center--"
+          placeholder="Select Responsibility Center"
           searchPlaceholder="Search Responsibility Center"
           value={values.defaultResponsibilityCenterId}
           onChange={

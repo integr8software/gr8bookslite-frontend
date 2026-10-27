@@ -1,13 +1,10 @@
-import type { ReactNode } from "react";
 import {
-  UnitOfMeasurementFieldClassName,
   UnitOfMeasurementQuantityModeOptions,
-  UnitOfMeasurementSelectClassName,
 } from "@gr8books/frontend/products/books/constants/item-management/unit-of-measurement/UnitOfMeasurementConstants";
 import type { UnitOfMeasurementFieldsProps } from "@gr8books/frontend/products/books/types/item-management/unit-of-measurement/UnitOfMeasurementTypes";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@gr8books/frontend/shared/utils/status.util";
-import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
+import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 
 export function UnitOfMeasurementFields({ errors, isReadonly, values, onInputChange, onStatusChange }: UnitOfMeasurementFieldsProps) {
   return (
@@ -18,7 +15,6 @@ export function UnitOfMeasurementFields({ errors, isReadonly, values, onInputCha
           value={values.name}
           readOnly={isReadonly}
           onChange={onInputChange}
-          className={UnitOfMeasurementFieldClassName}
           placeholder="Box"
         />
       </FormField>
@@ -28,7 +24,6 @@ export function UnitOfMeasurementFields({ errors, isReadonly, values, onInputCha
           value={values.symbol}
           readOnly={isReadonly}
           onChange={onInputChange}
-          className={UnitOfMeasurementFieldClassName}
           placeholder="BOX"
         />
       </FormField>
@@ -38,7 +33,6 @@ export function UnitOfMeasurementFields({ errors, isReadonly, values, onInputCha
           value={values.quantityMode}
           disabled={isReadonly}
           onChange={onInputChange}
-          className={UnitOfMeasurementSelectClassName}
         >
           {UnitOfMeasurementQuantityModeOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -57,30 +51,5 @@ export function UnitOfMeasurementFields({ errors, isReadonly, values, onInputCha
         />
       </FormField>
     </div>
-  );
-}
-
-function FormField({
-  children,
-  className,
-  error,
-  label,
-  required,
-}: {
-  children: ReactNode;
-  className?: string;
-  error?: string;
-  label: string;
-  required?: boolean;
-}) {
-  return (
-    <label className={className}>
-      <span className="mb-2 block text-sm font-semibold text-darknavy">
-        {label}
-        <ModuleFieldRequiredMark className="text-coralpink" fallbackRequired={required} label={label} leadingSpace />
-      </span>
-      {children}
-      {error ? <span className="mt-1 block text-xs font-medium text-coralpink">{error}</span> : null}
-    </label>
   );
 }

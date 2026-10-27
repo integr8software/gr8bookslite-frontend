@@ -101,7 +101,7 @@ export function ItemCategoryListPage() {
 					) : null
 				}
 			/>
-			<ModuleStatisticCards items={metrics} className="xl:grid-cols-6" />
+			<ModuleStatisticCards compact items={metrics} className="!gap-3 xl:grid-cols-6" />
 
 			<ItemCategoryTable
 				accountingFilter={page.accountingFilter}

@@ -15,6 +15,7 @@ import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/scree
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import {
   ModuleTableFilterSelect,
+  ModuleTableColumnVisibilityButton,
   ModuleTableResetButton,
   ModuleTableSearch,
   ModuleTableToolbar,
@@ -50,6 +51,7 @@ export function PriceListsListPage() {
         }
       />
       <ModuleStatisticCards
+        compact
         items={[
           {
             helper: "Setup records",
@@ -79,13 +81,14 @@ export function PriceListsListPage() {
             value: new Set(page.records.map((record) => record.customerGroup)).size,
           },
         ]}
-        className="xl:grid-cols-4"
+        className="!gap-3 xl:grid-cols-4"
       />
       <ModuleTable
+        density="compact"
         emptyDescription="Add an item price list to start maintaining pricing structures."
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
         emptyTitle="No item price lists found"
-        minWidthClassName="min-w-[76rem]"
+        minWidthClassName="min-w-0"
         paginationStorageKey={PriceListsPaginationStorageKey}
         table={page.table}
         tableTitle="Item Price List"
@@ -113,6 +116,7 @@ export function PriceListsListPage() {
                 page.setStatusFilter("Active");
               }}
             />
+            <ModuleTableColumnVisibilityButton table={page.table} />
           </ModuleTableToolbar>
         }
         renderRow={(row) => (

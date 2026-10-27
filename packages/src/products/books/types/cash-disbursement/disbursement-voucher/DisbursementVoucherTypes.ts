@@ -217,6 +217,7 @@ export type DisbursementVoucherFileAttachmentFieldsProps = {
 
 export type DisbursementVoucherRecord = {
   id: string;
+  journalEntryNo?: string | null;
   referenceId?: string | null;
   transactionId: string;
   voucherNo: string;

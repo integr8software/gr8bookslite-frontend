@@ -86,6 +86,7 @@ export function JournalVoucherOverviewPage() {
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Try another voucher no., remarks, date range, amount range, or status."
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
           emptyTitle="No journal vouchers found"
@@ -200,7 +201,7 @@ function JournalVoucherMetrics({
     },
   ];
 
-  return <ModuleStatisticCards items={cards} isLoading={isLoading} className="2xl:grid-cols-6" />;
+  return <ModuleStatisticCards compact columns="six" items={cards} isLoading={isLoading} />;
 }
 
 function formatPercentage(value: number, total: number) {

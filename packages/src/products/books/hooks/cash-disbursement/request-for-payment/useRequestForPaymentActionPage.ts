@@ -5,22 +5,19 @@ import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
-import {
-  RequestForPaymentPartyOptions,
-  RequestForPaymentStatuses,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import { RequestForPaymentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import {
   calculateRequestForPaymentTotals,
   createBlankRequestForPaymentItem,
   createRequestForPaymentFormValues,
-  formatRequestForPaymentAmount,
-  RequestForPaymentCopyFromRecords,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
+import { applyRequestForPaymentCopyDocuments } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentCopyFromData";
 import {
   createRequestForPaymentApi,
   fetchNextRequestForPaymentNumber,
   fetchRequestForPaymentById,
   RequestForPaymentQueryKeys,
+  type RequestForPaymentCopyDocument,
   updateRequestForPaymentApi,
   updateRequestForPaymentStatusApi,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentService";
@@ -31,13 +28,11 @@ import type {
   RequestForPaymentItem,
   RequestForPaymentStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
-import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import { validateRequestForPaymentForm } from "@gr8books/frontend/products/books/validations/cash-disbursement/request-for-payment/RequestForPaymentValidation";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
-import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 
 export function useRequestForPaymentActionPage(options: { mode: RequestForPaymentActionMode; onSaved?: () => void }) {
@@ -233,39 +228,14 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     }
   }
 
-  function applyCopyFrom(copyRecord: AppCopyFromRecord) {
+  function applyCopyDocuments(documents: RequestForPaymentCopyDocument[]) {
     if (isReadonly) return;
-
-    const matchedParty = RequestForPaymentPartyOptions.find((p) => p.name === copyRecord.partyName);
-    const newItems: RequestForPaymentItem[] = [
-      {
-        ...createBlankRequestForPaymentItem(),
-        date: copyRecord.documentDate ?? todayDateValue(),
-        particulars: copyRecord.remarks || copyRecord.sourceNo || "",
-        amount: copyRecord.amount ? formatRequestForPaymentAmount(Number(copyRecord.amount.replace(/,/g, "")) || 0) : "0.00",
-        refNumber: copyRecord.sourceNo || "",
-        refType: copyRecord.source === "Purchase Order" ? "PO" : copyRecord.source === "Billing Invoice" ? "Billing" : "Expense",
-      },
-    ];
-
-    setValues((current) => ({
-      ...current,
-      partyCode: matchedParty?.value ?? current.partyCode,
-      partyName: copyRecord.partyName || current.partyName,
-      remarks: copyRecord.remarks || current.remarks,
-      items:
-        current.items.length === 1 && !current.items[0].particulars && !current.items[0].amount
-          ? newItems
-          : [...current.items, ...newItems],
-    }));
-
-    toast.success(`Copied details from ${copyRecord.sourceNo}.`);
+    setValues((current) => applyRequestForPaymentCopyDocuments(current, documents));
   }
 
   return {
     addItem,
-    applyCopyFrom,
-    copyFromRecords: RequestForPaymentCopyFromRecords,
+    applyCopyDocuments,
     currencyOptions: transactionCurrency.currencyOptions,
     discardDraft: draft.discardDraft,
     errors,

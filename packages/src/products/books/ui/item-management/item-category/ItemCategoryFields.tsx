@@ -1,3 +1,4 @@
+import { ModuleInputDefaultClassName } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 import { useState, type ChangeEventHandler, type ReactNode } from "react";
 import { Check, Info } from "lucide-react";
 import type {
@@ -354,8 +355,7 @@ function FormField({ children, error, label, required }: { children: ReactNode; 
   );
 }
 
-const fieldClassName =
-  "min-h-11 w-full rounded-md border border-darknavy/15 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/20 disabled:cursor-default disabled:bg-offwhite/65 disabled:text-darknavy read-only:bg-offwhite/65";
+const fieldClassName = ModuleInputDefaultClassName;
 
 const ActiveStatusSwitchOption = { label: "Active", value: "Active" } as const;
 const InactiveStatusSwitchOption = { label: "Inactive", value: "Inactive" } as const;

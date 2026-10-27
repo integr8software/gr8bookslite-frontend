@@ -59,7 +59,7 @@ function PaymentTypeDrawerPanel({ isOpen, mode, onClose, paymentType }: PaymentT
   }
 
   return (
-    <ModuleDrawer
+    <ModuleDrawer className="books-compact-drawer"
       description={copy.description}
       eyebrow={PaymentTypeParentLabel}
       formId={PaymentTypeDrawerFormId}

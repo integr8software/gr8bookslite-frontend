@@ -266,6 +266,7 @@ export type CashVoucherFileAttachmentFieldsProps = {
 
 export type CashVoucherRecord = {
   id: string;
+  journalEntryNo?: string | null;
   transactionId: string;
   voucherNo: string;
   voucherDate: string;

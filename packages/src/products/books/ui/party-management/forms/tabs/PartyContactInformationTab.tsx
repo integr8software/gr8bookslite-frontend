@@ -467,7 +467,7 @@ function AddressFields({
               placeholder={
                 options.isProvincesLoading
                   ? "Loading provinces"
-                  : "--Select Province--"
+                  : "Select Province"
               }
               value={address.provinceCode}
               onChange={(value) => onSelectProvince(value, address.id)}
@@ -494,10 +494,10 @@ function AddressFields({
               options={options.cityMunicipalityOptions}
               placeholder={
                 !address.provinceCode
-                  ? "--Select Province First--"
+                  ? "Select Province First"
                   : options.isCitiesMunicipalitiesLoading
                     ? "Loading cities"
-                    : "--Select City--"
+                    : "Select City"
               }
               value={address.cityMunicipalityCode}
               onChange={(value) => onSelectCityMunicipality(value, address.id)}
@@ -520,10 +520,10 @@ function AddressFields({
               options={options.barangayOptions}
               placeholder={
                 !address.cityMunicipalityCode
-                  ? "--Select City First--"
+                  ? "Select City First"
                   : options.isBarangaysLoading
                     ? "Loading barangays"
-                    : "--Select Barangay--"
+                    : "Select Barangay"
               }
               value={address.barangayCode}
               onChange={(value) => onSelectBarangay(value, address.id)}

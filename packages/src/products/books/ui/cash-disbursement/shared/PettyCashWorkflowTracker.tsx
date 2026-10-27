@@ -17,6 +17,7 @@ export function PettyCashWorkflowTracker({
   canCreatePayment = false,
   paymentNo,
   payment,
+  journalEntryNo,
   onStepClick,
   onCreatePayment,
 }: {
@@ -27,6 +28,7 @@ export function PettyCashWorkflowTracker({
   canCreatePayment?: boolean;
   paymentNo?: string;
   payment?: WorkflowDocument & { kind: "CV" | "DV" };
+  journalEntryNo?: string | null;
   onStepClick?: (step: ModuleTransactionTrackerStep) => void;
   onCreatePayment?: (kind: "CV" | "DV") => void;
 }) {
@@ -60,6 +62,7 @@ export function PettyCashWorkflowTracker({
           ] : [
             { code: paymentStep, label: paymentStep === "DV" ? "Disbursement Voucher" : "Cash Voucher", documentNo: payment?.no ?? paymentNo, href: paymentHref },
           ]),
+          ...(journalEntryNo && paymentHref ? [{ code: "JE", label: "Journal Entry via CV/DV", documentNo: `JE No. ${journalEntryNo}`, href: paymentHref }] : []),
         ]}
       />
   );

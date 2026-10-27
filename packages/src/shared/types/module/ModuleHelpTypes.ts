@@ -5,4 +5,5 @@ export type ModuleHelpArticle = {
   summary: string;
   content: string[];
   relatedKeys: string[];
+  section?: string;
 };

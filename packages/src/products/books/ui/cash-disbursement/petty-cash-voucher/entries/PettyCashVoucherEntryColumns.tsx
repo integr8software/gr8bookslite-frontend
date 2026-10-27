@@ -215,13 +215,6 @@ export function createPettyCashVoucherItemColumns({
         />
       ),
     },
-    supplierCode: {
-      header: columnLabels.supplierCode,
-      id: "supplierCode",
-      width: columnWidths.supplierCode,
-      widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.supplierCode} />,
-    },
     vatType: {
       ...dropdown("vatType", vatOptions),
       renderCell: (row, _index, context) => (
@@ -256,11 +249,12 @@ export function createPettyCashVoucherItemColumns({
       ),
     },
     vatPercent: calculatedMoney("vatPercent"),
-    netAmount: calculatedMoney("netAmount"),
-    vatAmount: calculatedMoney("vatAmount"),
+    netAmount: { ...calculatedMoney("netAmount"), preserveWidth: true },
+    vatAmount: { ...calculatedMoney("vatAmount"), preserveWidth: true },
     date: text("date", "date"),
     atcCode: {
       ...dropdown("atcCode", ewtOptions),
+      preserveWidth: true,
       renderCell: (row, _index, context) => (
         <ModuleDataEntryDropdownCell
           id={context.fieldId}
@@ -270,7 +264,7 @@ export function createPettyCashVoucherItemColumns({
           options={ewtOptions}
           optionViewToggle
           placeholder=""
-          searchPlaceholder="Search ATC name, code, rate, or description"
+          searchPlaceholder="Search EWT name, code, rate, or description"
           onOpen={onTaxLookupOpen}
           onChange={(value) =>
             updateItem(row.id, {
@@ -310,8 +304,8 @@ export function createPettyCashVoucherItemColumns({
         />
       ),
     },
-    atcAmount: calculatedMoney("atcAmount"),
-    disburseAmount: calculatedMoney("disburseAmount"),
+    atcAmount: { ...calculatedMoney("atcAmount"), preserveWidth: true },
+    disburseAmount: { ...calculatedMoney("disburseAmount"), preserveWidth: true },
     responsibilityCenterName: {
       header: columnLabels.responsibilityCenterName,
       id: "responsibilityCenterName",
@@ -342,13 +336,6 @@ export function createPettyCashVoucherItemColumns({
           }}
         />
       ),
-    },
-    responsibilityCenterCode: {
-      header: columnLabels.responsibilityCenterCode,
-      id: "responsibilityCenterCode",
-      width: columnWidths.responsibilityCenterCode,
-      widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.responsibilityCenterCode} />,
     },
     type: text("type"),
   };
@@ -385,7 +372,6 @@ export function createPettyCashVoucherAccountingColumns(
     accountTitle: column("accountTitle"),
     debit: column("debit"),
     credit: column("credit"),
-    partyCode: column("partyCode"),
     partyName: column("partyName"),
     particulars: {
       ...column("particulars"),

@@ -58,6 +58,7 @@ export function ItemVariationsListPage() {
         }
       />
       <ModuleStatisticCards
+        compact
         items={[
           {
             helper: "Setup records",
@@ -87,7 +88,7 @@ export function ItemVariationsListPage() {
             value: page.statistics.totalValues,
           },
         ]}
-        className="xl:grid-cols-4"
+        className="!gap-3 xl:grid-cols-4"
       />
       <ItemVariationsTable
         emptyDescription={

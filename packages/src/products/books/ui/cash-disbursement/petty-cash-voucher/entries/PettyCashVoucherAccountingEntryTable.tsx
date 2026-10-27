@@ -9,7 +9,6 @@ import {
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import {
   formatPettyCashVoucherAmount,
-  combinePettyCashVoucherCashAccountingEntries,
   PettyCashVoucherCashAccountCode,
   PettyCashVoucherCashAccountTitle,
   sortPettyCashVoucherAccountingEntries,
@@ -51,7 +50,10 @@ export function PettyCashVoucherAccountingEntryTable({
     protectedColumnIds: PettyCashVoucherProtectedAccountingColumnIds,
   });
 
-  const allColumns = useMemo(() => createPettyCashVoucherAccountingColumns(columnLabels, columnWidths), [columnLabels, columnWidths]);
+  const allColumns = useMemo(
+    () => createPettyCashVoucherAccountingColumns(columnLabels, columnWidths),
+    [columnLabels, columnWidths],
+  );
 
   const columns = useMemo(
     () =>
@@ -127,7 +129,7 @@ export function PettyCashVoucherAccountingEntryTable({
         },
       ];
     }
-    return combinePettyCashVoucherCashAccountingEntries(sortPettyCashVoucherAccountingEntries(rows));
+    return sortPettyCashVoucherAccountingEntries(rows);
   }, [rows]);
 
   return (

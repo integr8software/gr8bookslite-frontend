@@ -28,7 +28,7 @@ export function PaymentTypeFields({ errors, isReadonly, onInputChange, values }:
           disabled={isReadonly}
           onChange={(event) => onInputChange("type", event.target.value as PaymentTypeClassification)}
         >
-          <option value="">--Select Category--</option>
+          <option value="">Select Category</option>
           {PaymentTypeOptions.map((typeOption) => (
             <option key={typeOption} value={typeOption}>
               {typeOption}

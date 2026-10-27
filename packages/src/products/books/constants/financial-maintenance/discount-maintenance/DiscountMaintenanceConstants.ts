@@ -17,6 +17,8 @@ export const DiscountMaintenanceHref = getModuleRoute("DSM");
 
 export const DiscountMaintenanceApiPath = "/maintenance/discount-maintenance";
 
+export const DiscountMaintenanceMaxPercentage = 100;
+
 export const DiscountMaintenanceParentLabel = "Accounting master data";
 
 export const DiscountMaintenanceTitle = "Discount Maintenance";

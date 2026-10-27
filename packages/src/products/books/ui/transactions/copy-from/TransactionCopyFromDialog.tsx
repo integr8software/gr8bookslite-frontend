@@ -34,6 +34,7 @@ export function TransactionCopyFromDialog({
   showClearSelection,
   selectedIds,
   displayMode,
+  targetLabel,
   onApply,
   onRefresh,
   onClearSelection,
@@ -59,6 +60,7 @@ export function TransactionCopyFromDialog({
   showClearSelection?: boolean;
   selectedIds: string[];
   displayMode: "default" | "petty-cash-voucher";
+  targetLabel: string;
   onApply: () => void;
   onRefresh?: () => Promise<unknown> | void;
   onClearSelection?: () => void;
@@ -206,8 +208,8 @@ export function TransactionCopyFromDialog({
             ? "Select eligible petty cash vouchers to include in this replenishment."
             :
         selectionMode === "single"
-          ? "Select one source transaction to copy into this voucher."
-          : "Select one or more source transactions to copy into this voucher."
+          ? `Select one source transaction to copy into this ${targetLabel}.`
+          : `Select one or more source transactions to copy into this ${targetLabel}.`
       }
       footer={<AppCopyFromFooter displayMode={displayMode} isApplying={isApplying} selectedCount={selectedIds.length} onApply={onApply} />}
       footerClassName="px-4 py-2.5"

@@ -1,3 +1,4 @@
+import { ModuleInputDefaultClassName } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -231,8 +232,7 @@ function SupplierRow({
   );
 }
 
-const fieldClassName =
-  "min-h-10 w-full rounded-md border border-darknavy/15 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/20 read-only:bg-offwhite/65";
+const fieldClassName = ModuleInputDefaultClassName;
 
 function createSupplierDropdownOptions(options: AppAdvancedDropdownOption[], currentSupplier: string) {
   const optionsByValue = new Map<string, AppAdvancedDropdownOption>();

@@ -115,10 +115,9 @@ export function ChartsOfAccountsAccountFields({
 
       <RequiredTextField
         error={accountCodeError || (isInvalid && !values.accountNumber ? "Required" : undefined)}
-        inputClassName="placeholder:italic"
         label="Account Code"
         placeholder={
-          isAccountCodeLoading ? "Generating next code..." : values.parentId ? "Generated automatically" : "--Select Parent First--"
+          isAccountCodeLoading ? "Generating next code..." : values.parentId ? "Generated automatically" : "Select Parent First"
         }
         readOnly
         reserveMessageSpace={submitted}
@@ -189,7 +188,6 @@ function RequiredTextField({
   autoFocus,
   error,
   className,
-  inputClassName,
   label,
   placeholder,
   readOnly,
@@ -202,7 +200,6 @@ function RequiredTextField({
   autoFocus?: boolean;
   error?: string;
   className?: string;
-  inputClassName?: string;
   label: string;
   placeholder: string;
   readOnly?: boolean;
@@ -229,10 +226,7 @@ function RequiredTextField({
         readOnly={readOnly}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={[
-          !readOnly && required && submitted && !value ? "border-red-300 ring-2 ring-red-100" : "",
-          inputClassName ?? "",
-        ].join(" ")}
+        className={!readOnly && required && submitted && !value ? "border-red-300 ring-2 ring-red-100" : undefined}
         placeholder={placeholder}
       />
     </Field>
@@ -273,7 +267,7 @@ function ParentAccountField({
         isClearable
         id={dropdownId}
         options={createParentAccountOptions(accounts, account, accountType)}
-        placeholder={required ? "--Select Parent Account--" : "--No Parent Account--"}
+        placeholder={required ? "Select Parent Account" : "No Parent Account"}
         readOnly={readOnly}
         searchPlaceholder="Search account code or name"
         value={value ?? ""}
@@ -358,7 +352,7 @@ function SelectField({
         }}
         className={readOnly ? "pointer-events-none cursor-default shadow-none" : undefined}
       >
-        {includePlaceholder ? <option value="">--Select {label}--</option> : null}
+        {includePlaceholder ? <option value="">Select {label}</option> : null}
         {options.map((option) => (
           <option key={option} value={option}>
             {getOptionLabel?.(option) ?? option}

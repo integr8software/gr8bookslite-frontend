@@ -30,14 +30,29 @@ export const JournalVoucherTableColumns = [
     className: "w-[8rem]",
   },
   {
-    key: "totalDebit",
-    label: "Debit",
-    className: "w-[11rem] text-right",
+    key: "currencyRate",
+    label: "Exchange Rate",
+    className: "w-[10rem] text-right",
   },
   {
-    key: "totalCredit",
-    label: "Credit",
-    className: "w-[11rem] text-right",
+    key: "createdBy",
+    label: "Created By",
+    className: "w-[12rem]",
+  },
+  {
+    key: "createdAt",
+    label: "Date Created",
+    className: "w-[12rem]",
+  },
+  {
+    key: "updatedBy",
+    label: "Updated By",
+    className: "w-[12rem]",
+  },
+  {
+    key: "updatedAt",
+    label: "Date Modified",
+    className: "w-[12rem]",
   },
   {
     key: "status",
@@ -53,7 +68,13 @@ export const JournalVoucherTableColumns = [
 export const JournalVoucherTablePreferencesStorageKey = "gr8booksneo:general-journal-journal-voucher:table-preferences";
 export const JournalVoucherTablePreferencesModuleKey = "general-journal:journal-voucher";
 export const JournalVoucherDefaultColumnOrder = JournalVoucherTableColumns.map((column) => ("key" in column ? column.key : "actions"));
-export const JournalVoucherDefaultColumnVisibility: VisibilityState = {};
+export const JournalVoucherDefaultColumnVisibility: VisibilityState = {
+  currencyRate: false,
+  createdBy: false,
+  createdAt: false,
+  updatedBy: false,
+  updatedAt: false,
+};
 export const JournalVoucherDefaultSorting: SortingState = [{ id: "documentDate", desc: true }];
 
 export const JournalVoucherStatusOptions: JournalVoucherStatus[] = ["Posted", "For Approval", "Draft", "Disapproved", "Cancelled"];

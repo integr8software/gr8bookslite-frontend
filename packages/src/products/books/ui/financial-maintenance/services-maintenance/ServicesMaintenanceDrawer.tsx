@@ -106,7 +106,7 @@ function ServicesMaintenanceDrawerPanel({
 
   return (
     <>
-      <ModuleDrawer
+      <ModuleDrawer className="books-compact-drawer"
         description={copy.description}
         eyebrow={ServicesMaintenanceTitle}
         formId={ServicesMaintenanceDrawerFormId}
@@ -120,7 +120,7 @@ function ServicesMaintenanceDrawerPanel({
         submitLabel={mode === "edit" ? "Update Service" : "Save Service"}
         title={copy.title}
       >
-        <form id={ServicesMaintenanceDrawerFormId} onSubmit={page.handleSubmit} className="grid gap-5 px-6 py-5">
+        <form id={ServicesMaintenanceDrawerFormId} onSubmit={page.handleSubmit} className="grid gap-2 px-6 py-5">
           <ServicesMaintenanceFields
             errors={page.errors}
             isReadonly={page.isReadonly}
@@ -128,10 +128,9 @@ function ServicesMaintenanceDrawerPanel({
             onInputChange={page.handleInputChange}
           />
 
-          <hr className="border-darknavy/10" />
+          <hr className="my-1 border-darknavy/10" />
 
           <section className="grid gap-4">
-            <h3 className="text-sm font-semibold text-darknavy">Accounting Inputs</h3>
             <ServicesMaintenanceAccountingSetupTab
               accountOptions={page.accountOptions}
               canAddExpenseTypeSubAccount={canAddExpenseTypeSubAccount}
@@ -185,7 +184,7 @@ function ServicesMaintenanceDrawerPanel({
             />
           </section>
 
-          <hr className="border-darknavy/10" />
+          <hr className="my-1 border-darknavy/10" />
 
           <FormField label="Description" error={page.errors.description}>
             <AppLimitedTextarea
@@ -198,8 +197,6 @@ function ServicesMaintenanceDrawerPanel({
               counterMode="used"
             />
           </FormField>
-
-          <hr className="border-darknavy/10" />
 
           <div className="grid gap-4 lg:grid-cols-2">
             <FormField label="Status" error={page.errors.status} required>

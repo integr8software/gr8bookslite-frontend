@@ -27,6 +27,7 @@ import type {
 import type {
   CreateRequestForPaymentDto,
   RequestForPaymentControllerFindAllV1Params,
+  RequestForPaymentControllerFindCopyFromCandidatesV1Params,
   RequestForPaymentControllerGetAuditTrailV1Params,
   RequestForPaymentControllerRecordViewV1Params,
   RequestForPaymentListResponseDto,
@@ -214,6 +215,99 @@ export const useRequestForPaymentControllerCreateV1 = <TError = unknown,
       return useMutation(getRequestForPaymentControllerCreateV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary List posted Purchase Orders and Accounts Payable Vouchers available to copy into a Request for Payment
+ */
+export const requestForPaymentControllerFindCopyFromCandidatesV1 = (
+    params?: RequestForPaymentControllerFindCopyFromCandidatesV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/request-for-payment/copy-from/candidates`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getRequestForPaymentControllerFindCopyFromCandidatesV1QueryKey = (params?: RequestForPaymentControllerFindCopyFromCandidatesV1Params,) => {
+    return [
+    `/api/v1/cash-disbursement/request-for-payment/copy-from/candidates`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getRequestForPaymentControllerFindCopyFromCandidatesV1QueryOptions = <TData = Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError = unknown>(params?: RequestForPaymentControllerFindCopyFromCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRequestForPaymentControllerFindCopyFromCandidatesV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>> = ({ signal }) => requestForPaymentControllerFindCopyFromCandidatesV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RequestForPaymentControllerFindCopyFromCandidatesV1QueryResult = NonNullable<Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>>
+export type RequestForPaymentControllerFindCopyFromCandidatesV1QueryError = unknown
+
+
+export function useRequestForPaymentControllerFindCopyFromCandidatesV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError = unknown>(
+ params: undefined |  RequestForPaymentControllerFindCopyFromCandidatesV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>,
+          TError,
+          Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRequestForPaymentControllerFindCopyFromCandidatesV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError = unknown>(
+ params?: RequestForPaymentControllerFindCopyFromCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>,
+          TError,
+          Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRequestForPaymentControllerFindCopyFromCandidatesV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError = unknown>(
+ params?: RequestForPaymentControllerFindCopyFromCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List posted Purchase Orders and Accounts Payable Vouchers available to copy into a Request for Payment
+ */
+
+export function useRequestForPaymentControllerFindCopyFromCandidatesV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError = unknown>(
+ params?: RequestForPaymentControllerFindCopyFromCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindCopyFromCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRequestForPaymentControllerFindCopyFromCandidatesV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Get approval history for a Request for Payment
  */
 export const requestForPaymentControllerGetApprovalHistoryV1 = (

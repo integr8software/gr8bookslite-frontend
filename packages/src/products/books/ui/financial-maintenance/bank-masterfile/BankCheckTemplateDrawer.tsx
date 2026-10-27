@@ -15,7 +15,7 @@ export function BankCheckTemplateDrawer({ bank, isOpen, onClose }: { bank?: Bank
   const page = useBankCheckTemplateDrawer(bank?.id);
 
   return (
-    <ModuleDrawer
+    <ModuleDrawer className="books-compact-drawer"
       description="Create bank-specific check layouts now and connect them to the report designer when that service is available."
       eyebrow="Bank Masterfile"
       formId={BankCheckTemplateDrawerFormId}

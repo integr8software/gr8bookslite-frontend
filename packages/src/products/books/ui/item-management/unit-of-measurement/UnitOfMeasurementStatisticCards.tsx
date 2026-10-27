@@ -48,9 +48,10 @@ export function UnitOfMeasurementStatisticCards({
 
 	return (
 		<ModuleStatisticCards
+			compact
 			items={statisticCards}
 			isLoading={isLoading}
-			className="xl:grid-cols-4"
+			className="!gap-3 xl:grid-cols-4"
 		/>
 	);
 }

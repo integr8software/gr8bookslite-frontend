@@ -35,6 +35,7 @@ import {
   type ModuleDataEntryColumn,
   type ModuleDataEntryColumnOption,
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
+import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
 import { clampColumnWidth } from "@gr8books/frontend/shared/utils/entry-table-state.util";
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
 import { formatMoneyNumberInput, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
@@ -104,6 +105,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
         taxCodes,
         canAddPartyName,
         onAddPartyName,
+        true,
       ),
     width: columnWidths[columnId],
     widthClassName: "",
@@ -236,8 +238,8 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
         </span>
       }
       getCellValue={(line, columnId) => (isJournalVoucherLineColumnId(columnId) ? getLineExportCell(line, columnId) : "")}
-      isDraggable
-      isReadonly={page.isReadonly}
+      isDraggable={false}
+      isReadonly
       isRowNumberColumnFixed
       canConfigureColumnsWhenReadonly
       rows={page.values.lines}
@@ -278,7 +280,18 @@ function renderLineCell(
   taxCodes: JournalVoucherLookupTax[],
   canAddPartyName: boolean,
   onAddPartyName: (lineId: string) => void,
+  forceReadonly: boolean,
 ) {
+  if (forceReadonly) {
+    const value = line[columnId];
+    const display = columnId === "debit" || columnId === "credit"
+      ? Number(value) > 0 ? formatJournalVoucherAmount(Number(value)) : ""
+      : columnId === "vatType" ? vatOptions.find((option) => option.value === value)?.name ?? String(value ?? "")
+        : columnId === "atcCode" ? ewtOptions.find((option) => option.value === value)?.name ?? String(value ?? "")
+          : String(value ?? "");
+    return <ModuleDataEntryReadonlyCell align={columnId === "debit" || columnId === "credit" ? "right" : "left"} value={display} />;
+  }
+
   const lineErrors = page.errors.lineErrors?.[line.id] ?? {};
   const isReadonly = page.isReadonly;
   const isGeneratedTaxLine = isJournalVoucherGeneratedTaxLine(line);

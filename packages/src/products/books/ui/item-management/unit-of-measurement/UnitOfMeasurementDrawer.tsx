@@ -61,6 +61,7 @@ function UnitOfMeasurementDrawerPanel({
 
 	return (
 		<ModuleDrawer
+			className="books-compact-drawer item-management-form"
 			description={copy.description}
 			eyebrow={UnitOfMeasurementTitle}
 			formId={UnitOfMeasurementDrawerFormId}

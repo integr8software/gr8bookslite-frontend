@@ -4,13 +4,13 @@ import { useState } from "react";
 import { Save } from "lucide-react";
 import {
   PriceListsDrawerFormId,
-  PriceListsFieldClassName,
 } from "@gr8books/frontend/products/books/constants/item-management/item-price-lists/PriceListsConstants";
 import { createPriceListFormValues } from "@gr8books/frontend/products/books/data/item-management/item-price-lists/PriceListsData";
 import type { PriceListDrawerState, PriceListFormValues } from "@gr8books/frontend/products/books/types/item-management/item-price-lists/PriceListsTypes";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
+import { ModuleInputDefaultClassName } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@gr8books/frontend/shared/utils/status.util";
 
@@ -37,6 +37,7 @@ export function PriceListsDrawer({ drawer, onClose, onSave }: PriceListsDrawerPr
 
   return (
     <ModuleDrawer
+      className="books-compact-drawer item-management-form"
       isOpen
       title={title}
       description="Maintain price list setup details."
@@ -75,7 +76,7 @@ export function PriceListsDrawer({ drawer, onClose, onSave }: PriceListsDrawerPr
                 code: event.target.value,
               }))
             }
-            className={PriceListsFieldClassName}
+            className={ModuleInputDefaultClassName}
           />
         </Field>
         <Field label="Price List" required>
@@ -88,7 +89,7 @@ export function PriceListsDrawer({ drawer, onClose, onSave }: PriceListsDrawerPr
                 name: event.target.value,
               }))
             }
-            className={PriceListsFieldClassName}
+            className={ModuleInputDefaultClassName}
           />
         </Field>
         <Field label="Customer Group">
@@ -101,7 +102,7 @@ export function PriceListsDrawer({ drawer, onClose, onSave }: PriceListsDrawerPr
                 customerGroup: event.target.value,
               }))
             }
-            className={PriceListsFieldClassName}
+            className={ModuleInputDefaultClassName}
           />
         </Field>
         <Field label="Currency" required>
@@ -114,7 +115,7 @@ export function PriceListsDrawer({ drawer, onClose, onSave }: PriceListsDrawerPr
                 currencyCode: event.target.value.toUpperCase(),
               }))
             }
-            className={PriceListsFieldClassName}
+            className={ModuleInputDefaultClassName}
           />
         </Field>
         <Field label="Status" required>

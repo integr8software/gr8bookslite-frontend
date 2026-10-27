@@ -20,6 +20,10 @@ export type ItemVariationRecord = {
   requiredOnItem: boolean;
   affectsStock: boolean;
   status: ItemVariationStatus;
+  createdBy?: string;
+  createdAt?: string;
+  updatedBy?: string;
+  updatedAt?: string;
 };
 
 export type ItemVariationFormValues = Pick<ItemVariationRecord, "name" | "values" | "status">;

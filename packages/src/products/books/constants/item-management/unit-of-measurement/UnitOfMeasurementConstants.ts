@@ -23,11 +23,6 @@ export const UnitOfMeasurementTablePreferencesStorageKey =
 export const UnitOfMeasurementTablePreferencesModuleKey =
 	"maintenance:unit-of-measurement";
 
-export const UnitOfMeasurementFieldClassName =
-	"min-h-11 w-full rounded-md border border-darknavy/15 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/20 read-only:bg-offwhite/65 disabled:cursor-default disabled:bg-offwhite/65 disabled:text-darknavy";
-
-export const UnitOfMeasurementSelectClassName = `app-select-control ${UnitOfMeasurementFieldClassName} enabled:bg-white enabled:text-darknavy disabled:bg-offwhite/65 disabled:text-darknavy`;
-
 export const UnitOfMeasurementQuantityModeOptions = [
 	{ label: "Whole number quantities", value: "Integer" },
 	{ label: "Decimal quantities", value: "Float" },
@@ -64,17 +59,17 @@ export const UnitOfMeasurementTableColumns = [
 	{
 		key: "name",
 		label: "Unit of Measurement",
-		className: "w-[34%]",
+		className: "w-[40%]",
 	},
 	{
 		key: "symbol",
 		label: "Symbol",
-		className: "w-[16%]",
+		className: "w-[18%]",
 	},
 	{
 		key: "quantityMode",
 		label: "Quantity Type",
-		className: "w-[18%] text-center",
+		className: "w-[20%] text-center",
 	},
 	{
 		key: "status",
@@ -84,26 +79,26 @@ export const UnitOfMeasurementTableColumns = [
 	{
 		key: "createdBy",
 		label: "Created By",
-		className: "w-[14%]",
+		className: "w-[10%]",
 	},
 	{
 		key: "createdAt",
 		label: "Date Created",
-		className: "w-[16%]",
+		className: "w-[12%]",
 	},
 	{
 		key: "updatedBy",
 		label: "Updated By",
-		className: "w-[14%]",
+		className: "w-[10%]",
 	},
 	{
 		key: "updatedAt",
 		label: "Date Modified",
-		className: "w-[16%]",
+		className: "w-[12%]",
 	},
 	{
 		label: "Action",
-		className: "w-[16%] text-center",
+		className: "w-[12%] text-center",
 	},
 ] as const;
 

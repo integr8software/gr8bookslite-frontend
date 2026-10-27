@@ -1,0 +1,80 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import {
+  ApproveApprovalTransaction,
+  DisapproveApprovalTransaction,
+  GetApprovalTransactions,
+} from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
+import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
+import { ApprovedStatus } from "@gr8books/frontend/products/books/constants/approval-management/ApprovalTransactionConstants";
+import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
+
+export type ApprovalDecisionReference = {
+  enabled?: boolean;
+  referenceId?: string;
+  referenceNo?: string;
+};
+
+export function useApprovalDecision({
+  enabled,
+  moduleScope,
+  queryKey,
+  referenceId,
+  referenceNo,
+}: ApprovalDecisionReference & {
+  moduleScope: string;
+  queryKey: QueryKey;
+}) {
+  const companyId = useAppStore((state) => state.activeCompanyId);
+  const queryClient = useQueryClient();
+  const [isPending, setIsPending] = useState(false);
+  const transactionsQuery = useQuery({
+    queryKey: ApprovalManagementQueryKeys.transactions(companyId),
+    queryFn: GetApprovalTransactions,
+    enabled: Boolean(enabled && companyId !== null && referenceId),
+    retry: false,
+  });
+  const transaction = transactionsQuery.data?.find(
+    (item) =>
+      item.moduleScope === moduleScope &&
+      (item.referenceId === referenceId || item.referenceNo === referenceNo),
+  );
+
+  async function decide(action: "approve" | "disapprove", remarks: string) {
+    if (!transaction?.canUpdateStatus) return false;
+
+    setIsPending(true);
+    try {
+      const payload = { transactionId: transaction.id, data: { remarks: remarks.trim() || null } };
+      const updatedTransaction = action === "approve"
+        ? await ApproveApprovalTransaction(payload)
+        : await DisapproveApprovalTransaction(payload);
+      queryClient.setQueryData<ApprovalTransactionApiRecord[]>(
+        ApprovalManagementQueryKeys.transactions(companyId),
+        (transactions = []) => transactions.map((item) => item.id === updatedTransaction.id ? updatedTransaction : item),
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(companyId) }),
+        queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory(moduleScope, referenceId) }),
+        queryClient.invalidateQueries({ queryKey }),
+      ]);
+      toast.success(
+        action === "approve" && updatedTransaction.status !== ApprovedStatus
+          ? "Approval recorded. Waiting for the remaining approver(s)."
+          : `Transaction ${action === "approve" ? "approved" : "disapproved"}.`,
+      );
+      return true;
+    } catch {
+      toast.error(action === "approve" ? "Could not approve this transaction." : "Could not disapprove this transaction.");
+      return false;
+    } finally {
+      setIsPending(false);
+    }
+  }
+
+  return { canDecide: Boolean(enabled && transaction?.canUpdateStatus), decide, isPending };
+}

@@ -69,8 +69,8 @@ export function ServicesMaintenanceAccountingSetupTab({
               {option === "Existing"
                 ? "Use an existing posting account."
                 : isPurchase
-                  ? "Create an expense account for this service."
-                  : "Create a Service Revenues account for this service."}
+                  ? "Create New Expense Account"
+                  : "Create New Service Revenue Account"}
             </span>
           </button>
         ))}
@@ -92,7 +92,7 @@ export function ServicesMaintenanceAccountingSetupTab({
                 : undefined
             }
             options={expenseParentOptions}
-            placeholder={isLoadingExpenseParentOptions ? "Loading expense accounts..." : "--Select Expense Type--"}
+            placeholder={isLoadingExpenseParentOptions ? "Loading expense accounts..." : "Select Expense Type"}
             searchPlaceholder="Search expense types"
             onChange={onExpenseParentChange ?? (() => {})}
           />
@@ -118,7 +118,7 @@ export function ServicesMaintenanceAccountingSetupTab({
               disabled={isReadonly}
               readOnly={isReadonly}
               emptyMessage="No active accounts found."
-              placeholder="--Select Account Title--"
+              placeholder="Select Account Title"
               searchPlaceholder="Search account title or code"
               value={values.revenueCoaId}
               valueField="id"

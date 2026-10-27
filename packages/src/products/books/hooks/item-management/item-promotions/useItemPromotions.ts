@@ -57,8 +57,20 @@ export function useItemPromotions<TSelected = ItemPromotionsStoreState>(
 
 	const state: ItemPromotionsStoreState = {
 		promotions: promotionsQuery.data,
-		addPromotion: (promotion) => addPromotionMutation.mutate(promotion),
-		updatePromotion: (promotion) => updatePromotionMutation.mutate(promotion),
+		addPromotion: (promotion) => {
+			const timestamp = new Date().toISOString();
+			addPromotionMutation.mutate({ ...promotion, createdBy: "Current User", createdAt: timestamp, updatedBy: "Current User", updatedAt: timestamp });
+		},
+		updatePromotion: (promotion) => {
+			const existingPromotion = promotionsQuery.data.find((current) => current.id === promotion.id);
+			updatePromotionMutation.mutate({
+				...promotion,
+				createdBy: existingPromotion?.createdBy,
+				createdAt: existingPromotion?.createdAt,
+				updatedBy: "Current User",
+				updatedAt: new Date().toISOString(),
+			});
+		},
 		isLoading: promotionsQuery.isLoading,
 		isMutating:
 			addPromotionMutation.isPending || updatePromotionMutation.isPending,

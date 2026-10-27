@@ -18,8 +18,6 @@ export function renderCashAdvanceTableCell(
       return record.partyName;
     case "partyCode":
       return record.partyCode;
-    case "accountCode":
-      return record.accountCode || "";
     case "accountTitle":
       return record.accountTitle || "";
     case "currency":

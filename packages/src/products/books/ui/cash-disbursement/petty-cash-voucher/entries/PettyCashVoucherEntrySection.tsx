@@ -123,11 +123,12 @@ export function PettyCashVoucherEntrySection({
         title="Petty Cash Voucher Totals"
         currency={page.values.currency}
         rows={[
-          { label: "Subtotal (Gross)", amount: page.totals.grossAmount },
+          { label: "Subtotal (Gross Amount)", amount: page.totals.grossAmount },
           { label: "Net of VAT", amount: page.totals.netAmount },
-          { label: "VAT", amount: page.totals.vatAmount },
-          { label: "EWT", amount: page.totals.atcAmount, deduction: true },
+          { label: "Input VAT", amount: page.totals.vatAmount },
+          { label: "Less: Withholding Tax", amount: page.totals.atcAmount, deduction: true },
         ]}
+        totalLabel="Amount for Disbursement"
         totalAmount={page.totals.disburseAmount}
       />
       <PettyCashVoucherAccountingEntryTable

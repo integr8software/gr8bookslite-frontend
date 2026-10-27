@@ -15,6 +15,7 @@ import {
   ItemActiveStatus,
   ItemDefaultStatus,
   ItemInactiveStatus,
+  ItemsDefaultColumnVisibility,
   ItemsTableColumns,
 } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import type {
@@ -94,6 +95,7 @@ export function useItemsListPage() {
   const table = useReactTable({
     data: filteredItems,
     columns,
+    initialState: { columnVisibility: ItemsDefaultColumnVisibility },
     state: {
       pagination,
       sorting,

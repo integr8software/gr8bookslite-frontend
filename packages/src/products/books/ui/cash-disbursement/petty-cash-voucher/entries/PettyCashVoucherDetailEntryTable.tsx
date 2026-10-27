@@ -73,6 +73,24 @@ export function PettyCashVoucherDetailEntryTable({
     defaultColumnLabels: PettyCashVoucherItemColumnLabels,
     protectedColumnIds: PettyCashVoucherProtectedItemColumnIds,
   });
+  const resolvedColumnLabels = useMemo(
+    () => ({
+      ...columnLabels,
+      atcCode: ["ATC", "ATC Code"].includes(columnLabels.atcCode)
+        ? PettyCashVoucherItemColumnLabels.atcCode
+        : columnLabels.atcCode,
+      atcTreatment: columnLabels.atcTreatment === "ATC Treatment"
+        ? PettyCashVoucherItemColumnLabels.atcTreatment
+        : columnLabels.atcTreatment,
+      atcPercent: columnLabels.atcPercent === "ATC %"
+        ? PettyCashVoucherItemColumnLabels.atcPercent
+        : columnLabels.atcPercent,
+      atcAmount: columnLabels.atcAmount === "ATC Amount"
+        ? PettyCashVoucherItemColumnLabels.atcAmount
+        : columnLabels.atcAmount,
+    }),
+    [columnLabels],
+  );
 
   const allColumns = useMemo(
     () =>
@@ -81,7 +99,7 @@ export function PettyCashVoucherDetailEntryTable({
         canAddDisbursementType,
         canAddResponsibilityCenter,
         canAddSupplier,
-        columnLabels,
+        columnLabels: resolvedColumnLabels,
         columnWidths,
         disbursementTypeOptions,
         ewtOptions,
@@ -107,7 +125,7 @@ export function PettyCashVoucherDetailEntryTable({
       canAddResponsibilityCenter,
       canAddSupplier,
       errors.items,
-      columnLabels,
+      resolvedColumnLabels,
       columnWidths,
       disbursementTypeOptions,
       ewtOptions,
@@ -143,12 +161,12 @@ export function PettyCashVoucherDetailEntryTable({
           if (!col) return null;
           return {
             ...col,
-            header: columnLabels[columnId] || col.header,
+            header: resolvedColumnLabels[columnId] || col.header,
             width: columnWidths[columnId] ?? col.width,
           };
         })
         .filter((col): col is NonNullable<typeof col> => col !== null),
-    [allColumns, columnLabels, columnOrder, columnWidths, visibleColumnIds],
+    [allColumns, resolvedColumnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
@@ -157,10 +175,10 @@ export function PettyCashVoucherDetailEntryTable({
         id: columnId,
         isHideable: !PettyCashVoucherProtectedItemColumnIds.has(columnId),
         isVisible: visibleColumnIds.includes(columnId),
-        label: columnLabels[columnId],
+        label: resolvedColumnLabels[columnId],
         width: columnWidths[columnId],
       })),
-    [columnLabels, columnOrder, columnWidths, visibleColumnIds],
+    [resolvedColumnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
@@ -198,6 +216,7 @@ export function PettyCashVoucherDetailEntryTable({
   return (
     <ModuleDataEntry rowNumberColumnWidth={48}
       autoGrow
+      fitColumnsToContainer
       integratedHeader
       bordered
       collapsible

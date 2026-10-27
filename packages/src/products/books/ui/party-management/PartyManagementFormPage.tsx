@@ -75,7 +75,7 @@ function PartyManagementFormPageInner() {
 
   return (
     <>
-      <form id={PartyManagementFormId} onSubmit={page.handleSubmit} noValidate className="grid gap-5">
+      <form id={PartyManagementFormId} onSubmit={page.handleSubmit} noValidate className="books-compact-page grid gap-5">
         <PartyInformationActionHeader
           canSave={page.canSave}
           editHref={page.editHref}

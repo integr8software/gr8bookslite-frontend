@@ -146,7 +146,7 @@ export function RecurringTransactionsCreateFromTransactionPage() {
   };
 
   return (
-    <section className="grid gap-5 text-darknavy">
+    <section className="books-compact-page grid gap-5 text-darknavy">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

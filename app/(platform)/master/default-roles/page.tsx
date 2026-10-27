@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { MasterDefaultRoleListPage } from "@gr8books/platform/ui/master/default-roles/MasterDefaultRoleListPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { MasterDefaultRoleListPage } from "@gr8books/frontend/platform/ui/master/default-roles/MasterDefaultRoleListPage";
 
 export const metadata: Metadata = {
 	title: `Default Roles | ${AppName}`,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { PayrollTimekeepingRulesPage } from "@gr8books/payroll/ui/payroll-setup/payroll-timekeeping-rules/PayrollTimekeepingRulesPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { PayrollTimekeepingRulesPage } from "@gr8books/frontend/products/payroll/ui/payroll-setup/payroll-timekeeping-rules/PayrollTimekeepingRulesPage";
 
 const PageTitle = "Payroll & Timekeeping Rules";
 

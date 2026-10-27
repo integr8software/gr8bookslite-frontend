@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { FormSignatoryMaintenancePage } from "@gr8books/books/ui/system-administration/form-signatory/FormSignatoryMaintenancePage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { FormSignatoryMaintenancePage } from "@gr8books/frontend/products/books/ui/system-administration/form-signatory/FormSignatoryMaintenancePage";
 
 const PageTitle = "Form Signatory";
 

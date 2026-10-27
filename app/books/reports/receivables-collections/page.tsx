@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { ReceivablesCollectionsReportPage } from "@gr8books/books/ui/reports/receivables-collections/ReceivablesCollectionsReportPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { ReceivablesCollectionsReportPage } from "@gr8books/frontend/products/books/ui/reports/receivables-collections/ReceivablesCollectionsReportPage";
 
 const PageTitle = "Receivables & Collections";
 

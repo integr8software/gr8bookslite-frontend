@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { CashAdvanceActionModes } from "@gr8books/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
-import { CashAdvanceActionPage } from "@gr8books/books/ui/cash-disbursement/cash-advance/action/CashAdvanceActionPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { CashAdvanceActionModes } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { CashAdvanceActionPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceActionPage";
 
 const PageTitle = "Edit Cash Advance";
 

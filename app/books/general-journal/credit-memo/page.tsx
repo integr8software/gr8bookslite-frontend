@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { CreditMemoListPage } from "@gr8books/books/ui/general-journal/credit-memo/overview/CreditMemoListPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { CreditMemoListPage } from "@gr8books/frontend/products/books/ui/general-journal/credit-memo/overview/CreditMemoListPage";
 
 const PageTitle = "Credit Memo";
 

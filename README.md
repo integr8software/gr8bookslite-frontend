@@ -49,10 +49,10 @@ For the company billing page, the frontend only uses the PayMongo public key to 
 Shared frontend foundation lives in the workspace packages:
 
 ```txt
-packages/shared/src/services/api/ApiClient.ts
-packages/shared/src/services/app/QueryClient.ts
-packages/platform/src/hooks/app-shell/app/useAppStore.ts
-packages/platform/src/ui/app-shell/AppProviders.tsx
+packages/src/shared/services/api/ApiClient.ts
+packages/src/shared/services/app/QueryClient.ts
+packages/src/platform/hooks/app-shell/app/useAppStore.ts
+packages/src/platform/ui/app-shell/AppProviders.tsx
 ```
 
 What each one is for:
@@ -124,8 +124,8 @@ Next.js update. Stop the running server before switching commands.
 
 Use Node.js 22 or newer and pnpm 11.25.0. The frontend root is both the pnpm
 workspace root and the single Next.js app. Routes live in `app/`; source code
-lives in `packages/books`, `packages/crm`, `packages/payroll`,
-`packages/platform`, `packages/shared`, and `packages/public-site`. The shared
-package also owns generated API code. Package imports use `@gr8books/*`.
+lives in `packages/src/`, grouped into `products` (Books, CRM, and
+Payroll), `platform`, `shared`, and `public-site`. The shared folder also owns
+generated API code. Product imports use `@gr8books/frontend/products/<product>/...`.
 Turborepo runs the root build and lint scripts and caches their results.
 The `dev` and `start` tasks remain uncached.

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { UnitOfMeasurementListPage } from "@gr8books/books/ui/item-management/unit-of-measurement/UnitOfMeasurementListPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { UnitOfMeasurementListPage } from "@gr8books/frontend/products/books/ui/item-management/unit-of-measurement/UnitOfMeasurementListPage";
 
 const PageTitle = "Unit of Measurement";
 

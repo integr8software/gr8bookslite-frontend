@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { FixedAssetAction } from "@gr8books/books/ui/others/fixed-asset/Action";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { FixedAssetAction } from "@gr8books/frontend/products/books/ui/others/fixed-asset/Action";
 
 const PageTitle = "View Fixed Asset";
 

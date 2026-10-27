@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { ItemBundlesFormPage } from "@gr8books/books/ui/item-management/item-bundles/ItemBundlesFormPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { ItemBundlesFormPage } from "@gr8books/frontend/products/books/ui/item-management/item-bundles/ItemBundlesFormPage";
 
 const PageTitle = "View Item Bundles";
 

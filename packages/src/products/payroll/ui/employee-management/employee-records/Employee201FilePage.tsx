@@ -69,10 +69,10 @@ export function Employee201FilePage({ id }: { id?: string } = {}) {
                   </div>
                 </div>
                 <div className="mt-5 grid gap-4 border-t border-darknavy/10 pt-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <SummaryValue label="Employee status" value={currentAssignment?.values.employeeStatus || "No effective assignment"} />
+                  <SummaryValue label="Employee Status" value={currentAssignment?.values.employeeStatus || "No effective assignment"} />
                   <SummaryValue label="Department" value={currentAssignment?.values.department || "Not assigned"} />
-                  <SummaryValue label="Employment type" value={currentAssignment?.values.employmentStatus || "Not recorded"} />
-                  <SummaryValue label="Assignment effective" value={currentAssignment?.effectiveFrom || "Not recorded"} />
+                  <SummaryValue label="Employment Type" value={currentAssignment?.values.employmentStatus || "Not recorded"} />
+                  <SummaryValue label="Assignment Effective" value={currentAssignment?.effectiveFrom || "Not recorded"} />
                 </div>
               </section>
               <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
@@ -82,7 +82,7 @@ export function Employee201FilePage({ id }: { id?: string } = {}) {
                     Select a date to review the effective assignment, compensation, payment, and schedule versions.
                   </p>
                 </div>
-                <FormField className="w-full sm:w-48" label="As of date" htmlFor="employee-201-as-of">
+                <FormField className="w-full sm:w-48" label="As of Date" htmlFor="employee-201-as-of">
                   <input
                     id="employee-201-as-of"
                     type="date"

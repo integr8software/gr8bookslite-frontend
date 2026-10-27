@@ -1,5 +1,6 @@
-import { Search, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ModuleTableSearch } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import type { Employee201File } from "@gr8books/frontend/products/payroll/types/employee-management/employee-records/Employee201FileTypes";
 import { getEffectiveEmployee201Record } from "@gr8books/frontend/products/payroll/data/employee-management/employee-records/Employee201FileViewData";
 
@@ -33,13 +34,14 @@ export function Employee201Directory({ files, filteredFiles, selectedId, search,
           <h2 id="employee-files-heading" className="text-sm font-bold text-darknavy">Employee files</h2>
           <p className="mt-1 text-sm text-darknavy/55">{filteredFiles.length} of {files.length} fictitious records</p>
         </div>
-        <label className="relative block w-full sm:w-72">
-          <span className="sr-only">Search employee ID or name</span>
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-darknavy/40" aria-hidden="true" />
-          <input type="search" value={search} onChange={(event) => { setPage(1); onSearchChange(event.target.value); }}
+        <div className="w-full sm:w-72">
+          <ModuleTableSearch
+            label="Search employee ID or name"
+            value={search}
+            onChange={(value) => { setPage(1); onSearchChange(value); }}
             placeholder="Search ID or name"
-            className="h-10 w-full rounded-md border border-darknavy/15 bg-white pl-9 pr-3 text-sm text-darknavy outline-none placeholder:text-darknavy/40 focus:border-skyblue/60 focus:ring-2 focus:ring-skyblue/15" />
-        </label>
+          />
+        </div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[42rem] border-collapse text-left text-sm">

@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { Employee201HistoryOnlySections, Employee201VersionedSections } from "@gr8books/frontend/products/payroll/data/employee-management/employee-records/Employee201FileViewData";
 import type { Employee201File, Employee201Section, Employee201SectionId } from "@gr8books/frontend/products/payroll/types/employee-management/employee-records/Employee201FileTypes";
 import type { PayrollSetupValues } from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
-import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
+import { PayrollCompactFormField } from "@gr8books/frontend/products/payroll/ui/PayrollCompactFormField";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { Employee201FileSection } from "./Employee201FileSection";
 import { Employee201MaintenanceFields } from "./Employee201MaintenanceFields";
@@ -77,10 +77,10 @@ export function Employee201MaintenanceSection({ file, section, setup, onAdd, onC
             <p className="mt-1 text-sm text-darknavy/55">{editingId ? "This replaces the selected mock value; a backend audit trail is not connected." : "Existing dated records remain visible in the 201 file history."}</p>
           </div>
           {isVersioned ? (
-            <FormField label="Effective from" htmlFor={`employee-201-effective-${section.id}`} required>
+            <PayrollCompactFormField label="Effective From" htmlFor={`employee-201-effective-${section.id}`} required>
               <input id={`employee-201-effective-${section.id}`} type="date" value={effectiveFrom}
                 onChange={(event) => { setEffectiveFrom(event.target.value); setError(""); }} />
-            </FormField>
+            </PayrollCompactFormField>
           ) : null}
           <Employee201MaintenanceFields sectionId={section.id}
             fields={section.fields.filter((field) => !isVersioned || !["salaryEffectivityDate", "scheduleValidFrom"].includes(field.key))}

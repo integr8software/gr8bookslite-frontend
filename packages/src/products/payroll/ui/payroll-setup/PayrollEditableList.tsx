@@ -4,7 +4,7 @@ import { Fragment, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { PayrollListDefinition } from "@gr8books/frontend/products/payroll/constants/payroll-setup/PayrollSetupConstants";
 import type { PayrollSetupListKey, PayrollSetupRow } from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
-import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
+import { PayrollCompactFormField } from "@gr8books/frontend/products/payroll/ui/PayrollCompactFormField";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
 type Props = {
@@ -51,7 +51,7 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
                 Remove
               </button>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               {definition.fields.filter((field) => isVisibleField(definition.key, row, field.key)).map((field) => {
                 const id = `payroll-${definition.key}-${row.id}-${field.key}`;
                 const options =
@@ -69,7 +69,7 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
                         {field.section}
                       </h3>
                     ) : null}
-                    <FormField
+                    <PayrollCompactFormField
                       label={field.label}
                       htmlFor={id}
                       required={required}
@@ -83,7 +83,7 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
                           value={row[field.key] ?? ""}
                           onChange={(event) => onUpdate(definition.key, row.id, field.key, event.target.value)}
                         >
-                          <option value="">Select {field.label.toLowerCase()}</option>
+                          <option value="">Select {field.label}</option>
                           {options.map((option) => (
                             <option key={option} value={option}>
                               {option}
@@ -128,7 +128,7 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
                           }
                         />
                       )}
-                    </FormField>
+                    </PayrollCompactFormField>
                   </Fragment>
                 );
               })}

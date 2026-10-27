@@ -9,7 +9,7 @@ import {
 } from "@gr8books/frontend/products/payroll/constants/payroll-setup/PayrollSetupConstants";
 import { usePayrollSetupDraft } from "@gr8books/frontend/products/payroll/hooks/payroll-setup/usePayrollSetupDraft";
 import type { PayrollSetupTab } from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
-import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
+import { PayrollCompactFormField } from "@gr8books/frontend/products/payroll/ui/PayrollCompactFormField";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { PayrollEditableList } from "./PayrollEditableList";
 
@@ -48,8 +48,8 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
             <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
               <h2 className="text-base font-semibold text-darknavy">Payroll calendar</h2>
               <p className="mb-5 mt-1 text-sm text-darknavy/60">Set the frequency and cutoff schedule for upcoming pay runs.</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label="Pay frequency" required>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <PayrollCompactFormField label="Pay Frequency" required>
                   <select
                     value={page.values.payrollFrequency}
                     onChange={(event) => page.updateCalendar("payrollFrequency", event.target.value)}
@@ -60,8 +60,8 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
                       </option>
                     ))}
                   </select>
-                </FormField>
-                <FormField label="Cut-off schedule" required error={page.fieldErrors["calendar.cutoffSchedule"]}>
+                </PayrollCompactFormField>
+                <PayrollCompactFormField label="Cut-off Schedule" required error={page.fieldErrors["calendar.cutoffSchedule"]}>
                   <select
                     aria-invalid={Boolean(page.fieldErrors["calendar.cutoffSchedule"])}
                     value={isCustomCutoff ? CutoffOptions[2] : page.values.cutoffSchedule}
@@ -73,24 +73,24 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
                       </option>
                     ))}
                   </select>
-                </FormField>
+                </PayrollCompactFormField>
                 {isCustomCutoff ? (
-                  <FormField label="Custom cut-off details" required error={page.fieldErrors["calendar.cutoffSchedule"]}>
+                  <PayrollCompactFormField label="Custom Cut-off Details" required error={page.fieldErrors["calendar.cutoffSchedule"]}>
                     <input
                       aria-invalid={Boolean(page.fieldErrors["calendar.cutoffSchedule"])}
                       value={page.values.cutoffSchedule === CutoffOptions[2] ? "" : page.values.cutoffSchedule}
                       placeholder="e.g. 10–25 / 26–9"
                       onChange={(event) => page.updateCalendar("cutoffSchedule", event.target.value)}
                     />
-                  </FormField>
+                  </PayrollCompactFormField>
                 ) : null}
-                <FormField label="First pay date">
+                <PayrollCompactFormField label="First Pay Date">
                   <input
                     type="date"
                     value={page.values.firstPayDate}
                     onChange={(event) => page.updateCalendar("firstPayDate", event.target.value)}
                   />
-                </FormField>
+                </PayrollCompactFormField>
               </div>
             </section>
           ) : null}

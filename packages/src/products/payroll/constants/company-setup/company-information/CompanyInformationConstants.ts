@@ -4,9 +4,9 @@ export const CompanyInformationStorageKey = "mock.companyInformation";
 export const CompanyInformationSavedEvent = "payroll:company-information-saved";
 
 export const CompanyInformationTabs: { id: CompanyInformationTab; label: string }[] = [
-  { id: "general", label: "Company profile" },
+  { id: "general", label: "Company Profile" },
   { id: "government", label: "Government IDs" },
-  { id: "address", label: "Address & contacts" },
+  { id: "address", label: "Address & Contacts" },
 ];
 
 export type CompanyFieldDefinition = {

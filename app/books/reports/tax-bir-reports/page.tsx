@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { TaxBirReportsReportPage } from "@gr8books/books/ui/reports/tax-bir-reports/TaxBirReportsReportPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { TaxBirReportsReportPage } from "@gr8books/frontend/products/books/ui/reports/tax-bir-reports/TaxBirReportsReportPage";
 
 const PageTitle = "Tax & BIR Reports";
 

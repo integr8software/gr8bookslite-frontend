@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { HolidaysPage } from "@gr8books/payroll/ui/timekeeping-setup/holidays/HolidaysPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { HolidaysPage } from "@gr8books/frontend/products/payroll/ui/timekeeping-setup/holidays/HolidaysPage";
 
 const PageTitle = "Holidays";
 

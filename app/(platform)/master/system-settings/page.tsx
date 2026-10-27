@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { AccountSettingsPage } from "@gr8books/platform/ui/account/AccountSettingsPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { AccountSettingsPage } from "@gr8books/frontend/platform/ui/account/AccountSettingsPage";
 
 export const metadata: Metadata = {
 	title: `Master Settings | ${AppName}`,

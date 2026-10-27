@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { ChartsOfAccountsListPage } from "@gr8books/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsListPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { ChartsOfAccountsListPage } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsListPage";
 
 const PageTitle = "Charts Of Accounts";
 

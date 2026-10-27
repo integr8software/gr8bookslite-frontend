@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AppShell } from "@gr8books/platform/ui/app-shell/AppShell";
+import { AppShell } from "@gr8books/frontend/platform/ui/app-shell/AppShell";
 
 export default function CrmLayout({ children }: { children: ReactNode }) {
   return <AppShell>{children}</AppShell>;

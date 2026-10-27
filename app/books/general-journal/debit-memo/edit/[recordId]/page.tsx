@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { DebitMemoFormPage } from "@gr8books/books/ui/general-journal/debit-memo/form/DebitMemoFormPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { DebitMemoFormPage } from "@gr8books/frontend/products/books/ui/general-journal/debit-memo/form/DebitMemoFormPage";
 
 const PageTitle = "Edit Debit Memo";
 

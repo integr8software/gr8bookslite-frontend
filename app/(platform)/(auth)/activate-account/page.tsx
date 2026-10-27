@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { ActivateAccountForm } from "@gr8books/platform/ui/auth/ActivateAccountForm";
-import { GradientBlurBackground } from "@gr8books/shared/ui/backgrounds/GradientBlurBackground";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { ActivateAccountForm } from "@gr8books/frontend/platform/ui/auth/ActivateAccountForm";
+import { GradientBlurBackground } from "@gr8books/frontend/shared/ui/backgrounds/GradientBlurBackground";
 
 export const metadata: Metadata = {
   title: `Create password | ${AppName}`,

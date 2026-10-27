@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { RecurringTransactionsCreateFromTransactionPage } from "@gr8books/books/ui/financial-maintenance/recurring-transactions/RecurringTransactionsCreateFromTransactionPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { RecurringTransactionsCreateFromTransactionPage } from "@gr8books/frontend/products/books/ui/financial-maintenance/recurring-transactions/RecurringTransactionsCreateFromTransactionPage";
 
 const PageTitle = "Create Recurring Template from Transaction";
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { AdvancesToSuppliersOverviewPage } from "@gr8books/books/ui/cash-disbursement/advances-to-suppliers/overview/AdvancesToSuppliersOverviewPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { AdvancesToSuppliersOverviewPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/advances-to-suppliers/overview/AdvancesToSuppliersOverviewPage";
 
 const PageTitle = "Advances To Suppliers";
 

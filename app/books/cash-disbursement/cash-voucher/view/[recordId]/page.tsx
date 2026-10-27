@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { CashVoucherActionPage } from "@gr8books/books/ui/cash-disbursement/cash-voucher/action/CashVoucherActionPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { CashVoucherActionPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherActionPage";
 
 const PageTitle = "View Cash Voucher";
 

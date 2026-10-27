@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { DisbursementVoucherOverviewPage } from "@gr8books/books/ui/cash-disbursement/disbursement-voucher/overview/DisbursementVoucherOverviewPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { DisbursementVoucherOverviewPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/overview/DisbursementVoucherOverviewPage";
 
 const PageTitle = "Disbursement Voucher";
 

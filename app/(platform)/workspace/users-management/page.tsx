@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { WorkspaceUsersManagementMain } from "@gr8books/platform/ui/workspace/users-management/WorkspaceUsersManagementMain";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { WorkspaceUsersManagementMain } from "@gr8books/frontend/platform/ui/workspace/users-management/WorkspaceUsersManagementMain";
 
 export const metadata: Metadata = {
 	title: `Users Management | ${AppName}`,

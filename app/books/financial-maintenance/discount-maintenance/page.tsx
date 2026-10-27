@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { DiscountMaintenanceListPage } from "@gr8books/books/ui/financial-maintenance/discount-maintenance/DiscountMaintenanceListPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { DiscountMaintenanceListPage } from "@gr8books/frontend/products/books/ui/financial-maintenance/discount-maintenance/DiscountMaintenanceListPage";
 
 const PageTitle = "Discount Maintenance";
 

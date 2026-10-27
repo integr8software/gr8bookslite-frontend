@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { notFound } from "next/navigation";
 import {
   StatusErrorPage,
   type StatusErrorPageVariant,
-} from "@gr8books/shared/ui/feedback/StatusErrorPage";
-import { AnimatedErrorPage } from "@gr8books/shared/ui/feedback/AnimatedErrorPage";
+} from "@gr8books/frontend/shared/ui/feedback/StatusErrorPage";
+import { AnimatedErrorPage } from "@gr8books/frontend/shared/ui/feedback/AnimatedErrorPage";
 
 const supportedErrorIds = ["401", "403", "500"] as const;
 

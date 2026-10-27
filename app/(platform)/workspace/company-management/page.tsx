@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { CompanyManagementPage } from "@gr8books/platform/ui/workspace/companies/CompanyManagementPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { CompanyManagementPage } from "@gr8books/frontend/platform/ui/workspace/companies/CompanyManagementPage";
 
 export const metadata: Metadata = {
 	title: `Companies | ${AppName}`,

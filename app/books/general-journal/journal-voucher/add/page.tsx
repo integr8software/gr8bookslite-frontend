@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { JournalVoucherActionPage } from "@gr8books/books/ui/general-journal/journal-voucher/action/JournalVoucherActionPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { JournalVoucherActionPage } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/action/JournalVoucherActionPage";
 
 const PageTitle = "Add Journal Voucher";
 

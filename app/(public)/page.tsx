@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import {
 	AppDescription,
 	AppKeywords,
-} from "@gr8books/shared/constants/app/AppMetadata";
-import { LandingPage } from "@gr8books/public-site/landing-page/ui/LandingPage";
+} from "@gr8books/frontend/shared/constants/app/AppMetadata";
+import { LandingPage } from "@gr8books/frontend/public-site/landing-page/ui/LandingPage";
 
 export const metadata: Metadata = {
 	title: `${AppName} | Cloud Accounting and Inventory Software`,

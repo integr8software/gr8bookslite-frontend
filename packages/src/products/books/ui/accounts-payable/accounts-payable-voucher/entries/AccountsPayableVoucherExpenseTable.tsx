@@ -1,0 +1,447 @@
+"use client";
+import { AtcTreatmentOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
+
+import {
+  AccountsPayableVoucherExpenseColumnIds,
+  AccountsPayableVoucherExpenseColumnLabels,
+  AccountsPayableVoucherExpenseColumnWidths,
+  AccountsPayableVoucherExpenseDefaultVisibleColumnIds,
+  AccountsPayableVoucherExpenseProtectedColumnIds,
+  AccountsPayableVoucherExpenseReadonlyVisibleColumnIds,
+  AccountsPayableVoucherPurchaseTransactionType,
+} from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import { formatAccountsPayableVoucherAmount } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
+import {
+  createExpenseLineLookupAccount,
+  getLookupAccountEmptyMessage,
+  getSelectableLookupAccountId,
+  mergeLookupAccountOptions,
+} from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableLookups";
+import {
+  useAccountsPayableVoucherPartyOptions,
+  useAccountsPayableVoucherResponsibilityCenterOptions,
+  useAccountsPayableVoucherPostingAccountOptions,
+} from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
+import type { useAccountsPayableVoucherFormPage } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucherFormPage";
+import { useTaxes } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
+import type { AccountsPayableVoucherDataEntryPanelProps } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableTypes";
+import type {
+  AccountsPayableVoucherExpenseColumnId,
+  AccountsPayableVoucherExpenseLine,
+  AccountsPayableVoucherExpenseLineField,
+  AccountsPayableVoucherLookupAccount,
+  AccountsPayableVoucherLookupParty,
+} from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
+import {
+  applyExpenseLinePartyTaxDefaults,
+  calculateExpenseColumnFitWidth,
+  createPartyOptions,
+  createResponsibilityCenterOptions,
+  entryDropdownClassName,
+  ExpenseDetailValue,
+  findPartyRecordByCode,
+  getExpenseColumnTotal,
+  isExpenseColumnId,
+  LineAmountInput,
+  LineInput,
+  moveColumnId,
+  PartyDropdown,
+  ResponsibilityCenterDropdown,
+  updateVisibleColumnIds,
+} from "@gr8books/frontend/products/books/ui/accounts-payable/accounts-payable-voucher/entries/AccountsPayableVoucherDataEntryTableHelpers";
+import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
+import {
+  ModuleDataEntry,
+  type ModuleDataEntryColumn,
+  type ModuleDataEntryColumnOption,
+} from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
+import { clampColumnWidth } from "@gr8books/frontend/shared/utils/entry-table-state.util";
+import { createCsv } from "@gr8books/frontend/shared/utils/csv.util";
+import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
+import {
+  createEwtOptions,
+  createVatOptions,
+  getEwtPercentFromCode,
+  getVatPercentFromRate,
+  getVatRateFromCode,
+} from "@gr8books/frontend/shared/data/tax/TaxRateDialogData";
+import { useMemo, useState } from "react";
+
+const PurchaseTaxCodeQuery = {
+  transactionType: AccountsPayableVoucherPurchaseTransactionType,
+} as const;
+
+export function AccountsPayableVoucherExpenseTable({
+  canAddPartyName,
+  onAddPartyName,
+  page,
+  title,
+}: AccountsPayableVoucherDataEntryPanelProps) {
+  const isReadonly = page.isExpenseDetailsReadonly;
+  const [columnOrder, setColumnOrder] = useState<AccountsPayableVoucherExpenseColumnId[]>([...AccountsPayableVoucherExpenseColumnIds]);
+  const [visibleColumnIds, setVisibleColumnIds] = useState<AccountsPayableVoucherExpenseColumnId[]>([
+    ...(page.mode === "view" ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
+  ]);
+  const [columnLabels, setColumnLabels] = useState<Record<AccountsPayableVoucherExpenseColumnId, string>>({
+    ...AccountsPayableVoucherExpenseColumnLabels,
+  });
+  const [columnWidths, setColumnWidths] = useState<Record<AccountsPayableVoucherExpenseColumnId, number>>({
+    ...AccountsPayableVoucherExpenseColumnWidths,
+  });
+  const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
+  const postingAccountOptionsQuery = useAccountsPayableVoucherPostingAccountOptions();
+  const responsibilityCenterOptionsQuery = useAccountsPayableVoucherResponsibilityCenterOptions();
+  const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
+  const responsibilityCenters = useMemo(() => responsibilityCenterOptionsQuery.data ?? [], [responsibilityCenterOptionsQuery.data]);
+  const expenseTypeAccounts = useMemo(
+    () => mergeLookupAccountOptions(postingAccountOptionsQuery.data ?? [], page.values.expenseLines.map(createExpenseLineLookupAccount)),
+    [page.values.expenseLines, postingAccountOptionsQuery.data],
+  );
+  const expenseTypeEmptyMessage = getLookupAccountEmptyMessage(postingAccountOptionsQuery, "No account allocations found.");
+  const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);
+  const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
+  const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
+  const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
+  const partyOptions = useMemo<AppAdvancedDropdownOption[]>(
+    () =>
+      createPartyOptions(partyRecords, [
+        ...page.values.expenseLines,
+        ...page.values.accountingEntries,
+        {
+          partyCode: page.values.partyCode,
+          partyName: page.values.partyName,
+        },
+      ]),
+    [page.values.accountingEntries, page.values.expenseLines, page.values.partyCode, page.values.partyName, partyRecords],
+  );
+  const responsibilityCenterOptions = useMemo<AppAdvancedDropdownOption[]>(
+    () => createResponsibilityCenterOptions(responsibilityCenters, page.values.expenseLines),
+    [page.values.expenseLines, responsibilityCenters],
+  );
+  const visibleColumnOrder = columnOrder.filter((columnId) => visibleColumnIds.includes(columnId));
+  const columns: ModuleDataEntryColumn<AccountsPayableVoucherExpenseLine>[] = visibleColumnOrder.map((columnId, index) => ({
+    header: columnLabels[columnId],
+    id: columnId,
+    isRemovable: !AccountsPayableVoucherExpenseProtectedColumnIds.has(columnId),
+    stickyLeft: index < 2,
+    renderCell: (line) =>
+      renderExpenseCell(
+        page,
+        line,
+        columnId,
+        expenseTypeAccounts,
+        expenseTypeEmptyMessage,
+        partyOptions,
+        partyRecords,
+        responsibilityCenterOptions,
+        vatOptions,
+        ewtOptions,
+        taxCodes,
+        canAddPartyName,
+        () => {
+          void partyOptionsQuery.refetch();
+        },
+        (lineId) => onAddPartyName({ kind: "expense", id: lineId }),
+      ),
+    width: columnWidths[columnId],
+    widthClassName: "",
+    widthMode: "fixed",
+  }));
+  const columnOptions: ModuleDataEntryColumnOption[] = columnOrder.map((columnId) => ({
+    id: columnId,
+    isHideable: !AccountsPayableVoucherExpenseProtectedColumnIds.has(columnId),
+    isVisible: visibleColumnIds.includes(columnId),
+    label: columnLabels[columnId],
+    width: columnWidths[columnId],
+    widthMode: "fixed",
+  }));
+
+  function updateColumnHeader(columnId: string, header: string) {
+    if (!isExpenseColumnId(columnId)) {
+      return;
+    }
+
+    setColumnLabels((currentLabels) => ({
+      ...currentLabels,
+      [columnId]: header,
+    }));
+  }
+
+  function updateColumnWidth(columnId: string, width: number) {
+    if (!isExpenseColumnId(columnId)) {
+      return;
+    }
+
+    setColumnWidths((currentWidths) => ({
+      ...currentWidths,
+      [columnId]: clampColumnWidth(width),
+    }));
+  }
+
+  function fitColumnWidth(columnId: string) {
+    if (!isExpenseColumnId(columnId)) {
+      return;
+    }
+
+    updateColumnWidth(
+      columnId,
+      calculateExpenseColumnFitWidth({
+        columnId,
+        columnLabels,
+        lines: page.values.expenseLines,
+      }),
+    );
+  }
+
+  function moveColumn(fromColumnId: string, toColumnId: string) {
+    if (!isExpenseColumnId(fromColumnId) || !isExpenseColumnId(toColumnId)) {
+      return;
+    }
+
+    setColumnOrder((currentOrder) => moveColumnId(currentOrder, fromColumnId, toColumnId));
+  }
+
+  function resetColumns() {
+    setColumnOrder([...AccountsPayableVoucherExpenseColumnIds]);
+    setVisibleColumnIds([
+      ...(page.mode === "view" ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
+    ]);
+    setColumnLabels({ ...AccountsPayableVoucherExpenseColumnLabels });
+    setColumnWidths({ ...AccountsPayableVoucherExpenseColumnWidths });
+  }
+
+  function toggleColumnVisibility(columnId: string, isVisible: boolean) {
+    if (!isExpenseColumnId(columnId)) {
+      return;
+    }
+
+    if (!isVisible && AccountsPayableVoucherExpenseProtectedColumnIds.has(columnId)) {
+      return;
+    }
+
+    setVisibleColumnIds((currentVisibleIds) => updateVisibleColumnIds(currentVisibleIds, columnOrder, columnId, isVisible));
+  }
+
+  function exportVisibleRows() {
+    const csvRows = [
+      visibleColumnOrder.map((columnId) => columnLabels[columnId]),
+      ...page.values.expenseLines.map((line) =>
+        visibleColumnOrder.map((columnId) =>
+          String(line[columnId] ?? ""),
+        ),
+      ),
+    ];
+    downloadBlob(new Blob([createCsv(csvRows)], { type: "text/csv;charset=utf-8" }), "apv-payable-details.csv");
+  }
+
+  return (
+      <ModuleDataEntry
+        canConfigureColumnsWhenReadonly
+        isSquare
+        isRowNumberColumnFixed
+        columns={columns}
+        columnResetLabel="Default"
+        columnOptions={columnOptions}
+        description={page.mode === "edit" && !page.isReadonly && isReadonly
+          ? "Payable Details are read-only while this APV has Accounting Entries instead of payable lines."
+          : ""}
+        emptyRowLabel="APV row"
+        error={page.errors.expenseLines}
+        isDraggable
+        isReadonly={isReadonly}
+        rows={page.values.expenseLines}
+        summaryCells={{
+          amount: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "amount")),
+          atcAmount: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "atcAmount")),
+          netAmount: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "netAmount")),
+          totalAmountDue: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "totalAmountDue")),
+          vatAmount: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "vatAmount")),
+        }}
+        summaryRowHeader="Totals"
+        title={title}
+        onAddRows={page.addExpenseLines}
+        onAutoColumnWidth={fitColumnWidth}
+        onClearRows={page.clearExpenseLines}
+        onDuplicateRow={page.duplicateExpenseLine}
+        onExport={exportVisibleRows}
+        onFitColumnWidth={fitColumnWidth}
+        onInsertRow={page.insertExpenseLine}
+        onMoveColumn={moveColumn}
+        onMoveRow={page.moveExpenseLine}
+        onRemoveRow={page.removeExpenseLine}
+        onResetColumns={resetColumns}
+        onToggleColumnVisibility={toggleColumnVisibility}
+        onUpdateColumnHeader={updateColumnHeader}
+        onUpdateColumnWidth={updateColumnWidth}
+      />
+  );
+}
+
+function renderExpenseCell(
+  page: ReturnType<typeof useAccountsPayableVoucherFormPage>,
+  line: AccountsPayableVoucherExpenseLine,
+  columnId: AccountsPayableVoucherExpenseColumnId,
+  expenseTypeAccounts: AccountsPayableVoucherLookupAccount[],
+  expenseTypeEmptyMessage: string,
+  partyOptions: AppAdvancedDropdownOption[],
+  partyRecords: AccountsPayableVoucherLookupParty[],
+  responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  vatOptions: AppAdvancedDropdownOption[],
+  ewtOptions: AppAdvancedDropdownOption[],
+  taxCodes: Parameters<typeof createVatOptions>[0],
+  canAddPartyName: boolean,
+  onOpenPartyName: () => void,
+  onAddPartyName: (lineId: string) => void,
+) {
+  const lineErrors = page.errors.expenseLineErrors?.[line.id] ?? {};
+  const isReadonly = page.isExpenseDetailsReadonly;
+
+  switch (columnId) {
+    case "expenseType":
+      return (
+        <ChartAccountDropdown
+          accounts={expenseTypeAccounts}
+          emptyMessage={expenseTypeEmptyMessage}
+          value={line.expenseType}
+          valueField="accountName"
+          readOnly={isReadonly}
+          isClearable
+          className={entryDropdownClassName(lineErrors.expenseType || lineErrors.expenseAccountCode)}
+          ariaInvalid={Boolean(lineErrors.expenseType || lineErrors.expenseAccountCode)}
+          placeholder="Select account / allocation"
+          searchPlaceholder="Search account code or allocation"
+          onChange={() => undefined}
+          onSelectAccount={(account) => {
+            page.updateExpenseLine(line.id, "expenseAccountId", getSelectableLookupAccountId(account));
+            page.updateExpenseLine(line.id, "expenseAccountCode", account?.accountNumber ?? "");
+            page.updateExpenseLine(line.id, "expenseType", account?.accountName ?? "");
+          }}
+        />
+      );
+    case "particulars":
+      return (
+        <LineInput
+          error={lineErrors.particulars}
+          value={line.particulars}
+          readOnly={isReadonly}
+          onChange={(value) => page.updateExpenseLine(line.id, "particulars", value)}
+        />
+      );
+    case "amount":
+      return (
+        <LineAmountInput
+          disabled={isReadonly}
+          error={lineErrors.amount}
+          value={line.atcTreatment === "Top Up" ? line.enteredAmount ?? line.totalAmountDue : line.amount}
+          onChange={(value) => page.updateExpenseLine(line.id, "enteredAmount", value)}
+        />
+      );
+    case "vatAmount":
+    case "netAmount":
+    case "atcAmount":
+    case "totalAmountDue":
+      return <ExpenseDetailValue value={line[columnId]} />;
+    case "partyCode":
+      return <LineInput value={line.partyCode} onChange={() => undefined} readOnly />;
+    case "vatPercent":
+    case "atcPercent":
+      return <ExpenseDetailValue value={line[columnId]} suffix="%" />;
+    case "vat": {
+      const lineVatOptions =
+        line.vat && !vatOptions.some((opt) => opt.value.trim().toLowerCase() === line.vat.trim().toLowerCase())
+          ? [{ name: line.vat, value: line.vat }, ...vatOptions]
+          : vatOptions;
+      return (
+        <AppAdvancedDropdown
+          value={line.vat}
+          readOnly={isReadonly}
+          options={lineVatOptions}
+          placeholder="Select VAT"
+          searchPlaceholder="Search VAT rate or description"
+          className={entryDropdownClassName()}
+          onChange={(value) => {
+            const vat = String(value);
+            const taxRate = getVatRateFromCode(vat, taxCodes ?? []);
+
+            page.updateExpenseLine(line.id, "vat", vat);
+            page.updateExpenseLine(line.id, "vatPercent", getVatPercentFromRate(taxRate));
+          }}
+        />
+      );
+    }
+    case "atc": {
+      const lineEwtOptions =
+        line.atc &&
+        !ewtOptions.some(
+          (opt) =>
+            opt.value.trim().toLowerCase() === line.atc.trim().toLowerCase() ||
+            opt.name.trim().toLowerCase().includes(line.atc.trim().toLowerCase()),
+        )
+          ? [{ name: line.atc, value: line.atc }, ...ewtOptions]
+          : ewtOptions;
+      return (
+        <AppAdvancedDropdown
+          value={line.atc}
+          readOnly={isReadonly}
+          options={lineEwtOptions}
+          placeholder="Select EWT"
+          searchPlaceholder="Search EWT code, rate, or description"
+          className={entryDropdownClassName()}
+          onChange={(value) => {
+            const ewt = String(value);
+
+            page.updateExpenseLine(line.id, "atc", ewt);
+            page.updateExpenseLine(line.id, "atcPercent", getEwtPercentFromCode(ewt, taxCodes ?? []));
+          }}
+        />
+      );
+    }
+    case "atcTreatment":
+      return (
+        <AppAdvancedDropdown
+          value={line.atcTreatment ?? "None"}
+          readOnly={isReadonly}
+          options={AtcTreatmentOptions}
+          placeholder=""
+          className={entryDropdownClassName()}
+          onChange={(value) => page.updateExpenseLine(line.id, "atcTreatment", String(value) as NonNullable<AccountsPayableVoucherExpenseLine["atcTreatment"]>)}
+        />
+      );
+    case "partyName":
+      return (
+        <PartyDropdown
+          canAddPartyName={canAddPartyName}
+          isReadonly={isReadonly}
+          options={partyOptions}
+          partyCode={line.partyCode}
+          partyName={line.partyName}
+          onAddPartyName={() => onAddPartyName(line.id)}
+          onOpen={onOpenPartyName}
+          onSelect={(partyCode, partyName) => {
+            page.updateExpenseLine(line.id, "partyCode", partyCode);
+            page.updateExpenseLine(line.id, "partyName", partyName);
+            applyExpenseLinePartyTaxDefaults(page, line.id, findPartyRecordByCode(partyRecords, partyCode), taxCodes);
+          }}
+        />
+      );
+    case "responsibilityCenter":
+      return (
+        <ResponsibilityCenterDropdown
+          isReadonly={isReadonly}
+          options={responsibilityCenterOptions}
+          value={line.responsibilityCenter}
+          onChange={(value) => page.updateExpenseLine(line.id, "responsibilityCenter", value)}
+        />
+      );
+    default:
+      return (
+        <LineInput
+          disabled={isReadonly}
+          error={lineErrors[columnId as keyof typeof lineErrors]}
+          value={String(line[columnId] ?? "")}
+          onChange={(value) => page.updateExpenseLine(line.id, columnId as AccountsPayableVoucherExpenseLineField, value)}
+        />
+      );
+  }
+}

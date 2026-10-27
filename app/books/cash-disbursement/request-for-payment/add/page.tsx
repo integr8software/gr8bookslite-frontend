@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { RequestForPaymentActionPage } from "@gr8books/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentActionPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { RequestForPaymentActionPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentActionPage";
 
 const PageTitle = "Add Request for Payment";
 

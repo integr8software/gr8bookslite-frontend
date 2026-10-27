@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import ReturnAndRefundPolicyForm from "@gr8books/platform/ui/auth/ReturnAndRefundPolicyForm";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import ReturnAndRefundPolicyForm from "@gr8books/frontend/platform/ui/auth/ReturnAndRefundPolicyForm";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
 
 export const metadata: Metadata = {
 	title: `Return & Refund Policy | ${AppName}`,

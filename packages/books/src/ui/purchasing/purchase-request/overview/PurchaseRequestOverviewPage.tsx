@@ -96,13 +96,13 @@ export function PurchaseRequestOverviewPage() {
             onClick: () => setStatusFilter("For Approval"),
           },
           {
-            label: "Posted",
-            value: count("Posted"),
-            summary: "Approved and posted requests",
+            label: "Closed",
+            value: count("Closed"),
+            summary: "Approved requests",
             icon: CheckCircle2,
             tone: "emerald",
-            isActive: statusFilter === "Posted",
-            onClick: () => setStatusFilter("Posted"),
+            isActive: statusFilter === "Closed",
+            onClick: () => setStatusFilter("Closed"),
           },
           {
             label: "Disapproved",

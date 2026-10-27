@@ -29,14 +29,14 @@ export const PurchaseRequestStatusFilterOptions = [
   { label: "All", value: "all" },
   { label: "Draft", value: "Draft" },
   { label: "For Approval", value: "For Approval" },
-  { label: "Posted", value: "Posted" },
+  { label: "Closed", value: "Closed" },
   { label: "Disapproved", value: "Disapproved" },
   { label: "Cancelled", value: "Cancelled" },
 ] as const;
 
 export const PurchaseRequestTypeOptions = ["Goods", "Services", "Assets", "Goods & Services"] as const;
 
-export const PurchaseRequestStatusOptions: PurchaseRequestStatus[] = ["Draft", "For Approval", "Posted", "Disapproved", "Cancelled"];
+export const PurchaseRequestStatusOptions: PurchaseRequestStatus[] = ["Draft", "For Approval", "Closed", "Disapproved", "Cancelled"];
 
 export const PurchaseRequestCurrencyOptions = ["PHP", "USD", "JPY", "EUR"] as const;
 

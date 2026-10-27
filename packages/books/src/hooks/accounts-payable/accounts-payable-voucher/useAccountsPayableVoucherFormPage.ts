@@ -25,6 +25,7 @@ import {
   buildJournalVoucherCopyFromRecords,
 } from "@gr8books/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import { getPurchaseOrderTotals } from "@gr8books/books/data/purchasing/purchase-order/PurchaseOrderData";
+import { fetchPurchaseOrder } from "@gr8books/books/services/purchasing/purchase-order/PurchaseOrderApi";
 import { PurchaseOrderStatuses } from "@gr8books/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
 import { findModuleChartAccount } from "@gr8books/shared/data/accounts/ModuleChartAccountsData";
 import {
@@ -124,7 +125,7 @@ export function useAccountsPayableVoucherFormPage() {
   } = useAccountsPayableVoucherStore();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const transactionNumberSetup = useTransactionNumberSetupStore();
-  const { orders: purchaseOrders, isFetching: isPurchaseOrdersFetching, refreshOrders } = usePurchaseOrderStore();
+  const { orders: purchaseOrders, isFetching: isPurchaseOrdersFetching } = usePurchaseOrderStore();
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
   const termOptionsQuery = useAccountsPayableVoucherTermOptions();
   const payableAccountOptionsQuery = useAccountsPayableVoucherPayableAccountOptions();
@@ -188,7 +189,7 @@ export function useAccountsPayableVoucherFormPage() {
   const hasEditedCurrencyRef = useRef(false);
   const hasAppliedTemporaryNoPreviewRef = useRef(false);
   const hasAppliedBaseCurrencyRef = useRef(false);
-  const hasHydratedExistingRecordRef = useRef(false);
+  const hydratedExistingRecordRef = useRef<AccountsPayableVoucherRecord | undefined>(undefined);
   const exchangeRateRequestIdRef = useRef(0);
   const journalVoucherCopyFromCandidatesQuery = useQuery({
     queryKey: JournalVoucherQueryKeys.copyFromCandidates(
@@ -271,7 +272,10 @@ export function useAccountsPayableVoucherFormPage() {
           const isAlreadyCopied =
             usedByCurrentPurchaseOrderReferences.has(normalizePurchaseOrderReference(order.transNo)) ||
             usedByCurrentPurchaseOrderReferences.has(normalizePurchaseOrderReference(order.id));
-          const needsApproval = order.status !== "Posted";
+          const canRefreshCurrentOrder = mode === AccountsPayableVoucherEditMode && isAlreadyCopied &&
+            values.expenseLines.every((line) => !line.referenceNo || normalizePurchaseOrderReference(line.referenceNo) === normalizePurchaseOrderReference(order.transNo)) &&
+            values.referenceNo.split(/[;,]/).every((reference) => !reference.trim() || normalizePurchaseOrderReference(reference) === normalizePurchaseOrderReference(order.transNo));
+          const needsApproval = order.status !== "Closed";
           const isDifferentParty = Boolean(
             currentPartyName && order.vceName.trim().toLowerCase() !== currentPartyName,
           );
@@ -279,8 +283,8 @@ export function useAccountsPayableVoucherFormPage() {
           return {
             amount: String(remainingAmount),
             documentDate: order.documentDate,
-            disabled: isAlreadyCopied || remainingAmount <= 0 || needsApproval || isDifferentParty,
-            disabledReason: isAlreadyCopied
+            disabled: (isAlreadyCopied && !canRefreshCurrentOrder) || remainingAmount <= 0 || needsApproval || isDifferentParty,
+            disabledReason: isAlreadyCopied && !canRefreshCurrentOrder
               ? "Already included in this APV"
               : remainingAmount <= 0
                 ? "Fully billed"
@@ -300,10 +304,13 @@ export function useAccountsPayableVoucherFormPage() {
         }),
     [
       currentPartyName,
+      mode,
       purchaseOrderTotalsById,
       purchaseOrders,
       usedByCurrentPurchaseOrderReferences,
       usedByOtherPurchaseOrderAmounts,
+      values.expenseLines,
+      values.referenceNo,
     ],
   );
   const copyFromRecords = useMemo(
@@ -312,18 +319,23 @@ export function useAccountsPayableVoucherFormPage() {
   );
 
   useEffect(() => {
-    hasHydratedExistingRecordRef.current = false;
+    hydratedExistingRecordRef.current = undefined;
   }, [recordId]);
 
   useEffect(() => {
-    if (mode === AccountsPayableVoucherAddMode || !existingRecord || hasHydratedExistingRecordRef.current) {
+    if (mode === AccountsPayableVoucherAddMode || !existingRecord || hydratedExistingRecordRef.current === existingRecord) {
+      return;
+    }
+    // Read-only records may receive an official number after the list's cached temporary number.
+    // Keep editable form changes intact, but refresh the view when the authoritative detail arrives.
+    if (!isReadonly && hydratedExistingRecordRef.current) {
       return;
     }
 
     setValues(createAccountsPayableVoucherFormValues(existingRecord));
     setErrors({});
-    hasHydratedExistingRecordRef.current = true;
-  }, [existingRecord, mode]);
+    hydratedExistingRecordRef.current = existingRecord;
+  }, [existingRecord, isReadonly, mode]);
 
   useEffect(() => {
     hasEditedCurrencyRef.current = false;
@@ -512,10 +524,9 @@ export function useAccountsPayableVoucherFormPage() {
     }
 
     try {
-      const latestOrders = await refreshOrders();
-      selectedOrders = latestOrders.filter((record) => recordIds.includes(record.id));
+      selectedOrders = await Promise.all(selectedOrders.map((record) => fetchPurchaseOrder(record.id)));
     } catch {
-      toast.error("Could not refresh purchase order status. Please try copying it again.");
+      toast.error("Could not load the latest purchase order details. Please try copying it again.");
       return;
     }
 
@@ -524,14 +535,16 @@ export function useAccountsPayableVoucherFormPage() {
       return;
     }
 
-    if (selectedOrders.some((order) => order.status !== "Posted")) {
+    if (selectedOrders.some((order) => order.status !== "Closed")) {
       toast.error("Approve the purchase order before copying it to an APV.");
       return;
     }
 
-    const selectedSourceRecords = purchaseOrderCopyRecords.filter((record) => recordIds.includes(record.id));
-    if (selectedSourceRecords.some((record) => record.disabled && !record.disabledReason?.includes("Approve the purchase order"))) {
-      toast.error("One or more selected purchase orders are already copied or belong to a different party.");
+    if (selectedOrders.some((order) => {
+      const consumedAmount = usedByOtherPurchaseOrderAmounts.get(normalizePurchaseOrderReference(order.transNo)) ?? 0;
+      return getPurchaseOrderTotals(order).netAmount - consumedAmount <= 0;
+    })) {
+      toast.error("One or more selected purchase orders have no remaining billable balance.");
       return;
     }
 
@@ -593,9 +606,10 @@ export function useAccountsPayableVoucherFormPage() {
     const payableAccount = party?.defaultPayableAccount ? findModuleChartAccount(party.defaultPayableAccount, payableAccounts) : undefined;
     const copiedExpenseLines = selectedOrders.flatMap((selectedOrder) => {
       const lines = createAccountsPayableVoucherPurchaseOrderLines(selectedOrder, expenseAccounts, taxAccountingContext.taxCodes);
-      const candidate = selectedSourceRecords.find((record) => record.id === selectedOrder.id);
-      const remainingAmount = candidate ? Number(candidate.amount) : getPurchaseOrderTotals(selectedOrder).netAmount;
-      return scaleExpenseLinesToPayable(lines, Math.min(remainingAmount, getPurchaseOrderTotals(selectedOrder).netAmount));
+      const orderPayable = getPurchaseOrderTotals(selectedOrder).netAmount;
+      const consumedAmount = usedByOtherPurchaseOrderAmounts.get(normalizePurchaseOrderReference(selectedOrder.transNo)) ?? 0;
+      const remainingAmount = Math.max(0, Math.round((orderPayable - consumedAmount) * 100) / 100);
+      return scaleExpenseLinesToPayable(lines, remainingAmount);
     }).map((line, index) => ({ ...line, lineNumber: index + 1 }));
 
     hasEditedCurrencyRef.current = true;

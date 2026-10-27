@@ -218,6 +218,7 @@ export type DisbursementVoucherFileAttachmentFieldsProps = {
 export type DisbursementVoucherRecord = {
   id: string;
   journalEntryNo?: string | null;
+  referenceId?: string | null;
   transactionId: string;
   voucherNo: string;
   temporaryTransactionNo?: string | null;
@@ -381,6 +382,7 @@ export type DisbursementVoucherActionHeaderProps = {
   onPreview?: (format: VoucherReportPreviewFormat) => void;
   onSaveDraft?: () => void;
   onSubmit?: () => void;
+  onSubmitForApproval?: () => void;
 };
 
 export type DisbursementVoucherDetailsFormProps = {
@@ -391,6 +393,7 @@ export type DisbursementVoucherDetailsFormProps = {
   errors: DisbursementVoucherFormErrors;
   currencyOptions: AppAdvancedDropdownOption[];
   isExchangeRateLoading: boolean;
+  isCopyLocked?: boolean;
   isReadonly: boolean;
   partyOptions?: AppAdvancedDropdownOption[];
   paymentTypeOptions?: AppAdvancedDropdownOption[];

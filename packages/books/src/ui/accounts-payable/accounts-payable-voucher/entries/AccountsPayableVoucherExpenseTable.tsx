@@ -57,6 +57,8 @@ import {
   type ModuleDataEntryColumnOption,
 } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntry";
 import { clampColumnWidth } from "@gr8books/shared/utils/entry-table-state.util";
+import { createCsv } from "@gr8books/shared/utils/csv.util";
+import { downloadBlob } from "@gr8books/shared/services/export/ModuleTableExportDownload";
 import {
   createEwtOptions,
   createVatOptions,
@@ -79,7 +81,7 @@ export function AccountsPayableVoucherExpenseTable({
   const isReadonly = page.isExpenseDetailsReadonly;
   const [columnOrder, setColumnOrder] = useState<AccountsPayableVoucherExpenseColumnId[]>([...AccountsPayableVoucherExpenseColumnIds]);
   const [visibleColumnIds, setVisibleColumnIds] = useState<AccountsPayableVoucherExpenseColumnId[]>([
-    ...(isReadonly ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
+    ...(page.mode === "view" ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
   ]);
   const [columnLabels, setColumnLabels] = useState<Record<AccountsPayableVoucherExpenseColumnId, string>>({
     ...AccountsPayableVoucherExpenseColumnLabels,
@@ -203,7 +205,7 @@ export function AccountsPayableVoucherExpenseTable({
   function resetColumns() {
     setColumnOrder([...AccountsPayableVoucherExpenseColumnIds]);
     setVisibleColumnIds([
-      ...(isReadonly ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
+      ...(page.mode === "view" ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
     ]);
     setColumnLabels({ ...AccountsPayableVoucherExpenseColumnLabels });
     setColumnWidths({ ...AccountsPayableVoucherExpenseColumnWidths });
@@ -221,15 +223,29 @@ export function AccountsPayableVoucherExpenseTable({
     setVisibleColumnIds((currentVisibleIds) => updateVisibleColumnIds(currentVisibleIds, columnOrder, columnId, isVisible));
   }
 
+  function exportVisibleRows() {
+    const csvRows = [
+      visibleColumnOrder.map((columnId) => columnLabels[columnId]),
+      ...page.values.expenseLines.map((line) =>
+        visibleColumnOrder.map((columnId) =>
+          String(line[columnId] ?? ""),
+        ),
+      ),
+    ];
+    downloadBlob(new Blob([createCsv(csvRows)], { type: "text/csv;charset=utf-8" }), "apv-payable-details.csv");
+  }
+
   return (
-    <>
       <ModuleDataEntry
+        canConfigureColumnsWhenReadonly
         isSquare
         isRowNumberColumnFixed
         columns={columns}
         columnResetLabel="Default"
         columnOptions={columnOptions}
-        description=""
+        description={page.mode === "edit" && !page.isReadonly && isReadonly
+          ? "Payable Details are read-only while this APV has Accounting Entries instead of payable lines."
+          : ""}
         emptyRowLabel="APV row"
         error={page.errors.expenseLines}
         isDraggable
@@ -248,6 +264,7 @@ export function AccountsPayableVoucherExpenseTable({
         onAutoColumnWidth={fitColumnWidth}
         onClearRows={page.clearExpenseLines}
         onDuplicateRow={page.duplicateExpenseLine}
+        onExport={exportVisibleRows}
         onFitColumnWidth={fitColumnWidth}
         onInsertRow={page.insertExpenseLine}
         onMoveColumn={moveColumn}
@@ -258,7 +275,6 @@ export function AccountsPayableVoucherExpenseTable({
         onUpdateColumnHeader={updateColumnHeader}
         onUpdateColumnWidth={updateColumnWidth}
       />
-    </>
   );
 }
 

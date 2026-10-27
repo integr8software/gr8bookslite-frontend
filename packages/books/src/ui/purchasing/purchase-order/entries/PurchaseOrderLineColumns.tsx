@@ -3,7 +3,7 @@ import {
   PurchaseOrderBooleanOptions,
   PurchaseOrderUomOptions,
 } from "@gr8books/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
-import { formatPurchaseOrderAmount, getPurchaseOrderItemAmounts } from "@gr8books/books/data/purchasing/purchase-order/PurchaseOrderData";
+import { formatPurchaseOrderDetailAmount, getPurchaseOrderItemAmounts } from "@gr8books/books/data/purchasing/purchase-order/PurchaseOrderData";
 import type { PurchaseOrderItem } from "@gr8books/books/types/purchasing/purchase-order/PurchaseOrderTypes";
 import type { ItemRecord } from "@gr8books/books/types/item-management/items/ItemManagementTypes";
 import type { ServiceMaintenanceOptionResponseDto } from "@gr8books/shared/generated/api/gR8BooksNeoAPI.schemas";
@@ -109,33 +109,33 @@ function PurchaseOrderLineCell({
 
   if (column.id === "remainingPrQty") {
     const remaining = row.purchaseRequestEntryId ? remainingPrQuantityByEntryId.get(row.purchaseRequestEntryId) : undefined;
-    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{remaining === undefined ? "" : formatPurchaseOrderAmount(remaining)}</div>;
+    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{remaining === undefined ? "" : formatPurchaseOrderDetailAmount(remaining)}</div>;
   }
 
   if (column.id === "grossAmount") {
-    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderAmount(amounts.grossAmount)}</div>;
+    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderDetailAmount(amounts.grossAmount)}</div>;
   }
 
   if (column.id === "discountAmount") {
-    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderAmount(amounts.discountAmount)}</div>;
+    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderDetailAmount(amounts.discountAmount)}</div>;
   }
 
   if (column.id === "grossAfterDiscount") {
     return (
-      <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderAmount(amounts.grossAfterDiscount)}</div>
+      <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderDetailAmount(amounts.grossAfterDiscount)}</div>
     );
   }
 
   if (column.id === "vatAmount") {
-    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderAmount(amounts.vatAmount)}</div>;
+    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderDetailAmount(amounts.vatAmount)}</div>;
   }
 
   if (column.id === "netOfVatAmount") {
-    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderAmount(amounts.netOfVatAmount)}</div>;
+    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderDetailAmount(amounts.netOfVatAmount)}</div>;
   }
 
   if (column.id === "netAmount") {
-    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderAmount(amounts.netAmount)}</div>;
+    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderDetailAmount(amounts.netAmount)}</div>;
   }
 
   const value = String(row[column.id as keyof PurchaseOrderItem] ?? "");
@@ -224,7 +224,7 @@ function PurchaseOrderLineCell({
   if (column.id === "ewt") {
     return (
       <div className={entryCellDisplayClassName("justify-end tabular-nums")} title={`EWT rate: ${value || "0%"}`}>
-        {formatPurchaseOrderAmount(amounts.ewtAmount)}
+        {formatPurchaseOrderDetailAmount(amounts.ewtAmount)}
       </div>
     );
   }
@@ -373,7 +373,7 @@ const PurchaseOrderLineColumnConfigs = [
   column("Remaining PR Qty", "remainingPrQty", AmountColumnKind, 145, "w-[9.0625rem]"),
   column("PO Qty", "quantity", AmountColumnKind, 100, "w-[6.25rem]"),
   column("Price", "cost", AmountColumnKind, 110, "w-[7rem]"),
-  column("Gross Amount (Before Discount)", "grossAmount", AmountColumnKind, 180, "w-[11.25rem]"),
+  column("Gross Amount", "grossAmount", AmountColumnKind, 180, "w-[11.25rem]"),
   column("Discount Rate", "discountRate", AmountColumnKind, 130, "w-[8.125rem]"),
   column("Discount Amount", "discountAmount", AmountColumnKind, 140, "w-[8.75rem]"),
   column("Gross After Discount", "grossAfterDiscount", AmountColumnKind, 165, "w-[10.25rem]"),

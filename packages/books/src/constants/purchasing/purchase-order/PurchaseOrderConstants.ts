@@ -30,7 +30,7 @@ export const PurchaseOrderTermsOptions = [
 export const PurchaseOrderStatusOptions: PurchaseOrderStatus[] = [
 	"Draft",
 	"For Approval",
-	"Posted",
+	"Closed",
 	"Disapproved",
 	PurchaseOrderStatuses.Cancelled,
 ];

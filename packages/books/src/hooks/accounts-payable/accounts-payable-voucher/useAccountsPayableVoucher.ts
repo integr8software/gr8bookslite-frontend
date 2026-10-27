@@ -171,6 +171,7 @@ export function useAccountsPayableVoucherRecord(recordId?: string) {
         branchUnitId: activeBranchId,
       }),
     queryKey: AccountsPayableVoucherQueryKeys.detail(activeCompanyId, activeBranchId, recordId ?? "missing"),
+    refetchOnMount: "always",
     retry: false,
   });
 }

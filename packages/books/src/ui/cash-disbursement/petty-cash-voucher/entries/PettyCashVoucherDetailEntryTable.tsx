@@ -216,6 +216,7 @@ export function PettyCashVoucherDetailEntryTable({
   return (
     <ModuleDataEntry rowNumberColumnWidth={48}
       autoGrow
+      fitColumnsToContainer
       integratedHeader
       bordered
       collapsible

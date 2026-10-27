@@ -359,12 +359,18 @@ export function useJournalVoucherFormPage() {
 
   function updateDetail(detailId: string, patch: Partial<JournalVoucherSourceDetail>) {
     if (isReadonly) return;
-    setValues((current) => ({
-      ...current,
-      sourceDetails: current.sourceDetails.map((detail) =>
+    setValues((current) => {
+      const sourceDetails = current.sourceDetails.map((detail) =>
         detail.source === "JV" && detail.id === detailId ? { ...detail, ...patch } : detail,
-      ),
-    }));
+      );
+      const clearedAllAmounts = ("debit" in patch || "credit" in patch) &&
+        sourceDetails.every((detail) => detail.source !== "JV" || (Number(detail.debit) <= 0 && Number(detail.credit) <= 0));
+      return {
+        ...current,
+        sourceDetails,
+        lines: clearedAllAmounts ? [createJournalVoucherLine(1), createJournalVoucherLine(2)] : current.lines,
+      };
+    });
   }
 
   function removeDetail(detailId: string) {
@@ -406,6 +412,11 @@ export function useJournalVoucherFormPage() {
 
     if (recordIds.length !== 1 || values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV")) {
       toast.error("Only one transaction can be copied to a journal voucher. Clear the entries before copying another.");
+      return;
+    }
+    if (values.sourceDetails.some((detail) => detail.source === "JV" &&
+      (detail.maintenanceTypeId || detail.partyName || Number(detail.grossAmount) > 0 || Number(detail.debit) > 0 || Number(detail.credit) > 0))) {
+      toast.error("Clear manually entered Journal Voucher Details before copying a payment voucher.");
       return;
     }
 
@@ -827,15 +838,15 @@ function syncJournalVoucherWithGeneratedTaxLines(
   values: JournalVoucherFormValues,
   taxAccountingContext: JournalVoucherTaxAccountingContext,
 ): JournalVoucherFormValues {
+  const sourceLines = getJournalVoucherDetailSourceLines(values);
   if (taxAccountingContext.taxCodes.length === 0) {
     return {
       ...values,
-      lines: renumberJournalVoucherLines(values.lines),
+      lines: renumberJournalVoucherLines(sourceLines),
     };
   }
 
   const nextLines: JournalVoucherLine[] = [];
-  const sourceLines = getJournalVoucherTaxSourceLines(values.lines);
 
   for (const sourceLine of sourceLines) {
     const normalizedSourceLine = normalizeJournalVoucherSourceLineTaxValues(sourceLine, taxAccountingContext.taxCodes);
@@ -852,6 +863,42 @@ function syncJournalVoucherWithGeneratedTaxLines(
     ...values,
     lines: renumberJournalVoucherLines(nextLines.length > 0 ? nextLines : [createJournalVoucherLine(1, { particulars: values.remarks })]),
   };
+}
+
+function getJournalVoucherDetailSourceLines(values: JournalVoucherFormValues): JournalVoucherLine[] {
+  if (values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV")) {
+    return getJournalVoucherTaxSourceLines(values.lines);
+  }
+
+  const hasManualAmounts = values.sourceDetails.some((detail) =>
+    detail.source === "JV" && (Number(detail.debit) > 0 || Number(detail.credit) > 0),
+  );
+  if (!hasManualAmounts) {
+    return getJournalVoucherTaxSourceLines(values.lines);
+  }
+
+  const manualDetails = values.sourceDetails.filter((detail) =>
+    detail.source === "JV" &&
+    (detail.maintenanceTypeId || detail.accountCode || detail.partyName || Number(detail.grossAmount) > 0 || Number(detail.debit) > 0 || Number(detail.credit) > 0),
+  );
+
+  if (manualDetails.length === 0) {
+    return getJournalVoucherTaxSourceLines(values.lines);
+  }
+
+  return manualDetails.map((detail, index) => createJournalVoucherLine(index + 1, {
+    id: `jv-detail-line-${detail.id ?? index}`,
+    accountCode: detail.accountCode,
+    accountTitle: detail.accountTitle,
+    particulars: detail.particulars || values.remarks,
+    partyName: detail.partyName ?? "",
+    responsibilityCenter: detail.responsibilityCenter ?? "",
+    refNo: detail.referenceNo ?? "",
+    debit: Number(detail.debit || 0),
+    credit: Number(detail.credit || 0),
+    vatType: detail.vatType ?? "",
+    atcCode: detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Top Up" ? detail.atc ?? "" : "",
+  }));
 }
 
 function ensureJournalVoucherTrailingBlankSourceLineForGeneratedTaxes(

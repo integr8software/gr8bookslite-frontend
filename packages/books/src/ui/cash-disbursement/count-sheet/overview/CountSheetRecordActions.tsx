@@ -31,11 +31,11 @@ export function CountSheetRecordActions({ record, onPreview, onDeleted }: {
         <Link
           href={`${CountSheetListLink}/view/${record.id}`}
           aria-label={`View count sheet ${record.sheetNo}`}
-          className="inline-flex h-9 items-center rounded-md border border-skyblue/25 bg-white px-3 text-sm font-semibold text-skyblue transition hover:bg-skyblue/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25"
+          className="inline-flex h-8 items-center rounded-md border border-skyblue/25 bg-white px-3 text-sm font-semibold text-skyblue transition hover:bg-skyblue/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25"
         >
           View
         </Link>
-        <ModuleActionMenu items={items} label={`More actions for count sheet ${record.sheetNo}`} className="[&>button]:h-9 [&>button]:w-9" />
+        <ModuleActionMenu items={items} label={`More actions for count sheet ${record.sheetNo}`} className="[&>button]:!h-8 [&>button]:w-9 [&>button]:!border-skyblue/25 [&>button>svg]:!w-5" />
       </ModuleTableActions>
       {confirmDelete ? (
         <AppDialog

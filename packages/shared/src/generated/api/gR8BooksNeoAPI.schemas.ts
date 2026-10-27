@@ -15355,6 +15355,11 @@ export interface CashVoucherRecordResponseDto {
   remarks?: string | null;
   /** Status */
   status: CashVoucherRecordResponseDtoStatus;
+  /**
+     * Journal entry number created for this voucher
+     * @nullable
+     */
+  journalEntryNo?: string | null;
   /** Details / Line items */
   details: CashVoucherDetailResponseDto[];
   /**
@@ -16275,6 +16280,11 @@ export interface DisbursementVoucherRecordResponseDto {
   remarks?: string | null;
   /** Status */
   status: DisbursementVoucherRecordResponseDtoStatus;
+  /**
+     * Journal entry number created for this voucher
+     * @nullable
+     */
+  journalEntryNo?: string | null;
   /** Details / Line items */
   details: DisbursementVoucherDetailResponseDto[];
   /**

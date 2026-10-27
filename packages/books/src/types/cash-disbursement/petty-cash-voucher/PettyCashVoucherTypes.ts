@@ -196,6 +196,8 @@ export type PettyCashVoucherDetailEntryTableProps = {
 };
 export type PettyCashVoucherAccountingEntryTableProps = {
   rows: PettyCashVoucherAccountingEntry[];
+  isReadonly: boolean;
+  onUpdateParticulars: (sourceItemId: string, particulars: string) => void;
   title?: string;
   totalCredit: number;
   totalDebit: number;
@@ -272,6 +274,7 @@ export type PettyCashVoucherFormValues = {
 
 export type PettyCashVoucherAccountingEntry = {
   id: string;
+  sourceItemId?: string;
   accountCode: string;
   accountTitle: string;
   debit: string;
@@ -282,7 +285,7 @@ export type PettyCashVoucherAccountingEntry = {
   remarks?: string;
 };
 
-export type PettyCashVoucherAccountingColumnId = Exclude<keyof PettyCashVoucherAccountingEntry, "id" | "remarks" | "partyCode">;
+export type PettyCashVoucherAccountingColumnId = Exclude<keyof PettyCashVoucherAccountingEntry, "id" | "sourceItemId" | "remarks" | "partyCode">;
 
 export type PettyCashVoucherRecord = {
   id: string;

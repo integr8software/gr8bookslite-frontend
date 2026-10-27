@@ -9,7 +9,6 @@ import {
 } from "@gr8books/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import {
   formatPettyCashVoucherAmount,
-  combinePettyCashVoucherCashAccountingEntries,
   PettyCashVoucherCashAccountCode,
   PettyCashVoucherCashAccountTitle,
   sortPettyCashVoucherAccountingEntries,
@@ -26,6 +25,8 @@ import { joinClasses } from "@gr8books/shared/ui/modules/record-list-tables/util
 
 export function PettyCashVoucherAccountingEntryTable({
   rows,
+  isReadonly,
+  onUpdateParticulars,
   title = "Accounting Entries",
   totalCredit,
   totalDebit,
@@ -51,7 +52,10 @@ export function PettyCashVoucherAccountingEntryTable({
     protectedColumnIds: PettyCashVoucherProtectedAccountingColumnIds,
   });
 
-  const allColumns = useMemo(() => createPettyCashVoucherAccountingColumns(columnLabels, columnWidths), [columnLabels, columnWidths]);
+  const allColumns = useMemo(
+    () => createPettyCashVoucherAccountingColumns(columnLabels, columnWidths, isReadonly, onUpdateParticulars),
+    [columnLabels, columnWidths, isReadonly, onUpdateParticulars],
+  );
 
   const columns = useMemo(
     () =>
@@ -127,7 +131,7 @@ export function PettyCashVoucherAccountingEntryTable({
         },
       ];
     }
-    return combinePettyCashVoucherCashAccountingEntries(sortPettyCashVoucherAccountingEntries(rows));
+    return sortPettyCashVoucherAccountingEntries(rows);
   }, [rows]);
 
   return (

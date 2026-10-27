@@ -68,7 +68,9 @@ export type JournalVoucherRecord = {
   sourceDetails: JournalVoucherSourceDetail[];
   totalCredit?: number;
   totalDebit?: number;
+  createdBy?: string | null;
   createdAt: string;
+  updatedBy?: string | null;
   updatedAt: string;
 };
 

@@ -148,13 +148,13 @@ export function DisbursementVoucherRecordActions({
         <Link
           href={getDisbursementVoucherViewLink(transactionId)}
           aria-label={`View disbursement voucher ${recordLabel}`}
-          className="inline-flex h-9 items-center rounded-md border border-skyblue/25 bg-white px-3 text-sm font-semibold text-skyblue transition hover:bg-skyblue/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25"
+          className="inline-flex h-8 items-center rounded-md border border-skyblue/25 bg-white px-3 text-sm font-semibold text-skyblue transition hover:bg-skyblue/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25"
         >
           View
         </Link>
         {items.length > 0 ? (
           <ModuleActionMenu
-            className="[&>button]:h-9 [&>button]:w-9"
+            className="[&>button]:!h-8 [&>button]:w-9 [&>button]:!border-skyblue/25 [&>button>svg]:!w-5"
             items={items}
             label={`More actions for disbursement voucher ${recordLabel}`}
           />

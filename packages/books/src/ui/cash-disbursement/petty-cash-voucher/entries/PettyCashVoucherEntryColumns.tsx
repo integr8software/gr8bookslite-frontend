@@ -249,7 +249,7 @@ export function createPettyCashVoucherItemColumns({
       ),
     },
     vatPercent: calculatedMoney("vatPercent"),
-    netAmount: calculatedMoney("netAmount"),
+    netAmount: { ...calculatedMoney("netAmount"), preserveWidth: true },
     vatAmount: calculatedMoney("vatAmount"),
     date: text("date", "date"),
     atcCode: {
@@ -304,7 +304,7 @@ export function createPettyCashVoucherItemColumns({
       ),
     },
     atcAmount: calculatedMoney("atcAmount"),
-    disburseAmount: calculatedMoney("disburseAmount"),
+    disburseAmount: { ...calculatedMoney("disburseAmount"), preserveWidth: true },
     responsibilityCenterName: {
       header: columnLabels.responsibilityCenterName,
       id: "responsibilityCenterName",
@@ -343,6 +343,8 @@ export function createPettyCashVoucherItemColumns({
 export function createPettyCashVoucherAccountingColumns(
   labels: Record<PettyCashVoucherAccountingColumnId, string>,
   widths: Record<PettyCashVoucherAccountingColumnId, number>,
+  isReadonly: boolean,
+  onUpdateParticulars: (sourceItemId: string, particulars: string) => void,
 ): Record<PettyCashVoucherAccountingColumnId, ModuleDataEntryColumn<PettyCashVoucherAccountingEntry>> {
   const column = (id: PettyCashVoucherAccountingColumnId): ModuleDataEntryColumn<PettyCashVoucherAccountingEntry> => ({
     header: labels[id],
@@ -378,12 +380,14 @@ export function createPettyCashVoucherAccountingColumns(
         <ModuleDataEntryRemarksCell
           inputId={context.fieldId}
           inputName={context.fieldName}
-          isReadonly
+          isReadonly={isReadonly || !row.sourceItemId}
           dialogTitle="Particulars"
           placeholder=""
           value={row.particulars}
           textareaId={`${context.fieldId}-dialog`}
-          onChange={() => undefined}
+          onChange={(value) => {
+            if (row.sourceItemId) onUpdateParticulars(row.sourceItemId, value);
+          }}
         />
       ),
     },

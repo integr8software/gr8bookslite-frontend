@@ -1,4 +1,4 @@
-import { Ban, CalendarDays, CheckCircle2, Clock3, Edit3, Eye, PackageCheck, ThumbsDown, Undo2, XCircle } from "lucide-react";
+import { Ban, CheckCircle2, Clock3, Edit3, Eye, PackageCheck, ThumbsDown, Undo2, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Row } from "@tanstack/react-table";
 import {
@@ -8,10 +8,7 @@ import {
   canDisapproveJournalVoucherStatus,
   canEditJournalVoucherStatus,
 } from "@gr8books/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import {
-  formatJournalVoucherAmount,
-  getJournalVoucherTotals,
-} from "@gr8books/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { formatJournalVoucherAmount } from "@gr8books/books/data/general-journal/journal-voucher/JournalVoucherData";
 import type {
   JournalVoucherRecord,
   JournalVoucherStatus,
@@ -21,6 +18,7 @@ import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/shared/ui
 import { ModuleTableActions } from "@gr8books/shared/ui/modules/record-list-tables/ModuleTableActions";
 import { getColumnMetaClassName, joinClasses } from "@gr8books/shared/ui/modules/record-list-tables/utils";
 import { ModuleTooltip } from "@gr8books/shared/ui/modules/feedback/ModuleTooltip";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 
 type JournalVoucherTableRowProps = {
   permissions: JournalVoucherPermissions;
@@ -30,7 +28,6 @@ type JournalVoucherTableRowProps = {
 
 export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: JournalVoucherTableRowProps) {
   const record = row.original;
-  const totals = getJournalVoucherTotals(record.lines, record);
   const isPosted = record.status === "Posted";
   const isDisapproved = record.status === "Disapproved";
   const isCancelled = record.status === "Cancelled";
@@ -90,10 +87,10 @@ export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: Jou
   ];
 
   return (
-    <tr className="module-table-row border-b border-darknavy/8 last:border-b-0">
+    <tr className="module-table-row border-b border-darknavy/8 text-xs last:border-b-0">
       {row.getVisibleCells().map((cell) => (
         <JournalVoucherTableCell key={cell.id} className={getColumnMetaClassName(cell.column.columnDef.meta)}>
-          <JournalVoucherCellContent actionItems={actionItems} columnId={cell.column.id} record={record} totals={totals} />
+          <JournalVoucherCellContent actionItems={actionItems} columnId={cell.column.id} record={record} />
         </JournalVoucherTableCell>
       ))}
     </tr>
@@ -104,36 +101,30 @@ function JournalVoucherCellContent({
   actionItems,
   columnId,
   record,
-  totals,
 }: {
   actionItems: ModuleActionMenuItem[];
   columnId: string;
   record: JournalVoucherRecord;
-  totals: ReturnType<typeof getJournalVoucherTotals>;
 }) {
   switch (columnId) {
     case "transactionNo":
       return <span className="font-semibold">{record.transactionNo}</span>;
     case "documentDate":
-      return (
-        <span className="inline-flex items-center gap-2">
-          <CalendarDays className="h-4 w-4 text-skyblue" aria-hidden="true" />
-          {record.documentDate}
-        </span>
-      );
+      return formatTransactionDisplayDate(record.documentDate);
     case "remarks":
       return <JournalVoucherRemarksCell remarks={record.remarks} />;
     case "currencyType":
-      return (
-        <>
-          <div className="font-medium">{record.currencyType}</div>
-          <div className="text-xs text-darknavy/55">Exchange Rate {formatJournalVoucherAmount(record.currencyRate)}</div>
-        </>
-      );
-    case "totalDebit":
-      return <span className="font-semibold tabular-nums">{formatJournalVoucherAmount(totals.totalDebit)}</span>;
-    case "totalCredit":
-      return <span className="font-semibold tabular-nums">{formatJournalVoucherAmount(totals.totalCredit)}</span>;
+      return record.currencyType;
+    case "currencyRate":
+      return <span className="tabular-nums">{formatJournalVoucherAmount(record.currencyRate)}</span>;
+    case "createdBy":
+      return record.createdBy || "—";
+    case "createdAt":
+      return formatTransactionDisplayDate(record.createdAt);
+    case "updatedBy":
+      return record.updatedBy || "—";
+    case "updatedAt":
+      return formatTransactionDisplayDate(record.updatedAt);
     case "status":
       return <JournalVoucherStatusBadge status={record.status} />;
     case "actions":
@@ -171,7 +162,7 @@ function JournalVoucherRemarksCell({ remarks }: { remarks: string }) {
 }
 
 function JournalVoucherTableCell({ className = "text-left", children }: { className?: string; children: ReactNode }) {
-  return <td className={`px-4 py-4 align-middle text-sm text-darknavy ${className}`}>{children}</td>;
+  return <td className={`px-2 py-2 align-middle text-xs text-darknavy ${className}`}>{children}</td>;
 }
 
 function JournalVoucherStatusBadge({ status }: { status: JournalVoucherStatus }) {

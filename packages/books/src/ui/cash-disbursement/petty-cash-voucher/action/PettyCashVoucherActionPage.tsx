@@ -44,6 +44,11 @@ import { useWorkspaceCompanyRecord } from "@gr8books/platform/hooks/workspace/co
 import { PettyCashWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/PettyCashWorkflowTracker";
 import { PettyCashReplenishmentAddLink, PettyCashReplenishmentStatuses, getPettyCashReplenishmentViewLink } from "@gr8books/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { showApprovalRequiredToast } from "@gr8books/books/ui/transaction-screen/ApprovalRequiredToast";
+import { useCashVoucherStore } from "@gr8books/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
+import { useDisbursementVoucherStore } from "@gr8books/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
+import { getPettyCashReplenishmentReference } from "@gr8books/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashWorkflowSource";
+import { CashVoucherStatuses } from "@gr8books/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { DisbursementVoucherStatuses } from "@gr8books/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 
 export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFormMode } = {}) {
   const router = useRouter();
@@ -65,6 +70,32 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const page = usePettyCashVoucherActionPage({ mode, onSaved: () => router.push(PettyCashVoucherLink) });
   const relatedPcrQuery = useRelatedPettyCashReplenishment(page.record?.id, activeCompanyId, activeBranchId);
   const relatedPcr = relatedPcrQuery.data?.data.find((record) => record.status !== PettyCashReplenishmentStatuses.Cancelled);
+  const cashVouchers = useCashVoucherStore((state) => state.vouchers);
+  const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
+  const linkedDisbursementVoucher = disbursementVouchers.find((voucher) =>
+    relatedPcr && voucher.status !== DisbursementVoucherStatuses.Cancelled &&
+    getPettyCashReplenishmentReference(voucher.voucherReferenceNo).toLowerCase() === relatedPcr.transactionNo.toLowerCase(),
+  );
+  const linkedCashVoucher = cashVouchers.find((voucher) =>
+    relatedPcr && voucher.status !== CashVoucherStatuses.Cancelled &&
+    getPettyCashReplenishmentReference(voucher.voucherReferenceNo).toLowerCase() === relatedPcr.transactionNo.toLowerCase(),
+  );
+  const postedDisbursementVoucher = linkedDisbursementVoucher?.status === DisbursementVoucherStatuses.Posted ? linkedDisbursementVoucher : undefined;
+  const postedCashVoucher = linkedCashVoucher?.status === CashVoucherStatuses.Posted ? linkedCashVoucher : undefined;
+  const linkedPayment = postedDisbursementVoucher?.journalEntryNo
+    ? { id: postedDisbursementVoucher.id, no: postedDisbursementVoucher.voucherNo, kind: "DV" as const }
+    : postedCashVoucher?.journalEntryNo
+      ? { id: postedCashVoucher.id, no: postedCashVoucher.voucherNo, kind: "CV" as const }
+      : postedDisbursementVoucher
+        ? { id: postedDisbursementVoucher.id, no: postedDisbursementVoucher.voucherNo, kind: "DV" as const }
+        : postedCashVoucher
+          ? { id: postedCashVoucher.id, no: postedCashVoucher.voucherNo, kind: "CV" as const }
+          : linkedDisbursementVoucher
+            ? { id: linkedDisbursementVoucher.id, no: linkedDisbursementVoucher.voucherNo, kind: "DV" as const }
+            : linkedCashVoucher
+              ? { id: linkedCashVoucher.id, no: linkedCashVoucher.voucherNo, kind: "CV" as const }
+              : undefined;
+  const journalEntryNo = postedDisbursementVoucher?.journalEntryNo ?? postedCashVoucher?.journalEntryNo;
   const copyFrom = usePettyCashVoucherCopyFrom(page);
   const approvalActions = usePettyCashVoucherApprovalActions();
   const actionHandlers = usePettyCashVoucherActionHandlers({
@@ -85,8 +116,12 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const confirmationActions = usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories(ModuleScopePcv);
-  async function handleTrackerStepClick(step: { code: string }) {
+  async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === ModuleScopePcv || page.isSubmitting) return;
+    if ((step.code === "CV" || step.code === "DV" || step.code === "JE") && step.href) {
+      router.push(step.href);
+      return;
+    }
     const savedPcv = page.isReadonly
       ? page.record
       : await page.saveForWorkflow(PettyCashVoucherStatuses.ForApproval);
@@ -142,6 +177,8 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           currentStep={ModuleScopePcv}
           pcv={{ id: page.record?.id, no: page.values.transactionNo }}
           pcr={relatedPcr ? { id: relatedPcr.id, no: relatedPcr.transactionNo } : undefined}
+          payment={linkedPayment}
+          journalEntryNo={journalEntryNo}
           canCreateReplenishment
           onStepClick={handleTrackerStepClick}
         />

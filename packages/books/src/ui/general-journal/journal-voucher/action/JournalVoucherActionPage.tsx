@@ -66,7 +66,7 @@ function JournalVoucherActionInner() {
   const taxCodes = useMemo(() => journalVoucherLookups.data?.taxCodes ?? [], [journalVoucherLookups.data?.taxCodes]);
   const audit = useTransactionAuditTrail("Journal Voucher", page.existingRecord?.id);
   const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Journal Voucher")}&dateRange=all`;
-  const status = page.values.status;
+  const status = page.existingRecord ? page.values.status : "Open";
   const approvalHistory = [
     {
       label: "Voucher created",
@@ -75,9 +75,9 @@ function JournalVoucherActionInner() {
       active: !page.existingRecord,
     },
     {
-      label: status === "Draft" ? "Submit for approval" : "Submitted for approval",
-      detail: status === "Draft" ? "Waiting for submission." : "Voucher entered the approval workflow.",
-      completed: status !== "Draft",
+      label: status === "Draft" || status === "Open" ? "Submit for approval" : "Submitted for approval",
+      detail: status === "Draft" || status === "Open" ? "Waiting for submission." : "Voucher entered the approval workflow.",
+      completed: status !== "Draft" && status !== "Open",
       active: status === "Draft" && Boolean(page.existingRecord),
     },
     {
@@ -220,7 +220,7 @@ function JournalVoucherActionInner() {
                 onValueChange={(value) => page.updateHeaderField("documentDate", value)}
               />
               <TransactionField compact controlId="journal-voucher-status" label="Status" error={page.errors.status}>
-                <input id="journal-voucher-status" value={page.values.status} readOnly className={TransactionFieldClassName} />
+                <input id="journal-voucher-status" value={status} readOnly className={TransactionFieldClassName} />
               </TransactionField>
             </div>
           </TransactionSection>

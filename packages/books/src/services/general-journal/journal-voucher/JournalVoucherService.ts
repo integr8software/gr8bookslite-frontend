@@ -97,6 +97,7 @@ type ApiJournalVoucherLine = {
 
 type ApiJournalVoucherListItem = {
   branchUnitId: number;
+  createdBy?: string | null;
   createdAt: string;
   currencyCode: string;
   documentDate: string;
@@ -107,6 +108,7 @@ type ApiJournalVoucherListItem = {
   totalCredit: number | string;
   totalDebit: number | string;
   transactionNo: string;
+  updatedBy?: string | null;
   updatedAt: string;
 };
 
@@ -261,6 +263,7 @@ export async function updateJournalVoucherStatus(input: { recordId: string; stat
 function mapApiJournalVoucherListItem(voucher: ApiJournalVoucherListItem): JournalVoucherRecord {
   return {
     branchUnitId: voucher.branchUnitId,
+    createdBy: voucher.createdBy ?? null,
     createdAt: voucher.createdAt,
     currencyRate: toNumber(voucher.exchangeRate, 1),
     currencyType: voucher.currencyCode,
@@ -273,6 +276,7 @@ function mapApiJournalVoucherListItem(voucher: ApiJournalVoucherListItem): Journ
     totalCredit: toNumber(voucher.totalCredit),
     totalDebit: toNumber(voucher.totalDebit),
     transactionNo: voucher.transactionNo,
+    updatedBy: voucher.updatedBy ?? null,
     updatedAt: voucher.updatedAt,
   };
 }
@@ -282,6 +286,7 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
 
   return {
     branchUnitId: voucher.branchUnitId,
+    createdBy: voucher.createdBy ?? null,
     createdAt: voucher.createdAt,
     currencyRate: toNumber(voucher.exchangeRate, 1),
     currencyType: voucher.currencyCode,
@@ -308,6 +313,7 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
     totalCredit: toNumber(voucher.totalCredit),
     totalDebit: toNumber(voucher.totalDebit),
     transactionNo: voucher.transactionNo,
+    updatedBy: voucher.updatedBy ?? null,
     updatedAt: voucher.updatedAt,
   };
 }

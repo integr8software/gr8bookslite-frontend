@@ -55,7 +55,7 @@ export function PettyCashVoucherRecordActions({
     : null;
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit petty cash voucher", href: getPettyCashVoucherEditLink(record.id) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getPettyCashVoucherEditLink(record.id) }]
     : [];
 
   if (canApprovePettyCashVoucher(record.status) && approval.canDecide) {

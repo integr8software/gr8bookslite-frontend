@@ -19772,16 +19772,6 @@ export interface RequestForPaymentResponseDto {
   /** Party Name Snapshot */
   partyName: string;
   /**
-     * Party TIN Snapshot
-     * @nullable
-     */
-  partyTin?: string | null;
-  /**
-     * Party Address Snapshot
-     * @nullable
-     */
-  partyAddress?: string | null;
-  /**
      * Terms ID
      * @nullable
      */
@@ -19816,6 +19806,16 @@ export interface RequestForPaymentResponseDto {
      * @nullable
      */
   bankName?: string | null;
+  /**
+     * Transfer Destination Bank Snapshot
+     * @nullable
+     */
+  toBank?: string | null;
+  /**
+     * Transfer Destination Account Number Snapshot
+     * @nullable
+     */
+  toAccountNo?: string | null;
   /**
      * Responsibility Center ID
      * @nullable
@@ -19950,10 +19950,6 @@ export interface CreateRequestForPaymentDto {
   partyCode?: string;
   /** @maxLength 255 */
   partyName?: string;
-  /** @maxLength 80 */
-  partyTin?: string;
-  /** @maxLength 500 */
-  partyAddress?: string;
   termId?: string;
   /** @maxLength 255 */
   termName?: string;
@@ -19965,6 +19961,10 @@ export interface CreateRequestForPaymentDto {
   bankAccountNo?: string;
   /** @maxLength 255 */
   bankName?: string;
+  /** @maxLength 120 */
+  toBank?: string;
+  /** @maxLength 120 */
+  toAccountNo?: string;
   responsibilityCenterId?: string;
   /** @maxLength 80 */
   responsibilityCenterCode?: string;
@@ -20008,10 +20008,6 @@ export interface UpdateRequestForPaymentDto {
   partyCode?: string;
   /** @maxLength 255 */
   partyName?: string;
-  /** @maxLength 80 */
-  partyTin?: string;
-  /** @maxLength 500 */
-  partyAddress?: string;
   termId?: string;
   /** @maxLength 255 */
   termName?: string;
@@ -20023,6 +20019,10 @@ export interface UpdateRequestForPaymentDto {
   bankAccountNo?: string;
   /** @maxLength 255 */
   bankName?: string;
+  /** @maxLength 120 */
+  toBank?: string;
+  /** @maxLength 120 */
+  toAccountNo?: string;
   responsibilityCenterId?: string;
   /** @maxLength 80 */
   responsibilityCenterCode?: string;

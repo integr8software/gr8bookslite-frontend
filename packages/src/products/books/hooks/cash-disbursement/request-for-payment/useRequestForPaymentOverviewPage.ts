@@ -144,11 +144,6 @@ export function useRequestForPaymentOverviewPage() {
         size: 150,
         meta: { label: RequestForPaymentColumnLabels.paymentTypeName },
       }),
-      columnHelper.accessor("responsibilityCenterName", {
-        header: RequestForPaymentColumnLabels.responsibilityCenterName,
-        size: 200,
-        meta: { label: RequestForPaymentColumnLabels.responsibilityCenterName },
-      }),
       columnHelper.accessor((record) => record.currency ?? record.formValues?.currency ?? "PHP", {
         id: "currency",
         header: RequestForPaymentColumnLabels.currency,

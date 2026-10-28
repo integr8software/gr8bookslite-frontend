@@ -14,6 +14,8 @@ import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/Report
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
+import { useState } from "react";
+import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 
 type JournalVoucherActionHeaderProps = {
   onPreview?: () => void;
@@ -24,6 +26,7 @@ export function JournalVoucherActionHeader({
   onPreview,
   page,
 }: JournalVoucherActionHeaderProps) {
+  const [pendingSaveStatus, setPendingSaveStatus] = useState<"Draft" | "For Approval" | null>(null);
   const copy = JournalVoucherActionCopy[page.mode];
   const transactionLabel =
     page.existingRecord?.transactionNo ||
@@ -41,6 +44,7 @@ export function JournalVoucherActionHeader({
         : copy.title;
 
   return (
+    <>
     <ModuleHeader
       variant="panel"
       titleAs="h1"
@@ -99,10 +103,10 @@ export function JournalVoucherActionHeader({
               <ModuleActionButton
                 disabled={page.isMutating}
                 label={page.mode === "edit" ? "Update" : "Save"}
-                onAction={() => void page.saveVoucher("For Approval")}
+                onAction={() => setPendingSaveStatus("For Approval")}
                 menuItems={page.mode === "add" || page.values.status === "Draft" ? [{
                   label: page.mode === "edit" ? "Update As Draft" : "Save As Draft",
-                  onSelect: () => void page.saveVoucher("Draft"),
+                  onSelect: () => setPendingSaveStatus("Draft"),
                 }] : []}
               />
             </>
@@ -110,5 +114,18 @@ export function JournalVoucherActionHeader({
         </>
       }
     />
+    <AppDialog
+      isOpen={pendingSaveStatus !== null}
+      isPending={page.isMutating}
+      title={pendingSaveStatus === "Draft" ? "Save Journal Voucher as Draft?" : "Submit Journal Voucher for Approval?"}
+      description={pendingSaveStatus === "Draft" ? "This will save the voucher as a draft." : "This will submit the voucher for approval."}
+      confirmLabel={pendingSaveStatus === "Draft" ? "Save as Draft" : "Submit for Approval"}
+      onCancel={() => setPendingSaveStatus(null)}
+      onConfirm={async () => {
+        if (pendingSaveStatus) await page.saveVoucher(pendingSaveStatus);
+        setPendingSaveStatus(null);
+      }}
+    />
+    </>
   );
 }

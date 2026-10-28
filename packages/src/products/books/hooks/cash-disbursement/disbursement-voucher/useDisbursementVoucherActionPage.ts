@@ -2198,7 +2198,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         ? copiedPaymentMethods[0]
         : "";
       const paymentMethod = copiedPaymentMethod || current.paymentMethod;
-      const automaticEntries = createAutomaticEntriesForPayment(mergedEntries, { paymentMethod });
+      const fromBankAccount = bankAccounts.find((account) => account.id === firstAdvance.fromBankId) ?? null;
+      const automaticEntries = createAutomaticEntriesForPayment(mergedEntries, { paymentMethod, bankAccount: fromBankAccount });
       const nextAmount = getDisbursementVoucherCopiedDisburseAmount(mergedEntries);
 
       return {
@@ -2211,6 +2212,15 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyCode: current.partyCode || firstAdvance.partyCode || "",
         partyName: current.partyName || firstAdvance.partyName || "",
         paymentMethod,
+        paymentDetails: { ...current.paymentDetails,
+          ...(fromBankAccount ? {
+            bankAccountCode: fromBankAccount.accountCode, bankAccountName: fromBankAccount.accountName,
+            bankAccountNo: fromBankAccount.accountNo, bankAccountTitle: fromBankAccount.accountTitle,
+            bankBranch: fromBankAccount.branch, bankName: fromBankAccount.bankName,
+          } : {}),
+          transferToBank: firstAdvance.toBank || current.paymentDetails.transferToBank,
+          transferAccountNo: firstAdvance.toAccountNo || current.paymentDetails.transferAccountNo,
+        },
         projectCode: current.projectCode || firstAdvance.projectCode || "",
         projectName: current.projectName || firstAdvance.projectName || "",
         referenceModule: "Employee Advance",

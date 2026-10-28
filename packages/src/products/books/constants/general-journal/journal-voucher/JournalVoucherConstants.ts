@@ -20,11 +20,6 @@ export const JournalVoucherTableColumns = [
     className: "w-[11rem]",
   },
   {
-    key: "remarks",
-    label: "Remarks",
-    className: "w-[22rem]",
-  },
-  {
     key: "currencyType",
     label: "Currency",
     className: "w-[8rem]",
@@ -33,6 +28,11 @@ export const JournalVoucherTableColumns = [
     key: "currencyRate",
     label: "Exchange Rate",
     className: "w-[10rem] text-right",
+  },
+  {
+    key: "remarks",
+    label: "Remarks",
+    className: "w-[22rem]",
   },
   {
     key: "createdBy",
@@ -126,11 +126,6 @@ export const JournalVoucherLineColumnIds = [
   "debit",
   "credit",
   "particulars",
-  "partyCode",
-  "vatType",
-  "atcCode",
-  "responsibilityCenter",
-  "refNo",
 ] as const;
 
 export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit"]);
@@ -141,12 +136,7 @@ export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, 
   accountCode: "Account Code",
   accountTitle: "Account Title",
   particulars: "Particulars",
-  partyCode: "Party Code",
   partyName: "Party Name",
-  responsibilityCenter: "Responsibility Center",
-  refNo: "Reference No",
-  vatType: "VAT Type",
-  atcCode: "ATC Code",
   debit: "Debit",
   credit: "Credit",
 };
@@ -156,13 +146,8 @@ export const JournalVoucherLineColumnWidths: Record<JournalVoucherLineColumnId, 
   accountTitle: 220,
   debit: 130,
   credit: 130,
-  partyCode: 130,
-  partyName: 180,
-  particulars: 240,
-  vatType: 160,
-  atcCode: 170,
-  responsibilityCenter: 180,
-  refNo: 130,
+  partyName: 150,
+  particulars: 170,
 };
 
 export const JournalVoucherBaseCurrencyCode = "PHP";

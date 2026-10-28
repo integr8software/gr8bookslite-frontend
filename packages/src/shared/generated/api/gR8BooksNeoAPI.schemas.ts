@@ -14601,6 +14601,10 @@ export interface CashAdvanceItemDto {
   id?: string;
   partyCode?: string;
   partyName?: string;
+  /** Employee Advances disbursement type ID */
+  disbursementTypeId?: string;
+  /** Disbursement type name snapshot */
+  disbursementType?: string;
   cashAdvanceLimit?: string;
   cashAdvanceBalance?: string;
   particulars?: string;
@@ -14677,6 +14681,14 @@ export interface CreateCashAdvanceDto {
   costCenter?: string;
   remarks?: string;
   paymentMethod?: string;
+  /** From Bank account ID for the payment voucher */
+  fromBankId?: string;
+  /** From Account No. snapshot */
+  fromAccountNo?: string;
+  /** To Bank for bank transfer */
+  toBank?: string;
+  /** To Account No. for bank transfer */
+  toAccountNo?: string;
   status?: CreateCashAdvanceDtoStatus;
   items?: CashAdvanceItemDto[];
   accountingEntries?: CashAdvanceAccountingEntryDto[];
@@ -14751,6 +14763,14 @@ export interface CashAdvanceRecordResponseDto {
   remarks: string;
   /** @nullable */
   paymentMethod?: string | null;
+  /** @nullable */
+  fromBankId?: string | null;
+  /** @nullable */
+  fromAccountNo?: string | null;
+  /** @nullable */
+  toBank?: string | null;
+  /** @nullable */
+  toAccountNo?: string | null;
   status: CashAdvanceRecordResponseDtoStatus;
   formValues?: CreateCashAdvanceDto;
   createdAt?: string;
@@ -14817,6 +14837,20 @@ export interface CashAdvanceCopyFromCandidateDto {
   remarks?: string | null;
   /** @nullable */
   paymentMethod?: string | null;
+  /**
+     * From Bank account ID from the Cash Advance
+     * @nullable
+     */
+  fromBankId?: string | null;
+  /**
+     * From Account No. from the Cash Advance
+     * @nullable
+     */
+  fromAccountNo?: string | null;
+  /** @nullable */
+  toBank?: string | null;
+  /** @nullable */
+  toAccountNo?: string | null;
   referencePrefix: string;
   details: CashAdvanceCopyFromCandidateDetailDto[];
 }
@@ -14883,6 +14917,14 @@ export interface UpdateCashAdvanceDto {
   costCenter?: string;
   remarks?: string;
   paymentMethod?: string;
+  /** From Bank account ID for the payment voucher */
+  fromBankId?: string;
+  /** From Account No. snapshot */
+  fromAccountNo?: string;
+  /** To Bank for bank transfer */
+  toBank?: string;
+  /** To Account No. for bank transfer */
+  toAccountNo?: string;
   status?: UpdateCashAdvanceDtoStatus;
   items?: CashAdvanceItemDto[];
   accountingEntries?: CashAdvanceAccountingEntryDto[];

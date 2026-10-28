@@ -1,6 +1,7 @@
 import type {
   JournalVoucherFormValues,
   JournalVoucherLine,
+  JournalVoucherLookupTax,
   JournalVoucherRecord,
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
@@ -45,6 +46,7 @@ export function createJournalVoucherDetail(overrides: Partial<JournalVoucherSour
     grossAmount: 0,
     netOfVat: 0,
     vatAmount: 0,
+    atcTreatment: "Inclusive",
     atcAmount: 0,
     netPayableAmount: 0,
     debit: 0,
@@ -93,12 +95,33 @@ export function createJournalVoucherFormValues(record?: JournalVoucherRecord): J
     currencyType: record.currencyType,
     currencyRate: record.currencyRate,
     status: record.status,
-    sourceDetails: record.sourceDetails?.length ? record.sourceDetails : [createJournalVoucherDetail()],
+    sourceDetails: record.sourceDetails?.length
+      ? record.sourceDetails.map((detail) => ({ ...detail, particulars: getParticularsWithRemarksFallback(detail.particulars, remarks) }))
+      : [createJournalVoucherDetail({ particulars: remarks })],
     lines: record.lines.map((line) => ({
       ...line,
       particulars: getParticularsWithRemarksFallback(line.particulars, remarks),
     })),
   };
+}
+
+export function syncJournalVoucherInheritedParticulars(values: JournalVoucherFormValues, previousRemarks: string, nextRemarks: string) {
+  return {
+    ...values,
+    lines: values.lines.map((line) =>
+      shouldParticularsFollowRemarks(line.particulars, previousRemarks) ? { ...line, particulars: nextRemarks } : line,
+    ),
+    sourceDetails: values.sourceDetails.map((detail) =>
+      shouldParticularsFollowRemarks(detail.particulars, previousRemarks) ? { ...detail, particulars: nextRemarks } : detail,
+    ),
+  };
+}
+
+function shouldParticularsFollowRemarks(value: string, previousRemarks: string) {
+  const particulars = value.trim();
+  const inheritedParticulars = previousRemarks.trim();
+
+  return particulars === "" || (inheritedParticulars !== "" && particulars === inheritedParticulars);
 }
 
 export function createJournalVoucherFromForm(values: JournalVoucherFormValues): JournalVoucherRecord {
@@ -148,6 +171,54 @@ export function getJournalVoucherTotals(
   };
 }
 
+export function getJournalVoucherDetailTotals(details: JournalVoucherSourceDetail[], taxCodes: JournalVoucherLookupTax[]) {
+  const vatTotals = new Map<string, number>();
+  const withholdingTotals = new Map<string, number>();
+  let grossAmount = 0;
+  let netOfVat = 0;
+  let netDisbursement = 0;
+
+  const taxTypeFor = (value: string | undefined) => {
+    const selected = value?.trim().toLowerCase();
+    if (!selected) return undefined;
+    const exact = taxCodes.find((tax) => [tax.sourceKey, tax.id].some((key) => key?.trim().toLowerCase() === selected));
+    if (exact) return exact.taxType.trim().toUpperCase();
+    const matchingTypes = new Set(taxCodes
+      .filter((tax) => [tax.taxCode, tax.taxAlias, tax.officialAtcCode].some((key) => key?.trim().toLowerCase() === selected))
+      .map((tax) => tax.taxType.trim().toUpperCase()));
+    return matchingTypes.size === 1 ? [...matchingTypes][0] : undefined;
+  };
+
+  for (const detail of details) {
+    grossAmount += Number(detail.grossAmount ?? 0);
+    netOfVat += Number(detail.netOfVat ?? 0);
+    netDisbursement += Number(detail.netPayableAmount ?? 0);
+
+    const vatAmount = Number(detail.vatAmount ?? 0);
+    if (detail.vatType || vatAmount) {
+      const type = taxTypeFor(detail.vatType) ?? "VAT Amount";
+      const label = type === "INPUT VAT" ? "Input VAT" : type === "OUTPUT VAT" ? "Output VAT" : type;
+      vatTotals.set(label, (vatTotals.get(label) ?? 0) + vatAmount);
+    }
+
+    const withholdingAmount = Number(detail.atcAmount ?? 0);
+    if (withholdingAmount || ((detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Top Up") && detail.atc)) {
+      const type = taxTypeFor(detail.atc) ?? "Withholding Tax";
+      withholdingTotals.set(type, (withholdingTotals.get(type) ?? 0) + withholdingAmount);
+    }
+  }
+
+  return {
+    grossAmount,
+    netOfVat,
+    netDisbursement,
+    taxRows: [
+      ...vatTotals.entries().map(([label, amount]) => ({ label, amount })),
+      ...withholdingTotals.entries().map(([label, amount]) => ({ label: `Less: ${label}`, amount, deduction: true })),
+    ],
+  };
+}
+
 export function formatJournalVoucherAmount(value: number) {
   return new Intl.NumberFormat("en-PH", {
     minimumFractionDigits: 2,
@@ -163,9 +234,9 @@ function normalizeJournalVoucherFormValues(values: JournalVoucherFormValues): Jo
     transactionNo: values.transactionNo.trim(),
     remarks,
     currencyType: values.currencyType.trim(),
-    sourceDetails: values.sourceDetails.filter((detail) =>
-      detail.source !== "JV" || Boolean(detail.partyName?.trim() || detail.maintenanceTypeName.trim() || detail.particulars.trim() || Number(detail.grossAmount)),
-    ),
+    sourceDetails: values.sourceDetails
+      .filter((detail) => detail.source !== "JV" || Boolean(detail.partyName?.trim() || detail.maintenanceTypeName.trim() || detail.particulars.trim() || Number(detail.grossAmount)))
+      .map((detail) => ({ ...detail, particulars: getParticularsWithRemarksFallback(detail.particulars, remarks) })),
     lines: renumberJournalVoucherLines(
       values.lines.map((line) => ({
         ...line,

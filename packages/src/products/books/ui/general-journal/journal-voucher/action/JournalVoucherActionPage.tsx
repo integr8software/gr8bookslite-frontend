@@ -10,6 +10,7 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { useCashAdvanceWorkflowSource } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
+import { getJournalVoucherDetailTotals } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import { MultiCurrencyCatalog } from "@gr8books/frontend/products/books/data/system-administration/multi-currency-setup/MultiCurrencySetupData";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useJournalVoucherLookups } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucher";
@@ -33,6 +34,7 @@ import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/part
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
+import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
@@ -65,6 +67,7 @@ function JournalVoucherActionInner() {
   const partyStore = usePartyManagementStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const journalVoucherLookups = useJournalVoucherLookups();
+  const showRemarks = useModuleFieldVisibility(["Remarks"]);
   const [partyAddTarget, setPartyAddTarget] = useState<{ kind: "detail" | "line"; id: string } | null>(null);
   const [responsibilityCenterAddTarget, setResponsibilityCenterAddTarget] = useState<{ kind: "detail" | "line"; id: string } | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
@@ -72,6 +75,7 @@ function JournalVoucherActionInner() {
   const isCurrencyRateFocusedRef = useRef(false);
   const currencyOptions = useMemo(() => createJournalVoucherCurrencyDropdownOptions(), []);
   const taxCodes = useMemo(() => journalVoucherLookups.data?.taxCodes ?? [], [journalVoucherLookups.data?.taxCodes]);
+  const detailTotals = useMemo(() => getJournalVoucherDetailTotals(page.values.sourceDetails, taxCodes), [page.values.sourceDetails, taxCodes]);
   const detailPartyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const names = new Map<string, AppAdvancedDropdownOption>();
     for (const party of journalVoucherLookups.data?.parties ?? []) {
@@ -229,17 +233,19 @@ function JournalVoucherActionInner() {
                   value={currencyRateInput}
                 />
               </TransactionField>
-              <TransactionField compact controlId="journal-voucher-remarks" label="Remarks" error={page.errors.remarks} className="@min-[700px]:col-span-2">
+              {showRemarks ? <TransactionField compact controlId="journal-voucher-remarks" label="Remarks" error={page.errors.remarks} className="@min-[700px]:col-span-2">
                 <AppLimitedTextarea
                   id="journal-voucher-remarks"
-                  className="min-h-20 w-full resize-y"
+                  className="min-h-24 w-full resize-y"
                   readOnly={page.isReadonly}
                   name="remarks"
                   value={page.values.remarks}
                   onChange={page.handleInputChange}
-                  placeholder="Enter remarks (optional)..."
+                  showCounter
+                  counterMode="remaining"
+                  counterPosition="below"
                 />
-              </TransactionField>
+              </TransactionField> : null}
             </div>
           </TransactionSection>
 
@@ -278,11 +284,12 @@ function JournalVoucherActionInner() {
           title="Journal Voucher Totals"
           currency={page.values.currencyType}
           rows={[
-            { label: "Total Debit", amount: page.totals.totalDebit },
-            { label: "Total Credit", amount: page.totals.totalCredit },
+            { label: "Subtotal (Gross Amount)", amount: detailTotals.grossAmount },
+            { label: "Net of VAT", amount: detailTotals.netOfVat },
+            ...detailTotals.taxRows,
           ]}
-          totalLabel="Variance"
-          totalAmount={Math.abs(page.totals.variance)}
+          totalLabel="Net Disbursement"
+          totalAmount={detailTotals.netDisbursement}
         />
         <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
           <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} />

@@ -36,6 +36,7 @@ import {
   type ModuleDataEntryColumnOption,
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
+import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
 import { clampColumnWidth } from "@gr8books/frontend/shared/utils/entry-table-state.util";
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
 import { formatMoneyNumberInput, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
@@ -95,8 +96,18 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
     header: columnLabels[columnId],
     id: columnId,
     isRemovable: !JournalVoucherProtectedLineColumnIds.has(columnId),
-    renderCell: (line) =>
-      renderLineCell(
+    renderCell: (line, _index, context) => columnId === "particulars" ? (
+      <ModuleDataEntryRemarksCell
+        inputId={context.fieldId}
+        inputName={context.fieldName}
+        isReadonly
+        dialogTitle="Particulars"
+        placeholder=""
+        value={line.particulars}
+        textareaId={`${context.fieldId}-dialog`}
+        onChange={() => undefined}
+      />
+    ) : renderLineCell(
         page,
         line,
         columnId,
@@ -226,6 +237,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
     <ModuleDataEntry
       rowNumberColumnWidth={48}
       autoGrow
+      fitColumnsToContainer
       embedded
       columns={columns}
       columnResetLabel="Default"
@@ -235,7 +247,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       error={page.errors.lines ?? page.errors.balance}
       summaryEndContent={
         <span className={joinClasses("text-sm font-semibold", page.totals.isBalanced ? "text-emerald-700" : "text-coralpink")}>
-          Variance: {Math.abs(page.totals.variance) > 0.001 ? formatJournalVoucherAmount(Math.abs(page.totals.variance)) : ""}
+          Variance: {formatJournalVoucherAmount(Math.abs(page.totals.variance))}
         </span>
       }
       getCellValue={(line, columnId) => (isJournalVoucherLineColumnId(columnId) ? getLineExportCell(line, columnId) : "")}
@@ -246,8 +258,8 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       canConfigureColumnsWhenReadonly
       rows={displayLines}
       summaryCells={{
-        credit: page.totals.totalCredit ? formatJournalVoucherAmount(page.totals.totalCredit) : "",
-        debit: page.totals.totalDebit ? formatJournalVoucherAmount(page.totals.totalDebit) : "",
+        credit: formatJournalVoucherAmount(page.totals.totalCredit),
+        debit: formatJournalVoucherAmount(page.totals.totalDebit),
       }}
       summaryRowHeader="Totals"
       title="Accounting Entries"
@@ -272,7 +284,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
 function renderLineCell(
   page: ReturnType<typeof useJournalVoucherFormPage>,
   line: JournalVoucherLine,
-  columnId: JournalVoucherLineColumnId,
+  columnId: JournalVoucherLineColumnId | "partyCode" | "vatType" | "atcCode" | "responsibilityCenter",
   chartAccounts: ModuleChartAccount[],
   partyRecords: JournalVoucherLookupParty[],
   partyOptions: AppAdvancedDropdownOption[],

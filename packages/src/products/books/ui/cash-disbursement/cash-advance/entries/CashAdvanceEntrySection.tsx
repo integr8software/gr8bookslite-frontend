@@ -3,6 +3,7 @@ import type { CashAdvanceEntrySectionProps } from "@gr8books/frontend/products/b
 import { CashAdvanceDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/entries/CashAdvanceDetailEntryTable";
 
 export function CashAdvanceEntrySection({
+  error,
   isReadonly,
   onAddRows,
   onOpenItemResponsibilityCenterDrawer,
@@ -15,6 +16,7 @@ export function CashAdvanceEntrySection({
 
   return (
     <CashAdvanceDetailEntryTable
+      error={error}
       employeeOptions={employeeOptions}
       isReadonly={isReadonly}
       onAddRows={onAddRows}

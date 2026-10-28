@@ -1,4 +1,7 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchCashAdvanceDisbursementTypeOptions, fetchCashAdvancePartyOptions } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
 import {
   CashAdvanceDetailTablePreferencesStorageKey,
   CashAdvanceDefaultItemColumnIds,
@@ -29,6 +32,7 @@ import {
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 
 export function CashAdvanceDetailEntryTable({
+  error,
   employeeOptions,
   isReadonly,
   onAddRows,
@@ -38,6 +42,15 @@ export function CashAdvanceDetailEntryTable({
   responsibilityCenterOptions,
   rows,
 }: CashAdvanceDetailEntryTableProps) {
+  const partyQuery = useQuery({ queryKey: PartyManagementQueryKeys.cashAdvancePartyOptions(), queryFn: fetchCashAdvancePartyOptions });
+  const disbursementQuery = useQuery({ queryKey: ["cash-disbursement", "cash-advance", "disbursement-type-options"], queryFn: fetchCashAdvanceDisbursementTypeOptions });
+  const disbursementTypeOptions = useMemo(() => (disbursementQuery.data ?? []).map((option) => ({
+    label: option.disbursementTypeName, name: option.disbursementTypeName, value: option.disbursementTypeId,
+  })), [disbursementQuery.data]);
+  const detailEmployeeOptions = useMemo(() => employeeOptions.map((employee) => ({
+    ...employee,
+    employeeAdvanceDisbursementTypeId: partyQuery.data?.find((party) => party.partyCode === employee.partyCode)?.employeeAdvanceDisbursementTypeId,
+  })), [employeeOptions, partyQuery.data]);
   const {
     columnOrder,
     visibleColumnIds,
@@ -59,7 +72,8 @@ export function CashAdvanceDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createCashAdvanceItemColumns({
-        employeeOptions,
+        employeeOptions: detailEmployeeOptions,
+        disbursementTypeOptions,
         isReadonly,
         onOpenItemPartyDrawer: onOpenPartyDrawer,
         onOpenItemResponsibilityCenterDrawer: onOpenResponsibilityCenterDrawer,
@@ -68,7 +82,7 @@ export function CashAdvanceDetailEntryTable({
         responsibilityCenterOptions,
         rows,
       }),
-    [employeeOptions, isReadonly, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
+    [detailEmployeeOptions, disbursementTypeOptions, isReadonly, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
   );
   const columns = useMemo<ModuleDataEntryColumn<CashAdvanceItem>[]>(
     () =>
@@ -103,6 +117,7 @@ export function CashAdvanceDetailEntryTable({
 
   return (
     <ModuleDataEntry rowNumberColumnWidth={48} bordered autoGrow integratedHeader collapsible collapseOnHeaderClick
+      error={error}
       addButtonLabel="Add Entry"
       sectionNumber={3}
       columns={columns}

@@ -1,4 +1,4 @@
-import { Ban, CheckCircle2, Clock3, Edit3, Eye, PackageCheck, ThumbsDown, Undo2, XCircle } from "lucide-react";
+import { Ban, Clock3, Edit3, Eye, PackageCheck, ThumbsDown, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Row } from "@tanstack/react-table";
 import {
@@ -16,9 +16,13 @@ import type {
 import type { JournalVoucherPermissions } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import { ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
-import { getColumnMetaClassName, joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import { getColumnMetaClassName } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { ModuleTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleTooltip";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+import { useState } from "react";
+import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
+import Link from "next/link";
 
 type JournalVoucherTableRowProps = {
   permissions: JournalVoucherPermissions;
@@ -27,6 +31,7 @@ type JournalVoucherTableRowProps = {
 };
 
 export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: JournalVoucherTableRowProps) {
+  const [pendingStatus, setPendingStatus] = useState<JournalVoucherStatus | null>(null);
   const record = row.original;
   const isPosted = record.status === "Posted";
   const isDisapproved = record.status === "Disapproved";
@@ -64,14 +69,14 @@ export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: Jou
       disabled: !permissions.canPost || !canApproveJournalVoucherStatus(record.status),
       icon: isPosted ? Undo2 : PackageCheck,
       label: isPosted ? "Undo Posted" : "Approve",
-      onSelect: () => onUpdateStatus(record, isPosted ? approvalUndoStatus : "Posted"),
+      onSelect: () => setPendingStatus(isPosted ? approvalUndoStatus : "Posted"),
       type: "button",
     },
     {
       disabled: !permissions.canDisapprove || !canDisapproveJournalVoucherStatus(record.status),
       icon: isDisapproved ? Undo2 : ThumbsDown,
       label: isDisapproved ? "Undo Disapproved" : "Disapprove",
-      onSelect: () => onUpdateStatus(record, isDisapproved ? approvalUndoStatus : "Disapproved"),
+      onSelect: () => setPendingStatus(isDisapproved ? approvalUndoStatus : "Disapproved"),
       tone: isDisapproved ? "default" : "danger",
       type: "button",
     },
@@ -80,7 +85,7 @@ export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: Jou
         record.status === "Cancelled" ? !permissions.canUncancel : !permissions.canCancel || !canCancelJournalVoucherStatus(record.status),
       icon: isCancelled ? Undo2 : Ban,
       label: isCancelled ? "Uncancelled" : "Cancel",
-      onSelect: () => onUpdateStatus(record, cancelStatus),
+      onSelect: () => setPendingStatus(cancelStatus),
       tone: isCancelled ? "default" : "danger",
       type: "button",
     },
@@ -126,12 +131,24 @@ function JournalVoucherCellContent({
     case "updatedAt":
       return formatTransactionDisplayDate(record.updatedAt);
     case "status":
-      return <JournalVoucherStatusBadge status={record.status} />;
+      return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.status} /></div>;
     case "actions":
       return (
-        <ModuleTableActions className="w-full !justify-center">
-          <ModuleActionMenu items={actionItems} label={`Actions for journal voucher ${record.transactionNo}`} />
-        </ModuleTableActions>
+        <>
+          <ModuleTableActions className="w-full !justify-center">
+            <Link href={`${JournalVoucherHref}/view/${record.id}`} className="inline-flex h-8 items-center rounded-md border border-skyblue/25 bg-white px-3 text-sm font-semibold text-skyblue hover:bg-skyblue/5">View</Link>
+            <ModuleActionMenu items={actionItems.filter((item) => item.label !== "View")} label={`More actions for journal voucher ${record.transactionNo}`} />
+          </ModuleTableActions>
+          <AppDialog
+            isOpen={pendingStatus !== null}
+            title={`${pendingStatus === "Posted" ? "Approve" : pendingStatus === "Disapproved" ? "Disapprove" : pendingStatus === "Cancelled" ? "Cancel" : "Update"} journal voucher?`}
+            description={`This will change ${record.transactionNo} status to ${pendingStatus ?? ""}.`}
+            confirmLabel={pendingStatus ?? "Confirm"}
+            tone={pendingStatus === "Cancelled" || pendingStatus === "Disapproved" ? "danger" : undefined}
+            onCancel={() => setPendingStatus(null)}
+            onConfirm={() => { if (pendingStatus) onUpdateStatus(record, pendingStatus); setPendingStatus(null); }}
+          />
+        </>
       );
     default:
       return null;
@@ -164,35 +181,3 @@ function JournalVoucherRemarksCell({ remarks }: { remarks: string }) {
 function JournalVoucherTableCell({ className = "text-left", children }: { className?: string; children: ReactNode }) {
   return <td className={`px-2 py-2 align-middle text-xs text-darknavy ${className}`}>{children}</td>;
 }
-
-function JournalVoucherStatusBadge({ status }: { status: JournalVoucherStatus }) {
-  const Icon = statusIconByStatus[status];
-
-  return (
-    <span
-      className={joinClasses(
-        "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold",
-        statusClassNameByStatus[status],
-      )}
-    >
-      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      {status}
-    </span>
-  );
-}
-
-const statusIconByStatus = {
-  Cancelled: Ban,
-  Disapproved: XCircle,
-  Draft: Clock3,
-  "For Approval": CheckCircle2,
-  Posted: PackageCheck,
-} satisfies Record<JournalVoucherStatus, typeof CheckCircle2>;
-
-const statusClassNameByStatus = {
-  Cancelled: "bg-darknavy/10 text-darknavy/70",
-  Disapproved: "bg-coralpink/15 text-coralpink",
-  Draft: "bg-offwhite text-darknavy/70",
-  "For Approval": "bg-citron/25 text-darknavy",
-  Posted: "bg-skyblue/20 text-darknavy",
-} satisfies Record<JournalVoucherStatus, string>;

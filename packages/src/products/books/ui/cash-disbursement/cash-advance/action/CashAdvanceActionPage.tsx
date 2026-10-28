@@ -175,6 +175,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             );
           }}
           onUpdateStatus={form.updateEntryStatus}
+          onApprovalDecided={form.reloadRecord}
           onValidate={form.validateEntry}
         />
         <CashAdvanceWorkflowTracker
@@ -232,6 +233,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           onUpdateField={form.updateField}
         />
         <CashAdvanceEntrySection
+          error={form.errors.accountTitle ?? form.errors.items}
           accountingRows={form.values.accountingEntries}
           isReadonly={isReadonly}
           rows={form.values.items}

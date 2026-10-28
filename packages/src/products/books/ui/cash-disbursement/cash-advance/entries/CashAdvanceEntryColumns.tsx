@@ -15,6 +15,7 @@ import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui
 import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 
 export function createCashAdvanceItemColumns({
+  disbursementTypeOptions,
   employeeOptions,
   isReadonly,
   onOpenItemPartyDrawer,
@@ -63,11 +64,28 @@ export function createCashAdvanceItemColumns({
               const partyName = employee?.partyName ?? "";
               const cashAdvanceBalance = employee?.cashAdvanceBalance ?? "";
               const cashAdvanceLimit = employee?.cashAdvanceLimit ?? "";
-              onUpdateEntry(row.id, { cashAdvanceBalance, cashAdvanceLimit, partyCode, partyName });
+              const defaultType = disbursementTypeOptions.find((option) => option.value === employee?.employeeAdvanceDisbursementTypeId);
+              onUpdateEntry(row.id, { cashAdvanceBalance, cashAdvanceLimit, partyCode, partyName,
+                disbursementTypeId: defaultType?.value ?? "", disbursementType: defaultType?.name ?? "" });
             }}
           />
         );
       },
+    },
+    disbursementTypeId: {
+      header: "Disbursement Type",
+      id: "disbursementTypeId",
+      width: 220,
+      widthClassName: "w-[13.75rem]",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} readOnly={isReadonly}
+          options={disbursementTypeOptions} value={row.disbursementTypeId ?? ""}
+          placeholder="Select Disbursement Type" searchPlaceholder="Search Disbursement Type"
+          onChange={(value) => {
+            const selected = disbursementTypeOptions.find((option) => option.value === value);
+            onUpdateEntry(row.id, { disbursementTypeId: value, disbursementType: selected?.name ?? "" });
+          }} />
+      ),
     },
     amount: {
       header: "Cash Advance Amount",

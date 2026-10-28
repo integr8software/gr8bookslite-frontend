@@ -17,12 +17,15 @@ export type CashAdvanceEmployeeOption = {
   cashAdvanceLimit: string;
   partyCode: string;
   partyName: string;
+  employeeAdvanceDisbursementTypeId?: string;
 };
 
 export type CashAdvanceItem = {
   id: string;
   partyCode: string;
   partyName: string;
+  disbursementTypeId?: string;
+  disbursementType?: string;
   cashAdvanceBalance: string;
   cashAdvanceLimit: string;
   particulars: string;
@@ -62,6 +65,10 @@ export type CashAdvanceFormValues = {
   projectCode: string;
   projectName: string;
   paymentMethod: string;
+  fromBankId: string;
+  fromAccountNo: string;
+  toBank: string;
+  toAccountNo: string;
   projectRef?: string;
   contractNo: string;
   remarks: string;
@@ -81,6 +88,10 @@ export type CashAdvanceRecord = {
   projectCode?: string;
   projectName?: string;
   paymentMethod?: string;
+  fromBankId?: string;
+  fromAccountNo?: string;
+  toBank?: string;
+  toAccountNo?: string;
   projectRef?: string;
   accountCode: string;
   accountTitle: string;
@@ -125,6 +136,7 @@ export type CashAdvanceStoreState = {
 };
 
 export type CashAdvanceEntrySectionProps = {
+  error?: string;
   accountingRows?: CashAdvanceAccountingEntry[];
   isReadonly: boolean;
   rows: CashAdvanceItem[];
@@ -140,6 +152,7 @@ export type CashAdvanceEntrySectionProps = {
 };
 
 export type CashAdvanceDetailEntryTableProps = {
+  error?: string;
   employeeOptions: CashAdvanceEmployeeOption[];
   isReadonly: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
@@ -162,6 +175,7 @@ export type CashAdvanceAccountingEntryTableProps = {
 };
 
 export type CashAdvanceItemColumnsParams = {
+  disbursementTypeOptions: AppAdvancedDropdownOption[];
   employeeOptions: CashAdvanceEmployeeOption[];
   isReadonly: boolean;
   onOpenItemPartyDrawer: (rowId: string) => void;

@@ -11,6 +11,7 @@ import {
   canDeleteDraftPettyCashVoucher,
   canDisapprovePettyCashVoucher,
   canReturnToDraftPettyCashVoucher,
+  canUncancelPettyCashVoucher,
   canUndoApprovalPettyCashVoucher,
   canUndoDisapprovalPettyCashVoucher,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
@@ -40,7 +41,7 @@ export function PettyCashVoucherRecordActions({
   record: PettyCashVoucherRecord;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "submitApproval" | "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+    "submitApproval" | "approve" | "disapprove" | "returnDraft" | "uncancel" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
   >(null);
   const [reason, setReason] = useState("");
   const canEdit = canEditPettyCashVoucher(record.status);
@@ -89,13 +90,17 @@ export function PettyCashVoucherRecordActions({
     });
   }
 
-  if (canReturnToDraftPettyCashVoucher(record.status) && Boolean(hasApprovalSetup)) {
+  if (canReturnToDraftPettyCashVoucher(record.status, hasApprovalSetup)) {
     items.push({
       type: "button",
       icon: Undo2,
       label: "Return to Draft",
       onSelect: () => setDialogAction("returnDraft"),
     });
+  }
+
+  if (canUncancelPettyCashVoucher(record.status, hasApprovalSetup)) {
+    items.push({ type: "button", icon: Undo2, label: "Uncancel", onSelect: () => setDialogAction("uncancel") });
   }
 
   if (canUndoApprovalPettyCashVoucher(record.status) && Boolean(hasApprovalSetup)) {
@@ -207,6 +212,8 @@ export function PettyCashVoucherRecordActions({
               if (!(await approval.decide("disapprove", reason))) return;
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, PettyCashVoucherStatuses.Draft);
+            } else if (dialogAction === "uncancel") {
+              onUpdateStatus(record, PettyCashVoucherStatuses.Saved);
             } else if (dialogAction === "undoApproval") {
               onUpdateStatus(record, PettyCashVoucherStatuses.ForApproval);
             } else if (dialogAction === "undoDisapproval") {

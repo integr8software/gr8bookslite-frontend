@@ -188,6 +188,7 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
       <section className="grid gap-5">
         <ModuleStickyActionHeader>
         <RevolvingFundReplenishmentActionHeader
+          canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
           confirmation={confirmation}
           hasApprovalSetup={hasApprovalSetup}
           isApprovalActionPending={approvalActions.isPending}

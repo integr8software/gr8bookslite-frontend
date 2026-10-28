@@ -156,6 +156,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
     <>
       <section className="grid gap-5">
         <PettyCashVoucherActionHeader
+          canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
           copyFromRecords={copyFrom.records}
           isCopyFromApplying={copyFrom.isApplying}
           isCopyFromLoading={copyFrom.isLoading}

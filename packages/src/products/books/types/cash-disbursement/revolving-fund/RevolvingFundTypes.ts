@@ -21,11 +21,13 @@ export type RevolvingFundConfirmationAction =
   | "undoApprove"
   | "undoDisapprove"
   | "returnDraft"
+  | "uncancel"
   | "cancel"
   | "deleteDraft";
 export type RevolvingFundActionPageState = ReturnType<typeof useRevolvingFundActionPage>;
 
 export type RevolvingFundActionHeaderProps = {
+  canDecideApproval?: boolean;
   confirmation: RevolvingFundConfirmationAction | null;
   hasApprovalSetup: boolean;
   isApprovalActionPending?: boolean;

@@ -1,10 +1,9 @@
-import { Ban, MoreHorizontal, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, MoreHorizontal, Undo2 } from "lucide-react";
 import {
   RevolvingFundReplenishmentStatuses,
-  canApproveRevolvingFundReplenishment,
   canCancelRevolvingFundReplenishment,
-  canDisapproveRevolvingFundReplenishment,
   canReturnToDraftRevolvingFundReplenishment,
+  canUncancelRevolvingFundReplenishment,
   canUndoApprovalRevolvingFundReplenishment,
   canUndoDisapprovalRevolvingFundReplenishment,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
@@ -53,28 +52,7 @@ function createRevolvingFundReplenishmentStatusActionItems({
   const status = record?.status ?? RevolvingFundReplenishmentStatuses.Draft;
   const actions: ModuleActionMenuItem[] = [];
 
-  if (canApproveRevolvingFundReplenishment(status) && Boolean(hasApprovalSetup)) {
-    actions.push({
-      disabled: false,
-      icon: ThumbsUp,
-      label: "Approve",
-      onSelect: () => onRequestConfirmation("approve"),
-      type: "button",
-    });
-  }
-
-  if (canDisapproveRevolvingFundReplenishment(status) && Boolean(hasApprovalSetup)) {
-    actions.push({
-      disabled: false,
-      icon: ThumbsDown,
-      label: "Disapprove",
-      onSelect: () => onRequestConfirmation("disapprove"),
-      tone: "danger",
-      type: "button",
-    });
-  }
-
-  if (canReturnToDraftRevolvingFundReplenishment(status) && Boolean(hasApprovalSetup)) {
+  if (canReturnToDraftRevolvingFundReplenishment(status, hasApprovalSetup)) {
     actions.push({
       disabled: false,
       icon: Undo2,
@@ -82,6 +60,10 @@ function createRevolvingFundReplenishmentStatusActionItems({
       onSelect: () => onRequestConfirmation("returnDraft"),
       type: "button",
     });
+  }
+
+  if (canUncancelRevolvingFundReplenishment(status, hasApprovalSetup)) {
+    actions.push({ icon: Undo2, label: "Uncancel", onSelect: () => onRequestConfirmation("uncancel"), type: "button" });
   }
 
   if (canUndoApprovalRevolvingFundReplenishment(status) && Boolean(hasApprovalSetup)) {

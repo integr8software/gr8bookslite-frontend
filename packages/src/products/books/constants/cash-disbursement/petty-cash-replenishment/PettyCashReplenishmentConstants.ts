@@ -90,6 +90,7 @@ export const PettyCashReplenishmentConfirmationDialogTitles: Record<PettyCashRep
   undoApprove: "Undo Petty Cash Replenishment Approval?",
   undoDisapprove: "Undo Petty Cash Replenishment Disapproval?",
   returnDraft: "Return Petty Cash Replenishment to Draft?",
+  uncancel: "Uncancel Petty Cash Replenishment?",
   cancel: "Cancel Petty Cash Replenishment?",
   deleteDraft: "Delete Petty Cash Replenishment Draft?",
 };
@@ -103,6 +104,7 @@ export const PettyCashReplenishmentConfirmationDialogConfirmLabels: Record<Petty
   undoApprove: "Undo Approval",
   undoDisapprove: "Undo Disapproval",
   returnDraft: "Return to Draft",
+  uncancel: "Uncancel",
   cancel: "Cancel Transaction",
   deleteDraft: "Delete Draft",
 };
@@ -115,8 +117,12 @@ export function canDisapprovePettyCashReplenishment(status: PettyCashReplenishme
   return status === PettyCashReplenishmentStatuses.ForApproval;
 }
 
-export function canReturnToDraftPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
-  return status === PettyCashReplenishmentStatuses.ForApproval || status === PettyCashReplenishmentStatuses.Disapproved;
+export function canReturnToDraftPettyCashReplenishment(status: PettyCashReplenishmentStatus, hasApprovalSetup = true) {
+  return status === PettyCashReplenishmentStatuses.ForApproval || status === PettyCashReplenishmentStatuses.Disapproved || (!hasApprovalSetup && status === PettyCashReplenishmentStatuses.Saved);
+}
+
+export function canUncancelPettyCashReplenishment(status: PettyCashReplenishmentStatus, hasApprovalSetup = true) {
+  return !hasApprovalSetup && status === PettyCashReplenishmentStatuses.Cancelled;
 }
 
 export function canUndoApprovalPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
@@ -145,6 +151,7 @@ export function getPettyCashReplenishmentStatusDialogCopy(
     | "approve"
     | "disapprove"
     | "returnDraft"
+    | "uncancel"
     | "undoApproval"
     | "undoDisapproval"
     | "undoApprove"
@@ -166,6 +173,18 @@ export function getPettyCashReplenishmentStatusDialogCopy(
     };
   }
 
+  if (actionOrStatus === "uncancel") {
+    return {
+      confirmLabel: "Uncancel",
+      cancelLabel: "Keep Cancelled",
+      description: `This will restore ${recordLabel} to Saved status.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Uncancelling...",
+      title: "Uncancel Petty Cash Replenishment?",
+      tone: "question" as const,
+    };
+  }
+
   if (
     actionOrStatus === "returnDraft" ||
     (actionOrStatus === PettyCashReplenishmentStatuses.Draft && currentStatus !== PettyCashReplenishmentStatuses.Draft)
@@ -174,7 +193,9 @@ export function getPettyCashReplenishmentStatusDialogCopy(
     return {
       confirmLabel: "Return to Draft",
       cancelLabel,
-      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
+      description: currentStatus === PettyCashReplenishmentStatuses.Saved
+        ? "This saved transaction will return to Draft so you can edit it again."
+        : "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
       pendingLabel: "Returning to Draft...",
       title: "Return Petty Cash Replenishment to Draft?",

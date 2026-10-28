@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Edit3, FileText } from "lucide-react";
+import { ArrowLeft, Edit3, FileText, ThumbsDown, ThumbsUp } from "lucide-react";
 import {
   RevolvingFundReplenishmentConfirmationDialogConfirmLabels,
   RevolvingFundReplenishmentConfirmationDialogTitles,
   RevolvingFundReplenishmentLink,
   RevolvingFundReplenishmentStatuses,
+  canApproveRevolvingFundReplenishment,
+  canDisapproveRevolvingFundReplenishment,
   canEditRevolvingFundReplenishment,
   getRevolvingFundReplenishmentEditLink,
   getRevolvingFundReplenishmentStatusDialogCopy,
@@ -25,6 +27,7 @@ import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 
 export function RevolvingFundReplenishmentActionHeader({
+  canDecideApproval = false,
   confirmation,
   hasApprovalSetup,
   isApprovalActionPending = false,
@@ -36,6 +39,7 @@ export function RevolvingFundReplenishmentActionHeader({
   approvalRemarks = "",
   onApprovalRemarksChange,
 }: {
+  canDecideApproval?: boolean;
   confirmation: RevolvingFundReplenishmentConfirmationAction | null;
   hasApprovalSetup: boolean;
   isApprovalActionPending?: boolean;
@@ -102,6 +106,12 @@ export function RevolvingFundReplenishmentActionHeader({
               />
             ) : null}
             <ReportPreviewAction onPreview={onPreview} />
+            {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canApproveRevolvingFundReplenishment(page.record.status) ? (
+              <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("approve")} />
+            ) : null}
+            {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canDisapproveRevolvingFundReplenishment(page.record.status) ? (
+              <ModuleActionButton variant="secondary" icon={ThumbsDown} label="Disapprove" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("disapprove")} />
+            ) : null}
             {page.mode === "add" ? (
               <TransactionCopyFromDropdown
                 density="compact"
@@ -164,7 +174,7 @@ export function RevolvingFundReplenishmentActionHeader({
       {confirmation ? (
         <AppDialog
           isOpen
-          title={
+          title={confirmation === "approve" ? transactionNo :
             statusDialogCopy?.title ??
             (confirmation === "save"
               ? !isSaveAction
@@ -176,7 +186,7 @@ export function RevolvingFundReplenishmentActionHeader({
                 ? RevolvingFundReplenishmentConfirmationDialogTitles[confirmation]
                 : "")
           }
-          description={
+          description={confirmation === "approve" ? "Are you sure you want to approve this transaction?" :
             statusDialogCopy?.description ??
             (confirmation === "save"
               ? !isSaveAction
@@ -199,7 +209,7 @@ export function RevolvingFundReplenishmentActionHeader({
                 : "Confirm")
           }
           cancelLabel={statusDialogCopy?.cancelLabel ?? "Cancel"}
-          iconTone={statusDialogCopy?.iconTone ?? (confirmation === "save" ? (isSaveAction ? "save" : "update") : "save")}
+          iconTone={confirmation === "approve" ? "approve" : statusDialogCopy?.iconTone ?? (confirmation === "save" ? (isSaveAction ? "save" : "update") : "save")}
           isPending={page.isSubmitting || isApprovalActionPending}
           pendingLabel={statusDialogCopy?.pendingLabel ?? (isApprovalActionPending ? "Processing..." : confirmation === "save" && !isSaveAction ? "Updating..." : "Saving...")}
           tone={statusDialogCopy?.tone ?? "default"}
@@ -217,6 +227,11 @@ export function RevolvingFundReplenishmentActionHeader({
                   rows={3}
                   className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
                 />
+              </label>
+            ) : confirmation === "approve" ? (
+              <label className="block text-left">
+                <span className="text-sm font-semibold text-darknavy">Remarks</span>
+                <textarea value={approvalRemarks} onChange={(event) => onApprovalRemarksChange?.(event.target.value)} placeholder="Add remarks for this action" rows={3} className="mt-2 min-h-24 w-full rounded-md border border-darknavy/15 p-3 text-sm text-darknavy outline-none shadow-sm placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/15" />
               </label>
             ) : undefined
           }

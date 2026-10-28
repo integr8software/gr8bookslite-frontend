@@ -696,6 +696,7 @@ export function getPettyCashVoucherStatusDialogCopy(
     | "approve"
     | "disapprove"
     | "returnDraft"
+    | "uncancel"
     | "undoApproval"
     | "undoDisapproval"
     | "cancel"
@@ -727,6 +728,18 @@ export function getPettyCashVoucherStatusDialogCopy(
     };
   }
 
+  if (actionOrStatus === "uncancel") {
+    return {
+      confirmLabel: "Uncancel",
+      cancelLabel: "Keep Cancelled",
+      description: `This will restore ${recordLabel} to Saved status.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Uncancelling...",
+      title: "Uncancel Petty Cash Voucher?",
+      tone: "question" as const,
+    };
+  }
+
   if (
     actionOrStatus === "returnDraft" ||
     (actionOrStatus === PettyCashVoucherStatuses.Draft && currentStatus !== PettyCashVoucherStatuses.Draft)
@@ -735,7 +748,9 @@ export function getPettyCashVoucherStatusDialogCopy(
     return {
       confirmLabel: "Return to Draft",
       cancelLabel,
-      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
+      description: currentStatus === PettyCashVoucherStatuses.Saved
+        ? "This saved transaction will return to Draft so you can edit it again."
+        : "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
       pendingLabel: "Returning to Draft...",
       title: "Return Petty Cash Voucher to Draft?",

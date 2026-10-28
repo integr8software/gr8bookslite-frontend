@@ -50,7 +50,7 @@ export function CashAdvanceRecordActions({
   });
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit cash advance", href: getCashAdvanceEditLink(record.id) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getCashAdvanceEditLink(record.id) }]
     : [];
 
   if (canApproveCashAdvanceStatus(status) && approval.canDecide) {

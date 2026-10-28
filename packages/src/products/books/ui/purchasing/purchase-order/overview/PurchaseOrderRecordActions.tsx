@@ -49,7 +49,7 @@ export function PurchaseOrderRecordActions({ order, onDeleteOrder }: PurchaseOrd
           <ModuleActionMenu
             label={`More actions for purchase order ${order.transNo}`}
             items={[
-              { type: "link", label: "Edit order", href: `${PurchaseOrderHref}/edit/${order.id}`, icon: Edit3 },
+              { type: "link", label: "Edit", href: `${PurchaseOrderHref}/edit/${order.id}`, icon: Edit3 },
               { type: "button", label: "Delete order", icon: Trash2, tone: "danger", onSelect: () => onDeleteOrder(order) },
             ]}
           />

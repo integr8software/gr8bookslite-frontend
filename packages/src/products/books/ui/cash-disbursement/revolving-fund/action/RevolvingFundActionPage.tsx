@@ -201,6 +201,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       <section className="grid gap-5">
         <ModuleStickyActionHeader>
         <RevolvingFundActionHeader
+          canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
           confirmation={confirmation}
           hasApprovalSetup={hasApprovalSetup}
           isApprovalActionPending={approvalActions.isPending}

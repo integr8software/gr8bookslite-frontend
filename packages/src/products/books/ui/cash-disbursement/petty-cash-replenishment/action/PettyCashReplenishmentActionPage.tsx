@@ -190,6 +190,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
       <section className="grid gap-5">
         <ModuleStickyActionHeader>
         <PettyCashReplenishmentActionHeader
+          canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
           confirmation={confirmation}
           hasApprovalSetup={hasApprovalSetup}
           isApprovalActionPending={approvalActions.isPending}

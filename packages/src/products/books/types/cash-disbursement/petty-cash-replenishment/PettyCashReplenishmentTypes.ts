@@ -19,6 +19,7 @@ export type PettyCashReplenishmentConfirmationAction =
   | "undoApprove"
   | "undoDisapprove"
   | "returnDraft"
+  | "uncancel"
   | "cancel"
   | "deleteDraft";
 export type PettyCashReplenishmentActionPageState = ReturnType<typeof usePettyCashReplenishmentActionPage>;

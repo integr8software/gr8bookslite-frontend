@@ -10,6 +10,7 @@ import {
   canDisapproveRevolvingFund,
   canEditRevolvingFund,
   canReturnToDraftRevolvingFund,
+  canUncancelRevolvingFund,
   canUndoApprovalRevolvingFund,
   canUndoDisapprovalRevolvingFund,
   getRevolvingFundEditLink,
@@ -38,7 +39,7 @@ export function RevolvingFundRecordActions({
   record: RevolvingFundRecord;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "submitApproval" | "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+    "submitApproval" | "approve" | "disapprove" | "returnDraft" | "uncancel" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
   >(null);
   const [reason, setReason] = useState("");
   const canEdit = canEditRevolvingFund(record.status);
@@ -82,13 +83,17 @@ export function RevolvingFundRecordActions({
     });
   }
 
-  if (canReturnToDraftRevolvingFund(record.status) && Boolean(hasApprovalSetup)) {
+  if (canReturnToDraftRevolvingFund(record.status, hasApprovalSetup)) {
     items.push({
       type: "button",
       icon: Undo2,
       label: "Return to Draft",
       onSelect: () => setDialogAction("returnDraft"),
     });
+  }
+
+  if (canUncancelRevolvingFund(record.status, hasApprovalSetup)) {
+    items.push({ type: "button", icon: Undo2, label: "Uncancel", onSelect: () => setDialogAction("uncancel") });
   }
 
   if (canUndoApprovalRevolvingFund(record.status) && Boolean(hasApprovalSetup)) {
@@ -200,6 +205,8 @@ export function RevolvingFundRecordActions({
               if (!(await approval.decide("disapprove", reason))) return;
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, RevolvingFundStatuses.Draft);
+            } else if (dialogAction === "uncancel") {
+              onUpdateStatus(record, RevolvingFundStatuses.Saved);
             } else if (dialogAction === "undoApproval") {
               onUpdateStatus(record, RevolvingFundStatuses.ForApproval);
             } else if (dialogAction === "undoDisapproval") {

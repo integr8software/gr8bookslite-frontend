@@ -89,6 +89,7 @@ export const PettyCashVoucherConfirmationDialogCopy: Record<PettyCashVoucherConf
     approve: { title: "Approve Petty Cash Voucher?", confirmLabel: "Approve" },
     disapprove: { title: "Disapprove Petty Cash Voucher?", confirmLabel: "Disapprove" },
     returnDraft: { title: "Return Petty Cash Voucher to Draft?", confirmLabel: "Return to Draft" },
+    uncancel: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
     undoApproval: { title: "Undo Petty Cash Voucher Approval?", confirmLabel: "Undo Approval" },
     undoDisapproval: { title: "Undo Petty Cash Voucher Disapproval?", confirmLabel: "Undo Disapproval" },
     cancel: { title: "Cancel Petty Cash Voucher?", confirmLabel: "Cancel Transaction" },
@@ -103,8 +104,12 @@ export function canDisapprovePettyCashVoucher(status: PettyCashVoucherStatus) {
   return status === PettyCashVoucherStatuses.ForApproval;
 }
 
-export function canReturnToDraftPettyCashVoucher(status: PettyCashVoucherStatus) {
-  return status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved;
+export function canReturnToDraftPettyCashVoucher(status: PettyCashVoucherStatus, hasApprovalSetup = true) {
+  return status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved || (!hasApprovalSetup && status === PettyCashVoucherStatuses.Saved);
+}
+
+export function canUncancelPettyCashVoucher(status: PettyCashVoucherStatus, hasApprovalSetup = true) {
+  return !hasApprovalSetup && status === PettyCashVoucherStatuses.Cancelled;
 }
 
 export function canUndoApprovalPettyCashVoucher(status: PettyCashVoucherStatus) {

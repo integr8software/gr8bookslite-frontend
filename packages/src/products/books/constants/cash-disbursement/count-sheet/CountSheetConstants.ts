@@ -10,6 +10,10 @@ export const CountSheetPaginationStorageKey = "gr8booksneo.pccs.pagination.v1";
 export const CountSheetTablePreferencesStorageKey = "gr8booksneo:count-sheet:table-preferences";
 export const CountSheetTablePreferencesModuleKey = "cash-disbursement:count-sheet";
 export const CountSheetDefaultSorting: SortingState = [{ id: "countDate", desc: true }];
+export const CountSheetFundTypeOptions = [
+  { label: "Petty Cash", name: "Petty Cash", value: "PETTY_CASH" },
+  { label: "Revolving Fund", name: "Revolving Fund", value: "REVOLVING_FUND" },
+];
 
 export const CountSheetReportColumns: ColumnDef<CountSheetRecord>[] = [
   { accessorKey: "sheetNo", header: "Sheet No.", size: 145, meta: { label: "Sheet No." } },

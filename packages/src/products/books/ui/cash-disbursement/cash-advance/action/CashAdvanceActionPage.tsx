@@ -220,6 +220,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           errors={form.errors}
           isExchangeRateLoading={form.isExchangeRateLoading}
           isReadonly={isReadonly}
+          statusLabel={form.record?.displayStatus}
           projectOptions={projectOptions}
           values={form.values}
           onOpenPartyDrawer={() => {

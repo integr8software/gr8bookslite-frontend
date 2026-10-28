@@ -61,6 +61,7 @@ export type RevolvingFundReplenishmentCopyFromCandidate = {
     disbursementType?: string | null;
     atcAmount: number;
     atcCode?: string | null;
+    atcTreatment?: "Inclusive" | "Top Up" | "None";
     atcId?: number | null;
     atcRate: number;
     id: string;
@@ -76,6 +77,7 @@ export type RevolvingFundReplenishmentCopyFromCandidate = {
     vatAmount: number;
     vatPercent: number;
     vatType?: string | null;
+    vatTypeId?: number | null;
   }>;
   documentDate: string;
   exchangeRate: number;
@@ -152,6 +154,7 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
       custodianName?: string;
       custodianNameSnapshot?: string;
       disbursementType?: string;
+      atcTreatment?: "Inclusive" | "Top Up" | "None";
     };
     const revolvingFundNo = detail.revolvingFundNo ?? detail.voucherNo ?? "";
     const revolvingFundDate = (detail.revolvingFundDate ?? detail.date)?.split("T")[0] ?? "";
@@ -180,6 +183,7 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
       disburseAmount: String(disburseAmount),
       ewtAmount: String(ewtAmount),
       ewtCode: detail.atcCode ?? "",
+      atcTreatment: detail.atcTreatment ?? (detail.atcCode ? "Inclusive" : "None"),
       ewtPercent: String(detail.atcRate ?? 0),
       netAmount: String(netAmount),
       particulars,
@@ -231,6 +235,7 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
       vatPercent: String(detail.vatPercent ?? 0),
       vatAmount: String(vatAmount),
       ewtCode: detail.atcCode ?? "",
+      atcTreatment: detail.atcTreatment ?? (detail.atcCode ? "Inclusive" : "None"),
       ewtPercent: String(detail.atcRate ?? 0),
       ewtAmount: String(ewtAmount),
       disburseAmount: String(disburseAmount),
@@ -319,6 +324,7 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(values: Revol
         vatPercent: parseMoneyNumberInput(String(detail.vatPercent ?? 0)),
         vatAmount: parseMoneyNumberInput(String(detail.vatAmount ?? 0)),
         atcCode: detail.ewtCode || "",
+        atcTreatment: detail.atcTreatment ?? (detail.ewtCode ? "Inclusive" : "None"),
         atcId: detail.ewtId ? Number(detail.ewtId) : undefined,
         atcRate: parseMoneyNumberInput(String(detail.ewtPercent ?? 0)),
         atcAmount: parseMoneyNumberInput(String(detail.ewtAmount ?? 0)),
@@ -351,6 +357,7 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(values: Revol
         vatPercent: parseMoneyNumberInput(item.vatPercent),
         vatAmount: parseMoneyNumberInput(item.vatAmount),
         atcCode: item.ewtCode,
+        atcTreatment: item.atcTreatment ?? (item.ewtCode ? "Inclusive" : "None"),
         atcId: item.ewtId ? Number(item.ewtId) : undefined,
         atcRate: parseMoneyNumberInput(item.ewtPercent),
         atcAmount: parseMoneyNumberInput(item.ewtAmount),

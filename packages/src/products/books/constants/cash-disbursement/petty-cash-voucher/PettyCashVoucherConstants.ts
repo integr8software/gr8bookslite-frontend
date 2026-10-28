@@ -12,6 +12,7 @@ import type {
   PettyCashVoucherStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { TransactionOverviewColumnWidths } from "@gr8books/frontend/shared/constants/module/TransactionOverviewConstants";
+import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 // Module routes
 export const PettyCashVoucherLink = getModuleRoute("PCV");
@@ -176,10 +177,10 @@ export const PettyCashVoucherDetailColumns = [
   { id: "vatPercent", label: "VAT %", width: 70, defaultVisible: false, protected: false },
   { id: "vatAmount", label: "VAT Amount", width: 100, defaultVisible: true, protected: false },
   { id: "netAmount", label: "Net of VAT", width: 100, defaultVisible: true, protected: false },
+  { id: "atcTreatment", label: "EWT Treatment", width: 100, defaultVisible: true, protected: false },
   { id: "atcCode", label: "EWT Code", width: 110, defaultVisible: true, protected: false },
-  { id: "atcTreatment", label: "EWT Treatment", width: 120, defaultVisible: true, protected: false },
   { id: "atcPercent", label: "EWT %", width: 70, defaultVisible: false, protected: false },
-  { id: "atcAmount", label: "EWT Amount", width: 100, defaultVisible: true, protected: false },
+  { id: "atcAmount", label: "EWT Amount", width: 120, defaultVisible: true, protected: false },
   { id: "disburseAmount", label: "Net Disbursement", width: 135, defaultVisible: true, protected: true },
   { id: "responsibilityCenterName", label: "Responsibility Center", width: 190, defaultVisible: false, protected: false },
   { id: "particulars", label: "Particulars", width: 220, defaultVisible: true, protected: false },
@@ -202,6 +203,7 @@ export const PettyCashVoucherItemColumnWidths = Object.fromEntries([
 export const PettyCashVoucherProtectedItemColumnIds = new Set<PettyCashVoucherItemColumnId>(
   PettyCashVoucherDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
 );
+export const PettyCashVoucherEwtTreatmentOptions = AtcTreatmentSelectionOptions;
 
 // Accounting entry table columns
 export const PettyCashVoucherAccountingColumns = [

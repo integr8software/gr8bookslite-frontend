@@ -71,14 +71,16 @@ export function applyPettyCashVoucherCopyDocuments(
       const amount = Math.max(Number(line.amount) || 0, 0).toFixed(2);
       const vatType = line.vatType?.trim() ?? "";
       const atcCode = line.atcCode?.trim() ?? "";
+      const atcTreatment = atcCode ? "Inclusive" : "None";
       return {
         ...createBlankPettyCashVoucherItem(),
         copyFromReference: `${document.source}:${document.id}`,
-        ...calculatePettyCashVoucherItemTaxFields(amount, vatType, atcCode, taxCodes),
+        ...calculatePettyCashVoucherItemTaxFields(amount, vatType, atcCode, taxCodes, atcTreatment),
         amount,
         vatType,
         vatTypeId: findUniqueTaxId(vatType, taxCodes, "vat"),
         atcCode,
+        atcTreatment,
         atcTaxId: findUniqueTaxId(atcCode, taxCodes, "ewt"),
         date: document.documentDate,
         disbursementType: line.disbursementType || document.source,

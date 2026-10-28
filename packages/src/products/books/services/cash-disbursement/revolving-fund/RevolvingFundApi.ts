@@ -54,6 +54,7 @@ type RevolvingFundResponseExtras = {
 
 type RevolvingFundDetailExtras = {
   type?: string | null;
+  atcTreatment?: "Inclusive" | "Top Up" | "None";
 };
 
 type RevolvingFundQueryParams = NonNullable<Parameters<typeof revolvingFundControllerFindAllV1>[0]>;
@@ -76,6 +77,7 @@ export type RevolvingFundCopyFromCandidate = {
     consumedGrossAmount: number;
     ewtAmount: number;
     ewtCode?: string | null;
+    atcTreatment?: "Inclusive" | "Top Up" | "None";
     ewtPercent: number;
     grossAmount: number;
     id: string;
@@ -175,6 +177,7 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
       vatAmount: String(d.vatAmount ?? 0),
       vatTypeId: d.vatTypeId == null ? "" : String(d.vatTypeId),
       ewtCode: d.atcCode ?? "",
+      atcTreatment: d.atcTreatment ?? (d.atcCode ? "Inclusive" : "None"),
       ewtTaxId: d.atcId == null ? "" : String(d.atcId),
       ewtPercent: String(d.atcRate ?? 0),
       ewtAmount: String(d.atcAmount ?? 0),
@@ -260,6 +263,7 @@ export function mapRevolvingFundFormValuesToCreateDto(values: RevolvingFundFormV
     netOfVatAmount: parseMoneyNumberInput(item.netAmount),
     atcId: item.ewtTaxId ? Number(item.ewtTaxId) : findUniqueRevolvingFundAtcTaxId(taxCodes, item.ewtCode),
     atcCode: item.ewtCode,
+    atcTreatment: item.atcTreatment ?? (item.ewtCode ? "Inclusive" : "None"),
     atcRate: parseMoneyNumberInput(item.ewtPercent),
     atcAmount: parseMoneyNumberInput(item.ewtAmount),
     netPayableAmount: parseMoneyNumberInput(item.disburseAmount),

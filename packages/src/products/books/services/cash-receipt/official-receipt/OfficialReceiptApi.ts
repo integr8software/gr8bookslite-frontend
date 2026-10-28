@@ -110,7 +110,7 @@ export async function updateOfficialReceipt(
 ): Promise<OfficialReceiptRecord> {
   const response = await officialReceiptControllerUpdateV1(
     record.id,
-    toApiOfficialReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId),
+    { ...toApiOfficialReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId), transactionNo: record.transactionNo ?? record.receiptNo },
   );
 
   return mapApiOfficialReceipt(response.receipt);
@@ -139,6 +139,8 @@ export function mapApiOfficialReceipt(receipt: OfficialReceiptResponseDto): Offi
     customerName: receipt.customerName,
     formValues,
     id: receipt.id,
+    temporaryId: (receipt as OfficialReceiptResponseDto & { temporaryId?: string | null }).temporaryId ?? null,
+    transactionNo: receipt.transactionNo,
     partyCode: receipt.customerCode,
     receiptDate: receipt.documentDate,
     receiptNo: receipt.receiptNo ?? receipt.transactionNo,
@@ -316,7 +318,7 @@ function toApiOfficialReceiptPayload(
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
     remarks: cleanOptional(syncedValues.remarks),
-    transactionNo: cleanOptional(syncedValues.receiptNo),
+    transactionNo: cleanOptional(syncedValues.transactionNo || syncedValues.receiptNo),
     vatAmount: totals.vat,
     wvatAmount: 0,
   };

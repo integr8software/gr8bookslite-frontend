@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { fetchModuleSettings, type CashAdvanceSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
 import { useCashAdvanceDetailsLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceDetailsLookups";
 import type { CashAdvanceFormErrors, CashAdvanceFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -20,6 +21,7 @@ export function CashAdvanceDetailsFields({
   errors = {},
   isExchangeRateLoading,
   isReadonly,
+  statusLabel,
   onOpenPartyDrawer,
   onOpenProjectDrawer,
   onUpdateCurrency,
@@ -31,6 +33,7 @@ export function CashAdvanceDetailsFields({
   errors?: CashAdvanceFormErrors;
   isExchangeRateLoading: boolean;
   isReadonly: boolean;
+  statusLabel?: string;
   onOpenPartyDrawer: () => void;
   onOpenProjectDrawer: () => void;
   onUpdateCurrency: (currencyCode: string) => void;
@@ -38,6 +41,15 @@ export function CashAdvanceDetailsFields({
   values: CashAdvanceFormValues;
   onUpdateField: <Key extends keyof CashAdvanceFormValues>(key: Key, value: CashAdvanceFormValues[Key]) => void;
 }) {
+  const [dueSettings, setDueSettings] = useState<CashAdvanceSettings | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    fetchModuleSettings().then((data) => { if (mounted) setDueSettings(data.cashAdvance); }).catch(() => {});
+    return () => { mounted = false; };
+  }, []);
+  const dateNeededAt = (isReadonly && values.dateNeededAt) || (values.documentDate && dueSettings
+    ? new Date(new Date(`${values.documentDate}T00:00:00Z`).getTime() + dueSettings.dueOffset * (dueSettings.dueOffsetUnit === "DAYS" ? 24 : 1) * 3600000).toISOString()
+    : "");
   const {
     accountOptions,
     isAccountLookupLoading,
@@ -212,8 +224,11 @@ export function CashAdvanceDetailsFields({
             label="Liquidation Due Date"
             onValueChange={(value) => onUpdateField("liquidationDueDate", value)}
           />
+          <TransactionField compact controlId="ca-date-needed" label="Date Needed">
+            <input id="ca-date-needed" value={dateNeededAt ? new Date(dateNeededAt).toLocaleString() : ""} readOnly className={TransactionReadOnlyFieldClassName} />
+          </TransactionField>
           <TransactionField compact controlId="ca-status" label="Status">
-            <input id="ca-status" value={values.status} readOnly className={TransactionReadOnlyFieldClassName} />
+            <input id="ca-status" value={isReadonly ? statusLabel || values.status : values.status} readOnly className={TransactionReadOnlyFieldClassName} />
           </TransactionField>
         </div>
       </TransactionSection>

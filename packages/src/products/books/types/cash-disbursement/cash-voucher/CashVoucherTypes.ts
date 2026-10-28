@@ -208,6 +208,7 @@ export type CashVoucherTransactionRecord = {
 
 export type CashVoucherLineEntry = {
   id: string;
+  copiedFrom?: "Cash Advance";
   sourceDocumentId?: string;
   sourceDocumentName?: string;
   isOcrGenerated?: boolean;

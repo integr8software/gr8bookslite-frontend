@@ -163,6 +163,7 @@ export type DisbursementTransactionRecord = {
 
 export type DisbursementLineEntry = {
   id: string;
+  copiedFrom?: "Cash Advance";
   accountCode: string;
   accountName: string;
   disbursementType?: string;

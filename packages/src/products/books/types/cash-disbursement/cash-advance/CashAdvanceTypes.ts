@@ -53,6 +53,7 @@ export type CashAdvanceFormValues = {
   currency: string;
   documentDate: string;
   liquidationDueDate?: string;
+  dateNeededAt?: string;
   exchangeRate: string;
   items: CashAdvanceItem[];
   accountingEntries: CashAdvanceAccountingEntry[];
@@ -74,6 +75,7 @@ export type CashAdvanceRecord = {
   transNo: string;
   documentDate: string;
   liquidationDueDate?: string;
+  dateNeededAt?: string;
   partyCode: string;
   partyName: string;
   projectCode?: string;

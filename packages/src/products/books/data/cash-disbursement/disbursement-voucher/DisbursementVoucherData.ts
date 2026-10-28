@@ -432,11 +432,12 @@ export function applyPartyTaxDefaults(
       ...entry.taxDetails,
       atcCode,
       atcPercent,
+      atcTreatment: atcCode ? "Inclusive" : "None",
       vatCode,
       vatPercent,
       vatType: vatCode,
     },
-    parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount ?? entry.debit ?? entry.credit),
+    parseMoneyNumberInput(entry.taxDetails?.grossAmount ?? entry.debit ?? entry.credit),
     "0%",
   );
 

@@ -433,6 +433,7 @@ export function getPettyCashVoucherSupplierAutoFill(
         value: partyRecord?.partyCodeNo ?? supplierOption?.value ?? supplierCode,
         vatType: partyRecord ? undefined : getOptionalString(supplierOption?.vatType),
         vatCode: partyRecord ? undefined : getOptionalString(supplierOption?.vatCode),
+        ewtCode: partyRecord ? undefined : getOptionalString(supplierOption?.ewtCode),
         atcCode: partyRecord?.atcCode ?? (partyRecord ? undefined : getOptionalString(supplierOption?.atcCode)),
         defaultPurchaseInputVatTaxSourceKey:
           partyRecord?.defaultPurchaseInputVatTaxSourceKey ?? getOptionalString(supplierOption?.defaultPurchaseInputVatTaxSourceKey),
@@ -448,6 +449,7 @@ export function getPettyCashVoucherSupplierAutoFill(
   const vatType = resolvePartyDefaultVatType(taxDefaults, "", vatOptions, taxCodes);
   const defaultEwtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
   const atcCode = ewtOptions.find((option) => option.value === defaultEwtCode)?.value ?? "";
+  const atcTreatment: AtcTreatment = atcCode ? "Inclusive" : "None";
   const vatTypeId = taxCodes.find(
     (taxCode) =>
       taxCode.taxCode === vatType &&
@@ -472,10 +474,11 @@ export function getPettyCashVoucherSupplierAutoFill(
     vatType,
     vatTypeId,
     atcCode,
+    atcTreatment,
     atcTaxId,
     responsibilityCenterCode: supplier ? rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || "" : "",
     responsibilityCenterName: supplier ? rc.responsibilityCenter || currentItem?.responsibilityCenterName || "" : "",
-    ...calculatePettyCashVoucherItemTaxFields(currentAmount, vatType, atcCode, taxCodes, currentItem?.atcTreatment),
+    ...calculatePettyCashVoucherItemTaxFields(currentAmount, vatType, atcCode, taxCodes, atcTreatment),
   };
 }
 
@@ -689,6 +692,7 @@ export {
 export function getPettyCashVoucherStatusDialogCopy(
   actionOrStatus:
     | PettyCashVoucherStatus
+    | "submitApproval"
     | "approve"
     | "disapprove"
     | "returnDraft"
@@ -699,6 +703,18 @@ export function getPettyCashVoucherStatusDialogCopy(
   recordLabel: string,
   currentStatus?: PettyCashVoucherStatus,
 ) {
+  if (actionOrStatus === "submitApproval") {
+    return {
+      confirmLabel: "Submit for Approval",
+      cancelLabel: "Keep Draft",
+      description: `This will submit ${recordLabel} for approval.`,
+      iconTone: "save" as const,
+      pendingLabel: "Submitting...",
+      title: "Submit Petty Cash Voucher for Approval?",
+      tone: "question" as const,
+    };
+  }
+
   if (actionOrStatus === "deleteDraft") {
     return {
       confirmLabel: "Delete Draft",

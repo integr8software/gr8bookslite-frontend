@@ -44,10 +44,11 @@ import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-ta
 type JournalVoucherAccountingEntryTableProps = {
   canAddPartyName: boolean;
   onAddPartyName: (lineId: string) => void;
+  onAddResponsibilityCenter?: (lineId: string) => void;
   page: ReturnType<typeof useJournalVoucherFormPage>;
 };
 
-export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddPartyName, page }: JournalVoucherAccountingEntryTableProps) {
+export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddPartyName, onAddResponsibilityCenter, page }: JournalVoucherAccountingEntryTableProps) {
   const [columnOrder, setColumnOrder] = useState<JournalVoucherLineColumnId[]>([...JournalVoucherLineColumnIds]);
   const [visibleColumnIds, setVisibleColumnIds] = useState<JournalVoucherLineColumnId[]>([...JournalVoucherLineDefaultVisibleColumnIds]);
   const [columnLabels, setColumnLabels] = useState<Record<JournalVoucherLineColumnId, string>>({ ...JournalVoucherLineColumnLabels });
@@ -86,6 +87,9 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
     () => createResponsibilityCenterOptions(responsibilityCenters, page.values.lines),
     [page.values.lines, responsibilityCenters],
   );
+  const displayLines = useMemo(() => [...page.values.lines].sort((left, right) =>
+    getJournalVoucherLineDisplayOrder(left) - getJournalVoucherLineDisplayOrder(right),
+  ), [page.values.lines]);
   const visibleColumnOrder = columnOrder.filter((columnId) => visibleColumnIds.includes(columnId));
   const columns: ModuleDataEntryColumn<JournalVoucherLine>[] = visibleColumnOrder.map((columnId) => ({
     header: columnLabels[columnId],
@@ -105,6 +109,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
         taxCodes,
         canAddPartyName,
         onAddPartyName,
+        onAddResponsibilityCenter,
         true,
       ),
     width: columnWidths[columnId],
@@ -221,15 +226,11 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
     <ModuleDataEntry
       rowNumberColumnWidth={48}
       autoGrow
-      integratedHeader
-      bordered
+      embedded
       columns={columns}
       columnResetLabel="Default"
       columnOptions={columnOptions}
-      collapsible
-      collapseOnHeaderClick
       addButtonLabel="Add Entry"
-      sectionNumber={6}
       emptyRowLabel="row"
       error={page.errors.lines ?? page.errors.balance}
       summaryEndContent={
@@ -240,9 +241,10 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       getCellValue={(line, columnId) => (isJournalVoucherLineColumnId(columnId) ? getLineExportCell(line, columnId) : "")}
       isDraggable={false}
       isReadonly
+      isRowReadonly={isJournalVoucherGeneratedTaxLine}
       isRowNumberColumnFixed
       canConfigureColumnsWhenReadonly
-      rows={page.values.lines}
+      rows={displayLines}
       summaryCells={{
         credit: page.totals.totalCredit ? formatJournalVoucherAmount(page.totals.totalCredit) : "",
         debit: page.totals.totalDebit ? formatJournalVoucherAmount(page.totals.totalDebit) : "",
@@ -280,12 +282,13 @@ function renderLineCell(
   taxCodes: JournalVoucherLookupTax[],
   canAddPartyName: boolean,
   onAddPartyName: (lineId: string) => void,
-  forceReadonly: boolean,
+  onAddResponsibilityCenter?: (lineId: string) => void,
+  forceReadonly?: boolean,
 ) {
   if (forceReadonly) {
     const value = line[columnId];
     const display = columnId === "debit" || columnId === "credit"
-      ? Number(value) > 0 ? formatJournalVoucherAmount(Number(value)) : ""
+      ? Number.isFinite(Number(value)) && Number(value) !== 0 ? formatJournalVoucherAmount(Number(value)) : ""
       : columnId === "vatType" ? vatOptions.find((option) => option.value === value)?.name ?? String(value ?? "")
         : columnId === "atcCode" ? ewtOptions.find((option) => option.value === value)?.name ?? String(value ?? "")
           : String(value ?? "");
@@ -353,6 +356,7 @@ function renderLineCell(
     case "responsibilityCenter":
       return (
         <AppAdvancedDropdown
+          addAction={!isCellReadonly && onAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: () => onAddResponsibilityCenter(line.id) } : undefined}
           value={line.responsibilityCenter}
           readOnly={isCellReadonly}
           options={responsibilityCenterOptions}
@@ -409,8 +413,8 @@ function renderLineCell(
           readOnly={isCellReadonly}
           isClearable
           options={ewtOptions}
-          placeholder="Select EWT"
-          searchPlaceholder="Search EWT code, rate, or description"
+          placeholder="Select ATC"
+          searchPlaceholder="Search ATC code, rate, or description"
           className={accountingDropdownClassName(lineErrors.atcCode)}
           ariaInvalid={Boolean(lineErrors.atcCode)}
           onChange={(value) => page.updateLine(line.id, "atcCode", String(value))}
@@ -467,7 +471,7 @@ function LineAmountInput({
 }) {
   const [draftValue, setDraftValue] = useState("");
   const [isEditing, setIsEditing] = useState(false);
-  const displayValue = isEditing ? draftValue : value > 0 ? formatMoneyNumberInput(value.toFixed(2)) : "";
+  const displayValue = isEditing ? draftValue : Number.isFinite(value) && value !== 0 ? formatMoneyNumberInput(value.toFixed(2)) : "";
 
   function handleValueChange(nextValue: string) {
     setDraftValue(nextValue);
@@ -557,6 +561,8 @@ function createJournalVoucherEwtOptions(taxCodes: JournalVoucherLookupTax[]): Ap
       isJournalVoucherTaxMatch(taxCode, [
         { transactionType: "Purchases", taxType: "EWT" },
         { transactionType: "Sales", taxType: "CWT" },
+        { transactionType: "Purchases", taxType: "FWT" },
+        { transactionType: "Sales", taxType: "FWT" },
       ]),
     {
       getDescription: getJournalVoucherEwtOptionDescription,
@@ -807,10 +813,16 @@ function getLineExportCell(line: JournalVoucherLine, columnId: JournalVoucherLin
   switch (columnId) {
     case "debit":
     case "credit":
-      return line[columnId] > 0 ? line[columnId].toFixed(2) : "";
+      return Number.isFinite(line[columnId]) && line[columnId] !== 0 ? line[columnId].toFixed(2) : "";
     default:
       return String(line[columnId] ?? "");
   }
+}
+
+function getJournalVoucherLineDisplayOrder(line: JournalVoucherLine) {
+  if (Number.isFinite(Number(line.debit)) && Number(line.debit) !== 0) return 0;
+  if (Number.isFinite(Number(line.credit)) && Number(line.credit) !== 0) return 1;
+  return 2;
 }
 
 function calculateLineColumnFitWidth({

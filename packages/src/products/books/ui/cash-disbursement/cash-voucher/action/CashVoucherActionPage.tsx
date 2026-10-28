@@ -80,7 +80,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const linkedJournal = useCashAdvanceWorkflowJournal("CV", voucherAction.existingVoucher?.voucherNo ?? "");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
-  const isCashAdvanceFlow = Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
+  const isCashAdvanceFlow = voucherAction.values.referenceModule !== "Cash Advance Reimbursement" && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
   return (
     <>
       <ModuleStickyActionHeader>

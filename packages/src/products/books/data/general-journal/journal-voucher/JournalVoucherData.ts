@@ -19,12 +19,13 @@ export const JournalVoucherGeneratedTaxLineIdPrefixes = [
 export function createJournalVoucherInitialFormValues(): JournalVoucherFormValues {
   return {
     transactionNo: "",
+    attachments: [],
     documentDate: new Date().toISOString().slice(0, 10),
     remarks: "",
     currencyType: "PHP",
     currencyRate: 1,
     status: "For Approval",
-    lines: [createJournalVoucherLine(1), createJournalVoucherLine(2)],
+    lines: [createJournalVoucherLine(1)],
     sourceDetails: [createJournalVoucherDetail()],
   };
 }
@@ -86,6 +87,7 @@ export function createJournalVoucherFormValues(record?: JournalVoucherRecord): J
 
   return {
     transactionNo: record.transactionNo,
+    attachments: record.attachments ?? [],
     documentDate: record.documentDate,
     remarks,
     currencyType: record.currencyType,

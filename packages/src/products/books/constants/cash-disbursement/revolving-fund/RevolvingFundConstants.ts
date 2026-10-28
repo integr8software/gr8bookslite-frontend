@@ -137,6 +137,7 @@ export function canDeleteDraftRevolvingFund(status: RevolvingFundStatus) {
 export function getRevolvingFundStatusDialogCopy(
   actionOrStatus:
     | RevolvingFundStatus
+    | "submitApproval"
     | "approve"
     | "disapprove"
     | "returnDraft"
@@ -149,6 +150,18 @@ export function getRevolvingFundStatusDialogCopy(
   recordLabel: string,
   currentStatus?: RevolvingFundStatus,
 ) {
+  if (actionOrStatus === "submitApproval") {
+    return {
+      confirmLabel: "Submit",
+      cancelLabel: "Keep Draft",
+      description: `This will submit ${recordLabel} for approval.`,
+      iconTone: "question" as const,
+      pendingLabel: "Submitting...",
+      title: "Submit Revolving Fund for Approval?",
+      tone: "question" as const,
+    };
+  }
+
   if (actionOrStatus === "deleteDraft") {
     return {
       confirmLabel: "Delete Draft",
@@ -276,7 +289,6 @@ export const RevolvingFundEntryTabs: { id: RevolvingFundEntryTab; label: string 
 ];
 export const RevolvingFundAccountingEntryTab: RevolvingFundEntryTab = "accounting";
 export const RevolvingFundDefaultItemColumnIds: RevolvingFundItemColumnId[] = [
-  "supplierCode",
   "supplierName",
   "disbursementType",
   "amount",
@@ -284,18 +296,18 @@ export const RevolvingFundDefaultItemColumnIds: RevolvingFundItemColumnId[] = [
   "vatPercent",
   "vatAmount",
   "netAmount",
+  "atcTreatment",
   "ewtCode",
   "ewtPercent",
   "ewtAmount",
   "disburseAmount",
-  "responsibilityCenterCode",
   "responsibilityCenterName",
   "particulars",
   "date",
 ];
 export const RevolvingFundDefaultVisibleItemColumnIds: RevolvingFundItemColumnId[] = [
   ...RevolvingFundDefaultItemColumnIds.filter(
-    (columnId) => !["supplierCode", "vatPercent", "date", "ewtPercent", "responsibilityCenterCode", "responsibilityCenterName"].includes(columnId),
+    (columnId) => !["vatPercent", "date", "ewtPercent", "responsibilityCenterName"].includes(columnId),
   ),
 ];
 export const RevolvingFundItemColumnLabels: Record<RevolvingFundItemColumnId, string> = {
@@ -310,6 +322,7 @@ export const RevolvingFundItemColumnLabels: Record<RevolvingFundItemColumnId, st
   vatAmount: "VAT Amount",
   date: "Date",
   ewtCode: "EWT Code",
+  atcTreatment: "EWT Treatment",
   ewtPercent: "EWT %",
   ewtAmount: "EWT Amount",
   responsibilityCenterCode: "Responsibility Center Code",
@@ -318,23 +331,24 @@ export const RevolvingFundItemColumnLabels: Record<RevolvingFundItemColumnId, st
   disburseAmount: "Net Disbursement",
 };
 export const RevolvingFundItemColumnWidths: Record<RevolvingFundItemColumnId, number> = {
-  disbursementType: 190,
-  particulars: 155,
-  amount: 120,
+  disbursementType: 155,
+  particulars: 220,
+  amount: 110,
   supplierCode: 100,
-  supplierName: 180,
-  vatType: 160,
+  supplierName: 160,
+  vatType: 112,
   vatPercent: 70,
-  netAmount: 90,
+  netAmount: 100,
   vatAmount: 100,
   date: 100,
-  ewtCode: 125,
+  atcTreatment: 100,
+  ewtCode: 110,
   ewtPercent: 70,
-  ewtAmount: 115,
+  ewtAmount: 120,
   responsibilityCenterCode: 200,
   responsibilityCenterName: 190,
   type: 220,
-  disburseAmount: 140,
+  disburseAmount: 135,
 };
 export const RevolvingFundProtectedItemColumnIds = new Set<RevolvingFundItemColumnId>([
   "disbursementType",
@@ -343,7 +357,6 @@ export const RevolvingFundProtectedItemColumnIds = new Set<RevolvingFundItemColu
   "disburseAmount",
 ]);
 export const RevolvingFundDefaultAccountingColumnIds: RevolvingFundAccountingColumnId[] = [
-  "partyCode",
   "partyName",
   "accountCode",
   "accountTitle",
@@ -352,7 +365,7 @@ export const RevolvingFundDefaultAccountingColumnIds: RevolvingFundAccountingCol
   "particulars",
 ];
 export const RevolvingFundDefaultVisibleAccountingColumnIds: RevolvingFundAccountingColumnId[] = [
-  ...RevolvingFundDefaultAccountingColumnIds.filter((columnId) => columnId !== "partyCode"),
+  ...RevolvingFundDefaultAccountingColumnIds,
 ];
 export const RevolvingFundAccountingColumnLabels: Record<RevolvingFundAccountingColumnId, string> = {
   accountCode: "Account Code",

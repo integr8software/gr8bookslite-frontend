@@ -99,7 +99,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   const linkedJournal = useCashAdvanceWorkflowJournal("DV", voucherAction.existingVoucher?.voucherNo ?? "");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
-  const isCashAdvanceFlow = Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
+  const isCashAdvanceFlow = voucherAction.values.referenceModule !== "Cash Advance Reimbursement" && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
   const apvRecords = useAccountsPayableVoucherStore((state) => state.records);
   const purchaseOrders = usePurchaseOrderStore((state) => state.orders);
   const purchaseRequests = usePurchaseRequestStore((state) => state.requests);

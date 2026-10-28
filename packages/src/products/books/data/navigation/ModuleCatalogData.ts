@@ -118,6 +118,7 @@ export const MODULE_ROUTE_MAP = {
   MM: "/books/system-administration/mail-maintenance",
   CRPT: "/books/system-administration/customized-reports",
   FM: "/books/system-administration/field-management",
+  MS: "/books/system-administration/module-settings",
   OCRM: "/books/system-administration/ocr-maintenance",
 } as const;
 
@@ -399,6 +400,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
     moduleItem("system-administration-form-signatory", "Form Signatory", "FS", "settings"),
     moduleItem("system-administration-customized-reports", "Customize Report", "CRPT", "settings"),
     moduleItem("system-administration-ocr-maintenance", "OCR Maintenance", "OCRM", "settings"),
+    moduleItem("system-administration-module-settings", "Module Settings", "MS", "settings"),
     moduleItem("maintenance-mail", "Mail Maintenance", "MM", "maintenance.mail"),
   ]),
   section("approval-management", "Approval Management", MODULE_ROUTE_MAP.AM, "approval", "maintenance.approval", [

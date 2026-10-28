@@ -482,6 +482,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
           disburseAmount: String(detailCashReleased),
           ewtAmount: String(detail.ewtAmount ?? 0),
           ewtCode: detail.ewtCode || "",
+          atcTreatment: detail.atcTreatment ?? (detail.ewtCode ? "Inclusive" : "None"),
           ewtPercent: String(detail.ewtPercent ?? 0),
           netAmount: String(Number(detail.netAmount ?? detailGrossAmount)),
           particulars: detail.particulars || detail.remarks || (disbursementTypeName ? `Replenishment for ${disbursementTypeName}` : record.remarks || `Replenishment for ${record.transactionNo}`),

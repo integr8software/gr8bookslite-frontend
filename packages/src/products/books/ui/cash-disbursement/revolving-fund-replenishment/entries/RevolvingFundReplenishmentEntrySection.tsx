@@ -271,7 +271,7 @@ export function RevolvingFundReplenishmentEntrySection({
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
         canAddSupplierName={canAddSupplierName}
         employeeOptions={employeeOptions}
-        isReadonly={page.isReadonly}
+        isReadonly
         onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
         onOpenSupplierDrawer={onOpenSupplierDrawer}
         onResponsibilityCenterLookupOpen={() => {
@@ -291,16 +291,17 @@ export function RevolvingFundReplenishmentEntrySection({
         title="Revolving Fund Replenishment Totals"
         currency={page.values.currency}
         rows={[
-          { label: "Subtotal (Gross)", amount: page.totals.totalAmount },
+          { label: "Subtotal (Gross Amount)", amount: page.totals.totalAmount },
           { label: "Net of VAT", amount: page.totals.netAmount },
-          { label: "VAT", amount: page.totals.vatAmount },
-          { label: "EWT", amount: page.totals.ewtAmount, deduction: true },
+          { label: "Input VAT", amount: page.totals.vatAmount },
+          { label: "Less: Withholding Tax", amount: page.totals.ewtAmount, deduction: true },
         ]}
+        totalLabel="Amount for Replenishment"
         totalAmount={page.totals.disburseAmount}
       />
       <RevolvingFundReplenishmentAccountingEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
-        isReadonly={page.isReadonly}
+        isReadonly
         onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
         onResponsibilityCenterLookupOpen={() => {
           void responsibilityCenterQuery.refetch();

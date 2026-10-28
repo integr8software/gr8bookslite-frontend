@@ -4,6 +4,7 @@ import type { useRevolvingFundActionPage } from "@gr8books/frontend/products/boo
 import type { useRevolvingFundOverviewPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundOverviewPage";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
+import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 
 export type RevolvingFundStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
@@ -162,6 +163,7 @@ export type RevolvingFundItem = {
   vatAmount: string;
   vatTypeId?: string;
   ewtCode: string;
+  atcTreatment?: AtcTreatment;
   ewtTaxId?: string;
   ewtPercent: string;
   ewtAmount: string;

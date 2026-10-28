@@ -33,14 +33,10 @@ export function CashDenominationGrid({
   const totalCashOnHand = denominations.reduce((acc, curr) => acc + (curr.amount || 0), 0);
 
   return (
-    <div className="flex flex-col border border-slate-300 rounded overflow-hidden bg-white shadow-sm">
-      <div className="bg-sky-100 text-slate-800 font-bold px-3 py-2 text-xs tracking-wider border-b border-slate-300">
-        A. CASH ON HAND
-      </div>
-
-      <table className="w-full text-xs border-collapse">
+    <div className="overflow-x-auto bg-white">
+      <table className="w-full min-w-[24rem] text-sm border-collapse">
         <thead>
-          <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+          <tr className="bg-darknavy/10 border-b border-darknavy/20 text-darknavy font-semibold">
             <th className="py-1.5 px-3 text-left border-r border-slate-200 w-1/3">Denomination</th>
             <th className="py-1.5 px-3 text-center border-r border-slate-200 w-1/4">Qty</th>
             <th className="py-1.5 px-3 text-right">Amount (₱)</th>
@@ -57,13 +53,13 @@ export function CashDenominationGrid({
                   <span className="font-semibold text-slate-800">{item.quantity}</span>
                 ) : (
                   <input
-                    type="number"
-                    min="0"
-                    step="1"
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={`${item.label || item.denomination} quantity`}
                     value={item.quantity === 0 ? "" : item.quantity}
                     placeholder="0"
-                    onChange={(e) => handleQtyChange(idx, parseInt(e.target.value, 10))}
-                    className="w-20 text-center font-medium py-0.5 px-2 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => handleQtyChange(idx, parseInt(e.target.value.replace(/\D/g, ""), 10))}
+                    className="h-8 w-20 border border-darknavy/15 bg-white px-2 text-center font-medium text-darknavy outline-none focus:ring-2 focus:ring-skyblue/35"
                   />
                 )}
               </td>
@@ -74,11 +70,11 @@ export function CashDenominationGrid({
           ))}
         </tbody>
         <tfoot>
-          <tr className="bg-sky-50/70 border-t-2 border-slate-300 font-bold text-slate-900">
+          <tr className="bg-offwhite/70 border-t border-darknavy/20 font-bold text-darknavy">
             <td colSpan={2} className="py-2.5 px-3 text-left">
               Total Cash On Hand
             </td>
-            <td className="py-2.5 px-3 text-right text-blue-900 font-extrabold text-sm">
+            <td className="py-2.5 px-3 text-right text-darknavy font-extrabold text-sm">
               ₱{totalCashOnHand.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </td>
           </tr>

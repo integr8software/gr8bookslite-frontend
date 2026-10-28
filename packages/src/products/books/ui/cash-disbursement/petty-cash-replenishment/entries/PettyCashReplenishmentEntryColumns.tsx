@@ -14,7 +14,6 @@ import { ModuleDataEntryInputCell } from "@gr8books/frontend/products/books/ui/e
 import { ModuleDataEntryMoneyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryMoneyCell";
 import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
 import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
-import { AtcTreatmentOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 export function createPettyCashReplenishmentLineColumns({
   columnLabels,
@@ -131,26 +130,6 @@ export function createPettyCashReplenishmentLineColumns({
               amount: value,
             });
           }}
-        />
-      ),
-    },
-    atcTreatment: {
-      header: columnLabels.atcTreatment,
-      id: "atcTreatment",
-      width: columnWidths.atcTreatment,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryDropdownCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.atcTreatment ?? (row.voucherDetails?.length ? "" : "None")}
-          readOnly={page.isReadonly || Boolean(row.voucherDetails?.length)}
-          options={AtcTreatmentOptions}
-          placeholder=""
-          searchPlaceholder="Search EWT treatment"
-          onChange={(value) => page.updateEntry(row.id, {
-            atcTreatment: value as PettyCashReplenishmentEntry["atcTreatment"],
-          })}
         />
       ),
     },
@@ -277,6 +256,13 @@ export function createPettyCashReplenishmentAccountingColumns({
       width: columnWidths.accountTitle,
       widthClassName: "w-auto",
       renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountTitle} />,
+    },
+    atcTreatment: {
+      header: columnLabels.atcTreatment,
+      id: "atcTreatment",
+      width: columnWidths.atcTreatment,
+      widthClassName: "w-auto",
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.atcTreatment === "None" ? "" : row.atcTreatment ?? ""} />,
     },
     debit: {
       header: columnLabels.debit,

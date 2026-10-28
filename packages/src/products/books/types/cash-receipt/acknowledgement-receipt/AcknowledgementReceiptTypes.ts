@@ -11,6 +11,8 @@ export type AcknowledgementReceiptStatus = "Cancelled" | "Disapproved" | "Draft"
 
 export type AcknowledgementReceiptRecord = {
   id: string;
+  temporaryId?: string | null;
+  transactionNo?: string;
   amount: number;
   createdBy?: string | null;
   createdAt?: string;
@@ -21,6 +23,7 @@ export type AcknowledgementReceiptRecord = {
   receiptDate: string;
   receiptNo: string;
   referenceNo: string;
+  cashAdvanceRefundNo?: string;
   remarks: string;
   status: AcknowledgementReceiptStatus;
   updatedBy?: string | null;
@@ -55,8 +58,10 @@ export type AcknowledgementReceiptLineEntry = {
 
 export type AcknowledgementReceiptFormValues = {
   receiptNo: string;
+  transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
+  cashAdvanceRefundNo?: string;
   customerName: string;
   partyCode: string;
   paymentType: string;
@@ -89,6 +94,7 @@ export type AcknowledgementReceiptTotals = {
 };
 
 export type AcknowledgementReceiptCopyFromRecord = AppCopyFromRecord & {
+  cashAdvanceRefundNo?: string;
   customerName?: string;
   partyCode?: string;
   paymentType?: string;

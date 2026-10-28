@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { Ban, Clock3, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   PettyCashVoucherStatuses,
   getPettyCashVoucherEditLink,
@@ -40,7 +40,7 @@ export function PettyCashVoucherRecordActions({
   record: PettyCashVoucherRecord;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+    "submitApproval" | "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
   >(null);
   const [reason, setReason] = useState("");
   const canEdit = canEditPettyCashVoucher(record.status);
@@ -57,6 +57,15 @@ export function PettyCashVoucherRecordActions({
   const items: ModuleActionMenuItem[] = canEdit
     ? [{ type: "link", icon: Edit3, label: "Edit", href: getPettyCashVoucherEditLink(record.id) }]
     : [];
+
+  if (record.status === PettyCashVoucherStatuses.Draft && hasApprovalSetup) {
+    items.push({
+      type: "button",
+      icon: Clock3,
+      label: "Submit",
+      onSelect: () => setDialogAction("submitApproval"),
+    });
+  }
 
   if (canApprovePettyCashVoucher(record.status) && approval.canDecide) {
     items.push({
@@ -190,6 +199,8 @@ export function PettyCashVoucherRecordActions({
           onConfirm={async () => {
             if (dialogAction === "deleteDraft") {
               onDeleteRecord?.(record);
+            } else if (dialogAction === "submitApproval") {
+              onUpdateStatus(record, PettyCashVoucherStatuses.ForApproval);
             } else if (dialogAction === "approve") {
               if (!(await approval.decide("approve", reason))) return;
             } else if (dialogAction === "disapprove") {

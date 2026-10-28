@@ -541,7 +541,6 @@ function getDisbursementVoucherPayloadJournalEntries(
     credit: Number(detail.credit || 0),
     vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
     atcCode: detail.taxDetails?.atcCode ?? detail.atcCode ?? "",
-    atcTreatment: detail.taxDetails?.atcTreatment ?? "None",
     partyCode: detail.partyCode ?? "",
     partyName: detail.partyName ?? "",
     responsibilityCenter: detail.responsibilityCenter ?? "",

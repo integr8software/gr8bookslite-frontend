@@ -163,13 +163,20 @@ export function createPettyCashReplenishmentFormValues(
 
 export function calculatePettyCashReplenishmentTotals(entries: PettyCashReplenishmentEntry[]) {
   return entries.reduce(
-    (totals, entry) => ({
-      totalAmount: totals.totalAmount + parseMoneyNumberInput(entry.amount),
-      netAmount: totals.netAmount + parseMoneyNumberInput(entry.netAmount),
-      vatAmount: totals.vatAmount + parseMoneyNumberInput(entry.vatAmount),
-      atcAmount: totals.atcAmount + parseMoneyNumberInput(entry.atcAmount),
-      disburseAmount: totals.disburseAmount + parseMoneyNumberInput(entry.disburseAmount),
-    }),
+    (totals, entry) => {
+      const details = entry.voucherDetails?.length ? entry.voucherDetails : [entry];
+      for (const detail of details) {
+        const grossAmount = parseMoneyNumberInput(detail.amount ?? 0);
+        const vatAmount = parseMoneyNumberInput(detail.vatAmount ?? 0);
+        const atcAmount = parseMoneyNumberInput(detail.atcAmount ?? 0);
+        totals.totalAmount += grossAmount;
+        totals.netAmount += parseMoneyNumberInput(detail.netAmount ?? grossAmount - vatAmount);
+        totals.vatAmount += vatAmount;
+        totals.atcAmount += atcAmount;
+        totals.disburseAmount += parseMoneyNumberInput(detail.disburseAmount ?? grossAmount - atcAmount);
+      }
+      return totals;
+    },
     { totalAmount: 0, netAmount: 0, vatAmount: 0, atcAmount: 0, disburseAmount: 0 },
   );
 }
@@ -225,9 +232,6 @@ export function applyPettyCashVoucherToReplenishmentForm(
       netAmount: formatPettyCashReplenishmentAmount(totals.netAmount),
       vatAmount: formatPettyCashReplenishmentAmount(totals.vatAmount),
       atcAmount: formatPettyCashReplenishmentAmount(totals.atcAmount),
-      atcTreatment: voucherDetails?.every((detail) => detail.atcTreatment === voucherDetails[0].atcTreatment)
-        ? voucherDetails[0].atcTreatment
-        : undefined,
       disburseAmount: formatPettyCashReplenishmentAmount(totals.disburseAmount),
       employeeCode: source.partyCode || "",
       custodianPartyId: source.partyId || "",
@@ -531,6 +535,7 @@ export function createPettyCashReplenishmentAccountingRows(
           particulars: detailParticulars,
           accountCode: disbursementAccountCode,
           accountTitle: disbursementAccountTitle,
+          atcTreatment: detail.atcTreatment,
           debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
           credit: "0.00",
           responsibilityCenterCode: respCode,
@@ -632,6 +637,7 @@ export function createPettyCashReplenishmentAccountingRows(
       particulars: commonParticulars,
       accountCode: disbursementAccountCode,
       accountTitle: disbursementAccountTitle,
+      atcTreatment: entry.atcTreatment,
       debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
       credit: "0.00",
       responsibilityCenterCode: respCode,

@@ -23,6 +23,7 @@ import { fetchDisbursementTypeOptions } from "@gr8books/frontend/products/books/
 import { fetchResponsibilityCenterLookupOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
 import { cleanCopyFromQueryParams } from "@gr8books/frontend/shared/utils/query.util";
+import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 import type {
   CashAdvanceFormValues,
   CashAdvanceRecord,
@@ -34,6 +35,33 @@ type FetchCashAdvanceListParams = CashAdvanceControllerFindAllV1Params;
 type FetchCashAdvanceListResponse = Omit<CashAdvanceListResponseDto, "data"> & { data: CashAdvanceRecord[] };
 
 export type CashAdvanceCopyFromCandidate = CashAdvanceCopyFromCandidateDto;
+
+export type CashAdvanceSettlementCandidate = {
+  id: string;
+  transactionNo: string;
+  documentDate: string;
+  branchUnitId: number | null;
+  partyId: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  availableAmount: number;
+  accountCode: string;
+  accountTitle: string;
+  purpose: "REFUND" | "REIMBURSEMENT";
+};
+
+export async function fetchCashAdvanceSettlementCandidates(
+  purpose: CashAdvanceSettlementCandidate["purpose"],
+  branchUnitId?: number | null,
+): Promise<CashAdvanceSettlementCandidate[]> {
+  const response = await ApiClient.get<{ records: CashAdvanceSettlementCandidate[] }>(
+    "/cash-disbursement/cash-advance/settlement/candidates",
+    { params: { purpose, branchUnitId: branchUnitId ?? undefined } },
+  );
+  return response.data.records;
+}
 
 type CashAdvanceApiOptions = {
   branchUnitId?: number;
@@ -255,6 +283,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     transNo: String(record.transactionNo ?? record.transNo ?? ""),
     documentDate: String(record.documentDate ?? ""),
     liquidationDueDate: String(record.liquidationDueDate ?? formValues?.liquidationDueDate ?? ""),
+    dateNeededAt: String(record.dateNeededAt ?? formValues?.dateNeededAt ?? ""),
     partyCode: String(record.partyCode ?? ""),
     partyName: String(record.partyName ?? ""),
     paymentMethod: String(record.paymentMethod ?? formValues?.paymentMethod ?? ""),

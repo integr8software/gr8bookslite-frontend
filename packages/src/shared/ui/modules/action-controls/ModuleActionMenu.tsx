@@ -43,7 +43,6 @@ type ModuleActionMenuProps = {
 	icon?: LucideIcon;
 };
 
-const MenuWidth = 176;
 const ViewportPadding = 8;
 const MenuGap = 6;
 
@@ -60,14 +59,15 @@ export function ModuleActionMenu({
 
 	const updateMenuPosition = useCallback(() => {
 		const trigger = triggerRef.current;
+		const menu = menuRef.current;
 
-		if (!trigger) {
+		if (!trigger || !menu) {
 			return;
 		}
 
 		const triggerRect = trigger.getBoundingClientRect();
-		const menuWidth = MenuWidth;
-		const menuHeight = menuRef.current?.offsetHeight ?? items.length * 44 + 12;
+		const menuWidth = menu.offsetWidth;
+		const menuHeight = menu.offsetHeight;
 		const viewportWidth = window.innerWidth;
 		const viewportHeight = window.innerHeight;
 		const left = Math.min(
@@ -85,7 +85,7 @@ export function ModuleActionMenu({
 			left,
 			top,
 		});
-	}, [items.length]);
+	}, []);
 
 	useLayoutEffect(() => {
 		if (!isOpen) {
@@ -155,7 +155,7 @@ export function ModuleActionMenu({
 							ref={menuRef}
 							role="menu"
 							style={menuStyle}
-							className="fixed z-[80] grid w-44 gap-1 rounded-lg border border-darknavy/10 bg-white p-1.5 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
+							className="fixed z-[80] grid w-max max-w-[calc(100vw-16px)] gap-1 rounded-lg border border-darknavy/10 bg-white p-1.5 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
 						>
 							{items.map((item) => (
 								<ModuleActionMenuItemView
@@ -181,7 +181,7 @@ function ModuleActionMenuItemView({
 }) {
 	const Icon = item.icon;
 	const itemClassName = joinClasses(
-		"flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-md px-3 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2",
+		"flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2",
 		moduleAccentClassNames.focusRing,
 		item.tone === "danger" &&
 			"text-coralpink hover:bg-coralpink/10",

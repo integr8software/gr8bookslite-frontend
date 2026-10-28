@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { Ban, Clock3, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   RevolvingFundStatuses,
   canApproveRevolvingFund,
@@ -38,7 +38,7 @@ export function RevolvingFundRecordActions({
   record: RevolvingFundRecord;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+    "submitApproval" | "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
   >(null);
   const [reason, setReason] = useState("");
   const canEdit = canEditRevolvingFund(record.status);
@@ -53,8 +53,12 @@ export function RevolvingFundRecordActions({
     : null;
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit revolving fund", href: getRevolvingFundEditLink(record.id) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getRevolvingFundEditLink(record.id) }]
     : [];
+
+  if (record.status === RevolvingFundStatuses.Draft && hasApprovalSetup) {
+    items.push({ type: "button", icon: Clock3, label: "Submit", onSelect: () => setDialogAction("submitApproval") });
+  }
 
   if (canApproveRevolvingFund(record.status) && approval.canDecide) {
     items.push({
@@ -188,6 +192,8 @@ export function RevolvingFundRecordActions({
           onConfirm={async () => {
             if (dialogAction === "deleteDraft") {
               onDeleteRecord?.(record);
+            } else if (dialogAction === "submitApproval") {
+              onUpdateStatus(record, RevolvingFundStatuses.ForApproval);
             } else if (dialogAction === "approve") {
               if (!(await approval.decide("approve", reason))) return;
             } else if (dialogAction === "disapprove") {

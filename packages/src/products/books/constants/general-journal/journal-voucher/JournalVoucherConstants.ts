@@ -135,9 +135,7 @@ export const JournalVoucherLineColumnIds = [
 
 export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit"]);
 
-export const JournalVoucherLineDefaultVisibleColumnIds = JournalVoucherLineColumnIds.filter(
-  (columnId) => ["partyName", "accountCode", "accountTitle", "debit", "credit", "particulars"].includes(columnId),
-);
+export const JournalVoucherLineDefaultVisibleColumnIds = [...JournalVoucherLineColumnIds];
 
 export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, string> = {
   accountCode: "Account Code",
@@ -148,7 +146,7 @@ export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, 
   responsibilityCenter: "Responsibility Center",
   refNo: "Reference No",
   vatType: "VAT Type",
-  atcCode: "EWT Code",
+  atcCode: "ATC Code",
   debit: "Debit",
   credit: "Credit",
 };

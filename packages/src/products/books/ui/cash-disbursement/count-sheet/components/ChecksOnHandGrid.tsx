@@ -3,6 +3,8 @@
 import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { PettyCashCountCheckItem } from "@gr8books/frontend/products/books/types/cash-disbursement/count-sheet/CountSheetTypes";
+import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 type ChecksOnHandGridProps = {
   checks: PettyCashCountCheckItem[];
@@ -36,7 +38,7 @@ export function ChecksOnHandGrid({
     const updated = [...checks];
     updated[index] = {
       ...updated[index],
-      [field]: field === "amount" ? (isNaN(parseFloat(value)) ? 0 : parseFloat(value)) : value,
+      [field]: field === "amount" ? parseMoneyNumberInput(value) : value,
     };
     onChange(updated);
   };
@@ -44,14 +46,13 @@ export function ChecksOnHandGrid({
   const totalChecksOnHand = checks.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
 
   return (
-    <div className="flex flex-col border border-slate-300 rounded overflow-hidden bg-white shadow-sm h-full">
-      <div className="bg-sky-100 text-slate-800 font-bold px-3 py-2 text-xs tracking-wider border-b border-slate-300 flex items-center justify-between">
-        <span>B. CHECKS ON HAND</span>
+    <div className="flex h-full flex-col bg-white">
+      <div className="flex justify-end border-b border-darknavy/10 px-3 py-2">
         {!readOnly && (
           <button
             type="button"
             onClick={handleAddCheck}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900 bg-white px-2 py-0.5 rounded border border-blue-200 shadow-2xs hover:bg-blue-50 transition-colors"
+            className="inline-flex h-8 items-center gap-1 rounded-md border border-darknavy/15 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm hover:bg-offwhite"
           >
             <Plus className="w-3 h-3" />
             Add Check
@@ -60,9 +61,9 @@ export function ChecksOnHandGrid({
       </div>
 
       <div className="flex-1 overflow-auto">
-        <table className="w-full text-xs border-collapse">
+        <table className="w-full min-w-[27rem] text-sm border-collapse">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+            <tr className="bg-darknavy/10 border-b border-darknavy/20 text-darknavy font-semibold">
               <th className="py-1.5 px-3 text-left border-r border-slate-200">Bank / Payee</th>
               <th className="py-1.5 px-3 text-left border-r border-slate-200 w-28">Check No.</th>
               <th className="py-1.5 px-3 text-right w-28">Amount (₱)</th>
@@ -114,14 +115,12 @@ export function ChecksOnHandGrid({
                         {Number(item.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     ) : (
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={item.amount === 0 ? "" : item.amount}
+                      <MoneyNumberField
+                        value={item.amount === 0 ? "" : String(item.amount)}
+                        aria-label={`Check ${idx + 1} amount`}
                         placeholder="0.00"
-                        onChange={(e) => handleFieldChange(idx, "amount", e.target.value)}
-                        className="w-full text-right py-0.5 px-2 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 font-semibold text-slate-800"
+                        onValueChange={(value) => handleFieldChange(idx, "amount", value)}
+                        className="h-8 w-full border border-darknavy/15 bg-white px-2 text-right font-semibold text-darknavy outline-none focus:ring-2 focus:ring-skyblue/35"
                       />
                     )}
                   </td>
@@ -144,9 +143,9 @@ export function ChecksOnHandGrid({
         </table>
       </div>
 
-      <div className="bg-sky-50/70 border-t-2 border-slate-300 font-bold text-slate-900 px-3 py-2.5 flex items-center justify-between">
+      <div className="bg-offwhite/70 border-t border-darknavy/20 px-3 py-2.5 flex items-center justify-between font-bold text-darknavy">
         <span>Total Checks On Hand</span>
-        <span className="text-blue-900 font-extrabold text-sm">
+        <span className="text-darknavy font-extrabold text-sm">
           ₱{totalChecksOnHand.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </span>
       </div>

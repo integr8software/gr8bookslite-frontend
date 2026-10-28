@@ -51,6 +51,7 @@ import type {
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import { validateJournalVoucherForm } from "@gr8books/frontend/products/books/validations/general-journal/journal-voucher/JournalVoucherValidation";
 import { useQuery } from "@tanstack/react-query";
@@ -240,6 +241,10 @@ export function useJournalVoucherFormPage() {
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  function updateAttachments(attachments: TransactionAttachment[]) {
+    if (!isReadonly) setValues((current) => ({ ...current, attachments }));
+  }
+
   async function updateCurrencyFromExchangeRates(currencyCode: string) {
     const requestId = exchangeRateRequestIdRef.current + 1;
 
@@ -359,18 +364,12 @@ export function useJournalVoucherFormPage() {
 
   function updateDetail(detailId: string, patch: Partial<JournalVoucherSourceDetail>) {
     if (isReadonly) return;
-    setValues((current) => {
-      const sourceDetails = current.sourceDetails.map((detail) =>
+    setValues((current) => ({
+      ...current,
+      sourceDetails: current.sourceDetails.map((detail) =>
         detail.source === "JV" && detail.id === detailId ? { ...detail, ...patch } : detail,
-      );
-      const clearedAllAmounts = ("debit" in patch || "credit" in patch) &&
-        sourceDetails.every((detail) => detail.source !== "JV" || (Number(detail.debit) <= 0 && Number(detail.credit) <= 0));
-      return {
-        ...current,
-        sourceDetails,
-        lines: clearedAllAmounts ? [createJournalVoucherLine(1), createJournalVoucherLine(2)] : current.lines,
-      };
-    });
+      ),
+    }));
   }
 
   function removeDetail(detailId: string) {
@@ -793,6 +792,7 @@ export function useJournalVoucherFormPage() {
     handleConfirmCancelVoucher,
     handleInputChange,
     updateHeaderField,
+    updateAttachments,
     handleSubmit,
     insertLine,
     insertDetail,
@@ -838,7 +838,7 @@ function syncJournalVoucherWithGeneratedTaxLines(
   values: JournalVoucherFormValues,
   taxAccountingContext: JournalVoucherTaxAccountingContext,
 ): JournalVoucherFormValues {
-  const sourceLines = getJournalVoucherDetailSourceLines(values);
+  const sourceLines = getJournalVoucherAccountingSourceLines(values);
   if (taxAccountingContext.taxCodes.length === 0) {
     return {
       ...values,
@@ -865,40 +865,41 @@ function syncJournalVoucherWithGeneratedTaxLines(
   };
 }
 
-function getJournalVoucherDetailSourceLines(values: JournalVoucherFormValues): JournalVoucherLine[] {
-  if (values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV")) {
-    return getJournalVoucherTaxSourceLines(values.lines);
-  }
-
-  const hasManualAmounts = values.sourceDetails.some((detail) =>
-    detail.source === "JV" && (Number(detail.debit) > 0 || Number(detail.credit) > 0),
-  );
-  if (!hasManualAmounts) {
-    return getJournalVoucherTaxSourceLines(values.lines);
-  }
-
-  const manualDetails = values.sourceDetails.filter((detail) =>
-    detail.source === "JV" &&
-    (detail.maintenanceTypeId || detail.accountCode || detail.partyName || Number(detail.grossAmount) > 0 || Number(detail.debit) > 0 || Number(detail.credit) > 0),
+function getJournalVoucherAccountingSourceLines(values: JournalVoucherFormValues): JournalVoucherLine[] {
+  const storedLines = getJournalVoucherTaxSourceLines(values.lines);
+  const manualDetails = values.sourceDetails.filter((detail) => detail.source === "JV" && (
+    detail.maintenanceTypeId || detail.accountCode || detail.partyName?.trim() || Number(detail.grossAmount) > 0
+  ));
+  const hasCopiedDetails = values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV");
+  const hasLegacyLines = storedLines.some((line) =>
+    !line.id.startsWith("jv-detail-line-") && !journalVoucherSourceLineIsBlank(line, values.remarks),
   );
 
-  if (manualDetails.length === 0) {
-    return getJournalVoucherTaxSourceLines(values.lines);
+  if (hasCopiedDetails || hasLegacyLines || manualDetails.length === 0) {
+    const populatedLines = storedLines.filter((line) => !journalVoucherSourceLineIsBlank(line, values.remarks));
+    return populatedLines.length ? populatedLines : [createJournalVoucherLine(1, { id: "jv-line-placeholder" })];
   }
 
-  return manualDetails.map((detail, index) => createJournalVoucherLine(index + 1, {
-    id: `jv-detail-line-${detail.id ?? index}`,
-    accountCode: detail.accountCode,
-    accountTitle: detail.accountTitle,
-    particulars: detail.particulars || values.remarks,
-    partyName: detail.partyName ?? "",
-    responsibilityCenter: detail.responsibilityCenter ?? "",
-    refNo: detail.referenceNo ?? "",
-    debit: Number(detail.debit || 0),
-    credit: Number(detail.credit || 0),
-    vatType: detail.vatType ?? "",
-    atcCode: detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Top Up" ? detail.atc ?? "" : "",
-  }));
+  return manualDetails.map((detail, index) => {
+    const legacyDebit = Number(detail.debit || 0);
+    const legacyCredit = Number(detail.credit || 0);
+    const amount = Number(detail.netOfVat) > 0 ? Number(detail.netOfVat) : Number(detail.grossAmount || detail.netPayableAmount || 0);
+    const isCredit = detail.maintenanceTypeSource === "COLLECTION" || detail.maintenanceTypeSource === "SERVICE";
+
+    return createJournalVoucherLine(index + 1, {
+      id: `jv-detail-line-${detail.id ?? index}`,
+      accountCode: detail.accountCode,
+      accountTitle: detail.accountTitle,
+      particulars: detail.particulars || values.remarks,
+      partyName: detail.partyName ?? "",
+      responsibilityCenter: detail.responsibilityCenter ?? "",
+      refNo: detail.referenceNo ?? "",
+      debit: legacyDebit > 0 || legacyCredit > 0 ? legacyDebit : isCredit ? 0 : amount,
+      credit: legacyDebit > 0 || legacyCredit > 0 ? legacyCredit : isCredit ? amount : 0,
+      vatType: detail.vatType ?? "",
+      atcCode: detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Top Up" ? detail.atc ?? "" : "",
+    });
+  });
 }
 
 function ensureJournalVoucherTrailingBlankSourceLineForGeneratedTaxes(

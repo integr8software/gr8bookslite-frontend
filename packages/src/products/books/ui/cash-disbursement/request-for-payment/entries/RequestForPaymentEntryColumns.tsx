@@ -15,7 +15,7 @@ import { ModuleDataEntryDropdownCell } from "@gr8books/frontend/products/books/u
 import { ModuleDataEntryInputCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryInputCell";
 import { ModuleDataEntryMoneyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryMoneyCell";
 import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
-import { AtcTreatmentOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
+import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { calculateRequestForPaymentItemTax, formatRequestForPaymentAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
 
 export function createRequestForPaymentItemColumns(
@@ -128,8 +128,37 @@ export function createRequestForPaymentItemColumns(
         : undefined,
     ),
     amount: money("amount"),
-    atcTreatment: dropdown("atcTreatment", AtcTreatmentOptions),
-    atcPercent: money("atcPercent"),
+    atcTreatment: {
+      ...dropdown("atcTreatment", AtcTreatmentSelectionOptions),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.atcTreatment === "None" ? "" : row.atcTreatment ?? ""}
+          readOnly={page.isReadonly}
+          options={AtcTreatmentSelectionOptions}
+          isSearchable={false}
+          menuMinWidth={140}
+          placeholder=""
+          onChange={(value) => page.updateItem(row.id, value === "Inclusive" || value === "Top Up"
+            ? { atcTreatment: value }
+            : { atcTreatment: "None", atcPercent: "" })}
+        />
+      ),
+    },
+    atcPercent: {
+      ...money("atcPercent"),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryMoneyCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.atcPercent ?? ""}
+          readOnly={page.isReadonly || !row.atcTreatment || row.atcTreatment === "None"}
+          placeholder=""
+          onChange={(value) => page.updateItem(row.id, { atcPercent: value })}
+        />
+      ),
+    },
     atcAmount: {
       header: labels.atcAmount,
       id: "atcAmount",

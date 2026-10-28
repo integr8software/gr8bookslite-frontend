@@ -307,12 +307,10 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
     const syncedValues = syncCollectionReceiptCheckDetails(values);
-    if (!saveAsDraft) {
-      const validation = validateCollectionReceiptForm(syncedValues);
-      if (!validation.isValid) {
-        toast.error(validation.message ?? "Review the collection receipt details.");
-        return;
-      }
+    const validation = validateCollectionReceiptForm(syncedValues, saveAsDraft);
+    if (!validation.isValid) {
+      toast.error(validation.message ?? "Review the collection receipt details.");
+      return;
     }
 
     setIsSubmitting(true);

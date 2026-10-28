@@ -1,48 +1,40 @@
+import { z } from "zod";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
-import type {
-  AcknowledgementReceiptFormValues,
-  AcknowledgementReceiptLineEntry,
-} from "@gr8books/frontend/products/books/types/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptTypes";
+import type { AcknowledgementReceiptFormValues } from "@gr8books/frontend/products/books/types/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptTypes";
 
-export type AcknowledgementReceiptValidationResult = {
-  message?: string;
-  isValid: boolean;
-};
+export type AcknowledgementReceiptValidationResult = { isValid: boolean; message?: string };
 
-export function validateAcknowledgementReceiptForm(values: AcknowledgementReceiptFormValues): AcknowledgementReceiptValidationResult {
-  if (!values.paymentType.trim()) {
-    return { isValid: false, message: "Select a payment method." };
+const AcknowledgementReceiptDraftSchema = z.object({
+  receiptDate: z.iso.date("Enter a valid document date."),
+  currency: z.string().trim().min(1, "Select a currency."),
+  exchangeRate: z.coerce.number().finite().positive("Enter a valid exchange rate."),
+  lineEntries: z.array(z.unknown()).min(1, "Add at least one receipt entry."),
+});
+
+export function validateAcknowledgementReceiptForm(values: AcknowledgementReceiptFormValues, saveAsDraft = false): AcknowledgementReceiptValidationResult {
+  const draftResult = AcknowledgementReceiptDraftSchema.safeParse(values);
+  if (!draftResult.success) {
+    return { isValid: false, message: draftResult.error.issues[0]?.message };
   }
+  if (saveAsDraft) return { isValid: true };
 
+  if (!values.paymentType.trim()) return { isValid: false, message: "Select a payment method." };
   if (/transfer|instapay|pesonet|wire/i.test(values.paymentType)) {
     if (!values.fromBank?.trim()) return { isValid: false, message: "Select a From Bank." };
     if (!values.fromAccountNo?.trim()) return { isValid: false, message: "Select a From Account No." };
     if (!values.toBank?.trim()) return { isValid: false, message: "Enter a To Bank." };
     if (!values.toAccountNo?.trim()) return { isValid: false, message: "Enter a To Account No." };
   }
+  if (!values.customerName.trim()) return { isValid: false, message: "Select a party name." };
+  if (!values.receiptNo.trim()) return { isValid: false, message: "Enter the transaction number." };
 
-  if (!values.customerName.trim()) {
-    return { isValid: false, message: "Select a party name." };
+  for (const [index, entry] of values.lineEntries.entries()) {
+    if (!entry.collectionType.trim()) {
+      return { isValid: false, message: `Select a collection type for entry ${index + 1}.` };
+    }
+    if (parseMoneyNumberInput(entry.grossReceipt) <= 0) {
+      return { isValid: false, message: `Enter an amount greater than zero for entry ${index + 1}.` };
+    }
   }
-
-  if (!values.receiptNo.trim()) {
-    return { isValid: false, message: "Enter the transaction number." };
-  }
-
-  if (!values.receiptDate.trim()) {
-    return { isValid: false, message: "Enter the document date." };
-  }
-
-  if (!values.lineEntries.some(acknowledgementReceiptEntryHasPostableAmount)) {
-    return {
-      isValid: false,
-      message: "Add at least one receipt entry with an amount.",
-    };
-  }
-
   return { isValid: true };
-}
-
-function acknowledgementReceiptEntryHasPostableAmount(entry: AcknowledgementReceiptLineEntry) {
-  return parseMoneyNumberInput(entry.grossReceipt) > 0 || parseMoneyNumberInput(entry.debit) > 0 || parseMoneyNumberInput(entry.credit) > 0;
 }

@@ -298,12 +298,10 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
     const syncedValues = syncProvisionalReceiptCheckDetails(values);
-    if (!saveAsDraft) {
-      const validation = validateProvisionalReceiptForm(syncedValues);
-      if (!validation.isValid) {
-        toast.error(validation.message ?? "Review the provisional receipt details.");
-        return;
-      }
+    const validation = validateProvisionalReceiptForm(syncedValues, saveAsDraft);
+    if (!validation.isValid) {
+      toast.error(validation.message ?? "Review the provisional receipt details.");
+      return;
     }
 
     setIsSubmitting(true);

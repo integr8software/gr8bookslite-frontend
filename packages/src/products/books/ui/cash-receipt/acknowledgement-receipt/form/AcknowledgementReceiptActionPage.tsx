@@ -130,9 +130,12 @@ function AcknowledgementReceiptActionInner<TReceipt>({
     if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || autoCopiedRefundRef.current === sourceCaNo) return;
     autoCopiedRefundRef.current = sourceCaNo;
     const source = refundCopyRecords.find((record) => record.sourceNo.toLowerCase() === sourceCaNo.toLowerCase());
-    if (!source) { toast.error("This Cash Advance has no refund available."); return; }
+    if (!source) {
+      if (refundCandidatesQuery.data?.length) toast.error("This Cash Advance has no refund available.");
+      return;
+    }
     receiptForm.applyCopyFrom([source.id]);
-  }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCopyRecords, receiptForm]);
+  }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCandidatesQuery.data, refundCopyRecords, receiptForm]);
   const receiptCurrency = useAcknowledgementReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateAcknowledgementReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
@@ -184,6 +187,11 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           isSubmitting={receiptForm.isSubmitting}
           onSaveDraft={() => receiptForm.submitReceipt(true)}
         />
+        {mode === "add" && sourceCaNo && refundCandidatesQuery.isSuccess && refundCandidatesQuery.data.length === 0 ? (
+          <p role="status" className="rounded-md border border-darknavy/10 bg-white px-3 py-2 text-sm text-darknavy/65">
+            No Cash Advance refunds are available to copy from.
+          </p>
+        ) : null}
         {journalVoucherCopyFrom.isError ? (
           <div role="alert" className="rounded-md border border-coralpink/30 bg-coralpink/5 px-3 py-2 text-sm font-semibold text-coralpink">
             {journalVoucherCopyFrom.error instanceof Error

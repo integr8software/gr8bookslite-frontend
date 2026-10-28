@@ -114,8 +114,13 @@ function JournalVoucherActionInner() {
   const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Journal Voucher")}&dateRange=all`;
   const status = page.existingRecord ? page.values.status : "Open";
   const approvalEvents = approvalHistoryQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
+  const approvalHistoryEmptyDetail = approvalHistoryQuery.isSuccess && approvalHistoryQuery.data.length === 0
+    ? "No approval events have been recorded for this voucher."
+    : "This voucher has not been submitted for approval.";
   const approvalHistory = approvalHistoryQuery.isError
     ? [{ label: "Approval history unavailable", detail: "Could not load approval activity. Try refreshing.", rejected: true }]
+    : approvalHistoryQuery.isLoading
+      ? [{ label: "Loading approval history", detail: "Fetching approval activity." }]
     : approvalEvents.length
       ? approvalEvents.map((event) => ({
           label: event.label,
@@ -131,7 +136,7 @@ function JournalVoucherActionInner() {
               completed: approver.status.toLowerCase() === "approved",
             })),
           ]
-        : [{ label: "No approval history", detail: "This voucher has not been submitted for approval." }];
+        : [{ label: "No approval history", detail: approvalHistoryEmptyDetail }];
   const referenceRows = Array.from(
     new Map(
       page.values.sourceDetails.filter((detail) => detail.source === "CV" || detail.source === "DV").map((detail) => [

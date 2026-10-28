@@ -14,6 +14,7 @@ import { PayrollSetupStorageSchema } from "@gr8books/frontend/products/payroll/v
 
 export const DefaultPayrollSetup: PayrollSetupValues = {
   branches: [{ id: "branch-main", name: "Main Office", code: "MAIN", location: "Makati City", status: "Active" }],
+  organizationGroups: [{ id: "organization-group-head-office", name: "Head Office", code: "HO", status: "Active" }],
   departments: [
     { id: "department-hr", name: "Human Resources", code: "HR", status: "Active" },
     { id: "department-finance", name: "Finance", code: "FIN", status: "Active" },

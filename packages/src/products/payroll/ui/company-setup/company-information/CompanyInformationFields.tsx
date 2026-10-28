@@ -16,6 +16,7 @@ import type {
   CompanyTextField,
 } from "@gr8books/frontend/products/payroll/types/company-setup/company-information/CompanyInformationTypes";
 import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
+import { PayrollCompactFormField } from "@gr8books/frontend/products/payroll/ui/PayrollCompactFormField";
 
 type Props = {
   tab: CompanyInformationTab;
@@ -32,13 +33,6 @@ export function CompanyInformationFields(props: Props) {
   if (tab === "general") {
     return (
       <div className="grid gap-5">
-        <FieldSection title="Company identity" description="Legal and payroll-facing company details.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {CompanyIdentityFields.map((field) => (
-              <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
-            ))}
-          </div>
-        </FieldSection>
         <FieldSection title="Company logo" description="Used to identify this company in the mock payroll workspace.">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border border-darknavy/10 bg-offwhite text-lg font-semibold text-darknavy/55">
@@ -56,7 +50,7 @@ export function CompanyInformationFields(props: Props) {
               )}
             </div>
             <FormField
-              label="Company logo"
+              label="Company Logo"
               htmlFor="payroll-company-logo"
               helper="PNG, JPG, or WebP · Recommended square logo · Maximum 1 MB"
               className="min-w-0 flex-1"
@@ -71,7 +65,7 @@ export function CompanyInformationFields(props: Props) {
                 />
                 <label
                   htmlFor="payroll-company-logo"
-                  className="flex h-11 w-full cursor-pointer items-center overflow-hidden rounded-lg border border-darknavy/10 bg-white text-sm text-darknavy transition hover:border-skyblue/45 hover:bg-skyblue/5 peer-focus-visible:border-skyblue/60 peer-focus-visible:ring-4 peer-focus-visible:ring-skyblue/10"
+                  className="flex h-11 w-full cursor-pointer items-center overflow-hidden rounded-lg border border-darknavy/12 bg-white text-sm text-darknavy shadow-sm transition hover:border-skyblue/45 peer-focus-visible:border-skyblue/60 peer-focus-visible:ring-4 peer-focus-visible:ring-skyblue/10"
                 >
                   <span className="flex h-full w-11 shrink-0 items-center justify-center border-r border-darknavy/10 bg-offwhite text-darknavy/45">
                     <ImageIcon className="h-4 w-4" aria-hidden="true" />
@@ -84,6 +78,13 @@ export function CompanyInformationFields(props: Props) {
             </FormField>
           </div>
         </FieldSection>
+        <FieldSection title="Company identity" description="Legal and payroll-facing company details.">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {CompanyIdentityFields.map((field) => (
+              <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
+            ))}
+          </div>
+        </FieldSection>
       </div>
     );
   }
@@ -94,7 +95,7 @@ export function CompanyInformationFields(props: Props) {
         title="Government IDs"
         description="Registration numbers are maintained here once and reused by future payroll reports."
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           {CompanyGovernmentFields.map((field) => (
             <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
           ))}
@@ -106,7 +107,7 @@ export function CompanyInformationFields(props: Props) {
   return (
     <div className="grid gap-5">
       <FieldSection title="Registered business address" description="The complete address preview updates as you type.">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           {CompanyAddressFields.map((field) => (
             <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
           ))}
@@ -131,7 +132,7 @@ export function CompanyInformationFields(props: Props) {
           </p>
         ) : null}
         {!values.sameMailingAddress ? (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
             <CompanyField
               field={{ key: "mailingAddress", label: "Mailing Address", required: true }}
               value={values.mailingAddress}
@@ -148,14 +149,14 @@ export function CompanyInformationFields(props: Props) {
         ) : null}
       </FieldSection>
       <FieldSection title="Contact information" description="Contact details for payroll and company correspondence.">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           {CompanyContactFields.map((field) => (
             <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
           ))}
         </div>
       </FieldSection>
       <FieldSection title="Foreign address" description="Optional address details if the company also uses an overseas address.">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           {CompanyForeignAddressFields.map((field) => (
             <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
           ))}
@@ -188,10 +189,10 @@ function CompanyField({
 }) {
   const id = `payroll-company-${field.key}`;
   return (
-    <FormField label={field.label} htmlFor={id} required={field.required} error={error}>
+    <PayrollCompactFormField label={field.label} htmlFor={id} required={field.required} error={error} helper={field.helper}>
       {field.options ? (
         <select id={id} value={value} onChange={(event) => onChange(field.key, event.target.value)}>
-          <option value="">Select {field.label.toLowerCase()}</option>
+          <option value="">Select {field.label}</option>
           {field.options.map((option) => (
             <option key={option} value={option}>
               {option}
@@ -201,6 +202,6 @@ function CompanyField({
       ) : (
         <input id={id} type={field.type ?? "text"} value={value} onChange={(event) => onChange(field.key, event.target.value)} />
       )}
-    </FormField>
+    </PayrollCompactFormField>
   );
 }

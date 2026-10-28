@@ -7,7 +7,7 @@ import type { CompanyInformationValues } from "@gr8books/frontend/products/payro
 import { CompanyInformationStorageSchema } from "@gr8books/frontend/products/payroll/validations/company-setup/company-information/CompanyInformationValidation";
 
 export const DefaultCompanyInformation: CompanyInformationValues = {
-  companyCode: "",
+  companyCode: "PAY-DEMO",
   companyStatus: "Active",
   registeredName: "Payroll Demo Company",
   tradeName: "",
@@ -87,6 +87,8 @@ export function readCompanyInformation(): CompanyInformationValues {
     if (!parsed.success) return { ...DefaultCompanyInformation };
     return {
       ...parsed.data,
+      companyCode: parsed.data.companyCode.trim() || DefaultCompanyInformation.companyCode,
+      payrollAccountStatus: parsed.data.payrollAccountStatus.trim() || DefaultCompanyInformation.payrollAccountStatus,
       logoDataUrl: /^data:image\/(png|jpeg|webp);base64,/.test(parsed.data.logoDataUrl) ? parsed.data.logoDataUrl : "",
     };
   } catch {

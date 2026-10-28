@@ -3,6 +3,8 @@ import { flattenSections } from "@gr8books/frontend/platform/data/app-shell/main
 import {
   PayrollCompanyInformationHref,
   PayrollDashboardHref,
+  PayrollEmployeeAddHref,
+  PayrollEmployeeListHref,
   PayrollEmployeeRecordsHref,
   PayrollSetupHref,
   getPayrollSetupTabHref,
@@ -50,11 +52,18 @@ export const PayrollPreviewNavigationSections: MainNavigationSection[] = [
     accessKey: "dashboard",
     items: [
       {
-        key: "payroll-employee-records",
-        label: "Employee 201 File",
-        href: PayrollEmployeeRecordsHref,
+        key: "payroll-employee-list",
+        label: "Employee List",
+        href: PayrollEmployeeListHref,
         accessKey: "dashboard",
         iconName: "users",
+      },
+      {
+        key: "payroll-employee-records",
+        label: "201 File",
+        href: PayrollEmployeeRecordsHref,
+        accessKey: "dashboard",
+        iconName: "fileCheck",
       },
     ],
   },
@@ -133,6 +142,20 @@ function getPayrollSearchScore(item: MainSearchItem, query: string, activeHref: 
 }
 
 export function getPayrollPreviewBreadcrumbs(href: string) {
+  if (href === PayrollEmployeeAddHref || href.startsWith(`${PayrollEmployeeRecordsHref}/edit/`)) {
+    return [
+      { key: "payroll", label: "Payroll", href: PayrollDashboardHref },
+      { key: "payroll-employee-list", label: "Employee List", href: PayrollEmployeeListHref },
+      { key: "payroll-employee-maintenance", label: href === PayrollEmployeeAddHref ? "Add Employee" : "Edit Employee" },
+    ];
+  }
+  if (href.startsWith(`${PayrollEmployeeRecordsHref}/view/`)) {
+    return [
+      { key: "payroll", label: "Payroll", href: PayrollDashboardHref },
+      { key: "payroll-employee-list", label: "Employee List", href: PayrollEmployeeListHref },
+      { key: "payroll-employee-file", label: "201 File" },
+    ];
+  }
   const activeItem = PayrollPreviewNavigationSections.flatMap((section) => section.items).find((item) => item.href === href);
   const current = activeItem
     ? { key: activeItem.key, label: activeItem.label }

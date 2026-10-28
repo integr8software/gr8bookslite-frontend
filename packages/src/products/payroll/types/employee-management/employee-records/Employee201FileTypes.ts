@@ -1,4 +1,4 @@
-export type Employee201Tab = "profile" | "employment" | "payroll" | "timekeeping" | "background" | "lifecycle";
+export type Employee201Tab = "profile" | "employment" | "payroll" | "timekeeping" | "background";
 
 export type Employee201SectionId =
   | "addresses"

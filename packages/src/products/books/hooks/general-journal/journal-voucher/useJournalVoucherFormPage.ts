@@ -871,11 +871,9 @@ function getJournalVoucherAccountingSourceLines(values: JournalVoucherFormValues
     detail.maintenanceTypeId || detail.accountCode || detail.partyName?.trim() || Number(detail.grossAmount) > 0
   ));
   const hasCopiedDetails = values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV");
-  const hasLegacyLines = storedLines.some((line) =>
-    !line.id.startsWith("jv-detail-line-") && !journalVoucherSourceLineIsBlank(line, values.remarks),
-  );
 
-  if (hasCopiedDetails || hasLegacyLines || manualDetails.length === 0) {
+  // Saved accounting lines receive database IDs, but manual JV details remain their source of truth.
+  if (hasCopiedDetails || manualDetails.length === 0) {
     const populatedLines = storedLines.filter((line) => !journalVoucherSourceLineIsBlank(line, values.remarks));
     return populatedLines.length ? populatedLines : [createJournalVoucherLine(1, { id: "jv-line-placeholder" })];
   }

@@ -233,7 +233,7 @@ export function RequestForPaymentDetailsFields({
                 maxLength={500}
                 onChange={(event) => page.updateField("remarks", event.target.value)}
                 className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
-                placeholder="Optional Remarks"
+                placeholder="Enter remarks (optional)..."
               />
             </TransactionField>
           </div>

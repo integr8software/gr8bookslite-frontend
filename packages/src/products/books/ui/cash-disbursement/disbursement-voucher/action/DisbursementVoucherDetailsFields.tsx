@@ -182,7 +182,7 @@ export function DisbursementVoucherDetailsFields({
                 onChange={(event) => onUpdateField("remarks", event.target.value)}
                 className={`${TransactionFieldClassName} min-h-24 max-w-full resize py-3${sourceReadOnly ? " !bg-darknavy/[0.025]" : ""}`}
                 counterMode="used"
-                placeholder="Optional Remarks"
+                placeholder="Enter remarks (optional)..."
               />
             </TransactionField>
           </div>

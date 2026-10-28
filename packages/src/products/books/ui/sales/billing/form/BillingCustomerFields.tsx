@@ -106,6 +106,7 @@ export function BillingCustomerFields({
         <div className="md:col-span-2">
           <FieldShell controlId="billing-remarks" label="Remarks" className="sm:items-start">
             <AppLimitedTextarea
+              placeholder="Enter remarks (optional)..."
               id="billing-remarks"
               value={values.remarks}
               readOnly={isReadonly}

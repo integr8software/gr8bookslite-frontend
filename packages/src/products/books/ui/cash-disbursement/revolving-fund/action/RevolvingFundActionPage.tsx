@@ -152,6 +152,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   function handleCreateParty(record: PartyInformationRecord) {
     const responsibilityCenter = getRevolvingFundPartyResponsibilityCenter(record, responsibilityCenterStore.centers);
     page.updateField("partyCode", record.partyCodeNo);
+    page.updateField("partyId", record.id);
     page.updateField("partyName", getPartyDisplayName(record));
     if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
       page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);

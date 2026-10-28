@@ -8,8 +8,8 @@ export const RevolvingFundStandardDocumentPreset: CustomizeReportLayout = {
   fields: layout.fields
     .filter((field) => field.id !== "companyEmail" && field.id !== "companyWebsite")
     .map((field) => {
-      if (field.id === "payee-name-label") return { ...field, value: "Name", label: "Name" };
-      if (field.id === "partyName") return { ...field, label: "Name" };
+      if (field.id === "payee-name-label") return { ...field, value: "Requestor Name", label: "Requestor Name" };
+      if (field.id === "partyName") return { ...field, label: "Requestor Name" };
       if (field.id === "pcv-no-label") return { ...field, value: "RF No.", label: "RF No." };
       if (field.id === "documentNo") return { ...field, label: "RF No." };
       if (field.id === "pcv-date-label") return { ...field, value: "RF Date", label: "RF Date" };

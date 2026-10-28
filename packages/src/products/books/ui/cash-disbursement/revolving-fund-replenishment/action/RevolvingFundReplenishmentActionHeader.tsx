@@ -31,6 +31,7 @@ export function RevolvingFundReplenishmentActionHeader({
   onConfirm,
   onConfirmationChange,
   onPreview,
+  onBack,
   page,
   approvalRemarks = "",
   onApprovalRemarksChange,
@@ -41,6 +42,7 @@ export function RevolvingFundReplenishmentActionHeader({
   onConfirm: () => Promise<void>;
   onConfirmationChange: (action: RevolvingFundReplenishmentConfirmationAction | null) => void;
   onPreview: () => void;
+  onBack: () => void;
   page: RevolvingFundReplenishmentActionPageState;
   approvalRemarks?: string;
   onApprovalRemarksChange?: (remarks: string) => void;
@@ -87,10 +89,10 @@ export function RevolvingFundReplenishmentActionHeader({
         actionsClassName="items-center justify-end gap-2"
         actions={
           <>
-            <Link href={RevolvingFundReplenishmentLink} className={moduleHeaderActionClassNames.secondary} onClick={page.saveDraft}>
+            <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onBack} disabled={page.isSubmitting}>
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
-            </Link>
+            </button>
             {page.mode !== "view" ? (
               <ModuleDraftDiscardAction
                 hasChanges={page.hasDiscardableChanges}

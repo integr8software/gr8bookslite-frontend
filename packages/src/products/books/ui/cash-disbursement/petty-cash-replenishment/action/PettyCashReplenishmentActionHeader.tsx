@@ -31,6 +31,7 @@ export function PettyCashReplenishmentActionHeader({
   onConfirm,
   onConfirmationChange,
   onPreview,
+  onBack,
   page,
   approvalRemarks = "",
   onApprovalRemarksChange,
@@ -41,6 +42,7 @@ export function PettyCashReplenishmentActionHeader({
   onConfirm: () => Promise<void>;
   onConfirmationChange: (action: PettyCashReplenishmentConfirmationAction | null) => void;
   onPreview: () => void;
+  onBack: () => void;
   page: PettyCashReplenishmentActionPageState;
   approvalRemarks?: string;
   onApprovalRemarksChange?: (remarks: string) => void;
@@ -87,10 +89,10 @@ export function PettyCashReplenishmentActionHeader({
         actionsClassName="items-center justify-end gap-2"
         actions={
           <>
-            <Link href={PettyCashReplenishmentLink} className={moduleHeaderActionClassNames.secondary} onClick={page.saveDraft}>
+            <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onBack} disabled={page.isSubmitting}>
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
-            </Link>
+            </button>
             {page.mode !== "view" ? (
               <ModuleDraftDiscardAction
                 hasChanges={page.hasDiscardableChanges}

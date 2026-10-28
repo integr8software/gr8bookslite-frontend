@@ -76,6 +76,8 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     page,
   });
   const firstPettyCashVoucher = page.values.entries.find((entry) => entry.pettyCashVoucherId || entry.pettyCashNo);
+  const sourcePettyCashVoucherId = firstPettyCashVoucher?.pettyCashVoucherId || page.sourcePcvId;
+  const sourcePettyCashVoucherNo = firstPettyCashVoucher?.pettyCashNo || page.sourcePcvNo;
   const linkedDisbursementVoucher = disbursementVouchers.find((voucher) =>
     page.record?.transactionNo && getPettyCashReplenishmentReference(voucher.voucherReferenceNo).toLowerCase() === page.record.transactionNo.toLowerCase(),
   );
@@ -87,23 +89,39 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     : linkedCashVoucher
       ? { id: linkedCashVoucher.id, no: linkedCashVoucher.voucherNo, kind: "CV" as const }
       : undefined;
+  async function saveDraftBeforeLeaving() {
+    if (!page.record) {
+      page.draft.clearDraft();
+      return undefined;
+    }
+    if (page.record.status === PettyCashReplenishmentStatuses.Draft && page.isDirty) {
+      return await page.saveForWorkflow(PettyCashReplenishmentStatuses.Draft);
+    }
+    return page.record;
+  }
+  async function handleBack() {
+    if (page.isSubmitting) return;
+    const savedPcr = await saveDraftBeforeLeaving();
+    if (page.record && !savedPcr) return;
+    router.push(PettyCashReplenishmentLink);
+  }
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if ((step.code === "CV" || step.code === "DV") && step.href) {
       router.push(step.href);
       return;
     }
     if (step.code !== "PCV" || page.isSubmitting) return;
-    if (!firstPettyCashVoucher?.pettyCashVoucherId) {
+    if (!sourcePettyCashVoucherId) {
       toast.error("Copy from a Petty Cash Voucher before navigating to its source.");
       return;
     }
-    const savedPcr = !page.isReadonly && (page.isDirty || !page.record)
-      ? await page.saveForWorkflow(PettyCashReplenishmentStatuses.ForApproval)
-      : page.record;
-    if (!savedPcr) return;
-    const target = new URL(step.href ?? getPettyCashVoucherViewLink(firstPettyCashVoucher.pettyCashVoucherId), window.location.origin);
-    target.searchParams.set("workflowPcrId", savedPcr.id);
-    target.searchParams.set("workflowPcrNo", savedPcr.transactionNo);
+    const savedPcr = await saveDraftBeforeLeaving();
+    if (page.record && !savedPcr) return;
+    const target = new URL(step.href ?? getPettyCashVoucherViewLink(sourcePettyCashVoucherId), window.location.origin);
+    if (savedPcr) {
+      target.searchParams.set("workflowPcrId", savedPcr.id);
+      target.searchParams.set("workflowPcrNo", savedPcr.transactionNo);
+    }
     router.push(`${target.pathname}${target.search}`);
   }
   async function handleCreatePayment(kind: "CV" | "DV") {
@@ -179,12 +197,13 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           onConfirm={handleConfirmStatusAction}
           onConfirmationChange={setConfirmation}
           onPreview={() => page.setIsPreviewOpen(true)}
+          onBack={handleBack}
           approvalRemarks={approvalRemarks}
           onApprovalRemarksChange={setApprovalRemarks}
         />
         <PettyCashWorkflowTracker
           currentStep="PCR"
-          pcv={firstPettyCashVoucher ? { id: firstPettyCashVoucher.pettyCashVoucherId, no: firstPettyCashVoucher.pettyCashNo } : undefined}
+          pcv={sourcePettyCashVoucherId ? { id: sourcePettyCashVoucherId, no: sourcePettyCashVoucherNo } : undefined}
           pcr={{ id: page.record?.id, no: page.values.transactionNo }}
           payment={linkedPayment}
           canCreatePayment={!linkedPayment}

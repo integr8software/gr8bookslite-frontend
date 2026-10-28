@@ -165,7 +165,7 @@ export function CashAdvanceDetailsFields({
                 readOnly={isReadonly}
                 onChange={(event) => onUpdateField("remarks", event.target.value)}
                 className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
-                placeholder="Optional Remarks"
+                placeholder="Enter remarks (optional)..."
               />
             </TransactionField>
           </div>

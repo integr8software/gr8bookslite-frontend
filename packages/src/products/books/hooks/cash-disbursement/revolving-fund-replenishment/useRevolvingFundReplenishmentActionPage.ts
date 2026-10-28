@@ -200,14 +200,14 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   function selectParty(
     code: string,
     name: string,
-    party?: { defaultResponsibilityCenterId?: string; defaultResponsibilityCenterName?: string; partyId?: string },
+    party?: { defaultResponsibilityCenterId?: string; defaultResponsibilityCenterName?: string; partyId?: string; id?: string },
   ) {
     if (isReadonly) return;
     const center = getRevolvingFundReplenishmentPartyResponsibilityCenter(party, responsibilityCentersQuery.data ?? []);
     setValues((current) => ({
       ...current,
       partyCode: code,
-      partyId: party?.partyId ?? current.partyId ?? "",
+      partyId: party?.partyId ?? party?.id ?? "",
       partyName: name,
       ...center,
     }));
@@ -356,7 +356,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   async function saveForWorkflow(status: RevolvingFundReplenishmentStatus) {
     if (isReadonly) return record;
     const submitValues = { ...values, status };
-    const validationErrors = validateRevolvingFundReplenishmentForm(submitValues);
+    const validationErrors = status === RevolvingFundReplenishmentStatuses.Draft ? {} : validateRevolvingFundReplenishmentForm(submitValues);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
       toast.error("Please Fill Up the Required Fields!");
@@ -591,6 +591,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     save: submit,
     saveForWorkflow,
     saveDraft: draft.saveDraft,
+    sourceRfId,
+    sourceRfNo,
     selectParty,
     setActiveTab,
     setIsPreviewOpen,

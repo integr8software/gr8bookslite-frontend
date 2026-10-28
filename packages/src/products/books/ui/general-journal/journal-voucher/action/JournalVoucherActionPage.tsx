@@ -232,7 +232,7 @@ function JournalVoucherActionInner() {
                   name="remarks"
                   value={page.values.remarks}
                   onChange={page.handleInputChange}
-                  placeholder="Optional Remarks"
+                  placeholder="Enter remarks (optional)..."
                 />
               </TransactionField>
             </div>

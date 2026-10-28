@@ -98,6 +98,7 @@ export function AccountsPayableVoucherSupplierInformationSection({
         />
         <AccountsPayableVoucherTextareaField
           label="Remarks"
+          placeholder="Enter remarks (optional)..."
           name="remarks"
           value={page.values.remarks}
           error={page.errors.remarks}

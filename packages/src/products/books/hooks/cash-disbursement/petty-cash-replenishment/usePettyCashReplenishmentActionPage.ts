@@ -356,7 +356,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   async function saveForWorkflow(status: PettyCashReplenishmentStatus) {
     if (isReadonly) return record;
     const submitValues = { ...values, status };
-    const validationErrors = validatePettyCashReplenishmentForm(submitValues);
+    const validationErrors = status === "Draft" ? {} : validatePettyCashReplenishmentForm(submitValues);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
       toast.error("Please Fill Up the Required Fields!");
@@ -588,6 +588,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     saveForWorkflow,
     selectParty,
     saveDraft: draft.saveDraft,
+    sourcePcvId,
+    sourcePcvNo,
     setIsPreviewOpen,
     submit,
     totals: {

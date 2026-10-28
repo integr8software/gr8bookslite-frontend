@@ -28,7 +28,7 @@ export const RevolvingFundCopyFromSources = ["Revolving Fund"] as const;
 export const RevolvingFundColumnLabels = {
   transactionNo: "RF No.",
   documentDate: "Document Date",
-  partyName: "Party Name",
+  partyName: "Requestor Name",
   accountCode: "Default Account Code",
   accountTitle: "Default Account Title",
   currency: "Currency",

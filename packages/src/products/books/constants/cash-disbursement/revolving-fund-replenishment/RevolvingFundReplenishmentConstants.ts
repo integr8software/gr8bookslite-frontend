@@ -31,7 +31,7 @@ export const RevolvingFundReplenishmentAccountingTablePreferencesStorageKey =
 export const RevolvingFundReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
-  partyName: "Party Name",
+  partyName: "Requestor Name",
   accountCode: "Default Account Code",
   accountTitle: "Default Account Title",
   currency: "Currency",

@@ -14,6 +14,7 @@ type FieldProps = {
   label: string;
   name: string;
   onChange: ReceivingReportSectionChangeHandler;
+  placeholder?: string;
   required?: boolean;
   type?: string;
   value: string;
@@ -39,7 +40,7 @@ export function TextField({ disabled, error, label, name, onChange, required, ty
   );
 }
 
-export function TextAreaField({ disabled, error, label, name, onChange, required, value }: FieldProps) {
+export function TextAreaField({ disabled, error, label, name, onChange, placeholder, required, value }: FieldProps) {
   return (
     <label className={receivingReportFieldShellClassName}>
       <FieldLabel label={label} required={required} controlName={name} />
@@ -49,6 +50,7 @@ export function TextAreaField({ disabled, error, label, name, onChange, required
           disabled={disabled}
           name={name}
           onChange={onChange}
+          placeholder={placeholder}
           value={value}
           aria-invalid={Boolean(error)}
         />

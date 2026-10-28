@@ -57,6 +57,7 @@ export function SalesJournalHeaderFields({ page }: SalesJournalHeaderFieldsProps
         />
         <TextAreaField
           label="Remarks"
+          placeholder="Enter remarks (optional)..."
           name="remarks"
           value={page.values.remarks}
           error={page.errors.remarks}
@@ -190,6 +191,7 @@ type FieldProps = {
   label: string;
   name: string;
   onChange: ChangeEventHandler<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
+  placeholder?: string;
   value: string;
   type?: string;
   min?: string;
@@ -215,11 +217,11 @@ function TextField({ disabled, error, label, name, onChange, value, type = "text
   );
 }
 
-function TextAreaField({ disabled, error, label, name, onChange, value }: FieldProps) {
+function TextAreaField({ disabled, error, label, name, onChange, placeholder, value }: FieldProps) {
   return (
     <label className="block">
       <FieldLabel label={label} />
-      <textarea className={`${fieldClassName} min-h-28 py-3`} disabled={disabled} name={name} onChange={onChange} value={value} />
+      <textarea className={`${fieldClassName} min-h-28 py-3`} disabled={disabled} name={name} onChange={onChange} placeholder={placeholder} value={value} />
       {error ? <span className={errorClassName}>{error}</span> : null}
       <span className="mt-1 block text-xs font-medium text-darknavy/45">Characters remaining: {Math.max(250 - value.length, 0)}</span>
     </label>

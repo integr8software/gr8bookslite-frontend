@@ -44,6 +44,7 @@ export function PostDatedCheckDetailsFields({
           </Field>
           <Field controlId="pdc-remarks" label="Remarks">
             <AppLimitedTextarea
+              placeholder="Enter remarks (optional)..."
               id="pdc-remarks"
               className={`${inputClass} resize`}
               maxLength={500}

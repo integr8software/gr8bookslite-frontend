@@ -43,7 +43,7 @@ export function BeginningBalanceUploaderDetailsFields({
             readOnly={isReadonly}
             value={values.remarks}
             onChange={(e) => onUpdateField("remarks", e.target.value)}
-            placeholder="Enter opening balance remarks"
+            placeholder="Enter remarks (optional)..."
             className="resize"
           />
         </TransactionField>

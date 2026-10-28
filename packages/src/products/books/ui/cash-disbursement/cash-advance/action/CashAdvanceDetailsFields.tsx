@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { fetchModuleSettings, type CashAdvanceSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
 import { useCashAdvanceDetailsLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceDetailsLookups";
 import type { CashAdvanceFormErrors, CashAdvanceFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
@@ -42,11 +43,12 @@ export function CashAdvanceDetailsFields({
   onUpdateField: <Key extends keyof CashAdvanceFormValues>(key: Key, value: CashAdvanceFormValues[Key]) => void;
 }) {
   const [dueSettings, setDueSettings] = useState<CashAdvanceSettings | null>(null);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   useEffect(() => {
     let mounted = true;
-    fetchModuleSettings().then((data) => { if (mounted) setDueSettings(data.cashAdvance); }).catch(() => {});
+    fetchModuleSettings(activeBranchId).then((data) => { if (mounted) setDueSettings(data.cashAdvance); }).catch(() => {});
     return () => { mounted = false; };
-  }, []);
+  }, [activeBranchId]);
   const dateNeededAt = (isReadonly && values.dateNeededAt) || (values.documentDate && dueSettings
     ? new Date(new Date(`${values.documentDate}T00:00:00Z`).getTime() + dueSettings.dueOffset * (dueSettings.dueOffsetUnit === "DAYS" ? 24 : 1) * 3600000).toISOString()
     : "");

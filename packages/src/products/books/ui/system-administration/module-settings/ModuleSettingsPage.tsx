@@ -16,13 +16,16 @@ export function ModuleSettingsPage() {
   const [data, setData] = useState<ModuleSettingsData | null>(null);
   const [settings, setSettings] = useState<CashAdvanceSettings | null>(null);
   const [selectedCode, setSelectedCode] = useState("CA");
+  const [selectedBranchUnitId, setSelectedBranchUnitId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let mounted = true;
-    fetchModuleSettings()
+    setLoading(true);
+    setError("");
+    fetchModuleSettings(selectedBranchUnitId)
       .then((result) => {
         if (!mounted) return;
         setData(result);
@@ -31,7 +34,7 @@ export function ModuleSettingsPage() {
       .catch((cause) => { if (mounted) setError(cause instanceof Error ? cause.message : "Could not load module settings."); })
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
-  }, []);
+  }, [selectedBranchUnitId]);
 
   const selected = data?.modules.find((module) => module.code === selectedCode);
   const dirty = settings && data && JSON.stringify(settings) !== JSON.stringify(data.cashAdvance);
@@ -48,7 +51,7 @@ export function ModuleSettingsPage() {
     }
     setSaving(true);
     try {
-      const saved = await saveCashAdvanceSettings(settings);
+      const saved = await saveCashAdvanceSettings(settings, selectedBranchUnitId);
       setData({ ...data, cashAdvance: saved });
       setSettings(saved);
       toast.success("Cash Advance settings saved.");
@@ -94,7 +97,13 @@ export function ModuleSettingsPage() {
             <p className="text-sm text-darknavy/60">No settings are available for this module yet.</p>
           ) : (
             <div className="grid max-w-2xl gap-6">
-              <p className="text-sm text-darknavy/60">Rules apply to new Cash Advance submissions in the active company.</p>
+              <label className="grid gap-1 text-sm font-medium">Settings scope
+                <select className={inputClass} value={selectedBranchUnitId ?? ""} onChange={(event) => setSelectedBranchUnitId(event.target.value ? Number(event.target.value) : null)}>
+                  <option value="">Company default</option>
+                  {data.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.code ? ` (${branch.code})` : ""}</option>)}
+                </select>
+              </label>
+              <p className="text-sm text-darknavy/60">Branch settings override the company default for new Cash Advance submissions. Unsaved changes are discarded when switching scope.</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-1 text-sm font-medium">Date Needed offset
                   <input className={inputClass} type="number" min="1" max="8760" value={settings.dueOffset} onChange={(event) => setSettings({ ...settings, dueOffset: Number(event.target.value) })} />

@@ -1,26 +1,22 @@
-import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import {
+  moduleSettingsControllerListV1,
+  moduleSettingsControllerSaveCashAdvanceV1,
+} from "@gr8books/frontend/shared/generated/api/module-settings/module-settings";
+import type {
+  CashAdvanceSettingsResponseDto,
+  ModuleSettingsResponseDto,
+  SaveCashAdvanceSettingsDto,
+} from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
-export type CashAdvanceSettings = {
-  dueOffset: number;
-  dueOffsetUnit: "HOURS" | "DAYS";
-  defaultLimit: number | null;
-  allowPartyLimitOverride: boolean;
-  allowConcurrentRequests: boolean;
-};
+export type CashAdvanceSettings = CashAdvanceSettingsResponseDto;
 
-export type ModuleSettingsData = {
-  modules: { code: string; name: string; description: string | null }[];
-  cashAdvance: CashAdvanceSettings;
-};
+export type ModuleSettingsData = ModuleSettingsResponseDto;
 
-export async function fetchModuleSettings(): Promise<ModuleSettingsData> {
-  return (await ApiClient.get<ModuleSettingsData>("/system-administration/module-settings")).data;
+export async function fetchModuleSettings(branchUnitId?: number | null): Promise<ModuleSettingsData> {
+  return moduleSettingsControllerListV1(branchUnitId ? { branchUnitId } : undefined);
 }
 
-export async function saveCashAdvanceSettings(settings: CashAdvanceSettings): Promise<CashAdvanceSettings> {
-  const response = await ApiClient.put<{ cashAdvance: CashAdvanceSettings }>(
-    "/system-administration/module-settings/cash-advance",
-    settings,
-  );
-  return response.data.cashAdvance;
+export async function saveCashAdvanceSettings(settings: CashAdvanceSettings, branchUnitId?: number | null): Promise<CashAdvanceSettings> {
+  const payload: SaveCashAdvanceSettingsDto = { ...settings, ...(branchUnitId ? { branchUnitId } : {}) };
+  return (await moduleSettingsControllerSaveCashAdvanceV1(payload)).cashAdvance;
 }

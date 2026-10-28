@@ -20893,6 +20893,76 @@ export interface UpdatePurchaseOrderDto {
   items?: PurchaseOrderItemDto[];
 }
 
+export interface ModuleSettingsModuleResponseDto {
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+}
+
+export interface ModuleSettingsBranchResponseDto {
+  id: number;
+  /** @nullable */
+  code: string | null;
+  name: string;
+}
+
+export type CashAdvanceSettingsResponseDtoDueOffsetUnit = typeof CashAdvanceSettingsResponseDtoDueOffsetUnit[keyof typeof CashAdvanceSettingsResponseDtoDueOffsetUnit];
+
+
+export const CashAdvanceSettingsResponseDtoDueOffsetUnit = {
+  HOURS: 'HOURS',
+  DAYS: 'DAYS',
+} as const;
+
+export interface CashAdvanceSettingsResponseDto {
+  dueOffset: number;
+  dueOffsetUnit: CashAdvanceSettingsResponseDtoDueOffsetUnit;
+  /** @nullable */
+  defaultLimit: number | null;
+  allowPartyLimitOverride: boolean;
+  allowConcurrentRequests: boolean;
+}
+
+export interface ModuleSettingsResponseDto {
+  modules: ModuleSettingsModuleResponseDto[];
+  branches: ModuleSettingsBranchResponseDto[];
+  cashAdvance: CashAdvanceSettingsResponseDto;
+}
+
+export type SaveCashAdvanceSettingsDtoDueOffsetUnit = typeof SaveCashAdvanceSettingsDtoDueOffsetUnit[keyof typeof SaveCashAdvanceSettingsDtoDueOffsetUnit];
+
+
+export const SaveCashAdvanceSettingsDtoDueOffsetUnit = {
+  HOURS: 'HOURS',
+  DAYS: 'DAYS',
+} as const;
+
+export interface SaveCashAdvanceSettingsDto {
+  /**
+     * Branch override; omit for the company default.
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * @minimum 1
+     * @maximum 8760
+     */
+  dueOffset: number;
+  dueOffsetUnit: SaveCashAdvanceSettingsDtoDueOffsetUnit;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  defaultLimit?: number | null;
+  allowPartyLimitOverride: boolean;
+  allowConcurrentRequests: boolean;
+}
+
+export interface SaveCashAdvanceSettingsResponseDto {
+  cashAdvance: CashAdvanceSettingsResponseDto;
+}
+
 export type AuthControllerGoogleAuthV1Params = {
 mode?: unknown;
 };
@@ -26570,5 +26640,12 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
+};
+
+export type ModuleSettingsControllerListV1Params = {
+/**
+ * Branch to read; omit for the company default.
+ */
+branchUnitId?: number;
 };
 

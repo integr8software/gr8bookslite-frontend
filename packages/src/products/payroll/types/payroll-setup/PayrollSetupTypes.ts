@@ -2,6 +2,7 @@ export type PayrollSetupTab =
   "organization" | "policies" | "payroll" | "attendance" | "leave" | "holidays" | "ledgers" | "statutory" | "banking" | "signatories";
 export type PayrollSetupListKey =
   | "branches"
+  | "organizationGroups"
   | "departments"
   | "teams"
   | "positions"

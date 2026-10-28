@@ -327,7 +327,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     enabled: activeCompanyId !== null && mode === DisbursementVoucherActionModes.Add && Boolean(sourceCaNo) && !isReimbursementFlow,
   });
   const reimbursementCandidatesQuery = useQuery({
-    queryKey: ["cash-advance", "settlement-candidates", "REIMBURSEMENT", activeCompanyId, activeBranchId],
+    queryKey: CashAdvanceQueryKeys.settlementCandidates("REIMBURSEMENT", activeCompanyId, activeBranchId),
     queryFn: () => fetchCashAdvanceSettlementCandidates("REIMBURSEMENT", activeBranchId),
     enabled: activeCompanyId !== null && mode === DisbursementVoucherActionModes.Add && Boolean(sourceCaNo) && isReimbursementFlow,
   });

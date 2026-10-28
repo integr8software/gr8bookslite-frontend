@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { fetchCashAdvanceSettlementCandidates } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import {
   useAcknowledgementReceiptCurrency,
   useAcknowledgementReceiptActionForm,
@@ -84,7 +85,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   const journalVoucherCopyFrom = useAcknowledgementReceiptJournalVoucherCopyFrom(isReadonly);
   const journalVoucherCopyFromRecords = journalVoucherCopyFrom.records;
   const refundCandidatesQuery = useQuery({
-    queryKey: ["cash-advance", "settlement-candidates", "REFUND", activeCompanyId, activeBranchId],
+    queryKey: CashAdvanceQueryKeys.settlementCandidates("REFUND", activeCompanyId, activeBranchId),
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add",
   });

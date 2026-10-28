@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { BankMasterfileStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
 import {
   RequestForPaymentPartyOptions,
   RequestForPaymentProjectOptions,
@@ -45,12 +46,12 @@ export function RequestForPaymentDetailsFields({
   const paymentTypeStore = usePaymentTypeStore();
   const bankStore = useBankMasterfileStore();
   const selectedBank = bankStore.banks.find((bank) =>
-    bank.status === "Active" && (bank.id === page.values.bankId ||
+    bank.status === BankMasterfileStatuses.Active && (bank.id === page.values.bankId ||
       (bank.accountNumber === page.values.bankAccountNo && bank.bankName === page.values.bankName)),
   );
   const bankOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options: AppAdvancedDropdownOption[] = bankStore.banks
-      .filter((bank) => bank.status === "Active")
+      .filter((bank) => bank.status === BankMasterfileStatuses.Active)
       .map((bank) => ({
         description: bank.accountTitle,
         label: bank.accountNumber,

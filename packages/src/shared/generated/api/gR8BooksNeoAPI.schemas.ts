@@ -7857,6 +7857,76 @@ export interface CreateModuleFieldDto {
   isRequired?: boolean;
 }
 
+export interface ModuleSettingsModuleResponseDto {
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+}
+
+export interface ModuleSettingsBranchResponseDto {
+  id: number;
+  /** @nullable */
+  code: string | null;
+  name: string;
+}
+
+export type CashAdvanceSettingsResponseDtoDueOffsetUnit = typeof CashAdvanceSettingsResponseDtoDueOffsetUnit[keyof typeof CashAdvanceSettingsResponseDtoDueOffsetUnit];
+
+
+export const CashAdvanceSettingsResponseDtoDueOffsetUnit = {
+  HOURS: 'HOURS',
+  DAYS: 'DAYS',
+} as const;
+
+export interface CashAdvanceSettingsResponseDto {
+  dueOffset: number;
+  dueOffsetUnit: CashAdvanceSettingsResponseDtoDueOffsetUnit;
+  /** @nullable */
+  defaultLimit: number | null;
+  allowPartyLimitOverride: boolean;
+  allowConcurrentRequests: boolean;
+}
+
+export interface ModuleSettingsResponseDto {
+  modules: ModuleSettingsModuleResponseDto[];
+  branches: ModuleSettingsBranchResponseDto[];
+  cashAdvance: CashAdvanceSettingsResponseDto;
+}
+
+export type SaveCashAdvanceSettingsDtoDueOffsetUnit = typeof SaveCashAdvanceSettingsDtoDueOffsetUnit[keyof typeof SaveCashAdvanceSettingsDtoDueOffsetUnit];
+
+
+export const SaveCashAdvanceSettingsDtoDueOffsetUnit = {
+  HOURS: 'HOURS',
+  DAYS: 'DAYS',
+} as const;
+
+export interface SaveCashAdvanceSettingsDto {
+  /**
+     * Branch override; omit for the company default.
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * @minimum 1
+     * @maximum 8760
+     */
+  dueOffset: number;
+  dueOffsetUnit: SaveCashAdvanceSettingsDtoDueOffsetUnit;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  defaultLimit?: number | null;
+  allowPartyLimitOverride: boolean;
+  allowConcurrentRequests: boolean;
+}
+
+export interface SaveCashAdvanceSettingsResponseDto {
+  cashAdvance: CashAdvanceSettingsResponseDto;
+}
+
 export type OcrFieldRuleDtoDataType = typeof OcrFieldRuleDtoDataType[keyof typeof OcrFieldRuleDtoDataType];
 
 
@@ -9256,6 +9326,8 @@ export interface JournalVoucherLineDto {
   credit: number;
 }
 
+export type CreateJournalVoucherDtoAttachmentsItem = { [key: string]: unknown };
+
 export type CreateJournalVoucherDtoStatus = typeof CreateJournalVoucherDtoStatus[keyof typeof CreateJournalVoucherDtoStatus];
 
 
@@ -9265,6 +9337,8 @@ export const CreateJournalVoucherDtoStatus = {
 } as const;
 
 export interface CreateJournalVoucherDto {
+  /** Supporting files and OCR results */
+  attachments?: CreateJournalVoucherDtoAttachmentsItem[];
   status?: CreateJournalVoucherDtoStatus;
   /** Source details for voucher lines */
   sourceDetails?: JournalVoucherSourceDetailDto[];
@@ -9288,6 +9362,8 @@ export interface CreateJournalVoucherDto {
   lines: JournalVoucherLineDto[];
 }
 
+export type UpdateJournalVoucherDtoAttachmentsItem = { [key: string]: unknown };
+
 export type UpdateJournalVoucherDtoStatus = typeof UpdateJournalVoucherDtoStatus[keyof typeof UpdateJournalVoucherDtoStatus];
 
 
@@ -9297,6 +9373,8 @@ export const UpdateJournalVoucherDtoStatus = {
 } as const;
 
 export interface UpdateJournalVoucherDto {
+  /** Supporting files and OCR results */
+  attachments?: UpdateJournalVoucherDtoAttachmentsItem[];
   status?: UpdateJournalVoucherDtoStatus;
   /** Source details for voucher lines */
   sourceDetails?: JournalVoucherSourceDetailDto[];
@@ -12385,6 +12463,8 @@ export const OfficialReceiptResponseDtoStatus = {
 export interface OfficialReceiptResponseDto {
   id: string;
   transactionNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   documentDate: string;
   dueDate: string;
   /** @nullable */
@@ -13477,6 +13557,8 @@ export const AcknowledgementReceiptResponseDtoStatus = {
 export interface AcknowledgementReceiptResponseDto {
   id: string;
   transactionNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   documentDate: string;
   dueDate: string;
   /** @nullable */
@@ -13725,6 +13807,11 @@ export interface CreateAcknowledgementReceiptDto {
      */
   referenceNo?: string | null;
   /**
+     * Cash Advance number selected through refund Copy From
+     * @maxLength 80
+     */
+  cashAdvanceRefundNo?: string;
+  /**
      * @maxLength 40
      * @nullable
      */
@@ -13815,6 +13902,11 @@ export interface UpdateAcknowledgementReceiptDto {
      * @nullable
      */
   referenceNo?: string | null;
+  /**
+     * Cash Advance number selected through refund Copy From
+     * @maxLength 80
+     */
+  cashAdvanceRefundNo?: string;
   /**
      * @maxLength 40
      * @nullable
@@ -13977,6 +14069,8 @@ export const ProvisionalReceiptResponseDtoStatus = {
 export interface ProvisionalReceiptResponseDto {
   id: string;
   transactionNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   documentDate: string;
   dueDate: string;
   /** @nullable */
@@ -14400,323 +14494,34 @@ export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
 }
 
-export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
+export type CashAdvanceSettlementCandidateDtoPurpose = typeof CashAdvanceSettlementCandidateDtoPurpose[keyof typeof CashAdvanceSettlementCandidateDtoPurpose];
 
 
-export const AdvanceToSupplierResponseDtoAdvancePaymentType = {
-  PERCENTAGE: 'PERCENTAGE',
-  FIXED_AMOUNT: 'FIXED_AMOUNT',
+export const CashAdvanceSettlementCandidateDtoPurpose = {
+  REFUND: 'REFUND',
+  REIMBURSEMENT: 'REIMBURSEMENT',
 } as const;
 
-export type AdvanceToSupplierResponseDtoStatus = typeof AdvanceToSupplierResponseDtoStatus[keyof typeof AdvanceToSupplierResponseDtoStatus];
-
-
-export const AdvanceToSupplierResponseDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface AdvanceToSupplierResponseDto {
+export interface CashAdvanceSettlementCandidateDto {
   id: string;
-  transactionNo: string;
-  /** @nullable */
-  temporaryTransactionNo?: string | null;
-  documentDate: string;
-  /** @nullable */
-  partyId?: string | null;
-  partyCode: string;
-  partyName: string;
-  /** @nullable */
-  disbursementTypeId?: string | null;
-  /** @nullable */
-  disbursementType?: string | null;
-  /** @nullable */
-  disbursementAccountId?: string | null;
-  /** @nullable */
-  creditAccountId?: string | null;
-  accountCode: string;
-  /** @nullable */
-  accountTitle?: string | null;
-  /** @nullable */
-  responsibilityCenter?: string | null;
-  /** @nullable */
-  responsibilityCenterCode?: string | null;
-  /** @nullable */
-  projectName?: string | null;
-  /** @nullable */
-  projectCode?: string | null;
-  currency: string;
-  exchangeRate: number;
-  poReference: string;
-  totalPoAmount: number;
-  advancePaymentType: AdvanceToSupplierResponseDtoAdvancePaymentType;
-  advancePaymentPercentage: number;
-  amount: number;
-  /** @nullable */
-  remarks?: string | null;
-  status: AdvanceToSupplierResponseDtoStatus;
-  /** @nullable */
-  createdBy?: string | null;
-  createdAt: string;
-  /** @nullable */
-  updatedBy?: string | null;
-  /** @nullable */
-  updatedAt?: string | null;
-}
-
-export interface NavigablePaginationMetaDto {
-  /** @minimum 1 */
-  page: number;
-  /** @minimum 1 */
-  limit: number;
-  /** @minimum 0 */
-  total: number;
-  /** @minimum 0 */
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
-}
-
-export interface AdvanceToSupplierListResponseDto {
-  items: AdvanceToSupplierResponseDto[];
-  meta: NavigablePaginationMetaDto;
-}
-
-export interface AdvanceToSupplierCopyFromCandidateDetailDto {
-  id: string;
-  lineNumber: number;
-  /** @nullable */
-  accountCode?: string | null;
-  /** @nullable */
-  accountTitle?: string | null;
-  grossAmount: number;
-  amount: number;
-  consumptionAmount: number;
-  /** @nullable */
-  particulars?: string | null;
-  /** @nullable */
-  responsibilityCenter?: string | null;
-  /** @nullable */
-  referenceNo?: string | null;
-}
-
-export interface AdvanceToSupplierCopyFromCandidateDto {
-  id: string;
-  source: string;
-  sourceNo: string;
   transactionNo: string;
   documentDate: string;
   /** @nullable */
-  branchUnitId?: number | null;
+  branchUnitId: number | null;
   /** @nullable */
-  partyId?: string | null;
+  partyId: string | null;
   partyCode: string;
   partyName: string;
   currency: string;
   exchangeRate: number;
-  grossAmount: number;
-  consumedGrossAmount: number;
-  availableGrossAmount: number;
-  amount: number;
-  consumedAmount: number;
   availableAmount: number;
-  /** @nullable */
-  poReference?: string | null;
-  /** @nullable */
-  projectCode?: string | null;
-  /** @nullable */
-  projectName?: string | null;
-  /** @nullable */
-  remarks?: string | null;
-  details: AdvanceToSupplierCopyFromCandidateDetailDto[];
+  accountCode: string;
+  accountTitle: string;
+  purpose: CashAdvanceSettlementCandidateDtoPurpose;
 }
 
-export interface AdvanceToSupplierCopyFromCandidatesResponseDto {
-  records: AdvanceToSupplierCopyFromCandidateDto[];
-  /** Pagination metadata */
-  pagination: PaginationMetaDto;
-}
-
-export type CreateAdvanceToSupplierDtoAdvancePaymentType = typeof CreateAdvanceToSupplierDtoAdvancePaymentType[keyof typeof CreateAdvanceToSupplierDtoAdvancePaymentType];
-
-
-export const CreateAdvanceToSupplierDtoAdvancePaymentType = {
-  PERCENTAGE: 'PERCENTAGE',
-  FIXED_AMOUNT: 'FIXED_AMOUNT',
-} as const;
-
-export type CreateAdvanceToSupplierDtoStatus = typeof CreateAdvanceToSupplierDtoStatus[keyof typeof CreateAdvanceToSupplierDtoStatus];
-
-
-export const CreateAdvanceToSupplierDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface CreateAdvanceToSupplierDto {
-  /**
-     * Branch Unit ID
-     * @minimum 1
-     */
-  branchUnitId?: number;
-  /** Party primary key ID */
-  partyId?: string;
-  /** Supplier party code */
-  partyCode?: string;
-  /** Supplier party name */
-  partyName?: string;
-  /** Disbursement type ID */
-  disbursementTypeId?: string;
-  /** Disbursement type name snapshot */
-  disbursementType?: string;
-  /** Linked chart account ID */
-  disbursementAccountId?: string;
-  /** Legacy credit account ID alias */
-  creditAccountId?: string;
-  /** Default account code */
-  accountCode?: string;
-  /** Default account title */
-  accountTitle?: string;
-  /** Responsibility center name */
-  responsibilityCenter?: string;
-  /** Responsibility center code */
-  responsibilityCenterCode?: string;
-  /** Responsibility center ID */
-  responsibilityCenterId?: string;
-  /** Project name */
-  projectName?: string;
-  /** Project code */
-  projectCode?: string;
-  /** Project ID */
-  projectId?: string;
-  /** Currency code */
-  currency?: string;
-  /** Exchange rate */
-  exchangeRate?: string;
-  /** Purchase order reference */
-  poReference?: string;
-  /** Purchase order total amount */
-  totalPoAmount?: string;
-  advancePaymentType?: CreateAdvanceToSupplierDtoAdvancePaymentType;
-  /** Advance payment percentage */
-  advancePaymentPercentage?: string;
-  /** Advance payment amount */
-  advancePaymentAmount?: string;
-  /** Document date in YYYY-MM-DD format */
-  documentDate: string;
-  /** Custom ATS transaction number */
-  transactionNo?: string;
-  /** Legacy alias for transactionNo */
-  transNo?: string;
-  /** Remarks */
-  remarks?: string;
-  status?: CreateAdvanceToSupplierDtoStatus;
-}
-
-export type UpdateAdvanceToSupplierDtoAdvancePaymentType = typeof UpdateAdvanceToSupplierDtoAdvancePaymentType[keyof typeof UpdateAdvanceToSupplierDtoAdvancePaymentType];
-
-
-export const UpdateAdvanceToSupplierDtoAdvancePaymentType = {
-  PERCENTAGE: 'PERCENTAGE',
-  FIXED_AMOUNT: 'FIXED_AMOUNT',
-} as const;
-
-export type UpdateAdvanceToSupplierDtoStatus = typeof UpdateAdvanceToSupplierDtoStatus[keyof typeof UpdateAdvanceToSupplierDtoStatus];
-
-
-export const UpdateAdvanceToSupplierDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface UpdateAdvanceToSupplierDto {
-  /**
-     * Branch Unit ID
-     * @minimum 1
-     */
-  branchUnitId?: number;
-  /** Party primary key ID */
-  partyId?: string;
-  /** Supplier party code */
-  partyCode?: string;
-  /** Supplier party name */
-  partyName?: string;
-  /** Disbursement type ID */
-  disbursementTypeId?: string;
-  /** Disbursement type name snapshot */
-  disbursementType?: string;
-  /** Linked chart account ID */
-  disbursementAccountId?: string;
-  /** Legacy credit account ID alias */
-  creditAccountId?: string;
-  /** Default account code */
-  accountCode?: string;
-  /** Default account title */
-  accountTitle?: string;
-  /** Responsibility center name */
-  responsibilityCenter?: string;
-  /** Responsibility center code */
-  responsibilityCenterCode?: string;
-  /** Responsibility center ID */
-  responsibilityCenterId?: string;
-  /** Project name */
-  projectName?: string;
-  /** Project code */
-  projectCode?: string;
-  /** Project ID */
-  projectId?: string;
-  /** Currency code */
-  currency?: string;
-  /** Exchange rate */
-  exchangeRate?: string;
-  /** Purchase order reference */
-  poReference?: string;
-  /** Purchase order total amount */
-  totalPoAmount?: string;
-  advancePaymentType?: UpdateAdvanceToSupplierDtoAdvancePaymentType;
-  /** Advance payment percentage */
-  advancePaymentPercentage?: string;
-  /** Advance payment amount */
-  advancePaymentAmount?: string;
-  /** Document date in YYYY-MM-DD format */
-  documentDate?: string;
-  /** Custom ATS transaction number */
-  transactionNo?: string;
-  /** Legacy alias for transactionNo */
-  transNo?: string;
-  /** Remarks */
-  remarks?: string;
-  status?: UpdateAdvanceToSupplierDtoStatus;
-}
-
-export type UpdateAdvanceToSupplierStatusDtoStatus = typeof UpdateAdvanceToSupplierStatusDtoStatus[keyof typeof UpdateAdvanceToSupplierStatusDtoStatus];
-
-
-export const UpdateAdvanceToSupplierStatusDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface UpdateAdvanceToSupplierStatusDto {
-  status: UpdateAdvanceToSupplierStatusDtoStatus;
-  /** Reason for status transition */
-  reason?: string;
+export interface CashAdvanceSettlementCandidatesResponseDto {
+  records: CashAdvanceSettlementCandidateDto[];
 }
 
 export type CashAdvanceLiquidationLineDtoEntrySide = typeof CashAdvanceLiquidationLineDtoEntrySide[keyof typeof CashAdvanceLiquidationLineDtoEntrySide];
@@ -15097,6 +14902,325 @@ export const UpdateCashAdvanceStatusDtoStatus = {
 
 export interface UpdateCashAdvanceStatusDto {
   status: UpdateCashAdvanceStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
+}
+
+export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
+
+
+export const AdvanceToSupplierResponseDtoAdvancePaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  FIXED_AMOUNT: 'FIXED_AMOUNT',
+} as const;
+
+export type AdvanceToSupplierResponseDtoStatus = typeof AdvanceToSupplierResponseDtoStatus[keyof typeof AdvanceToSupplierResponseDtoStatus];
+
+
+export const AdvanceToSupplierResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface AdvanceToSupplierResponseDto {
+  id: string;
+  transactionNo: string;
+  /** @nullable */
+  temporaryTransactionNo?: string | null;
+  documentDate: string;
+  /** @nullable */
+  partyId?: string | null;
+  partyCode: string;
+  partyName: string;
+  /** @nullable */
+  disbursementTypeId?: string | null;
+  /** @nullable */
+  disbursementType?: string | null;
+  /** @nullable */
+  disbursementAccountId?: string | null;
+  /** @nullable */
+  creditAccountId?: string | null;
+  accountCode: string;
+  /** @nullable */
+  accountTitle?: string | null;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+  /** @nullable */
+  responsibilityCenterCode?: string | null;
+  /** @nullable */
+  projectName?: string | null;
+  /** @nullable */
+  projectCode?: string | null;
+  currency: string;
+  exchangeRate: number;
+  poReference: string;
+  totalPoAmount: number;
+  advancePaymentType: AdvanceToSupplierResponseDtoAdvancePaymentType;
+  advancePaymentPercentage: number;
+  amount: number;
+  /** @nullable */
+  remarks?: string | null;
+  status: AdvanceToSupplierResponseDtoStatus;
+  /** @nullable */
+  createdBy?: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy?: string | null;
+  /** @nullable */
+  updatedAt?: string | null;
+}
+
+export interface NavigablePaginationMetaDto {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 1 */
+  limit: number;
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface AdvanceToSupplierListResponseDto {
+  items: AdvanceToSupplierResponseDto[];
+  meta: NavigablePaginationMetaDto;
+}
+
+export interface AdvanceToSupplierCopyFromCandidateDetailDto {
+  id: string;
+  lineNumber: number;
+  /** @nullable */
+  accountCode?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
+  grossAmount: number;
+  amount: number;
+  consumptionAmount: number;
+  /** @nullable */
+  particulars?: string | null;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+  /** @nullable */
+  referenceNo?: string | null;
+}
+
+export interface AdvanceToSupplierCopyFromCandidateDto {
+  id: string;
+  source: string;
+  sourceNo: string;
+  transactionNo: string;
+  documentDate: string;
+  /** @nullable */
+  branchUnitId?: number | null;
+  /** @nullable */
+  partyId?: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  grossAmount: number;
+  consumedGrossAmount: number;
+  availableGrossAmount: number;
+  amount: number;
+  consumedAmount: number;
+  availableAmount: number;
+  /** @nullable */
+  poReference?: string | null;
+  /** @nullable */
+  projectCode?: string | null;
+  /** @nullable */
+  projectName?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+  details: AdvanceToSupplierCopyFromCandidateDetailDto[];
+}
+
+export interface AdvanceToSupplierCopyFromCandidatesResponseDto {
+  records: AdvanceToSupplierCopyFromCandidateDto[];
+  /** Pagination metadata */
+  pagination: PaginationMetaDto;
+}
+
+export type CreateAdvanceToSupplierDtoAdvancePaymentType = typeof CreateAdvanceToSupplierDtoAdvancePaymentType[keyof typeof CreateAdvanceToSupplierDtoAdvancePaymentType];
+
+
+export const CreateAdvanceToSupplierDtoAdvancePaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  FIXED_AMOUNT: 'FIXED_AMOUNT',
+} as const;
+
+export type CreateAdvanceToSupplierDtoStatus = typeof CreateAdvanceToSupplierDtoStatus[keyof typeof CreateAdvanceToSupplierDtoStatus];
+
+
+export const CreateAdvanceToSupplierDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface CreateAdvanceToSupplierDto {
+  /**
+     * Branch Unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /** Party primary key ID */
+  partyId?: string;
+  /** Supplier party code */
+  partyCode?: string;
+  /** Supplier party name */
+  partyName?: string;
+  /** Disbursement type ID */
+  disbursementTypeId?: string;
+  /** Disbursement type name snapshot */
+  disbursementType?: string;
+  /** Linked chart account ID */
+  disbursementAccountId?: string;
+  /** Legacy credit account ID alias */
+  creditAccountId?: string;
+  /** Default account code */
+  accountCode?: string;
+  /** Default account title */
+  accountTitle?: string;
+  /** Responsibility center name */
+  responsibilityCenter?: string;
+  /** Responsibility center code */
+  responsibilityCenterCode?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
+  /** Project name */
+  projectName?: string;
+  /** Project code */
+  projectCode?: string;
+  /** Project ID */
+  projectId?: string;
+  /** Currency code */
+  currency?: string;
+  /** Exchange rate */
+  exchangeRate?: string;
+  /** Purchase order reference */
+  poReference?: string;
+  /** Purchase order total amount */
+  totalPoAmount?: string;
+  advancePaymentType?: CreateAdvanceToSupplierDtoAdvancePaymentType;
+  /** Advance payment percentage */
+  advancePaymentPercentage?: string;
+  /** Advance payment amount */
+  advancePaymentAmount?: string;
+  /** Document date in YYYY-MM-DD format */
+  documentDate: string;
+  /** Custom ATS transaction number */
+  transactionNo?: string;
+  /** Legacy alias for transactionNo */
+  transNo?: string;
+  /** Remarks */
+  remarks?: string;
+  status?: CreateAdvanceToSupplierDtoStatus;
+}
+
+export type UpdateAdvanceToSupplierDtoAdvancePaymentType = typeof UpdateAdvanceToSupplierDtoAdvancePaymentType[keyof typeof UpdateAdvanceToSupplierDtoAdvancePaymentType];
+
+
+export const UpdateAdvanceToSupplierDtoAdvancePaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  FIXED_AMOUNT: 'FIXED_AMOUNT',
+} as const;
+
+export type UpdateAdvanceToSupplierDtoStatus = typeof UpdateAdvanceToSupplierDtoStatus[keyof typeof UpdateAdvanceToSupplierDtoStatus];
+
+
+export const UpdateAdvanceToSupplierDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateAdvanceToSupplierDto {
+  /**
+     * Branch Unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /** Party primary key ID */
+  partyId?: string;
+  /** Supplier party code */
+  partyCode?: string;
+  /** Supplier party name */
+  partyName?: string;
+  /** Disbursement type ID */
+  disbursementTypeId?: string;
+  /** Disbursement type name snapshot */
+  disbursementType?: string;
+  /** Linked chart account ID */
+  disbursementAccountId?: string;
+  /** Legacy credit account ID alias */
+  creditAccountId?: string;
+  /** Default account code */
+  accountCode?: string;
+  /** Default account title */
+  accountTitle?: string;
+  /** Responsibility center name */
+  responsibilityCenter?: string;
+  /** Responsibility center code */
+  responsibilityCenterCode?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
+  /** Project name */
+  projectName?: string;
+  /** Project code */
+  projectCode?: string;
+  /** Project ID */
+  projectId?: string;
+  /** Currency code */
+  currency?: string;
+  /** Exchange rate */
+  exchangeRate?: string;
+  /** Purchase order reference */
+  poReference?: string;
+  /** Purchase order total amount */
+  totalPoAmount?: string;
+  advancePaymentType?: UpdateAdvanceToSupplierDtoAdvancePaymentType;
+  /** Advance payment percentage */
+  advancePaymentPercentage?: string;
+  /** Advance payment amount */
+  advancePaymentAmount?: string;
+  /** Document date in YYYY-MM-DD format */
+  documentDate?: string;
+  /** Custom ATS transaction number */
+  transactionNo?: string;
+  /** Legacy alias for transactionNo */
+  transNo?: string;
+  /** Remarks */
+  remarks?: string;
+  status?: UpdateAdvanceToSupplierDtoStatus;
+}
+
+export type UpdateAdvanceToSupplierStatusDtoStatus = typeof UpdateAdvanceToSupplierStatusDtoStatus[keyof typeof UpdateAdvanceToSupplierStatusDtoStatus];
+
+
+export const UpdateAdvanceToSupplierStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateAdvanceToSupplierStatusDto {
+  status: UpdateAdvanceToSupplierStatusDtoStatus;
   /** Reason for status transition */
   reason?: string;
 }
@@ -18406,6 +18530,15 @@ export interface CountSheetDeleteResponseDto {
   message: string;
 }
 
+export type RevolvingFundDetailDtoAtcTreatment = typeof RevolvingFundDetailDtoAtcTreatment[keyof typeof RevolvingFundDetailDtoAtcTreatment];
+
+
+export const RevolvingFundDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface RevolvingFundDetailDto {
   /** Line ID */
   id?: string;
@@ -18487,6 +18620,7 @@ export interface RevolvingFundDetailDto {
      * @maxLength 80
      */
   atcCode?: string;
+  atcTreatment?: RevolvingFundDetailDtoAtcTreatment;
   /** ATC Percent */
   atcRate?: number;
   /** ATC Amount */
@@ -18654,6 +18788,15 @@ export interface RevolvingFundListResponseDto {
   meta: RevolvingFundPaginationMetaDto;
 }
 
+export type RevolvingFundCopyFromCandidateDetailDtoAtcTreatment = typeof RevolvingFundCopyFromCandidateDetailDtoAtcTreatment[keyof typeof RevolvingFundCopyFromCandidateDetailDtoAtcTreatment];
+
+
+export const RevolvingFundCopyFromCandidateDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface RevolvingFundCopyFromCandidateDetailDto {
   /** Revolving Fund detail line ID */
   id: string;
@@ -18706,6 +18849,7 @@ export interface RevolvingFundCopyFromCandidateDetailDto {
      * @nullable
      */
   ewtCode?: string | null;
+  atcTreatment?: RevolvingFundCopyFromCandidateDetailDtoAtcTreatment;
   /**
      * EWT tax ID
      * @nullable
@@ -19025,6 +19169,15 @@ export interface UpdateRevolvingFundStatusDto {
   reason?: string;
 }
 
+export type RevolvingFundReplenishmentDetailDtoAtcTreatment = typeof RevolvingFundReplenishmentDetailDtoAtcTreatment[keyof typeof RevolvingFundReplenishmentDetailDtoAtcTreatment];
+
+
+export const RevolvingFundReplenishmentDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface RevolvingFundReplenishmentDetailDto {
   /** Line ID */
   id?: string;
@@ -19128,6 +19281,7 @@ export interface RevolvingFundReplenishmentDetailDto {
      * @maxLength 80
      */
   atcCode?: string;
+  atcTreatment?: RevolvingFundReplenishmentDetailDtoAtcTreatment;
   /** ATC rate */
   atcRate?: number;
   /** ATC Amount */
@@ -19295,6 +19449,15 @@ export interface RevolvingFundReplenishmentListResponseDto {
   meta: RevolvingFundReplenishmentPaginationMetaDto;
 }
 
+export type RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment = typeof RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment[keyof typeof RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment];
+
+
+export const RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
   /** Revolving Fund Replenishment detail line ID */
   id: string;
@@ -19329,6 +19492,11 @@ export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
      * @nullable
      */
   vatType?: string | null;
+  /**
+     * VAT tax ID
+     * @nullable
+     */
+  vatTypeId?: number | null;
   /** VAT percent */
   vatPercent: number;
   /** VAT amount */
@@ -19338,6 +19506,7 @@ export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
      * @nullable
      */
   atcCode?: string | null;
+  atcTreatment?: RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment;
   /**
      * ATC tax ID
      * @nullable
@@ -20891,76 +21060,6 @@ export interface UpdatePurchaseOrderDto {
   paymentSchedules?: UpdatePurchaseOrderDtoPaymentSchedulesItem[] | null;
   /** @minItems 1 */
   items?: PurchaseOrderItemDto[];
-}
-
-export interface ModuleSettingsModuleResponseDto {
-  code: string;
-  name: string;
-  /** @nullable */
-  description: string | null;
-}
-
-export interface ModuleSettingsBranchResponseDto {
-  id: number;
-  /** @nullable */
-  code: string | null;
-  name: string;
-}
-
-export type CashAdvanceSettingsResponseDtoDueOffsetUnit = typeof CashAdvanceSettingsResponseDtoDueOffsetUnit[keyof typeof CashAdvanceSettingsResponseDtoDueOffsetUnit];
-
-
-export const CashAdvanceSettingsResponseDtoDueOffsetUnit = {
-  HOURS: 'HOURS',
-  DAYS: 'DAYS',
-} as const;
-
-export interface CashAdvanceSettingsResponseDto {
-  dueOffset: number;
-  dueOffsetUnit: CashAdvanceSettingsResponseDtoDueOffsetUnit;
-  /** @nullable */
-  defaultLimit: number | null;
-  allowPartyLimitOverride: boolean;
-  allowConcurrentRequests: boolean;
-}
-
-export interface ModuleSettingsResponseDto {
-  modules: ModuleSettingsModuleResponseDto[];
-  branches: ModuleSettingsBranchResponseDto[];
-  cashAdvance: CashAdvanceSettingsResponseDto;
-}
-
-export type SaveCashAdvanceSettingsDtoDueOffsetUnit = typeof SaveCashAdvanceSettingsDtoDueOffsetUnit[keyof typeof SaveCashAdvanceSettingsDtoDueOffsetUnit];
-
-
-export const SaveCashAdvanceSettingsDtoDueOffsetUnit = {
-  HOURS: 'HOURS',
-  DAYS: 'DAYS',
-} as const;
-
-export interface SaveCashAdvanceSettingsDto {
-  /**
-     * Branch override; omit for the company default.
-     * @minimum 1
-     */
-  branchUnitId?: number;
-  /**
-     * @minimum 1
-     * @maximum 8760
-     */
-  dueOffset: number;
-  dueOffsetUnit: SaveCashAdvanceSettingsDtoDueOffsetUnit;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  defaultLimit?: number | null;
-  allowPartyLimitOverride: boolean;
-  allowConcurrentRequests: boolean;
-}
-
-export interface SaveCashAdvanceSettingsResponseDto {
-  cashAdvance: CashAdvanceSettingsResponseDto;
 }
 
 export type AuthControllerGoogleAuthV1Params = {
@@ -23192,6 +23291,13 @@ page?: number;
 limit?: number;
 };
 
+export type ModuleSettingsControllerListV1Params = {
+/**
+ * Branch to read; omit for the company default.
+ */
+branchUnitId?: number;
+};
+
 export type CustomizedReportsControllerFindLayoutV1Params = {
 /**
  * Optional branch used to select the layout.
@@ -25354,81 +25460,21 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   desc: 'desc',
 } as const;
 
-export type AdvancesToSuppliersControllerFindAllV1Params = {
+export type CashAdvanceControllerSettlementCandidatesV1Params = {
+purpose: CashAdvanceControllerSettlementCandidatesV1Purpose;
 /**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 100
- */
-limit?: number;
-search?: string;
-status?: string;
-partyCode?: string;
-startDate?: string;
-endDate?: string;
-sortBy?: string;
-sortOrder?: AdvancesToSuppliersControllerFindAllV1SortOrder;
-};
-
-export type AdvancesToSuppliersControllerFindAllV1SortOrder = typeof AdvancesToSuppliersControllerFindAllV1SortOrder[keyof typeof AdvancesToSuppliersControllerFindAllV1SortOrder];
-
-
-export const AdvancesToSuppliersControllerFindAllV1SortOrder = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type AdvancesToSuppliersControllerFindCopyFromCandidatesV1Params = {
-target: AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target;
-/**
- * Branch Unit ID
  * @minimum 1
  */
 branchUnitId?: number;
-/**
- * Supplier party primary key ID
- */
-partyId?: string;
-/**
- * Supplier party code
- */
-partyCode?: string;
-/**
- * Supplier party name filter
- */
-partyName?: string;
-/**
- * Search by ATS number, PO reference, supplier, project, or remarks
- */
-search?: string;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- */
-limit?: number;
 };
 
-export type AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target = typeof AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target[keyof typeof AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target];
+export type CashAdvanceControllerSettlementCandidatesV1Purpose = typeof CashAdvanceControllerSettlementCandidatesV1Purpose[keyof typeof CashAdvanceControllerSettlementCandidatesV1Purpose];
 
 
-export const AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target = {
-  'cash-voucher': 'cash-voucher',
-  'disbursement-voucher': 'disbursement-voucher',
+export const CashAdvanceControllerSettlementCandidatesV1Purpose = {
+  REFUND: 'REFUND',
+  REIMBURSEMENT: 'REIMBURSEMENT',
 } as const;
-
-export type AdvancesToSuppliersControllerGetAuditTrailV1Params = {
-all?: string;
-};
-
-export type AdvancesToSuppliersControllerRecordViewV1Params = {
-mode?: string;
-};
 
 export type CashAdvanceControllerFindAllV1Params = {
 /**
@@ -25511,6 +25557,82 @@ all?: string;
 };
 
 export type CashAdvanceControllerRecordViewV1Params = {
+mode?: string;
+};
+
+export type AdvancesToSuppliersControllerFindAllV1Params = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+search?: string;
+status?: string;
+partyCode?: string;
+startDate?: string;
+endDate?: string;
+sortBy?: string;
+sortOrder?: AdvancesToSuppliersControllerFindAllV1SortOrder;
+};
+
+export type AdvancesToSuppliersControllerFindAllV1SortOrder = typeof AdvancesToSuppliersControllerFindAllV1SortOrder[keyof typeof AdvancesToSuppliersControllerFindAllV1SortOrder];
+
+
+export const AdvancesToSuppliersControllerFindAllV1SortOrder = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type AdvancesToSuppliersControllerFindCopyFromCandidatesV1Params = {
+target: AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target;
+/**
+ * Branch Unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Supplier party primary key ID
+ */
+partyId?: string;
+/**
+ * Supplier party code
+ */
+partyCode?: string;
+/**
+ * Supplier party name filter
+ */
+partyName?: string;
+/**
+ * Search by ATS number, PO reference, supplier, project, or remarks
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ */
+limit?: number;
+};
+
+export type AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target = typeof AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target[keyof typeof AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target];
+
+
+export const AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target = {
+  'cash-voucher': 'cash-voucher',
+  'disbursement-voucher': 'disbursement-voucher',
+} as const;
+
+export type AdvancesToSuppliersControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type AdvancesToSuppliersControllerRecordViewV1Params = {
 mode?: string;
 };
 
@@ -26640,12 +26762,5 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
-};
-
-export type ModuleSettingsControllerListV1Params = {
-/**
- * Branch to read; omit for the company default.
- */
-branchUnitId?: number;
 };
 

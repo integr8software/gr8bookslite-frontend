@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Maximize2, Minimize2, X } from "lucide-react";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 
@@ -51,7 +52,7 @@ export function ModuleResizableDialog({
     return null;
   }
 
-  return (
+  const dialog = (
     <div
       role="presentation"
       className={joinClasses(
@@ -139,4 +140,6 @@ export function ModuleResizableDialog({
       </section>
     </div>
   );
+
+  return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }

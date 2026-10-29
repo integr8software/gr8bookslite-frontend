@@ -1,6 +1,7 @@
 "use client";
 
 import { formatCurrency } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherData";
+import { getCashVoucherPurchaseRequestReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherReferenceData";
 import type {
   CashVoucherFormValues,
   CashVoucherReportPreviewProps,
@@ -68,128 +69,138 @@ function CashVoucherReportDocument({ values }: { values: CashVoucherFormValues }
   const totalCredit = values.lineEntries.reduce((total, entry) => total + entry.credit, 0);
   const voucherAmount = Math.max(parseMoneyAmount(values.amount), totalDebit, totalCredit);
   const documentNo = values.invoiceReferenceNo || values.voucherReferenceNo || "-";
+  const purchaseRequestReference = getCashVoucherPurchaseRequestReference(values);
 
   return (
-    <div className="cash-voucher-report-page mx-auto min-w-[58rem] max-w-[58rem] bg-[#fff] text-[11px] leading-tight text-[#000] shadow-sm print:min-w-0 print:max-w-none print:shadow-none">
-      <div className="border-2 border-black">
-        <div className="grid min-h-[7.75rem] grid-cols-[11rem_1fr_11rem] px-3 py-4">
-          <div className="flex items-start justify-center pt-1">
-            <span className="text-[10px] font-bold text-[#1a6290]">Logo</span>
-          </div>
-          <div className="px-2 text-center font-bold">
-            <p className="text-base">Your Company Name Here</p>
-            <p className="mt-2 text-[11px]">VAT REG TIN : 000-000-000-000</p>
-            <p className="mt-2 text-[11px]">Abc, 123, Sample, Malamig, City Of Mandaluyong, Ncr, Second District</p>
-            <p className="mt-2 text-[11px]">Telephone No: 0967-237-4514</p>
-          </div>
-          <div />
+    <div className="cash-voucher-report-page mx-auto min-w-[49.625rem] max-w-[49.625rem] bg-white px-7 py-5 text-[10px] leading-tight text-slate-900 shadow-sm print:min-w-0 print:max-w-none print:shadow-none">
+      <header className="grid grid-cols-[14rem_1fr] items-center pb-4">
+        <div className="flex h-16 items-center justify-center text-[10px] font-bold text-sky-800">Company Logo</div>
+        <div className="text-[9px]">
+          <p className="text-[14px] font-bold">Your Company Name Here</p>
+          <p>Abc, 123, Sample, Malamig, Mandaluyong City</p>
+          <p>+63 928 576 7289 | companywebsite.com</p>
+          <p>VAT REG TIN: 000-000-000-000</p>
         </div>
+      </header>
 
-        <div className="grid grid-cols-[1fr_20.25rem] border-t-2 border-black">
-          <div className="px-3 py-2">
-            <h2 className="text-3xl font-black leading-none tracking-tight">DISBURSEMENT VOUCHER</h2>
-          </div>
-          <MetaCell label="Document Date:" value={formatShortDateLabel(values.voucherDate)} />
+      <div className="grid grid-cols-[1fr_14.125rem] items-center gap-2 pb-3">
+        <div>
+          <h2 className="text-[26px] font-bold leading-none text-[#12305f]">CASH VOUCHER</h2>
+          <p className="mt-2 text-[10px]">Cash disbursement voucher for approved payments.</p>
         </div>
-
-        <div className="grid grid-cols-[1fr_20.25rem] border-t-2 border-black">
-          <LabeledLine label="PAY TO:" value={values.partyName} />
-          <MetaCell label="Document No.:" value={documentNo} />
-        </div>
-        <div className="grid grid-cols-[1fr_20.25rem] border-t-2 border-black">
-          <LabeledLine label="PESOS:" value={formatPesosInWords(voucherAmount)} />
-          <MetaCell label="Ref No:" value={values.voucherReferenceNo || "-"} />
-        </div>
-        <div className="border-t-2 border-black px-2 py-2">
-          <span className="font-bold">FOR:</span> <span>{values.remarks || "-"}</span>
-        </div>
-        <div className="h-24 border-t-2 border-black" />
-
-        <table className="w-full table-fixed border-collapse text-[10px]">
-          <colgroup>
-            <col className="w-[25.5%]" />
-            <col className="w-[19.5%]" />
-            <col className="w-[16%]" />
-            <col className="w-[14.5%]" />
-            <col className="w-[12.5%]" />
-            <col className="w-[12%]" />
-          </colgroup>
-          <thead>
-            <tr>
-              <ReportTableHeader>Account</ReportTableHeader>
-              <ReportTableHeader>Payee</ReportTableHeader>
-              <ReportTableHeader>Particulars</ReportTableHeader>
-              <ReportTableHeader>Cost Center</ReportTableHeader>
-              <ReportTableHeader>Debit</ReportTableHeader>
-              <ReportTableHeader>Credit</ReportTableHeader>
-            </tr>
-          </thead>
-          <tbody>
-            {values.lineEntries.map((entry) => (
-              <tr key={entry.id} className="align-top">
-                <ReportTableCell>{formatAccountLabel(entry.accountCode, entry.accountName)}</ReportTableCell>
-                <ReportTableCell>{entry.partyName || entry.partyCode || values.partyName || "-"}</ReportTableCell>
-                <ReportTableCell>{entry.particulars || entry.remarks || "-"}</ReportTableCell>
-                <ReportTableCell>{entry.responsibilityCenter || values.costCenter || "-"}</ReportTableCell>
-                <ReportTableCell align="right">{entry.debit ? formatCurrency(entry.debit) : ""}</ReportTableCell>
-                <ReportTableCell align="right">{entry.credit ? formatCurrency(entry.credit) : ""}</ReportTableCell>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="font-bold">
-              <td className="border-2 border-l-0 border-black px-2 py-1 text-right" colSpan={4}>
-                Total:
-              </td>
-              <td className="border-2 border-black px-2 py-1 text-right">{formatCurrency(totalDebit)}</td>
-              <td className="border-2 border-r-0 border-black px-2 py-1 text-right">{formatCurrency(totalCredit)}</td>
-            </tr>
-          </tfoot>
-        </table>
-
-        <div className="grid grid-cols-[25.5%_28.7%_26.5%_19.3%] border-t-0 border-black">
-          <SignatureBox label="Prepared by:" name={values.preparedBy} />
-          <SignatureBox label="Verified by:" name="-" />
-          <SignatureBox label="Approved by:" name="-" />
-          <div className="border-l-2 border-black px-3 py-2">
-            <p className="font-bold">DV NO.:</p>
-            <p className="mt-3 text-right text-2xl font-black leading-none">{values.voucherNo || "-"}</p>
-          </div>
+        <div className="border border-[#b9cde0] bg-[#edf3fb]">
+          <MetaCell label="CV No." value={values.voucherNo || documentNo} />
+          <MetaCell label="Date" value={formatShortDateLabel(values.voucherDate)} />
+          <MetaCell label="Status" value={values.status} />
         </div>
       </div>
 
-      <div className="mt-3 border-t-2 border-black pt-2">
-        <p>PAYMENT RECEIVED BY:</p>
-        <div className="mt-3 border-t border-black" />
+      <div className="mb-3 grid grid-cols-2 gap-3">
+        <DetailsPanel title="PAYEE INFORMATION" rows={[
+          ["Payee", values.partyName],
+          ["Reference Module", values.referenceModule],
+          ["Invoice Ref.", values.invoiceReferenceNo],
+          ["Cost Center", values.costCenter || values.projectName],
+        ]} />
+        <DetailsPanel title="PAYMENT INFORMATION" rows={[
+          ["Payment Method", values.paymentMethod],
+          ["Due Date", formatShortDateLabel(values.paymentDueDate)],
+          ["Currency", values.currency],
+          ["Exchange Rate", values.exchangeRate],
+        ]} />
       </div>
+
+      <table className="w-full table-fixed border-collapse text-[9px]">
+        <colgroup>
+          <col className="w-[20%]" />
+          <col className="w-[18%]" />
+          <col className="w-[22%]" />
+          <col className="w-[16%]" />
+          <col className="w-[12%]" />
+          <col className="w-[12%]" />
+        </colgroup>
+        <thead><tr>
+          <ReportTableHeader>Account</ReportTableHeader>
+          <ReportTableHeader>Payee</ReportTableHeader>
+          <ReportTableHeader>Particulars</ReportTableHeader>
+          <ReportTableHeader>Cost Center</ReportTableHeader>
+          <ReportTableHeader>Debit</ReportTableHeader>
+          <ReportTableHeader>Credit</ReportTableHeader>
+        </tr></thead>
+        <tbody>
+          {values.lineEntries.map((entry) => (
+            <tr key={entry.id} className="align-top">
+              <ReportTableCell>{formatAccountLabel(entry.accountCode, entry.accountName)}</ReportTableCell>
+              <ReportTableCell>{entry.partyName || entry.partyCode || values.partyName || "-"}</ReportTableCell>
+              <ReportTableCell>{entry.particulars || entry.remarks || "-"}</ReportTableCell>
+              <ReportTableCell>{entry.responsibilityCenter || values.costCenter || "-"}</ReportTableCell>
+              <ReportTableCell align="right">{entry.debit ? formatCurrency(entry.debit) : ""}</ReportTableCell>
+              <ReportTableCell align="right">{entry.credit ? formatCurrency(entry.credit) : ""}</ReportTableCell>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot><tr className="bg-[#eef3fb] font-bold text-[#12305f]">
+          <td className="border border-[#b9cde0] px-2 py-1" colSpan={4}>*** Nothing Follows ***</td>
+          <td className="border border-[#b9cde0] px-2 py-1 text-right">{formatCurrency(totalDebit)}</td>
+          <td className="border border-[#b9cde0] px-2 py-1 text-right">{formatCurrency(totalCredit)}</td>
+        </tr></tfoot>
+      </table>
+
+      <section className="mt-3 border border-[#b9cde0]">
+        <h3 className="px-2 py-1 font-bold">Purpose / Remarks:</h3>
+        <div className="min-h-12 bg-[#f6f8fb] px-2 py-2">{values.remarks || " "}</div>
+      </section>
+
+      <div className="mt-3 grid grid-cols-[1fr_1fr_1fr_1fr] border border-[#b9cde0]">
+        <SignatureBox label="Prepared by:" name={values.preparedBy} />
+        <SignatureBox label="Verified by:" name="-" />
+        <SignatureBox label="Approved by:" name="-" />
+        <div className="border-l border-[#b9cde0] px-2 py-1">
+          <p className="bg-[#eef3fb] font-bold">PR Reference No.:</p>
+          <p className="mt-4 text-center text-base font-bold text-[#12305f]">{purchaseRequestReference}</p>
+        </div>
+      </div>
+
+      <footer className="mt-3 flex items-center justify-between border-t border-[#b9cde0] pt-2 text-[9px] text-[#12305f]">
+        <span className="font-bold">Your Company Name Here</span>
+        <span>+63 928 576 7289</span>
+        <span>companywebsite.com</span>
+      </footer>
     </div>
   );
 }
 
-function LabeledLine({ label, value }: { label: string; value: string }) {
+function DetailsPanel({ title, rows }: { title: string; rows: Array<[string, string]> }) {
   return (
-    <div className="px-2 py-1">
-      <span className="font-bold">{label}</span> <span>{value || "-"}</span>
+    <div className="border border-[#b9cde0]">
+      <h3 className="bg-[#e2effb] px-2 py-1 font-bold text-[#12305f]">{title}</h3>
+      {rows.map(([label, value]) => (
+        <div className="grid grid-cols-[8.25rem_1fr] border-t border-[#cbd5e1]" key={label}>
+          <span className="px-2 py-1 font-bold">{label}</span>
+          <span className="border-l border-[#cbd5e1] px-2 py-1">{value || "-"}</span>
+        </div>
+      ))}
     </div>
   );
 }
 
 function MetaCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-l-2 border-black px-2 py-1">
-      <span className="font-bold">{label}</span> <span>{value || "-"}</span>
+    <div className="grid grid-cols-[3.5rem_1fr] border-t border-[#cbd5e1] first:border-t-0">
+      <span className="px-2 py-1 font-bold">{label}</span>
+      <span className="border-l border-[#cbd5e1] px-2 py-1">{value || "-"}</span>
     </div>
   );
 }
 
 function ReportTableHeader({ children }: { children: ReactNode }) {
-  return <th className="border-2 border-black px-2 py-1 text-center font-bold first:border-l-0 last:border-r-0">{children}</th>;
+  return <th className="border border-[#b9cde0] bg-[#e2effb] px-2 py-1 text-center font-bold text-[#12305f]">{children}</th>;
 }
 
 function ReportTableCell({ align = "left", children }: { align?: "left" | "right"; children: ReactNode }) {
   return (
     <td
-      className={`h-14 border-x-2 border-black px-1 py-1 align-top first:border-l-0 last:border-r-0 ${
+      className={`h-9 border border-[#b9cde0] px-1 py-1 align-top ${
         align === "right" ? "text-right" : "text-left"
       }`}
     >
@@ -200,9 +211,10 @@ function ReportTableCell({ align = "left", children }: { align?: "left" | "right
 
 function SignatureBox({ label, name }: { label: string; name: string }) {
   return (
-    <div className="border-l-2 border-black px-2 py-2 first:border-l-0">
-      <p>{label}</p>
-      <p className="mt-5 text-center">{name || "-"}</p>
+    <div className="min-h-20 border-l border-[#b9cde0] px-2 py-1 first:border-l-0">
+      <p className="bg-[#eef3fb] font-bold">{label}</p>
+      <div className="mt-5 border-t border-slate-400" />
+      <p className="mt-2 text-center">{name || "-"}</p>
     </div>
   );
 }
@@ -225,98 +237,5 @@ function formatShortDateLabel(value: string) {
   return formatTransactionDisplayDate(value) || "-";
 }
 
-function formatPesosInWords(amount: number) {
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return "-";
-  }
-
-  const roundedAmount = Math.round(amount * 100) / 100;
-  const wholePesos = Math.floor(roundedAmount);
-  const centavos = Math.round((roundedAmount - wholePesos) * 100);
-  const pesoWords = toTitleCase(numberToWords(wholePesos));
-
-  if (centavos > 0) {
-    return `${pesoWords} Pesos And ${centavos}/100 Only`;
-  }
-
-  return `${pesoWords} Pesos Only`;
-}
-
-function numberToWords(value: number): string {
-  if (value === 0) {
-    return "zero";
-  }
-
-  const units = [
-    "",
-    "one",
-    "two",
-    "three",
-    "four",
-    "five",
-    "six",
-    "seven",
-    "eight",
-    "nine",
-    "ten",
-    "eleven",
-    "twelve",
-    "thirteen",
-    "fourteen",
-    "fifteen",
-    "sixteen",
-    "seventeen",
-    "eighteen",
-    "nineteen",
-  ];
-  const tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-  const scales = ["", "thousand", "million", "billion"];
-  const chunks: string[] = [];
-  let remaining = Math.floor(value);
-  let scaleIndex = 0;
-
-  while (remaining > 0) {
-    const chunk = remaining % 1000;
-
-    if (chunk > 0) {
-      const chunkWords = convertHundreds(chunk, units, tens);
-      const scale = scales[scaleIndex];
-
-      chunks.unshift(scale ? `${chunkWords} ${scale}` : chunkWords);
-    }
-
-    remaining = Math.floor(remaining / 1000);
-    scaleIndex += 1;
-  }
-
-  return chunks.join(" ");
-}
-
-function convertHundreds(value: number, units: string[], tens: string[]) {
-  const words: string[] = [];
-  const hundreds = Math.floor(value / 100);
-  const remainder = value % 100;
-
-  if (hundreds > 0) {
-    words.push(`${units[hundreds]} hundred`);
-  }
-
-  if (remainder > 0) {
-    if (remainder < 20) {
-      words.push(units[remainder]);
-    } else {
-      const ten = Math.floor(remainder / 10);
-      const unit = remainder % 10;
-
-      words.push(unit ? `${tens[ten]} ${units[unit]}` : tens[ten]);
-    }
-  }
-
-  return words.join(" ");
-}
-
-function toTitleCase(value: string) {
-  return value.replace(/\b\w/g, (character) => character.toUpperCase());
-}
 
 

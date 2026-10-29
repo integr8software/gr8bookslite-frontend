@@ -144,15 +144,19 @@ function createAccountsPayableVoucherCustomizeReportData(
     companyAddress: context.companyAddress || "",
     companyWebsite: context.companyWebsite || "",
     companyContactLine: [context.companyContactNumber, context.companyWebsite].filter(Boolean).join("  |  "),
+    telephoneNo: context.companyContactNumber || "",
+    companyTinLine: context.companyTin ? `TIN: ${context.companyTin}` : "",
     logoImageUrl: context.companyLogoUrl || "",
     referenceCodeImage: referenceCodeField
-      ? createCustomizeReportCodeDataUrl(referenceCodeField.codeFormat || "qrcode", values.transactionNo || "")
+      ? createCustomizeReportCodeDataUrl(referenceCodeField.codeFormat || "qrcode", values.referenceNo || values.transactionNo || "")
       : "",
     reportTitle: "ACCOUNTS PAYABLE VOUCHER",
     documentSubtitle: values.payableType || "",
     documentNo: values.transactionNo,
     transactionNo: values.transactionNo,
     documentDate: formatAccountsPayableVoucherReportDate(values.documentDate),
+    supplierInvoiceNo: values.supplierInvoiceNo,
+    supplierInvoiceDate: formatAccountsPayableVoucherReportDate(values.supplierInvoiceDate),
     dueDate: formatAccountsPayableVoucherReportDate(values.dueDate),
     status: values.status || "",
     partyCode: values.partyCode,
@@ -175,6 +179,7 @@ function createAccountsPayableVoucherCustomizeReportData(
     projectName: values.projectName,
     warehouse: context.branchName || "",
     currency: values.currency,
+    currencyDetails: `${values.currency || ""}  |  RATE: ${Number(values.exchangeRate || 0).toFixed(4)}`,
     exchangeRate: values.exchangeRate,
     creditAccountCode: values.creditAccountCode,
     creditAccountTitle: values.creditAccountTitle,

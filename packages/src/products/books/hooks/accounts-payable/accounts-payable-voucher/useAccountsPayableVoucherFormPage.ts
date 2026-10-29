@@ -632,7 +632,7 @@ export function useAccountsPayableVoucherFormPage() {
         projectName: order.projectName || current.projectName,
         responsibilityCenter: copiedExpenseLines[0]?.responsibilityCenter || current.responsibilityCenter,
         responsibilityCenterId: copiedExpenseLines[0]?.responsibilityCenterId || current.responsibilityCenterId,
-        referenceNo: order.transNo,
+        referenceNo: order.prNo || order.transNo,
         remarks: order.remarks || current.remarks,
         termId: resolvedTermId,
         dueDate: calculateAccountsPayableVoucherDueDate(

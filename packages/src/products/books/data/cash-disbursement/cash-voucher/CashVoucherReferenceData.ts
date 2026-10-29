@@ -7,10 +7,22 @@ const sourceNames: Record<string, string> = {
   JV: "Journal Voucher",
   PCR: "Petty Cash Replenishment",
   PCV: "Petty Cash Voucher",
+  PR: "Purchase Request",
   PO: "Purchase Order",
   RF: "Revolving Fund",
   RFR: "Revolving Fund Replenishment",
 };
+
+export function getCashVoucherPurchaseRequestReference(values: CashVoucherFormValues) {
+  const purchaseRequestReferences = values.voucherReferenceNo
+    .split(/[;,]/)
+    .map((reference) => reference.trim())
+    .filter((reference) => /^PR:/i.test(reference))
+    .map((reference) => reference.slice(reference.indexOf(":") + 1).trim())
+    .filter(Boolean);
+
+  return purchaseRequestReferences.join(", ") || values.voucherReferenceNo || "-";
+}
 
 export function createCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const references = new Set<string>();

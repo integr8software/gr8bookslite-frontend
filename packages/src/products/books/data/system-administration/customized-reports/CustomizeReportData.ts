@@ -4706,14 +4706,14 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
       : template.id === "standard-document" && reportId === "cash-disbursement-disbursement-voucher"
       ? {
           ...template,
-          description: "DV document with payee and payment information, accounting entries, totals, approvals, and reference code.",
+          description: "DV document using the Purchase Request layout with payee and payment information, accounting entries, totals, approvals, and PR reference.",
           layout: DisbursementVoucherStandardDocumentPreset,
         }
       : template.id === "standard-document" && reportId === "accounts-payable-accounts-payable-voucher"
       ? {
           ...template,
           description:
-            "APV document with supplier and transaction details, expense and accounting entries, totals, approvals, and reference code.",
+            "APV document using the Purchase Request layout with supplier and payment details, expense and accounting entries, totals, approvals, and PR reference.",
           layout: AccountsPayableVoucherStandardDocumentPreset,
         }
       : template.id === "standard-document" && reportId === "cash-disbursement-petty-cash-replenishment"
@@ -4740,7 +4740,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
           id: "standard-document",
           name: "Standard Document",
           description:
-            "Purchase order document with company header, transaction details, item table, totals, approvals, and reference code.",
+            "Purchase order document with company header, supplier and transaction details, item table, totals, remarks, approvals, and reference number.",
           layout: PurchaseOrderStandardDocumentPreset,
         }
       : template,

@@ -1,19 +1,16 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 import type { TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
-import {
-  ReportPdfNoBordersLayout,
-  ReportPdfOuterBorderLayout,
-  ReportPdfThinGridLayout,
-} from "@gr8books/frontend/shared/constants/reports/ReportPdfLayoutConstants";
+import { ReportPdfNoBordersLayout, ReportPdfThinGridLayout } from "@gr8books/frontend/shared/constants/reports/ReportPdfLayoutConstants";
 import { formatCurrency } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherData";
-import type {
-  CashVoucherLineEntry,
-  CashVoucherFormValues,
-  CashVoucherPdfText,
-} from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
+import { getCashVoucherPurchaseRequestReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherReferenceData";
+import type { CashVoucherLineEntry, CashVoucherFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 
 pdfMake.addVirtualFileSystem(pdfFonts);
+
+const navy = "#12305f";
+const border = "#b9cde0";
+const pale = "#e2effb";
 
 export function openCashVoucherPdf(values: CashVoucherFormValues) {
   pdfMake.createPdf(createCashVoucherPdfDefinition(values)).open();
@@ -24,29 +21,15 @@ function createCashVoucherPdfDefinition(values: CashVoucherFormValues): TDocumen
     pageSize: "A4",
     pageOrientation: "portrait",
     pageMargins: [28, 24, 28, 24],
-    defaultStyle: {
-      font: "Roboto",
-      fontSize: 8,
-      lineHeight: 1.05,
-    },
+    defaultStyle: { font: "Roboto", fontSize: 8, lineHeight: 1.05 },
     content: [
-      {
-        table: {
-          widths: ["*"],
-          body: [
-            [createHeaderTable()],
-            [createTitleAndDateRow(values)],
-            [createPayeeRow(values)],
-            [createPesosRow(values)],
-            [createForRow(values)],
-            [createSpacerRow()],
-            [createEntriesTable(values)],
-            [createApprovalTable(values)],
-            [createPaymentReceivedRow()],
-          ],
-        },
-        layout: ReportPdfOuterBorderLayout,
-      },
+      createHeaderTable(),
+      createTitleAndDateRow(values),
+      createDetailsPanels(values),
+      createEntriesTable(values),
+      createPurposeBox(values),
+      createApprovalTable(values),
+      createFooterTable(),
     ],
   };
 }
@@ -54,193 +37,167 @@ function createCashVoucherPdfDefinition(values: CashVoucherFormValues): TDocumen
 function createHeaderTable(): TableCell {
   return {
     table: {
-      widths: [120, "*"],
-      body: [
-        [
-          {
-            text: "Logo",
-            alignment: "center",
-            bold: true,
-            color: "#1a6290",
-            fontSize: 7,
-            margin: [0, 17, 0, 15],
-          },
-          {
-            stack: [
-              {
-                text: "Your Company Name Here",
-                bold: true,
-                fontSize: 10,
-                alignment: "center",
-              },
-              {
-                text: "VAT REG TIN : 000-000-000-000",
-                alignment: "center",
-                bold: true,
-                margin: [0, 4, 0, 0],
-              },
-              {
-                text: "Abc, 123, Sample, Malamig, City Of Mandaluyong, Ncr, Second District",
-                alignment: "center",
-                bold: true,
-                margin: [0, 4, 0, 0],
-              },
-              {
-                text: "Telephone No: 0967-237-4514",
-                alignment: "center",
-                bold: true,
-                margin: [0, 4, 0, 0],
-              },
-            ],
-            margin: [0, 10, 0, 10],
-          },
-        ],
-      ],
+      widths: [175, "*"],
+      body: [[
+        { text: "Company Logo", alignment: "center", color: navy, bold: true, fontSize: 8, margin: [0, 20, 0, 14] },
+        {
+          stack: [
+            { text: "Your Company Name Here", bold: true, fontSize: 12 },
+            { text: "Abc, 123, Sample, Malamig, Mandaluyong City", margin: [0, 3, 0, 0] },
+            { text: "+63 928 576 7289 | companywebsite.com", margin: [0, 3, 0, 0] },
+            { text: "VAT REG TIN: 000-000-000-000", margin: [0, 3, 0, 0] },
+          ],
+          margin: [4, 10, 0, 10],
+        },
+      ]],
     },
     layout: ReportPdfNoBordersLayout,
+    margin: [0, 0, 0, 8],
   };
 }
 
 function createTitleAndDateRow(values: CashVoucherFormValues): TableCell {
+  const documentNo = values.voucherNo || values.invoiceReferenceNo || "-";
   return {
     table: {
-      widths: ["*", 220],
+      widths: ["*", 170],
+      body: [[
+        {
+          stack: [
+            { text: "CASH VOUCHER", bold: true, fontSize: 21, color: navy },
+            { text: "Cash disbursement voucher for approved payments.", fontSize: 8, margin: [0, 5, 0, 0] },
+          ],
+          margin: [0, 10, 8, 8],
+        },
+        {
+          table: {
+            widths: [48, "*"],
+            body: [
+              metadataRow("CV No.", documentNo),
+              metadataRow("Date", formatShortDateLabel(values.voucherDate)),
+              metadataRow("Status", values.status),
+            ],
+          },
+          layout: ReportPdfThinGridLayout,
+          fillColor: "#edf3fb",
+        },
+      ]],
+    },
+    layout: ReportPdfNoBordersLayout,
+    margin: [0, 0, 0, 7],
+  };
+}
+
+function metadataRow(label: string, value: string): TableCell[] {
+  return [
+    { text: label, bold: true, fillColor: "#edf3fb", margin: [4, 5, 3, 4] },
+    { text: value || "-", margin: [4, 5, 3, 4] },
+  ];
+}
+
+function createDetailsPanels(values: CashVoucherFormValues): TableCell {
+  return {
+    table: {
+      widths: ["*", "*"],
+      body: [[
+        detailsPanel("PAYEE INFORMATION", [
+          ["Payee", values.partyName],
+          ["Reference Module", values.referenceModule],
+          ["Invoice Ref.", values.invoiceReferenceNo],
+          ["Cost Center", values.costCenter || values.projectName],
+        ]),
+        detailsPanel("PAYMENT INFORMATION", [
+          ["Payment Method", values.paymentMethod],
+          ["Due Date", formatShortDateLabel(values.paymentDueDate)],
+          ["Currency", values.currency],
+          ["Exchange Rate", values.exchangeRate],
+        ]),
+      ]],
+    },
+    layout: ReportPdfNoBordersLayout,
+    margin: [0, 0, 0, 8],
+  };
+}
+
+function detailsPanel(title: string, rows: Array<[string, string]>): TableCell {
+  return {
+    table: {
+      widths: [92, "*"],
       body: [
-        [
-          {
-            text: "DISBURSEMENT VOUCHER",
-            bold: true,
-            fontSize: 18,
-            margin: [6, 7, 0, 6],
-          },
-          {
-            text: [{ text: "Document Date: ", bold: true }, formatShortDateLabel(values.voucherDate)],
-            margin: [4, 8, 4, 4],
-          },
-        ],
+        [{ text: title, colSpan: 2, bold: true, color: navy, fillColor: pale, margin: [5, 5, 4, 4] }, {}],
+        ...rows.map(([label, value]) => [
+          { text: label, bold: true, margin: [4, 4, 3, 3] },
+          { text: value || "-", margin: [4, 4, 3, 3] },
+        ]),
       ],
     },
     layout: ReportPdfThinGridLayout,
-  };
-}
-
-function createPayeeRow(values: CashVoucherFormValues): TableCell {
-  const documentNo = values.invoiceReferenceNo || values.voucherReferenceNo || "-";
-
-  return createTwoColumnInfoRow(
-    [{ text: "PAY TO: ", bold: true }, values.partyName || "-"],
-    [{ text: "Document No.: ", bold: true }, documentNo],
-  );
-}
-
-function createPesosRow(values: CashVoucherFormValues): TableCell {
-  const totalDebit = getTotalDebit(values);
-  const totalCredit = getTotalCredit(values);
-  const voucherAmount = Math.max(parseMoneyAmount(values.amount), totalDebit, totalCredit);
-
-  return createTwoColumnInfoRow(
-    [{ text: "PESOS: ", bold: true }, formatPesosInWords(voucherAmount)],
-    [{ text: "Ref No: ", bold: true }, values.voucherReferenceNo || "-"],
-  );
-}
-
-function createTwoColumnInfoRow(leftText: CashVoucherPdfText, rightText: CashVoucherPdfText): TableCell {
-  return {
-    table: {
-      widths: ["*", 220],
-      body: [
-        [
-          {
-            text: leftText,
-            margin: [3, 3, 3, 3],
-          },
-          {
-            text: rightText,
-            margin: [3, 3, 3, 3],
-          },
-        ],
-      ],
-    },
-    layout: ReportPdfThinGridLayout,
-  };
-}
-
-function createForRow(values: CashVoucherFormValues): TableCell {
-  return {
-    text: [{ text: "FOR: ", bold: true }, values.remarks || "-"],
-    margin: [3, 3, 3, 3],
-  };
-}
-
-function createSpacerRow(): TableCell {
-  return {
-    text: "",
-    margin: [0, 0, 0, 48],
+    margin: [0, 0, 5, 0],
   };
 }
 
 function createEntriesTable(values: CashVoucherFormValues): TableCell {
-  const body: TableCell[][] = [
-    [
-      headerCell("Account"),
-      headerCell("Payee"),
-      headerCell("Particulars"),
-      headerCell("Cost Center"),
-      headerCell("Debit", "right"),
-      headerCell("Credit", "right"),
-    ],
+  const rows: TableCell[][] = [
+    ["Account", "Payee", "Particulars", "Cost Center", "Debit", "Credit"].map((label, index) =>
+      tableCell(label, index > 3, true),
+    ),
     ...values.lineEntries.map((entry) => createEntryRow(entry, values)),
     [
-      {
-        text: "Total:",
-        bold: true,
-        alignment: "right",
-        colSpan: 4,
-        margin: [3, 3, 3, 3],
-      },
+      { text: "*** Nothing Follows ***", colSpan: 4, fillColor: "#eef3fb", bold: true, margin: [4, 5, 3, 4] },
       {},
       {},
       {},
-      {
-        text: formatCurrency(getTotalDebit(values)),
-        bold: true,
-        alignment: "right",
-        margin: [3, 3, 3, 3],
-      },
-      {
-        text: formatCurrency(getTotalCredit(values)),
-        bold: true,
-        alignment: "right",
-        margin: [3, 3, 3, 3],
-      },
+      tableCell(formatCurrency(getTotalDebit(values)), true, true, "#eef3fb"),
+      tableCell(formatCurrency(getTotalCredit(values)), true, true, "#eef3fb"),
     ],
   ];
 
   return {
-    table: {
-      headerRows: 1,
-      widths: [145, 110, "*", 80, 70, 70],
-      body,
-    },
+    table: { headerRows: 1, widths: [92, 84, 136, 82, 65, 65], body: rows },
     layout: ReportPdfThinGridLayout,
+    margin: [0, 0, 0, 8],
   };
 }
 
 function createEntryRow(entry: CashVoucherLineEntry, values: CashVoucherFormValues): TableCell[] {
   return [
-    bodyCell(formatAccountLabel(entry.accountCode, entry.accountName)),
-    bodyCell(entry.partyName || entry.partyCode || values.partyName || "-"),
-    bodyCell(entry.particulars || entry.remarks || "-"),
-    bodyCell(entry.responsibilityCenter || values.costCenter || "-"),
-    bodyCell(entry.debit ? formatCurrency(entry.debit) : "", "right"),
-    bodyCell(entry.credit ? formatCurrency(entry.credit) : "", "right"),
+    tableCell(formatAccountLabel(entry.accountCode, entry.accountName)),
+    tableCell(entry.partyName || entry.partyCode || values.partyName || "-"),
+    tableCell(entry.particulars || entry.remarks || "-"),
+    tableCell(entry.responsibilityCenter || values.costCenter || "-"),
+    tableCell(entry.debit ? formatCurrency(entry.debit) : "", true),
+    tableCell(entry.credit ? formatCurrency(entry.credit) : "", true),
   ];
+}
+
+function tableCell(text: string, right = false, bold = false, fillColor?: string): TableCell {
+  return {
+    text,
+    alignment: right ? "right" : "left",
+    bold,
+    fillColor,
+    margin: [4, 5, 3, 4],
+  };
+}
+
+function createPurposeBox(values: CashVoucherFormValues): TableCell {
+  return {
+    table: {
+      widths: ["*"],
+      body: [
+        [{ text: "Purpose / Remarks:", bold: true, margin: [5, 4, 4, 2] }],
+        [{ text: values.remarks || " ", fillColor: "#f6f8fb", margin: [5, 6, 4, 12] }],
+      ],
+    },
+    layout: ReportPdfThinGridLayout,
+    margin: [0, 0, 0, 8],
+  };
 }
 
 function createApprovalTable(values: CashVoucherFormValues): TableCell {
   return {
     table: {
-      widths: ["*", "*", "*", 110],
+      widths: ["*", "*", "*", "*"],
       body: [
         [
           approvalCell("Prepared by:", values.preparedBy || "-"),
@@ -248,60 +205,42 @@ function createApprovalTable(values: CashVoucherFormValues): TableCell {
           approvalCell("Approved by:", "-"),
           {
             stack: [
-              { text: "DV NO.:", bold: true },
-              {
-                text: values.voucherNo || "-",
-                bold: true,
-                fontSize: getVoucherNumberFontSize(values.voucherNo),
-                alignment: "right",
-                margin: [0, 14, 4, 0],
-                noWrap: false,
-              },
+              { text: "PR Reference No.:", bold: true, fillColor: "#eef3fb" },
+              { text: getCashVoucherPurchaseRequestReference(values) || "-", bold: true, fontSize: 13, color: navy, alignment: "center", margin: [2, 15, 2, 10] },
             ],
-            margin: [3, 3, 3, 3],
+            margin: [4, 4, 4, 4],
           },
         ],
       ],
     },
     layout: ReportPdfThinGridLayout,
+    margin: [0, 0, 0, 5],
   };
 }
 
 function approvalCell(label: string, value: string): TableCell {
   return {
     stack: [
-      { text: label },
-      {
-        text: value,
-        alignment: "center",
-        margin: [0, 20, 0, 0],
-      },
+      { text: label, bold: true, fillColor: "#eef3fb" },
+      { text: "", margin: [0, 20, 0, 0] },
+      { text: value, alignment: "center", margin: [0, 4, 0, 4] },
     ],
-    margin: [3, 3, 3, 3],
+    margin: [4, 4, 4, 4],
   };
 }
 
-function createPaymentReceivedRow(): TableCell {
+function createFooterTable(): TableCell {
   return {
-    text: "PAYMENT RECEIVED BY:",
-    margin: [3, 8, 3, 14],
-  };
-}
-
-function headerCell(text: string, alignment: "left" | "right" = "left"): TableCell {
-  return {
-    text,
-    bold: true,
-    alignment,
-    margin: [3, 3, 3, 3],
-  };
-}
-
-function bodyCell(text: string, alignment: "left" | "right" = "left"): TableCell {
-  return {
-    text,
-    alignment,
-    margin: [3, 3, 3, 16],
+    table: {
+      widths: ["*", "*", "*"],
+      body: [[
+        { text: "Your Company Name Here", bold: true, color: navy, margin: [0, 4, 0, 0] },
+        { text: "+63 928 576 7289", alignment: "center", color: navy, margin: [0, 4, 0, 0] },
+        { text: "companywebsite.com", alignment: "right", color: navy, margin: [0, 4, 0, 0] },
+      ]],
+    },
+    layout: ReportPdfNoBordersLayout,
+    margin: [0, 3, 0, 0],
   };
 }
 
@@ -314,135 +253,17 @@ function getTotalCredit(values: CashVoucherFormValues) {
 }
 
 function formatAccountLabel(accountCode: string, accountName: string) {
-  if (accountCode && accountName) {
-    return `${accountCode} - ${accountName}`;
-  }
-
+  if (accountCode && accountName) return accountCode + " - " + accountName;
   return accountCode || accountName || "-";
 }
 
 function parseMoneyAmount(value: string) {
   const amount = Number.parseFloat(value.replace(/[^0-9.-]/g, ""));
-
   return Number.isFinite(amount) ? amount : 0;
 }
 
 function formatShortDateLabel(value: string) {
-  if (!value) {
-    return "-";
-  }
-
-  return new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date(value));
+  if (!value) return "-";
+  return new Intl.DateTimeFormat("en-US", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value));
 }
-
-function formatPesosInWords(amount: number) {
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return "-";
-  }
-
-  const roundedAmount = Math.round(amount * 100) / 100;
-  const wholePesos = Math.floor(roundedAmount);
-  const centavos = Math.round((roundedAmount - wholePesos) * 100);
-  const pesoWords = toTitleCase(numberToWords(wholePesos));
-
-  if (centavos > 0) {
-    return `${pesoWords} Pesos And ${centavos}/100 Only`;
-  }
-
-  return `${pesoWords} Pesos Only`;
-}
-
-function numberToWords(value: number): string {
-  if (value === 0) {
-    return "zero";
-  }
-
-  const units = [
-    "",
-    "one",
-    "two",
-    "three",
-    "four",
-    "five",
-    "six",
-    "seven",
-    "eight",
-    "nine",
-    "ten",
-    "eleven",
-    "twelve",
-    "thirteen",
-    "fourteen",
-    "fifteen",
-    "sixteen",
-    "seventeen",
-    "eighteen",
-    "nineteen",
-  ];
-  const tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-  const scales = ["", "thousand", "million", "billion"];
-  const chunks: string[] = [];
-  let remaining = Math.floor(value);
-  let scaleIndex = 0;
-
-  while (remaining > 0) {
-    const chunk = remaining % 1000;
-
-    if (chunk > 0) {
-      const chunkWords = convertHundreds(chunk, units, tens);
-      const scale = scales[scaleIndex];
-
-      chunks.unshift(scale ? `${chunkWords} ${scale}` : chunkWords);
-    }
-
-    remaining = Math.floor(remaining / 1000);
-    scaleIndex += 1;
-  }
-
-  return chunks.join(" ");
-}
-
-function convertHundreds(value: number, units: string[], tens: string[]) {
-  const words: string[] = [];
-  const hundreds = Math.floor(value / 100);
-  const remainder = value % 100;
-
-  if (hundreds > 0) {
-    words.push(`${units[hundreds]} hundred`);
-  }
-
-  if (remainder > 0) {
-    if (remainder < 20) {
-      words.push(units[remainder]);
-    } else {
-      const ten = Math.floor(remainder / 10);
-      const unit = remainder % 10;
-
-      words.push(unit ? `${tens[ten]} ${units[unit]}` : tens[ten]);
-    }
-  }
-
-  return words.join(" ");
-}
-
-function toTitleCase(value: string) {
-  return value.replace(/\b\w/g, (character) => character.toUpperCase());
-}
-
-function getVoucherNumberFontSize(value: string) {
-  if (value.length > 14) {
-    return 11;
-  }
-
-  if (value.length > 10) {
-    return 14;
-  }
-
-  return 20;
-}
-
 

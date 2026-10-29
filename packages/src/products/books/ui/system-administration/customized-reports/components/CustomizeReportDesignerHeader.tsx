@@ -14,18 +14,13 @@ import {
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportData";
 import type { CustomizeReportModuleOption } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
-import type { DisbursementVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { clamp } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 
 type CustomizeReportDesignerHeaderProps = {
   accentColor: string;
   canRedo: boolean;
   canUndo: boolean;
-  dvPreviewError: boolean;
-  dvPreviewIsLoading: boolean;
-  dvPreviewRecords: DisbursementVoucherRecord[];
   isRendering: boolean;
-  selectedDvPreviewId: string;
   selectedPresetTemplateId: string;
   selectedReport: CustomizeReportModuleOption;
   selectedReportId: string;
@@ -40,7 +35,6 @@ type CustomizeReportDesignerHeaderProps = {
   onSaveLayout: () => void;
   onSelectedPresetTemplateIdChange: (templateId: string) => void;
   onSelectedReportIdChange: (reportId: string) => void;
-  onSelectedDvPreviewIdChange: (voucherId: string) => void;
   onUndoLayout: () => void;
   onZoomChange: (zoom: number) => void;
 };
@@ -49,9 +43,6 @@ export function CustomizeReportDesignerHeader({
   accentColor,
   canRedo,
   canUndo,
-  dvPreviewError,
-  dvPreviewIsLoading,
-  dvPreviewRecords,
   isRendering,
   onOpenTools,
   onAccentColorChange,
@@ -63,13 +54,11 @@ export function CustomizeReportDesignerHeader({
   onSaveLayout,
   onSelectedPresetTemplateIdChange,
   onSelectedReportIdChange,
-  onSelectedDvPreviewIdChange,
   onUndoLayout,
   onZoomChange,
   selectedPresetTemplateId,
   selectedReport,
   selectedReportId,
-  selectedDvPreviewId,
   zoom,
 }: CustomizeReportDesignerHeaderProps) {
   const availablePresetTemplates = getCustomizeReportPresetTemplates(selectedReportId);
@@ -152,7 +141,7 @@ export function CustomizeReportDesignerHeader({
         </div>
       </div>
 
-      <div className={`grid gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3 ${selectedReportId === "cash-disbursement-disbursement-voucher" ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+      <div className="grid gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:grid-cols-3">
         <label className="flex min-w-0 flex-col gap-1">
           <span className="text-xs font-semibold uppercase text-slate-500">Report Module</span>
           <select
@@ -171,26 +160,6 @@ export function CustomizeReportDesignerHeader({
             ))}
           </select>
         </label>
-        {selectedReportId === "cash-disbursement-disbursement-voucher" && (
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-xs font-semibold uppercase text-slate-500">Preview Voucher</span>
-            <select
-              className={`${ReportToolbarSelectClassName} w-full`}
-              disabled={dvPreviewIsLoading || dvPreviewRecords.length === 0}
-              onChange={(event) => onSelectedDvPreviewIdChange(event.target.value)}
-              value={selectedDvPreviewId}
-            >
-              {dvPreviewRecords.length === 0 && (
-                <option value="">{dvPreviewError ? "Unable to load vouchers" : dvPreviewIsLoading ? "Loading vouchers..." : "No vouchers found"}</option>
-              )}
-              {dvPreviewRecords.map((voucher) => (
-                <option key={voucher.id} value={voucher.id}>
-                  {voucher.voucherNo || "Draft"} — {voucher.partyName || "No payee"}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <label className="flex min-w-0 flex-col gap-1">
           <span className="text-xs font-semibold uppercase text-slate-500">Preset Template</span>
           <span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">

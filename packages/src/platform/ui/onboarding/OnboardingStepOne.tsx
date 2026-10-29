@@ -52,7 +52,7 @@ export function OnboardingStepOne({
   handleNext,
 }: OnboardingStepOneProps) {
   const isIndividual = values.taxpayerType === "individual";
-  const isOtherOrganizationType = values.nonIndividualType === "Others";
+  const isOtherOrganizationType = values.nonIndividualType === "Other";
   const { countries, currencies, isLoading: isReferenceLoading } =
     useOnboardingReferenceData();
 
@@ -87,8 +87,7 @@ export function OnboardingStepOne({
         </div>
         {!isIndividual && (
           <p className="mt-2 text-xs text-darknavy/60">
-            Partnership, Corporation, Association, Non Stock, Non Profit
-            Organization, Others
+            Select the organization type that best describes your company.
           </p>
         )}
       </section>

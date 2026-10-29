@@ -12,12 +12,8 @@ export function ProjectMaintenanceFields({
   onStatusChange,
 }: ProjectMaintenanceFieldsProps) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <FormField label="Project Code" error={errors.projectCode}>
-        <input name="projectCode" value={values.projectCode} readOnly placeholder="Auto-generated" />
-      </FormField>
-
-      <FormField label="Project Name" error={errors.projectName} required>
+    <div className="grid gap-4 lg:grid-cols-4">
+      <FormField label="Project Name" error={errors.projectName} required className="lg:col-span-3">
         <input
           name="projectName"
           value={values.projectName}
@@ -27,12 +23,17 @@ export function ProjectMaintenanceFields({
         />
       </FormField>
 
-      <FormField label="Project Budget" error={errors.projectBudget} className="lg:col-span-2">
+      <FormField label="Project Code" error={errors.projectCode}>
+        <input name="projectCode" value={values.projectCode} readOnly placeholder="Auto-generated" />
+      </FormField>
+
+      <FormField label="Project Budget" error={errors.projectBudget} className="lg:col-span-4">
         <input
           name="projectBudget"
           type="number"
           min="0"
           step="0.01"
+          className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           value={values.projectBudget}
           onChange={onInputChange}
           readOnly={isReadonly}
@@ -40,7 +41,7 @@ export function ProjectMaintenanceFields({
         />
       </FormField>
 
-      <FormField label="Address" error={errors.address} className="lg:col-span-2">
+      <FormField label="Address" error={errors.address} className="lg:col-span-4">
         <AppLimitedTextarea
           name="address"
           maxLength={500}
@@ -53,7 +54,7 @@ export function ProjectMaintenanceFields({
         />
       </FormField>
 
-      <FormField label="Description" error={errors.description} className="lg:col-span-2">
+      <FormField label="Description" error={errors.description} className="lg:col-span-4">
         <AppLimitedTextarea
           name="description"
           maxLength={500}
@@ -65,7 +66,7 @@ export function ProjectMaintenanceFields({
         />
       </FormField>
 
-      <FormField label="Status" error={errors.status} required>
+      <FormField label="Status" error={errors.status} required className="lg:col-span-2">
         <AppSwitch
           falseOption={MaintenanceInactiveStatusSwitchOption}
           value={values.status}

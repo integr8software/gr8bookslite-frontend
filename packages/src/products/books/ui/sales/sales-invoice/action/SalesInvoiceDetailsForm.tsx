@@ -132,6 +132,7 @@ export function SalesInvoiceDetailsForm({
           <div>
             <FieldShell controlId="sales-invoice-remarks" isRequired={isFieldRequired("Remarks")} label="Remarks">
               <AppLimitedTextarea
+                placeholder={isFieldRequired("Remarks") ? "Enter remarks..." : "Enter remarks (optional)..."}
                 id="sales-invoice-remarks"
                 className={`${FieldClassName} min-h-20 py-3`}
                 counterMode="remaining"

@@ -17,6 +17,21 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseFiniteNumber } from "@gr8books/frontend/shared/utils/number.util";
 
+export function withCashAdvanceRemarksFallback<T extends { particulars?: string; remarks?: string }>(row: T, remarks: string): T {
+  const particulars = row.particulars?.trim() || row.remarks?.trim() || remarks.trim();
+  return { ...row, particulars, remarks: particulars };
+}
+
+export function syncCashAdvanceRemarks(values: CashAdvanceFormValues, remarks: string): CashAdvanceFormValues {
+  const syncRow = <T extends { particulars?: string; remarks?: string }>(row: T): T => {
+    const particulars = row.particulars?.trim() || row.remarks?.trim() || "";
+    return !particulars || particulars === values.remarks.trim()
+      ? { ...row, particulars: remarks.trim(), remarks: remarks.trim() }
+      : row;
+  };
+  return { ...values, remarks, items: values.items.map(syncRow), accountingEntries: values.accountingEntries.map(syncRow) };
+}
+
 export function createBlankCashAdvanceItem(values: Partial<CashAdvanceItem> = {}): CashAdvanceItem {
   const particulars = values.particulars ?? values.remarks ?? "";
   return {
@@ -28,6 +43,8 @@ export function createBlankCashAdvanceItem(values: Partial<CashAdvanceItem> = {}
     remarks: particulars,
     partyCode: "",
     partyName: "",
+    disbursementTypeId: "",
+    disbursementType: "",
     responsibilityCenter: "",
     ...values,
   };
@@ -66,11 +83,16 @@ export function createCashAdvanceFormValues(baseCurrencyCode = "PHP"): CashAdvan
     currency: baseCurrencyCode,
     documentDate: today,
     liquidationDueDate: "",
+    dateNeededAt: "",
     exchangeRate: "1.00",
     items: [createBlankCashAdvanceItem()],
     partyCode: "",
     partyName: "",
     paymentMethod: "",
+    fromBankId: "",
+    fromAccountNo: "",
+    toBank: "",
+    toAccountNo: "",
     projectCode: "",
     projectName: "",
     projectRef: "",
@@ -84,16 +106,22 @@ export function createCashAdvanceFormValues(baseCurrencyCode = "PHP"): CashAdvan
 export function createCashAdvanceFormValuesFromRecord(
   record: CashAdvanceRecord,
 ): CashAdvanceFormValues {
+  const remarks = (record.formValues?.remarks ?? record.remarks).trim();
   if (record.formValues) {
     return {
       ...createCashAdvanceFormValues(),
       ...record.formValues,
+      remarks,
       items: (record.formValues.items ?? []).map((item) => ({
-        ...item,
+        ...withCashAdvanceRemarksFallback(item, remarks),
         cashAdvanceBalance: item.cashAdvanceBalance ?? "",
       })),
-      accountingEntries: record.formValues.accountingEntries ?? [],
+      accountingEntries: (record.formValues.accountingEntries ?? []).map((entry) => withCashAdvanceRemarksFallback(entry, remarks)),
       paymentMethod: record.formValues.paymentMethod ?? record.paymentMethod ?? "",
+      fromBankId: record.formValues.fromBankId ?? record.fromBankId ?? "",
+      fromAccountNo: record.formValues.fromAccountNo ?? record.fromAccountNo ?? "",
+      toBank: record.formValues.toBank ?? record.toBank ?? "",
+      toAccountNo: record.formValues.toAccountNo ?? record.toAccountNo ?? "",
       projectCode: record.formValues.projectCode ?? record.projectCode ?? "",
       projectName: record.formValues.projectName ?? record.formValues.projectRef ?? record.projectName ?? record.projectRef ?? "",
       projectRef: record.formValues.projectName ?? record.formValues.projectRef ?? record.projectName ?? record.projectRef ?? "",
@@ -112,14 +140,21 @@ export function createCashAdvanceFormValuesFromRecord(
     costCenter: record.costCenter,
     currency: record.currency ?? "PHP",
     documentDate: record.documentDate,
+    dateNeededAt: record.dateNeededAt ?? "",
     exchangeRate: String(record.exchangeRate ?? "1.00"),
     partyCode: record.partyCode,
     partyName: record.partyName,
     paymentMethod: record.paymentMethod ?? "",
+    fromBankId: record.fromBankId ?? "",
+    fromAccountNo: record.fromAccountNo ?? "",
+    toBank: record.toBank ?? "",
+    toAccountNo: record.toAccountNo ?? "",
     projectCode: record.projectCode ?? "",
     projectName: record.projectName ?? record.projectRef ?? "",
     projectRef: record.projectName ?? record.projectRef ?? "",
-    remarks: record.remarks,
+    remarks,
+    items: [createBlankCashAdvanceItem({ particulars: remarks, remarks })],
+    accountingEntries: [createBlankCashAdvanceAccountingEntry({ particulars: remarks, remarks })],
     status: normalizeCashAdvanceStatus(record.status),
     totalAmount: String(record.amount || ""),
     transNo: record.transNo,

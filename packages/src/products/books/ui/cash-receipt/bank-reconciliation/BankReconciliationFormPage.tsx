@@ -190,6 +190,7 @@ export function BankReconciliationFormPage() {
 
               <TextareaField
                 label="Remarks"
+                placeholder="Enter remarks (optional)..."
                 name="remarks"
                 value={page.values.remarks || ""}
                 disabled={page.isReadonly}
@@ -489,9 +490,11 @@ function TextareaField({
   label,
   name,
   onChange,
+  placeholder,
   value,
 }: Omit<TextFieldProps, "onChange"> & {
   onChange: React.ChangeEventHandler<HTMLTextAreaElement>;
+  placeholder?: string;
 }) {
   const controlId = `bank-recon-${name}`;
 
@@ -504,6 +507,7 @@ function TextareaField({
         maxLength={500}
         name={name}
         onChange={onChange}
+        placeholder={placeholder}
         value={value}
       />
     </FieldShell>

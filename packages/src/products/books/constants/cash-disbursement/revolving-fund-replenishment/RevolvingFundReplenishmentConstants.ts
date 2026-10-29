@@ -31,7 +31,7 @@ export const RevolvingFundReplenishmentAccountingTablePreferencesStorageKey =
 export const RevolvingFundReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
-  partyName: "Party Name",
+  partyName: "Requestor Name",
   accountCode: "Default Account Code",
   accountTitle: "Default Account Title",
   currency: "Currency",
@@ -96,6 +96,7 @@ export const RevolvingFundReplenishmentConfirmationDialogTitles: Record<Revolvin
   undoApprove: "Undo Revolving Fund Replenishment Approval?",
   undoDisapprove: "Undo Revolving Fund Replenishment Disapproval?",
   returnDraft: "Return Revolving Fund Replenishment to Draft?",
+  uncancel: "Uncancel Revolving Fund Replenishment?",
   cancel: "Cancel Revolving Fund Replenishment?",
   deleteDraft: "Delete Revolving Fund Replenishment Draft?",
 };
@@ -109,6 +110,7 @@ export const RevolvingFundReplenishmentConfirmationDialogConfirmLabels: Record<R
   undoApprove: "Undo Approval",
   undoDisapprove: "Undo Disapproval",
   returnDraft: "Return to Draft",
+  uncancel: "Uncancel",
   cancel: "Cancel Transaction",
   deleteDraft: "Delete Draft",
 };
@@ -123,11 +125,16 @@ export function canDisapproveRevolvingFundReplenishment(status: RevolvingFundRep
   return status === RevolvingFundReplenishmentStatuses.ForApproval;
 }
 
-export function canReturnToDraftRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
+export function canReturnToDraftRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus, hasApprovalSetup = true) {
   return (
     status === RevolvingFundReplenishmentStatuses.ForApproval ||
-    status === RevolvingFundReplenishmentStatuses.Disapproved
+    status === RevolvingFundReplenishmentStatuses.Disapproved ||
+    (!hasApprovalSetup && status === RevolvingFundReplenishmentStatuses.Saved)
   );
+}
+
+export function canUncancelRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus, hasApprovalSetup = true) {
+  return !hasApprovalSetup && status === RevolvingFundReplenishmentStatuses.Cancelled;
 }
 
 export function canUndoApprovalRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
@@ -156,6 +163,7 @@ export function getRevolvingFundReplenishmentStatusDialogCopy(
     | "approve"
     | "disapprove"
     | "returnDraft"
+    | "uncancel"
     | "undoApproval"
     | "undoDisapproval"
     | "undoApprove"
@@ -177,6 +185,18 @@ export function getRevolvingFundReplenishmentStatusDialogCopy(
     };
   }
 
+  if (actionOrStatus === "uncancel") {
+    return {
+      confirmLabel: "Uncancel",
+      cancelLabel: "Keep Cancelled",
+      description: `This will restore ${recordLabel} to Saved status.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Uncancelling...",
+      title: "Uncancel Revolving Fund Replenishment?",
+      tone: "question" as const,
+    };
+  }
+
   if (
     actionOrStatus === "returnDraft" ||
     (actionOrStatus === RevolvingFundReplenishmentStatuses.Draft && currentStatus !== RevolvingFundReplenishmentStatuses.Draft)
@@ -185,7 +205,9 @@ export function getRevolvingFundReplenishmentStatusDialogCopy(
     return {
       confirmLabel: "Return to Draft",
       cancelLabel,
-      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
+      description: currentStatus === RevolvingFundReplenishmentStatuses.Saved
+        ? "This saved transaction will return to Draft so you can edit it again."
+        : "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
       pendingLabel: "Returning to Draft...",
       title: "Return Revolving Fund Replenishment to Draft?",
@@ -299,6 +321,7 @@ export const RevolvingFundReplenishmentVoucherEntryView: RevolvingFundReplenishm
 export const RevolvingFundReplenishmentEntryColumnOrder: RevolvingFundReplenishmentEntryColumnId[] = [
   "revolvingFundNo",
   "employee",
+  "particulars",
   "grossAmount",
   "responsibilityCenter",
   "revolvingFundDate",
@@ -313,16 +336,18 @@ export const RevolvingFundReplenishmentEntryColumnLabels: Record<RevolvingFundRe
   revolvingFundNo: "RF No.",
   revolvingFundDate: "RF Date",
   employeeCode: "Party Code",
-  employee: "Party Name",
+  employee: "Requestor Name",
+  particulars: "Particulars",
   grossAmount: "Amount",
   responsibilityCenterCode: "Responsibility Code",
-  responsibilityCenter: "Responsibility Name",
+  responsibilityCenter: "Responsibility Center",
 };
 export const RevolvingFundReplenishmentEntryColumnWidths: Record<RevolvingFundReplenishmentEntryColumnId, number> = {
   revolvingFundNo: 180,
   revolvingFundDate: 140,
   employeeCode: 150,
   employee: 240,
+  particulars: 240,
   grossAmount: 160,
   responsibilityCenterCode: 180,
   responsibilityCenter: 200,
@@ -339,6 +364,7 @@ export const RevolvingFundReplenishmentAccountingColumnOrder: RevolvingFundReple
   "particulars",
   "accountCode",
   "accountTitle",
+  "atcTreatment",
   "debit",
   "credit",
   "responsibilityCenter",
@@ -359,23 +385,25 @@ export const RevolvingFundReplenishmentAccountingColumnLabels: Record<RevolvingF
   particulars: "Particulars",
   accountCode: "Account Code",
   accountTitle: "Account Title",
+  atcTreatment: "EWT Treatment",
   debit: "Debit",
   credit: "Credit",
   responsibilityCenterCode: "Responsibility Center Code",
-  responsibilityCenter: "Responsibility Center Name",
+  responsibilityCenter: "Responsibility Center",
 };
 export const RevolvingFundReplenishmentAccountingColumnWidths: Record<RevolvingFundReplenishmentAccountingColumnId, number> = {
-  revolvingFundNo: 170,
-  date: 140,
+  revolvingFundNo: 130,
+  date: 110,
   supplierCode: 150,
-  supplierName: 200,
-  particulars: 220,
-  accountCode: 150,
-  accountTitle: 220,
-  debit: 140,
-  credit: 140,
+  supplierName: 160,
+  particulars: 170,
+  accountCode: 120,
+  accountTitle: 170,
+  atcTreatment: 120,
+  debit: 110,
+  credit: 110,
   responsibilityCenterCode: 180,
-  responsibilityCenter: 200,
+  responsibilityCenter: 160,
 };
 export const RevolvingFundReplenishmentProtectedAccountingColumnIds = new Set<RevolvingFundReplenishmentAccountingColumnId>([
   "revolvingFundNo",

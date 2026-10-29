@@ -123,8 +123,9 @@ export function useTermsMaintenanceFormPage(options: TermsMaintenanceFormPageOpt
 
   async function saveTerm(releaseSubmitLock: () => void) {
     try {
+      let savedTerm;
       if (mode === "edit" && existingTerm) {
-        await updateTerm(updateTermsMaintenanceFromForm(existingTerm, values));
+        savedTerm = await updateTerm(updateTermsMaintenanceFromForm(existingTerm, values));
       } else if (mode === "edit") {
         toast.error("Could not find the term definition to update.");
         isSubmittingRef.current = false;
@@ -132,7 +133,7 @@ export function useTermsMaintenanceFormPage(options: TermsMaintenanceFormPageOpt
         releaseSubmitLock();
         return;
       } else {
-        await addTerm(values);
+        savedTerm = await addTerm(values);
         setValues(TermsMaintenanceInitialFormValues);
         setErrors({});
       }
@@ -141,7 +142,7 @@ export function useTermsMaintenanceFormPage(options: TermsMaintenanceFormPageOpt
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
-      options.onSaved?.();
+      options.onSaved?.(savedTerm);
       if (!options.onSaved) router.push(TermsMaintenanceHref);
     } catch {
       isSubmittingRef.current = false;

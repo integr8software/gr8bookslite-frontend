@@ -18,7 +18,7 @@ export function CountSheetRecordActions({ record, onPreview, onDeleted }: {
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const items: ModuleActionMenuItem[] = [
-    { type: "link", icon: Edit3, label: "Edit count sheet", href: `${CountSheetListLink}/edit/${record.id}` },
+    { type: "link", icon: Edit3, label: "Edit", href: `${CountSheetListLink}/edit/${record.id}` },
     { type: "button", icon: Printer, label: "Preview report", onSelect: () => onPreview(record) },
   ];
   if (record.status.toLowerCase() === "draft") {

@@ -11,6 +11,8 @@ export type OfficialReceiptStatus = "Cancelled" | "Disapproved" | "Draft" | "For
 
 export type OfficialReceiptRecord = {
   id: string;
+  temporaryId?: string | null;
+  transactionNo?: string;
   amount: number;
   createdBy?: string | null;
   createdAt?: string;
@@ -55,6 +57,7 @@ export type OfficialReceiptLineEntry = {
 
 export type OfficialReceiptFormValues = {
   receiptNo: string;
+  transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
   customerName: string;

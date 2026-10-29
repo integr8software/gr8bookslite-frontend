@@ -96,7 +96,7 @@ function createPdfDefinition(
           widths: ["*", "*"] ,
           body: [
             [
-              { text: [{ text: "Custodian Name: ", bold: true }, values.partyName] },
+              { text: [{ text: "Requestor Name: ", bold: true }, values.partyName] },
               { text: [{ text: "Date: ", bold: true }, formatDate(values.documentDate)], alignment: "right" },
             ],
             [{ text: [{ text: "Remarks: ", bold: true }, values.remarks], colSpan: 2 }, ""],

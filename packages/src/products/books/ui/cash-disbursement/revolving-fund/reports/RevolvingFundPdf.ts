@@ -40,7 +40,7 @@ function createRevolvingFundPdfDefinition(values: RevolvingFundFormValues): TDoc
       { text: values.transactionNo, alignment: "center", margin: [0, 4, 0, 20] },
       {
         columns: [
-          { text: [{ text: "Party: ", bold: true }, values.partyName] },
+          { text: [{ text: "Requestor Name: ", bold: true }, values.partyName] },
           { text: [{ text: "Document Date: ", bold: true }, formatDate(values.documentDate)] },
           { text: [{ text: "Gross Amount: ", bold: true }, formatCurrency(totals.grossAmount)] },
         ],

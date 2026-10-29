@@ -46,7 +46,7 @@ export function ReceivingReportVendorSection({ errors, isReadonly, onChange, val
           />
           <TextField label="Project Code" name="projectCode" value={values.projectCode} disabled={isReadonly} onChange={onChange} />
           <TextField label="Project Name" name="projectName" value={values.projectName} disabled={isReadonly} onChange={onChange} />
-          <TextAreaField label="Remarks" name="remarks" value={values.remarks} disabled={isReadonly} onChange={onChange} />
+          <TextAreaField label="Remarks" name="remarks" placeholder="Enter remarks (optional)..." value={values.remarks} disabled={isReadonly} onChange={onChange} />
         </div>
         <div className="grid min-w-0 content-start gap-4">
           <TextField

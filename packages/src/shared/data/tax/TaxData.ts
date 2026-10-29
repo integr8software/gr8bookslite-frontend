@@ -438,6 +438,9 @@ export const AtcTreatmentOptions = [
   { label: "Top Up", name: "Top Up", value: "Top Up" },
   { label: "None", name: "None", value: "None" },
 ];
+export const AtcTreatmentSelectionOptions = AtcTreatmentOptions
+  .filter(({ value }) => value !== "None")
+  .map(({ name, value }) => ({ name, value }));
 
 export function calculateAtcTreatmentAmounts(
   enteredAmount: number,

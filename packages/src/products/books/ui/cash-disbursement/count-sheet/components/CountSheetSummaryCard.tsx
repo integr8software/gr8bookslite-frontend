@@ -1,5 +1,7 @@
 "use client";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 import React from "react";
 
@@ -35,23 +37,11 @@ export function CountSheetSummaryCard({
   const isShort = overShortAmount < 0;
 
   return (
-    <div className="space-y-4">
-      {/* Prominent Highlight Ribbon: TOTAL CASH & CHECKS ON HAND (A + B) */}
-      <div className="bg-sky-100/80 border-2 border-sky-300 rounded px-3 py-1.5 flex items-center justify-between shadow-xs">
-        <span className="font-bold text-slate-800 text-xs tracking-wide">
-          TOTAL CASH & CHECKS ON HAND (A + B)
-        </span>
-        <span className="font-extrabold text-blue-900 text-sm">
-          ₱{formatAmount(totalCashAndChecks)}
-        </span>
-      </div>
-
-      {/* Grid: D. SUMMARY (Left) + E. REMARKS (Right) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Section D: Summary */}
-        <div className="border border-slate-300 rounded overflow-hidden bg-white shadow-sm flex flex-col">
-          <div className="bg-sky-100 text-slate-800 font-bold px-3 py-2 text-xs tracking-wider border-b border-slate-300">
-            D. SUMMARY
+    <div className="p-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="flex flex-col overflow-hidden rounded-md border border-darknavy/10 bg-white">
+          <div className="border-b border-darknavy/10 bg-offwhite/70 px-3 py-2 text-sm font-semibold text-darknavy">
+            Summary
           </div>
           <table className="w-full text-xs">
             <thead>
@@ -87,13 +77,11 @@ export function CountSheetSummaryCard({
                       {formatAmount(authorizedFundAmount)}
                     </span>
                   ) : (
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={authorizedFundAmount === 0 ? "" : authorizedFundAmount}
-                      onChange={(e) => onAuthorizedAmountChange?.(parseFloat(e.target.value) || 0)}
-                      className="w-28 text-right py-0.5 px-2 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
+                    <MoneyNumberField
+                      value={authorizedFundAmount === 0 ? "" : String(authorizedFundAmount)}
+                      aria-label="Authorized Fund Amount"
+                      onValueChange={(value) => onAuthorizedAmountChange?.(parseMoneyNumberInput(value))}
+                      className="h-8 w-32 border border-darknavy/15 bg-white px-2 text-right font-medium text-darknavy outline-none focus:ring-2 focus:ring-skyblue/35"
                     />
                   )}
                 </td>
@@ -116,10 +104,9 @@ export function CountSheetSummaryCard({
           </table>
         </div>
 
-        {/* Section E: Remarks */}
-        <div className="border border-slate-300 rounded overflow-hidden bg-white shadow-sm flex flex-col">
-          <div className="bg-sky-100 text-slate-800 font-bold px-3 py-2 text-xs tracking-wider border-b border-slate-300">
-            E. REMARKS
+        <div className="flex flex-col overflow-hidden rounded-md border border-darknavy/10 bg-white">
+          <div className="border-b border-darknavy/10 bg-offwhite/70 px-3 py-2 text-sm font-semibold text-darknavy">
+            Remarks
           </div>
           <div className="p-3 flex-1 flex flex-col">
             {readOnly ? (

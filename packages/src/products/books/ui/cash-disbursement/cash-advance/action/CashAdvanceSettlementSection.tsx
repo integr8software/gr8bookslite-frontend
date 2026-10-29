@@ -43,6 +43,8 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
   const canRelease = Boolean(data && Number(data.amounts.requested) - Number(data.amounts.releaseCancelled) - Number(data.amounts.released) > 0);
   const needsReimbursement = Boolean(data?.outcome === "For Reimbursement" && Number(data.amounts.reimbursementOutstanding) > 0);
   const needsRefund = Boolean(data?.outcome === "For Refund" && Number(data.amounts.advanceOutstanding) > 0);
+  const pendingReimbursement = data?.documents.some((document) => document.purpose === "REIMBURSEMENT" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
+  const pendingRefund = data?.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const columns = useMemo<ModuleDataEntryColumn<Line>[]>(() => [
     { id: "side", header: "Side", widthClassName: "min-w-[90px]", renderCell: (row) =>
       <select aria-label="Entry side" disabled={!canWriteLines} className="w-full rounded border p-1" value={row.entrySide} onChange={(event) => updateLine(row.id, { entrySide: event.target.value as "DEBIT" | "CREDIT" })}>
@@ -78,24 +80,26 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
           {needsReimbursement ? (
             <div className="rounded border border-skyblue p-3 text-sm">
               <h3 className="font-semibold">Insufficient advance · reimburse the employee</h3>
-              <p>Posted liquidation exceeds the released advance by {money(data.amounts.reimbursementOutstanding)}. Create and post a reimbursement DV or CV, then link it below as Reimbursement.</p>
+              <p>Posted liquidation exceeds the released advance by {money(data.amounts.reimbursementOutstanding)}. Use Copy From to create a reimbursement DV or CV. The posted voucher updates this settlement automatically.</p>
             </div>
           ) : needsRefund ? (
             <div className="rounded border border-skyblue p-3 text-sm">
               <h3 className="font-semibold">Excess advance · collect the balance</h3>
-              <p>The employee must return {money(data.amounts.advanceOutstanding)}. Create and post a refund Acknowledgement Receipt, then link it below as Refund receipt.</p>
+              <p>The employee must return {money(data.amounts.advanceOutstanding)}. Use Copy From to create a refund Acknowledgement Receipt. The posted receipt updates this settlement automatically.</p>
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2 text-sm">
             {data.permissions.canCreateCv && canUpdate && data.requestStatus === "Approved" && canRelease && data.lifecycle === "Open" ? <Link href={`${CashVoucherAddLink}?${releaseQuery}`} className="underline">Create release CV</Link> : <span title="Approval, open release balance, CA update and CV create permissions required" className="cursor-not-allowed text-slate-400">Create release CV</span>}
             {data.permissions.canCreateDv && canUpdate && data.requestStatus === "Approved" && canRelease && data.lifecycle === "Open" ? <Link href={`${DisbursementVoucherAddLink}?${releaseQuery}`} className="underline">Create release DV</Link> : <span title="Approval, open release balance, CA update and DV create permissions required" className="cursor-not-allowed text-slate-400">Create release DV</span>}
-            {needsReimbursement && <>
-              {data.permissions.canCreateDv && canUpdate ? <Link href={DisbursementVoucherAddLink} className="underline">Create reimbursement DV</Link> : <span title="CA update and DV create permissions required" className="cursor-not-allowed text-slate-400">Create reimbursement DV</span>}
-              {data.permissions.canCreateCv && canUpdate ? <Link href={CashVoucherAddLink} className="underline">Create reimbursement CV</Link> : <span title="CA update and CV create permissions required" className="cursor-not-allowed text-slate-400">Create reimbursement CV</span>}
+            {needsReimbursement && !pendingReimbursement && <>
+              {data.permissions.canCreateDv && !data.classificationWarning ? <Link href={`${DisbursementVoucherAddLink}?${new URLSearchParams({ sourceCaNo: transactionNo, settlement: "reimbursement" })}`} className="underline">Create reimbursement DV</Link> : <span title="DV create permission required" className="cursor-not-allowed text-slate-400">Create reimbursement DV</span>}
+              {data.permissions.canCreateCv && !data.classificationWarning ? <Link href={`${CashVoucherAddLink}?${new URLSearchParams({ sourceCaNo: transactionNo, settlement: "reimbursement" })}`} className="underline">Create reimbursement CV</Link> : <span title="CV create permission required" className="cursor-not-allowed text-slate-400">Create reimbursement CV</span>}
             </>}
-            {needsRefund && (data.permissions.canCreateAr && canUpdate ? <Link href={`${AcknowledgementReceiptHref}/add`} className="underline">Create refund AR</Link> : <span title="CA update and AR create permissions required" className="cursor-not-allowed text-slate-400">Create refund AR</span>)}
+            {needsReimbursement && pendingReimbursement && <span className="text-slate-600">Reimbursement document in progress</span>}
+            {needsRefund && !pendingRefund && (data.permissions.canCreateAr && !data.classificationWarning ? <Link href={`${AcknowledgementReceiptHref}/add?${new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" })}`} className="underline">Create refund AR</Link> : <span title="AR create permission required" className="cursor-not-allowed text-slate-400">Create refund AR</span>)}
+            {needsRefund && pendingRefund && <span className="text-slate-600">Refund receipt in progress</span>}
           </div>
-          <p className="text-xs text-slate-600">Post each voucher or AR with its employee advance or payable journal account, then link its document ID below. Set the voucher reference or AR reference to {transactionNo}. Release vouchers must use Employee Advance Copy From. Drafts and approvals do not move the balance.</p>
+          <p className="text-xs text-slate-600">Copy From fills the CA reference, employee, amount and settlement account. Drafts and approvals do not move the balance. The link below also accepts a separately prepared posted document.</p>
           <div className="rounded border p-3">
             <h3 className="font-semibold">Linked cash documents</h3>
             {data.documents.length === 0 && <p className="mt-2 text-sm text-slate-600">No cash documents linked yet.</p>}

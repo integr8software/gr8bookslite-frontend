@@ -51,6 +51,7 @@ export function PickListDetailsFields({ isReadonly, onUpdateField, values }: Pic
       <div className="min-w-0 xl:row-span-2 xl:[&>*]:h-full">
         <FieldShell controlId="pick-list-remarks" label="Remarks">
           <AppLimitedTextarea
+            placeholder="Enter remarks (optional)..."
             id="pick-list-remarks"
             value={values.remarks}
             readOnly={isReadonly}

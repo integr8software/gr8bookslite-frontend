@@ -78,8 +78,6 @@ export type RequestForPaymentFormValues = {
   status: RequestForPaymentFormStatus;
   partyCode: string;
   partyName: string;
-  partyTin?: string;
-  partyAddress?: string;
   termId?: string;
   termName?: string;
   paymentTypeId?: string;
@@ -87,6 +85,8 @@ export type RequestForPaymentFormValues = {
   bankId?: string;
   bankAccountNo?: string;
   bankName?: string;
+  toBank?: string;
+  toAccountNo?: string;
   responsibilityCenter: string;
   responsibilityCenterCode: string;
   projectCode: string;
@@ -113,8 +113,11 @@ export type RequestForPaymentRecord = {
   responsibilityCenterName: string;
   projectCode?: string;
   projectName?: string;
+  bankId?: string;
   bankName?: string;
   bankAccountNo?: string;
+  toBank?: string;
+  toAccountNo?: string;
   amount: number;
   currency: string;
   remarks: string;

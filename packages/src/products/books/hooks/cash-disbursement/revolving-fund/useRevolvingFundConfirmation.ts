@@ -26,9 +26,7 @@ export function useRevolvingFundConfirmation({ approvalActions, approvalTransact
     if (action === "draft") return page.save(RevolvingFundStatuses.Draft);
 
     if (action === "approve" || action === "disapprove") {
-      if (approvalTransaction?.canUpdateStatus) {
-        return approvalActions.decide(action, approvalTransaction.id, remarks);
-      }
+      return approvalTransaction?.canUpdateStatus ? approvalActions.decide(action, approvalTransaction.id, remarks) : false;
     }
 
     const nextStatus = getRevolvingFundConfirmationStatus(action);
@@ -40,10 +38,6 @@ export function useRevolvingFundConfirmation({ approvalActions, approvalTransact
 
 function getRevolvingFundConfirmationStatus(action: RevolvingFundConfirmationAction): RevolvingFundStatus | null {
   switch (action) {
-    case "approve":
-      return RevolvingFundStatuses.Saved;
-    case "disapprove":
-      return RevolvingFundStatuses.Disapproved;
     case "undoApproval":
     case "undoDisapproval":
     case "undoApprove":
@@ -51,6 +45,8 @@ function getRevolvingFundConfirmationStatus(action: RevolvingFundConfirmationAct
       return RevolvingFundStatuses.ForApproval;
     case "returnDraft":
       return RevolvingFundStatuses.Draft;
+    case "uncancel":
+      return RevolvingFundStatuses.Saved;
     case "cancel":
       return RevolvingFundStatuses.Cancelled;
     default:

@@ -190,6 +190,7 @@ function AccountFields({
       {isEmployee ? (
         <Field
           label="Default Employee Advance Disbursement Type"
+          required
           error={errors.employeeAdvanceAccount}
         >
           <ChartAccountDropdown
@@ -204,6 +205,7 @@ function AccountFields({
       {isEmployee ? (
         <Field
           label="Default Employee Payable Account"
+          required
           error={errors.employeePayableAccount}
         >
           <ChartAccountDropdown

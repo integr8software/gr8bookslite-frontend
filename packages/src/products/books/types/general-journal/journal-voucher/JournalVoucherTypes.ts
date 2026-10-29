@@ -1,5 +1,6 @@
 import type { JournalVoucherLineColumnIds } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import type { Tax } from "@gr8books/frontend/shared/types/tax/TaxTypes";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 
 export type JournalVoucherStatus = "Draft" | "For Approval" | "Disapproved" | "Posted" | "Cancelled";
 
@@ -59,6 +60,8 @@ export type JournalVoucherRecord = {
   branchUnitId?: number;
   id: string;
   transactionNo: string;
+  temporaryId?: string | null;
+  attachments?: TransactionAttachment[];
   documentDate: string;
   remarks: string;
   currencyType: string;

@@ -1,8 +1,13 @@
 "use client";
 
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { fetchCashAdvanceSettlementCandidates } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import {
   useAcknowledgementReceiptCurrency,
   useAcknowledgementReceiptActionForm,
@@ -52,7 +57,11 @@ type AcknowledgementReceiptActionPageProps<
   receiptLabel?: string;
 };
 
-export function AcknowledgementReceiptActionPage<TReceipt>({
+export function AcknowledgementReceiptActionPage<TReceipt>(props: AcknowledgementReceiptActionPageProps<TReceipt> = {}) {
+  return <Suspense fallback={null}><AcknowledgementReceiptActionInner {...props} /></Suspense>;
+}
+
+function AcknowledgementReceiptActionInner<TReceipt>({
   api,
   baseHref = AcknowledgementReceiptHref,
   copyFromRecords,
@@ -65,15 +74,45 @@ export function AcknowledgementReceiptActionPage<TReceipt>({
   const params = useParams<{ recordId?: string }>();
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const autoCopiedRefundRef = useRef("");
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const journalVoucherCopyFrom = useAcknowledgementReceiptJournalVoucherCopyFrom(isReadonly);
   const journalVoucherCopyFromRecords = journalVoucherCopyFrom.records;
-  const copyFromRecordsWithJournalVoucher = [...(copyFromRecords ?? []), ...journalVoucherCopyFromRecords];
+  const refundCandidatesQuery = useQuery({
+    queryKey: CashAdvanceQueryKeys.settlementCandidates("REFUND", activeCompanyId, activeBranchId),
+    queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId),
+    enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add",
+  });
+  const refundCopyRecords = useMemo(() => (mode === "add" ? refundCandidatesQuery.data ?? [] : []).map((candidate) => ({
+    id: `CARF:${candidate.id}`,
+    source: "Cash Advance Refund",
+    sourceNo: candidate.transactionNo,
+    documentDate: candidate.documentDate,
+    amount: candidate.availableAmount.toFixed(2),
+    partyName: candidate.partyName,
+    customerName: candidate.partyName,
+    partyCode: candidate.partyCode,
+    currency: candidate.currency,
+    exchangeRate: String(candidate.exchangeRate),
+    accountCode: candidate.accountCode,
+    accountTitle: candidate.accountTitle,
+    collectionType: "Cash Advance Refund",
+    particulars: `Return of unused Cash Advance ${candidate.transactionNo}`,
+    remarks: `Refund of Cash Advance ${candidate.transactionNo}`,
+    paymentType: "Cash",
+    cashAdvanceRefundNo: candidate.transactionNo,
+  })), [mode, refundCandidatesQuery.data]);
+  const copyFromRecordsWithJournalVoucher = [...(copyFromRecords ?? []), ...journalVoucherCopyFromRecords, ...refundCopyRecords];
   const copyFromSourcesWithJournalVoucher = copyFromSources?.includes(journalVoucherCopyFrom.source)
     ? copyFromSources
     : [...(copyFromSources ?? []), journalVoucherCopyFrom.source];
+  const copyFromSourcesWithSettlement = [...copyFromSourcesWithJournalVoucher, "Cash Advance Refund"];
   const receiptForm = useAcknowledgementReceiptActionForm(
     mode,
     recordId,
@@ -87,6 +126,16 @@ export function AcknowledgementReceiptActionPage<TReceipt>({
       storageKey,
     },
   );
+  useEffect(() => {
+    if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || autoCopiedRefundRef.current === sourceCaNo) return;
+    autoCopiedRefundRef.current = sourceCaNo;
+    const source = refundCopyRecords.find((record) => record.sourceNo.toLowerCase() === sourceCaNo.toLowerCase());
+    if (!source) {
+      if (refundCandidatesQuery.data?.length) toast.error("This Cash Advance has no refund available.");
+      return;
+    }
+    receiptForm.applyCopyFrom([source.id]);
+  }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCandidatesQuery.data, refundCopyRecords, receiptForm]);
   const receiptCurrency = useAcknowledgementReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateAcknowledgementReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
@@ -127,7 +176,7 @@ export function AcknowledgementReceiptActionPage<TReceipt>({
         <AcknowledgementReceiptActionHeader
           baseHref={baseHref}
           copyFromRecords={copyFromRecordsWithJournalVoucher}
-          copyFromSources={copyFromSourcesWithJournalVoucher}
+          copyFromSources={copyFromSourcesWithSettlement}
           mode={mode}
           recordId={recordId}
           receiptLabel={receiptLabel}
@@ -138,6 +187,11 @@ export function AcknowledgementReceiptActionPage<TReceipt>({
           isSubmitting={receiptForm.isSubmitting}
           onSaveDraft={() => receiptForm.submitReceipt(true)}
         />
+        {mode === "add" && sourceCaNo && refundCandidatesQuery.isSuccess && refundCandidatesQuery.data.length === 0 ? (
+          <p role="status" className="rounded-md border border-darknavy/10 bg-white px-3 py-2 text-sm text-darknavy/65">
+            No Cash Advance refunds are available to copy from.
+          </p>
+        ) : null}
         {journalVoucherCopyFrom.isError ? (
           <div role="alert" className="rounded-md border border-coralpink/30 bg-coralpink/5 px-3 py-2 text-sm font-semibold text-coralpink">
             {journalVoucherCopyFrom.error instanceof Error

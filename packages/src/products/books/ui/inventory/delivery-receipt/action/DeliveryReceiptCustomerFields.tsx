@@ -113,6 +113,7 @@ export function DeliveryReceiptCustomerFields({
       </FieldShell>
       <FieldShell controlId="delivery-receipt-remarks" label="Remarks">
         <AppLimitedTextarea
+          placeholder="Enter remarks (optional)..."
           id="delivery-receipt-remarks"
           value={values.remarks}
           maxLength={250}

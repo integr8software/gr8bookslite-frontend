@@ -161,7 +161,7 @@ export async function updateCollectionReceipt(
 ): Promise<CollectionReceiptRecord> {
   const response = await collectionReceiptControllerUpdateV1(
     record.id,
-    toApiCollectionReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId),
+    { ...toApiCollectionReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId), transactionNo: record.transactionNo ?? record.receiptNo },
   );
 
   return mapApiCollectionReceipt(response.receipt);
@@ -190,6 +190,8 @@ export function mapApiCollectionReceipt(receipt: CollectionReceiptResponseDto): 
     customerName: receipt.customerName,
     formValues,
     id: receipt.id,
+    temporaryId: receipt.temporaryId ?? null,
+    transactionNo: receipt.transactionNo,
     partyCode: receipt.customerCode,
     receiptDate: receipt.documentDate,
     receiptNo: receipt.receiptNo ?? receipt.transactionNo,
@@ -320,7 +322,7 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
     remarks: cleanOptional(syncedValues.remarks),
-    transactionNo: cleanOptional(syncedValues.receiptNo),
+    transactionNo: cleanOptional(syncedValues.transactionNo || syncedValues.receiptNo),
     vatAmount: roundCollectionReceiptAmount(totals.vat),
     wvatAmount: 0,
   };

@@ -66,9 +66,9 @@ export function CountSheetPrintView({
       {/* Metadata 2-Column Grid */}
       <div className="grid grid-cols-2 gap-x-8 gap-y-1 mb-4 text-xs font-medium text-slate-800">
         <div className="flex items-baseline">
-          <span className="w-32 font-bold text-slate-900">{isRevolving ? "Revolving Fund" : "Petty Cash Fund"}</span>
+          <span className="w-32 font-bold text-slate-900">Fund Type</span>
           <span className="mr-2">:</span>
-          <span className="flex-1">{data.pettyCashFundName || "—"}</span>
+          <span className="flex-1">{isRevolving ? "Revolving Fund" : "Petty Cash"}</span>
         </div>
         <div className="flex items-baseline">
           <span className="w-24 font-bold text-slate-900">Date</span>

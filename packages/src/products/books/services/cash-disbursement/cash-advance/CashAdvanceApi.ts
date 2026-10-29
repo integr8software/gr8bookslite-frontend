@@ -23,6 +23,8 @@ import { fetchDisbursementTypeOptions } from "@gr8books/frontend/products/books/
 import { fetchResponsibilityCenterLookupOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
 import { cleanCopyFromQueryParams } from "@gr8books/frontend/shared/utils/query.util";
+import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import { withCashAdvanceRemarksFallback } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import type {
   CashAdvanceFormValues,
   CashAdvanceRecord,
@@ -34,6 +36,33 @@ type FetchCashAdvanceListParams = CashAdvanceControllerFindAllV1Params;
 type FetchCashAdvanceListResponse = Omit<CashAdvanceListResponseDto, "data"> & { data: CashAdvanceRecord[] };
 
 export type CashAdvanceCopyFromCandidate = CashAdvanceCopyFromCandidateDto;
+
+export type CashAdvanceSettlementCandidate = {
+  id: string;
+  transactionNo: string;
+  documentDate: string;
+  branchUnitId: number | null;
+  partyId: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  availableAmount: number;
+  accountCode: string;
+  accountTitle: string;
+  purpose: "REFUND" | "REIMBURSEMENT";
+};
+
+export async function fetchCashAdvanceSettlementCandidates(
+  purpose: CashAdvanceSettlementCandidate["purpose"],
+  branchUnitId?: number | null,
+): Promise<CashAdvanceSettlementCandidate[]> {
+  const response = await ApiClient.get<{ records: CashAdvanceSettlementCandidate[] }>(
+    "/cash-disbursement/cash-advance/settlement/candidates",
+    { params: { purpose, branchUnitId: branchUnitId ?? undefined } },
+  );
+  return response.data.records;
+}
 
 type CashAdvanceApiOptions = {
   branchUnitId?: number;
@@ -77,6 +106,8 @@ export async function fetchCashAdvancePartyOptions() {
       partyId: party.partyId,
       partyCode: party.partyCode,
       partyName: party.partyName,
+      email: party.email,
+      partyTypes: party.partyTypes,
       cashAdvanceLimit: String(party.cashAdvanceLimit ?? ""),
       totalCashAdvance: String(party.totalCashAdvance ?? "0.00"),
       availableCashAdvance: String(party.availableCashAdvance ?? ""),
@@ -217,21 +248,26 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     accountCode: values.accountCode,
     accountTitle: values.accountTitle,
     disbursementTypeId: values.disbursementTypeId || undefined,
-    accountingEntries: values.accountingEntries,
+    accountingEntries: values.accountingEntries.map((entry) => withCashAdvanceRemarksFallback(entry, values.remarks)),
     branchUnitId: options?.branchUnitId,
     costCenter: values.costCenter,
     currency: values.currency,
     documentDate: values.documentDate,
     liquidationDueDate: values.liquidationDueDate || undefined,
     exchangeRate: values.exchangeRate,
-    items: (values.items || []).filter((item) => item.partyCode.trim() || item.partyName.trim() || item.amount.trim()),
+    items: (values.items || []).filter((item) => item.partyCode.trim() || item.partyName.trim() || item.amount.trim())
+      .map((item) => withCashAdvanceRemarksFallback(item, values.remarks)),
     partyCode: values.partyCode,
     partyName: values.partyName,
     paymentMethod: values.paymentMethod,
+    fromBankId: values.fromBankId,
+    fromAccountNo: values.fromAccountNo,
+    toBank: values.toBank,
+    toAccountNo: values.toAccountNo,
     projectCode: values.projectCode,
     projectName: values.projectName,
     projectRef: values.projectName,
-    remarks: values.remarks,
+    remarks: values.remarks.trim(),
     status: mapCashAdvanceStatusToApi(values.status),
     transNo: values.transNo,
   };
@@ -255,9 +291,14 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     transNo: String(record.transactionNo ?? record.transNo ?? ""),
     documentDate: String(record.documentDate ?? ""),
     liquidationDueDate: String(record.liquidationDueDate ?? formValues?.liquidationDueDate ?? ""),
+    dateNeededAt: String(record.dateNeededAt ?? formValues?.dateNeededAt ?? ""),
     partyCode: String(record.partyCode ?? ""),
     partyName: String(record.partyName ?? ""),
     paymentMethod: String(record.paymentMethod ?? formValues?.paymentMethod ?? ""),
+    fromBankId: String(record.fromBankId ?? formValues?.fromBankId ?? ""),
+    fromAccountNo: String(record.fromAccountNo ?? formValues?.fromAccountNo ?? ""),
+    toBank: String(record.toBank ?? formValues?.toBank ?? ""),
+    toAccountNo: String(record.toAccountNo ?? formValues?.toAccountNo ?? ""),
     projectCode: record.projectCode ? String(record.projectCode) : undefined,
     projectName,
     projectRef,

@@ -68,6 +68,8 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
   const cashVouchers = useCashVoucherStore((state) => state.vouchers);
   const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const firstRevolvingFund = page.values.entries.find((entry) => entry.revolvingFundId || entry.revolvingFundNo);
+  const sourceRevolvingFundId = firstRevolvingFund?.revolvingFundId || page.sourceRfId;
+  const sourceRevolvingFundNo = firstRevolvingFund?.revolvingFundNo || page.sourceRfNo;
   const linkedDisbursementVoucher = disbursementVouchers.find((voucher) =>
     page.record?.transactionNo && getRevolvingFundReplenishmentReference(voucher.voucherReferenceNo).toLowerCase() === page.record.transactionNo.toLowerCase(),
   );
@@ -94,23 +96,39 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
   const approvalHistoryQuery = useTransactionApprovalHistory(ModuleScopeRfr, page.record?.id);
   const auditTrailQuery = useRevolvingFundReplenishmentAuditTrail(page.record?.id, activeCompanyId);
   const confirmationActions = useRevolvingFundReplenishmentConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
+  async function saveDraftBeforeLeaving() {
+    if (!page.record) {
+      page.draft.clearDraft();
+      return undefined;
+    }
+    if (page.record.status === RevolvingFundReplenishmentStatuses.Draft && page.isDirty) {
+      return await page.saveForWorkflow(RevolvingFundReplenishmentStatuses.Draft);
+    }
+    return page.record;
+  }
+  async function handleBack() {
+    if (page.isSubmitting) return;
+    const savedRfr = await saveDraftBeforeLeaving();
+    if (page.record && !savedRfr) return;
+    router.push(RevolvingFundReplenishmentLink);
+  }
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if ((step.code === "CV" || step.code === "DV") && step.href) {
       router.push(step.href);
       return;
     }
     if (step.code !== "RF" || page.isSubmitting) return;
-    if (!firstRevolvingFund?.revolvingFundId) {
+    if (!sourceRevolvingFundId) {
       toast.error("Copy from a Revolving Fund before navigating to its source.");
       return;
     }
-    const savedRfr = !page.isReadonly && (page.isDirty || !page.record)
-      ? await page.saveForWorkflow(RevolvingFundReplenishmentStatuses.ForApproval)
-      : page.record;
-    if (!savedRfr) return;
-    const target = new URL(step.href ?? getRevolvingFundViewLink(firstRevolvingFund.revolvingFundId), window.location.origin);
-    target.searchParams.set("workflowRfrId", savedRfr.id);
-    target.searchParams.set("workflowRfrNo", savedRfr.transactionNo);
+    const savedRfr = await saveDraftBeforeLeaving();
+    if (page.record && !savedRfr) return;
+    const target = new URL(step.href ?? getRevolvingFundViewLink(sourceRevolvingFundId), window.location.origin);
+    if (savedRfr) {
+      target.searchParams.set("workflowRfrId", savedRfr.id);
+      target.searchParams.set("workflowRfrNo", savedRfr.transactionNo);
+    }
     router.push(`${target.pathname}${target.search}`);
   }
   async function handleCreatePayment(kind: "CV" | "DV") {
@@ -170,6 +188,7 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
       <section className="grid gap-5">
         <ModuleStickyActionHeader>
         <RevolvingFundReplenishmentActionHeader
+          canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
           confirmation={confirmation}
           hasApprovalSetup={hasApprovalSetup}
           isApprovalActionPending={approvalActions.isPending}
@@ -177,12 +196,13 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
           onConfirm={handleConfirmStatusAction}
           onConfirmationChange={setConfirmation}
           onPreview={() => page.setIsPreviewOpen(true)}
+          onBack={handleBack}
           approvalRemarks={approvalRemarks}
           onApprovalRemarksChange={setApprovalRemarks}
         />
         <RevolvingFundWorkflowTracker
           currentStep={ModuleScopeRfr}
-          rf={firstRevolvingFund ? { id: firstRevolvingFund.revolvingFundId, no: firstRevolvingFund.revolvingFundNo } : undefined}
+          rf={sourceRevolvingFundId ? { id: sourceRevolvingFundId, no: sourceRevolvingFundNo } : undefined}
           rfr={{ id: page.record?.id, no: page.values.transactionNo }}
           payment={linkedPayment}
           canCreatePayment={!linkedPayment}

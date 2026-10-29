@@ -36,7 +36,7 @@ function createCashAdvancePdfDefinition(
     { text: String(index + 1), alignment: "center" },
     { text: row.partyName || "-" },
     { text: getResponsibilityCenterName(row.responsibilityCenter, responsibilityCenterOptions) || "-" },
-    { text: row.remarks || "-" },
+    { text: row.particulars?.trim() || row.remarks?.trim() || values.remarks.trim() || "-" },
     { text: formatCashAdvanceAmount(row.amount), alignment: "right" },
   ]);
 
@@ -117,7 +117,7 @@ function createCashAdvancePdfDefinition(
         margin: [0, 0, 0, 8],
       },
       {
-        text: [{ text: "Remarks: ", bold: true }, values.remarks || "-"],
+        text: [{ text: "Remarks: ", bold: true }, values.remarks.trim() || "-"],
         margin: [0, 0, 0, 16],
       },
       {

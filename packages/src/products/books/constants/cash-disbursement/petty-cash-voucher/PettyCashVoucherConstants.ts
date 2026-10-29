@@ -12,6 +12,7 @@ import type {
   PettyCashVoucherStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { TransactionOverviewColumnWidths } from "@gr8books/frontend/shared/constants/module/TransactionOverviewConstants";
+import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 // Module routes
 export const PettyCashVoucherLink = getModuleRoute("PCV");
@@ -88,6 +89,7 @@ export const PettyCashVoucherConfirmationDialogCopy: Record<PettyCashVoucherConf
     approve: { title: "Approve Petty Cash Voucher?", confirmLabel: "Approve" },
     disapprove: { title: "Disapprove Petty Cash Voucher?", confirmLabel: "Disapprove" },
     returnDraft: { title: "Return Petty Cash Voucher to Draft?", confirmLabel: "Return to Draft" },
+    uncancel: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
     undoApproval: { title: "Undo Petty Cash Voucher Approval?", confirmLabel: "Undo Approval" },
     undoDisapproval: { title: "Undo Petty Cash Voucher Disapproval?", confirmLabel: "Undo Disapproval" },
     cancel: { title: "Cancel Petty Cash Voucher?", confirmLabel: "Cancel Transaction" },
@@ -102,8 +104,12 @@ export function canDisapprovePettyCashVoucher(status: PettyCashVoucherStatus) {
   return status === PettyCashVoucherStatuses.ForApproval;
 }
 
-export function canReturnToDraftPettyCashVoucher(status: PettyCashVoucherStatus) {
-  return status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved;
+export function canReturnToDraftPettyCashVoucher(status: PettyCashVoucherStatus, hasApprovalSetup = true) {
+  return status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved || (!hasApprovalSetup && status === PettyCashVoucherStatuses.Saved);
+}
+
+export function canUncancelPettyCashVoucher(status: PettyCashVoucherStatus, hasApprovalSetup = true) {
+  return !hasApprovalSetup && status === PettyCashVoucherStatuses.Cancelled;
 }
 
 export function canUndoApprovalPettyCashVoucher(status: PettyCashVoucherStatus) {
@@ -176,10 +182,10 @@ export const PettyCashVoucherDetailColumns = [
   { id: "vatPercent", label: "VAT %", width: 70, defaultVisible: false, protected: false },
   { id: "vatAmount", label: "VAT Amount", width: 100, defaultVisible: true, protected: false },
   { id: "netAmount", label: "Net of VAT", width: 100, defaultVisible: true, protected: false },
+  { id: "atcTreatment", label: "EWT Treatment", width: 100, defaultVisible: true, protected: false },
   { id: "atcCode", label: "EWT Code", width: 110, defaultVisible: true, protected: false },
-  { id: "atcTreatment", label: "EWT Treatment", width: 120, defaultVisible: true, protected: false },
   { id: "atcPercent", label: "EWT %", width: 70, defaultVisible: false, protected: false },
-  { id: "atcAmount", label: "EWT Amount", width: 100, defaultVisible: true, protected: false },
+  { id: "atcAmount", label: "EWT Amount", width: 120, defaultVisible: true, protected: false },
   { id: "disburseAmount", label: "Net Disbursement", width: 135, defaultVisible: true, protected: true },
   { id: "responsibilityCenterName", label: "Responsibility Center", width: 190, defaultVisible: false, protected: false },
   { id: "particulars", label: "Particulars", width: 220, defaultVisible: true, protected: false },
@@ -202,6 +208,7 @@ export const PettyCashVoucherItemColumnWidths = Object.fromEntries([
 export const PettyCashVoucherProtectedItemColumnIds = new Set<PettyCashVoucherItemColumnId>(
   PettyCashVoucherDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
 );
+export const PettyCashVoucherEwtTreatmentOptions = AtcTreatmentSelectionOptions;
 
 // Accounting entry table columns
 export const PettyCashVoucherAccountingColumns = [

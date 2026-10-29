@@ -32,10 +32,21 @@ export const OnboardingSteps = [
 export const OnboardingNonIndividualTypeOptions = [
   "Partnership",
   "Corporation",
-  "Association",
   "Non Stock",
+  "Association",
+  "Cooperative",
   "Non Profit Organization",
-  "Others",
+  "NGO / Non-Government Organization",
+  "Foundation",
+  "Government Agency",
+  "Local Government Unit",
+  "Government-Owned or Controlled Corporation",
+  "Educational Institution",
+  "Religious Organization",
+  "Healthcare Institution",
+  "Foreign Company",
+  "International Organization",
+  "Other",
 ] as const;
 
 export const OnboardingReportYearBasisOptions = ["Calendar Year"] as const;

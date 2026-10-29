@@ -53,11 +53,16 @@ export function canDisapproveCashAdvanceStatus(status: CashAdvanceStatus) {
   return status === CashAdvanceStatuses.ForApproval;
 }
 
-export function canReturnToDraftCashAdvanceStatus(status: CashAdvanceStatus) {
+export function canReturnToDraftCashAdvanceStatus(status: CashAdvanceStatus, hasApprovalSetup = true) {
   return (
     status === CashAdvanceStatuses.ForApproval ||
-    status === CashAdvanceStatuses.Disapproved
+    status === CashAdvanceStatuses.Disapproved ||
+    (!hasApprovalSetup && status === CashAdvanceStatuses.Saved)
   );
+}
+
+export function canUncancelCashAdvanceStatus(status: CashAdvanceStatus, hasApprovalSetup = true) {
+  return !hasApprovalSetup && status === CashAdvanceStatuses.Cancelled;
 }
 
 export function canUndoApprovalCashAdvanceStatus(status: CashAdvanceStatus) {
@@ -102,6 +107,7 @@ export function getCashAdvanceStatusDialogCopy(
     | "undoApproval"
     | "undoDisapproval"
     | "cancel"
+    | "uncancel"
     | "deleteDraft",
   recordLabel: string,
   currentStatus?: CashAdvanceStatus,
@@ -116,6 +122,11 @@ export function getCashAdvanceStatusDialogCopy(
       title: "Delete Cash Advance Draft?",
       tone: "danger" as const,
     };
+  }
+
+  if (actionOrStatus === "uncancel" || (actionOrStatus === CashAdvanceStatuses.Saved && currentStatus === CashAdvanceStatuses.Cancelled)) {
+    return { confirmLabel: "Uncancel", cancelLabel: "Keep Cancelled", description: `Restore ${recordLabel} to Saved?`,
+      iconTone: "undo" as const, pendingLabel: "Restoring...", title: "Uncancel Cash Advance?", tone: "question" as const };
   }
 
   if (
@@ -280,6 +291,7 @@ export const CashAdvanceEntryTabs: {
 export const CashAdvanceItemColumnOrder = [
   "partyCode",
   "partyName",
+  "disbursementTypeId",
   "amount",
   "cashAdvanceLimit",
   "totalCashAdvanced",
@@ -292,6 +304,7 @@ export const CashAdvanceItemColumnOrder = [
 export const CashAdvanceItemColumnLabels: Record<string, string> = {
   partyCode: "Employee Code",
   partyName: "Employee Name",
+  disbursementTypeId: "Disbursement Type",
   amount: "Cash Advance Amount",
   cashAdvanceLimit: "Cash Advance Limit",
   totalCashAdvanced: "Total Cash Advances",
@@ -304,6 +317,7 @@ export const CashAdvanceItemColumnLabels: Record<string, string> = {
 export const CashAdvanceItemColumnWidths: Record<string, number> = {
   partyCode: 125,
   partyName: 220,
+  disbursementTypeId: 220,
   amount: 140,
   cashAdvanceLimit: 155,
   totalCashAdvanced: 165,
@@ -316,7 +330,7 @@ export const CashAdvanceItemColumnWidths: Record<string, number> = {
 export const CashAdvanceDetailTablePreferencesStorageKey = "gr8books:cash-advance:detail-table-preferences";
 
 export const CashAdvanceDefaultItemColumnIds = CashAdvanceItemColumnOrder.filter(
-  (columnId) => columnId !== "partyCode" && columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter",
+  (columnId) => columnId !== "partyCode" && columnId !== "disbursementTypeId" && columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter",
 );
 
 export const CashAdvanceProtectedItemColumnIds = new Set(["partyName", "amount"]);

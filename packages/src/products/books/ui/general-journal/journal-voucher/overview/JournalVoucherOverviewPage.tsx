@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, Clock3, FileText, PackageCheck, Plus, Search, XCircle } from "lucide-react";
+import { FileText, Plus, Search } from "lucide-react";
 import {
   JournalVoucherHref,
   JournalVoucherStatusFilters,
@@ -13,6 +13,7 @@ import type { JournalVoucherStatistics } from "@gr8books/frontend/products/books
 import { JournalVoucherTableRow } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/overview/JournalVoucherTableRow";
 import { AmountRangePicker } from "@gr8books/frontend/shared/ui/amount-range-picker/AmountRangePicker";
 import { DateRangePicker } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
+import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
@@ -89,14 +90,14 @@ export function JournalVoucherOverviewPage() {
           density="compact"
           emptyDescription="Try another voucher no., remarks, date range, amount range, or status."
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
-          emptyTitle="No journal vouchers found"
+          emptyTitle="No Journal Vouchers Found"
           isLoading={isLoading}
           isSyncing={isRefreshing}
           lastSyncedAt={lastSyncedAt}
           minWidthClassName="min-w-[82rem]"
           paginationStorageKey={JournalVoucherTablePaginationStorageKey}
           table={table}
-          tableTitle="Journal vouchers"
+          tableTitle="Journal Vouchers"
           toolbar={
             <ModuleTableToolbar className="!grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!gap-2 sm:!p-3 xl:!grid-cols-[minmax(0,1fr)_auto]">
               <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)_minmax(12rem,1fr)]">
@@ -150,7 +151,7 @@ function JournalVoucherMetrics({
       value: totalCount,
       summary: "All time",
       icon: FileText,
-      iconClassName: "bg-skyblue/20 text-skyblue",
+      tone: "violet" as const,
       isActive: statusFilter === "all",
       onClick: () => onStatusFilterChange("all"),
     },
@@ -158,8 +159,9 @@ function JournalVoucherMetrics({
       label: "Posted",
       value: statistics.postedVouchers,
       summary: formatPercentage(statistics.postedVouchers, totalCount),
-      icon: PackageCheck,
-      iconClassName: "bg-skyblue/20 text-darknavy",
+      icon: getModuleStatusMetricIcon("Posted"),
+      iconClassName: getModuleStatusMetricIconClassName("Posted"),
+      tone: "emerald" as const,
       isActive: statusFilter === "Posted",
       onClick: () => onStatusFilterChange("Posted"),
     },
@@ -167,8 +169,9 @@ function JournalVoucherMetrics({
       label: "For Approval",
       value: statistics.forApprovalVouchers,
       summary: formatPercentage(statistics.forApprovalVouchers, totalCount),
-      icon: CheckCircle2,
-      iconClassName: "bg-emerald-50 text-emerald-700",
+      icon: getModuleStatusMetricIcon("For Approval"),
+      iconClassName: getModuleStatusMetricIconClassName("For Approval"),
+      tone: "amber" as const,
       isActive: statusFilter === "For Approval",
       onClick: () => onStatusFilterChange("For Approval"),
     },
@@ -176,8 +179,9 @@ function JournalVoucherMetrics({
       label: "Draft",
       value: statistics.draftVouchers,
       summary: formatPercentage(statistics.draftVouchers, totalCount),
-      icon: Clock3,
-      iconClassName: "bg-offwhite text-darknavy",
+      icon: getModuleStatusMetricIcon("Draft"),
+      iconClassName: getModuleStatusMetricIconClassName("Draft"),
+      tone: "blue" as const,
       isActive: statusFilter === "Draft",
       onClick: () => onStatusFilterChange("Draft"),
     },
@@ -185,8 +189,9 @@ function JournalVoucherMetrics({
       label: "Disapproved",
       value: statistics.disapprovedVouchers,
       summary: formatPercentage(statistics.disapprovedVouchers, totalCount),
-      icon: XCircle,
-      iconClassName: "bg-coralpink/15 text-coralpink",
+      icon: getModuleStatusMetricIcon("Disapproved"),
+      iconClassName: getModuleStatusMetricIconClassName("Disapproved"),
+      tone: "red" as const,
       isActive: statusFilter === "Disapproved",
       onClick: () => onStatusFilterChange("Disapproved"),
     },
@@ -194,8 +199,9 @@ function JournalVoucherMetrics({
       label: "Cancelled",
       value: statistics.cancelledVouchers,
       summary: formatPercentage(statistics.cancelledVouchers, totalCount),
-      icon: XCircle,
-      iconClassName: "bg-slate-100 text-slate-700",
+      icon: getModuleStatusMetricIcon("Cancelled"),
+      iconClassName: getModuleStatusMetricIconClassName("Cancelled"),
+      tone: "slate" as const,
       isActive: statusFilter === "Cancelled",
       onClick: () => onStatusFilterChange("Cancelled"),
     },

@@ -11,6 +11,13 @@ export function getJournalVoucherReportTotals(values: JournalVoucherFormValues) 
   return getJournalVoucherTotals(values.lines);
 }
 
+export function getJournalVoucherReportParticulars(values: JournalVoucherFormValues) {
+  return values.sourceDetails.find((detail) => detail.particulars.trim())?.particulars.trim()
+    || values.lines.find((line) => line.particulars.trim())?.particulars.trim()
+    || values.remarks.trim()
+    || "-";
+}
+
 export function formatJournalVoucherReportAmount(value: number) {
   return formatJournalVoucherAmount(Number(value || 0));
 }
@@ -53,5 +60,5 @@ export function getJournalVoucherEntryPartyLabel(line: JournalVoucherLine) {
 }
 
 export function getJournalVoucherEntryParticulars(line: JournalVoucherLine, values: JournalVoucherFormValues) {
-  return line.particulars || values.remarks || "-";
+  return line.particulars.trim() || values.remarks.trim() || "-";
 }

@@ -11,6 +11,8 @@ export type CollectionReceiptStatus = "Cancelled" | "Disapproved" | "Draft" | "F
 
 export type CollectionReceiptRecord = {
   id: string;
+  temporaryId?: string | null;
+  transactionNo?: string;
   amount: number;
   createdBy?: string | null;
   createdAt?: string;
@@ -55,6 +57,7 @@ export type CollectionReceiptLineEntry = {
 
 export type CollectionReceiptFormValues = {
   receiptNo: string;
+  transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
   customerName: string;

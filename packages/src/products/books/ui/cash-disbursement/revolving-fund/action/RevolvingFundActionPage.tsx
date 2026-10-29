@@ -152,6 +152,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   function handleCreateParty(record: PartyInformationRecord) {
     const responsibilityCenter = getRevolvingFundPartyResponsibilityCenter(record, responsibilityCenterStore.centers);
     page.updateField("partyCode", record.partyCodeNo);
+    page.updateField("partyId", record.id);
     page.updateField("partyName", getPartyDisplayName(record));
     if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
       page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
@@ -200,6 +201,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       <section className="grid gap-5">
         <ModuleStickyActionHeader>
         <RevolvingFundActionHeader
+          canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
           confirmation={confirmation}
           hasApprovalSetup={hasApprovalSetup}
           isApprovalActionPending={approvalActions.isPending}

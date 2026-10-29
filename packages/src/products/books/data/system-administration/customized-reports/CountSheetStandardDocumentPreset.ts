@@ -369,7 +369,7 @@ export function createCountSheetReportData(
     outstandingTotalLabel: isRevolving ? "Total Outstanding RFs" : "Total Outstanding PCVs",
     outstandingLessLabel: isRevolving ? "Less: Outstanding RFs" : "Less: Outstanding PCVs",
     actualFundLabel: isRevolving ? "Actual Revolving Fund on Hand" : "Actual Petty Cash on Hand",
-    pettyCashFundName: values.pettyCashFundName || "Petty Cash Fund - Main",
+    pettyCashFundName: values.pettyCashFundName || (isRevolving ? "Revolving Fund" : "Petty Cash"),
     custodianName: values.custodianName || "Dandel Crusem",
     fundCode: values.fundCode || "PCF-001",
     countedBy: values.countedBy || "Accounting Department",

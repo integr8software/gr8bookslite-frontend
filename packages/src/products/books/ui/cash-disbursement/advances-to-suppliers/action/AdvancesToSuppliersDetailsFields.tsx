@@ -68,7 +68,7 @@ export function AdvancesToSuppliersDetailsFields({
               <TransactionField compact label="Remarks">
                 <AppLimitedTextarea value={page.values.remarks} readOnly={page.isReadonly}
                   onChange={(event) => page.updateField("remarks", event.target.value)}
-                  className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`} placeholder="Optional Remarks" />
+                  className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`} placeholder="Enter remarks (optional)..." />
               </TransactionField>
             </div>
           </div>

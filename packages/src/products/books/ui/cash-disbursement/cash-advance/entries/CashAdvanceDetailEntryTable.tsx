@@ -1,4 +1,8 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchCashAdvanceDisbursementTypeOptions, fetchCashAdvancePartyOptions } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import {
   CashAdvanceDetailTablePreferencesStorageKey,
   CashAdvanceDefaultItemColumnIds,
@@ -29,15 +33,33 @@ import {
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 
 export function CashAdvanceDetailEntryTable({
+  canAddDisbursementType,
+  error,
   employeeOptions,
+  employeeEmptyMessage = "No Employee Name options found.",
   isReadonly,
   onAddRows,
+  onAddDisbursementType,
   onOpenPartyDrawer,
   onOpenResponsibilityCenterDrawer,
   onRowsChange,
   responsibilityCenterOptions,
   rows,
 }: CashAdvanceDetailEntryTableProps) {
+  const partyQuery = useQuery({ queryKey: PartyManagementQueryKeys.cashAdvancePartyOptions(), queryFn: fetchCashAdvancePartyOptions });
+  const disbursementQuery = useQuery({ queryKey: CashAdvanceQueryKeys.disbursementTypeOptions(), queryFn: fetchCashAdvanceDisbursementTypeOptions });
+  const disbursementTypeEmptyMessage = disbursementQuery.isLoading
+    ? "Loading Disbursement Type options..."
+    : disbursementQuery.isError
+      ? "Unable to load Disbursement Type options."
+      : "No Disbursement Type options found.";
+  const disbursementTypeOptions = useMemo(() => (disbursementQuery.data ?? []).map((option) => ({
+    label: option.disbursementTypeName, name: option.disbursementTypeName, value: option.disbursementTypeId,
+  })), [disbursementQuery.data]);
+  const detailEmployeeOptions = useMemo(() => employeeOptions.map((employee) => ({
+    ...employee,
+    employeeAdvanceDisbursementTypeId: partyQuery.data?.find((party) => party.partyCode === employee.partyCode)?.employeeAdvanceDisbursementTypeId,
+  })), [employeeOptions, partyQuery.data]);
   const {
     columnOrder,
     visibleColumnIds,
@@ -59,16 +81,21 @@ export function CashAdvanceDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createCashAdvanceItemColumns({
-        employeeOptions,
+        canAddDisbursementType,
+        disbursementTypeEmptyMessage,
+        employeeOptions: detailEmployeeOptions,
+        employeeEmptyMessage,
+        disbursementTypeOptions,
         isReadonly,
         onOpenItemPartyDrawer: onOpenPartyDrawer,
+        onAddDisbursementType,
         onOpenItemResponsibilityCenterDrawer: onOpenResponsibilityCenterDrawer,
         onUpdateEntry: (rowId, updates) =>
           onRowsChange(replaceCashAdvanceRow(rows, rowId, updates)),
         responsibilityCenterOptions,
         rows,
       }),
-    [employeeOptions, isReadonly, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
+    [canAddDisbursementType, detailEmployeeOptions, employeeEmptyMessage, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
   );
   const columns = useMemo<ModuleDataEntryColumn<CashAdvanceItem>[]>(
     () =>
@@ -103,16 +130,12 @@ export function CashAdvanceDetailEntryTable({
 
   return (
     <ModuleDataEntry rowNumberColumnWidth={48} bordered autoGrow integratedHeader collapsible collapseOnHeaderClick
+      error={error}
       addButtonLabel="Add Entry"
       sectionNumber={3}
       columns={columns}
       columnOptions={columnOptions}
       emptyRowLabel="row"
-      footerDetails={
-        <span className="text-sm font-semibold text-darknavy">
-          Total Amount: {formatCashAdvanceAmount(totalAmount)}
-        </span>
-      }
       canConfigureColumnsWhenReadonly
       isReadonly={isReadonly}
       rows={rows}

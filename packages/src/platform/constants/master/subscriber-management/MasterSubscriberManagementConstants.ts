@@ -22,6 +22,15 @@ import type {
 
 export const MasterSubscriberManagementHref =
 	"/master/subscriber-management";
+
+export const MasterSubscriberManagementIndustryOptions = [
+	"Partnership",
+	"Corporation",
+	"Association",
+	"Non Stock",
+	"Non Profit Organization",
+	"Other",
+] as const;
 export const MasterSubscriberManagementAddHref =
 	`${MasterSubscriberManagementHref}/add`;
 

@@ -20,13 +20,13 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { CashAdvanceStatus } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { CashAdvanceStatusActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceStatusActions";
-import { CashAdvanceActionHistory } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceActionHistory";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
+import { useCashAdvanceOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceOverviewApproval";
 
 export function CashAdvanceActionHeader({
   availabilityWarning,
@@ -37,6 +37,7 @@ export function CashAdvanceActionHeader({
   onBack,
   onDiscard,
   onPreview,
+  onApprovalDecided,
   onSaveDraft,
   onSubmit,
   onUpdateStatus,
@@ -51,6 +52,7 @@ export function CashAdvanceActionHeader({
   onBack?: () => void;
   onDiscard?: () => void;
   onPreview?: () => void;
+  onApprovalDecided?: () => Promise<void>;
   onSaveDraft?: () => boolean | void;
   onSubmit: () => boolean | void;
   onUpdateStatus: CashAdvanceFormController["updateEntryStatus"];
@@ -61,6 +63,7 @@ export function CashAdvanceActionHeader({
   const [isAvailabilityWarningOpen, setIsAvailabilityWarningOpen] = useState(false);
   const [statusToConfirm, setStatusToConfirm] = useState<CashAdvanceStatus | null>(null);
   const [disapprovalReason, setDisapprovalReason] = useState("");
+  const approval = useCashAdvanceOverviewApproval({ enabled: hasApprovalSetup, referenceId: record?.id ?? "", referenceNo: record?.transNo ?? "" });
   const recordLabel = record?.transNo ?? "this cash advance";
   const statusDialogCopy = statusToConfirm ? getCashAdvanceStatusDialogCopy(statusToConfirm, recordLabel, record?.status) : null;
   const isSaveAction = mode === "add";
@@ -105,14 +108,22 @@ export function CashAdvanceActionHeader({
             {mode !== "view" && onDiscard ? (
               <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={CashAdvanceLink} mode={mode} onDiscard={onDiscard} />
             ) : null}
+            {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
+            {mode === "view" && record ? (
+              <CashAdvanceStatusActions
+                canDecideApproval={approval.canDecide}
+                hasApprovalSetup={hasApprovalSetup}
+                record={record}
+                onRequestStatusConfirmation={setStatusToConfirm}
+                onUpdateStatus={onUpdateStatus}
+              />
+            ) : null}
             {mode === "view" && record && canEditCashAdvanceStatus(record.status) ? (
-              <Link href={getCashAdvanceEditLink(record.id)} className={moduleHeaderActionClassNames.secondary}>
+              <Link href={getCashAdvanceEditLink(record.id)} className={moduleHeaderActionClassNames.primary}>
                 <Edit3 className="h-4 w-4" aria-hidden="true" />
                 Edit
               </Link>
             ) : null}
-            {record ? <CashAdvanceActionHistory record={record} /> : null}
-            {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
             {mode !== "view" ? (
               <ModuleActionButton
                 disabled={isSubmitting}
@@ -133,14 +144,6 @@ export function CashAdvanceActionHeader({
                       ]
                     : []
                 }
-              />
-            ) : null}
-            {mode === "view" && record ? (
-              <CashAdvanceStatusActions
-                hasApprovalSetup={hasApprovalSetup}
-                record={record}
-                onRequestStatusConfirmation={setStatusToConfirm}
-                onUpdateStatus={onUpdateStatus}
               />
             ) : null}
           </>
@@ -215,29 +218,35 @@ export function CashAdvanceActionHeader({
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
           isConfirmDisabled={statusToConfirm === CashAdvanceStatuses.Disapproved && !disapprovalReason.trim()}
+          isPending={approval.isPending}
           content={
-            statusToConfirm === CashAdvanceStatuses.Disapproved ? (
+            statusToConfirm === CashAdvanceStatuses.Disapproved || (statusToConfirm === CashAdvanceStatuses.Saved && record?.status === CashAdvanceStatuses.ForApproval) ? (
               <label className="block text-left">
                 <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
-                  Reason for Disapproval <span className="text-rose-500">*</span>
+                  {statusToConfirm === CashAdvanceStatuses.Disapproved ? <>Reason for Disapproval <span className="text-rose-500">*</span></> : "Remarks"}
                 </span>
                 <textarea
                   value={disapprovalReason}
                   onChange={(e) => setDisapprovalReason(e.target.value)}
-                  placeholder="Enter reason for disapproval..."
+                  placeholder={statusToConfirm === CashAdvanceStatuses.Disapproved ? "Enter reason for disapproval..." : "Add remarks for this action (optional)"}
                   rows={3}
                   className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
                 />
               </label>
             ) : undefined
           }
-          onConfirm={() => {
+          onConfirm={async () => {
             if (!statusToConfirm) return;
             const targetStatus = statusToConfirm;
             const reason = disapprovalReason.trim();
+            if (record?.status === CashAdvanceStatuses.ForApproval && (targetStatus === CashAdvanceStatuses.Saved || targetStatus === CashAdvanceStatuses.Disapproved)) {
+              if (!(await approval.decide(targetStatus === CashAdvanceStatuses.Saved ? "approve" : "disapprove", reason))) return;
+              await onApprovalDecided?.();
+            } else {
+              await onUpdateStatus(targetStatus, reason);
+            }
             setStatusToConfirm(null);
             setDisapprovalReason("");
-            onUpdateStatus(targetStatus, reason);
           }}
           onCancel={() => {
             setStatusToConfirm(null);

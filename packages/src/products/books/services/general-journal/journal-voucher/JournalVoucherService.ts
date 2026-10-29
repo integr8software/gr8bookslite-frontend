@@ -16,6 +16,7 @@ import type {
   JournalVoucherMaintenanceType,
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 
 export type JournalVoucherListQuery = {
   sourceVoucherKind?: JournalVoucherControllerFindAllV1Params["sourceVoucherKind"];
@@ -108,12 +109,14 @@ type ApiJournalVoucherListItem = {
   totalCredit: number | string;
   totalDebit: number | string;
   transactionNo: string;
+  temporaryId?: string | null;
   updatedBy?: string | null;
   updatedAt: string;
 };
 
 type ApiJournalVoucher = ApiJournalVoucherListItem & {
   companyId: number;
+  attachments?: TransactionAttachment[];
   lines: ApiJournalVoucherLine[];
   sourceDetails?: JournalVoucherSourceDetail[];
 };
@@ -276,6 +279,7 @@ function mapApiJournalVoucherListItem(voucher: ApiJournalVoucherListItem): Journ
     totalCredit: toNumber(voucher.totalCredit),
     totalDebit: toNumber(voucher.totalDebit),
     transactionNo: voucher.transactionNo,
+    temporaryId: voucher.temporaryId ?? null,
     updatedBy: voucher.updatedBy ?? null,
     updatedAt: voucher.updatedAt,
   };
@@ -313,6 +317,8 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
     totalCredit: toNumber(voucher.totalCredit),
     totalDebit: toNumber(voucher.totalDebit),
     transactionNo: voucher.transactionNo,
+    temporaryId: voucher.temporaryId ?? null,
+    attachments: voucher.attachments ?? [],
     updatedBy: voucher.updatedBy ?? null,
     updatedAt: voucher.updatedAt,
   };
@@ -341,6 +347,7 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
       vatType: cleanOptional(line.vatType),
     })),
     sourceDetails: record.sourceDetails ?? [],
+    attachments: record.attachments ?? [],
     status: mapStatusToApi(record.status),
     remarks,
     transactionNo: cleanOptional(record.transactionNo),

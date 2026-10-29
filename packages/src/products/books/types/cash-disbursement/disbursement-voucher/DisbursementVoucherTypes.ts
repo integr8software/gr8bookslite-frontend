@@ -163,6 +163,7 @@ export type DisbursementTransactionRecord = {
 
 export type DisbursementLineEntry = {
   id: string;
+  copiedFrom?: "Cash Advance";
   accountCode: string;
   accountName: string;
   disbursementType?: string;
@@ -172,7 +173,9 @@ export type DisbursementLineEntry = {
   partyCode?: string;
   partyName?: string;
   responsibilityCenter?: string;
+  responsibilityCenterId?: string;
   refId?: string;
+  cashAdvanceDetailId?: string;
   vatType?: string;
   vatTypeId?: string;
   atcCode?: string;
@@ -247,7 +250,7 @@ export type DisbursementVoucherRecord = {
   journalEntries?: Array<{
     accountCode: string; accountTitle: string; particulars?: string | null;
     partyCode?: string | null; partyName?: string | null;
-    responsibilityCenter?: string | null; refNo?: string | null;
+    responsibilityCenter?: string | null; responsibilityCenterId?: string | null; refNo?: string | null;
     vatType?: string | null; atcCode?: string | null;
     debit: number; credit: number;
   }>;

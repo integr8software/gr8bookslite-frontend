@@ -67,12 +67,12 @@ import {
 	getMasterSubscriberManagementUserAddHref,
 	getMasterSubscriberManagementUserEditHref,
 	getMasterSubscriberManagementUserViewHref,
+	MasterSubscriberManagementIndustryOptions,
 } from "@gr8books/frontend/platform/constants/master/subscriber-management/MasterSubscriberManagementConstants";
 import {
 	FormatOnboardingReportDateLabel,
 	GetSyncedReportEndDate,
 	GetSyncedReportStartDate,
-	OnboardingNonIndividualTypeOptions,
 } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
 import {
 	DefaultPhilippineContactNumber,
@@ -566,7 +566,7 @@ export type CompanyInformationEditValues = {
 	website: string;
 };
 
-export type CompanyIndustryOption = (typeof OnboardingNonIndividualTypeOptions)[number];
+export type CompanyIndustryOption = (typeof MasterSubscriberManagementIndustryOptions)[number];
 
 export function getCompanyInformationEditFormId(companyId: string) {
 	return `master-subscriber-company-information-${companyId}-form`;
@@ -589,7 +589,7 @@ export function CompanyInformationEditSection({
 		company.id,
 	);
 	const isIndividual = values.taxpayerType === "individual";
-	const isOtherIndustry = values.industry === "Others";
+	const isOtherIndustry = values.industry === "Other";
 
 	function updateField<Key extends keyof CompanyInformationEditValues>(
 		field: Key,
@@ -605,7 +605,7 @@ export function CompanyInformationEditSection({
 		setValues((current) => ({
 			...current,
 			industry: value,
-			industryOther: value === "Others" ? current.industryOther : "",
+			industryOther: value === "Other" ? current.industryOther : "",
 		}));
 	}
 
@@ -721,7 +721,7 @@ export function CompanyInformationEditSection({
 											value={values.industry ?? ""}
 										>
 											<option value="">Select...</option>
-											{OnboardingNonIndividualTypeOptions.map((option) => (
+											{MasterSubscriberManagementIndustryOptions.map((option) => (
 												<option key={option} value={option}>
 													{option}
 												</option>

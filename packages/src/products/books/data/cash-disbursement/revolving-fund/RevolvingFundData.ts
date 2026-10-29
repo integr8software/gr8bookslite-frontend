@@ -11,7 +11,8 @@ import type {
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
-import { findUniquePurchaseInputVatTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@gr8books/frontend/shared/data/tax/TaxData";
+import { calculateAtcTreatmentAmounts, findUniquePurchaseInputVatTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@gr8books/frontend/shared/data/tax/TaxData";
+import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import { resolvePartyDefaultEwtCode, resolvePartyDefaultVatType } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
 import type { PartyTaxDefaults } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
@@ -38,6 +39,7 @@ export function createBlankRevolvingFundItem(particulars = ""): RevolvingFundIte
     vatAmount: "",
     vatTypeId: "",
     ewtCode: "",
+    atcTreatment: "None",
     ewtTaxId: "",
     ewtPercent: "",
     ewtAmount: "",
@@ -490,7 +492,8 @@ export function getRevolvingFundSupplierAutoFill(
     responsibilityCenterName: supplier
       ? rc.responsibilityCenter || currentItem?.responsibilityCenterName || ""
       : "",
-    ...calculateRevolvingFundItemTaxFields(currentAmount, vatType, ewtCode, taxCodes),
+    atcTreatment: (ewtCode ? "Inclusive" : "None") as AtcTreatment,
+    ...calculateRevolvingFundItemTaxFields(currentAmount, vatType, ewtCode, taxCodes, ewtCode ? "Inclusive" : "None"),
   };
 }
 
@@ -547,22 +550,23 @@ export function calculateRevolvingFundItemTaxFields(
   vatType = "",
   ewtCode = "",
   taxCodes: AlphanumericTaxCode[] = [],
+  atcTreatment: AtcTreatment = "None",
 ): Pick<RevolvingFundItem, "netAmount" | "vatPercent" | "vatAmount" | "ewtPercent" | "ewtAmount" | "disburseAmount" | "grossAmount"> {
   const amount = roundRevolvingFundTaxAmount(parseMoneyNumberInput(amountValue));
   const vatPercent = getRevolvingFundVatPercent(vatType, taxCodes);
   const ewtPercent = getEwtPercentFromCode(ewtCode, taxCodes);
-  const taxBaseAmount = vatPercent === 12 ? amount / 1.12 : amount;
-  const vatAmount = roundRevolvingFundTaxAmount(vatPercent === 12 ? taxBaseAmount * 0.12 : (amount * vatPercent) / 100);
-  const ewtAmount = roundRevolvingFundTaxAmount((taxBaseAmount * ewtPercent) / 100);
+  const { grossAmount, atcAmount, payableAmount } = calculateAtcTreatmentAmounts(amount, ewtPercent, vatPercent === 12 ? vatPercent : 0, atcTreatment);
+  const taxBaseAmount = vatPercent === 12 ? grossAmount / 1.12 : grossAmount;
+  const vatAmount = roundRevolvingFundTaxAmount(vatPercent === 12 ? taxBaseAmount * 0.12 : (grossAmount * vatPercent) / 100);
 
   return {
-    netAmount: formatRevolvingFundAmount(Math.max(amount - vatAmount, 0)),
+    netAmount: formatRevolvingFundAmount(Math.max(grossAmount - vatAmount, 0)),
     vatPercent: vatPercent ? `${formatRevolvingFundAmount(vatPercent)}%` : "",
     vatAmount: formatRevolvingFundAmount(vatAmount),
     ewtPercent: ewtPercent ? `${formatRevolvingFundAmount(ewtPercent)}%` : "",
-    ewtAmount: formatRevolvingFundAmount(ewtAmount),
-    disburseAmount: formatRevolvingFundAmount(Math.max(amount - ewtAmount, 0)),
-    grossAmount: formatRevolvingFundAmount(amount),
+    ewtAmount: formatRevolvingFundAmount(atcAmount),
+    disburseAmount: formatRevolvingFundAmount(payableAmount),
+    grossAmount: formatRevolvingFundAmount(grossAmount),
   };
 }
 
@@ -670,12 +674,14 @@ function normalizeRevolvingFundItem(
   remarks = "",
 ): RevolvingFundItem {
   const amount = item.amount ?? item.grossAmount ?? "";
+  const atcTreatment = item.atcTreatment ?? (item.ewtCode ? "Inclusive" : "None");
 
   return {
     ...createBlankRevolvingFundItem(remarks),
     ...item,
     particulars: getRevolvingFundParticularsWithRemarksFallback(item.particulars, remarks),
     amount,
-    ...calculateRevolvingFundItemTaxFields(amount, item.vatType ?? "", item.ewtCode ?? "", taxCodes),
+    atcTreatment,
+    ...calculateRevolvingFundItemTaxFields(amount, item.vatType ?? "", item.ewtCode ?? "", taxCodes, atcTreatment),
   };
 }

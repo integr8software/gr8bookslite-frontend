@@ -114,6 +114,7 @@ export function PettyCashVoucherDetailsFields({
           <div className="min-w-0 @min-[700px]:col-span-2">
             <TransactionField compact controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
               <AppLimitedTextarea
+                placeholder="Enter remarks (optional)..."
                 id="petty-cash-voucher-remarks"
                 name="remarks"
                 value={page.values.remarks}

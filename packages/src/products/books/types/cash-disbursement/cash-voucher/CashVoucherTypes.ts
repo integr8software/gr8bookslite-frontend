@@ -208,6 +208,7 @@ export type CashVoucherTransactionRecord = {
 
 export type CashVoucherLineEntry = {
   id: string;
+  copiedFrom?: "Cash Advance";
   sourceDocumentId?: string;
   sourceDocumentName?: string;
   isOcrGenerated?: boolean;
@@ -221,7 +222,9 @@ export type CashVoucherLineEntry = {
   partyCode?: string;
   partyName?: string;
   responsibilityCenter?: string;
+  responsibilityCenterId?: string;
   refId?: string;
+  cashAdvanceDetailId?: string;
   vatType?: string;
   vatTypeId?: string;
   atcId?: string;
@@ -295,7 +298,7 @@ export type CashVoucherRecord = {
   journalEntries?: Array<{
     accountCode: string; accountTitle: string; particulars?: string | null;
     partyCode?: string | null; partyName?: string | null;
-    responsibilityCenter?: string | null; refNo?: string | null;
+    responsibilityCenter?: string | null; responsibilityCenterId?: string | null; refNo?: string | null;
     vatType?: string | null; atcCode?: string | null;
     debit: number; credit: number;
   }>;

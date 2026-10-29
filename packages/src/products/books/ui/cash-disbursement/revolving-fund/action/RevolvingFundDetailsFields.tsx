@@ -46,16 +46,16 @@ export function RevolvingFundDetailsFields({
       <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
         <div className="grid min-w-0 gap-2.5 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)] @min-[700px]:[&>div:nth-child(3)>div]:grid-cols-[max-content_minmax(0,1fr)]">
           <div className="min-w-0 @min-[700px]:col-span-2">
-            <TransactionField compact label="Party/Requestor Name" error={page.errors.partyName} isRequired>
+            <TransactionField compact label="Requestor Name" error={page.errors.partyName} isRequired>
               <AppAdvancedDropdown
                 value={page.values.partyCode}
                 options={partyOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Party/Requestor Name"
-                searchPlaceholder="Search Party/Requestor Name"
-                emptyMessage={isPartyLookupLoading ? "Loading Party/Requestor Name options..." : "No Party/Requestor Name options found."}
+                placeholder="Select Requestor Name"
+                searchPlaceholder="Search Requestor Name"
+                emptyMessage={isPartyLookupLoading ? "Loading Requestor Name options..." : "No Requestor Name options found."}
                 addAction={
-                  !page.isReadonly && canAddPartyName ? { label: "Add Party/Requestor Name", onClick: onOpenPartyDrawer } : undefined
+                  !page.isReadonly && canAddPartyName ? { label: "Add Requestor Name", onClick: onOpenPartyDrawer } : undefined
                 }
                 onOpen={handlePartyLookupOpen}
                 onSearchChange={setPartySearch}
@@ -134,6 +134,7 @@ export function RevolvingFundDetailsFields({
           <div className="min-w-0 @min-[700px]:col-span-2">
             <TransactionField compact controlId="revolving-fund-remarks" label="Remarks" error={page.errors.remarks}>
               <AppLimitedTextarea
+                placeholder="Enter remarks (optional)..."
                 id="revolving-fund-remarks"
                 name="remarks"
                 value={page.values.remarks}

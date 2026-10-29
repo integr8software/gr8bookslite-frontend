@@ -53,7 +53,7 @@ export function CashVoucherRecordActions({
     : null;
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit cash voucher", href: getCashVoucherEditLink(transactionId) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getCashVoucherEditLink(transactionId) }]
     : [];
 
   if (canApproveCashVoucherStatus(status) && approval.canDecide) {

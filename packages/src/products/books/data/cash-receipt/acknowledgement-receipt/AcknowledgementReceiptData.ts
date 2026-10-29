@@ -119,6 +119,7 @@ export function applyCopyFromRecordToAcknowledgementReceiptForm(
     currency: record.currency || currentValues.currency,
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
+    cashAdvanceRefundNo: record.cashAdvanceRefundNo,
     remarks: record.remarks || `Copied from ${record.source} ${record.sourceNo}`,
     lineEntries,
   };
@@ -242,6 +243,7 @@ export function createAcknowledgementReceiptFormValues(): AcknowledgementReceipt
     receiptNo: "",
     receiptDate: new Date().toLocaleDateString("en-CA"),
     referenceNo: "",
+    cashAdvanceRefundNo: "",
     customerName: "",
     partyCode: "",
     paymentType: "",

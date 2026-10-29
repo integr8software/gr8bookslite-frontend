@@ -223,7 +223,7 @@ const WorkspaceCompanySchema = BaseWorkspaceCompanySchema.superRefine(
 			}
 
 			if (
-				values.nonIndividualType === "Others" &&
+				values.nonIndividualType === "Other" &&
 				values.nonIndividualTypeOther.length < 2
 			) {
 				ctx.addIssue({

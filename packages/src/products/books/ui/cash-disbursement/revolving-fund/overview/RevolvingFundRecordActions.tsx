@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { Ban, Clock3, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   RevolvingFundStatuses,
   canApproveRevolvingFund,
@@ -10,6 +10,7 @@ import {
   canDisapproveRevolvingFund,
   canEditRevolvingFund,
   canReturnToDraftRevolvingFund,
+  canUncancelRevolvingFund,
   canUndoApprovalRevolvingFund,
   canUndoDisapprovalRevolvingFund,
   getRevolvingFundEditLink,
@@ -38,7 +39,7 @@ export function RevolvingFundRecordActions({
   record: RevolvingFundRecord;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+    "submitApproval" | "approve" | "disapprove" | "returnDraft" | "uncancel" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
   >(null);
   const [reason, setReason] = useState("");
   const canEdit = canEditRevolvingFund(record.status);
@@ -53,8 +54,12 @@ export function RevolvingFundRecordActions({
     : null;
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit revolving fund", href: getRevolvingFundEditLink(record.id) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getRevolvingFundEditLink(record.id) }]
     : [];
+
+  if (record.status === RevolvingFundStatuses.Draft && hasApprovalSetup) {
+    items.push({ type: "button", icon: Clock3, label: "Submit", onSelect: () => setDialogAction("submitApproval") });
+  }
 
   if (canApproveRevolvingFund(record.status) && approval.canDecide) {
     items.push({
@@ -78,13 +83,17 @@ export function RevolvingFundRecordActions({
     });
   }
 
-  if (canReturnToDraftRevolvingFund(record.status) && Boolean(hasApprovalSetup)) {
+  if (canReturnToDraftRevolvingFund(record.status, hasApprovalSetup)) {
     items.push({
       type: "button",
       icon: Undo2,
       label: "Return to Draft",
       onSelect: () => setDialogAction("returnDraft"),
     });
+  }
+
+  if (canUncancelRevolvingFund(record.status, hasApprovalSetup)) {
+    items.push({ type: "button", icon: Undo2, label: "Uncancel", onSelect: () => setDialogAction("uncancel") });
   }
 
   if (canUndoApprovalRevolvingFund(record.status) && Boolean(hasApprovalSetup)) {
@@ -188,12 +197,16 @@ export function RevolvingFundRecordActions({
           onConfirm={async () => {
             if (dialogAction === "deleteDraft") {
               onDeleteRecord?.(record);
+            } else if (dialogAction === "submitApproval") {
+              onUpdateStatus(record, RevolvingFundStatuses.ForApproval);
             } else if (dialogAction === "approve") {
               if (!(await approval.decide("approve", reason))) return;
             } else if (dialogAction === "disapprove") {
               if (!(await approval.decide("disapprove", reason))) return;
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, RevolvingFundStatuses.Draft);
+            } else if (dialogAction === "uncancel") {
+              onUpdateStatus(record, RevolvingFundStatuses.Saved);
             } else if (dialogAction === "undoApproval") {
               onUpdateStatus(record, RevolvingFundStatuses.ForApproval);
             } else if (dialogAction === "undoDisapproval") {

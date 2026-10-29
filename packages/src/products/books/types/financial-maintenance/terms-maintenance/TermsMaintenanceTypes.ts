@@ -50,7 +50,7 @@ export type TermsMaintenanceFormPageOptions = {
   initialValues?: TermsMaintenanceFormValues;
   isOpen?: boolean;
   mode?: TermsMaintenanceActionMode;
-  onSaved?: () => void;
+  onSaved?: (term: TermsMaintenance) => void;
 };
 
 export type TermsMaintenanceStoreOptions = {
@@ -68,6 +68,7 @@ export type TermsMaintenanceDrawerProps = {
   isOpen: boolean;
   mode: TermsMaintenanceActionMode;
   onClose: () => void;
+  onSaved?: (term: TermsMaintenance) => void;
   term?: TermsMaintenance;
 };
 

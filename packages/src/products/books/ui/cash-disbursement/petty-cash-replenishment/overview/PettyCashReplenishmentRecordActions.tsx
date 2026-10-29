@@ -10,6 +10,7 @@ import {
   canDisapprovePettyCashReplenishment,
   canEditPettyCashReplenishment,
   canReturnToDraftPettyCashReplenishment,
+  canUncancelPettyCashReplenishment,
   canUndoApprovalPettyCashReplenishment,
   canUndoDisapprovalPettyCashReplenishment,
   getPettyCashReplenishmentEditLink,
@@ -38,7 +39,7 @@ export function PettyCashReplenishmentRecordActions({
   record: PettyCashReplenishmentRecord;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+    "approve" | "disapprove" | "returnDraft" | "uncancel" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
   >(null);
   const [reason, setReason] = useState("");
   const canEdit = canEditPettyCashReplenishment(record.status);
@@ -53,7 +54,7 @@ export function PettyCashReplenishmentRecordActions({
     : null;
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit petty cash replenishment", href: getPettyCashReplenishmentEditLink(record.id) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getPettyCashReplenishmentEditLink(record.id) }]
     : [];
 
   if (canApprovePettyCashReplenishment(record.status) && approval.canDecide) {
@@ -78,13 +79,17 @@ export function PettyCashReplenishmentRecordActions({
     });
   }
 
-  if (canReturnToDraftPettyCashReplenishment(record.status) && Boolean(hasApprovalSetup)) {
+  if (canReturnToDraftPettyCashReplenishment(record.status, hasApprovalSetup)) {
     items.push({
       type: "button",
       icon: Undo2,
       label: "Return to Draft",
       onSelect: () => setDialogAction("returnDraft"),
     });
+  }
+
+  if (canUncancelPettyCashReplenishment(record.status, hasApprovalSetup)) {
+    items.push({ type: "button", icon: Undo2, label: "Uncancel", onSelect: () => setDialogAction("uncancel") });
   }
 
   if (canUndoApprovalPettyCashReplenishment(record.status) && Boolean(hasApprovalSetup)) {
@@ -194,6 +199,8 @@ export function PettyCashReplenishmentRecordActions({
               if (!(await approval.decide("disapprove", reason))) return;
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, PettyCashReplenishmentStatuses.Draft);
+            } else if (dialogAction === "uncancel") {
+              onUpdateStatus(record, PettyCashReplenishmentStatuses.Saved);
             } else if (dialogAction === "undoApproval") {
               onUpdateStatus(record, PettyCashReplenishmentStatuses.ForApproval);
             } else if (dialogAction === "undoDisapproval") {

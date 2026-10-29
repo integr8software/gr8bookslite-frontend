@@ -88,6 +88,7 @@ export function BillingStatementCustomerFields({
         />
         <PurchaseRequestFieldShell controlId="billing-statement-remarks" label="Remarks">
           <AppLimitedTextarea
+            placeholder="Enter remarks (optional)..."
             id="billing-statement-remarks"
             readOnly={isReadonly}
             value={values.remarks}

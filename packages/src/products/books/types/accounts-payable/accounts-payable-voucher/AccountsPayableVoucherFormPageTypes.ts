@@ -25,6 +25,7 @@ export type AccountsPayableVoucherTextFieldProps = {
 
 export type AccountsPayableVoucherTextareaFieldProps = Omit<AccountsPayableVoucherTextFieldProps, "onChange"> & {
   onChange: ChangeEventHandler<HTMLTextAreaElement>;
+  placeholder?: string;
 };
 
 export type AccountsPayableVoucherFieldShellProps = {

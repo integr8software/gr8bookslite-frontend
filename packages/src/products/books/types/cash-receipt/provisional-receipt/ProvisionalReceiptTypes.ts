@@ -11,6 +11,8 @@ export type ProvisionalReceiptStatus = "Cancelled" | "Disapproved" | "Draft" | "
 
 export type ProvisionalReceiptRecord = {
   id: string;
+  temporaryId?: string | null;
+  transactionNo?: string;
   amount: number;
   createdBy?: string | null;
   createdAt?: string;
@@ -55,6 +57,7 @@ export type ProvisionalReceiptLineEntry = {
 
 export type ProvisionalReceiptFormValues = {
   receiptNo: string;
+  transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
   customerName: string;

@@ -147,7 +147,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   }
 
   function calculateItem(item: RevolvingFundItem): RevolvingFundItem {
-    const taxFields = calculateRevolvingFundItemTaxFields(item.amount, item.vatType, item.ewtCode, taxCodes);
+    const taxFields = calculateRevolvingFundItemTaxFields(item.amount, item.vatType, item.ewtCode, taxCodes, item.atcTreatment);
     return { ...item, ...taxFields };
   }
 

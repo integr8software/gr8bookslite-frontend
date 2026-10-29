@@ -24,10 +24,10 @@ export function createCashAdvanceCustomizedReportData(
   const items = values.items.map((item, index) => ({
     lineNo: index + 1,
     expenseCategory: "",
-    particulars: item.particulars || "",
+    particulars: item.particulars?.trim() || item.remarks?.trim() || values.remarks.trim(),
     dateNeeded: "",
     amount: formatCurrency(Number(item.amount.replace(/,/g, "")) || 0, currency),
-    remarks: item.remarks || "",
+    remarks: item.particulars?.trim() || item.remarks?.trim() || values.remarks.trim(),
   }));
 
   while (items.length < 5) {
@@ -54,7 +54,7 @@ export function createCashAdvanceCustomizedReportData(
     projectName: values.projectName,
     accountTitle: [values.accountCode, values.accountTitle].filter(Boolean).join("  "),
     costCenter: values.costCenter || Array.from(new Set(values.items.map((item) => centerName(item.responsibilityCenter)).filter(Boolean))).join(", "),
-    purpose: values.remarks,
+    purpose: values.remarks.trim() || "-",
     terms: "1. This cash advance shall be used for the purpose stated above.\n2. All expenses shall be supported with official receipts and liquidated on or before the required liquidation date.\n3. Any unutilized amount shall be returned to the company.\n4. Failure to liquidate on time may result in deduction from salary.",
     totalAmount: formatCurrency(total, currency),
     preparedBy: requested?.name || values.partyName,

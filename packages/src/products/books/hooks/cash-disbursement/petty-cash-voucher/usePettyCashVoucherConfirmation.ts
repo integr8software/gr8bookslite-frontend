@@ -25,9 +25,7 @@ export function usePettyCashVoucherConfirmation({ approvalActions, approvalTrans
     if (action === "draft") return page.save(PettyCashVoucherStatuses.Draft);
 
     if (action === "approve" || action === "disapprove") {
-      if (approvalTransaction?.canUpdateStatus) {
-        return approvalActions.decide(action, approvalTransaction.id, remarks);
-      }
+      return approvalTransaction?.canUpdateStatus ? approvalActions.decide(action, approvalTransaction.id, remarks) : false;
     }
 
     const nextStatus = getPettyCashVoucherConfirmationStatus(action);
@@ -39,12 +37,10 @@ export function usePettyCashVoucherConfirmation({ approvalActions, approvalTrans
 
 function getPettyCashVoucherConfirmationStatus(action: PettyCashVoucherConfirmationAction): PettyCashVoucherStatus | null {
   switch (action) {
-    case "approve":
-      return PettyCashVoucherStatuses.Saved;
-    case "disapprove":
-      return PettyCashVoucherStatuses.Disapproved;
     case "returnDraft":
       return PettyCashVoucherStatuses.Draft;
+    case "uncancel":
+      return PettyCashVoucherStatuses.Saved;
     case "undoApproval":
     case "undoDisapproval":
       return PettyCashVoucherStatuses.ForApproval;

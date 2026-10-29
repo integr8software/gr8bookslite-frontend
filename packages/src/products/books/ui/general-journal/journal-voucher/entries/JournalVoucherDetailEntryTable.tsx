@@ -5,36 +5,40 @@ import { formatJournalVoucherAmount } from "@gr8books/frontend/products/books/da
 import type { JournalVoucherLookupTax, JournalVoucherMaintenanceType, JournalVoucherSourceDetail } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { ModuleDataEntryDropdownCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryDropdownCell";
+import { ModuleDataEntryMoneyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryMoneyCell";
 import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
+import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
 import { useDataEntryTablePreferences } from "@gr8books/frontend/shared/hooks/module/useDataEntryTablePreferences";
-import { AtcTreatmentOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
+import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
 import { JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 type DetailRow = JournalVoucherSourceDetail & { id: string; transactionDetail: string };
-type DetailColumnId = "partyName" | "transactionDetail" | "grossAmount" | "vatType" | "vatPercent" | "vatAmount" | "netOfVat" | "atc" | "atcTreatment" | "atcPercent" | "netPayableAmount" | "responsibilityCenter" | "debit" | "credit";
+type DetailColumnId = "partyName" | "transactionDetail" | "grossAmount" | "vatType" | "vatPercent" | "vatAmount" | "netOfVat" | "atc" | "atcTreatment" | "atcPercent" | "netPayableAmount" | "particulars" | "responsibilityCenter" | "referenceNo";
 
-const columnIds: DetailColumnId[] = ["partyName", "transactionDetail", "grossAmount", "vatType", "vatPercent", "vatAmount", "netOfVat", "atc", "atcTreatment", "atcPercent", "netPayableAmount", "responsibilityCenter", "debit", "credit"];
-const protectedColumns = new Set<DetailColumnId>(["partyName", "transactionDetail", "grossAmount", "netPayableAmount", "debit", "credit"]);
+const columnIds: DetailColumnId[] = ["partyName", "transactionDetail", "grossAmount", "vatType", "vatPercent", "vatAmount", "netOfVat", "atcTreatment", "atc", "atcPercent", "netPayableAmount", "particulars", "responsibilityCenter", "referenceNo"];
+const defaultVisibleColumns: DetailColumnId[] = ["partyName", "transactionDetail", "grossAmount", "vatType", "atc", "netPayableAmount", "particulars"];
+const protectedColumns = new Set<DetailColumnId>(["partyName", "transactionDetail", "grossAmount"]);
 const labels: Record<DetailColumnId, string> = {
-  partyName: "Party Name", transactionDetail: "Transaction Detail", grossAmount: "Gross Amount",
+  partyName: "Party Name", transactionDetail: "Transaction Details", grossAmount: "Gross Amount",
   vatType: "VAT Type", vatPercent: "VAT %", vatAmount: "VAT Amount", netOfVat: "Net of VAT",
   atc: "ATC Code", atcTreatment: "ATC Treatment", atcPercent: "ATC %",
-  netPayableAmount: "Net Disbursement", responsibilityCenter: "Responsibility Center", debit: "Debit", credit: "Credit",
+  netPayableAmount: "Net Disbursement", particulars: "Particulars", responsibilityCenter: "Responsibility Center", referenceNo: "Reference No",
 };
 const widths: Record<DetailColumnId, number> = {
-  partyName: 190, transactionDetail: 225, grossAmount: 145, vatType: 160, vatPercent: 100,
-  vatAmount: 145, netOfVat: 145, atc: 140, atcTreatment: 160, atcPercent: 100,
-  netPayableAmount: 155, responsibilityCenter: 180, debit: 135, credit: 135,
+  partyName: 155, transactionDetail: 175, grossAmount: 120, vatType: 140, vatPercent: 100,
+  vatAmount: 120, netOfVat: 120, atcTreatment: 140, atc: 125, atcPercent: 100,
+  netPayableAmount: 140, particulars: 170, responsibilityCenter: 155, referenceNo: 135,
 };
-const amountColumns = new Set<DetailColumnId>(["grossAmount", "vatAmount", "netOfVat", "netPayableAmount", "debit", "credit"]);
+const amountColumns = new Set<DetailColumnId>(["grossAmount", "vatAmount", "netOfVat", "netPayableAmount"]);
 
-export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxCodes, page }: { details: JournalVoucherSourceDetail[]; maintenanceTypes: JournalVoucherMaintenanceType[]; taxCodes: JournalVoucherLookupTax[]; page: ReturnType<typeof useJournalVoucherFormPage> }) {
+export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxCodes, partyOptions, responsibilityCenterOptions, onAddPartyName, onAddResponsibilityCenter, page }: { details: JournalVoucherSourceDetail[]; maintenanceTypes: JournalVoucherMaintenanceType[]; taxCodes: JournalVoucherLookupTax[]; partyOptions: AppAdvancedDropdownOption[]; responsibilityCenterOptions: AppAdvancedDropdownOption[]; onAddPartyName?: (detailId: string) => void; onAddResponsibilityCenter?: (detailId: string) => void; page: ReturnType<typeof useJournalVoucherFormPage> }) {
   const preferences = useDataEntryTablePreferences<DetailColumnId>({
-    storageKey: "journal-voucher-detail-columns",
+    storageKey: "journal-voucher-detail-columns-v2",
     defaultColumnOrder: columnIds,
-    defaultVisibleColumnIds: columnIds.filter((id) => protectedColumns.has(id) || id === "vatType" || id === "atcTreatment" || id === "atc"),
+    defaultVisibleColumnIds: defaultVisibleColumns,
     defaultColumnWidths: widths,
     defaultColumnLabels: labels,
     protectedColumnIds: protectedColumns,
@@ -45,20 +49,19 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
     transactionDetail: maintenanceTypes.find((type) => type.id === detail.maintenanceTypeId && type.source === detail.maintenanceTypeSource)?.name || detail.maintenanceTypeName,
   })), [details, maintenanceTypes]);
   const transactionDetailOptions = useMemo<AppAdvancedDropdownOption[]>(() => maintenanceTypes.map((type) => ({
-    label: type.source,
+    label: type.source === "DISBURSEMENT" ? "Expenses" : type.source === "SERVICE" ? "Services" : "Collection",
     name: type.name,
     value: `${type.source}:${type.id}`,
   })), [maintenanceTypes]);
   const vatOptions = useMemo<AppAdvancedDropdownOption[]>(() => taxCodes
     .filter((code) => [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType].includes(code.taxType.trim().toUpperCase()) && code.status?.trim().toUpperCase() !== "INACTIVE")
     .map((code) => ({
-      description: code.taxDescription,
-      label: `${code.taxRate}%`,
-      name: `${code.taxType.trim().toUpperCase() === JournalVoucherInputVatTaxType ? "Input VAT" : "Output VAT"} | ${code.taxDescription}`,
+      description: code.taxType.trim().toUpperCase() === JournalVoucherInputVatTaxType ? "Input VAT" : "Output VAT",
+      name: `${code.taxDescription} (${code.taxRate}%)`,
       value: code.sourceKey || code.id || code.taxCode,
     })), [taxCodes]);
   const atcOptions = useMemo<AppAdvancedDropdownOption[]>(() => taxCodes
-    .filter((code) => [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType].includes(code.taxType.trim().toUpperCase()) && code.status?.trim().toUpperCase() !== "INACTIVE")
+    .filter((code) => [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, "FWT"].includes(code.taxType.trim().toUpperCase()) && code.status?.trim().toUpperCase() !== "INACTIVE")
     .map((code) => ({
       description: [code.taxDescription, code.taxType].filter(Boolean).join(" | "),
       label: `${code.taxRate}%`,
@@ -68,7 +71,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
     })), [taxCodes]);
   const hasCopiedSource = details.some((detail) => detail.source === "CV" || detail.source === "DV");
   const columns: ModuleDataEntryColumn<DetailRow>[] = preferences.columnOrder
-    .filter((id) => preferences.visibleColumnIds.includes(id))
+    .filter((id) => columnIds.includes(id) && preferences.visibleColumnIds.includes(id))
     .map((id) => ({
       id,
       header: preferences.columnLabels[id],
@@ -77,31 +80,40 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       widthMode: "fixed" as const,
       isRemovable: !protectedColumns.has(id),
       renderCell: (row: DetailRow, _index, context) => {
+        if (id === "particulars") return <ModuleDataEntryRemarksCell inputId={context.fieldId} inputName={context.fieldName} isReadonly={page.isReadonly || hasCopiedSource || row.source !== "JV"} value={row.particulars}
+          dialogTitle="Particulars" placeholder="" textareaId={`${context.fieldId}-dialog`} onChange={(value) => page.updateDetail(row.id, { particulars: value })} />;
         if (!page.isReadonly && !hasCopiedSource && row.source === "JV") {
           const inputClass = "h-8 w-full min-w-0 bg-transparent px-2 text-sm outline-none focus:bg-white focus:ring-1 focus:ring-[#09265b]";
+          if (id === "partyName" || id === "responsibilityCenter") return (
+            <ModuleDataEntryDropdownCell
+              id={context.fieldId}
+              name={context.fieldName}
+              value={String(row[id] ?? "")}
+              options={id === "partyName" ? partyOptions : responsibilityCenterOptions}
+              searchPlaceholder={`Search ${labels[id]}`}
+              addAction={id === "partyName" && onAddPartyName ? { label: "Add Party", onClick: () => onAddPartyName(row.id) } : id === "responsibilityCenter" && onAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: () => onAddResponsibilityCenter(row.id) } : undefined}
+              onChange={(value) => page.updateDetail(row.id, { [id]: value })}
+            />
+          );
           if (id === "transactionDetail") return (
-            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={row.maintenanceTypeId ? `${row.maintenanceTypeSource}:${row.maintenanceTypeId}` : ""} options={transactionDetailOptions} searchPlaceholder="Search transaction detail" onChange={(value) => {
+            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={row.maintenanceTypeId ? `${row.maintenanceTypeSource}:${row.maintenanceTypeId}` : ""} options={transactionDetailOptions} searchPlaceholder="Search collection, services, or expenses" onChange={(value) => {
               const selected = maintenanceTypes.find((type) => `${type.source}:${type.id}` === value);
               page.updateDetail(row.id, selected ? { maintenanceTypeId: selected.id, maintenanceTypeSource: selected.source, maintenanceTypeName: selected.name, accountCode: selected.accountCode, accountTitle: selected.accountTitle } : { maintenanceTypeId: "", maintenanceTypeSource: "", maintenanceTypeName: "", accountCode: "", accountTitle: "" });
             }} />
           );
           if (id === "vatType" || id === "atc") return (
-            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={String(row[id] ?? "")} options={id === "vatType" ? vatOptions : atcOptions} optionViewToggle={id === "atc"} readOnly={id === "atc" && row.atcTreatment !== "Inclusive" && row.atcTreatment !== "Top Up"} searchPlaceholder={id === "vatType" ? "Search Input or Output VAT" : "Search CWT or EWT code, rate, or description"} onChange={(value) => {
+            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={String(row[id] ?? "")} options={id === "vatType" ? vatOptions : atcOptions} optionViewToggle={id === "atc"} readOnly={id === "atc" && row.atcTreatment !== "Inclusive" && row.atcTreatment !== "Top Up"} searchPlaceholder={id === "vatType" ? "Search Input or Output VAT" : "Search ATC code, rate, or description"} onChange={(value) => {
               const selected = taxCodes.find((code) => (code.sourceKey || code.id || code.taxCode) === value);
               page.updateDetail(row.id, id === "vatType" ? { vatType: value, vatPercent: Number(selected?.taxRate ?? 0) } : { atc: value, atcPercent: Number(selected?.taxRate ?? 0) });
             }} />
           );
           if (id === "atcTreatment") return (
-            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={row.atcTreatment || "None"} options={AtcTreatmentOptions} searchPlaceholder="Search ATC treatment" onChange={(value) => page.updateDetail(row.id, value === "Inclusive" || value === "Top Up" ? { atcTreatment: value } : { atcTreatment: "None", atc: "", atcPercent: 0, atcAmount: 0 })} />
+            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={row.atcTreatment === "None" ? "" : row.atcTreatment ?? ""} options={AtcTreatmentSelectionOptions} searchPlaceholder="Search ATC treatment" onChange={(value) => page.updateDetail(row.id, value === "Inclusive" || value === "Top Up" ? { atcTreatment: value } : { atcTreatment: "", atc: "", atcPercent: 0, atcAmount: 0 })} />
           );
-          if (id === "debit" || id === "credit") return (
-            <input type="number" min="0" step="0.01" className={`${inputClass} text-right`} value={Number(row[id] ?? 0)} onChange={(event) => {
-              const amount = Number(event.target.value || 0);
-              page.updateDetail(row.id, { [id]: amount, ...(amount > 0 ? { [id === "debit" ? "credit" : "debit"]: 0 } : {}) });
-            }} />
-          );
+          if (id === "referenceNo") return <ModuleDataEntryReadonlyCell value={row.source === "JV" ? "" : `${row.source}:${row.voucherNo}`} />;
+          if (id === "netPayableAmount") return <ModuleDataEntryReadonlyCell align="right" value={formatJournalVoucherAmount(Number(row.netPayableAmount ?? 0))} />;
           if (amountColumns.has(id) || id === "vatPercent" || id === "atcPercent") return (
-            <input type="number" min="0" step="0.01" className={`${inputClass} text-right`} value={Number(row[id] ?? 0)} onChange={(event) => page.updateDetail(row.id, { [id]: Number(event.target.value || 0) })} />
+            <ModuleDataEntryMoneyCell allowNegative={id === "grossAmount"} id={context.fieldId} name={context.fieldName} value={Number(row[id] ?? 0)} onChange={(value) => page.updateDetail(row.id, { [id]: parseMoneyNumberInput(value) })} />
           );
           return <input className={inputClass} value={String(row[id] ?? "")} onChange={(event) => page.updateDetail(row.id, { [id]: event.target.value })} />;
         }
@@ -109,7 +121,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
         const tax = id === "vatType" || id === "atc"
           ? taxCodes.find((code) => [code.sourceKey, code.taxCode, code.taxAlias, code.officialAtcCode].some((key) => key?.toLowerCase() === String(value ?? "").toLowerCase()))
           : undefined;
-        const display = amountColumns.has(id)
+        const display = id === "referenceNo" ? (row.source === "JV" ? "" : `${row.source}:${row.voucherNo}`) : amountColumns.has(id)
           ? formatJournalVoucherAmount(Number(value ?? 0))
           : id === "vatPercent" || id === "atcPercent" ? `${Number(value ?? 0)}%`
             : id === "vatType" ? tax?.taxDescription || String(value ?? "")
@@ -123,25 +135,20 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
     netPayableAmount: sum.netPayableAmount + Number(detail.netPayableAmount ?? 0),
     vatAmount: sum.vatAmount + Number(detail.vatAmount ?? 0),
     netOfVat: sum.netOfVat + Number(detail.netOfVat ?? 0),
-    debit: sum.debit + Number(detail.debit ?? 0),
-    credit: sum.credit + Number(detail.credit ?? 0),
-  }), { grossAmount: 0, netPayableAmount: 0, vatAmount: 0, netOfVat: 0, debit: 0, credit: 0 });
+  }), { grossAmount: 0, netPayableAmount: 0, vatAmount: 0, netOfVat: 0 });
 
   return (
     <ModuleDataEntry
       rowNumberColumnWidth={48}
       autoGrow
-      integratedHeader
-      bordered
-      collapsible
-      collapseOnHeaderClick
+      fitColumnsToContainer
+      embedded
       addButtonLabel="Add Entry"
-      sectionNumber={4}
-      title="Journal Voucher Details"
+      title="Transaction Details"
       emptyRowLabel="row"
       error={page.errors.lines ?? page.errors.balance}
       columns={columns}
-      columnOptions={preferences.columnOrder.map((id) => ({ id, label: preferences.columnLabels[id], width: preferences.columnWidths[id], widthMode: "fixed", isHideable: !protectedColumns.has(id), isVisible: preferences.visibleColumnIds.includes(id) }))}
+      columnOptions={preferences.columnOrder.filter((id) => columnIds.includes(id)).map((id) => ({ id, label: preferences.columnLabels[id], width: preferences.columnWidths[id], widthMode: "fixed", isHideable: !protectedColumns.has(id), isVisible: preferences.visibleColumnIds.includes(id) }))}
       rows={rows}
       isReadonly={page.isReadonly || hasCopiedSource}
       isRowReadonly={(row) => row.source !== "JV"}
@@ -153,10 +160,8 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
         netPayableAmount: formatJournalVoucherAmount(totals.netPayableAmount),
         vatAmount: formatJournalVoucherAmount(totals.vatAmount),
         netOfVat: formatJournalVoucherAmount(totals.netOfVat),
-        debit: formatJournalVoucherAmount(totals.debit),
-        credit: formatJournalVoucherAmount(totals.credit),
       } : undefined}
-      getCellValue={(row, columnId) => String(row[columnId as DetailColumnId] ?? "")}
+      getCellValue={(row, columnId) => columnId === "referenceNo" && row.source !== "JV" ? `${row.source}:${row.voucherNo}` : String(row[columnId as DetailColumnId] ?? "")}
       onAddRows={page.addDetails}
       onDuplicateRow={page.duplicateDetail}
       onInsertRow={page.insertDetail}

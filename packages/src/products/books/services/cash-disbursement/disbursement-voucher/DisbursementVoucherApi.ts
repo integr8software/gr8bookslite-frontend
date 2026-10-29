@@ -152,8 +152,10 @@ export async function createDisbursementVoucherApi(payload: {
       netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
       partyCode: detail.partyCode || payload.partyCode,
       partyName: detail.partyName || payload.partyName,
-      responsibilityCenter: detail.responsibilityCenter || payload.projectCode || payload.costCenter || "",
+      responsibilityCenter: detail.responsibilityCenter || "",
+      responsibilityCenterId: detail.responsibilityCenterId,
       referenceId: detail.refId || "",
+      cashAdvanceDetailId: detail.cashAdvanceDetailId,
       checkDate: cleanOptional(detail.checkDate),
       checkNo: detail.checkNo,
       checkStatus: detail.checkStatus,
@@ -235,8 +237,10 @@ export async function updateDisbursementVoucherApi(
             netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
             partyCode: detail.partyCode || payload.partyCode,
             partyName: detail.partyName || payload.partyName,
-            responsibilityCenter: detail.responsibilityCenter || payload.projectCode || payload.costCenter || "",
+            responsibilityCenter: detail.responsibilityCenter || "",
+            responsibilityCenterId: detail.responsibilityCenterId,
             referenceId: detail.refId || "",
+            cashAdvanceDetailId: detail.cashAdvanceDetailId,
             checkDate: cleanOptional(detail.checkDate),
             checkNo: detail.checkNo,
             checkStatus: detail.checkStatus,
@@ -278,7 +282,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
     lineEntries?: ApiDisbursementVoucherLineAmountSource[];
     details?: ApiDisbursementVoucherLineAmountSource[];
   };
-  const rawDetails = (rawRecord.lineEntries ?? rawRecord.details ?? []) as ApiDisbursementVoucherLineAmountSource[];
+  const rawDetails = (rawRecord.details ?? rawRecord.lineEntries ?? []) as ApiDisbursementVoucherLineAmountSource[];
   const displayAmount = getDisbursementVoucherDisplayGrossAmount(record);
   const sourceDetails = rawDetails.filter((detail) => !isGeneratedDisbursementVoucherApiLine(detail));
   const computedDisburseAmount = sourceDetails.reduce((sum, detail) => sum + getDisbursementVoucherApiLineDisburseAmount(detail), 0);
@@ -303,7 +307,9 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
       partyCode: detail.partyCode ?? undefined,
       partyName: detail.partyName ?? undefined,
       responsibilityCenter: detail.responsibilityCenter ?? undefined,
+      responsibilityCenterId: detail.responsibilityCenterId ?? undefined,
       refId: detail.referenceId ?? undefined,
+      cashAdvanceDetailId: detail.cashAdvanceDetailId ?? undefined,
       vatType: detail.vatType ?? undefined,
       vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
       atcCode: detail.atcCode ?? undefined,
@@ -451,7 +457,7 @@ function getDisbursementVoucherApiLineDisburseAmount(entry: ApiDisbursementVouch
   return Number(entry.debit || 0);
 }
 
-function isGeneratedDisbursementVoucherApiLine(entry: ApiDisbursementVoucherLineAmountSource) {
+export function isGeneratedDisbursementVoucherApiLine(entry: ApiDisbursementVoucherLineAmountSource) {
   const id = String(entry.id ?? "");
   const accountName = String(entry.accountName || entry.accountTitle || "")
     .trim()
@@ -541,10 +547,10 @@ function getDisbursementVoucherPayloadJournalEntries(
     credit: Number(detail.credit || 0),
     vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
     atcCode: detail.taxDetails?.atcCode ?? detail.atcCode ?? "",
-    atcTreatment: detail.taxDetails?.atcTreatment ?? "None",
     partyCode: detail.partyCode ?? "",
     partyName: detail.partyName ?? "",
     responsibilityCenter: detail.responsibilityCenter ?? "",
+    responsibilityCenterId: detail.responsibilityCenterId,
     refNo: detail.refId ?? "",
   }));
 }

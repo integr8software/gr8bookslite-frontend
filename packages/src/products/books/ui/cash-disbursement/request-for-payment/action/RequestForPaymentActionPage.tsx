@@ -17,6 +17,9 @@ import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/typ
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
+import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
+import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
+import { TermsMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
@@ -33,6 +36,9 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
   const router = useRouter();
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
+  const [isPaymentTypeDrawerOpen, setIsPaymentTypeDrawerOpen] = useState(false);
+  const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
+  const [isTermsDrawerOpen, setIsTermsDrawerOpen] = useState(false);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [isEntryResponsibilityCenterDrawerOpen, setIsEntryResponsibilityCenterDrawerOpen] = useState(false);
@@ -99,7 +105,10 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         </ModuleStickyActionHeader>
         <RequestForPaymentDetailsFields
               page={page}
+              onOpenBankDrawer={() => setIsBankDrawerOpen(true)}
               onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+              onOpenPaymentTypeDrawer={() => setIsPaymentTypeDrawerOpen(true)}
+              onOpenTermsDrawer={() => setIsTermsDrawerOpen(true)}
               onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
               onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
         />
@@ -124,10 +133,34 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Vendor"
-        title="Add Payee"
+        title="Add Requestor"
         onAddRecord={partyStore.addRecord}
         onClose={() => setIsPartyDrawerOpen(false)}
         onCreateParty={handleCreateParty}
+      />
+      <PaymentTypeDrawer
+        isOpen={!page.isReadonly && isPaymentTypeDrawerOpen}
+        mode="add"
+        onClose={() => setIsPaymentTypeDrawerOpen(false)}
+      />
+      <BankMasterfileDrawer
+        isOpen={!page.isReadonly && isBankDrawerOpen}
+        mode="add"
+        onClose={() => setIsBankDrawerOpen(false)}
+        onSaved={(bank) => {
+          page.updateField("bankId", bank.id);
+          page.updateField("bankAccountNo", bank.accountNumber);
+          page.updateField("bankName", bank.bankName);
+        }}
+      />
+      <TermsMaintenanceDrawer
+        isOpen={!page.isReadonly && isTermsDrawerOpen}
+        mode="add"
+        onClose={() => setIsTermsDrawerOpen(false)}
+        onSaved={(term) => {
+          page.updateField("termId", term.id);
+          page.updateField("termName", term.name);
+        }}
       />
       <ResponsibilityCenterDrawer
         isOpen={!page.isReadonly && (isResponsibilityCenterDrawerOpen || isEntryResponsibilityCenterDrawerOpen)}

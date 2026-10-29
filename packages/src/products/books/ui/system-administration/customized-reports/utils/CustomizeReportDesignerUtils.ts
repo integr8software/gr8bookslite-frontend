@@ -695,8 +695,6 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
     receivedBy: isCashAdvance ? "Juan Dela Cruz" : "",
     attachments: isCashAdvance ? "Itinerary / Quotation, Booking Confirmation" : "",
     partyCode: isSupplierAdvance ? "SUP-0001" : "",
-    partyAddress: isRequestForPayment ? "123 Sample Street" : "",
-    partyTin: isRequestForPayment ? "000-000-000-000" : "",
     paymentType: isRequestForPayment ? "Bank Transfer" : "",
     dateNeeded: isRequestForPayment ? "October 7, 2026" : "",
     poReference: isSupplierAdvance ? "PO-2026-0001" : "",

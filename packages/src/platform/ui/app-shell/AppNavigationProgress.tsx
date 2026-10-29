@@ -161,10 +161,10 @@ export function AppNavigationProgress() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed left-0 right-0 top-0 z-80 h-1 overflow-hidden bg-transparent"
+      className="pointer-events-none fixed left-0 right-0 top-0 z-80 h-0.5 overflow-hidden bg-transparent"
     >
       <div
-        className="h-full origin-left bg-skyblue shadow-[0_0_10px_rgba(42,169,224,0.75)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none"
+        className="h-full origin-left bg-skyblue shadow-[0_0_6px_rgba(42,169,224,0.6)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none"
         style={{
           opacity: isVisible ? 1 : 0,
           transform: `scaleX(${progress / 100})`,

@@ -176,11 +176,12 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         title="Disbursement Voucher Totals"
         currency={currency}
         rows={[
-          { label: "Subtotal (Gross)", amount: getExpenseEntryColumnTotal(expenseRows, "amount") },
+          { label: "Subtotal (Gross Amount)", amount: getExpenseEntryColumnTotal(expenseRows, "amount") },
           { label: "Net of VAT", amount: getExpenseEntryColumnTotal(expenseRows, "netAmount") },
-          { label: "VAT", amount: getExpenseEntryColumnTotal(expenseRows, "vatAmount") },
-          { label: "EWT", amount: getExpenseEntryColumnTotal(expenseRows, "atcAmount"), deduction: true },
+          { label: "Input VAT", amount: getExpenseEntryColumnTotal(expenseRows, "vatAmount") },
+          { label: "Less: Withholding Tax", amount: getExpenseEntryColumnTotal(expenseRows, "atcAmount"), deduction: true },
         ]}
+        totalLabel="Amount for Disbursement"
         totalAmount={getExpenseEntryColumnTotal(expenseRows, "disburseAmount")}
       />
       <DisbursementVoucherAccountingEntryTable

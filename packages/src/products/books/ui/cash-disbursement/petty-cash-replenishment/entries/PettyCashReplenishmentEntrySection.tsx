@@ -291,11 +291,12 @@ export function PettyCashReplenishmentEntrySection({
         title="Petty Cash Replenishment Totals"
         currency={page.values.currency}
         rows={[
-          { label: "Subtotal (Gross)", amount: page.totals.totalAmount },
+          { label: "Subtotal (Gross Amount)", amount: page.totals.totalAmount },
           { label: "Net of VAT", amount: page.totals.netAmount },
-          { label: "VAT", amount: page.totals.vatAmount },
-          { label: "EWT", amount: page.totals.atcAmount, deduction: true },
+          { label: "Input VAT", amount: page.totals.vatAmount },
+          { label: "Less: Withholding Tax", amount: page.totals.atcAmount, deduction: true },
         ]}
+        totalLabel="Amount for Replenishment"
         totalAmount={page.totals.disburseAmount}
       />
       <PettyCashReplenishmentAccountingEntryTable

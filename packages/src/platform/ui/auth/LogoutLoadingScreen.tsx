@@ -20,7 +20,7 @@ export function LogoutLoadingScreen() {
 							<div className="logout-shutdown-glow absolute inset-0" />
 							<div className="logout-shutdown-scanline absolute inset-x-0 h-10" />
 							<div className="logout-shutdown-collapse absolute left-1/2 top-1/2 h-1 w-24 rounded-full bg-skyblue" />
-							<Power className="logout-shutdown-power absolute left-1/2 top-1/2 h-10 w-10 text-skyblue" />
+							<Power className="logout-shutdown-power absolute left-1/2 top-1/2 h-10 w-10 text-white" />
 						</div>
 					</div>
 					<div className="absolute bottom-8 left-1/2 h-8 w-4 -translate-x-1/2 rounded-b-sm bg-darknavy/14" />

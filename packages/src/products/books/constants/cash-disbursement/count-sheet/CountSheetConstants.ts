@@ -10,6 +10,10 @@ export const CountSheetPaginationStorageKey = "gr8booksneo.pccs.pagination.v1";
 export const CountSheetTablePreferencesStorageKey = "gr8booksneo:count-sheet:table-preferences";
 export const CountSheetTablePreferencesModuleKey = "cash-disbursement:count-sheet";
 export const CountSheetDefaultSorting: SortingState = [{ id: "countDate", desc: true }];
+export const CountSheetFundTypeOptions = [
+  { label: "Petty Cash", name: "Petty Cash", value: "PETTY_CASH" },
+  { label: "Revolving Fund", name: "Revolving Fund", value: "REVOLVING_FUND" },
+];
 
 export const CountSheetReportColumns: ColumnDef<CountSheetRecord>[] = [
   { accessorKey: "sheetNo", header: "Sheet No.", size: 145, meta: { label: "Sheet No." } },
@@ -50,25 +54,30 @@ export const CountSheetDefaultColumnVisibility: Record<string, boolean> = {
   actions: true,
 };
 
-export const DefaultStandardDenominations: PettyCashCountDenominationItem[] = [
-  { denomination: 1000.0, label: "1,000.00", quantity: 0, amount: 0 },
-  { denomination: 500.0,  label: "500.00",   quantity: 0, amount: 0 },
-  { denomination: 200.0,  label: "200.00",   quantity: 0, amount: 0 },
-  { denomination: 100.0,  label: "100.00",   quantity: 0, amount: 0 },
-  { denomination: 50.0,   label: "50.00",    quantity: 0, amount: 0 },
-  { denomination: 20.0,   label: "20.00",    quantity: 0, amount: 0 },
-  { denomination: 10.0,   label: "10.00",    quantity: 0, amount: 0 },
-  { denomination: 5.0,    label: "5.00",     quantity: 0, amount: 0 },
-  { denomination: 1.0,    label: "1.00",     quantity: 0, amount: 0 },
-  { denomination: 0.25,   label: "0.25",     quantity: 0, amount: 0 },
-];
+export const CountSheetDenominationsByCountry: Record<"PH", PettyCashCountDenominationItem[]> = {
+  PH: [
+    { denomination: 1000, label: "1,000.00", quantity: 0, amount: 0 },
+    { denomination: 500, label: "500.00", quantity: 0, amount: 0 },
+    { denomination: 200, label: "200.00", quantity: 0, amount: 0 },
+    { denomination: 100, label: "100.00", quantity: 0, amount: 0 },
+    { denomination: 50, label: "50.00", quantity: 0, amount: 0 },
+    { denomination: 20, label: "20.00", quantity: 0, amount: 0 },
+    { denomination: 10, label: "10.00", quantity: 0, amount: 0 },
+    { denomination: 5, label: "5.00", quantity: 0, amount: 0 },
+    { denomination: 1, label: "1.00", quantity: 0, amount: 0 },
+    { denomination: 0.25, label: "0.25", quantity: 0, amount: 0 },
+    { denomination: 0.10, label: "0.10", quantity: 0, amount: 0 },
+    { denomination: 0.05, label: "0.05", quantity: 0, amount: 0 },
+    { denomination: 0.01, label: "0.01", quantity: 0, amount: 0 },
+  ],
+};
 
 export const DefaultCountSheetFormValues: CountSheetFormValues = {
   sheetNo: "",
   countDate: new Date().toISOString().slice(0, 10),
   countTime: "02:00 PM",
   fundType: "PETTY_CASH",
-  pettyCashFundName: "Petty Cash Fund - Main",
+  pettyCashFundName: "Petty Cash",
   fundCode: "PCF-001",
   custodianName: "",
   countedBy: "Accounting Department",
@@ -88,7 +97,7 @@ export const DefaultCountSheetFormValues: CountSheetFormValues = {
   witnessedByTitle: "Accounting Supervisor",
   approvedByName: "",
   approvedByTitle: "Finance Manager",
-  denominations: DefaultStandardDenominations.map((d) => ({ ...d })),
+  denominations: CountSheetDenominationsByCountry.PH.map((d) => ({ ...d })),
   checks: [],
   vouchers: [],
 };

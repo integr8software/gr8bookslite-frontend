@@ -62,9 +62,6 @@ export function PettyCashReplenishmentDetailEntryTable({
         responsibilityCenter: ["Responsibility Name", "Responsibility Center Name"].includes(columnLabels.responsibilityCenter)
           ? PettyCashReplenishmentEntryColumnLabels.responsibilityCenter
           : columnLabels.responsibilityCenter,
-        atcTreatment: columnLabels.atcTreatment === "ATC Treatment"
-          ? PettyCashReplenishmentEntryColumnLabels.atcTreatment
-          : columnLabels.atcTreatment,
       }),
     [columnLabels],
   );
@@ -76,10 +73,7 @@ export function PettyCashReplenishmentDetailEntryTable({
     if (["Responsibility Name", "Responsibility Center Name"].includes(columnLabels.responsibilityCenter)) {
       updateColumnHeader("responsibilityCenter", PettyCashReplenishmentEntryColumnLabels.responsibilityCenter);
     }
-    if (columnLabels.atcTreatment === "ATC Treatment") {
-      updateColumnHeader("atcTreatment", PettyCashReplenishmentEntryColumnLabels.atcTreatment);
-    }
-  }, [columnLabels.employee, columnLabels.responsibilityCenter, columnLabels.atcTreatment, updateColumnHeader]);
+  }, [columnLabels.employee, columnLabels.responsibilityCenter, updateColumnHeader]);
 
   const allColumns = useMemo(
     () =>

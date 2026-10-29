@@ -19,6 +19,7 @@ export type PettyCashReplenishmentConfirmationAction =
   | "undoApprove"
   | "undoDisapprove"
   | "returnDraft"
+  | "uncancel"
   | "cancel"
   | "deleteDraft";
 export type PettyCashReplenishmentActionPageState = ReturnType<typeof usePettyCashReplenishmentActionPage>;
@@ -113,7 +114,7 @@ export type PettyCashReplenishmentEntry = {
 };
 
 export type PettyCashReplenishmentEntryColumnId =
-  "pettyCashNo" | "pettyCashDate" | "employee" | "particulars" | "grossAmount" | "atcTreatment" | "responsibilityCenter";
+  "pettyCashNo" | "pettyCashDate" | "employee" | "particulars" | "grossAmount" | "responsibilityCenter";
 
 export type PettyCashReplenishmentAccountingEntry = {
   id: string;
@@ -124,6 +125,7 @@ export type PettyCashReplenishmentAccountingEntry = {
   particulars: string;
   accountCode: string;
   accountTitle: string;
+  atcTreatment?: AtcTreatment;
   debit: string;
   credit: string;
   responsibilityCenterCode: string;

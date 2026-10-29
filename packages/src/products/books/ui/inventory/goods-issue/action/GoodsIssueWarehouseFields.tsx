@@ -55,6 +55,7 @@ export function GoodsIssueWarehouseFields({ isReadonly, onUpdateField, values }:
         />
         <FieldShell controlId="goods-issue-remarks" label="Remarks">
           <AppLimitedTextarea
+            placeholder="Enter remarks (optional)..."
             id="goods-issue-remarks"
             value={values.remarks}
             readOnly={isReadonly}

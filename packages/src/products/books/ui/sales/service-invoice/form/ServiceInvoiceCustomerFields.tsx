@@ -93,6 +93,7 @@ export function ServiceInvoiceCustomerFields({ isReadonly, partyOptions, custome
           </FieldShell>
           <FieldShell controlId="service-invoice-remarks" isRequired={isFieldRequired("Remarks")} label="Remarks">
             <AppLimitedTextarea
+              placeholder={isFieldRequired("Remarks") ? "Enter remarks..." : "Enter remarks (optional)..."}
               id="service-invoice-remarks"
               value={values.remarks}
               readOnly={isReadonly}

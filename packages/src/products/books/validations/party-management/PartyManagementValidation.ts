@@ -164,6 +164,23 @@ export const PartyInformationFormSchema = z
       }
     }
 
+    if (values.partyTypes.includes("Employee")) {
+      if (!values.employeeAdvanceAccount.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Default Employee Advance Disbursement Type is required.",
+          path: ["employeeAdvanceAccount"],
+        });
+      }
+      if (!values.employeePayableAccount.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Default Employee Payable Account is required.",
+          path: ["employeePayableAccount"],
+        });
+      }
+    }
+
     if (values.atcCode && !isAtcCodeLike(values.atcCode)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

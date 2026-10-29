@@ -143,6 +143,7 @@ export function OfficialReceiptDetailsForm({
         </div>
         <FieldShell controlId="official-receipt-remarks" label="Remarks">
           <AppLimitedTextarea
+            placeholder="Enter remarks (optional)..."
             id="official-receipt-remarks"
             value={values.remarks}
             readOnly={isReadonly}

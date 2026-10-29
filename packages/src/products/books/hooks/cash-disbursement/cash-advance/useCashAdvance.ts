@@ -23,6 +23,8 @@ import {
   createCashAdvanceFormValues,
   createCashAdvanceFormValuesFromRecord,
   formatCashAdvanceAmount,
+  syncCashAdvanceRemarks,
+  withCashAdvanceRemarksFallback,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import type { ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
@@ -62,11 +64,14 @@ import {
   deleteCashAdvanceApi,
   fetchCashAdvanceById,
   fetchCashAdvanceList,
+  fetchCashAdvancePartyOptions,
   fetchNextCashAdvanceTransactionNo,
   updateCashAdvanceApi,
   updateCashAdvanceStatusApi,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 
@@ -162,6 +167,13 @@ export function useCashAdvanceActionForm(
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const hasApprovalSetup = useHasActiveApprovalWorkflow("CA");
+  const accessToken = useAppStore((state) => state.accessToken);
+  const profileQuery = useAuthProfileQuery({ accessToken, enabled: mode === CashAdvanceActionModes.Add });
+  const partyOptionsQuery = useQuery({
+    queryKey: PartyManagementQueryKeys.cashAdvancePartyOptions(),
+    queryFn: fetchCashAdvancePartyOptions,
+    enabled: mode === CashAdvanceActionModes.Add,
+  });
   const [loadedRecord, setLoadedRecord] = useState<CashAdvanceRecord | null>(null);
   const [values, setValues] = useState<CashAdvanceFormValues>(() =>
     createCashAdvanceFormValues(transactionCurrency.baseCurrencyCode),
@@ -172,6 +184,7 @@ export function useCashAdvanceActionForm(
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<CashAdvanceFormErrors>({});
   const [initialValues, setInitialValues] = useState(values);
+  const defaultPartyAppliedRef = useRef(false);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty = mode === CashAdvanceActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["transNo"]) : rawIsDirty;
   const availabilityWarning = useMemo(() => getCashAdvanceAvailabilityWarning(values), [values]);
@@ -183,6 +196,25 @@ export function useCashAdvanceActionForm(
     setValues,
     values,
   });
+
+  useEffect(() => {
+    if (mode !== CashAdvanceActionModes.Add || defaultPartyAppliedRef.current || !profileQuery.data?.user.name || !partyOptionsQuery.data) return;
+    const employees = partyOptionsQuery.data.filter((party) => !party.partyTypes?.length || party.partyTypes.some((type) => type.toLowerCase() === "employee"));
+    const emailMatches = employees.filter((party) => party.email?.trim().toLowerCase() === profileQuery.data.user.email.trim().toLowerCase());
+    const matchingParties = emailMatches.length ? emailMatches : employees.filter((party) => party.partyName.trim().toLowerCase() === profileQuery.data.user.name.trim().toLowerCase());
+    if (matchingParties.length !== 1) return;
+    defaultPartyAppliedRef.current = true;
+    const party = matchingParties[0];
+    const applyDefault = (current: CashAdvanceFormValues) => {
+      if (current.partyCode || current.items[0]?.partyCode) return current;
+      return { ...current, partyCode: party.partyCode, partyName: party.partyName,
+        items: [{ ...current.items[0], partyCode: party.partyCode, partyName: party.partyName,
+          cashAdvanceBalance: party.availableCashAdvance, cashAdvanceLimit: party.cashAdvanceLimit,
+          disbursementTypeId: party.employeeAdvanceDisbursementTypeId ?? "" }, ...current.items.slice(1)] };
+    };
+    setValues(applyDefault);
+    setInitialValues(applyDefault);
+  }, [mode, profileQuery.data, partyOptionsQuery.data, values.partyCode]);
 
   const refreshNextTransactionNo = useCallback(async () => {
     try {
@@ -267,7 +299,9 @@ export function useCashAdvanceActionForm(
   }, [mode, transactionCurrency.baseCurrencyCode, transactionCurrency.isBaseCurrencyResolved]);
 
   function updateField<Key extends keyof CashAdvanceFormValues>(key: Key, value: CashAdvanceFormValues[Key]) {
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) => key === "remarks"
+      ? syncCashAdvanceRemarks(current, String(value))
+      : { ...current, [key]: value });
     if (key in errors) {
       setErrors((current) => ({ ...current, [key]: undefined }));
     }
@@ -279,14 +313,18 @@ export function useCashAdvanceActionForm(
     setValues((current) => ({
       ...current,
       amount: totalAmount,
-      items,
+      items: (items.length ? items : [createBlankCashAdvanceItem()]).map((item) =>
+        item.particulars?.trim() || item.remarks?.trim() ? item : withCashAdvanceRemarksFallback(item, current.remarks)),
+      ...((current.items[0]?.partyCode !== items[0]?.partyCode || current.items[0]?.disbursementTypeId !== items[0]?.disbursementTypeId) && !items[0]?.disbursementTypeId
+        ? { disbursementTypeId: "", accountCode: "", accountTitle: "" } : {}),
     }));
   }
 
   function updateAccountingEntries(accountingEntries: CashAdvanceAccountingEntry[]) {
     setValues((current) => ({
       ...current,
-      accountingEntries,
+      accountingEntries: (accountingEntries.length ? accountingEntries : [createBlankCashAdvanceAccountingEntry()])
+        .map((entry) => entry.particulars?.trim() || entry.remarks?.trim() ? entry : withCashAdvanceRemarksFallback(entry, current.remarks)),
     }));
   }
 
@@ -397,6 +435,15 @@ export function useCashAdvanceActionForm(
     }
   }
 
+  async function reloadRecord() {
+    if (!loadedRecord) return;
+    const nextRecord = await fetchCashAdvanceById(loadedRecord.id);
+    const nextValues = createCashAdvanceFormValuesFromRecord(nextRecord);
+    setLoadedRecord(nextRecord);
+    setValues(nextValues);
+    setInitialValues(nextValues);
+  }
+
   function validateEntry(status: CashAdvanceStatus = CashAdvanceStatuses.ForApproval): boolean {
     if (mode === CashAdvanceActionModes.View || isSubmittingRef.current) return false;
     if (mode === CashAdvanceActionModes.Edit && !isDirty && status === loadedRecord?.status) {
@@ -416,6 +463,7 @@ export function useCashAdvanceActionForm(
   }
 
   async function resetAddValuesWithNextTransactionNo() {
+    defaultPartyAppliedRef.current = false;
     const nextValues = createCashAdvanceFormValues(transactionCurrency.baseCurrencyCode);
 
     try {
@@ -445,6 +493,7 @@ export function useCashAdvanceActionForm(
 
   return {
     availabilityWarning,
+    reloadRecord,
     discardDraft,
     errors,
     hasApprovalSetup,

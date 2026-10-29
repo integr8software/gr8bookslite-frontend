@@ -79,7 +79,7 @@ export function CompanyDetailsFields({
 	const logoInputRef = useRef<HTMLInputElement | null>(null);
 	const [logoInputKey, setLogoInputKey] = useState(0);
 	const isIndividual = values.taxpayerType === "individual";
-	const isOtherOrganizationType = values.nonIndividualType === "Others";
+	const isOtherOrganizationType = values.nonIndividualType === "Other";
 
 	useEffect(() => {
 		return () => {

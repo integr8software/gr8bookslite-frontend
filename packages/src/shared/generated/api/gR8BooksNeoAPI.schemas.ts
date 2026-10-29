@@ -214,6 +214,32 @@ export const WorkspaceCompanyResponseDtoTaxpayerType = {
   NON_INDIVIDUAL: 'NON_INDIVIDUAL',
 } as const;
 
+/**
+ * @nullable
+ */
+export type WorkspaceCompanyResponseDtoOrganizationType = typeof WorkspaceCompanyResponseDtoOrganizationType[keyof typeof WorkspaceCompanyResponseDtoOrganizationType] | null;
+
+
+export const WorkspaceCompanyResponseDtoOrganizationType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type WorkspaceCompanyResponseDtoStatus = typeof WorkspaceCompanyResponseDtoStatus[keyof typeof WorkspaceCompanyResponseDtoStatus];
 
 
@@ -244,7 +270,7 @@ export interface WorkspaceCompanyResponseDto {
   /** @nullable */
   ownerMiddleName: string | null;
   /** @nullable */
-  organizationType: string | null;
+  organizationType: WorkspaceCompanyResponseDtoOrganizationType;
   /** @nullable */
   organizationTypeOther: string | null;
   /** @nullable */
@@ -371,6 +397,32 @@ export interface CreateWorkspaceCompanyBillingDto {
   paymentAttemptId?: number;
 }
 
+/**
+ * @minLength 2
+ */
+export type CreateWorkspaceCompanyDtoNonIndividualType = typeof CreateWorkspaceCompanyDtoNonIndividualType[keyof typeof CreateWorkspaceCompanyDtoNonIndividualType];
+
+
+export const CreateWorkspaceCompanyDtoNonIndividualType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type CreateWorkspaceCompanyDtoTaxpayerType = typeof CreateWorkspaceCompanyDtoTaxpayerType[keyof typeof CreateWorkspaceCompanyDtoTaxpayerType];
 
 
@@ -380,6 +432,8 @@ export const CreateWorkspaceCompanyDtoTaxpayerType = {
 } as const;
 
 export interface CreateWorkspaceCompanyDto {
+  /** @minLength 2 */
+  nonIndividualType?: CreateWorkspaceCompanyDtoNonIndividualType;
   /** @pattern ^[A-Z]{2}$ */
   countryCode: string;
   /** @pattern ^[A-Z]{3}$ */
@@ -392,8 +446,6 @@ export interface CreateWorkspaceCompanyDto {
   middleName?: string;
   /** @minLength 2 */
   companyName?: string;
-  /** @minLength 2 */
-  nonIndividualType?: string;
   /** @minLength 2 */
   nonIndividualTypeOther?: string;
   logoFileName?: string;
@@ -411,6 +463,32 @@ export interface CreateWorkspaceCompanyDto {
   billing?: CreateWorkspaceCompanyBillingDto;
 }
 
+/**
+ * @minLength 2
+ */
+export type UpdateWorkspaceCompanyDtoNonIndividualType = typeof UpdateWorkspaceCompanyDtoNonIndividualType[keyof typeof UpdateWorkspaceCompanyDtoNonIndividualType];
+
+
+export const UpdateWorkspaceCompanyDtoNonIndividualType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type UpdateWorkspaceCompanyDtoTaxpayerType = typeof UpdateWorkspaceCompanyDtoTaxpayerType[keyof typeof UpdateWorkspaceCompanyDtoTaxpayerType];
 
 
@@ -424,6 +502,8 @@ export interface UpdateWorkspaceCompanyDto {
   countryCode?: string;
   /** @pattern ^[A-Z]{3}$ */
   baseCurrencyCode?: string;
+  /** @minLength 2 */
+  nonIndividualType?: UpdateWorkspaceCompanyDtoNonIndividualType;
   taxpayerType?: UpdateWorkspaceCompanyDtoTaxpayerType;
   /** @minLength 2 */
   lastName?: string;
@@ -432,8 +512,6 @@ export interface UpdateWorkspaceCompanyDto {
   middleName?: string;
   /** @minLength 2 */
   companyName?: string;
-  /** @minLength 2 */
-  nonIndividualType?: string;
   /** @minLength 2 */
   nonIndividualTypeOther?: string;
   logoFileName?: string;
@@ -1414,6 +1492,32 @@ export const OnboardingDraftCompanyDetailsResponseDtoTaxpayerType = {
   'non-individual': 'non-individual',
 } as const;
 
+/**
+ * @nullable
+ */
+export type OnboardingDraftCompanyDetailsResponseDtoNonIndividualType = typeof OnboardingDraftCompanyDetailsResponseDtoNonIndividualType[keyof typeof OnboardingDraftCompanyDetailsResponseDtoNonIndividualType] | null;
+
+
+export const OnboardingDraftCompanyDetailsResponseDtoNonIndividualType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export interface OnboardingDraftCompanyDetailsResponseDto {
   /** @nullable */
   taxpayerType: OnboardingDraftCompanyDetailsResponseDtoTaxpayerType;
@@ -1426,7 +1530,7 @@ export interface OnboardingDraftCompanyDetailsResponseDto {
   /** @nullable */
   companyName: string | null;
   /** @nullable */
-  nonIndividualType: string | null;
+  nonIndividualType: OnboardingDraftCompanyDetailsResponseDtoNonIndividualType;
   /** @nullable */
   nonIndividualTypeOther: string | null;
   /** @nullable */
@@ -1664,6 +1768,32 @@ export interface SaveOnboardingBillingResponseDto {
   nextStep: string;
 }
 
+/**
+ * @minLength 2
+ */
+export type SaveOnboardingCompanyDetailsDtoNonIndividualType = typeof SaveOnboardingCompanyDetailsDtoNonIndividualType[keyof typeof SaveOnboardingCompanyDetailsDtoNonIndividualType];
+
+
+export const SaveOnboardingCompanyDetailsDtoNonIndividualType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type SaveOnboardingCompanyDetailsDtoTaxpayerType = typeof SaveOnboardingCompanyDetailsDtoTaxpayerType[keyof typeof SaveOnboardingCompanyDetailsDtoTaxpayerType];
 
 
@@ -1673,6 +1803,8 @@ export const SaveOnboardingCompanyDetailsDtoTaxpayerType = {
 } as const;
 
 export interface SaveOnboardingCompanyDetailsDto {
+  /** @minLength 2 */
+  nonIndividualType?: SaveOnboardingCompanyDetailsDtoNonIndividualType;
   /** @pattern ^[A-Z]{2}$ */
   countryCode: string;
   /** @pattern ^[A-Z]{3}$ */
@@ -1685,8 +1817,6 @@ export interface SaveOnboardingCompanyDetailsDto {
   middleName?: string;
   /** @minLength 2 */
   companyName?: string;
-  /** @minLength 2 */
-  nonIndividualType?: string;
   /** @minLength 2 */
   nonIndividualTypeOther?: string;
   /** @minLength 1 */
@@ -1716,6 +1846,32 @@ export const OnboardingCompanyDetailsResponseDtoTaxpayerType = {
   'non-individual': 'non-individual',
 } as const;
 
+/**
+ * @nullable
+ */
+export type OnboardingCompanyDetailsResponseDtoNonIndividualType = typeof OnboardingCompanyDetailsResponseDtoNonIndividualType[keyof typeof OnboardingCompanyDetailsResponseDtoNonIndividualType] | null;
+
+
+export const OnboardingCompanyDetailsResponseDtoNonIndividualType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export interface OnboardingCompanyDetailsResponseDto {
   taxpayerType: OnboardingCompanyDetailsResponseDtoTaxpayerType;
   /** @nullable */
@@ -1727,7 +1883,7 @@ export interface OnboardingCompanyDetailsResponseDto {
   /** @nullable */
   companyName: string | null;
   /** @nullable */
-  nonIndividualType: string | null;
+  nonIndividualType: OnboardingCompanyDetailsResponseDtoNonIndividualType;
   /** @nullable */
   nonIndividualTypeOther: string | null;
   logoName: string;
@@ -4411,6 +4567,34 @@ export const PartyResponseDtoClassification = {
   NON_INDIVIDUAL: 'NON_INDIVIDUAL',
 } as const;
 
+/**
+ * @nullable
+ */
+export type PartyResponseDtoPartyEntityType = typeof PartyResponseDtoPartyEntityType[keyof typeof PartyResponseDtoPartyEntityType] | null;
+
+
+export const PartyResponseDtoPartyEntityType = {
+  'Individual_/_Sole_Proprietor': 'Individual / Sole Proprietor',
+  'Professional_/_Freelancer': 'Professional / Freelancer',
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type PartyResponseDtoPartyTypesItem = typeof PartyResponseDtoPartyTypesItem[keyof typeof PartyResponseDtoPartyTypesItem];
 
 
@@ -4443,7 +4627,7 @@ export interface PartyResponseDto {
   partyCodeNo: string;
   classification: PartyResponseDtoClassification;
   /** @nullable */
-  partyEntityType: string | null;
+  partyEntityType: PartyResponseDtoPartyEntityType;
   partyTypes: PartyResponseDtoPartyTypesItem[];
   status: PartyResponseDtoStatus;
   partyName: string;
@@ -4612,6 +4796,34 @@ export const PartyOptionResponseDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
+/**
+ * @nullable
+ */
+export type PartyOptionResponseDtoPartyEntityType = typeof PartyOptionResponseDtoPartyEntityType[keyof typeof PartyOptionResponseDtoPartyEntityType] | null;
+
+
+export const PartyOptionResponseDtoPartyEntityType = {
+  'Individual_/_Sole_Proprietor': 'Individual / Sole Proprietor',
+  'Professional_/_Freelancer': 'Professional / Freelancer',
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type PartyOptionResponseDtoDefaultTaxTreatment = typeof PartyOptionResponseDtoDefaultTaxTreatment[keyof typeof PartyOptionResponseDtoDefaultTaxTreatment];
 
 
@@ -4639,7 +4851,7 @@ export interface PartyOptionResponseDto {
   /** Cash advance limit remaining after active advances. */
   availableCashAdvance?: string;
   /** @nullable */
-  partyEntityType?: string | null;
+  partyEntityType?: PartyOptionResponseDtoPartyEntityType;
   partyName?: string;
   tradeName?: string;
   firstName?: string;
@@ -4755,6 +4967,35 @@ export const CreatePartyDtoClassification = {
   NON_INDIVIDUAL: 'NON_INDIVIDUAL',
 } as const;
 
+/**
+ * @maxLength 120
+ * @nullable
+ */
+export type CreatePartyDtoPartyEntityType = typeof CreatePartyDtoPartyEntityType[keyof typeof CreatePartyDtoPartyEntityType] | null;
+
+
+export const CreatePartyDtoPartyEntityType = {
+  'Individual_/_Sole_Proprietor': 'Individual / Sole Proprietor',
+  'Professional_/_Freelancer': 'Professional / Freelancer',
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type CreatePartyDtoPartyTypesItem = typeof CreatePartyDtoPartyTypesItem[keyof typeof CreatePartyDtoPartyTypesItem];
 
 
@@ -4801,7 +5042,7 @@ export interface CreatePartyDto {
      * @maxLength 120
      * @nullable
      */
-  partyEntityType?: string | null;
+  partyEntityType?: CreatePartyDtoPartyEntityType;
   /** @minItems 1 */
   partyTypes: CreatePartyDtoPartyTypesItem[];
   status?: CreatePartyDtoStatus;
@@ -5006,6 +5247,35 @@ export const UpdatePartyDtoClassification = {
   NON_INDIVIDUAL: 'NON_INDIVIDUAL',
 } as const;
 
+/**
+ * @maxLength 120
+ * @nullable
+ */
+export type UpdatePartyDtoPartyEntityType = typeof UpdatePartyDtoPartyEntityType[keyof typeof UpdatePartyDtoPartyEntityType] | null;
+
+
+export const UpdatePartyDtoPartyEntityType = {
+  'Individual_/_Sole_Proprietor': 'Individual / Sole Proprietor',
+  'Professional_/_Freelancer': 'Professional / Freelancer',
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type UpdatePartyDtoPartyTypesItem = typeof UpdatePartyDtoPartyTypesItem[keyof typeof UpdatePartyDtoPartyTypesItem];
 
 
@@ -5052,7 +5322,7 @@ export interface UpdatePartyDto {
      * @maxLength 120
      * @nullable
      */
-  partyEntityType?: string | null;
+  partyEntityType?: UpdatePartyDtoPartyEntityType;
   /** @minItems 1 */
   partyTypes?: UpdatePartyDtoPartyTypesItem[];
   status?: UpdatePartyDtoStatus;
@@ -7857,6 +8127,76 @@ export interface CreateModuleFieldDto {
   isRequired?: boolean;
 }
 
+export interface ModuleSettingsModuleResponseDto {
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+}
+
+export interface ModuleSettingsBranchResponseDto {
+  id: number;
+  /** @nullable */
+  code: string | null;
+  name: string;
+}
+
+export type CashAdvanceSettingsResponseDtoDueOffsetUnit = typeof CashAdvanceSettingsResponseDtoDueOffsetUnit[keyof typeof CashAdvanceSettingsResponseDtoDueOffsetUnit];
+
+
+export const CashAdvanceSettingsResponseDtoDueOffsetUnit = {
+  HOURS: 'HOURS',
+  DAYS: 'DAYS',
+} as const;
+
+export interface CashAdvanceSettingsResponseDto {
+  dueOffset: number;
+  dueOffsetUnit: CashAdvanceSettingsResponseDtoDueOffsetUnit;
+  /** @nullable */
+  defaultLimit: number | null;
+  allowPartyLimitOverride: boolean;
+  allowConcurrentRequests: boolean;
+}
+
+export interface ModuleSettingsResponseDto {
+  modules: ModuleSettingsModuleResponseDto[];
+  branches: ModuleSettingsBranchResponseDto[];
+  cashAdvance: CashAdvanceSettingsResponseDto;
+}
+
+export type SaveCashAdvanceSettingsDtoDueOffsetUnit = typeof SaveCashAdvanceSettingsDtoDueOffsetUnit[keyof typeof SaveCashAdvanceSettingsDtoDueOffsetUnit];
+
+
+export const SaveCashAdvanceSettingsDtoDueOffsetUnit = {
+  HOURS: 'HOURS',
+  DAYS: 'DAYS',
+} as const;
+
+export interface SaveCashAdvanceSettingsDto {
+  /**
+     * Branch override; omit for the company default.
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * @minimum 1
+     * @maximum 8760
+     */
+  dueOffset: number;
+  dueOffsetUnit: SaveCashAdvanceSettingsDtoDueOffsetUnit;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  defaultLimit?: number | null;
+  allowPartyLimitOverride: boolean;
+  allowConcurrentRequests: boolean;
+}
+
+export interface SaveCashAdvanceSettingsResponseDto {
+  cashAdvance: CashAdvanceSettingsResponseDto;
+}
+
 export type OcrFieldRuleDtoDataType = typeof OcrFieldRuleDtoDataType[keyof typeof OcrFieldRuleDtoDataType];
 
 
@@ -9256,6 +9596,8 @@ export interface JournalVoucherLineDto {
   credit: number;
 }
 
+export type CreateJournalVoucherDtoAttachmentsItem = { [key: string]: unknown };
+
 export type CreateJournalVoucherDtoStatus = typeof CreateJournalVoucherDtoStatus[keyof typeof CreateJournalVoucherDtoStatus];
 
 
@@ -9265,6 +9607,8 @@ export const CreateJournalVoucherDtoStatus = {
 } as const;
 
 export interface CreateJournalVoucherDto {
+  /** Supporting files and OCR results */
+  attachments?: CreateJournalVoucherDtoAttachmentsItem[];
   status?: CreateJournalVoucherDtoStatus;
   /** Source details for voucher lines */
   sourceDetails?: JournalVoucherSourceDetailDto[];
@@ -9288,6 +9632,8 @@ export interface CreateJournalVoucherDto {
   lines: JournalVoucherLineDto[];
 }
 
+export type UpdateJournalVoucherDtoAttachmentsItem = { [key: string]: unknown };
+
 export type UpdateJournalVoucherDtoStatus = typeof UpdateJournalVoucherDtoStatus[keyof typeof UpdateJournalVoucherDtoStatus];
 
 
@@ -9297,6 +9643,8 @@ export const UpdateJournalVoucherDtoStatus = {
 } as const;
 
 export interface UpdateJournalVoucherDto {
+  /** Supporting files and OCR results */
+  attachments?: UpdateJournalVoucherDtoAttachmentsItem[];
   status?: UpdateJournalVoucherDtoStatus;
   /** Source details for voucher lines */
   sourceDetails?: JournalVoucherSourceDetailDto[];
@@ -12385,6 +12733,8 @@ export const OfficialReceiptResponseDtoStatus = {
 export interface OfficialReceiptResponseDto {
   id: string;
   transactionNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   documentDate: string;
   dueDate: string;
   /** @nullable */
@@ -13477,6 +13827,8 @@ export const AcknowledgementReceiptResponseDtoStatus = {
 export interface AcknowledgementReceiptResponseDto {
   id: string;
   transactionNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   documentDate: string;
   dueDate: string;
   /** @nullable */
@@ -13725,6 +14077,11 @@ export interface CreateAcknowledgementReceiptDto {
      */
   referenceNo?: string | null;
   /**
+     * Cash Advance number selected through refund Copy From
+     * @maxLength 80
+     */
+  cashAdvanceRefundNo?: string;
+  /**
      * @maxLength 40
      * @nullable
      */
@@ -13815,6 +14172,11 @@ export interface UpdateAcknowledgementReceiptDto {
      * @nullable
      */
   referenceNo?: string | null;
+  /**
+     * Cash Advance number selected through refund Copy From
+     * @maxLength 80
+     */
+  cashAdvanceRefundNo?: string;
   /**
      * @maxLength 40
      * @nullable
@@ -13977,6 +14339,8 @@ export const ProvisionalReceiptResponseDtoStatus = {
 export interface ProvisionalReceiptResponseDto {
   id: string;
   transactionNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   documentDate: string;
   dueDate: string;
   /** @nullable */
@@ -14400,6 +14764,462 @@ export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
 }
 
+export type CashAdvanceSettlementCandidateDtoPurpose = typeof CashAdvanceSettlementCandidateDtoPurpose[keyof typeof CashAdvanceSettlementCandidateDtoPurpose];
+
+
+export const CashAdvanceSettlementCandidateDtoPurpose = {
+  REFUND: 'REFUND',
+  REIMBURSEMENT: 'REIMBURSEMENT',
+} as const;
+
+export interface CashAdvanceSettlementCandidateDto {
+  id: string;
+  transactionNo: string;
+  documentDate: string;
+  /** @nullable */
+  branchUnitId: number | null;
+  /** @nullable */
+  partyId: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  availableAmount: number;
+  accountCode: string;
+  accountTitle: string;
+  purpose: CashAdvanceSettlementCandidateDtoPurpose;
+}
+
+export interface CashAdvanceSettlementCandidatesResponseDto {
+  records: CashAdvanceSettlementCandidateDto[];
+}
+
+export type CashAdvanceLiquidationLineDtoEntrySide = typeof CashAdvanceLiquidationLineDtoEntrySide[keyof typeof CashAdvanceLiquidationLineDtoEntrySide];
+
+
+export const CashAdvanceLiquidationLineDtoEntrySide = {
+  DEBIT: 'DEBIT',
+  CREDIT: 'CREDIT',
+} as const;
+
+export interface CashAdvanceLiquidationLineDto {
+  accountId: string;
+  /** @pattern ^\d+(\.\d{1,2})?$ */
+  amount: string;
+  entrySide?: CashAdvanceLiquidationLineDtoEntrySide;
+  /** @maxLength 500 */
+  particulars?: string;
+  /** @maxLength 255 */
+  evidenceRef?: string;
+}
+
+export interface CreateCashAdvanceLiquidationDto {
+  isFinal: boolean;
+  /** @maxLength 500 */
+  remarks?: string;
+  lines: CashAdvanceLiquidationLineDto[];
+}
+
+export type CashAdvanceLiquidationTransitionDtoStatus = typeof CashAdvanceLiquidationTransitionDtoStatus[keyof typeof CashAdvanceLiquidationTransitionDtoStatus];
+
+
+export const CashAdvanceLiquidationTransitionDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_REVIEW: 'FOR_REVIEW',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  RETURNED_FOR_CORRECTION: 'RETURNED_FOR_CORRECTION',
+  APPROVED: 'APPROVED',
+  POSTED: 'POSTED',
+  REJECTED: 'REJECTED',
+  REVERSED: 'REVERSED',
+} as const;
+
+export interface CashAdvanceLiquidationTransitionDto {
+  status: CashAdvanceLiquidationTransitionDtoStatus;
+}
+
+export type LinkCashAdvanceDocumentDtoDocumentType = typeof LinkCashAdvanceDocumentDtoDocumentType[keyof typeof LinkCashAdvanceDocumentDtoDocumentType];
+
+
+export const LinkCashAdvanceDocumentDtoDocumentType = {
+  CV: 'CV',
+  DV: 'DV',
+  AR: 'AR',
+} as const;
+
+export type LinkCashAdvanceDocumentDtoPurpose = typeof LinkCashAdvanceDocumentDtoPurpose[keyof typeof LinkCashAdvanceDocumentDtoPurpose];
+
+
+export const LinkCashAdvanceDocumentDtoPurpose = {
+  ADVANCE_RELEASE: 'ADVANCE_RELEASE',
+  REIMBURSEMENT: 'REIMBURSEMENT',
+  REFUND: 'REFUND',
+} as const;
+
+export interface LinkCashAdvanceDocumentDto {
+  documentType: LinkCashAdvanceDocumentDtoDocumentType;
+  documentId: string;
+  purpose: LinkCashAdvanceDocumentDtoPurpose;
+}
+
+export interface CancelCashAdvanceReleaseDto {
+  /** @pattern ^\d+(\.\d{1,2})?$ */
+  amount: string;
+}
+
+export interface CashAdvanceItemDto {
+  id?: string;
+  partyCode?: string;
+  partyName?: string;
+  /** Employee Advances disbursement type ID */
+  disbursementTypeId?: string;
+  /** Disbursement type name snapshot */
+  disbursementType?: string;
+  cashAdvanceLimit?: string;
+  cashAdvanceBalance?: string;
+  particulars?: string;
+  remarks?: string;
+  responsibilityCenter?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
+  amount?: string;
+}
+
+export interface CashAdvanceAccountingEntryDto {
+  id?: string;
+  accountCode?: string;
+  accountTitle?: string;
+  debit?: string;
+  credit?: string;
+  partyCode?: string;
+  partyName?: string;
+  particulars?: string;
+  responsibilityCenter?: string;
+  remarks?: string;
+}
+
+export type CreateCashAdvanceDtoStatus = typeof CreateCashAdvanceDtoStatus[keyof typeof CreateCashAdvanceDtoStatus];
+
+
+export const CreateCashAdvanceDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface CreateCashAdvanceDto {
+  /**
+     * Branch Unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /** Default disbursement type ID */
+  disbursementTypeId?: string;
+  /** Disbursement type name snapshot */
+  disbursementType?: string;
+  /** Linked chart account ID */
+  disbursementAccountId?: string;
+  /** Legacy credit account ID alias */
+  creditAccountId?: string;
+  accountCode?: string;
+  accountTitle?: string;
+  currency?: string;
+  exchangeRate?: string;
+  documentDate: string;
+  /** Liquidation due date */
+  liquidationDueDate?: string;
+  transactionNo?: string;
+  /** Legacy alias for transactionNo */
+  transNo?: string;
+  partyCode?: string;
+  partyName?: string;
+  projectName?: string;
+  projectCode?: string;
+  /** Project ID */
+  projectId?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
+  /** Responsibility center name */
+  responsibilityCenter?: string;
+  /** Responsibility center code */
+  responsibilityCenterCode?: string;
+  /** Legacy alias for Project Name */
+  projectRef?: string;
+  costCenter?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  paymentMethod?: string;
+  /** From Bank account ID for the payment voucher */
+  fromBankId?: string;
+  /** From Account No. snapshot */
+  fromAccountNo?: string;
+  /** To Bank for bank transfer */
+  toBank?: string;
+  /** To Account No. for bank transfer */
+  toAccountNo?: string;
+  status?: CreateCashAdvanceDtoStatus;
+  items?: CashAdvanceItemDto[];
+  accountingEntries?: CashAdvanceAccountingEntryDto[];
+}
+
+export type CashAdvanceRecordResponseDtoExchangeRate = { [key: string]: unknown };
+
+export type CashAdvanceRecordResponseDtoStatus = typeof CashAdvanceRecordResponseDtoStatus[keyof typeof CashAdvanceRecordResponseDtoStatus];
+
+
+export const CashAdvanceRecordResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface CashAdvanceRecordResponseDto {
+  id: string;
+  transactionNo: string;
+  /** @nullable */
+  temporaryTransactionNo?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Responsibility center ID
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  documentDate: string;
+  partyCode: string;
+  partyName: string;
+  projectCode?: string;
+  projectName?: string;
+  projectRef?: string;
+  /**
+     * Default disbursement type ID
+     * @nullable
+     */
+  disbursementTypeId?: string | null;
+  /**
+     * Disbursement type name snapshot
+     * @nullable
+     */
+  disbursementTypeSnapshot?: string | null;
+  /**
+     * Disbursement type name
+     * @nullable
+     */
+  disbursementType?: string | null;
+  /**
+     * Linked chart account ID
+     * @nullable
+     */
+  disbursementAccountId?: string | null;
+  /**
+     * Legacy credit account ID alias
+     * @nullable
+     */
+  creditAccountId?: string | null;
+  accountCode: string;
+  accountTitle: string;
+  costCenter: string;
+  currency?: string;
+  exchangeRate?: CashAdvanceRecordResponseDtoExchangeRate;
+  amount: number;
+  remarks: string;
+  /** @nullable */
+  paymentMethod?: string | null;
+  /** @nullable */
+  fromBankId?: string | null;
+  /** @nullable */
+  fromAccountNo?: string | null;
+  /** @nullable */
+  toBank?: string | null;
+  /** @nullable */
+  toAccountNo?: string | null;
+  status: CashAdvanceRecordResponseDtoStatus;
+  formValues?: CreateCashAdvanceDto;
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface CashAdvancePaginationMetaDto {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface CashAdvanceListResponseDto {
+  data: CashAdvanceRecordResponseDto[];
+  meta: CashAdvancePaginationMetaDto;
+}
+
+export interface CashAdvanceCopyFromCandidateDetailDto {
+  id: string;
+  lineNumber: number;
+  /** @nullable */
+  accountCode?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
+  amount: number;
+  grossAmount: number;
+  consumptionAmount: number;
+  /** @nullable */
+  particulars?: string | null;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+  /** @nullable */
+  referenceNo?: string | null;
+}
+
+export interface CashAdvanceCopyFromCandidateDto {
+  id: string;
+  source: string;
+  sourceNo: string;
+  transactionNo: string;
+  documentDate: string;
+  /** @nullable */
+  branchUnitId?: number | null;
+  /** @nullable */
+  partyId?: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  amount: number;
+  consumedAmount: number;
+  availableAmount: number;
+  grossAmount: number;
+  consumedGrossAmount: number;
+  availableGrossAmount: number;
+  /** @nullable */
+  projectCode?: string | null;
+  /** @nullable */
+  projectName?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+  /** @nullable */
+  paymentMethod?: string | null;
+  /**
+     * From Bank account ID from the Cash Advance
+     * @nullable
+     */
+  fromBankId?: string | null;
+  /**
+     * From Account No. from the Cash Advance
+     * @nullable
+     */
+  fromAccountNo?: string | null;
+  /** @nullable */
+  toBank?: string | null;
+  /** @nullable */
+  toAccountNo?: string | null;
+  referencePrefix: string;
+  details: CashAdvanceCopyFromCandidateDetailDto[];
+}
+
+export interface CashAdvanceCopyFromCandidatesResponseDto {
+  records: CashAdvanceCopyFromCandidateDto[];
+  pagination: PaginationMetaDto;
+}
+
+export interface CashAdvanceSingleResponseDto {
+  data: CashAdvanceRecordResponseDto;
+}
+
+export type UpdateCashAdvanceDtoStatus = typeof UpdateCashAdvanceDtoStatus[keyof typeof UpdateCashAdvanceDtoStatus];
+
+
+export const UpdateCashAdvanceDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateCashAdvanceDto {
+  /**
+     * Branch Unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /** Default disbursement type ID */
+  disbursementTypeId?: string;
+  /** Disbursement type name snapshot */
+  disbursementType?: string;
+  /** Linked chart account ID */
+  disbursementAccountId?: string;
+  /** Legacy credit account ID alias */
+  creditAccountId?: string;
+  accountCode?: string;
+  accountTitle?: string;
+  currency?: string;
+  exchangeRate?: string;
+  documentDate: string;
+  /** Liquidation due date */
+  liquidationDueDate?: string;
+  transactionNo?: string;
+  /** Legacy alias for transactionNo */
+  transNo?: string;
+  partyCode?: string;
+  partyName?: string;
+  projectName?: string;
+  projectCode?: string;
+  /** Project ID */
+  projectId?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
+  /** Responsibility center name */
+  responsibilityCenter?: string;
+  /** Responsibility center code */
+  responsibilityCenterCode?: string;
+  /** Legacy alias for Project Name */
+  projectRef?: string;
+  costCenter?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  paymentMethod?: string;
+  /** From Bank account ID for the payment voucher */
+  fromBankId?: string;
+  /** From Account No. snapshot */
+  fromAccountNo?: string;
+  /** To Bank for bank transfer */
+  toBank?: string;
+  /** To Account No. for bank transfer */
+  toAccountNo?: string;
+  status?: UpdateCashAdvanceDtoStatus;
+  items?: CashAdvanceItemDto[];
+  accountingEntries?: CashAdvanceAccountingEntryDto[];
+}
+
+export type UpdateCashAdvanceStatusDtoStatus = typeof UpdateCashAdvanceStatusDtoStatus[keyof typeof UpdateCashAdvanceStatusDtoStatus];
+
+
+export const UpdateCashAdvanceStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateCashAdvanceStatusDto {
+  status: UpdateCashAdvanceStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
+}
+
 export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
 
 
@@ -14719,388 +15539,6 @@ export interface UpdateAdvanceToSupplierStatusDto {
   reason?: string;
 }
 
-export type CashAdvanceLiquidationLineDtoEntrySide = typeof CashAdvanceLiquidationLineDtoEntrySide[keyof typeof CashAdvanceLiquidationLineDtoEntrySide];
-
-
-export const CashAdvanceLiquidationLineDtoEntrySide = {
-  DEBIT: 'DEBIT',
-  CREDIT: 'CREDIT',
-} as const;
-
-export interface CashAdvanceLiquidationLineDto {
-  accountId: string;
-  /** @pattern ^\d+(\.\d{1,2})?$ */
-  amount: string;
-  entrySide?: CashAdvanceLiquidationLineDtoEntrySide;
-  /** @maxLength 500 */
-  particulars?: string;
-  /** @maxLength 255 */
-  evidenceRef?: string;
-}
-
-export interface CreateCashAdvanceLiquidationDto {
-  isFinal: boolean;
-  /** @maxLength 500 */
-  remarks?: string;
-  lines: CashAdvanceLiquidationLineDto[];
-}
-
-export type CashAdvanceLiquidationTransitionDtoStatus = typeof CashAdvanceLiquidationTransitionDtoStatus[keyof typeof CashAdvanceLiquidationTransitionDtoStatus];
-
-
-export const CashAdvanceLiquidationTransitionDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_REVIEW: 'FOR_REVIEW',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  RETURNED_FOR_CORRECTION: 'RETURNED_FOR_CORRECTION',
-  APPROVED: 'APPROVED',
-  POSTED: 'POSTED',
-  REJECTED: 'REJECTED',
-  REVERSED: 'REVERSED',
-} as const;
-
-export interface CashAdvanceLiquidationTransitionDto {
-  status: CashAdvanceLiquidationTransitionDtoStatus;
-}
-
-export type LinkCashAdvanceDocumentDtoDocumentType = typeof LinkCashAdvanceDocumentDtoDocumentType[keyof typeof LinkCashAdvanceDocumentDtoDocumentType];
-
-
-export const LinkCashAdvanceDocumentDtoDocumentType = {
-  CV: 'CV',
-  DV: 'DV',
-  AR: 'AR',
-} as const;
-
-export type LinkCashAdvanceDocumentDtoPurpose = typeof LinkCashAdvanceDocumentDtoPurpose[keyof typeof LinkCashAdvanceDocumentDtoPurpose];
-
-
-export const LinkCashAdvanceDocumentDtoPurpose = {
-  ADVANCE_RELEASE: 'ADVANCE_RELEASE',
-  REIMBURSEMENT: 'REIMBURSEMENT',
-  REFUND: 'REFUND',
-} as const;
-
-export interface LinkCashAdvanceDocumentDto {
-  documentType: LinkCashAdvanceDocumentDtoDocumentType;
-  documentId: string;
-  purpose: LinkCashAdvanceDocumentDtoPurpose;
-}
-
-export interface CancelCashAdvanceReleaseDto {
-  /** @pattern ^\d+(\.\d{1,2})?$ */
-  amount: string;
-}
-
-export interface CashAdvanceItemDto {
-  id?: string;
-  partyCode?: string;
-  partyName?: string;
-  cashAdvanceLimit?: string;
-  cashAdvanceBalance?: string;
-  particulars?: string;
-  remarks?: string;
-  responsibilityCenter?: string;
-  /** Responsibility center ID */
-  responsibilityCenterId?: string;
-  amount?: string;
-}
-
-export interface CashAdvanceAccountingEntryDto {
-  id?: string;
-  accountCode?: string;
-  accountTitle?: string;
-  debit?: string;
-  credit?: string;
-  partyCode?: string;
-  partyName?: string;
-  particulars?: string;
-  responsibilityCenter?: string;
-  remarks?: string;
-}
-
-export type CreateCashAdvanceDtoStatus = typeof CreateCashAdvanceDtoStatus[keyof typeof CreateCashAdvanceDtoStatus];
-
-
-export const CreateCashAdvanceDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface CreateCashAdvanceDto {
-  /**
-     * Branch Unit ID
-     * @minimum 1
-     */
-  branchUnitId?: number;
-  /** Default disbursement type ID */
-  disbursementTypeId?: string;
-  /** Disbursement type name snapshot */
-  disbursementType?: string;
-  /** Linked chart account ID */
-  disbursementAccountId?: string;
-  /** Legacy credit account ID alias */
-  creditAccountId?: string;
-  accountCode?: string;
-  accountTitle?: string;
-  currency?: string;
-  exchangeRate?: string;
-  documentDate: string;
-  /** Liquidation due date */
-  liquidationDueDate?: string;
-  transactionNo?: string;
-  /** Legacy alias for transactionNo */
-  transNo?: string;
-  partyCode?: string;
-  partyName?: string;
-  projectName?: string;
-  projectCode?: string;
-  /** Project ID */
-  projectId?: string;
-  /** Responsibility center ID */
-  responsibilityCenterId?: string;
-  /** Responsibility center name */
-  responsibilityCenter?: string;
-  /** Responsibility center code */
-  responsibilityCenterCode?: string;
-  /** Legacy alias for Project Name */
-  projectRef?: string;
-  costCenter?: string;
-  remarks?: string;
-  paymentMethod?: string;
-  status?: CreateCashAdvanceDtoStatus;
-  items?: CashAdvanceItemDto[];
-  accountingEntries?: CashAdvanceAccountingEntryDto[];
-}
-
-export type CashAdvanceRecordResponseDtoExchangeRate = { [key: string]: unknown };
-
-export type CashAdvanceRecordResponseDtoStatus = typeof CashAdvanceRecordResponseDtoStatus[keyof typeof CashAdvanceRecordResponseDtoStatus];
-
-
-export const CashAdvanceRecordResponseDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface CashAdvanceRecordResponseDto {
-  id: string;
-  transactionNo: string;
-  /** @nullable */
-  temporaryTransactionNo?: string | null;
-  /**
-     * Project ID
-     * @nullable
-     */
-  projectId?: string | null;
-  /**
-     * Responsibility center ID
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  documentDate: string;
-  partyCode: string;
-  partyName: string;
-  projectCode?: string;
-  projectName?: string;
-  projectRef?: string;
-  /**
-     * Default disbursement type ID
-     * @nullable
-     */
-  disbursementTypeId?: string | null;
-  /**
-     * Disbursement type name snapshot
-     * @nullable
-     */
-  disbursementTypeSnapshot?: string | null;
-  /**
-     * Disbursement type name
-     * @nullable
-     */
-  disbursementType?: string | null;
-  /**
-     * Linked chart account ID
-     * @nullable
-     */
-  disbursementAccountId?: string | null;
-  /**
-     * Legacy credit account ID alias
-     * @nullable
-     */
-  creditAccountId?: string | null;
-  accountCode: string;
-  accountTitle: string;
-  costCenter: string;
-  currency?: string;
-  exchangeRate?: CashAdvanceRecordResponseDtoExchangeRate;
-  amount: number;
-  remarks: string;
-  /** @nullable */
-  paymentMethod?: string | null;
-  status: CashAdvanceRecordResponseDtoStatus;
-  formValues?: CreateCashAdvanceDto;
-  createdAt?: string;
-  createdBy?: string;
-  updatedAt?: string;
-  updatedBy?: string;
-}
-
-export interface CashAdvancePaginationMetaDto {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface CashAdvanceListResponseDto {
-  data: CashAdvanceRecordResponseDto[];
-  meta: CashAdvancePaginationMetaDto;
-}
-
-export interface CashAdvanceCopyFromCandidateDetailDto {
-  id: string;
-  lineNumber: number;
-  /** @nullable */
-  accountCode?: string | null;
-  /** @nullable */
-  accountTitle?: string | null;
-  amount: number;
-  grossAmount: number;
-  consumptionAmount: number;
-  /** @nullable */
-  particulars?: string | null;
-  /** @nullable */
-  responsibilityCenter?: string | null;
-  /** @nullable */
-  referenceNo?: string | null;
-}
-
-export interface CashAdvanceCopyFromCandidateDto {
-  id: string;
-  source: string;
-  sourceNo: string;
-  transactionNo: string;
-  documentDate: string;
-  /** @nullable */
-  branchUnitId?: number | null;
-  /** @nullable */
-  partyId?: string | null;
-  partyCode: string;
-  partyName: string;
-  currency: string;
-  exchangeRate: number;
-  amount: number;
-  consumedAmount: number;
-  availableAmount: number;
-  grossAmount: number;
-  consumedGrossAmount: number;
-  availableGrossAmount: number;
-  /** @nullable */
-  projectCode?: string | null;
-  /** @nullable */
-  projectName?: string | null;
-  /** @nullable */
-  remarks?: string | null;
-  /** @nullable */
-  paymentMethod?: string | null;
-  referencePrefix: string;
-  details: CashAdvanceCopyFromCandidateDetailDto[];
-}
-
-export interface CashAdvanceCopyFromCandidatesResponseDto {
-  records: CashAdvanceCopyFromCandidateDto[];
-  pagination: PaginationMetaDto;
-}
-
-export interface CashAdvanceSingleResponseDto {
-  data: CashAdvanceRecordResponseDto;
-}
-
-export type UpdateCashAdvanceDtoStatus = typeof UpdateCashAdvanceDtoStatus[keyof typeof UpdateCashAdvanceDtoStatus];
-
-
-export const UpdateCashAdvanceDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface UpdateCashAdvanceDto {
-  /**
-     * Branch Unit ID
-     * @minimum 1
-     */
-  branchUnitId?: number;
-  /** Default disbursement type ID */
-  disbursementTypeId?: string;
-  /** Disbursement type name snapshot */
-  disbursementType?: string;
-  /** Linked chart account ID */
-  disbursementAccountId?: string;
-  /** Legacy credit account ID alias */
-  creditAccountId?: string;
-  accountCode?: string;
-  accountTitle?: string;
-  currency?: string;
-  exchangeRate?: string;
-  documentDate: string;
-  /** Liquidation due date */
-  liquidationDueDate?: string;
-  transactionNo?: string;
-  /** Legacy alias for transactionNo */
-  transNo?: string;
-  partyCode?: string;
-  partyName?: string;
-  projectName?: string;
-  projectCode?: string;
-  /** Project ID */
-  projectId?: string;
-  /** Responsibility center ID */
-  responsibilityCenterId?: string;
-  /** Responsibility center name */
-  responsibilityCenter?: string;
-  /** Responsibility center code */
-  responsibilityCenterCode?: string;
-  /** Legacy alias for Project Name */
-  projectRef?: string;
-  costCenter?: string;
-  remarks?: string;
-  paymentMethod?: string;
-  status?: UpdateCashAdvanceDtoStatus;
-  items?: CashAdvanceItemDto[];
-  accountingEntries?: CashAdvanceAccountingEntryDto[];
-}
-
-export type UpdateCashAdvanceStatusDtoStatus = typeof UpdateCashAdvanceStatusDtoStatus[keyof typeof UpdateCashAdvanceStatusDtoStatus];
-
-
-export const UpdateCashAdvanceStatusDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface UpdateCashAdvanceStatusDto {
-  status: UpdateCashAdvanceStatusDtoStatus;
-  /** Reason for status transition */
-  reason?: string;
-}
-
 export type CashVoucherDetailResponseDtoAtcTreatment = typeof CashVoucherDetailResponseDtoAtcTreatment[keyof typeof CashVoucherDetailResponseDtoAtcTreatment];
 
 
@@ -15204,10 +15642,15 @@ export interface CashVoucherDetailResponseDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * ID of the source transaction record copied into this voucher
+     * Reference No shown on the voucher detail
      * @nullable
      */
   referenceId?: string | null;
+  /**
+     * Cash Advance source detail ID
+     * @nullable
+     */
+  cashAdvanceDetailId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -15565,11 +16008,16 @@ export interface CashVoucherDetailDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * ID of the source transaction record copied into this voucher
+     * Reference No shown on the voucher detail
      * @maxLength 120
      * @nullable
      */
   referenceId?: string | null;
+  /**
+     * Cash Advance source detail ID
+     * @nullable
+     */
+  cashAdvanceDetailId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -16111,10 +16559,15 @@ export interface DisbursementVoucherDetailResponseDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * ID of the source transaction record copied into this voucher
+     * Reference No shown on the voucher detail
      * @nullable
      */
   referenceId?: string | null;
+  /**
+     * Cash Advance source detail ID
+     * @nullable
+     */
+  cashAdvanceDetailId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -16474,11 +16927,16 @@ export interface DisbursementVoucherDetailDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * ID of the source transaction record copied into this voucher
+     * Reference No shown on the voucher detail
      * @maxLength 120
      * @nullable
      */
   referenceId?: string | null;
+  /**
+     * Cash Advance source detail ID
+     * @nullable
+     */
+  cashAdvanceDetailId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -18406,6 +18864,15 @@ export interface CountSheetDeleteResponseDto {
   message: string;
 }
 
+export type RevolvingFundDetailDtoAtcTreatment = typeof RevolvingFundDetailDtoAtcTreatment[keyof typeof RevolvingFundDetailDtoAtcTreatment];
+
+
+export const RevolvingFundDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface RevolvingFundDetailDto {
   /** Line ID */
   id?: string;
@@ -18487,6 +18954,7 @@ export interface RevolvingFundDetailDto {
      * @maxLength 80
      */
   atcCode?: string;
+  atcTreatment?: RevolvingFundDetailDtoAtcTreatment;
   /** ATC Percent */
   atcRate?: number;
   /** ATC Amount */
@@ -18654,6 +19122,15 @@ export interface RevolvingFundListResponseDto {
   meta: RevolvingFundPaginationMetaDto;
 }
 
+export type RevolvingFundCopyFromCandidateDetailDtoAtcTreatment = typeof RevolvingFundCopyFromCandidateDetailDtoAtcTreatment[keyof typeof RevolvingFundCopyFromCandidateDetailDtoAtcTreatment];
+
+
+export const RevolvingFundCopyFromCandidateDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface RevolvingFundCopyFromCandidateDetailDto {
   /** Revolving Fund detail line ID */
   id: string;
@@ -18706,6 +19183,7 @@ export interface RevolvingFundCopyFromCandidateDetailDto {
      * @nullable
      */
   ewtCode?: string | null;
+  atcTreatment?: RevolvingFundCopyFromCandidateDetailDtoAtcTreatment;
   /**
      * EWT tax ID
      * @nullable
@@ -19025,6 +19503,15 @@ export interface UpdateRevolvingFundStatusDto {
   reason?: string;
 }
 
+export type RevolvingFundReplenishmentDetailDtoAtcTreatment = typeof RevolvingFundReplenishmentDetailDtoAtcTreatment[keyof typeof RevolvingFundReplenishmentDetailDtoAtcTreatment];
+
+
+export const RevolvingFundReplenishmentDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface RevolvingFundReplenishmentDetailDto {
   /** Line ID */
   id?: string;
@@ -19128,6 +19615,7 @@ export interface RevolvingFundReplenishmentDetailDto {
      * @maxLength 80
      */
   atcCode?: string;
+  atcTreatment?: RevolvingFundReplenishmentDetailDtoAtcTreatment;
   /** ATC rate */
   atcRate?: number;
   /** ATC Amount */
@@ -19295,6 +19783,15 @@ export interface RevolvingFundReplenishmentListResponseDto {
   meta: RevolvingFundReplenishmentPaginationMetaDto;
 }
 
+export type RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment = typeof RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment[keyof typeof RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment];
+
+
+export const RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
   /** Revolving Fund Replenishment detail line ID */
   id: string;
@@ -19329,6 +19826,11 @@ export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
      * @nullable
      */
   vatType?: string | null;
+  /**
+     * VAT tax ID
+     * @nullable
+     */
+  vatTypeId?: number | null;
   /** VAT percent */
   vatPercent: number;
   /** VAT amount */
@@ -19338,6 +19840,7 @@ export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
      * @nullable
      */
   atcCode?: string | null;
+  atcTreatment?: RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment;
   /**
      * ATC tax ID
      * @nullable
@@ -19772,16 +20275,6 @@ export interface RequestForPaymentResponseDto {
   /** Party Name Snapshot */
   partyName: string;
   /**
-     * Party TIN Snapshot
-     * @nullable
-     */
-  partyTin?: string | null;
-  /**
-     * Party Address Snapshot
-     * @nullable
-     */
-  partyAddress?: string | null;
-  /**
      * Terms ID
      * @nullable
      */
@@ -19816,6 +20309,16 @@ export interface RequestForPaymentResponseDto {
      * @nullable
      */
   bankName?: string | null;
+  /**
+     * Transfer Destination Bank Snapshot
+     * @nullable
+     */
+  toBank?: string | null;
+  /**
+     * Transfer Destination Account Number Snapshot
+     * @nullable
+     */
+  toAccountNo?: string | null;
   /**
      * Responsibility Center ID
      * @nullable
@@ -19950,10 +20453,6 @@ export interface CreateRequestForPaymentDto {
   partyCode?: string;
   /** @maxLength 255 */
   partyName?: string;
-  /** @maxLength 80 */
-  partyTin?: string;
-  /** @maxLength 500 */
-  partyAddress?: string;
   termId?: string;
   /** @maxLength 255 */
   termName?: string;
@@ -19965,6 +20464,10 @@ export interface CreateRequestForPaymentDto {
   bankAccountNo?: string;
   /** @maxLength 255 */
   bankName?: string;
+  /** @maxLength 120 */
+  toBank?: string;
+  /** @maxLength 120 */
+  toAccountNo?: string;
   responsibilityCenterId?: string;
   /** @maxLength 80 */
   responsibilityCenterCode?: string;
@@ -20008,10 +20511,6 @@ export interface UpdateRequestForPaymentDto {
   partyCode?: string;
   /** @maxLength 255 */
   partyName?: string;
-  /** @maxLength 80 */
-  partyTin?: string;
-  /** @maxLength 500 */
-  partyAddress?: string;
   termId?: string;
   /** @maxLength 255 */
   termName?: string;
@@ -20023,6 +20522,10 @@ export interface UpdateRequestForPaymentDto {
   bankAccountNo?: string;
   /** @maxLength 255 */
   bankName?: string;
+  /** @maxLength 120 */
+  toBank?: string;
+  /** @maxLength 120 */
+  toAccountNo?: string;
   responsibilityCenterId?: string;
   /** @maxLength 80 */
   responsibilityCenterCode?: string;
@@ -23122,6 +23625,13 @@ page?: number;
 limit?: number;
 };
 
+export type ModuleSettingsControllerListV1Params = {
+/**
+ * Branch to read; omit for the company default.
+ */
+branchUnitId?: number;
+};
+
 export type CustomizedReportsControllerFindLayoutV1Params = {
 /**
  * Optional branch used to select the layout.
@@ -25284,81 +25794,21 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   desc: 'desc',
 } as const;
 
-export type AdvancesToSuppliersControllerFindAllV1Params = {
+export type CashAdvanceControllerSettlementCandidatesV1Params = {
+purpose: CashAdvanceControllerSettlementCandidatesV1Purpose;
 /**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 100
- */
-limit?: number;
-search?: string;
-status?: string;
-partyCode?: string;
-startDate?: string;
-endDate?: string;
-sortBy?: string;
-sortOrder?: AdvancesToSuppliersControllerFindAllV1SortOrder;
-};
-
-export type AdvancesToSuppliersControllerFindAllV1SortOrder = typeof AdvancesToSuppliersControllerFindAllV1SortOrder[keyof typeof AdvancesToSuppliersControllerFindAllV1SortOrder];
-
-
-export const AdvancesToSuppliersControllerFindAllV1SortOrder = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type AdvancesToSuppliersControllerFindCopyFromCandidatesV1Params = {
-target: AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target;
-/**
- * Branch Unit ID
  * @minimum 1
  */
 branchUnitId?: number;
-/**
- * Supplier party primary key ID
- */
-partyId?: string;
-/**
- * Supplier party code
- */
-partyCode?: string;
-/**
- * Supplier party name filter
- */
-partyName?: string;
-/**
- * Search by ATS number, PO reference, supplier, project, or remarks
- */
-search?: string;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- */
-limit?: number;
 };
 
-export type AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target = typeof AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target[keyof typeof AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target];
+export type CashAdvanceControllerSettlementCandidatesV1Purpose = typeof CashAdvanceControllerSettlementCandidatesV1Purpose[keyof typeof CashAdvanceControllerSettlementCandidatesV1Purpose];
 
 
-export const AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target = {
-  'cash-voucher': 'cash-voucher',
-  'disbursement-voucher': 'disbursement-voucher',
+export const CashAdvanceControllerSettlementCandidatesV1Purpose = {
+  REFUND: 'REFUND',
+  REIMBURSEMENT: 'REIMBURSEMENT',
 } as const;
-
-export type AdvancesToSuppliersControllerGetAuditTrailV1Params = {
-all?: string;
-};
-
-export type AdvancesToSuppliersControllerRecordViewV1Params = {
-mode?: string;
-};
 
 export type CashAdvanceControllerFindAllV1Params = {
 /**
@@ -25441,6 +25891,82 @@ all?: string;
 };
 
 export type CashAdvanceControllerRecordViewV1Params = {
+mode?: string;
+};
+
+export type AdvancesToSuppliersControllerFindAllV1Params = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+search?: string;
+status?: string;
+partyCode?: string;
+startDate?: string;
+endDate?: string;
+sortBy?: string;
+sortOrder?: AdvancesToSuppliersControllerFindAllV1SortOrder;
+};
+
+export type AdvancesToSuppliersControllerFindAllV1SortOrder = typeof AdvancesToSuppliersControllerFindAllV1SortOrder[keyof typeof AdvancesToSuppliersControllerFindAllV1SortOrder];
+
+
+export const AdvancesToSuppliersControllerFindAllV1SortOrder = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type AdvancesToSuppliersControllerFindCopyFromCandidatesV1Params = {
+target: AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target;
+/**
+ * Branch Unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Supplier party primary key ID
+ */
+partyId?: string;
+/**
+ * Supplier party code
+ */
+partyCode?: string;
+/**
+ * Supplier party name filter
+ */
+partyName?: string;
+/**
+ * Search by ATS number, PO reference, supplier, project, or remarks
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ */
+limit?: number;
+};
+
+export type AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target = typeof AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target[keyof typeof AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target];
+
+
+export const AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target = {
+  'cash-voucher': 'cash-voucher',
+  'disbursement-voucher': 'disbursement-voucher',
+} as const;
+
+export type AdvancesToSuppliersControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type AdvancesToSuppliersControllerRecordViewV1Params = {
 mode?: string;
 };
 

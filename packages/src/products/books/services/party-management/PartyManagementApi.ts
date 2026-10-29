@@ -11,6 +11,7 @@ import {
 import type {
   CreatePartyAddressDto,
   CreatePartyDto,
+  CreatePartyDtoPartyEntityType,
   CreatePartyDtoClassification,
   CreatePartyDtoPartyTypesItem,
   CreatePartyDtoStatus,
@@ -455,8 +456,8 @@ function mapPartyEntityTypeFromApi(value?: string | null): string {
   return value?.trim() ?? "";
 }
 
-function mapPartyEntityTypeToApi(value: string): string | null {
-  return normalizeOptionalText(value);
+function mapPartyEntityTypeToApi(value: string): CreatePartyDtoPartyEntityType {
+  return normalizeOptionalText(value) as CreatePartyDtoPartyEntityType;
 }
 
 function mapPartyTypeFromApi(value: PartyResponseDtoPartyTypesItem): PartyType {

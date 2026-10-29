@@ -93,6 +93,7 @@ export function BillingInvoiceDetailsForm({
           </FieldShell>
           <FieldShell controlId="billing-invoice-remarks" label="Remarks">
             <AppLimitedTextarea
+              placeholder="Enter remarks (optional)..."
               id="billing-invoice-remarks"
               value={values.remarks}
               readOnly={isReadonly}

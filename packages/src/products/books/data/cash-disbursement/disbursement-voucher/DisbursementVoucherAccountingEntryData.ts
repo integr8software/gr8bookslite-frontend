@@ -350,8 +350,8 @@ export function createAutomaticAccountingEntries(
 
     generatedEntries.push({
       ...createBlankDisbursementLineEntry(),
-      partyCode: options.partyCode ?? expenseEntriesWithAmount[0]?.partyCode ?? "",
-      partyName: options.partyName ?? expenseEntriesWithAmount[0]?.partyName ?? "",
+      partyCode: options.partyCode?.trim() || expenseEntriesWithAmount[0]?.partyCode || "",
+      partyName: options.partyName?.trim() || expenseEntriesWithAmount[0]?.partyName || "",
       refId: expenseEntriesWithAmount[0]?.refId ?? "",
       responsibilityCenter: expenseEntriesWithAmount[0]?.responsibilityCenter ?? "",
       accountCode,

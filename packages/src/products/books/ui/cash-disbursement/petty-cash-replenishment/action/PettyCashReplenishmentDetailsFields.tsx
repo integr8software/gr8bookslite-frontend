@@ -125,6 +125,7 @@ export function PettyCashReplenishmentDetailsFields({
             <div className="min-w-0 @min-[700px]:col-span-2">
               <TransactionField compact controlId="petty-cash-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
                 <AppLimitedTextarea
+                  placeholder="Enter remarks (optional)..."
                   id="petty-cash-replenishment-remarks"
                   name="remarks"
                   value={page.values.remarks}

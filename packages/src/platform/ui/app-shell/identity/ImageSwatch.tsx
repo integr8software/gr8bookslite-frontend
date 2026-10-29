@@ -3,6 +3,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
+import { resolveLocalStorageUrl } from "@gr8books/frontend/shared/utils/storage-url.util";
 
 type ImageSwatchProps = {
 	children?: ReactNode;
@@ -27,7 +28,7 @@ export function ImageSwatch({
 		>
 			{imageUrl ? (
 				<Image
-					src={imageUrl}
+					src={resolveLocalStorageUrl(imageUrl) ?? imageUrl}
 					alt=""
 					fill
 					fetchPriority="high"

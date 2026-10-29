@@ -5,11 +5,11 @@ import type {
   CustomizeReportTableSetup,
 } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 
-const navy = "#10234d";
-const ink = "#18233b";
-const pale = "#e5f2fc";
-const border = "#d5e0e9";
-const endOffset = 630;
+const navy = "#12305f";
+const ink = "#111827";
+const pale = "#e2effb";
+const border = "#b9cde0";
+const endOffset = 614;
 
 function field(id: string, label: string, x: number, y: number, width: number, height: number, options: Partial<CustomizeReportField> = {}): CustomizeReportField {
   return {
@@ -25,124 +25,136 @@ function line(id: string, x: number, y: number, length: number, vertical = false
   return {
     id, label: id, x, y: atEndOfReport ? y + endOffset : y,
     length, thickness: 1, orientation: vertical ? "vertical" : "horizontal",
-    color: border, visible: true, atEndOfReport,
+    color: border, visible: true, atEndOfReport, zIndex: 2,
   };
 }
 
 const fields: CustomizeReportField[] = [
-  field("dv-standard-logo", "Company Logo", 30, 20, 218, 72, { type: "image", binding: "logoImageUrl" }),
-  field("dv-standard-company", "Company Name", 284, 20, 290, 25, { binding: "companyName", fontSize: 16, bold: true, color: navy }),
-  field("dv-standard-address", "Company Address", 284, 47, 290, 34, { binding: "companyAddress", fontSize: 9, verticalAlign: "top" }),
-  field("dv-standard-tin", "Company TIN", 284, 83, 290, 15, { binding: "companyTin", fontSize: 9 }),
-  field("dv-standard-contact", "Company Contact", 284, 100, 290, 18, { binding: "companyContactLine", fontSize: 9 }),
-  field("dv-standard-brand", "Company Tagline", 607, 27, 156, 67, { binding: "companyTagline", fontSize: 11, bold: true, color: navy, verticalAlign: "middle" }),
-  field("dv-standard-title", "Document Title", 30, 146, 496, 48, { binding: "reportTitle", fontSize: 29, bold: true, color: navy }),
-  field("dv-standard-subtitle", "Document Subtitle", 30, 199, 480, 27, { binding: "documentSubtitle", fontSize: 10 }),
-  field("dv-standard-meta-bg", "Document Information Background", 540, 139, 224, 120, { value: "", backgroundColor: pale, zIndex: 0 }),
-  field("dv-standard-no-label", "DV Number Label", 552, 153, 80, 20, { value: "DV No.", bold: true }),
-  field("dv-standard-no", "DV Number", 636, 151, 119, 25, { binding: "documentNo", fontSize: 15, bold: true, color: navy }),
-  field("dv-standard-date-label", "DV Date Label", 552, 182, 80, 20, { value: "DV Date", bold: true }),
-  field("dv-standard-date", "DV Date", 636, 182, 119, 20, { binding: "documentDate" }),
-  field("dv-standard-check-label", "Check/DM Number Label", 552, 210, 80, 20, { value: "Check/DM No.", fontSize: 9, bold: true }),
-  field("dv-standard-check", "Check/DM Number", 636, 210, 119, 20, { binding: "checkDmNo" }),
-  field("dv-standard-status-label", "Status Label", 552, 237, 80, 18, { value: "Status", bold: true }),
-  field("dv-standard-status", "Status", 636, 233, 119, 23, { binding: "status", align: "center", bold: true, color: navy, backgroundColor: "#cde4f8" }),
-  field("dv-standard-payee-heading", "Payee Section", 30, 279, 355, 27, { value: "PAYEE INFORMATION", backgroundColor: pale, bold: true, zIndex: 0 }),
-  field("dv-standard-payment-heading", "Payment Section", 400, 279, 364, 27, { value: "PAYMENT INFORMATION", backgroundColor: pale, bold: true, zIndex: 0 }),
+  field("dv-standard-logo", "Company Logo", 28, 28, 225, 50, { type: "image", binding: "logoImageUrl" }),
+  field("dv-standard-company", "Company Name", 286, 28, 460, 18, { binding: "companyName", fontSize: 14, bold: true }),
+  field("dv-standard-address", "Company Address", 286, 49, 460, 30, { binding: "companyAddress", fontSize: 9 }),
+  field("dv-standard-contact", "Company Contact", 286, 79, 460, 14, { binding: "companyContactLine", fontSize: 9 }),
+  field("dv-standard-tin", "Company TIN", 286, 94, 460, 14, { binding: "companyTinLine", fontSize: 9 }),
+  field("dv-standard-title", "Document Title", 28, 126, 510, 36, { binding: "reportTitle", fontSize: 27, bold: true, color: navy }),
+  field("dv-standard-subtitle", "Document Subtitle", 29, 164, 480, 16, { binding: "documentSubtitle", fontSize: 11 }),
+
+  field("dv-standard-meta-bg", "Document Information Background", 540, 118, 226, 82, { value: "", backgroundColor: "#edf3fb", zIndex: 0 }),
+  field("dv-standard-no-label", "DV Number Label", 552, 126, 50, 17, { value: "DV No.", fontSize: 10, bold: true }),
+  field("dv-standard-no", "DV Number", 608, 123, 146, 23, { binding: "documentNo", fontSize: 16, bold: true, color: navy }),
+  field("dv-standard-date-label", "DV Date Label", 552, 153, 50, 17, { value: "Date", fontSize: 10, bold: true }),
+  field("dv-standard-date", "DV Date", 608, 152, 146, 18, { binding: "documentDate", fontSize: 10 }),
+  field("dv-standard-status-label", "Status Label", 552, 178, 50, 17, { value: "Status", fontSize: 10, bold: true }),
+  field("dv-standard-status", "Status", 608, 175, 146, 22, { binding: "status", align: "center", bold: true, color: "#1786d1", backgroundColor: "#d8ecff", fontSize: 11 }),
+
+  field("dv-standard-payee-bg", "Payee Information Background", 28, 205, 362, 23, { value: "", fontSize: 1, backgroundColor: pale, zIndex: 0 }),
+  field("dv-standard-payee-heading", "Payee Information Heading", 38, 211, 342, 14, { value: "PAYEE INFORMATION", color: navy, bold: true, fontSize: 11 }),
+  field("dv-standard-payment-bg", "Payment Information Background", 403, 205, 363, 23, { value: "", fontSize: 1, backgroundColor: pale, zIndex: 0 }),
+  field("dv-standard-payment-heading", "Payment Information Heading", 413, 211, 343, 14, { value: "PAYMENT INFORMATION", color: navy, bold: true, fontSize: 11 }),
+  field("dv-standard-project-center", "Project / Center", 29, 327, 510, 11, { binding: "projectAndCostCenterLine", fontSize: 8 }),
+  field("dv-standard-balance", "Balance Status", 574, 327, 192, 11, { binding: "balanceStatus", fontSize: 8, align: "right", bold: true, color: navy }),
 ];
 
 const payeeRows = [
-  ["Payee", "partyName", 314, 28],
-  ["Reference Module", "referenceModule", 346, 22],
-  ["Reference No.", "refNo", 374, 22],
-  ["Invoice No.", "invoiceReferenceNo", 402, 22],
+  ["Payee", "partyName"],
+  ["Reference Module", "referenceModule"],
+  ["Reference No.", "refNo"],
+  ["Invoice No.", "invoiceReferenceNo"],
 ] as const;
-for (const [label, binding, y, height] of payeeRows) {
-  fields.push(field(`dv-standard-${binding}-label`, `${label} Label`, 40, y, 119, 20, { value: label, bold: true }));
-  fields.push(field(`dv-standard-${binding}`, label, 161, y, 214, height, { binding, verticalAlign: "top" }));
+for (const [index, [label, binding]] of payeeRows.entries()) {
+  const y = 233 + index * 24;
+  fields.push(field(`dv-standard-${binding}-label`, `${label} Label`, 38, y, 125, 16, { value: label, fontSize: 11, bold: true }));
+  fields.push(field(`dv-standard-${binding}`, label, 173, y, 207, 18, { binding, fontSize: 11 }));
 }
 
 const paymentRows = [
-  ["Payment Method", "paymentType", 314],
-  ["Payment From", "paymentFrom", 341],
-  ["Check/DM Date", "checkDmDate", 368],
-  ["Currency / Rate", "currencyDetails", 395],
-  ["Project / Center", "projectAndCostCenter", 422],
+  ["Payment Type", "paymentType"],
+  ["Payment From", "paymentFrom"],
+  ["Check/DM No. / Date", "checkDmDetails"],
+  ["Currency / Rate", "currencyDetails"],
 ] as const;
-for (const [label, binding, y] of paymentRows) {
-  fields.push(field(`dv-standard-${binding}-label`, `${label} Label`, 411, y, 134, 20, { value: label, bold: true }));
-  fields.push(field(`dv-standard-${binding}`, label, 548, y, 204, 23, { binding, verticalAlign: "top" }));
+for (const [index, [label, binding]] of paymentRows.entries()) {
+  const y = 233 + index * 24;
+  fields.push(field(`dv-standard-${binding}-label`, `${label} Label`, 413, y, 125, 16, { value: label, fontSize: 11, bold: true }));
+  fields.push(field(`dv-standard-${binding}`, label, 548, y, 207, 18, { binding, fontSize: 11 }));
 }
 
 fields.push(
-  field("dv-standard-entries-heading", "Accounting Entries Heading", 30, 459, 734, 27, { value: "ACCOUNTING ENTRIES", backgroundColor: pale, bold: true, zIndex: 0 }),
-  field("dv-standard-total-label", "Total Label", 482, 0, 91, 24, { value: "TOTAL", bold: true, align: "right", atEndOfReport: true }),
-  field("dv-standard-total-debit", "Total Debit", 577, 0, 86, 24, { binding: "totalDebit", bold: true, align: "right", atEndOfReport: true }),
-  field("dv-standard-total-credit", "Total Credit", 669, 0, 86, 24, { binding: "totalCredit", bold: true, align: "right", atEndOfReport: true }),
-  field("dv-standard-balance-bg", "Balance Background", 30, 33, 734, 32, { value: "", backgroundColor: "#e3f7ee", atEndOfReport: true, zIndex: 0 }),
-  field("dv-standard-balance", "Balance Status", 43, 39, 210, 23, { binding: "balanceStatus", bold: true, color: "#087443", fontSize: 12, atEndOfReport: true }),
-  field("dv-standard-variance", "Variance", 270, 40, 210, 22, { binding: "variance", color: "#087443", atEndOfReport: true }),
-  field("dv-standard-words-label", "Amount in Words Label", 30, 75, 250, 20, { value: "Amount in Words:", bold: true, atEndOfReport: true }),
-  field("dv-standard-words", "Amount in Words", 30, 98, 734, 35, { binding: "amountInWords", verticalAlign: "top", atEndOfReport: true }),
-  field("dv-standard-prepared-label", "Prepared by Label", 41, 149, 165, 20, { value: "Prepared by", bold: true, atEndOfReport: true }),
-  field("dv-standard-verified-label", "Verified by Label", 224, 149, 165, 20, { value: "Verified by", bold: true, atEndOfReport: true }),
-  field("dv-standard-approved-label", "Approved by Label", 407, 149, 165, 20, { value: "Approved by", bold: true, atEndOfReport: true }),
-  field("dv-standard-prepared", "Prepared by", 41, 213, 165, 20, { binding: "preparedBy", bold: true, atEndOfReport: true }),
-  field("dv-standard-verified", "Verified by", 224, 213, 165, 20, { binding: "verifiedBy", bold: true, atEndOfReport: true }),
-  field("dv-standard-approved", "Approved by", 407, 213, 165, 20, { binding: "approvedBy", bold: true, atEndOfReport: true }),
-  field("dv-standard-reference-code", "Reference Code", 627, 155, 86, 77, { type: "image", binding: "referenceCodeImage", codeFormat: "qrcode", atEndOfReport: true }),
-  field("dv-standard-reference-number", "Reference Number", 591, 235, 159, 20, { binding: "documentNo", align: "center", atEndOfReport: true }),
-  field("dv-standard-remarks-label", "Remarks Label", 30, 280, 120, 20, { value: "Remarks", bold: true, atEndOfReport: true }),
-  field("dv-standard-remarks", "Remarks", 30, 304, 500, 48, { binding: "remarks", verticalAlign: "top", atEndOfReport: true }),
-  field("dv-standard-generated", "Generated At", 545, 306, 219, 28, { binding: "generatedAt", align: "right", atEndOfReport: true }),
-  field("dv-standard-footer-site", "Footer Website", 30, 365, 734, 22, { binding: "companyWebsite", align: "right", color: navy, atEndOfReport: true }),
+  field("dv-standard-remarks-label", "Purpose Label", 38, 3, 200, 16, { value: "Purpose / Justification:", fontSize: 10, bold: true, atEndOfReport: true }),
+  field("dv-standard-remarks-bg", "Purpose Background", 29, 21, 737, 45, { value: "", backgroundColor: "#f6f8fb", atEndOfReport: true, zIndex: 0 }),
+  field("dv-standard-remarks", "Purpose / Justification", 38, 27, 719, 33, { binding: "remarks", fontSize: 10, verticalAlign: "top", atEndOfReport: true }),
+  field("dv-standard-words-label", "Amount in Words Label", 38, 69, 140, 16, { value: "Amount in Words:", fontSize: 10, bold: true, atEndOfReport: true }),
+  field("dv-standard-words", "Amount in Words", 182, 69, 575, 18, { binding: "amountInWords", fontSize: 10, atEndOfReport: true }),
+  field("dv-standard-prepared-label", "Prepared By Label", 29, 95, 173, 24, { value: "Prepared by:", fontSize: 10, backgroundColor: "#eef3fb", bold: true, atEndOfReport: true, zIndex: 0 }),
+  field("dv-standard-reviewed-label", "Reviewed By Label", 202, 95, 175, 24, { value: "Reviewed by:", fontSize: 10, backgroundColor: "#eef3fb", bold: true, atEndOfReport: true, zIndex: 0 }),
+  field("dv-standard-approved-label", "Approved By Label", 377, 95, 175, 24, { value: "Approved by:", fontSize: 10, backgroundColor: "#eef3fb", bold: true, atEndOfReport: true, zIndex: 0 }),
+  field("dv-standard-reference-label", "PR Reference Label", 552, 95, 214, 24, { value: "PR Reference No.:", fontSize: 10, backgroundColor: "#eef3fb", bold: true, atEndOfReport: true, zIndex: 0 }),
+  field("dv-standard-prepared", "Prepared By", 38, 163, 155, 17, { binding: "preparedBy", fontSize: 10, bold: true, atEndOfReport: true }),
+  field("dv-standard-reviewed", "Reviewed By", 213, 163, 155, 17, { binding: "verifiedBy", fontSize: 10, bold: true, atEndOfReport: true }),
+  field("dv-standard-approved", "Approved By", 388, 163, 155, 17, { binding: "approvedBy", fontSize: 10, bold: true, atEndOfReport: true }),
+  field("dv-standard-reference-number", "PR Reference Number", 574, 123, 170, 28, { binding: "purchaseRequestReferenceNo", align: "center", bold: true, color: navy, fontSize: 18, atEndOfReport: true }),
+  field("dv-standard-footer-brand", "Footer Company", 29, 251, 220, 38, { binding: "companyName", fontSize: 15, color: navy, bold: true, atEndOfReport: true }),
+  field("dv-standard-footer-contact", "Footer Contact", 286, 257, 250, 18, { binding: "companyContactNumber", fontSize: 11, color: navy, align: "center", atEndOfReport: true }),
+  field("dv-standard-footer-site", "Footer Website", 604, 257, 162, 18, { binding: "companyWebsite", fontSize: 10, color: navy, align: "right", atEndOfReport: true }),
 );
 
 const lines: CustomizeReportLine[] = [
-  { ...line("dv-standard-header-rule", 30, 127, 734), thickness: 2, color: navy },
-  line("dv-standard-brand-rule", 593, 20, 95, true),
-  line("dv-standard-payee-top", 30, 306, 355),
-  line("dv-standard-payee-bottom", 30, 449, 355),
-  line("dv-standard-payee-left", 30, 279, 170, true),
-  line("dv-standard-payee-right", 385, 279, 170, true),
-  line("dv-standard-payment-top", 400, 306, 364),
-  line("dv-standard-payment-bottom", 400, 449, 364),
-  line("dv-standard-payment-left", 400, 279, 170, true),
-  line("dv-standard-payment-right", 764, 279, 170, true),
-  line("dv-standard-signatures-top", 30, 143, 734, false, true),
-  line("dv-standard-signatures-bottom", 30, 263, 734, false, true),
-  line("dv-standard-signatures-left", 30, 143, 120, true, true),
-  line("dv-standard-signatures-one", 213, 143, 120, true, true),
-  line("dv-standard-signatures-two", 396, 143, 120, true, true),
-  line("dv-standard-signatures-three", 579, 143, 120, true, true),
-  line("dv-standard-signatures-right", 764, 143, 120, true, true),
-  line("dv-standard-prepared-line", 41, 209, 165, false, true),
-  line("dv-standard-verified-line", 224, 209, 165, false, true),
-  line("dv-standard-approved-line", 407, 209, 165, false, true),
-  line("dv-standard-footer-rule", 30, 357, 734, false, true),
+  ...[28, 403].flatMap((x, index) => {
+    const width = index === 0 ? 362 : 363;
+    const divider = index === 0 ? 166 : 541;
+    const prefix = index === 0 ? "dv-payee-panel" : "dv-payment-panel";
+    return [
+      line(`${prefix}-top`, x, 205, width),
+      line(`${prefix}-bottom`, x, 324, width),
+      line(`${prefix}-left`, x, 205, 120, true),
+      line(`${prefix}-right`, x + width - 1, 205, 120, true),
+      ...[0, 1, 2, 3].map((row) => line(`${prefix}-row-${row}`, x, 228 + row * 24, width)),
+      line(`${prefix}-divider`, divider, 228, 96, true),
+    ];
+  }),
+  line("dv-document-box-top", 540, 118, 226),
+  line("dv-document-box-bottom", 540, 199, 226),
+  line("dv-document-box-left", 540, 118, 82, true),
+  line("dv-document-box-right", 765, 118, 82, true),
+  line("dv-purpose-box-top", 29, 0, 737, false, true),
+  line("dv-purpose-box-bottom", 29, 65, 737, false, true),
+  line("dv-purpose-box-left", 29, 0, 66, true, true),
+  line("dv-purpose-box-right", 765, 0, 66, true, true),
+  line("dv-signatures-top", 29, 95, 737, false, true),
+  line("dv-signatures-bottom", 29, 226, 737, false, true),
+  line("dv-signatures-left", 29, 95, 132, true, true),
+  line("dv-signatures-one", 202, 95, 132, true, true),
+  line("dv-signatures-two", 377, 95, 132, true, true),
+  line("dv-signatures-three", 552, 95, 132, true, true),
+  line("dv-signatures-right", 765, 95, 132, true, true),
+  line("dv-signatures-heading-divider", 29, 119, 737, false, true),
+  line("dv-prepared-signature", 40, 155, 150, false, true),
+  line("dv-reviewed-signature", 215, 155, 150, false, true),
+  line("dv-approved-signature", 390, 155, 150, false, true),
+  line("dv-footer-rule", 29, 241, 737, false, true),
 ];
 
 export const DisbursementVoucherStandardDocumentPreset: CustomizeReportLayout = {
   fields,
   lines,
-  pageSetup: { format: "A4", orientation: "portrait", width: 794, height: 1123, headerHeight: 127, footerHeight: 22, showSectionGuides: false },
+  pageSetup: { format: "A4", orientation: "portrait", width: 794, height: 1123, headerHeight: 104, footerHeight: 92, showSectionGuides: false },
   tableSetup: {
-    x: 30, y: 486, width: 734, fontSize: 8, headerAlign: "center", headerBottomBorder: true,
-    cellPadding: 5, verticalAlign: "top", color: ink,
-    headerBackgroundColor: "#edf5fc", headerColor: navy, borderColor: border,
-    previewRows: 3, rowHeight: 35, showBorders: true, showHeader: true,
+    x: 29, y: 340, width: 737, fontSize: 12, headerAlign: "center", headerBottomBorder: true,
+    cellPadding: 6, verticalAlign: "middle", fontFamily: "Arial, Helvetica, sans-serif", color: ink,
+    headerBackgroundColor: pale, headerColor: navy, borderColor: border,
+    previewRows: 5, rowHeight: 39, showBorders: true, showHeader: true,
     borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
+    footerRow: { label: "*** Nothing Follows ***", labelColSpan: 4, cells: { costCenter: "tableTotalLabel", debit: "totalDebit", credit: "totalCredit" }, backgroundColor: "#eef3fb" },
     columns: [
-      { key: "lineNo", label: "#", width: 30, visible: true, align: "center" },
-      { key: "accountCode", label: "Account Code", width: 104, visible: true, align: "left" },
-      { key: "accountName", label: "Account Name", width: 133, visible: true, align: "left" },
-      { key: "particulars", label: "Particulars", width: 177, visible: true, align: "left" },
-      { key: "costCenter", label: "Cost Center / Project", width: 124, visible: true, align: "left" },
-      { key: "debit", label: "Debit", width: 83, visible: true, align: "right" },
+      { key: "lineNo", label: "No.", width: 36, visible: true, align: "center" },
+      { key: "accountCode", label: "Account Code", width: 98, visible: true, align: "left" },
+      { key: "accountName", label: "Account Name", width: 132, visible: true, align: "left" },
+      { key: "particulars", label: "Particulars", width: 192, visible: true, align: "left" },
+      { key: "costCenter", label: "Cost Center / Project", width: 112, visible: true, align: "left" },
+      { key: "debit", label: "Debit", width: 84, visible: true, align: "right" },
       { key: "credit", label: "Credit", width: 83, visible: true, align: "right" },
     ],
   },
-  marginSetup: { visible: true, top: 20, right: 30, bottom: 20, left: 30 },
+  marginSetup: { visible: true, top: 20, right: 28, bottom: 28, left: 28 },
 };
 
 export function getDisbursementVoucherTableSetup(tableSetup?: CustomizeReportTableSetup): CustomizeReportTableSetup {

@@ -1,5 +1,6 @@
 import type { AuthProfile } from "@gr8books/frontend/platform/types/auth/AuthTypes";
 import { FormatPhilippineContactNumber } from "@gr8books/frontend/shared/data/contact/ContactData";
+import { resolveLocalStorageUrl } from "@gr8books/frontend/shared/utils/storage-url.util";
 import { GetAuthProfileAccess, GetAuthProfileCompanyId, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import type {
   AccountProfileDraft,
@@ -56,7 +57,7 @@ export function BuildAccountProfileViewModel(
     fullName,
     email,
     contactNumber,
-    avatarDataUrl: draft?.avatarDataUrl !== undefined ? draft.avatarDataUrl : (profile?.user.avatarPublicUrl ?? null),
+    avatarDataUrl: draft?.avatarDataUrl !== undefined ? draft.avatarDataUrl : resolveLocalStorageUrl(profile?.user.avatarPublicUrl),
     initials: BuildInitials(fullName),
     roleLabel: ResolveAccountRoleLabel(profile, role, activeBranchId),
   };

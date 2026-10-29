@@ -1239,6 +1239,10 @@ export function useCashVoucherActionPage() {
     const firstApv = selectedApvs[0];
     const apvNos = selectedApvs.map((a) => a.transactionNo);
     const apvReferences = apvNos.map((transactionNo) => `APV:${transactionNo}`);
+    const purchaseRequestReferences = selectedApvs
+      .map((apv) => apv.referenceNo?.trim())
+      .filter((referenceNo): referenceNo is string => Boolean(referenceNo && /^PR/i.test(referenceNo)))
+      .map((referenceNo) => `PR:${referenceNo}`);
 
     const copiedEntries: CashVoucherLineEntry[] = selectedApvs.map((apv: AccountsPayableVoucherCopyFromCandidate) => {
       const payableAmount = Number(apv.availableAmount) || 0;
@@ -1293,7 +1297,7 @@ export function useCashVoucherActionPage() {
       const nextProjectName = current.projectName || firstApv.projectName || "";
       const nextCurrency = firstApv.currency || current.currency || "PHP";
       const nextExchangeRate = String(firstApv.exchangeRate || current.exchangeRate || "1.00");
-      const nextVoucherRefNo = mergeUniqueTextValues(current.voucherReferenceNo, apvReferences);
+      const nextVoucherRefNo = mergeUniqueTextValues(current.voucherReferenceNo, [...apvReferences, ...purchaseRequestReferences]);
 
       return {
         ...current,

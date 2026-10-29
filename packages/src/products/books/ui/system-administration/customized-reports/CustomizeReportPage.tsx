@@ -20,9 +20,6 @@ export function CustomizeReportPage() {
     canUndo,
     canUngroupSelection,
     deleteTargetType,
-    dvPreviewError,
-    dvPreviewIsLoading,
-    dvPreviewRecords,
     fields,
     gridSize,
     handleAddLine,
@@ -68,7 +65,6 @@ export function CustomizeReportPage() {
     pageSetup,
     reportData,
     selectedElementSet,
-    selectedDvPreviewId,
     selectedElementType,
     selectedElements,
     selectedField,
@@ -78,7 +74,6 @@ export function CustomizeReportPage() {
     selectedReport,
     selectedReportId,
     setDeleteTargetType,
-    setSelectedDvPreviewId,
     setGridSize,
     setIsElementsPanelOpen,
     setIsPageSetupDialogOpen,
@@ -121,9 +116,6 @@ export function CustomizeReportPage() {
         canUndo={canUndo}
         accentColor={tableSetup.headerBackgroundColor || "#174d7d"}
         isRendering={isRendering}
-        dvPreviewError={dvPreviewError}
-        dvPreviewIsLoading={dvPreviewIsLoading}
-        dvPreviewRecords={dvPreviewRecords}
         onOpenPageSetup={() => setIsPageSetupDialogOpen(true)}
         onOpenTools={() => setIsToolsDialogOpen(true)}
         onAccentColorChange={handleAccentColorChange}
@@ -134,13 +126,11 @@ export function CustomizeReportPage() {
         onSaveLayout={handleSaveLayout}
         onSelectedPresetTemplateIdChange={setSelectedPresetTemplateId}
         onSelectedReportIdChange={setSelectedReportId}
-        onSelectedDvPreviewIdChange={setSelectedDvPreviewId}
         onUndoLayout={handleUndoLayout}
         onZoomChange={setZoom}
         selectedPresetTemplateId={selectedPresetTemplateId}
         selectedReport={selectedReport}
         selectedReportId={selectedReportId}
-        selectedDvPreviewId={selectedDvPreviewId}
         zoom={zoom}
       />
 

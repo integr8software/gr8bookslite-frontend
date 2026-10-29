@@ -5,6 +5,9 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { usePartyLookup } from "@gr8books/frontend/products/books/hooks/party-management/usePartyLookup";
+import { useAccountsPayableVoucherStore } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
+import { usePurchaseOrderStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-order/usePurchaseOrder";
+import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequest";
 import type { DisbursementVoucherReportPreviewProps } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { CustomizeReportLayout } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
@@ -25,6 +28,9 @@ export function DisbursementVoucherReportPreview({ isOpen, onClose, values }: Di
   );
   const companyQuery = useWorkspaceCompanyRecord(isOpen && activeCompany?.companyId ? String(activeCompany.companyId) : undefined);
   const company = companyQuery.data;
+  const apvRecords = useAccountsPayableVoucherStore((state) => state.records);
+  const purchaseOrders = usePurchaseOrderStore((state) => state.orders);
+  const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
   const [loadedReport, setLoadedReport] = useState<{ branchId: number | null; layout: CustomizeReportLayout } | null>(null);
   const [layoutError, setLayoutError] = useState("");
   const layout = loadedReport?.branchId === activeBranchId ? loadedReport.layout : null;
@@ -43,14 +49,47 @@ export function DisbursementVoucherReportPreview({ isOpen, onClose, values }: Di
       }
     : values, [currentPartyName, values]);
   const isResolvingParty = Boolean(values.partyCode) && partyQuery.isFetching;
-  const context = useMemo(() => ({
-    companyName: company?.name ?? activeCompany?.companyName ?? activeCompanyName,
-    companyAddress: company?.address ?? "",
-    companyTin: company?.tin ?? "",
-    companyContactNumber: company?.contactNumber ?? "",
-    companyWebsite: company?.website ?? "",
-    companyLogoUrl: company?.logoUrl || activeCompany?.logoPublicUrl || "",
-  }), [activeCompany?.companyName, activeCompany?.logoPublicUrl, activeCompanyName, company]);
+  const context = useMemo(() => {
+    const references = [values.voucherReferenceNo, values.invoiceReferenceNo]
+      .flatMap((value) => value.split(/[;,]/))
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const sourceNumbers = references.map((value) => value.replace(/^(APV|PO|PR):/i, "").trim());
+    const matches = (left: string | null | undefined, right: string | null | undefined) =>
+      Boolean(left && right && left.trim().toLowerCase() === right.trim().toLowerCase());
+    const referencedApv = apvRecords.find((record) =>
+      sourceNumbers.some((number) => matches(record.transactionNo, number) || matches(record.id, number)),
+    );
+    const purchaseOrder = purchaseOrders.find((order) =>
+      sourceNumbers.some((number) => matches(order.transNo, number) || matches(order.id, number) || matches(order.prNo, number)) ||
+      Boolean(referencedApv && (
+        matches(referencedApv.referenceNo, order.transNo) ||
+        matches(referencedApv.referenceNo, order.id) ||
+        matches(referencedApv.referenceNo, order.prNo) ||
+        referencedApv.expenseLines.some((line) => matches(line.referenceNo, order.transNo) || matches(line.referenceNo, order.id))
+      )),
+    );
+    const purchaseRequest = purchaseRequests.find((request) =>
+      Boolean(purchaseOrder && (
+        request.id === purchaseOrder.purchaseRequestId || matches(request.transNo, purchaseOrder.prNo)
+      )) || sourceNumbers.some((number) => matches(request.transNo, number) || matches(request.id, number)) ||
+      Boolean(referencedApv && matches(request.transNo, referencedApv.referenceNo)),
+    );
+    const explicitPrReference = references
+      .find((reference) => reference.toUpperCase().startsWith("PR:"))
+      ?.slice(3)
+      .trim();
+
+    return {
+      companyName: company?.name ?? activeCompany?.companyName ?? activeCompanyName,
+      companyAddress: company?.address ?? "",
+      companyTin: company?.tin ?? "",
+      companyContactNumber: company?.contactNumber ?? "",
+      companyWebsite: company?.website ?? "",
+      companyLogoUrl: company?.logoUrl || activeCompany?.logoPublicUrl || "",
+      purchaseRequestReferenceNo: purchaseRequest?.transNo || purchaseOrder?.prNo || explicitPrReference || "",
+    };
+  }, [activeCompany?.companyName, activeCompany?.logoPublicUrl, activeCompanyName, apvRecords, company, purchaseOrders, purchaseRequests, values.invoiceReferenceNo, values.voucherReferenceNo]);
 
   useEffect(() => {
     if (!isOpen) return;

@@ -216,16 +216,13 @@ export function useCustomizeReportDesigner() {
   const [selectedElementKeys, setSelectedElementKeys] = useState<SelectedElementKey[]>([
     getSelectedElementKey(CustomizeReportElementTypes.Field, CustomizeReportFields[0].id),
   ]);
-  const [selectedDvPreviewId, setSelectedDvPreviewId] = useState("");
   const dvPreviewListQuery = useQuery({
     queryKey: CustomizeReportQueryKeys.disbursementVouchers(activeCompanyId, activeBranchId),
     queryFn: () => fetchDisbursementVoucherList({ branchUnitId: activeBranchId ?? undefined, limit: 500 }),
     enabled: selectedReportId === DisbursementVoucherReportId && activeCompanyId !== null && activeBranchId !== null,
   });
   const dvPreviewRecords = dvPreviewListQuery.data?.data ?? [];
-  const activeDvPreviewId = dvPreviewRecords.some((record) => record.id === selectedDvPreviewId)
-    ? selectedDvPreviewId
-    : dvPreviewRecords[0]?.id ?? "";
+  const activeDvPreviewId = dvPreviewRecords[0]?.id ?? "";
   const dvPreviewRecordQuery = useQuery({
     queryKey: CustomizeReportQueryKeys.disbursementVoucher(activeDvPreviewId, activeCompanyId, activeBranchId),
     queryFn: () => fetchDisbursementVoucherById(activeDvPreviewId),
@@ -760,27 +757,33 @@ export function useCustomizeReportDesigner() {
         companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
         companyAddress: workspaceCompany?.address ?? "",
         companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+        companyContactNumber: workspaceCompany?.contactNumber ?? "",
         companyWebsite: workspaceCompany?.website ?? "",
         companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
         companyTagline: "",
         logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
         reportTitle: "DISBURSEMENT VOUCHER",
-        documentSubtitle: "",
+        documentSubtitle: "Payment details and accounting entries for this voucher.",
         documentNo: "",
         documentDate: "",
         checkDmNo: "",
         checkDmDate: "",
+        checkDmDetails: "",
         status: "",
         partyName: "",
         referenceModule: "",
         refNo: "",
+        purchaseRequestReferenceNo: "PRTMP-000001",
         invoiceReferenceNo: "",
         paymentType: "",
         paymentFrom: "",
         currencyDetails: "",
         projectAndCostCenter: "",
+        projectAndCostCenterLine: "",
         totalDebit: "",
         totalCredit: "",
+        tableTotalLabel: "TOTAL",
         balanceStatus: "",
         variance: "",
         amountInWords: "",
@@ -790,7 +793,7 @@ export function useCustomizeReportDesigner() {
         remarks: "",
         generatedAt: "",
         referenceCodeImage: "",
-        items: [],
+        items: Array.from({ length: tableSetup.previewRows }, () => ({})),
       };
     }
 
@@ -801,14 +804,13 @@ export function useCustomizeReportDesigner() {
         companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
         companyAddress: workspaceCompany?.address ?? "",
         companyWebsite: workspaceCompany?.website ?? "",
-        companyContactLine: [
-          workspaceCompany?.contactNumber ? `Contact: ${workspaceCompany.contactNumber}` : "",
-          workspaceCompany?.website ? `Website: ${workspaceCompany.website}` : "",
-        ]
-          .filter(Boolean)
-          .join("  |  "),
+        telephoneNo: workspaceCompany?.contactNumber ?? "",
+        companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+        companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
         logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
         companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        tableTotalAmount: "₱0.00",
+        tableTotalLabel: "TOTAL",
         items: Array.from({ length: tableSetup.previewRows }, () => ({})),
       };
     }
@@ -858,12 +860,16 @@ export function useCustomizeReportDesigner() {
         companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
         companyAddress: workspaceCompany?.address ?? "",
         companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+        telephoneNo: workspaceCompany?.contactNumber ?? "",
         companyWebsite: workspaceCompany?.website ?? "",
         companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
         logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
+        referenceNo: data.referenceNo || "PRTMP-000001",
+        currencyDetails: `${data.currency || "PHP"}  |  RATE: ${Number(data.exchangeRate || 1).toFixed(4)}`,
         referenceCodeImage: createCustomizeReportCodeDataUrl(
           fields.find((field) => field.binding === "referenceCodeImage")?.codeFormat || "qrcode",
-          String(data.documentNo ?? ""),
+          String(data.referenceNo || data.documentNo || ""),
         ),
       };
     }
@@ -2737,11 +2743,6 @@ export function useCustomizeReportDesigner() {
     marginSetup,
     pageSetup,
     reportData,
-    dvPreviewRecords,
-    dvPreviewIsLoading: dvPreviewListQuery.isLoading || dvPreviewRecordQuery.isLoading || dvPreviewPartyQuery.isFetching,
-    dvPreviewError: dvPreviewListQuery.isError || dvPreviewRecordQuery.isError || dvPreviewPartyQuery.isError,
-    selectedDvPreviewId: activeDvPreviewId,
-    setSelectedDvPreviewId,
     selectedElementKeys,
     selectedElementSet,
     selectedElementType,

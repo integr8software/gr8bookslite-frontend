@@ -3,6 +3,7 @@ export const CashAdvanceQueryKeys = {
     ["cash-advance-workflow", "source", activeCompanyId, activeBranchId, cashAdvanceNo] as const,
   settlement: (id: string) => ["cash-advance", id, "settlement"] as const,
   postingAccounts: () => ["cash-advance", "posting-accounts"] as const,
+  disbursementTypeOptions: () => ["cash-disbursement", "cash-advance", "disbursement-type-options"] as const,
   all: ["cash-advance"] as const,
   records: (companyId?: number | null) => [...CashAdvanceQueryKeys.all, "records", companyId] as const,
   record: (id: string) => [...CashAdvanceQueryKeys.all, "record", id] as const,

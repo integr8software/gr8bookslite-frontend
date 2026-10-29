@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchCashAdvanceDisbursementTypeOptions, fetchCashAdvancePartyOptions } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import {
   CashAdvanceDetailTablePreferencesStorageKey,
   CashAdvanceDefaultItemColumnIds,
@@ -43,7 +44,12 @@ export function CashAdvanceDetailEntryTable({
   rows,
 }: CashAdvanceDetailEntryTableProps) {
   const partyQuery = useQuery({ queryKey: PartyManagementQueryKeys.cashAdvancePartyOptions(), queryFn: fetchCashAdvancePartyOptions });
-  const disbursementQuery = useQuery({ queryKey: ["cash-disbursement", "cash-advance", "disbursement-type-options"], queryFn: fetchCashAdvanceDisbursementTypeOptions });
+  const disbursementQuery = useQuery({ queryKey: CashAdvanceQueryKeys.disbursementTypeOptions(), queryFn: fetchCashAdvanceDisbursementTypeOptions });
+  const disbursementTypeEmptyMessage = disbursementQuery.isLoading
+    ? "Loading Disbursement Type options..."
+    : disbursementQuery.isError
+      ? "Unable to load Disbursement Type options."
+      : "No Disbursement Type options found.";
   const disbursementTypeOptions = useMemo(() => (disbursementQuery.data ?? []).map((option) => ({
     label: option.disbursementTypeName, name: option.disbursementTypeName, value: option.disbursementTypeId,
   })), [disbursementQuery.data]);
@@ -72,6 +78,7 @@ export function CashAdvanceDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createCashAdvanceItemColumns({
+        disbursementTypeEmptyMessage,
         employeeOptions: detailEmployeeOptions,
         disbursementTypeOptions,
         isReadonly,
@@ -82,7 +89,7 @@ export function CashAdvanceDetailEntryTable({
         responsibilityCenterOptions,
         rows,
       }),
-    [detailEmployeeOptions, disbursementTypeOptions, isReadonly, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
+    [detailEmployeeOptions, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
   );
   const columns = useMemo<ModuleDataEntryColumn<CashAdvanceItem>[]>(
     () =>

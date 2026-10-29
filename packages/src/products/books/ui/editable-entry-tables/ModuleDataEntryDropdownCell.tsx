@@ -8,6 +8,7 @@ export function ModuleDataEntryDropdownCell({
   addAction,
   className,
   disabled = false,
+  emptyMessage,
   id,
   isSearchable = true,
   isInvalid = false,
@@ -28,6 +29,7 @@ export function ModuleDataEntryDropdownCell({
   addAction?: { label: string; onClick: () => void };
   className?: string;
   disabled?: boolean;
+  emptyMessage?: string;
   id: string;
   isSearchable?: boolean;
   isInvalid?: boolean;
@@ -60,6 +62,7 @@ export function ModuleDataEntryDropdownCell({
         value={String(value ?? "")}
         ariaInvalid={isInvalid}
         disabled={disabled}
+        emptyMessage={emptyMessage}
         readOnly={readOnly}
         options={options}
         optionViewToggle={optionViewToggle}

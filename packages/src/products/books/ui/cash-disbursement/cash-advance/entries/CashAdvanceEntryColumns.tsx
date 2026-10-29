@@ -15,6 +15,7 @@ import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui
 import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 
 export function createCashAdvanceItemColumns({
+  disbursementTypeEmptyMessage,
   disbursementTypeOptions,
   employeeOptions,
   isReadonly,
@@ -79,7 +80,7 @@ export function createCashAdvanceItemColumns({
       widthClassName: "w-[13.75rem]",
       renderCell: (row, _index, context) => (
         <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} readOnly={isReadonly}
-          options={disbursementTypeOptions} value={row.disbursementTypeId ?? ""}
+          options={disbursementTypeOptions} emptyMessage={disbursementTypeEmptyMessage} value={row.disbursementTypeId ?? ""}
           placeholder="Select Disbursement Type" searchPlaceholder="Search Disbursement Type"
           onChange={(value) => {
             const selected = disbursementTypeOptions.find((option) => option.value === value);

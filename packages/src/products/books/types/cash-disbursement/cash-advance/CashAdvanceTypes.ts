@@ -175,6 +175,7 @@ export type CashAdvanceAccountingEntryTableProps = {
 };
 
 export type CashAdvanceItemColumnsParams = {
+  disbursementTypeEmptyMessage: string;
   disbursementTypeOptions: AppAdvancedDropdownOption[];
   employeeOptions: CashAdvanceEmployeeOption[];
   isReadonly: boolean;

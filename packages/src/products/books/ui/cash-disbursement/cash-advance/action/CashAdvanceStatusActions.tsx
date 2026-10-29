@@ -11,7 +11,7 @@ import {
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import type { CashAdvanceRecord, CashAdvanceStatus } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
-import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
+import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 
 export function CashAdvanceStatusActions({
   canDecideApproval,
@@ -91,6 +91,17 @@ function createCashAdvanceStatusActionItems({
     });
   }
 
+  if (canCancelCashAdvanceStatus(status)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Ban,
+      label: "Cancel",
+      onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Cancelled),
+      tone: "danger" as const,
+      type: "button" as const,
+    });
+  }
+
   if (canReturnToDraftCashAdvanceStatus(status, hasApprovalSetup)) {
     actions.push({
       disabled: !onUpdateStatus,
@@ -126,52 +137,17 @@ function createCashAdvanceStatusActionItems({
     });
   }
 
-  if (canCancelCashAdvanceStatus(status)) {
-    actions.push({
-      disabled: !onUpdateStatus,
-      icon: Ban,
-      label: "Cancel",
-      onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Cancelled),
-      tone: "danger" as const,
-      type: "button" as const,
-    });
-  }
-
   return actions;
 }
 
 function HeaderActionButton({ action }: { action: Extract<ModuleActionMenuItem, { type: "button" }> }) {
-  const Icon = action.icon;
-  const className = getStatusActionButtonClassName(action);
-
   return (
-    <button type="button" disabled={action.disabled} onClick={action.onSelect} className={className}>
-      <Icon className="h-4 w-4" aria-hidden="true" />
-      {action.label}
-    </button>
+    <ModuleActionButton
+      variant="secondary"
+      disabled={action.disabled}
+      icon={action.icon}
+      label={action.label}
+      onAction={action.onSelect}
+    />
   );
-}
-
-function getStatusActionButtonClassName(action: Extract<ModuleActionMenuItem, { type: "button" }>) {
-  if (action.label === "Approve") {
-    return moduleStatusActionClassNames.approve;
-  }
-
-  if (action.label === "Disapprove") {
-    return moduleStatusActionClassNames.disapprove;
-  }
-
-  if (action.label === "Cancel") {
-    return moduleStatusActionClassNames.cancel;
-  }
-
-  if (action.label === "Return to Draft" || action.label === "Uncancel" || action.label === "Undo Approval" || action.label === "Undo Disapproval") {
-    return moduleStatusActionClassNames.undo;
-  }
-
-  if (action.tone === "danger") {
-    return moduleStatusActionClassNames.danger;
-  }
-
-  return moduleHeaderActionClassNames.secondary;
 }

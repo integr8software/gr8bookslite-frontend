@@ -292,6 +292,7 @@ function JournalVoucherActionInner() {
           totalAmount={detailTotals.netDisbursement}
         />
         <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
+          {page.isCashAdvanceExpenseFlow && !page.isReadonly ? <p className="px-4 py-2 text-sm">Record the actual expenses and credit the employee advance used. For expenses above the released amount, credit the remaining amount to the employee payable account. Keep the employee on these lines. Posting the JV makes the unused advance available for an AR refund or the excess expenses available for a CV/DV reimbursement.</p> : null}
           <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} />
         </TransactionSection>
 

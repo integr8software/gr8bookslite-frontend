@@ -14949,6 +14949,7 @@ export interface CreateCashAdvanceDto {
   /** Legacy alias for Project Name */
   projectRef?: string;
   costCenter?: string;
+  /** @maxLength 500 */
   remarks?: string;
   paymentMethod?: string;
   /** From Bank account ID for the payment voucher */
@@ -15185,6 +15186,7 @@ export interface UpdateCashAdvanceDto {
   /** Legacy alias for Project Name */
   projectRef?: string;
   costCenter?: string;
+  /** @maxLength 500 */
   remarks?: string;
   paymentMethod?: string;
   /** From Bank account ID for the payment voucher */

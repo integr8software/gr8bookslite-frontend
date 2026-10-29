@@ -3,14 +3,17 @@
 import { useTransactionApprovalHistory } from "@gr8books/frontend/shared/hooks/approval-management/useTransactionApprovalHistory";
 
 import { Suspense, useMemo, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
 
 import { useParams, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { CashAdvanceLink, CashAdvanceStatuses, getCashAdvanceViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
-import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
-import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { CashVoucherAddLink, getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { DisbursementVoucherAddLink, getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { getCashAdvanceReference } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
 import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
@@ -22,6 +25,7 @@ import { useCashAdvanceWorkflowJournal } from "@gr8books/frontend/products/books
 import {
   createCashAdvanceResponsibilityCenterDropdownOptions,
   createCashAdvanceResponsibilityCenterInitialValues,
+  formatCashAdvanceAmount,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
 import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
@@ -48,7 +52,6 @@ import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/fin
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
-import { CashAdvanceSettlementSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceSettlementSection";
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
     <Suspense fallback={null}>
@@ -113,6 +116,12 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           : [{ label: "No approval history", detail: "This transaction has not been submitted for approval." }];
       })();
   const cashVouchers = useCashVoucherStore((state) => state.vouchers);
+  const releaseSummary = useQuery({
+    queryKey: CashAdvanceQueryKeys.settlement(recordId ?? ""),
+    queryFn: () => fetchCashAdvanceSettlement(recordId!),
+    enabled: Boolean(recordId && form.record),
+    refetchOnMount: "always",
+  });
   const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const linkedDisbursementVoucher = disbursementVouchers.find((voucher) =>
     form.record?.transNo && getCashAdvanceReference(voucher.voucherReferenceNo).toLowerCase() === form.record.transNo.toLowerCase() && voucher.status !== "Cancelled",
@@ -120,7 +129,10 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const linkedCashVoucher = cashVouchers.find((voucher) =>
     form.record?.transNo && getCashAdvanceReference(voucher.voucherReferenceNo).toLowerCase() === form.record.transNo.toLowerCase() && voucher.status !== "Cancelled",
   );
-  const linkedPayment = linkedDisbursementVoucher
+  const releasedDocument = releaseSummary.data?.documents.find((document) => document.purpose === "ADVANCE_RELEASE" && document.effective && (document.type === "CV" || document.type === "DV"));
+  const linkedPayment = releasedDocument
+    ? { id: releasedDocument.documentId, no: releasedDocument.number ?? "", kind: releasedDocument.type as "CV" | "DV" }
+    : linkedDisbursementVoucher
     ? { id: linkedDisbursementVoucher.id, no: linkedDisbursementVoucher.voucherNo, kind: "DV" as const }
     : linkedCashVoucher ? { id: linkedCashVoucher.id, no: linkedCashVoucher.voucherNo, kind: "CV" as const } : undefined;
   const linkedJournal = useCashAdvanceWorkflowJournal(linkedPayment?.kind ?? "DV", linkedPayment?.no ?? "");
@@ -192,7 +204,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           canCreatePayment={!linkedPayment}
           canCreateJournal={Boolean(
             linkedPayment &&
-            (linkedPayment.kind === "DV" ? linkedDisbursementVoucher?.status === "Posted" : linkedCashVoucher?.status === "Posted") &&
+            (releasedDocument || (linkedPayment.kind === "DV" ? linkedDisbursementVoucher?.status === "Posted" : linkedCashVoucher?.status === "Posted")) &&
             !linkedJournal.isLoading &&
             !linkedJournal.data,
           )}
@@ -221,6 +233,26 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             });
           }}
         />
+        {releaseSummary.data ? <p className="px-4 py-2 text-sm">Release: {releaseSummary.data.releaseStatus} · Released amount: {formatCashAdvanceAmount(Number(releaseSummary.data.amounts.released))}</p> : null}
+        {releaseSummary.data && form.record ? <div className="flex flex-wrap gap-3 px-4 pb-2 text-sm">
+          {releaseSummary.data.releaseStatus === "Partially Released" && releaseSummary.data.requestStatus === "Approved" ? <>
+            {releaseSummary.data.permissions.canCreateCv && <Link className="underline" href={`${CashVoucherAddLink}?${new URLSearchParams({ sourceCaNo: form.record.transNo })}`}>Release remaining amount through CV</Link>}
+            {releaseSummary.data.permissions.canCreateDv && <Link className="underline" href={`${DisbursementVoucherAddLink}?${new URLSearchParams({ sourceCaNo: form.record.transNo })}`}>Release remaining amount through DV</Link>}
+          </> : null}
+          {releaseSummary.data.outcome ? <span>Settlement: {releaseSummary.data.settlementStatus}</span> : null}
+          {releaseSummary.data.outcome === "For Refund" && Number(releaseSummary.data.amounts.advanceOutstanding) > 0 ? <>
+            <span>Unused advance to return: {formatCashAdvanceAmount(releaseSummary.data.amounts.advanceOutstanding)}</span>
+            {releaseSummary.data.permissions.canCreateAr && !releaseSummary.data.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status)) && <Link className="underline" href={`${AcknowledgementReceiptHref}/add?${new URLSearchParams({ sourceCaNo: form.record.transNo, settlement: "refund" })}`}>Collect excess through AR</Link>}
+          </> : null}
+          {releaseSummary.data.outcome === "For Reimbursement" && Number(releaseSummary.data.amounts.reimbursementOutstanding) > 0 ? <>
+            <span>Employee reimbursement: {formatCashAdvanceAmount(releaseSummary.data.amounts.reimbursementOutstanding)}</span>
+            {!releaseSummary.data.documents.some((document) => document.purpose === "REIMBURSEMENT" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status)) ? <>
+              {releaseSummary.data.permissions.canCreateCv && <Link className="underline" href={`${CashVoucherAddLink}?${new URLSearchParams({ sourceCaNo: form.record.transNo, settlement: "reimbursement" })}`}>Reimburse through CV</Link>}
+              {releaseSummary.data.permissions.canCreateDv && <Link className="underline" href={`${DisbursementVoucherAddLink}?${new URLSearchParams({ sourceCaNo: form.record.transNo, settlement: "reimbursement" })}`}>Reimburse through DV</Link>}
+            </> : null}
+          </> : null}
+          {releaseSummary.data.documents.map((document) => <Link key={document.id} className="underline" href={document.type === "AR" ? `${AcknowledgementReceiptHref}/view/${document.documentId}` : document.type === "CV" ? getCashVoucherViewLink(document.documentId) : getDisbursementVoucherViewLink(document.documentId)}>{document.number ?? document.documentId} · {document.status}</Link>)}
+        </div> : null}
         </ModuleStickyActionHeader>
         <CashAdvanceDetailsFields
           currencyOptions={form.currencyOptions}
@@ -287,7 +319,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             }
           />
         </TransactionSection>
-        {mode === "view" && form.record?.id ? <CashAdvanceSettlementSection id={form.record.id} transactionNo={form.record.transNo} /> : null}
       </section>
       {!isReadonly && isPartyDrawerOpen ? (
         <PartyManagementDrawer

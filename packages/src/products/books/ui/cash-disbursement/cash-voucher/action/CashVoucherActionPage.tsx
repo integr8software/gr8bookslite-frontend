@@ -31,6 +31,10 @@ import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@gr8books
 import { CashAdvanceWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 import { useCashAdvanceWorkflowJournal } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
+import { useRouter } from "next/navigation";
+import { getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import toast from "react-hot-toast";
 
 export function CashVoucherActionPage() {
   return (
@@ -74,6 +78,7 @@ function CashVoucherActionShell({ children, voucherAction }: { children: ReactNo
 }
 
 function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVoucherActionPageState }) {
+  const router = useRouter();
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
   const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
   const cashAdvanceSource = useCashAdvanceWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceCaNo);
@@ -81,6 +86,19 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isCashAdvanceFlow = voucherAction.values.referenceModule !== "Cash Advance Reimbursement" && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
+  async function handleCreateJournal() {
+    const savedVoucher = voucherAction.isReadonly
+      ? voucherAction.existingVoucher
+      : await voucherAction.saveForWorkflow();
+    if (!savedVoucher) return;
+    if (savedVoucher.status !== CashVoucherStatuses.Posted) {
+      toast.error("The Cash Voucher must be posted before continuing to JV.");
+      router.push(getCashVoucherViewLink(savedVoucher.id));
+      return;
+    }
+    const query = new URLSearchParams({ sourceVoucherKind: "CV", sourceVoucherId: savedVoucher.id, sourceVoucherNo: savedVoucher.voucherNo });
+    router.push(`${JournalVoucherHref}/add?${query}`);
+  }
   return (
     <>
       <ModuleStickyActionHeader>
@@ -131,7 +149,9 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           cashAdvance={cashAdvanceSource.data ?? { no: voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo) }}
           payment={{ id: voucherAction.existingVoucher?.id, no: voucherAction.values.voucherNo, kind: "CV" }}
           journalVoucher={linkedJournal.data ?? undefined}
-          canCreateJournal={voucherAction.existingVoucher?.status === "Posted" && !linkedJournal.isLoading && !linkedJournal.data}
+          canCreateJournal={!voucherAction.isSubmitting && !linkedJournal.isLoading && !linkedJournal.isError && !linkedJournal.data &&
+            (voucherAction.existingVoucher?.status === "Posted" || (!voucherAction.isReadonly && !voucherAction.hasApprovalSetup))}
+          onCreateJournal={() => void handleCreateJournal()}
         />
       ) : null}
       </ModuleStickyActionHeader>

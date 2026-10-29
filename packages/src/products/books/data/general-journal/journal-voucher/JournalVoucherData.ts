@@ -2,9 +2,25 @@ import type {
   JournalVoucherFormValues,
   JournalVoucherLine,
   JournalVoucherLookupTax,
+  JournalVoucherLookupResponsibilityCenter,
   JournalVoucherRecord,
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
+
+export function getJournalVoucherCopiedResponsibilityCenter(
+  entry: { responsibilityCenter?: string | null; responsibilityCenterId?: string | null },
+  projectValues: Array<string | null | undefined>,
+  centers: JournalVoucherLookupResponsibilityCenter[],
+) {
+  const value = entry.responsibilityCenter?.trim() ?? "";
+  const normalizedValue = value.toLowerCase();
+  const center = centers.find((candidate) => entry.responsibilityCenterId
+    ? candidate.id === entry.responsibilityCenterId
+    : value && [candidate.code, candidate.name].some((identity) => identity.trim().toLowerCase() === normalizedValue));
+  if (center) return center.name;
+  if (entry.responsibilityCenterId) return value;
+  return projectValues.some((project) => project?.trim().toLowerCase() === normalizedValue) ? "" : value;
+}
 
 export const JournalVoucherGeneratedInputVatLineIdPrefix = "jv-line-generated-input-vat-";
 export const JournalVoucherGeneratedOutputVatLineIdPrefix = "jv-line-generated-output-vat-";

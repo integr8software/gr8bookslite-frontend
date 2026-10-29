@@ -134,11 +134,6 @@ export function CashAdvanceDetailEntryTable({
       columns={columns}
       columnOptions={columnOptions}
       emptyRowLabel="row"
-      footerDetails={
-        <span className="text-sm font-semibold text-darknavy">
-          Total Amount: {formatCashAdvanceAmount(totalAmount)}
-        </span>
-      }
       canConfigureColumnsWhenReadonly
       isReadonly={isReadonly}
       rows={rows}

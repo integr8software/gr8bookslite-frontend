@@ -24,6 +24,7 @@ import { fetchResponsibilityCenterLookupOptions } from "@gr8books/frontend/produ
 import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
 import { cleanCopyFromQueryParams } from "@gr8books/frontend/shared/utils/query.util";
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import { withCashAdvanceRemarksFallback } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import type {
   CashAdvanceFormValues,
   CashAdvanceRecord,
@@ -247,14 +248,15 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     accountCode: values.accountCode,
     accountTitle: values.accountTitle,
     disbursementTypeId: values.disbursementTypeId || undefined,
-    accountingEntries: values.accountingEntries,
+    accountingEntries: values.accountingEntries.map((entry) => withCashAdvanceRemarksFallback(entry, values.remarks)),
     branchUnitId: options?.branchUnitId,
     costCenter: values.costCenter,
     currency: values.currency,
     documentDate: values.documentDate,
     liquidationDueDate: values.liquidationDueDate || undefined,
     exchangeRate: values.exchangeRate,
-    items: (values.items || []).filter((item) => item.partyCode.trim() || item.partyName.trim() || item.amount.trim()),
+    items: (values.items || []).filter((item) => item.partyCode.trim() || item.partyName.trim() || item.amount.trim())
+      .map((item) => withCashAdvanceRemarksFallback(item, values.remarks)),
     partyCode: values.partyCode,
     partyName: values.partyName,
     paymentMethod: values.paymentMethod,
@@ -265,7 +267,7 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     projectCode: values.projectCode,
     projectName: values.projectName,
     projectRef: values.projectName,
-    remarks: values.remarks,
+    remarks: values.remarks.trim(),
     status: mapCashAdvanceStatusToApi(values.status),
     transNo: values.transNo,
   };

@@ -23,6 +23,8 @@ import {
   createCashAdvanceFormValues,
   createCashAdvanceFormValuesFromRecord,
   formatCashAdvanceAmount,
+  syncCashAdvanceRemarks,
+  withCashAdvanceRemarksFallback,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import type { ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
@@ -297,7 +299,9 @@ export function useCashAdvanceActionForm(
   }, [mode, transactionCurrency.baseCurrencyCode, transactionCurrency.isBaseCurrencyResolved]);
 
   function updateField<Key extends keyof CashAdvanceFormValues>(key: Key, value: CashAdvanceFormValues[Key]) {
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) => key === "remarks"
+      ? syncCashAdvanceRemarks(current, String(value))
+      : { ...current, [key]: value });
     if (key in errors) {
       setErrors((current) => ({ ...current, [key]: undefined }));
     }
@@ -309,7 +313,8 @@ export function useCashAdvanceActionForm(
     setValues((current) => ({
       ...current,
       amount: totalAmount,
-      items,
+      items: (items.length ? items : [createBlankCashAdvanceItem()]).map((item) =>
+        item.particulars?.trim() || item.remarks?.trim() ? item : withCashAdvanceRemarksFallback(item, current.remarks)),
       ...((current.items[0]?.partyCode !== items[0]?.partyCode || current.items[0]?.disbursementTypeId !== items[0]?.disbursementTypeId) && !items[0]?.disbursementTypeId
         ? { disbursementTypeId: "", accountCode: "", accountTitle: "" } : {}),
     }));
@@ -318,7 +323,8 @@ export function useCashAdvanceActionForm(
   function updateAccountingEntries(accountingEntries: CashAdvanceAccountingEntry[]) {
     setValues((current) => ({
       ...current,
-      accountingEntries,
+      accountingEntries: (accountingEntries.length ? accountingEntries : [createBlankCashAdvanceAccountingEntry()])
+        .map((entry) => entry.particulars?.trim() || entry.remarks?.trim() ? entry : withCashAdvanceRemarksFallback(entry, current.remarks)),
     }));
   }
 

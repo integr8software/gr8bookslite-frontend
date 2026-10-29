@@ -167,7 +167,8 @@ export async function createCashVoucherApi(payload: {
       netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
       partyCode: detail.partyCode || payload.partyCode,
       partyName: detail.partyName || payload.partyName,
-      responsibilityCenter: detail.responsibilityCenter || payload.projectCode || payload.costCenter || "",
+      responsibilityCenter: detail.responsibilityCenter || "",
+      responsibilityCenterId: detail.responsibilityCenterId,
       referenceId: detail.refId || "",
       cashAdvanceDetailId: detail.cashAdvanceDetailId,
       checkDate: cleanOptional(detail.checkDate),
@@ -248,7 +249,8 @@ export async function updateCashVoucherApi(
             netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
             partyCode: detail.partyCode || payload.partyCode,
             partyName: detail.partyName || payload.partyName,
-            responsibilityCenter: detail.responsibilityCenter || payload.projectCode || payload.costCenter || "",
+            responsibilityCenter: detail.responsibilityCenter || "",
+            responsibilityCenterId: detail.responsibilityCenterId,
             referenceId: detail.refId || "",
             cashAdvanceDetailId: detail.cashAdvanceDetailId,
             checkDate: cleanOptional(detail.checkDate),
@@ -311,6 +313,7 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
       partyCode: detail.partyCode ?? undefined,
       partyName: detail.partyName ?? undefined,
       responsibilityCenter: detail.responsibilityCenter ?? undefined,
+      responsibilityCenterId: detail.responsibilityCenterId ?? undefined,
       refId: detail.referenceId ?? undefined,
       cashAdvanceDetailId: detail.cashAdvanceDetailId ?? undefined,
       vatType: detail.vatType ?? undefined,
@@ -444,13 +447,14 @@ function getCashVoucherApiLineGrossAmount(entry: ApiCashVoucherLineAmountSource)
   return storedGrossAmount || debitAmount;
 }
 
-function isGeneratedCashVoucherApiLine(entry: ApiCashVoucherLineAmountSource) {
+export function isGeneratedCashVoucherApiLine(entry: ApiCashVoucherLineAmountSource) {
   const id = String(entry.id ?? "");
   const accountName = String(entry.accountName || entry.accountTitle || "")
     .trim()
     .toLowerCase();
 
   return (
+    (Number(entry.credit || 0) > 0 && Number(entry.debit || 0) <= 0) ||
     id.startsWith("auto-input-vat-") ||
     id.startsWith("auto-ewt-") ||
     id.startsWith("auto-credit-") ||
@@ -531,6 +535,7 @@ function getCashVoucherPayloadJournalEntries(
     partyCode: detail.partyCode ?? "",
     partyName: detail.partyName ?? "",
     responsibilityCenter: detail.responsibilityCenter ?? "",
+    responsibilityCenterId: detail.responsibilityCenterId,
     refNo: detail.refId ?? "",
   }));
 }

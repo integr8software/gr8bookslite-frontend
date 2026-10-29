@@ -17,6 +17,21 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseFiniteNumber } from "@gr8books/frontend/shared/utils/number.util";
 
+export function withCashAdvanceRemarksFallback<T extends { particulars?: string; remarks?: string }>(row: T, remarks: string): T {
+  const particulars = row.particulars?.trim() || row.remarks?.trim() || remarks.trim();
+  return { ...row, particulars, remarks: particulars };
+}
+
+export function syncCashAdvanceRemarks(values: CashAdvanceFormValues, remarks: string): CashAdvanceFormValues {
+  const syncRow = <T extends { particulars?: string; remarks?: string }>(row: T): T => {
+    const particulars = row.particulars?.trim() || row.remarks?.trim() || "";
+    return !particulars || particulars === values.remarks.trim()
+      ? { ...row, particulars: remarks.trim(), remarks: remarks.trim() }
+      : row;
+  };
+  return { ...values, remarks, items: values.items.map(syncRow), accountingEntries: values.accountingEntries.map(syncRow) };
+}
+
 export function createBlankCashAdvanceItem(values: Partial<CashAdvanceItem> = {}): CashAdvanceItem {
   const particulars = values.particulars ?? values.remarks ?? "";
   return {
@@ -91,15 +106,17 @@ export function createCashAdvanceFormValues(baseCurrencyCode = "PHP"): CashAdvan
 export function createCashAdvanceFormValuesFromRecord(
   record: CashAdvanceRecord,
 ): CashAdvanceFormValues {
+  const remarks = (record.formValues?.remarks ?? record.remarks).trim();
   if (record.formValues) {
     return {
       ...createCashAdvanceFormValues(),
       ...record.formValues,
+      remarks,
       items: (record.formValues.items ?? []).map((item) => ({
-        ...item,
+        ...withCashAdvanceRemarksFallback(item, remarks),
         cashAdvanceBalance: item.cashAdvanceBalance ?? "",
       })),
-      accountingEntries: record.formValues.accountingEntries ?? [],
+      accountingEntries: (record.formValues.accountingEntries ?? []).map((entry) => withCashAdvanceRemarksFallback(entry, remarks)),
       paymentMethod: record.formValues.paymentMethod ?? record.paymentMethod ?? "",
       fromBankId: record.formValues.fromBankId ?? record.fromBankId ?? "",
       fromAccountNo: record.formValues.fromAccountNo ?? record.fromAccountNo ?? "",
@@ -135,7 +152,9 @@ export function createCashAdvanceFormValuesFromRecord(
     projectCode: record.projectCode ?? "",
     projectName: record.projectName ?? record.projectRef ?? "",
     projectRef: record.projectName ?? record.projectRef ?? "",
-    remarks: record.remarks,
+    remarks,
+    items: [createBlankCashAdvanceItem({ particulars: remarks, remarks })],
+    accountingEntries: [createBlankCashAdvanceAccountingEntry({ particulars: remarks, remarks })],
     status: normalizeCashAdvanceStatus(record.status),
     totalAmount: String(record.amount || ""),
     transNo: record.transNo,

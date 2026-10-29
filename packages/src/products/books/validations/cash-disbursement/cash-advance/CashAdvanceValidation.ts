@@ -7,11 +7,13 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 
 const CashAdvanceDraftSchema = z.object({
+  remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
   documentDate: z.string().trim().min(1, "Select a CA Date."),
   transNo: z.string().trim().min(1, "CA No. is required."),
 });
 
 const CashAdvanceSchema = z.object({
+  remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
   accountCode: z.string().trim().min(1, "The selected Disbursement Type has no linked Account Code."),
   accountTitle: z.string().trim().min(1, "Disbursement Type is required."),
   currency: z.string().trim().min(1, "Currency is required."),

@@ -17,6 +17,7 @@ import {
 import { formatExchangeRateInput } from "@gr8books/frontend/shared/utils/number.util";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
+import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
 
 export function CashAdvanceDetailsFields({
   currencyOptions,
@@ -47,6 +48,7 @@ export function CashAdvanceDetailsFields({
 }) {
   const [dueSettings, setDueSettings] = useState<CashAdvanceSettings | null>(null);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
   useEffect(() => {
     let mounted = true;
     fetchModuleSettings(activeBranchId).then((data) => { if (mounted) setDueSettings(data.cashAdvance); }).catch(() => {});
@@ -144,17 +146,22 @@ export function CashAdvanceDetailsFields({
               />
             </TransactionField>
           </div>
-          <div className="mt-3">
-            <TransactionField compact label="Remarks">
+          {isRemarksVisible ? <div className="mt-3">
+            <TransactionField compact controlId="cash-advance-remarks" label="Remarks" error={errors.remarks}>
               <AppLimitedTextarea
+                id="cash-advance-remarks"
+                name="remarks"
+                maxLength={500}
+                showCounter
+                counterMode="remaining"
+                counterPosition="below"
                 value={values.remarks}
                 readOnly={isReadonly}
                 onChange={(event) => onUpdateField("remarks", event.target.value)}
-                className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
-                placeholder="Enter remarks (optional)..."
+                className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
               />
             </TransactionField>
-          </div>
+          </div> : null}
         </div>
       </TransactionSection>
 

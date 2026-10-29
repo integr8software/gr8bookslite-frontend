@@ -1,6 +1,6 @@
 "use client";
 
-import { isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -537,7 +537,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           atcCode: getDisbursementVoucherDetailString(d, "atcCode"),
           atcPercent,
           refId,
-          responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
+          responsibilityCenter: (d.responsibilityCenter as string) || "",
         },
         grossAmount,
         "0%",
@@ -558,7 +558,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         atcId: d.atcId == null ? undefined : String(d.atcId),
         partyCode: isCashInBankEntry ? existingVoucher.partyCode : (d.partyCode as string) || existingVoucher.partyCode,
         partyName: isCashInBankEntry ? existingVoucher.partyName : (d.partyName as string) || existingVoucher.partyName,
-        responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
+        responsibilityCenter: (d.responsibilityCenter as string) || "",
+        responsibilityCenterId: d.responsibilityCenterId as string | undefined,
         refId,
         cashAdvanceDetailId: d.cashAdvanceDetailId as string | undefined,
         copiedFrom: existingVoucher.referenceModule === "Employee Advance" && Boolean(d.cashAdvanceDetailId || /^(CA:|CA-DETAIL:|\d+$)/i.test(refId)) ? "Cash Advance" : undefined,
@@ -1153,7 +1154,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
   function handleUpdateEntryFields(entryId: string, updates: Partial<DisbursementLineEntry>) {
     const sourceEntry = values.lineEntries.find((entry) => entry.id === entryId);
-    if (sourceEntry && isPaymentVoucherSourceLockedEntry(sourceEntry)) return;
+    if (sourceEntry && isPaymentVoucherSourceLockedEntry(sourceEntry)) {
+      if (!isCashAdvanceReleaseEntry(sourceEntry)) return;
+      updates = { debit: updates.debit ?? sourceEntry.debit, credit: updates.credit ?? sourceEntry.credit, taxDetails: updates.taxDetails ?? sourceEntry.taxDetails };
+    }
     const isEditableExpenseEntry = sourceEntry !== undefined && !isGeneratedAccountingEntry(sourceEntry);
     if (sourceEntry && isGeneratedAccountingEntry(sourceEntry)) {
       const sourceExpenseEntryId = updates.vatType !== undefined && sourceEntry.id.startsWith("auto-input-vat-")
@@ -1291,7 +1295,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     updateField("taxDetails", syncTaxDetailsAmount(values.taxDetails, amount, values.taxRate));
   }
 
-  function requestDisbursementVoucherSubmit(status: DisbursementVoucherStatus) {
+  function requestDisbursementVoucherSubmit(status: DisbursementVoucherStatus, showConfirmation = true) {
     if (isReadonly || isSubmittingRef.current) return;
     if (mode === DisbursementVoucherActionModes.Edit && !isDirty && status === currentStatus) {
       toast.error("No changes to save.");
@@ -1343,7 +1347,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     }
 
     setErrors({});
-    setPendingSubmitValues(valuesForSubmit);
+    if (showConfirmation) setPendingSubmitValues(valuesForSubmit);
+    return valuesForSubmit;
   }
 
   async function confirmDisbursementVoucherSubmit(
@@ -1409,9 +1414,17 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     }
   }
 
-  async function saveForWorkflow(): Promise<DisbursementVoucherRecord | undefined> {
+  async function saveForWorkflow(submissionStatus?: DisbursementVoucherStatus): Promise<DisbursementVoucherRecord | undefined> {
     if (isReadonly) return existingVoucher;
     if (isSubmittingRef.current) return undefined;
+    if (submissionStatus) {
+      if (existingVoucher && !isDirty && existingVoucher.status === submissionStatus) return existingVoucher;
+      const valuesForSubmit = requestDisbursementVoucherSubmit(submissionStatus, false);
+      if (!valuesForSubmit) return undefined;
+      savedWorkflowVoucherRef.current = null;
+      const saved = await confirmDisbursementVoucherSubmit(valuesForSubmit, false);
+      return saved ? savedWorkflowVoucherRef.current ?? undefined : undefined;
+    }
     if (mode === DisbursementVoucherActionModes.Add && sourceApvId && !values.lineEntries.some(isPaymentVoucherCopiedApvEntry)) {
       toast.error(workflowApvCandidatesQuery.isFetching
         ? "Wait for the AP Voucher to finish copying before leaving this DV."
@@ -1881,7 +1894,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
             partyName: pcr.partyName,
             refId,
             remarks: pcr.remarks || particulars,
-            responsibilityCenter: pcr.projectCode || pcr.projectName || "",
+            responsibilityCenter: "",
             status: BalancedEntryStatus,
             taxDetails: { ...createTaxDetails(disburseAmount, "0%"), amount: disburseAmount, refId },
             taxRate: "0%",
@@ -2033,7 +2046,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
             partyName: rfr.partyName,
             refId,
             remarks: rfr.remarks || particulars,
-            responsibilityCenter: rfr.projectCode || rfr.projectName || "",
+            responsibilityCenter: "",
             status: BalancedEntryStatus,
             taxDetails: { ...createTaxDetails(disburseAmount, "0%"), amount: disburseAmount, refId },
             taxRate: "0%",
@@ -2171,7 +2184,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const copiedEntries: DisbursementLineEntry[] = selectedAdvances.map((advance) => {
       const refId = getCashAdvanceVoucherCopyReference(advance);
       const disburseAmount = Number(advance.availableAmount) || 0;
-      const particulars = advance.details[0]?.particulars || advance.remarks || `Payment for ${advance.referencePrefix} ${advance.transactionNo}`;
+      const particulars = advance.details[0]?.particulars?.trim() || advance.remarks?.trim() || "";
 
       return createBlankDisbursementLineEntry({
         copiedFrom: "Cash Advance",
@@ -2184,8 +2197,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyCode: advance.partyCode,
         partyName: advance.partyName,
         refId,
-        remarks: advance.remarks || particulars,
-        responsibilityCenter: advance.details[0]?.responsibilityCenter || advance.projectCode || advance.projectName || "",
+        remarks: particulars,
+        responsibilityCenter: advance.details[0]?.responsibilityCenter || "",
         status: BalancedEntryStatus,
         taxDetails: { ...createTaxDetails(disburseAmount, "0%"), amount: disburseAmount, grossAmount: disburseAmount, refId },
         taxRate: "0%",
@@ -2226,13 +2239,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         projectCode: current.projectCode || firstAdvance.projectCode || "",
         projectName: current.projectName || firstAdvance.projectName || "",
         referenceModule: "Employee Advance",
-        remarks:
-          current.remarks ||
-          selectedAdvances
-            .map((advance) => advance.remarks)
-            .filter(Boolean)
-            .join("; ") ||
-          `Payment for Employee Advance ${selectedAdvances.map((advance) => advance.transactionNo).join(", ")}`,
+        remarks: Array.from(new Set(selectedAdvances.map((advance) => advance.remarks?.trim()).filter(Boolean))).join("; ") || current.remarks,
         taxDetails: createTaxDetails(nextAmount, "0%"),
         taxRate: "0%",
         voucherReferenceNo: mergeUniqueTextValues(current.voucherReferenceNo, advanceReferences),
@@ -2313,7 +2320,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           partyName: ats.partyName,
           refId,
           remarks: particulars,
-          responsibilityCenter: detail.responsibilityCenter || ats.projectCode || ats.projectName || "",
+          responsibilityCenter: detail.responsibilityCenter || "",
           status: BalancedEntryStatus,
           taxDetails: { ...createTaxDetails(disburseAmount, "0%"), amount: disburseAmount, grossAmount: disburseAmount, refId },
           taxRate: "0%",

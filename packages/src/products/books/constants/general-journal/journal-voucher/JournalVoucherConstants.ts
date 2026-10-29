@@ -91,7 +91,7 @@ export function canEditJournalVoucherStatus(status: JournalVoucherStatus) {
 }
 
 export function canApproveJournalVoucherStatus(status: JournalVoucherStatus) {
-  return status === "For Approval" || status === "Posted";
+  return status === "For Approval";
 }
 
 export function canDisapproveJournalVoucherStatus(status: JournalVoucherStatus) {

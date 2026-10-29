@@ -100,12 +100,12 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       <ModuleDataEntryRemarksCell
         inputId={context.fieldId}
         inputName={context.fieldName}
-        isReadonly
+        isReadonly={page.isReadonly || !page.isCashAdvanceExpenseFlow}
         dialogTitle="Particulars"
         placeholder=""
         value={line.particulars}
         textareaId={`${context.fieldId}-dialog`}
-        onChange={() => undefined}
+        onChange={(value) => page.updateLine(line.id, "particulars", value)}
       />
     ) : renderLineCell(
         page,
@@ -252,7 +252,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       }
       getCellValue={(line, columnId) => (isJournalVoucherLineColumnId(columnId) ? getLineExportCell(line, columnId) : "")}
       isDraggable={false}
-      isReadonly
+      isReadonly={page.isReadonly || !page.isCashAdvanceExpenseFlow}
       isRowReadonly={isJournalVoucherGeneratedTaxLine}
       isRowNumberColumnFixed
       canConfigureColumnsWhenReadonly

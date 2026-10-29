@@ -20,7 +20,6 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { CashAdvanceStatus } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { CashAdvanceStatusActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceStatusActions";
-import { CashAdvanceActionHistory } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceActionHistory";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
@@ -109,14 +108,22 @@ export function CashAdvanceActionHeader({
             {mode !== "view" && onDiscard ? (
               <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={CashAdvanceLink} mode={mode} onDiscard={onDiscard} />
             ) : null}
+            {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
+            {mode === "view" && record ? (
+              <CashAdvanceStatusActions
+                canDecideApproval={approval.canDecide}
+                hasApprovalSetup={hasApprovalSetup}
+                record={record}
+                onRequestStatusConfirmation={setStatusToConfirm}
+                onUpdateStatus={onUpdateStatus}
+              />
+            ) : null}
             {mode === "view" && record && canEditCashAdvanceStatus(record.status) ? (
-              <Link href={getCashAdvanceEditLink(record.id)} className={moduleHeaderActionClassNames.secondary}>
+              <Link href={getCashAdvanceEditLink(record.id)} className={moduleHeaderActionClassNames.primary}>
                 <Edit3 className="h-4 w-4" aria-hidden="true" />
                 Edit
               </Link>
             ) : null}
-            {record ? <CashAdvanceActionHistory record={record} /> : null}
-            {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
             {mode !== "view" ? (
               <ModuleActionButton
                 disabled={isSubmitting}
@@ -137,15 +144,6 @@ export function CashAdvanceActionHeader({
                       ]
                     : []
                 }
-              />
-            ) : null}
-            {mode === "view" && record ? (
-              <CashAdvanceStatusActions
-                canDecideApproval={approval.canDecide}
-                hasApprovalSetup={hasApprovalSetup}
-                record={record}
-                onRequestStatusConfirmation={setStatusToConfirm}
-                onUpdateStatus={onUpdateStatus}
               />
             ) : null}
           </>

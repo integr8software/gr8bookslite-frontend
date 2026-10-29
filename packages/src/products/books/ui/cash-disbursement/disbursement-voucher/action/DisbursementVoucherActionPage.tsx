@@ -51,6 +51,9 @@ import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@gr8books
 import { CashAdvanceWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { useCashAdvanceWorkflowJournal } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
+import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import toast from "react-hot-toast";
 
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
@@ -97,6 +100,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   const cashAdvanceSource = useCashAdvanceWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceCaNo);
   const resolvedReferenceRows = useDisbursementVoucherReferenceRows(voucherAction.values);
   const linkedJournal = useCashAdvanceWorkflowJournal("DV", voucherAction.existingVoucher?.voucherNo ?? "");
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("DV");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isCashAdvanceFlow = voucherAction.values.referenceModule !== "Cash Advance Reimbursement" && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
@@ -227,6 +231,20 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       onView: () => router.push(`${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`),
     });
   }
+  async function handleCreateJournal() {
+    const savedVoucher = voucherAction.isReadonly
+      ? voucherAction.existingVoucher
+      : await voucherAction.saveForWorkflow(DisbursementVoucherStatuses.Posted);
+    if (!savedVoucher) return;
+    if (savedVoucher.status !== DisbursementVoucherStatuses.Posted) {
+      toast.error("The Disbursement Voucher must be posted before continuing to JV.");
+      router.push(getDisbursementVoucherViewLink(savedVoucher.id));
+      return;
+    }
+    const query = new URLSearchParams({ sourceVoucherKind: "DV", sourceVoucherId: savedVoucher.id, sourceVoucherNo: savedVoucher.voucherNo });
+    router.push(`${JournalVoucherHref}/add?${query}`);
+  }
+
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === "DV") return;
     if (step.code === AccountsPayableVoucherModuleCode && !step.href) return;
@@ -292,7 +310,9 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           cashAdvance={cashAdvanceSource.data ?? { no: voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo) }}
           payment={{ id: voucherAction.existingVoucher?.id, no: voucherAction.values.voucherNo, kind: "DV" }}
           journalVoucher={linkedJournal.data ?? undefined}
-          canCreateJournal={voucherAction.existingVoucher?.status === "Posted" && !linkedJournal.isLoading && !linkedJournal.data}
+          canCreateJournal={!voucherAction.isSubmitting && !linkedJournal.isLoading && !linkedJournal.isError && !linkedJournal.data &&
+            (voucherAction.existingVoucher?.status === "Posted" || (!voucherAction.isReadonly && !hasApprovalSetup))}
+          onCreateJournal={() => void handleCreateJournal()}
         />
       ) : hasPurchaseWorkflowSource ? (
       <ModuleTransactionTracker

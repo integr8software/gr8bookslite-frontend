@@ -23,6 +23,7 @@ import type {
   WorkspaceCompanyUserRecord,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { MapWorkspaceUserApiRecord } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserApi";
+import { OnboardingNonIndividualTypeOptions } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
 
 type WorkspaceCompanyRoleApiLike = {
   id: number;
@@ -345,8 +346,8 @@ function MapWorkspaceCompanyFormToCreateRequest(
     request.middleName = trimmedValues.middleName || undefined;
   } else {
     request.companyName = trimmedValues.companyName;
-    request.nonIndividualType = trimmedValues.nonIndividualType;
-    request.nonIndividualTypeOther = trimmedValues.nonIndividualType === "Others" ? trimmedValues.nonIndividualTypeOther : undefined;
+    request.nonIndividualType = trimmedValues.nonIndividualType as CreateWorkspaceCompanyDto["nonIndividualType"];
+    request.nonIndividualTypeOther = trimmedValues.nonIndividualType === "Other" ? trimmedValues.nonIndividualTypeOther : undefined;
   }
 
   if (trimmedValues.logoName && trimmedValues.logoName !== "Current logo") {
@@ -409,8 +410,8 @@ function MapWorkspaceCompanyFormToUpdateRequest(values: WorkspaceCompanyFormValu
     request.nonIndividualTypeOther = undefined;
   } else {
     request.companyName = trimmedValues.companyName;
-    request.nonIndividualType = trimmedValues.nonIndividualType;
-    request.nonIndividualTypeOther = trimmedValues.nonIndividualType === "Others" ? trimmedValues.nonIndividualTypeOther : undefined;
+    request.nonIndividualType = trimmedValues.nonIndividualType as CreateWorkspaceCompanyDto["nonIndividualType"];
+    request.nonIndividualTypeOther = trimmedValues.nonIndividualType === "Other" ? trimmedValues.nonIndividualTypeOther : undefined;
     request.firstName = undefined;
     request.lastName = undefined;
     request.middleName = undefined;
@@ -470,17 +471,7 @@ function GetWorkspaceCompanyType(company: WorkspaceCompanyApiLike): WorkspaceCom
   }
 
   const type = company.organizationType;
-
-  if (
-    type === "Corporation" ||
-    type === "Partnership" ||
-    type === "Association" ||
-    type === "Non Stock" ||
-    type === "Non Profit Organization" ||
-    type === "Others"
-  ) {
-    return type;
-  }
+  if (OnboardingNonIndividualTypeOptions.includes(type as (typeof OnboardingNonIndividualTypeOptions)[number])) return type as WorkspaceCompanyType;
 
   return "Corporation";
 }

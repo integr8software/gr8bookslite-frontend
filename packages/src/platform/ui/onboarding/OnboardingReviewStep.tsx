@@ -70,7 +70,7 @@ export function OnboardingReviewStep({
     : values.companyName;
   const organizationType = isIndividual
     ? "Individual"
-    : values.nonIndividualType === "Others"
+    : values.nonIndividualType === "Other"
       ? values.nonIndividualTypeOther
       : values.nonIndividualType;
 

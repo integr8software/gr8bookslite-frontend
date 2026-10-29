@@ -18,8 +18,7 @@ export type WorkspaceUserStatus = "Active" | "Inactive" | "Pending" | "Suspended
 
 export type WorkspaceCompanyPlan = string;
 
-export type WorkspaceCompanyType =
-  "Individual" | "Corporation" | "Partnership" | "Association" | "Non Stock" | "Non Profit Organization" | "Others";
+export type WorkspaceCompanyType = "Individual" | (typeof import("@gr8books/frontend/platform/data/onboarding/OnboardingData").OnboardingNonIndividualTypeOptions)[number];
 
 export type WorkspaceCompanyFormMode = "add" | "edit" | "view";
 

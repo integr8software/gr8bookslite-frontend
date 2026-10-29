@@ -423,7 +423,7 @@ export function useJournalVoucherFormPage() {
       return;
     }
     if (values.sourceDetails.some((detail) => detail.source === "JV" &&
-      (detail.maintenanceTypeId || detail.partyName || Number(detail.grossAmount) > 0 || Number(detail.debit) > 0 || Number(detail.credit) > 0))) {
+      (detail.maintenanceTypeId || detail.partyName || Number(detail.grossAmount) !== 0 || Number(detail.debit) > 0 || Number(detail.credit) > 0))) {
       toast.error("Clear manually entered Journal Voucher Details before copying a payment voucher.");
       return;
     }
@@ -534,7 +534,7 @@ export function useJournalVoucherFormPage() {
               maintenanceTypeName: maintenanceType?.name ?? entry.disbursementType ?? "",
               accountCode: entry.accountCode,
               accountTitle: entry.accountName,
-              particulars: entry.particulars?.trim() || voucher.remarks?.trim() || sourceRemarks,
+              particulars: entry.particulars?.trim() || entry.remarks?.trim() || voucher.remarks?.trim() || sourceRemarks,
               grossAmount,
               partyName: entry.partyName || voucher.partyName,
               vatType: vatTax ? getJournalVoucherTaxOptionValue(vatTax) : rawVatType,
@@ -881,7 +881,7 @@ function syncJournalVoucherWithGeneratedTaxLines(
 function getJournalVoucherAccountingSourceLines(values: JournalVoucherFormValues): JournalVoucherLine[] {
   const storedLines = getJournalVoucherTaxSourceLines(values.lines);
   const manualDetails = values.sourceDetails.filter((detail) => detail.source === "JV" && (
-    detail.maintenanceTypeId || detail.accountCode || detail.partyName?.trim() || Number(detail.grossAmount) > 0
+    detail.maintenanceTypeId || detail.accountCode || detail.partyName?.trim() || Number(detail.grossAmount) !== 0
   ));
   const hasCopiedDetails = values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV");
 
@@ -894,8 +894,15 @@ function getJournalVoucherAccountingSourceLines(values: JournalVoucherFormValues
   return manualDetails.map((detail, index) => {
     const legacyDebit = Number(detail.debit || 0);
     const legacyCredit = Number(detail.credit || 0);
-    const amount = Number(detail.netOfVat) > 0 ? Number(detail.netOfVat) : Number(detail.grossAmount || detail.netPayableAmount || 0);
+    const grossAmount = Number(detail.grossAmount || 0);
+    const netOfVat = Number(detail.netOfVat || 0);
+    const signedAmount = netOfVat !== 0 && (grossAmount === 0 || Math.sign(netOfVat) === Math.sign(grossAmount))
+      ? netOfVat
+      : grossAmount || Number(detail.netPayableAmount || 0);
+    const amount = Math.abs(signedAmount);
     const isCredit = detail.maintenanceTypeSource === "COLLECTION" || detail.maintenanceTypeSource === "SERVICE";
+    const useLegacyAmounts = grossAmount === 0 && (legacyDebit > 0 || legacyCredit > 0);
+    const credit = grossAmount < 0 ? !isCredit : isCredit;
 
     return createJournalVoucherLine(index + 1, {
       id: `jv-detail-line-${detail.id ?? index}`,
@@ -905,8 +912,8 @@ function getJournalVoucherAccountingSourceLines(values: JournalVoucherFormValues
       partyName: detail.partyName ?? "",
       responsibilityCenter: detail.responsibilityCenter ?? "",
       refNo: detail.referenceNo ?? "",
-      debit: legacyDebit > 0 || legacyCredit > 0 ? legacyDebit : isCredit ? 0 : amount,
-      credit: legacyDebit > 0 || legacyCredit > 0 ? legacyCredit : isCredit ? amount : 0,
+      debit: useLegacyAmounts ? legacyDebit : credit ? 0 : amount,
+      credit: useLegacyAmounts ? legacyCredit : credit ? amount : 0,
       vatType: detail.vatType ?? "",
       atcCode: detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Top Up" ? detail.atc ?? "" : "",
     });
@@ -1022,7 +1029,11 @@ function createJournalVoucherGeneratedTaxLine(
 
   const config = getJournalVoucherGeneratedTaxLineConfig(taxCode);
   const account = getJournalVoucherTaxAccount(taxAccountingContext.accounts, config);
-  const amounts = getSignedJournalVoucherAccountingAmounts(taxAmount, config.side);
+  const isReversedDetail = values.sourceDetails.some((detail) =>
+    detail.source === "JV" && Number(detail.grossAmount) < 0 && sourceLine.id === `jv-detail-line-${detail.id}`,
+  );
+  const taxSide = isReversedDetail ? (config.side === "debit" ? "credit" : "debit") : config.side;
+  const amounts = getSignedJournalVoucherAccountingAmounts(taxAmount, taxSide);
 
   return createJournalVoucherLine(sourceLine.lineNumber + 1, {
     id: `${config.idPrefix}${sourceLine.id}`,

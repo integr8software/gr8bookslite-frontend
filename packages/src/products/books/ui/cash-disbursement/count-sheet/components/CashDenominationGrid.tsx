@@ -34,7 +34,7 @@ export function CashDenominationGrid({
 
   return (
     <div className="overflow-x-auto bg-white">
-      <table className="w-full min-w-[24rem] text-sm border-collapse">
+      <table className="w-full min-w-[24rem] border-collapse text-sm text-darknavy">
         <thead>
           <tr className="bg-darknavy/10 border-b border-darknavy/20 text-darknavy font-semibold">
             <th className="py-1.5 px-3 text-left border-r border-slate-200 w-1/3">Denomination</th>
@@ -45,12 +45,12 @@ export function CashDenominationGrid({
         <tbody className="divide-y divide-slate-100">
           {denominations.map((item, idx) => (
             <tr key={item.denomination} className="hover:bg-slate-50/70 transition-colors">
-              <td className="py-1.5 px-3 font-medium text-slate-700 border-r border-slate-200">
+              <td className="py-1.5 px-3 font-medium text-darknavy border-r border-slate-200">
                 {item.label || formatCurrency(item.denomination, currency).replace("PHP", "").trim()}
               </td>
               <td className="py-1 px-2 border-r border-slate-200 text-center">
                 {readOnly ? (
-                  <span className="font-semibold text-slate-800">{item.quantity}</span>
+                  <span className="font-medium text-darknavy">{item.quantity}</span>
                 ) : (
                   <input
                     type="text"
@@ -59,11 +59,11 @@ export function CashDenominationGrid({
                     value={item.quantity === 0 ? "" : item.quantity}
                     placeholder="0"
                     onChange={(e) => handleQtyChange(idx, parseInt(e.target.value.replace(/\D/g, ""), 10))}
-                    className="h-8 w-20 border border-darknavy/15 bg-white px-2 text-center font-medium text-darknavy outline-none focus:ring-2 focus:ring-skyblue/35"
+                    className="h-8 w-20 border-0 bg-transparent px-2 text-center text-sm font-medium text-darknavy outline-none focus:bg-skyblue/10 focus:ring-1 focus:ring-inset focus:ring-skyblue/35"
                   />
                 )}
               </td>
-              <td className="py-1.5 px-3 text-right font-semibold text-slate-800">
+              <td className="py-1.5 px-3 text-right font-medium text-darknavy">
                 {item.amount > 0 ? Number(item.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"}
               </td>
             </tr>

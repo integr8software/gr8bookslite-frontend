@@ -95,7 +95,14 @@ export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: Jou
     <tr className="module-table-row border-b border-darknavy/8 text-xs last:border-b-0">
       {row.getVisibleCells().map((cell) => (
         <JournalVoucherTableCell key={cell.id} className={getColumnMetaClassName(cell.column.columnDef.meta)}>
-          <JournalVoucherCellContent actionItems={actionItems} columnId={cell.column.id} record={record} />
+          <JournalVoucherCellContent
+            actionItems={actionItems}
+            columnId={cell.column.id}
+            pendingStatus={pendingStatus}
+            record={record}
+            onPendingStatusChange={setPendingStatus}
+            onUpdateStatus={onUpdateStatus}
+          />
         </JournalVoucherTableCell>
       ))}
     </tr>
@@ -105,11 +112,17 @@ export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: Jou
 function JournalVoucherCellContent({
   actionItems,
   columnId,
+  pendingStatus,
   record,
+  onPendingStatusChange,
+  onUpdateStatus,
 }: {
   actionItems: ModuleActionMenuItem[];
   columnId: string;
+  pendingStatus: JournalVoucherStatus | null;
   record: JournalVoucherRecord;
+  onPendingStatusChange: (status: JournalVoucherStatus | null) => void;
+  onUpdateStatus: (record: JournalVoucherRecord, status: JournalVoucherStatus) => void;
 }) {
   switch (columnId) {
     case "transactionNo":
@@ -144,9 +157,13 @@ function JournalVoucherCellContent({
             title={`${pendingStatus === "Posted" ? "Approve" : pendingStatus === "Disapproved" ? "Disapprove" : pendingStatus === "Cancelled" ? "Cancel" : "Update"} journal voucher?`}
             description={`This will change ${record.transactionNo} status to ${pendingStatus ?? ""}.`}
             confirmLabel={pendingStatus ?? "Confirm"}
+            iconTone={pendingStatus === "Posted" ? "approve" : pendingStatus === "For Approval" ? "undo" : "cancel"}
             tone={pendingStatus === "Cancelled" || pendingStatus === "Disapproved" ? "danger" : undefined}
-            onCancel={() => setPendingStatus(null)}
-            onConfirm={() => { if (pendingStatus) onUpdateStatus(record, pendingStatus); setPendingStatus(null); }}
+            onCancel={() => onPendingStatusChange(null)}
+            onConfirm={() => {
+              if (pendingStatus) onUpdateStatus(record, pendingStatus);
+              onPendingStatusChange(null);
+            }}
           />
         </>
       );

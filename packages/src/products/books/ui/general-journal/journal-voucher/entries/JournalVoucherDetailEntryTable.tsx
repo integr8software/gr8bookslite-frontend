@@ -113,7 +113,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
           if (id === "referenceNo") return <ModuleDataEntryReadonlyCell value={row.source === "JV" ? "" : `${row.source}:${row.voucherNo}`} />;
           if (id === "netPayableAmount") return <ModuleDataEntryReadonlyCell align="right" value={formatJournalVoucherAmount(Number(row.netPayableAmount ?? 0))} />;
           if (amountColumns.has(id) || id === "vatPercent" || id === "atcPercent") return (
-            <ModuleDataEntryMoneyCell id={context.fieldId} name={context.fieldName} value={Number(row[id] ?? 0)} onChange={(value) => page.updateDetail(row.id, { [id]: parseMoneyNumberInput(value) })} />
+            <ModuleDataEntryMoneyCell allowNegative={id === "grossAmount"} id={context.fieldId} name={context.fieldName} value={Number(row[id] ?? 0)} onChange={(value) => page.updateDetail(row.id, { [id]: parseMoneyNumberInput(value) })} />
           );
           return <input className={inputClass} value={String(row[id] ?? "")} onChange={(event) => page.updateDetail(row.id, { [id]: event.target.value })} />;
         }

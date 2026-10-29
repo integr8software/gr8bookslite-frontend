@@ -35,6 +35,9 @@ import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/t
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { TransactionDateInput, TransactionField, TransactionFieldClassName } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
+import { useCashAdvanceEmployeeOptions } from "@gr8books/frontend/products/books/hooks/party-management/useCashAdvanceEmployeeOptions";
 
 type CountSheetFormProps = {
   initialValues?: CountSheetFormValues;
@@ -46,14 +49,25 @@ export function CountSheetForm({
   isEdit = false,
 }: CountSheetFormProps) {
   const router = useRouter();
+  const accessToken = useAppStore((state) => state.accessToken);
+  const currentUserName = useAuthProfileQuery({ accessToken }).data?.user.name.trim() ?? "";
+  const { employeeOptions } = useCashAdvanceEmployeeOptions("count-sheet");
   const [form, setForm] = useState<CountSheetFormValues>(
     initialValues || { ...DefaultCountSheetFormValues },
   );
+  const custodianOptions = Array.from(new Set([currentUserName, form.custodianName, ...employeeOptions.map((employee) => employee.partyName)].filter(Boolean)))
+    .map((name) => ({ name, value: name }));
   const [defaultBank, setDefaultBank] = useState<string | null>(null);
   const [isPcvModalOpen, setIsPcvModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [isManualNumbering, setIsManualNumbering] = useState(false);
+
+  useEffect(() => {
+    if (!isEdit && currentUserName) {
+      setForm((current) => current.custodianName.trim() ? current : { ...current, custodianName: currentUserName });
+    }
+  }, [currentUserName, isEdit]);
 
   // Initialize Default Bank and Suggest Sheet No
   useEffect(() => {
@@ -231,22 +245,25 @@ export function CountSheetForm({
                 value={form.fundType}
                 options={CountSheetFundTypeOptions}
                 isClearable={false}
+                isSearchable={false}
                 onChange={(value) => {
                   const fundType = String(value) as CountSheetFormValues["fundType"];
                   setForm((previous) => ({ ...previous, fundType, pettyCashFundId: undefined,
-                    pettyCashFundName: fundType === "REVOLVING_FUND" ? "Revolving Fund - Main" : "Petty Cash Fund - Main",
+                    pettyCashFundName: fundType === "REVOLVING_FUND" ? "Revolving Fund" : "Petty Cash",
                     fundCode: fundType === "REVOLVING_FUND" ? "RF-001" : "PCF-001", vouchers: [] }));
                 }}
               />
-            </TransactionField>
-            <TransactionField compact label={form.fundType === "REVOLVING_FUND" ? "Revolving Fund" : "Petty Cash Fund"}>
-              <input className={TransactionFieldClassName} value={form.pettyCashFundName} onChange={(event) => setForm({ ...form, pettyCashFundName: event.target.value })} />
             </TransactionField>
             <TransactionField compact label="Fund Code">
               <input className={TransactionFieldClassName} value={form.fundCode} onChange={(event) => setForm({ ...form, fundCode: event.target.value })} />
             </TransactionField>
             <TransactionField compact label="Custodian Name">
-              <input className={TransactionFieldClassName} value={form.custodianName} placeholder="Enter custodian name" onChange={(event) => setForm({ ...form, custodianName: event.target.value })} />
+              <AppAdvancedDropdown
+                value={form.custodianName}
+                options={custodianOptions}
+                placeholder="Select custodian"
+                onChange={(value) => setForm((current) => ({ ...current, custodianName: String(value) }))}
+              />
             </TransactionField>
             <TransactionField compact label="Location">
               <input className={TransactionFieldClassName} value={form.location} onChange={(event) => setForm({ ...form, location: event.target.value })} />
@@ -376,23 +393,7 @@ export function CountSheetForm({
       />
       </TransactionSection>
 
-      <TransactionSection number={8} title="Signatories Information" collapsible>
-        <div className="grid gap-5 lg:grid-cols-3">
-          {([
-            { title: "Prepared by", name: form.preparedByName, position: form.preparedByTitle, onNameChange: (value: string) => setForm((current) => ({ ...current, preparedByName: value })), onPositionChange: (value: string) => setForm((current) => ({ ...current, preparedByTitle: value })) },
-            { title: "Witnessed by", name: form.witnessedByName, position: form.witnessedByTitle, onNameChange: (value: string) => setForm((current) => ({ ...current, witnessedByName: value })), onPositionChange: (value: string) => setForm((current) => ({ ...current, witnessedByTitle: value })) },
-            { title: "Approved by", name: form.approvedByName, position: form.approvedByTitle, onNameChange: (value: string) => setForm((current) => ({ ...current, approvedByName: value })), onPositionChange: (value: string) => setForm((current) => ({ ...current, approvedByTitle: value })) },
-          ]).map((signatory) => (
-            <div key={signatory.title} className="grid gap-2.5">
-              <h3 className="text-sm font-semibold text-darknavy">{signatory.title}</h3>
-              <TransactionField label="Name"><input className={TransactionFieldClassName} value={signatory.name} onChange={(event) => signatory.onNameChange(event.target.value)} /></TransactionField>
-              <TransactionField label="Position / Title"><input className={TransactionFieldClassName} value={signatory.position} onChange={(event) => signatory.onPositionChange(event.target.value)} /></TransactionField>
-            </div>
-          ))}
-        </div>
-      </TransactionSection>
-
-      <TransactionSection number={9} title="Approval & Audit" collapsible flush>
+      <TransactionSection number={8} title="Approval & Audit" collapsible flush>
         <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Count Sheet" recordId={form.id} isUnsaved={!form.id} showApprovalDetails={false} />
       </TransactionSection>
 

@@ -338,6 +338,7 @@ function JournalVoucherActionInner() {
         title="Cancel journal voucher?"
         description={`This will change ${page.existingRecord?.transactionNo ?? "the selected journal voucher"} status to Cancelled.`}
         confirmLabel="Cancel Journal Voucher"
+        iconTone="cancel"
         tone="danger"
         onCancel={() => page.setIsCancelDialogOpen(false)}
         onConfirm={page.handleConfirmCancelVoucher}

@@ -212,7 +212,7 @@ export const OnboardingStepOneNonIndividualSchema = z
   })
   .refine(
     (data) =>
-      data.nonIndividualType !== "Others" ||
+      data.nonIndividualType !== "Other" ||
       (data.nonIndividualTypeOther &&
         data.nonIndividualTypeOther.trim().length >= 2),
     {

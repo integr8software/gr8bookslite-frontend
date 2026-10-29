@@ -120,6 +120,7 @@ export function JournalVoucherActionHeader({
       title={pendingSaveStatus === "Draft" ? "Save Journal Voucher as Draft?" : "Submit Journal Voucher for Approval?"}
       description={pendingSaveStatus === "Draft" ? "This will save the voucher as a draft." : "This will submit the voucher for approval."}
       confirmLabel={pendingSaveStatus === "Draft" ? "Save as Draft" : "Submit for Approval"}
+      iconTone={pendingSaveStatus === "For Approval" && page.mode === "edit" ? "update" : "save"}
       onCancel={() => setPendingSaveStatus(null)}
       onConfirm={async () => {
         if (pendingSaveStatus) await page.saveVoucher(pendingSaveStatus);

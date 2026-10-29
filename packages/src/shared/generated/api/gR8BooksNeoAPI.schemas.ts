@@ -214,6 +214,32 @@ export const WorkspaceCompanyResponseDtoTaxpayerType = {
   NON_INDIVIDUAL: 'NON_INDIVIDUAL',
 } as const;
 
+/**
+ * @nullable
+ */
+export type WorkspaceCompanyResponseDtoOrganizationType = typeof WorkspaceCompanyResponseDtoOrganizationType[keyof typeof WorkspaceCompanyResponseDtoOrganizationType] | null;
+
+
+export const WorkspaceCompanyResponseDtoOrganizationType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type WorkspaceCompanyResponseDtoStatus = typeof WorkspaceCompanyResponseDtoStatus[keyof typeof WorkspaceCompanyResponseDtoStatus];
 
 
@@ -244,7 +270,7 @@ export interface WorkspaceCompanyResponseDto {
   /** @nullable */
   ownerMiddleName: string | null;
   /** @nullable */
-  organizationType: string | null;
+  organizationType: WorkspaceCompanyResponseDtoOrganizationType;
   /** @nullable */
   organizationTypeOther: string | null;
   /** @nullable */
@@ -371,6 +397,32 @@ export interface CreateWorkspaceCompanyBillingDto {
   paymentAttemptId?: number;
 }
 
+/**
+ * @minLength 2
+ */
+export type CreateWorkspaceCompanyDtoNonIndividualType = typeof CreateWorkspaceCompanyDtoNonIndividualType[keyof typeof CreateWorkspaceCompanyDtoNonIndividualType];
+
+
+export const CreateWorkspaceCompanyDtoNonIndividualType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type CreateWorkspaceCompanyDtoTaxpayerType = typeof CreateWorkspaceCompanyDtoTaxpayerType[keyof typeof CreateWorkspaceCompanyDtoTaxpayerType];
 
 
@@ -380,6 +432,8 @@ export const CreateWorkspaceCompanyDtoTaxpayerType = {
 } as const;
 
 export interface CreateWorkspaceCompanyDto {
+  /** @minLength 2 */
+  nonIndividualType?: CreateWorkspaceCompanyDtoNonIndividualType;
   /** @pattern ^[A-Z]{2}$ */
   countryCode: string;
   /** @pattern ^[A-Z]{3}$ */
@@ -392,8 +446,6 @@ export interface CreateWorkspaceCompanyDto {
   middleName?: string;
   /** @minLength 2 */
   companyName?: string;
-  /** @minLength 2 */
-  nonIndividualType?: string;
   /** @minLength 2 */
   nonIndividualTypeOther?: string;
   logoFileName?: string;
@@ -411,6 +463,32 @@ export interface CreateWorkspaceCompanyDto {
   billing?: CreateWorkspaceCompanyBillingDto;
 }
 
+/**
+ * @minLength 2
+ */
+export type UpdateWorkspaceCompanyDtoNonIndividualType = typeof UpdateWorkspaceCompanyDtoNonIndividualType[keyof typeof UpdateWorkspaceCompanyDtoNonIndividualType];
+
+
+export const UpdateWorkspaceCompanyDtoNonIndividualType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type UpdateWorkspaceCompanyDtoTaxpayerType = typeof UpdateWorkspaceCompanyDtoTaxpayerType[keyof typeof UpdateWorkspaceCompanyDtoTaxpayerType];
 
 
@@ -424,6 +502,8 @@ export interface UpdateWorkspaceCompanyDto {
   countryCode?: string;
   /** @pattern ^[A-Z]{3}$ */
   baseCurrencyCode?: string;
+  /** @minLength 2 */
+  nonIndividualType?: UpdateWorkspaceCompanyDtoNonIndividualType;
   taxpayerType?: UpdateWorkspaceCompanyDtoTaxpayerType;
   /** @minLength 2 */
   lastName?: string;
@@ -432,8 +512,6 @@ export interface UpdateWorkspaceCompanyDto {
   middleName?: string;
   /** @minLength 2 */
   companyName?: string;
-  /** @minLength 2 */
-  nonIndividualType?: string;
   /** @minLength 2 */
   nonIndividualTypeOther?: string;
   logoFileName?: string;
@@ -1414,6 +1492,32 @@ export const OnboardingDraftCompanyDetailsResponseDtoTaxpayerType = {
   'non-individual': 'non-individual',
 } as const;
 
+/**
+ * @nullable
+ */
+export type OnboardingDraftCompanyDetailsResponseDtoNonIndividualType = typeof OnboardingDraftCompanyDetailsResponseDtoNonIndividualType[keyof typeof OnboardingDraftCompanyDetailsResponseDtoNonIndividualType] | null;
+
+
+export const OnboardingDraftCompanyDetailsResponseDtoNonIndividualType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export interface OnboardingDraftCompanyDetailsResponseDto {
   /** @nullable */
   taxpayerType: OnboardingDraftCompanyDetailsResponseDtoTaxpayerType;
@@ -1426,7 +1530,7 @@ export interface OnboardingDraftCompanyDetailsResponseDto {
   /** @nullable */
   companyName: string | null;
   /** @nullable */
-  nonIndividualType: string | null;
+  nonIndividualType: OnboardingDraftCompanyDetailsResponseDtoNonIndividualType;
   /** @nullable */
   nonIndividualTypeOther: string | null;
   /** @nullable */
@@ -1664,6 +1768,32 @@ export interface SaveOnboardingBillingResponseDto {
   nextStep: string;
 }
 
+/**
+ * @minLength 2
+ */
+export type SaveOnboardingCompanyDetailsDtoNonIndividualType = typeof SaveOnboardingCompanyDetailsDtoNonIndividualType[keyof typeof SaveOnboardingCompanyDetailsDtoNonIndividualType];
+
+
+export const SaveOnboardingCompanyDetailsDtoNonIndividualType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type SaveOnboardingCompanyDetailsDtoTaxpayerType = typeof SaveOnboardingCompanyDetailsDtoTaxpayerType[keyof typeof SaveOnboardingCompanyDetailsDtoTaxpayerType];
 
 
@@ -1673,6 +1803,8 @@ export const SaveOnboardingCompanyDetailsDtoTaxpayerType = {
 } as const;
 
 export interface SaveOnboardingCompanyDetailsDto {
+  /** @minLength 2 */
+  nonIndividualType?: SaveOnboardingCompanyDetailsDtoNonIndividualType;
   /** @pattern ^[A-Z]{2}$ */
   countryCode: string;
   /** @pattern ^[A-Z]{3}$ */
@@ -1685,8 +1817,6 @@ export interface SaveOnboardingCompanyDetailsDto {
   middleName?: string;
   /** @minLength 2 */
   companyName?: string;
-  /** @minLength 2 */
-  nonIndividualType?: string;
   /** @minLength 2 */
   nonIndividualTypeOther?: string;
   /** @minLength 1 */
@@ -1716,6 +1846,32 @@ export const OnboardingCompanyDetailsResponseDtoTaxpayerType = {
   'non-individual': 'non-individual',
 } as const;
 
+/**
+ * @nullable
+ */
+export type OnboardingCompanyDetailsResponseDtoNonIndividualType = typeof OnboardingCompanyDetailsResponseDtoNonIndividualType[keyof typeof OnboardingCompanyDetailsResponseDtoNonIndividualType] | null;
+
+
+export const OnboardingCompanyDetailsResponseDtoNonIndividualType = {
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export interface OnboardingCompanyDetailsResponseDto {
   taxpayerType: OnboardingCompanyDetailsResponseDtoTaxpayerType;
   /** @nullable */
@@ -1727,7 +1883,7 @@ export interface OnboardingCompanyDetailsResponseDto {
   /** @nullable */
   companyName: string | null;
   /** @nullable */
-  nonIndividualType: string | null;
+  nonIndividualType: OnboardingCompanyDetailsResponseDtoNonIndividualType;
   /** @nullable */
   nonIndividualTypeOther: string | null;
   logoName: string;
@@ -4411,6 +4567,34 @@ export const PartyResponseDtoClassification = {
   NON_INDIVIDUAL: 'NON_INDIVIDUAL',
 } as const;
 
+/**
+ * @nullable
+ */
+export type PartyResponseDtoPartyEntityType = typeof PartyResponseDtoPartyEntityType[keyof typeof PartyResponseDtoPartyEntityType] | null;
+
+
+export const PartyResponseDtoPartyEntityType = {
+  'Individual_/_Sole_Proprietor': 'Individual / Sole Proprietor',
+  'Professional_/_Freelancer': 'Professional / Freelancer',
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type PartyResponseDtoPartyTypesItem = typeof PartyResponseDtoPartyTypesItem[keyof typeof PartyResponseDtoPartyTypesItem];
 
 
@@ -4443,7 +4627,7 @@ export interface PartyResponseDto {
   partyCodeNo: string;
   classification: PartyResponseDtoClassification;
   /** @nullable */
-  partyEntityType: string | null;
+  partyEntityType: PartyResponseDtoPartyEntityType;
   partyTypes: PartyResponseDtoPartyTypesItem[];
   status: PartyResponseDtoStatus;
   partyName: string;
@@ -4612,6 +4796,34 @@ export const PartyOptionResponseDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
+/**
+ * @nullable
+ */
+export type PartyOptionResponseDtoPartyEntityType = typeof PartyOptionResponseDtoPartyEntityType[keyof typeof PartyOptionResponseDtoPartyEntityType] | null;
+
+
+export const PartyOptionResponseDtoPartyEntityType = {
+  'Individual_/_Sole_Proprietor': 'Individual / Sole Proprietor',
+  'Professional_/_Freelancer': 'Professional / Freelancer',
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type PartyOptionResponseDtoDefaultTaxTreatment = typeof PartyOptionResponseDtoDefaultTaxTreatment[keyof typeof PartyOptionResponseDtoDefaultTaxTreatment];
 
 
@@ -4639,7 +4851,7 @@ export interface PartyOptionResponseDto {
   /** Cash advance limit remaining after active advances. */
   availableCashAdvance?: string;
   /** @nullable */
-  partyEntityType?: string | null;
+  partyEntityType?: PartyOptionResponseDtoPartyEntityType;
   partyName?: string;
   tradeName?: string;
   firstName?: string;
@@ -4755,6 +4967,35 @@ export const CreatePartyDtoClassification = {
   NON_INDIVIDUAL: 'NON_INDIVIDUAL',
 } as const;
 
+/**
+ * @maxLength 120
+ * @nullable
+ */
+export type CreatePartyDtoPartyEntityType = typeof CreatePartyDtoPartyEntityType[keyof typeof CreatePartyDtoPartyEntityType] | null;
+
+
+export const CreatePartyDtoPartyEntityType = {
+  'Individual_/_Sole_Proprietor': 'Individual / Sole Proprietor',
+  'Professional_/_Freelancer': 'Professional / Freelancer',
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type CreatePartyDtoPartyTypesItem = typeof CreatePartyDtoPartyTypesItem[keyof typeof CreatePartyDtoPartyTypesItem];
 
 
@@ -4801,7 +5042,7 @@ export interface CreatePartyDto {
      * @maxLength 120
      * @nullable
      */
-  partyEntityType?: string | null;
+  partyEntityType?: CreatePartyDtoPartyEntityType;
   /** @minItems 1 */
   partyTypes: CreatePartyDtoPartyTypesItem[];
   status?: CreatePartyDtoStatus;
@@ -5006,6 +5247,35 @@ export const UpdatePartyDtoClassification = {
   NON_INDIVIDUAL: 'NON_INDIVIDUAL',
 } as const;
 
+/**
+ * @maxLength 120
+ * @nullable
+ */
+export type UpdatePartyDtoPartyEntityType = typeof UpdatePartyDtoPartyEntityType[keyof typeof UpdatePartyDtoPartyEntityType] | null;
+
+
+export const UpdatePartyDtoPartyEntityType = {
+  'Individual_/_Sole_Proprietor': 'Individual / Sole Proprietor',
+  'Professional_/_Freelancer': 'Professional / Freelancer',
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
 export type UpdatePartyDtoPartyTypesItem = typeof UpdatePartyDtoPartyTypesItem[keyof typeof UpdatePartyDtoPartyTypesItem];
 
 
@@ -5052,7 +5322,7 @@ export interface UpdatePartyDto {
      * @maxLength 120
      * @nullable
      */
-  partyEntityType?: string | null;
+  partyEntityType?: UpdatePartyDtoPartyEntityType;
   /** @minItems 1 */
   partyTypes?: UpdatePartyDtoPartyTypesItem[];
   status?: UpdatePartyDtoStatus;

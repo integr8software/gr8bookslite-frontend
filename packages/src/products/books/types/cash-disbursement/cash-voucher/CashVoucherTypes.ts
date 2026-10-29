@@ -223,6 +223,7 @@ export type CashVoucherLineEntry = {
   partyName?: string;
   responsibilityCenter?: string;
   refId?: string;
+  cashAdvanceDetailId?: string;
   vatType?: string;
   vatTypeId?: string;
   atcId?: string;

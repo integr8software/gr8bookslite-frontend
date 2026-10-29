@@ -33,10 +33,12 @@ import {
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 
 export function CashAdvanceDetailEntryTable({
+  canAddDisbursementType,
   error,
   employeeOptions,
   isReadonly,
   onAddRows,
+  onAddDisbursementType,
   onOpenPartyDrawer,
   onOpenResponsibilityCenterDrawer,
   onRowsChange,
@@ -78,18 +80,20 @@ export function CashAdvanceDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createCashAdvanceItemColumns({
+        canAddDisbursementType,
         disbursementTypeEmptyMessage,
         employeeOptions: detailEmployeeOptions,
         disbursementTypeOptions,
         isReadonly,
         onOpenItemPartyDrawer: onOpenPartyDrawer,
+        onAddDisbursementType,
         onOpenItemResponsibilityCenterDrawer: onOpenResponsibilityCenterDrawer,
         onUpdateEntry: (rowId, updates) =>
           onRowsChange(replaceCashAdvanceRow(rows, rowId, updates)),
         responsibilityCenterOptions,
         rows,
       }),
-    [detailEmployeeOptions, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
+    [canAddDisbursementType, detailEmployeeOptions, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
   );
   const columns = useMemo<ModuleDataEntryColumn<CashAdvanceItem>[]>(
     () =>

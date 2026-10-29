@@ -15,11 +15,13 @@ import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui
 import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 
 export function createCashAdvanceItemColumns({
+  canAddDisbursementType,
   disbursementTypeEmptyMessage,
   disbursementTypeOptions,
   employeeOptions,
   isReadonly,
   onOpenItemPartyDrawer,
+  onAddDisbursementType,
   onOpenItemResponsibilityCenterDrawer,
   onUpdateEntry,
   responsibilityCenterOptions,
@@ -82,6 +84,9 @@ export function createCashAdvanceItemColumns({
         <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} readOnly={isReadonly}
           options={disbursementTypeOptions} emptyMessage={disbursementTypeEmptyMessage} value={row.disbursementTypeId ?? ""}
           placeholder="Select Disbursement Type" searchPlaceholder="Search Disbursement Type"
+          addAction={!isReadonly && canAddDisbursementType
+            ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) }
+            : undefined}
           onChange={(value) => {
             const selected = disbursementTypeOptions.find((option) => option.value === value);
             onUpdateEntry(row.id, { disbursementTypeId: value, disbursementType: selected?.name ?? "" });

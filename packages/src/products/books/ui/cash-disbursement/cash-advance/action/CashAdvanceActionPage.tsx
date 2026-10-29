@@ -1,15 +1,14 @@
 "use client";
 
-import { calculateCashAdvanceTotal } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
-
-import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
 import { useTransactionApprovalHistory } from "@gr8books/frontend/shared/hooks/approval-management/useTransactionApprovalHistory";
 
 import { Suspense, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { useParams, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { CashAdvanceLink, CashAdvanceStatuses, getCashAdvanceViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { getCashAdvanceReference } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
@@ -29,6 +28,7 @@ import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/h
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { replaceCashAdvanceRow, useCashAdvanceActionForm } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
+import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import type { CashAdvanceActionMode } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
@@ -43,6 +43,8 @@ import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/wor
 import { CashAdvanceFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceFileAttachmentFields";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
+import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
+import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
@@ -55,6 +57,7 @@ export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode })
   );
 }
 function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
+  const queryClient = useQueryClient();
   const params = useParams<{ recordId?: string }>();
   const router = useRouter();
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
@@ -65,6 +68,8 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const [pendingItemResponsibilityCenterRowId, setPendingItemResponsibilityCenterRowId] = useState<string | null>(null);
   const [pendingItemPartyRowId, setPendingItemPartyRowId] = useState<string | null>(null);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
+  const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
+  const [disbursementTypeRowId, setDisbursementTypeRowId] = useState<string | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const workflowTargetRef = useRef<"CV" | "DV" | null>(null);
   const form = useCashAdvanceActionForm(mode, recordId, (savedRecord) => {
@@ -123,6 +128,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories("CA");
   const responsibilityCenterStore = useResponsibilityCenterStore();
+  const disbursementTypeStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const partyStore = usePartyManagementStore();
   const projectQuery = useProjectMaintenanceLookup();
   const projectOptions = useMemo(
@@ -229,16 +235,19 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             setIsPartyDrawerOpen(true);
           }}
           onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
+          onOpenBankDrawer={() => setIsBankDrawerOpen(true)}
           onUpdateCurrency={form.updateCurrency}
           onUpdateField={form.updateField}
         />
         <CashAdvanceEntrySection
+          canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
           error={form.errors.accountTitle ?? form.errors.items}
           accountingRows={form.values.accountingEntries}
           isReadonly={isReadonly}
           rows={form.values.items}
           onAddAccountingRows={form.addAccountingEntries}
           onAddRows={form.addItems}
+          onAddDisbursementType={setDisbursementTypeRowId}
           onAccountingRowsChange={form.updateAccountingEntries}
           onOpenAccountingPartyDrawer={(rowId) => {
             setPendingAccountingPartyRowId(rowId);
@@ -261,8 +270,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           responsibilityCenterOptions={responsibilityCenterOptions}
           onRowsChange={form.updateItems}
         />
-        <CashDisbursementTotalsSection number={4} title="Cash Advance Totals" currency={form.values.currency} rows={[]} totalAmount={calculateCashAdvanceTotal(form.values.items)} />
-        <TransactionSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+        <TransactionSection collapsible number={4} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
@@ -330,6 +338,32 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           form.updateField("projectCode", project.projectCode);
           form.updateField("projectName", project.projectName);
           setIsProjectDrawerOpen(false);
+        }}
+      />
+      <BankMasterfileDrawer
+        isOpen={!isReadonly && isBankDrawerOpen}
+        mode="add"
+        onClose={() => setIsBankDrawerOpen(false)}
+        onSaved={(bank) => {
+          form.updateField("fromBankId", bank.id);
+          form.updateField("fromAccountNo", bank.accountNumber);
+        }}
+      />
+      <DisbursementTypeDrawer
+        isOpen={!isReadonly && disbursementTypeRowId !== null}
+        kind="disbursement"
+        mode="add"
+        permissions={disbursementTypeStore.permissions}
+        onClose={() => setDisbursementTypeRowId(null)}
+        onSaved={(record) => {
+          if (record && disbursementTypeRowId) {
+            form.updateItems(replaceCashAdvanceRow(form.values.items, disbursementTypeRowId, {
+              disbursementTypeId: record.id,
+              disbursementType: record.disbursementTypeName,
+            }));
+            void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.disbursementTypeOptions() });
+          }
+          setDisbursementTypeRowId(null);
         }}
       />
       <ResponsibilityCenterDrawer

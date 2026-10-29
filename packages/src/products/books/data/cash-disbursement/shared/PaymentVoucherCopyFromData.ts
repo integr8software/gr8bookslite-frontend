@@ -24,7 +24,7 @@ type ReferencedVoucherEntry = { id: string; refId?: string; copiedFrom?: "Cash A
 
 export function isPaymentVoucherSourceLockedEntry(entry: ReferencedVoucherEntry) {
   return entry.copiedFrom === "Cash Advance" ||
-    [entry.refId, entry.taxDetails?.refId].some((reference) => /^(PCR:|RFR:|CA-DETAIL:|CA-REIMBURSEMENT:)/i.test(reference?.trim() ?? ""));
+    [entry.refId, entry.taxDetails?.refId].some((reference) => /^(PCR:|RFR:|CA:|CA-DETAIL:|CA-REIMBURSEMENT:)/i.test(reference?.trim() ?? ""));
 }
 
 export function preservePaymentVoucherSourceEntries<TEntry extends ReferencedVoucherEntry>(
@@ -139,8 +139,8 @@ export function buildPaymentVoucherCopyFromRecords({
   ];
 }
 
-export function getCashAdvanceVoucherCopyReference(advance: Pick<CashAdvanceCopyFromCandidate, "id">) {
-  return `CA-DETAIL:${advance.id}`;
+export function getCashAdvanceVoucherCopyReference(advance: Pick<CashAdvanceCopyFromCandidate, "transactionNo">) {
+  return `${PaymentVoucherCopyPrefixes.CashAdvance}:${advance.transactionNo}`;
 }
 
 export function findCashAdvanceCopyCandidates(candidates: CashAdvanceCopyFromCandidate[], recordIds: string[]) {

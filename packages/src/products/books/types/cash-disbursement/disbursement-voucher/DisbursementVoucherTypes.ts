@@ -174,6 +174,7 @@ export type DisbursementLineEntry = {
   partyName?: string;
   responsibilityCenter?: string;
   refId?: string;
+  cashAdvanceDetailId?: string;
   vatType?: string;
   vatTypeId?: string;
   atcCode?: string;

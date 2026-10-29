@@ -25,6 +25,7 @@ export function CashAdvanceDetailsFields({
   isReadonly,
   statusLabel,
   onOpenPartyDrawer,
+  onOpenBankDrawer,
   onOpenProjectDrawer,
   onUpdateCurrency,
   onUpdateField,
@@ -37,6 +38,7 @@ export function CashAdvanceDetailsFields({
   isReadonly: boolean;
   statusLabel?: string;
   onOpenPartyDrawer: () => void;
+  onOpenBankDrawer: () => void;
   onOpenProjectDrawer: () => void;
   onUpdateCurrency: (currencyCode: string) => void;
   projectOptions: AppAdvancedDropdownOption[];
@@ -61,9 +63,10 @@ export function CashAdvanceDetailsFields({
     paymentTypeOptions,
     refreshPaymentTypes,
   } = useCashAdvanceDetailsLookups(values);
-  const banks = useBankMasterfileStore((state) => state.banks);
+  const bankStore = useBankMasterfileStore();
+  const banks = bankStore.banks;
   const paymentType = paymentTypeOptions.find((option) => option.value === values.paymentMethod)?.label;
-  const showBankFields = paymentType === "Check" || paymentType === "Bank Transfer";
+  const showBankFields = paymentType === "Check" || paymentType === "Debit Memo" || paymentType === "Bank Transfer";
   const isBankTransfer = paymentType === "Bank Transfer";
   const bankOptions = useMemo<AppAdvancedDropdownOption[]>(() => banks
     .filter((bank) => bank.status === "Active" || bank.id === values.fromBankId)
@@ -140,30 +143,6 @@ export function CashAdvanceDetailsFields({
                 }}
               />
             </TransactionField>
-            {showBankFields ? <>
-              <TransactionField compact label="From Bank">
-                <AppLookupDropdown value={values.fromBankId} options={bankOptions} readOnly={isReadonly}
-                  placeholder="Select Bank (optional)" searchPlaceholder="Search Bank or Account No."
-                  onChange={(value) => {
-                    const bank = banks.find((item) => item.id === value);
-                    onUpdateField("fromBankId", bank?.id ?? "");
-                    onUpdateField("fromAccountNo", bank?.accountNumber ?? "");
-                  }} />
-              </TransactionField>
-              <TransactionField compact label="From Account No.">
-                <input value={values.fromAccountNo} readOnly className={TransactionReadOnlyFieldClassName} placeholder="Optional" />
-              </TransactionField>
-            </> : null}
-            {isBankTransfer ? <>
-              <TransactionField compact label="To Bank">
-                <input value={values.toBank} readOnly={isReadonly} className={TransactionFieldClassName} placeholder="Enter To Bank (optional)"
-                  onChange={(event) => onUpdateField("toBank", event.target.value)} />
-              </TransactionField>
-              <TransactionField compact label="To Account No.">
-                <input value={values.toAccountNo} readOnly={isReadonly} className={TransactionFieldClassName} placeholder="Enter To Account No. (optional)"
-                  onChange={(event) => onUpdateField("toAccountNo", event.target.value)} />
-              </TransactionField>
-            </> : null}
           </div>
           <div className="mt-3">
             <TransactionField compact label="Remarks">
@@ -227,6 +206,33 @@ export function CashAdvanceDetailsFields({
               placeholder="0.00"
             />
           </TransactionField>
+          {showBankFields ? <>
+            <TransactionField compact label="Bank">
+              <AppLookupDropdown value={values.fromBankId} options={bankOptions} readOnly={isReadonly}
+                placeholder="Select Bank (optional)" searchPlaceholder="Search Bank or Account No."
+                addAction={!isReadonly && bankStore.permissions.canCreate
+                  ? { label: "Add Bank", onClick: onOpenBankDrawer }
+                  : undefined}
+                onChange={(value) => {
+                  const bank = banks.find((item) => item.id === value);
+                  onUpdateField("fromBankId", bank?.id ?? "");
+                  onUpdateField("fromAccountNo", bank?.accountNumber ?? "");
+                }} />
+            </TransactionField>
+            <TransactionField compact label="Account No.">
+              <input value={values.fromAccountNo} readOnly className={TransactionReadOnlyFieldClassName} placeholder="Optional" />
+            </TransactionField>
+          </> : null}
+          {isBankTransfer ? <>
+            <TransactionField compact label="To Bank">
+              <input value={values.toBank} readOnly={isReadonly} className={TransactionFieldClassName} placeholder="Enter To Bank (optional)"
+                onChange={(event) => onUpdateField("toBank", event.target.value)} />
+            </TransactionField>
+            <TransactionField compact label="To Account No.">
+              <input value={values.toAccountNo} readOnly={isReadonly} className={TransactionFieldClassName} placeholder="Enter To Account No. (optional)"
+                onChange={(event) => onUpdateField("toAccountNo", event.target.value)} />
+            </TransactionField>
+          </> : null}
           <TransactionDateField compact
             value={values.liquidationDueDate ?? ""}
             isReadonly={isReadonly}

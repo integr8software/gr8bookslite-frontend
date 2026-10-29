@@ -15640,10 +15640,15 @@ export interface CashVoucherDetailResponseDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * ID of the source transaction record copied into this voucher
+     * Reference No shown on the voucher detail
      * @nullable
      */
   referenceId?: string | null;
+  /**
+     * Cash Advance source detail ID
+     * @nullable
+     */
+  cashAdvanceDetailId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -16001,11 +16006,16 @@ export interface CashVoucherDetailDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * ID of the source transaction record copied into this voucher
+     * Reference No shown on the voucher detail
      * @maxLength 120
      * @nullable
      */
   referenceId?: string | null;
+  /**
+     * Cash Advance source detail ID
+     * @nullable
+     */
+  cashAdvanceDetailId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -16547,10 +16557,15 @@ export interface DisbursementVoucherDetailResponseDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * ID of the source transaction record copied into this voucher
+     * Reference No shown on the voucher detail
      * @nullable
      */
   referenceId?: string | null;
+  /**
+     * Cash Advance source detail ID
+     * @nullable
+     */
+  cashAdvanceDetailId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -16910,11 +16925,16 @@ export interface DisbursementVoucherDetailDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * ID of the source transaction record copied into this voucher
+     * Reference No shown on the voucher detail
      * @maxLength 120
      * @nullable
      */
   referenceId?: string | null;
+  /**
+     * Cash Advance source detail ID
+     * @nullable
+     */
+  cashAdvanceDetailId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable

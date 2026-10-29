@@ -505,7 +505,8 @@ export function useCashVoucherActionPage() {
         partyName: (d.partyName as string) || existingVoucher.partyName,
         responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
         refId,
-        copiedFrom: existingVoucher.referenceModule === "Employee Advance" && /^\d+$/.test(refId) ? "Cash Advance" : undefined,
+        cashAdvanceDetailId: d.cashAdvanceDetailId as string | undefined,
+        copiedFrom: existingVoucher.referenceModule === "Employee Advance" && Boolean(d.cashAdvanceDetailId || /^(CA:|CA-DETAIL:|\d+$)/i.test(refId)) ? "Cash Advance" : undefined,
         checkDate: (d.checkDate as string) || "",
         checkNo: (d.checkNo as string) || "",
         checkStatus: (d.checkStatus as string) || "",
@@ -1731,6 +1732,7 @@ export function useCashVoucherActionPage() {
 
       return createBlankCashVoucherLineEntry({
         copiedFrom: "Cash Advance",
+        cashAdvanceDetailId: advance.id,
         accountCode: advance.details[0]?.accountCode || "1130-CA",
         accountName: advance.details[0]?.accountTitle || "Employee Advance",
         credit: 0,

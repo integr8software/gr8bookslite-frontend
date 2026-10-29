@@ -169,14 +169,10 @@ function createPurchaseOrderCustomizeReportData(
     vatRegTin: "",
     companyAddress: context.companyAddress || "",
     companyWebsite: context.companyWebsite || "",
-    companyContactLine: [
-      context.companyContactNumber ? `Contact: ${context.companyContactNumber}` : "",
-      context.companyWebsite ? `Website: ${context.companyWebsite}` : "",
-    ]
-      .filter(Boolean)
-      .join("  |  "),
+    companyContactLine: [context.companyContactNumber, context.companyWebsite].filter(Boolean).join("  |  "),
     logoImageUrl: context.companyLogoUrl || "",
-    telephoneNo: "",
+    telephoneNo: context.companyContactNumber || "",
+    companyTinLine: context.companyTin ? `TIN: ${context.companyTin}` : "",
     reportTitle: "PURCHASE ORDER",
     documentSubtitle: record.purchaseType || "",
     purchaseType:
@@ -220,6 +216,8 @@ function createPurchaseOrderCustomizeReportData(
     approvedBy: "",
     totalAmount: formatPurchaseOrderAmount(totals.netAmount),
     totalAmountWithCurrency: withCurrency(totals.netAmount),
+    tableTotalAmount: withCurrency(totals.netAmount),
+    tableTotalLabel: "TOTAL",
     totalGrossWithCurrency: withCurrency(totals.grossAmount),
     discountWithCurrency: withCurrency(totals.discountAmount),
     vatWithCurrency: withCurrency(totals.vatAmount),
@@ -259,6 +257,7 @@ function createPurchaseOrderCustomizeReportData(
         amount: formatPurchaseOrderAmount(netAmount),
         prNo: item.linePrNo || record.prNo,
         canvassNo: item.canvassNo,
+        remarks: item.linePrNo ? `PR ${item.linePrNo}` : item.canvassNo ? `Canvass ${item.canvassNo}` : "",
       };
     }),
   };

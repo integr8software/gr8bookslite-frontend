@@ -4,21 +4,29 @@ import type {
   Employee201Record,
   Employee201Section,
 } from "@gr8books/frontend/products/payroll/types/employee-management/employee-records/Employee201FileTypes";
-import { ReadonlyField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
+import { useState } from "react";
+import {
+  Employee201VersionedSections,
+  getEmployee201RecordPeriod,
+  isEmployee201RecordEffective,
+} from "@gr8books/frontend/products/payroll/data/employee-management/employee-records/Employee201FileViewData";
 
 function displayValue(value: string | undefined, sensitive?: boolean) {
   if (!value) return "Not provided";
   if (!sensitive) return value;
   if (value.startsWith("••••")) return value;
-  return `•••• ${value.slice(-4)}`;
+  return value.length <= 4 ? "••••" : `•••• ${value.slice(-4)}`;
 }
 
 function FileField({ field, record }: { field: Employee201Field; record: Employee201Record }) {
   const value = record.values[field.key];
   return (
-    <ReadonlyField className="min-w-0" label={field.label}>
-      <span className={`break-words ${value ? "" : "text-darknavy/40"}`}>{displayValue(value, field.sensitive)}</span>
-    </ReadonlyField>
+    <div className="min-w-0 border-b border-darknavy/10 pb-3">
+      <dt className="mb-1 text-xs font-medium text-darknavy/55">{field.label}</dt>
+      <dd className="break-words text-sm font-semibold text-darknavy">
+        <span className={value ? "" : "text-darknavy/40"}>{displayValue(value, field.sensitive)}</span>
+      </dd>
+    </div>
   );
 }
 
@@ -26,12 +34,25 @@ export function Employee201FileRecordCard({
   record,
   fields,
   showPeriod = true,
+  period,
 }: {
   record: Employee201Record;
   fields: Employee201Field[];
   showPeriod?: boolean;
+  period?: "current" | "prior" | "future";
 }) {
-  const isCurrent = !record.effectiveTo;
+  const applicableFields = fields.filter((field) => {
+    if (record.values.event === "Reactivation" && field.key === "type") return false;
+    if (record.effectiveFrom && ["salaryEffectivityDate", "scheduleValidFrom", "date"].includes(field.key) && record.values[field.key] === record.effectiveFrom) return false;
+    return true;
+  });
+  const populatedFields = applicableFields.filter((field) => {
+    const value = record.values[field.key]?.trim();
+    if (!value) return false;
+    if (["picture", "signature"].includes(field.key) && value === "Not uploaded (mock)") return false;
+    return true;
+  });
+  const unrecordedFields = applicableFields.filter((field) => !populatedFields.includes(field));
   return (
     <article className="rounded-lg border border-darknavy/10 bg-offwhite/35 p-4">
       {showPeriod ? (
@@ -40,27 +61,100 @@ export function Employee201FileRecordCard({
             {record.effectiveFrom ? `Effective ${record.effectiveFrom}` : "Record"}
             {record.effectiveTo ? ` – ${record.effectiveTo}` : ""}
           </p>
-          {record.effectiveFrom ? (
+          {period ? (
             <span
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${isCurrent ? "bg-skyblue/15 text-darknavy" : "bg-darknavy/8 text-darknavy/60"}`}
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${period === "current" ? "bg-skyblue/15 text-darknavy" : "bg-darknavy/5 text-darknavy/60"}`}
             >
-              {isCurrent ? "Current" : "Prior version"}
+              {period === "current" ? "Effective" : period === "future" ? "Upcoming" : "Prior version"}
             </span>
           ) : null}
         </div>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {fields.map((field) => (
+      <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+        {populatedFields.map((field) => (
           <FileField key={field.key} field={field} record={record} />
         ))}
-      </div>
+      </dl>
+      {unrecordedFields.length ? (
+        <details className="mt-4 rounded-md border border-darknavy/10 bg-white">
+          <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-darknavy/60 hover:bg-offwhite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35">
+            {unrecordedFields.length} unrecorded {unrecordedFields.length === 1 ? "field" : "fields"}
+          </summary>
+          <dl className="grid gap-x-8 gap-y-4 border-t border-darknavy/10 p-3 sm:grid-cols-2 xl:grid-cols-3">
+            {unrecordedFields.map((field) => <FileField key={field.key} field={field} record={record} />)}
+          </dl>
+        </details>
+      ) : null}
     </article>
   );
 }
 
-export function Employee201FileSection({ file, section }: { file: Employee201File; section: Employee201Section }) {
+function Employee201RecordCollection({ records, fields, asOfDate, versioned }: {
+  records: Employee201Record[];
+  fields: Employee201Field[];
+  asOfDate: string;
+  versioned: boolean;
+}) {
+  const [selectedRowId, setSelectedRowId] = useState(records[0]?.id ?? "");
+  if (records.length === 1) {
+    const record = records[0];
+    return <Employee201FileRecordCard record={record} fields={fields} period={versioned ? getEmployee201RecordPeriod(record, asOfDate) : undefined} />;
+  }
+
+  const selected = records.find((record) => record.id === selectedRowId) ?? records[0];
+  const previewFields = fields.filter((field) => !field.sensitive).slice(0, 2);
+  return (
+    <div className="grid gap-3">
+      <div className="overflow-x-auto rounded-lg border border-darknavy/10">
+        <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
+          <thead className="bg-offwhite/70 text-xs font-semibold text-darknavy/60">
+            <tr>
+              {previewFields.map((field) => <th key={field.key} scope="col" className="px-4 py-3">{field.label}</th>)}
+              <th scope="col" className="px-4 py-3">Effective period</th>
+              <th scope="col" className="px-4 py-3 text-right">Details</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-darknavy/10">
+            {records.map((record) => (
+              <tr key={record.id} className={selected.id === record.id ? "bg-skyblue/10" : "hover:bg-offwhite/60"}>
+                {previewFields.map((field) => (
+                  <td key={field.key} className="max-w-48 truncate px-4 py-3 text-darknavy/75" title={record.values[field.key] || undefined}>
+                    {record.values[field.key] || "Not provided"}
+                  </td>
+                ))}
+                <td className="px-4 py-3 text-darknavy/60">
+                  {record.effectiveFrom ? `${record.effectiveFrom}${record.effectiveTo ? ` – ${record.effectiveTo}` : " onward"}` : "Not dated"}
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <button type="button" onClick={() => setSelectedRowId(record.id)} aria-current={selected.id === record.id ? "true" : undefined}
+                    className="rounded-md px-2 py-1 font-semibold text-darknavy hover:bg-skyblue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35">
+                    {selected.id === record.id ? "Selected" : "View"}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Employee201FileRecordCard record={selected} fields={fields} period={versioned ? getEmployee201RecordPeriod(selected, asOfDate) : undefined} />
+    </div>
+  );
+}
+
+export function Employee201FileSection({
+  file,
+  section,
+  asOfDate,
+}: {
+  file: Employee201File;
+  section: Employee201Section;
+  asOfDate: string;
+}) {
   const rows = file.records[section.id];
   const notApplicable = file.notApplicable.includes(section.id);
+  const isVersioned = Employee201VersionedSections.has(section.id);
+  const currentRows = isVersioned ? rows.filter((row) => isEmployee201RecordEffective(row, asOfDate)) : rows;
+  const historyRows = isVersioned ? rows.filter((row) => !isEmployee201RecordEffective(row, asOfDate)) : [];
   return (
     <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5" aria-labelledby={`employee-201-${section.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -75,13 +169,27 @@ export function Employee201FileSection({ file, section }: { file: Employee201Fil
         </span>
       </div>
       <div className="mt-5 grid gap-3">
-        {rows.length ? (
-          rows.map((row) => <Employee201FileRecordCard key={row.id} record={row} fields={section.fields} />)
+        {currentRows.length ? (
+          <Employee201RecordCollection records={currentRows} fields={section.fields} asOfDate={asOfDate} versioned={isVersioned} />
         ) : (
           <p className="rounded-md border border-dashed border-darknavy/15 bg-offwhite/35 px-4 py-5 text-sm text-darknavy/55">
-            {notApplicable ? "Marked not applicable in this fictitious file." : "No record in this fictitious file."}
+            {notApplicable
+              ? "Marked not applicable in this fictitious file."
+              : isVersioned && historyRows.length
+                ? `No effective record on ${asOfDate}. Review the history below.`
+                : "No record in this fictitious file."}
           </p>
         )}
+        {historyRows.length ? (
+          <details className="rounded-lg border border-darknavy/10 bg-white">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-darknavy hover:bg-offwhite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35">
+              Prior & upcoming versions ({historyRows.length})
+            </summary>
+            <div className="grid gap-3 border-t border-darknavy/10 p-3">
+              <Employee201RecordCollection records={historyRows} fields={section.fields} asOfDate={asOfDate} versioned={isVersioned} />
+            </div>
+          </details>
+        ) : null}
       </div>
     </section>
   );

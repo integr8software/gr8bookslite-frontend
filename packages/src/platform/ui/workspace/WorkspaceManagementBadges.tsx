@@ -6,6 +6,7 @@ import type {
 	WorkspaceUserStatus,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import { resolveLocalStorageUrl } from "@gr8books/frontend/shared/utils/storage-url.util";
 
 export function WorkspaceManagementCompanyAvatar({
 	initials,
@@ -45,7 +46,7 @@ export function WorkspaceManagementUserAvatar({
 			<span
 				aria-label={`${name} profile`}
 				className="block h-10 w-10 shrink-0 rounded-full bg-cover bg-center ring-1 ring-darknavy/10"
-				style={{ backgroundImage: `url("${imageUrl}")` }}
+				style={{ backgroundImage: `url("${resolveLocalStorageUrl(imageUrl)}")` }}
 			/>
 		);
 	}

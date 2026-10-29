@@ -14,13 +14,19 @@ export function CashAdvanceEntrySection({
   responsibilityCenterOptions = [],
   rows,
 }: CashAdvanceEntrySectionProps) {
-  const { employeeOptions } = useCashAdvanceEmployeeOptions("cash-advance");
+  const { employeeOptions, isEmployeeOptionsLoading, isEmployeeOptionsError } = useCashAdvanceEmployeeOptions("cash-advance");
+  const employeeEmptyMessage = isEmployeeOptionsLoading
+    ? "Loading Employee Name options..."
+    : isEmployeeOptionsError
+      ? "Unable to load Employee Name options."
+      : "No Employee Name options found.";
 
   return (
     <CashAdvanceDetailEntryTable
       canAddDisbursementType={canAddDisbursementType}
       error={error}
       employeeOptions={employeeOptions}
+      employeeEmptyMessage={employeeEmptyMessage}
       isReadonly={isReadonly}
       onAddRows={onAddRows}
       onAddDisbursementType={onAddDisbursementType}

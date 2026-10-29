@@ -36,6 +36,7 @@ export function CashAdvanceDetailEntryTable({
   canAddDisbursementType,
   error,
   employeeOptions,
+  employeeEmptyMessage = "No Employee Name options found.",
   isReadonly,
   onAddRows,
   onAddDisbursementType,
@@ -83,6 +84,7 @@ export function CashAdvanceDetailEntryTable({
         canAddDisbursementType,
         disbursementTypeEmptyMessage,
         employeeOptions: detailEmployeeOptions,
+        employeeEmptyMessage,
         disbursementTypeOptions,
         isReadonly,
         onOpenItemPartyDrawer: onOpenPartyDrawer,
@@ -93,7 +95,7 @@ export function CashAdvanceDetailEntryTable({
         responsibilityCenterOptions,
         rows,
       }),
-    [canAddDisbursementType, detailEmployeeOptions, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
+    [canAddDisbursementType, detailEmployeeOptions, employeeEmptyMessage, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
   );
   const columns = useMemo<ModuleDataEntryColumn<CashAdvanceItem>[]>(
     () =>

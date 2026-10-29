@@ -76,7 +76,7 @@ export function DisbursementVoucherDetailsFields({
         className="transaction-compact-fields transaction-square-compact-fields"
       >
         <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2.5 xl:grid-cols-2">
-          <TransactionField compact label="Party Name" error={errors.partyName} isRequired>
+          <TransactionField compact className="xl:col-span-2" label="Party Name" error={errors.partyName} isRequired>
             <AppLookupDropdown
               value={values.partyCode}
               options={partyOptions}
@@ -100,26 +100,6 @@ export function DisbursementVoucherDetailsFields({
                 const partyCode = party?.label ?? code ?? values.partyCode;
                 onPartyChange(partyCode, partyName);
               }}
-            />
-          </TransactionField>
-          <TransactionField compact label="Payment Method" error={errors.paymentMethod} isRequired>
-            <AppLookupDropdown
-              value={values.paymentMethod}
-              options={paymentTypeOptions}
-              readOnly={isReadonly}
-              placeholder="Select Payment Method"
-              searchPlaceholder="Search Payment Method"
-              emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Method options..." : "No Payment Method options found."}
-              onOpen={handlePaymentTypeLookupOpen}
-              addAction={
-                !isReadonly && canAddPaymentType
-                  ? {
-                      label: "Add Payment Method",
-                      onClick: onOpenPaymentTypeDrawer,
-                    }
-                  : undefined
-              }
-              onChange={(paymentType) => onPaymentTypeChange(paymentType)}
             />
           </TransactionField>
           <TransactionField compact label="Project Name">
@@ -146,6 +126,26 @@ export function DisbursementVoucherDetailsFields({
                 onUpdateField("costCenter", project?.label === projectName ? "" : (project?.label ?? ""));
                 onUpdateField("projectCode", project?.label === projectName ? "" : (project?.label ?? ""));
               }}
+            />
+          </TransactionField>
+          <TransactionField compact label="Payment Method" error={errors.paymentMethod} isRequired>
+            <AppLookupDropdown
+              value={values.paymentMethod}
+              options={paymentTypeOptions}
+              readOnly={isReadonly}
+              placeholder="Select Payment Method"
+              searchPlaceholder="Search Payment Method"
+              emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Method options..." : "No Payment Method options found."}
+              onOpen={handlePaymentTypeLookupOpen}
+              addAction={
+                !isReadonly && canAddPaymentType
+                  ? {
+                      label: "Add Payment Method",
+                      onClick: onOpenPaymentTypeDrawer,
+                    }
+                  : undefined
+              }
+              onChange={(paymentType) => onPaymentTypeChange(paymentType)}
             />
           </TransactionField>
           <TransactionField compact label="Currency" error={errors.currency}>
@@ -184,7 +184,7 @@ export function DisbursementVoucherDetailsFields({
               placeholder="0.00"
             />
           </TransactionField>
-          <div className="2xl:col-span-2">
+          <div className="xl:col-span-2">
             <TransactionField compact label="Remarks" error={errors.remarks}>
               <AppLimitedTextarea
                 value={values.remarks}

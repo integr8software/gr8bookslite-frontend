@@ -19,6 +19,7 @@ export function createCashAdvanceItemColumns({
   disbursementTypeEmptyMessage,
   disbursementTypeOptions,
   employeeOptions,
+  employeeEmptyMessage = "No Employee Name options found.",
   isReadonly,
   onOpenItemPartyDrawer,
   onAddDisbursementType,
@@ -57,6 +58,7 @@ export function createCashAdvanceItemColumns({
             name={context.fieldName}
             readOnly={isReadonly}
             options={options}
+            emptyMessage={employeeEmptyMessage}
             placeholder=""
             searchPlaceholder="Search Employee Name"
             value={row.partyCode}

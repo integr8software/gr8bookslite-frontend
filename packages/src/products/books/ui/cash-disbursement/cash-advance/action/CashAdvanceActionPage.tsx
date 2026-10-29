@@ -233,8 +233,11 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             });
           }}
         />
+        {form.record && releaseSummary.isLoading ? <p role="status" className="px-4 py-2 text-sm">Loading release information…</p> : null}
+        {releaseSummary.isError ? <p role="alert" className="px-4 py-2 text-sm">Could not load release information. <button type="button" className="underline" onClick={() => void releaseSummary.refetch()}>Retry</button></p> : null}
         {releaseSummary.data ? <p className="px-4 py-2 text-sm">Release: {releaseSummary.data.releaseStatus} · Released amount: {formatCashAdvanceAmount(Number(releaseSummary.data.amounts.released))}</p> : null}
         {releaseSummary.data && form.record ? <div className="flex flex-wrap gap-3 px-4 pb-2 text-sm">
+          {releaseSummary.data.documents.length === 0 ? <span>No cash documents linked yet.</span> : null}
           {releaseSummary.data.releaseStatus === "Partially Released" && releaseSummary.data.requestStatus === "Approved" ? <>
             {releaseSummary.data.permissions.canCreateCv && <Link className="underline" href={`${CashVoucherAddLink}?${new URLSearchParams({ sourceCaNo: form.record.transNo })}`}>Release remaining amount through CV</Link>}
             {releaseSummary.data.permissions.canCreateDv && <Link className="underline" href={`${DisbursementVoucherAddLink}?${new URLSearchParams({ sourceCaNo: form.record.transNo })}`}>Release remaining amount through DV</Link>}

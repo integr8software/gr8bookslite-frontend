@@ -154,6 +154,7 @@ export type CashAdvanceEntrySectionProps = {
 };
 
 export type CashAdvanceDetailEntryTableProps = {
+  employeeEmptyMessage?: string;
   canAddDisbursementType: boolean;
   error?: string;
   employeeOptions: CashAdvanceEmployeeOption[];
@@ -179,6 +180,7 @@ export type CashAdvanceAccountingEntryTableProps = {
 };
 
 export type CashAdvanceItemColumnsParams = {
+  employeeEmptyMessage?: string;
   canAddDisbursementType: boolean;
   disbursementTypeEmptyMessage: string;
   disbursementTypeOptions: AppAdvancedDropdownOption[];

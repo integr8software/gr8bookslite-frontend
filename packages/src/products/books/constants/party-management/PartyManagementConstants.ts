@@ -63,6 +63,8 @@ export const PartyClassificationOptions = ["Individual", PartyNonIndividualClass
 
 export const PartyTypeOptions = ["Vendor", "Customer", "Employee", "Member"] as const satisfies readonly PartyType[];
 
+export const PartyVendorCustomerType = "Vendor/Customer";
+
 export const PartyPurchaseTypeOptions = ["Goods", "Services", "Assets"] as const satisfies readonly PartyPurchaseType[];
 
 export const PartyDefaultTaxTreatmentOptions = ["Inclusive", "Top Up"] as const satisfies readonly PartyDefaultTaxTreatment[];

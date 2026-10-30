@@ -1056,6 +1056,16 @@ select.app-select-control:not(:disabled) {
   color: var(--skyblue-contrast) !important;
 }
 
+.app-advanced-dropdown-option[data-active="true"]:not([data-selected="true"]) {
+  background-color: color-mix(in srgb, var(--skyblue) 10%, white) !important;
+  border-color: color-mix(in srgb, var(--skyblue) 30%, white) !important;
+  color: #212738 !important;
+}
+
+.app-advanced-dropdown-option[data-active="true"]:not([data-selected="true"]) * {
+  color: #212738 !important;
+}
+
 :root[data-app-theme="midnight-dark"] .app-advanced-dropdown-control,
 :root[data-app-theme="midnight-dark"] .app-advanced-dropdown-search-control {
   background-color: var(--surface-primary) !important;
@@ -1094,6 +1104,16 @@ select.app-select-control:not(:disabled) {
 :root[data-app-theme="midnight-dark"] .app-advanced-dropdown-option[data-selected="true"] *,
 :root[data-app-theme="midnight-dark"] .app-advanced-dropdown-option[data-active="true"] * {
   color: var(--skyblue-contrast) !important;
+}
+
+:root[data-app-theme="midnight-dark"] .app-advanced-dropdown-option[data-active="true"]:not([data-selected="true"]) {
+  background-color: color-mix(in srgb, var(--skyblue) 18%, #0d1117) !important;
+  border-color: color-mix(in srgb, var(--skyblue) 40%, #0d1117) !important;
+  color: #c9d1d9 !important;
+}
+
+:root[data-app-theme="midnight-dark"] .app-advanced-dropdown-option[data-active="true"]:not([data-selected="true"]) * {
+  color: #c9d1d9 !important;
 }
 
 .app-data-entry-field:read-only {

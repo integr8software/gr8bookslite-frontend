@@ -26,7 +26,7 @@ import { formatCurrency as formatCurrencyValue, roundCurrency } from "@gr8books/
 import { parseFlexibleDate } from "@gr8books/frontend/shared/utils/date.util";
 import { parseTaxPercent } from "@gr8books/frontend/shared/utils/percentage.util";
 import { isGeneratedAccountingEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
-import { isPaymentVoucherCopiedApvEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { isPaymentVoucherCopiedApvEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 
 export function createDisbursementVoucherPaymentTypeRecords(paymentTypes: PaymentTypeRecord[]) {
   return paymentTypes;

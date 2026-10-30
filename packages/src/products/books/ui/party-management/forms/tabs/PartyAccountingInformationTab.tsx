@@ -179,6 +179,7 @@ function AccountFields({
             placeholder="Select Purchase Type"
             removeSelectionOnSelectedOptionClick
             selectionMode="multiple"
+            showSelectionIndicator={false}
             showSelectionRemoveButton={false}
             value={values.purchaseType}
             onChange={(value) =>

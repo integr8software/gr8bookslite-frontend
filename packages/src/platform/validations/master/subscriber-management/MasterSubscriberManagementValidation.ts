@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
 import {
 	MasterSubscriberManagementBranchStatusOptions,
 	MasterSubscriberManagementBranchTypeOptions,
@@ -33,7 +34,7 @@ const MasterSubscriberManagementBranchFormSchema = z
 		status: z.enum(MasterSubscriberManagementBranchStatusOptions, {
 			error: "Select a branch status.",
 		}),
-		tin: RequiredText,
+		tin: RequiredText.refine(isValidTin, TinInvalidMessage),
 		type: z.enum(MasterSubscriberManagementBranchTypeOptions, {
 			error: "Select a branch type.",
 		}),

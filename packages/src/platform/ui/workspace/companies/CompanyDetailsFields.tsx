@@ -19,7 +19,7 @@ import {
 	FormatPhilippineContactNumber,
 	PhilippineContactNumberPlaceholder,
 } from "@gr8books/frontend/shared/data/contact/ContactData";
-import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
+import { useTinInput } from "@gr8books/frontend/shared/hooks/useTinInput";
 import {
 	WorkspaceManagementField,
 	WorkspaceManagementFieldClassName,
@@ -77,6 +77,7 @@ export function CompanyDetailsFields({
 	onUpdateLogoFile: (file: File | null) => void;
 }) {
 	const logoInputRef = useRef<HTMLInputElement | null>(null);
+	const tinInput = useTinInput(values.tin, (value) => onUpdateField("tin", value));
 	const [logoInputKey, setLogoInputKey] = useState(0);
 	const isIndividual = values.taxpayerType === "individual";
 	const isOtherOrganizationType = values.nonIndividualType === "Other";
@@ -269,17 +270,12 @@ export function CompanyDetailsFields({
 						>
 							<input
 								name="tin"
-								value={values.tin}
-								onChange={(event) =>
-									onUpdateField(
-										"tin",
-										FormatTinNumber(event.target.value),
-									)
-								}
+								value={tinInput.value}
+								onChange={tinInput.onChange}
 								inputMode="numeric"
-								maxLength={15}
+								maxLength={18}
 								className={WorkspaceManagementFieldClassName}
-								placeholder="123-456-789-000"
+								placeholder="123-456-789-00000"
 							/>
 						</WorkspaceManagementField>
 					</div>

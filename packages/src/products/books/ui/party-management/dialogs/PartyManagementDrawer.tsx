@@ -13,9 +13,10 @@ import {
   applyPartyDefaultAccountingAccounts,
   clearAddressRolesForPartyTypes,
   createPartyInformationRecord,
+  getPartyDefaultTaxTreatment,
+  getPartyTypesFromSelection,
   hasPersonalInformationPartyType,
   isPartyEntityTypeWithholdingDefaultEnabled,
-  isKnownPartyType,
   normalizePartyEntityTypeForClassification,
   normalizePartyTypesForClassification,
 } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
@@ -289,8 +290,7 @@ export function PartyManagementDrawer({
       return;
     }
 
-    const selectedValues = Array.isArray(value) ? value : [value];
-    const partyTypes = selectedValues.filter(isKnownPartyType);
+    const partyTypes = getPartyTypesFromSelection(Array.isArray(value) ? value[0] ?? "" : value);
 
     setValues((current) => {
       const accountingAccounts = applyPartyDefaultAccountingAccounts(current, partyTypes, partyAccountOptions.defaultAccounts);
@@ -298,6 +298,7 @@ export function PartyManagementDrawer({
       return {
         ...current,
         partyTypes,
+        defaultTaxTreatment: getPartyDefaultTaxTreatment(current.partyTypes, partyTypes, current.defaultTaxTreatment),
         ...(current.classification === "Individual"
           ? {
               defaultPurchaseFwtTaxSourceKey: "",
@@ -680,6 +681,7 @@ function createPartyDrawerInitialValues(records: PartyInformationRecord[], sugge
     nationality: suggestedPartyType === "Member" ? PartyDefaultNationality : "",
     partyCodeNo: createNextPartyCode(records),
     partyTypes,
+    defaultTaxTreatment: suggestedPartyType === "Vendor" ? "Inclusive" : "None",
     status: "Active",
   };
 }

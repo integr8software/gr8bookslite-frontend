@@ -7,6 +7,7 @@ import type {
 	WorkspaceCompanyRecord,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { cleanOptional } from "@gr8books/frontend/shared/utils/string.util";
+import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 export const WorkspaceCompanyBranchFormId = "workspace-company-branch-form";
 
@@ -36,7 +37,7 @@ export function createWorkspaceCompanyBranchFormValuesFromRecord(
     isMain: branch.isMain,
     linkedMainBranchId: branch.linkedMainBranchId ?? "",
     name: branch.name,
-    tin: branch.tin,
+    tin: FormatTinNumber(branch.tin),
   };
 }
 

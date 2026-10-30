@@ -48,7 +48,7 @@ import {
   findPaymentVoucherCopyCandidates,
   PaymentVoucherCopyPrefixes,
   validatePaymentVoucherCopySelection,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentCopyFromData";
 import { generateDocumentRangeRemarks } from "@gr8books/frontend/shared/utils/document-range.util";
 
 const ModuleScopeRfr = "RFR";

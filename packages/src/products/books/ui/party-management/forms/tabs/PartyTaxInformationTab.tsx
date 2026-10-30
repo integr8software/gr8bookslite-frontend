@@ -15,6 +15,7 @@ import type {
 import { Field } from "@gr8books/frontend/products/books/ui/party-management/forms/PartyInformationField";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { validateTin } from "@gr8books/frontend/products/books/validations/party-management/PartyManagementValidation";
+import { useTinInput } from "@gr8books/frontend/shared/hooks/useTinInput";
 
 export function PartyTaxInformationTab({
   errors,
@@ -23,12 +24,12 @@ export function PartyTaxInformationTab({
   taxDefaultOptionsLoading,
   taxDefaultOptions,
   values,
-  onInputChange,
   onUpdateField,
   isDetailsDisabled,
   showWithholdingDefaults,
 }: PartyTaxInformationTabProps) {
   const [isTouched, setIsTouched] = useState(false);
+  const tinInput = useTinInput(values.tin, (value) => onUpdateField("tin", value));
   const activeTinError =
     isTouched || Boolean(errors.tin)
       ? validateTin(values.tin)
@@ -36,7 +37,7 @@ export function PartyTaxInformationTab({
 
   function handleTinChange(event: ChangeEvent<HTMLInputElement>) {
     setIsTouched(true);
-    onInputChange(event);
+    tinInput.onChange(event);
   }
 
   function handleTinBlur() {
@@ -50,23 +51,24 @@ export function PartyTaxInformationTab({
           <input
             name="tin"
             inputMode="numeric"
-            maxLength={15}
-            value={values.tin}
+            maxLength={18}
+            value={tinInput.value}
             onChange={handleTinChange}
             onBlur={handleTinBlur}
             readOnly={isReadonly}
             disabled={isDetailsDisabled && !isReadonly}
             className={PartyManagementFieldClassName}
-            placeholder="000-000-000-000"
+            placeholder="123-456-789-00000"
           />
         </Field>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Field label="Default Tax Treatment" error={errors.defaultTaxTreatment}>
+      {values.partyTypes.includes("Vendor") ? <div className="grid gap-4 lg:grid-cols-2">
+        <Field label="Default EWT Treatment" error={errors.defaultTaxTreatment}>
           <AppAdvancedDropdown
             disabled={isReadonly || isDetailsDisabled}
-            options={PartyDefaultTaxTreatmentOptions.map((treatment) => ({ name: treatment, value: treatment }))}
-            placeholder="Select Tax Treatment"
+            isSearchable={false}
+            options={PartyDefaultTaxTreatmentOptions.map((treatment) => ({ name: treatment === "Top Up" ? "Gross Up" : treatment, value: treatment }))}
+            placeholder="Select EWT Treatment"
             value={values.defaultTaxTreatment === "None" ? "" : values.defaultTaxTreatment}
             onChange={(nextValue) =>
               onUpdateField(
@@ -76,7 +78,7 @@ export function PartyTaxInformationTab({
             }
           />
         </Field>
-      </div>
+      </div> : null}
       {values.partyTypes.includes("Vendor") ? (
         <TaxDefaultGroup title="Purchase Tax Defaults">
           <TaxDefaultField
@@ -88,9 +90,7 @@ export function PartyTaxInformationTab({
               taxDefaultOptionsLoading,
               taxDefaultOptionsError,
             )}
-            options={
-              taxDefaultOptions.defaultPurchaseInputVatTaxSourceKey ?? []
-            }
+            options={taxDefaultOptions.defaultPurchaseInputVatTaxSourceKey ?? []}
             value={values.defaultPurchaseInputVatTaxSourceKey}
             onUpdateField={onUpdateField}
           />

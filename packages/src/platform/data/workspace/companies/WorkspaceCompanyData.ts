@@ -1,4 +1,5 @@
 import { GetCalendarYearReportDates } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
+import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import type {
 	WorkspaceCompanyFormValues,
 	WorkspaceCompanyRecord,
@@ -92,7 +93,7 @@ export function createWorkspaceCompanyFormValues(
 			DefaultWorkspaceCompanyReportYear.reportStartDate,
 		status: company.status,
 		taxpayerType,
-		tin: company.tin ?? "",
+		tin: FormatTinNumber(company.tin ?? ""),
 		website: company.website ?? "",
 	};
 }

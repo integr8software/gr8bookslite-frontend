@@ -8,6 +8,7 @@ import type { OnboardingDraft } from "@gr8books/frontend/platform/types/onboardi
 import { GetOnboardingDraft } from "@gr8books/frontend/platform/services/onboarding/OnboardingApi";
 import { MapOnboardingPlanToPricingPlan } from "@gr8books/frontend/platform/services/onboarding/OnboardingPlanMapper";
 import { IsIntentionalLogoutInProgress } from "@gr8books/frontend/platform/services/auth/AuthSessionExpired";
+import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 function Wait(milliseconds: number) {
   return new Promise((resolve) => {
@@ -136,7 +137,7 @@ export function useOnboardingDraft({
           countryCode: draftCompanyDetails.countryCode ?? current.countryCode,
           baseCurrencyCode:
             draftCompanyDetails.baseCurrencyCode ?? current.baseCurrencyCode,
-          tin: draftCompanyDetails.tin ?? "",
+          tin: FormatTinNumber(draftCompanyDetails.tin ?? ""),
           companyEmail: draftCompanyDetails.companyEmail ?? "",
           website: draftCompanyDetails.website ?? "",
           contactNumber:

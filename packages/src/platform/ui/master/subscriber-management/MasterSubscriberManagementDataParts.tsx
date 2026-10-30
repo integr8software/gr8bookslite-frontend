@@ -287,8 +287,8 @@ export function slugifyName(value: string) {
 }
 
 export function createBranchTin(companyTin: string, branchIndex: number) {
-	const digits = companyTin.replace(/\D/g, "").padEnd(12, "0").slice(0, 9);
-	const branchSuffix = String(branchIndex).padStart(3, "0");
+	const digits = companyTin.replace(/\D/g, "").padEnd(9, "0").slice(0, 9);
+	const branchSuffix = String(branchIndex).padStart(5, "0");
 
 	return FormatTinNumber(`${digits}${branchSuffix}`);
 }

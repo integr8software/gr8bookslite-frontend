@@ -3,13 +3,15 @@ import { PartyInformationTabOrder } from "@gr8books/frontend/products/books/cons
 import {
   PartyEntityTypeOptions,
   PartyHonorificOptions,
+  PartyVendorCustomerType,
 } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import { countErrors } from "@gr8books/frontend/products/books/data/party-management/PartyInformationTabsData";
-import { isPartyEntityTypeWithholdingDefaultEnabled } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { getPartyTypeSelectionValue, isPartyEntityTypeWithholdingDefaultEnabled } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import type {
   PartyInformationDetailsFieldsProps,
   PartyInformationTabId,
 } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 export function usePartyInformationTabs({
@@ -72,10 +74,14 @@ export function usePartyInformationTabs({
           (type) => type !== "Employee" && type !== "Member",
         )
       : partyTypeOptions;
-  const partyTypeSelectOptions = visiblePartyTypeOptions.map((type) => ({
-    name: type,
-    value: type,
-  }));
+  const partyTypeSelectOptions: AppAdvancedDropdownOption[] = visiblePartyTypeOptions.flatMap((type) => [
+    { name: type, value: type },
+    ...(type === "Customer" ? [{ name: PartyVendorCustomerType, value: PartyVendorCustomerType }] : []),
+  ]);
+  const selectedPartyType = getPartyTypeSelectionValue(values.partyTypes);
+  if (selectedPartyType && !partyTypeSelectOptions.some((option) => option.value === selectedPartyType)) {
+    partyTypeSelectOptions.push({ name: `${selectedPartyType} (existing combination)`, value: selectedPartyType, disabled: true });
+  }
   const partyEntityTypeSelectOptions = [...PartyEntityTypeOptions]
     .filter((option) => option.classificationScope === values.classification)
     .sort(

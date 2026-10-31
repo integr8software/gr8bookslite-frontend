@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
 import {
   AppMaxFileUploadSizeBytes,
   AppMaxFileUploadSizeLabel,
@@ -97,10 +98,7 @@ const TINSchema = z
   .string()
   .trim()
   .min(1, "TIN is required.")
-  .refine((value) => {
-    const digits = value.replace(/\D/g, "");
-    return digits.length === 9 || digits.length === 12;
-  }, "Enter a valid TIN in the format XXX-XXX-XXX or XXX-XXX-XXX-XXX.");
+  .refine(isValidTin, TinInvalidMessage);
 
 const ContactNumberSchema = z
   .string()

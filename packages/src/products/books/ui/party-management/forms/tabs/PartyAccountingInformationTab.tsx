@@ -78,6 +78,7 @@ function AccountFields({
   const isCustomer = values.partyTypes.includes("Customer");
   const isVendor = values.partyTypes.includes("Vendor");
   const isEmployee = values.partyTypes.includes("Employee");
+  const isSinglePartyType = values.partyTypes.length === 1;
   const hasAccountingFields = isCustomer || isVendor || isEmployee;
   const isAccountingDisabled = disabled || !hasAccountingFields;
 
@@ -107,7 +108,7 @@ function AccountFields({
       ) : null}
       {isCustomer ? (
         <Field
-          label="Default Customer Advance Account"
+          label={isSinglePartyType ? "Default Advance Account" : "Default Customer Advance Account"}
           error={errors.customerAdvanceAccount}
         >
           <ChartAccountDropdown
@@ -147,7 +148,7 @@ function AccountFields({
       ) : null}
       {isVendor ? (
         <Field
-          label="Default Vendor Advance Account"
+          label={isSinglePartyType ? "Default Advance Account" : "Default Vendor Advance Account"}
           error={errors.vendorAdvanceAccount}
         >
           <ChartAccountDropdown
@@ -179,6 +180,7 @@ function AccountFields({
             placeholder="Select Purchase Type"
             removeSelectionOnSelectedOptionClick
             selectionMode="multiple"
+            showSelectionIndicator={false}
             showSelectionRemoveButton={false}
             value={values.purchaseType}
             onChange={(value) =>

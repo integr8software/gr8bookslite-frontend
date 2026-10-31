@@ -3,6 +3,7 @@ import type {
   WorkspaceCompanyRecord,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { cleanOptional } from "@gr8books/frontend/shared/utils/string.util";
+import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 export type BranchManagementClassification = "branch" | "satellite";
 
@@ -92,7 +93,7 @@ export function createBranchFormValues(
     contactNo: branch.contactNo ?? "",
     email: branch.email ?? "",
     description: branch.description ?? "",
-    tin: classification === "satellite" ? "" : branch.tin,
+    tin: classification === "satellite" ? "" : FormatTinNumber(branch.tin),
     linkedMainBranchId: branch.linkedMainBranchId ?? "",
     address: branch.address ?? "",
     isMain: Boolean(branch.isMain),

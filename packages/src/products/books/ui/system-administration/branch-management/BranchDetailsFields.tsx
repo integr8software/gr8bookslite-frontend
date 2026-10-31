@@ -8,6 +8,7 @@ import type {
 } from "@gr8books/frontend/products/books/data/system-administration/branch-management/BranchManagementData";
 import type { BranchFormErrors } from "@gr8books/frontend/platform/types/workspace/branch-manager/BranchActionTypes";
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
+import { useTinInput } from "@gr8books/frontend/shared/hooks/useTinInput";
 
 type BranchDetailsFieldsProps = {
   errors: BranchFormErrors;
@@ -64,6 +65,7 @@ export function BranchDetailsFields({
           mainBranchOptions={mainBranchOptions}
           values={values}
           onInputChange={onInputChange}
+          onUpdateTin={(value) => onUpdateField("tin", value)}
         />
 
         <BranchField label="Address">
@@ -191,6 +193,7 @@ function BranchTaxField({
   isSatellite,
   mainBranchOptions,
   onInputChange,
+  onUpdateTin,
   values,
 }: {
   errors: BranchFormErrors;
@@ -200,7 +203,9 @@ function BranchTaxField({
   mainBranchOptions: MainBranch[];
   values: Pick<BranchManagementFormValues, "linkedMainBranchId" | "tin">;
   onInputChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  onUpdateTin: (value: string) => void;
 }) {
+  const tinInput = useTinInput(values.tin, onUpdateTin);
   if (isSatellite) {
     if (hideSatelliteTaxField) {
       return null;
@@ -230,13 +235,13 @@ function BranchTaxField({
     <BranchField label="TIN" error={errors.tin} required>
       <input
         name="tin"
-        value={values.tin}
-        onChange={onInputChange}
+        value={tinInput.value}
+        onChange={tinInput.onChange}
         readOnly={isReadonly}
         inputMode="numeric"
-        maxLength={15}
+        maxLength={18}
         className={branchFieldClassName}
-        placeholder="3242-3424-42432"
+        placeholder="123-456-789-00000"
       />
     </BranchField>
   );

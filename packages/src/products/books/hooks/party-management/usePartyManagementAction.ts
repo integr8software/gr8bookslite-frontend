@@ -19,9 +19,10 @@ import {
   clearAddressRolesForPartyTypes,
   createPartyInformationFormValues,
   createPartyInformationRecord,
+  getPartyDefaultTaxTreatment,
+  getPartyTypesFromSelection,
   hasPersonalInformationPartyType,
   isPartyEntityTypeWithholdingDefaultEnabled,
-  isKnownPartyType,
   normalizePartyEntityTypeForClassification,
   normalizePartyTypesForClassification,
   updatePartyInformationRecord,
@@ -335,8 +336,7 @@ export function usePartyManagementAction() {
       return;
     }
 
-    const values = Array.isArray(value) ? value : [value];
-    const partyTypes = values.filter(isKnownPartyType);
+    const partyTypes = getPartyTypesFromSelection(Array.isArray(value) ? value[0] ?? "" : value);
 
     setValues((current) => {
       const accountingAccounts = applyPartyDefaultAccountingAccounts(
@@ -348,6 +348,7 @@ export function usePartyManagementAction() {
       return {
         ...current,
         partyTypes,
+        defaultTaxTreatment: getPartyDefaultTaxTreatment(current.partyTypes, partyTypes, current.defaultTaxTreatment),
         ...(current.classification === "Individual"
           ? {
               defaultPurchaseFwtTaxSourceKey: "",

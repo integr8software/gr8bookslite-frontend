@@ -1,6 +1,6 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
-import type { TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
+import type { ContentTable, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 import { ReportPdfNoBordersLayout, ReportPdfThinGridLayout } from "@gr8books/frontend/shared/constants/reports/ReportPdfLayoutConstants";
 import { formatCurrency } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherData";
 import { getCashVoucherPurchaseRequestReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherReferenceData";
@@ -34,7 +34,7 @@ function createCashVoucherPdfDefinition(values: CashVoucherFormValues): TDocumen
   };
 }
 
-function createHeaderTable(): TableCell {
+function createHeaderTable(): ContentTable {
   return {
     table: {
       widths: [175, "*"],
@@ -56,7 +56,7 @@ function createHeaderTable(): TableCell {
   };
 }
 
-function createTitleAndDateRow(values: CashVoucherFormValues): TableCell {
+function createTitleAndDateRow(values: CashVoucherFormValues): ContentTable {
   const documentNo = values.voucherNo || values.invoiceReferenceNo || "-";
   return {
     table: {
@@ -95,7 +95,7 @@ function metadataRow(label: string, value: string): TableCell[] {
   ];
 }
 
-function createDetailsPanels(values: CashVoucherFormValues): TableCell {
+function createDetailsPanels(values: CashVoucherFormValues): ContentTable {
   return {
     table: {
       widths: ["*", "*"],
@@ -119,13 +119,13 @@ function createDetailsPanels(values: CashVoucherFormValues): TableCell {
   };
 }
 
-function detailsPanel(title: string, rows: Array<[string, string]>): TableCell {
+function detailsPanel(title: string, rows: Array<[string, string]>): ContentTable {
   return {
     table: {
       widths: [92, "*"],
       body: [
         [{ text: title, colSpan: 2, bold: true, color: navy, fillColor: pale, margin: [5, 5, 4, 4] }, {}],
-        ...rows.map(([label, value]) => [
+        ...rows.map(([label, value]): TableCell[] => [
           { text: label, bold: true, margin: [4, 4, 3, 3] },
           { text: value || "-", margin: [4, 4, 3, 3] },
         ]),
@@ -136,7 +136,7 @@ function detailsPanel(title: string, rows: Array<[string, string]>): TableCell {
   };
 }
 
-function createEntriesTable(values: CashVoucherFormValues): TableCell {
+function createEntriesTable(values: CashVoucherFormValues): ContentTable {
   const rows: TableCell[][] = [
     ["Account", "Payee", "Particulars", "Cost Center", "Debit", "Credit"].map((label, index) =>
       tableCell(label, index > 3, true),
@@ -180,7 +180,7 @@ function tableCell(text: string, right = false, bold = false, fillColor?: string
   };
 }
 
-function createPurposeBox(values: CashVoucherFormValues): TableCell {
+function createPurposeBox(values: CashVoucherFormValues): ContentTable {
   return {
     table: {
       widths: ["*"],
@@ -194,7 +194,7 @@ function createPurposeBox(values: CashVoucherFormValues): TableCell {
   };
 }
 
-function createApprovalTable(values: CashVoucherFormValues): TableCell {
+function createApprovalTable(values: CashVoucherFormValues): ContentTable {
   return {
     table: {
       widths: ["*", "*", "*", "*"],
@@ -229,7 +229,7 @@ function approvalCell(label: string, value: string): TableCell {
   };
 }
 
-function createFooterTable(): TableCell {
+function createFooterTable(): ContentTable {
   return {
     table: {
       widths: ["*", "*", "*"],

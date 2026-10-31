@@ -855,6 +855,9 @@ export function useCustomizeReportDesigner() {
       };
     }
     if (selectedReport?.id === AccountsPayableVoucherReportId) {
+      const referenceNo = "referenceNo" in data && typeof data.referenceNo === "string" ? data.referenceNo : data.documentNo;
+      const currency = "currency" in data && typeof data.currency === "string" ? data.currency : "PHP";
+      const exchangeRate = "exchangeRate" in data && typeof data.exchangeRate === "string" ? data.exchangeRate : "1";
       return {
         ...data,
         companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
@@ -865,11 +868,11 @@ export function useCustomizeReportDesigner() {
         companyWebsite: workspaceCompany?.website ?? "",
         companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
         logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
-        referenceNo: data.referenceNo || "PRTMP-000001",
-        currencyDetails: `${data.currency || "PHP"}  |  RATE: ${Number(data.exchangeRate || 1).toFixed(4)}`,
+        referenceNo: referenceNo || "PRTMP-000001",
+        currencyDetails: `${currency || "PHP"}  |  RATE: ${Number(exchangeRate || 1).toFixed(4)}`,
         referenceCodeImage: createCustomizeReportCodeDataUrl(
           fields.find((field) => field.binding === "referenceCodeImage")?.codeFormat || "qrcode",
-          String(data.referenceNo || data.documentNo || ""),
+          referenceNo || "",
         ),
       };
     }

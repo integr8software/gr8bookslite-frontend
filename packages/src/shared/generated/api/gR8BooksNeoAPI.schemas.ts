@@ -5023,6 +5023,9 @@ export const CreatePartyDtoPurchaseTypeItem = {
   Assets: 'Assets',
 } as const;
 
+/**
+ * Top Up is shown as Gross Up in the Party UI. None means no EWT treatment.
+ */
 export type CreatePartyDtoDefaultTaxTreatment = typeof CreatePartyDtoDefaultTaxTreatment[keyof typeof CreatePartyDtoDefaultTaxTreatment];
 
 
@@ -5156,7 +5159,7 @@ export interface CreatePartyDto {
   defaultBankAccountNo?: string | null;
   /**
      * @nullable
-     * @pattern ^\d{3}-\d{3}-\d{3}-\d{3}$
+     * @pattern ^(?:\d{9}|\d{14}|\d{3}-\d{3}-\d{3}(?:-\d{5})?)$
      */
   tin?: string | null;
   /**
@@ -5164,6 +5167,7 @@ export interface CreatePartyDto {
      * @nullable
      */
   atcCode?: string | null;
+  /** Top Up is shown as Gross Up in the Party UI. None means no EWT treatment. */
   defaultTaxTreatment?: CreatePartyDtoDefaultTaxTreatment;
   /**
      * @maxLength 40
@@ -5303,6 +5307,9 @@ export const UpdatePartyDtoPurchaseTypeItem = {
   Assets: 'Assets',
 } as const;
 
+/**
+ * Top Up is shown as Gross Up in the Party UI. None means no EWT treatment.
+ */
 export type UpdatePartyDtoDefaultTaxTreatment = typeof UpdatePartyDtoDefaultTaxTreatment[keyof typeof UpdatePartyDtoDefaultTaxTreatment];
 
 
@@ -5436,7 +5443,7 @@ export interface UpdatePartyDto {
   defaultBankAccountNo?: string | null;
   /**
      * @nullable
-     * @pattern ^\d{3}-\d{3}-\d{3}-\d{3}$
+     * @pattern ^(?:\d{9}|\d{14}|\d{3}-\d{3}-\d{3}(?:-\d{5})?)$
      */
   tin?: string | null;
   /**
@@ -5444,6 +5451,7 @@ export interface UpdatePartyDto {
      * @nullable
      */
   atcCode?: string | null;
+  /** Top Up is shown as Gross Up in the Party UI. None means no EWT treatment. */
   defaultTaxTreatment?: UpdatePartyDtoDefaultTaxTreatment;
   /**
      * @maxLength 40

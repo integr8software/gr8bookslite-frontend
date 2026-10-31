@@ -11,18 +11,18 @@ import {
 import { getPartyEntityTypeOption } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { DefaultPhilippineContactNumber } from "@gr8books/frontend/shared/data/contact/ContactData";
 import { isAtcCodeLike } from "@gr8books/frontend/shared/data/tax/AtcCode";
+import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
 import type { PartyInformationFormErrors, PartyInformationFormValues } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 
 const PhilippineContactNumberPattern = /^\+63 \d{3} \d{3} \d{4}$/;
-export const PhilippineTinPattern = /^\d{3}-\d{3}-\d{3}-\d{3}$/;
-export const PartyInformationInvalidTinMessage = "Enter a valid TIN in the format 000-000-000-000.";
+export const PartyInformationInvalidTinMessage = TinInvalidMessage;
 
 export function validateTin(value?: string | null): string | undefined {
   const trimmed = value?.trim() ?? "";
   if (!trimmed) {
     return undefined;
   }
-  return PhilippineTinPattern.test(trimmed) ? undefined : PartyInformationInvalidTinMessage;
+  return isValidTin(trimmed) ? undefined : PartyInformationInvalidTinMessage;
 }
 
 export const PartyInformationRequiredFieldsToastMessage = "Please fill up the required party fields.";
@@ -110,7 +110,7 @@ export const PartyInformationFormSchema = z
     tin: z
       .string()
       .trim()
-      .refine((value) => !value || PhilippineTinPattern.test(value), {
+      .refine((value) => !value || isValidTin(value), {
         message: PartyInformationInvalidTinMessage,
       }),
     atcCode: z.string().trim(),

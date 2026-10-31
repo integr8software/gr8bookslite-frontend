@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Crosshair,
@@ -73,6 +73,26 @@ export function AppAddressMapModal({
   const [isLocatingUser, setIsLocatingUser] = useState(false);
   const [geocodeResult, setGeocodeResult] = useState<OsmReverseGeocodeResult | null>(null);
   const [psgcMatch, setPsgcMatch] = useState<AddressAutocompleteItem | null>(null);
+
+  // Position change & reverse geocode handler
+  const handlePositionChange = useCallback(async (lat: number, lng: number) => {
+    setIsLoadingLocation(true);
+
+    try {
+      const osmResult = await reverseGeocodeOsm(lat, lng);
+      if (osmResult) {
+        setGeocodeResult(osmResult);
+        const match = await matchWithPsgcAddress({
+          barangay: osmResult.barangay,
+          cityMunicipality: osmResult.cityMunicipality,
+          province: osmResult.province,
+        });
+        setPsgcMatch(match);
+      }
+    } finally {
+      setIsLoadingLocation(false);
+    }
+  }, []);
 
   // Initialize and render Leaflet map
   useEffect(() => {
@@ -180,7 +200,7 @@ export function AppAddressMapModal({
         mapInstanceRef.current = null;
       }
     };
-  }, [initialBarangay, initialCity, initialProvince, isOpen]);
+  }, [handlePositionChange, initialBarangay, initialCity, initialProvince, isOpen]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -209,26 +229,6 @@ export function AppAddressMapModal({
       document.getElementById(`${searchResultsId}-${activeResultIndex}`)?.scrollIntoView({ block: "nearest" });
     }
   }, [activeResultIndex, searchResultsId, showDropdown]);
-
-  // Position change & reverse geocode handler
-  async function handlePositionChange(lat: number, lng: number) {
-    setIsLoadingLocation(true);
-
-    try {
-      const osmResult = await reverseGeocodeOsm(lat, lng);
-      if (osmResult) {
-        setGeocodeResult(osmResult);
-        const match = await matchWithPsgcAddress({
-          barangay: osmResult.barangay,
-          cityMunicipality: osmResult.cityMunicipality,
-          province: osmResult.province,
-        });
-        setPsgcMatch(match);
-      }
-    } finally {
-      setIsLoadingLocation(false);
-    }
-  }
 
   // Smoothly move map and marker to coordinates
   function flyToCoordinates(lat: number, lng: number, zoom = 16) {

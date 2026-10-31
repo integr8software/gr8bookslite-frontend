@@ -103,6 +103,9 @@ export type CashAdvanceRecord = {
   remarks: string;
   status: CashAdvanceStatus;
   displayStatus?: string;
+  liquidationProgress?: string;
+  settlementStatus?: string;
+  settlementOutstanding?: string | null;
   formValues?: CashAdvanceFormValues;
   createdAt?: string;
   createdBy?: string;
@@ -137,6 +140,9 @@ export type CashAdvanceStoreState = {
 
 export type CashAdvanceEntrySectionProps = {
   canAddDisbursementType: boolean;
+  accountCode?: string;
+  accountTitle?: string;
+  remarks?: string;
   error?: string;
   accountingRows?: CashAdvanceAccountingEntry[];
   isReadonly: boolean;

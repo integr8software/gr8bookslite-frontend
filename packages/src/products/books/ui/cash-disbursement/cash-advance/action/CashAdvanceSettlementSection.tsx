@@ -8,14 +8,16 @@ import { useMemo, useState } from "react";
 import { CashVoucherAddLink, getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink, getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
 
 import { cancelCashAdvanceRelease, closeCashAdvanceSettlement, createCashAdvanceLiquidation, linkCashAdvanceSettlementDocument, reopenCashAdvanceForReconciliation, transitionCashAdvanceLiquidation, updateCashAdvanceLiquidation } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 
 type Line = { id: string; accountId: string; amount: string; entrySide: "DEBIT" | "CREDIT"; particulars: string; evidenceRef: string };
 const blankLine = (id = "new-1"): Line => ({ id, accountId: "", amount: "", entrySide: "DEBIT", particulars: "", evidenceRef: "" });
-const money = (value: string) => `₱${Number(value).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const transitions: Partial<Record<LiquidationStatus, LiquidationStatus[]>> = {
   DRAFT: ["FOR_REVIEW"], FOR_REVIEW: ["FOR_APPROVAL", "RETURNED_FOR_CORRECTION"],
   FOR_APPROVAL: ["APPROVED", "RETURNED_FOR_CORRECTION", "REJECTED"],
@@ -29,13 +31,14 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
   const [isFinal, setIsFinal] = useState(false);
   const [remarks, setRemarks] = useState("");
   const [editingBatchId, setEditingBatchId] = useState<string | null>(null);
-  const [documentType, setDocumentType] = useState<"CV" | "DV" | "AR">("CV");
+  const [documentType, setDocumentType] = useState<"CV" | "DV" | "AR" | "CR" | "OR">("CV");
   const [purpose, setPurpose] = useState<SettlementPurpose>("ADVANCE_RELEASE");
   const [documentId, setDocumentId] = useState("");
   const [cancelAmount, setCancelAmount] = useState("");
   const updateLine = (rowId: string, change: Partial<Line>) => setLines((current) => current.map((line) => line.id === rowId ? { ...line, ...change } : line));
   const accountOptions = accounts.data ?? [];
   const data = summary.data;
+  const money = (value: string) => formatCurrency(Number(value), data?.currencyCode ?? "PHP");
   const canCreate = Boolean(data?.permissions.canCreate && !data.classificationWarning && data.requestStatus === "Approved" && data.lifecycle === "Open");
   const createReason = data?.classificationWarning ?? (!data?.permissions.canCreate ? "CA create permission required" : data.requestStatus !== "Approved" ? "Approve the request first" : data.lifecycle !== "Open" ? "CA is closed" : "");
   const canUpdate = Boolean(data?.permissions.canUpdate && !data.classificationWarning);
@@ -62,8 +65,8 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
     { id: "particulars", header: "Particulars", widthClassName: "min-w-[200px]", renderCell: (row) =>
       <input aria-label="Particulars" disabled={!canWriteLines} className="w-full rounded border p-1" value={row.particulars} onChange={(event) => updateLine(row.id, { particulars: event.target.value })} /> },
   ], [accountOptions, canWriteLines]);
-  const sourceLink = (type: "CV" | "DV" | "AR", documentIdValue: string) =>
-    type === "CV" ? getCashVoucherViewLink(documentIdValue) : type === "DV" ? getDisbursementVoucherViewLink(documentIdValue) : `${AcknowledgementReceiptHref}/view/${documentIdValue}`;
+  const sourceLink = (type: "CV" | "DV" | "AR" | "CR" | "OR", documentIdValue: string) =>
+    type === "CV" ? getCashVoucherViewLink(documentIdValue) : type === "DV" ? getDisbursementVoucherViewLink(documentIdValue) : `${type === "CR" ? CollectionReceiptHref : type === "OR" ? OfficialReceiptHref : AcknowledgementReceiptHref}/view/${documentIdValue}`;
   const releaseQuery = new URLSearchParams({ sourceCaNo: transactionNo });
   return (
     <TransactionSection collapsible number={6} title="Liquidation & settlement" className="transaction-compact-fields transaction-square-compact-fields">
@@ -71,7 +74,7 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
         {summary.isLoading ? <p>Loading settlement…</p> : summary.isError ? <p role="alert">Settlement is unavailable. Refresh to retry.</p> : data ? <>
           {data.classificationWarning && <p role="alert" className="rounded border border-amber-300 p-2 text-sm">{data.classificationWarning}</p>}
           {data.historicalWarning && <p role="alert" className="rounded border border-amber-300 p-2 text-sm">{data.historicalWarning}</p>}
-          <div className="flex flex-wrap gap-2 text-sm"><span>Request: {data.requestStatus}</span><span>Release: {data.releaseStatus}</span><span>Settlement: {data.settlementStatus}</span><span>Lifecycle: {data.lifecycle}</span>{data.overdue && <span>Overdue</span>}</div>
+          <div className="flex flex-wrap gap-2 text-sm"><span>Request: {data.requestStatus}</span><span>Release: {data.releaseStatus}</span><span>Liquidation: {data.liquidationProgress}</span><span>Settlement: {data.settlementStatus}</span><span>Lifecycle: {data.financialStatus}</span>{data.overdue && <span>Overdue</span>}</div>
           <p className="font-medium">{data.displayStatus}{data.outcome ? ` · ${data.outcome}` : ""}</p>
           <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
             {([["requested", "Requested"], ["approved", "Approved"], ["released", "Released"], ["liquidated", "Liquidated"], ["refunded", "Refunded"], ["reimbursed", "Reimbursed"], ["advanceOutstanding", "Advance outstanding"], ["reimbursementOutstanding", "Reimbursement outstanding"]] as const).map(([key, title]) =>
@@ -85,7 +88,7 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
           ) : needsRefund ? (
             <div className="rounded border border-skyblue p-3 text-sm">
               <h3 className="font-semibold">Excess advance · collect the balance</h3>
-              <p>The employee must return {money(data.amounts.advanceOutstanding)}. Use Copy From to create a refund Acknowledgement Receipt. The posted receipt updates this settlement automatically.</p>
+              <p>The employee must return {money(data.amounts.advanceOutstanding)}. Use Copy From to create an AR, CR or OR refund. The posted receipt updates this settlement automatically.</p>
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2 text-sm">
@@ -96,7 +99,11 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
               {data.permissions.canCreateCv && !data.classificationWarning ? <Link href={`${CashVoucherAddLink}?${new URLSearchParams({ sourceCaNo: transactionNo, settlement: "reimbursement" })}`} className="underline">Create reimbursement CV</Link> : <span title="CV create permission required" className="cursor-not-allowed text-slate-400">Create reimbursement CV</span>}
             </>}
             {needsReimbursement && pendingReimbursement && <span className="text-slate-600">Reimbursement document in progress</span>}
-            {needsRefund && !pendingRefund && (data.permissions.canCreateAr && !data.classificationWarning ? <Link href={`${AcknowledgementReceiptHref}/add?${new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" })}`} className="underline">Create refund AR</Link> : <span title="AR create permission required" className="cursor-not-allowed text-slate-400">Create refund AR</span>)}
+            {needsRefund && !pendingRefund && !data.classificationWarning && <>
+              {data.permissions.canCreateAr && <Link href={`${AcknowledgementReceiptHref}/add?${new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" })}`} className="underline">Create refund AR</Link>}
+              {data.permissions.canCreateCr && <Link href={`${CollectionReceiptHref}/add?${new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" })}`} className="underline">Create refund CR</Link>}
+              {data.permissions.canCreateOr && <Link href={`${OfficialReceiptHref}/add?${new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" })}`} className="underline">Create refund OR</Link>}
+            </>}
             {needsRefund && pendingRefund && <span className="text-slate-600">Refund receipt in progress</span>}
           </div>
           <p className="text-xs text-slate-600">Copy From fills the CA reference, employee, amount and settlement account. Drafts and approvals do not move the balance. The link below also accepts a separately prepared posted document.</p>
@@ -111,8 +118,8 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
               }}>
                 <option value="ADVANCE_RELEASE">Advance release</option><option value="REIMBURSEMENT">Reimbursement</option><option value="REFUND">Refund receipt</option>
               </select>
-              <select aria-label="Document type" className="rounded border p-2" value={documentType} onChange={(event) => setDocumentType(event.target.value as "CV" | "DV" | "AR")}>
-                {(purpose === "REFUND" ? ["AR"] : ["CV", "DV"]).map((type) => <option key={type}>{type}</option>)}
+              <select aria-label="Document type" className="rounded border p-2" value={documentType} onChange={(event) => setDocumentType(event.target.value as "CV" | "DV" | "AR" | "CR" | "OR")}>
+                {(purpose === "REFUND" ? ["AR", "CR", "OR"] : ["CV", "DV"]).map((type) => <option key={type}>{type}</option>)}
               </select>
               <input aria-label="Posted document ID" className="rounded border p-2" placeholder="Posted document ID" value={documentId} onChange={(event) => setDocumentId(event.target.value)} />
               <button type="button" className="rounded bg-darknavy px-3 py-2 text-white disabled:opacity-50" disabled={!canUpdate || !documentId || mutation.isPending} title={!canUpdate ? "CA update permission required" : !documentId ? "Enter a posted document ID" : ""} onClick={() => run(() => linkCashAdvanceSettlementDocument(id, { documentType, documentId, purpose }))}>Link posted document</button>

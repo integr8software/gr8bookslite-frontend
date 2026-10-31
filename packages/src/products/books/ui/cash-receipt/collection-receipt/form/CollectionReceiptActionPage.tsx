@@ -2,7 +2,11 @@
 
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { fetchCashAdvanceSettlementCandidates, mapCashAdvanceRefundCopyRecord } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { useCollectionReceiptActionForm, useCollectionReceiptCurrency } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
 import { useCollectionReceiptCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptCopyFrom";
 import type { CollectionReceiptModuleConfig } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
@@ -28,7 +32,7 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { CollectionReceiptActionHeader } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptActionHeader";
 import { CollectionReceiptDetailsForm } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptDetailsForm";
 import { CollectionReceiptEntries } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/entries/CollectionReceiptEntries";
-import { calculateCollectionReceiptTotals, formatCollectionReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
+import { calculateCollectionReceiptTotals, CollectionReceiptCopySources, formatCollectionReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { CollectionReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/overview/CollectionReceiptNotFound";
 import { openCollectionReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/reports/CollectionReceiptPdf";
@@ -57,7 +61,11 @@ type CollectionReceiptActionPageProps<
   receiptLabel?: string;
 };
 
-export function CollectionReceiptActionPage<TReceipt>({
+export function CollectionReceiptActionPage<TReceipt>(props: CollectionReceiptActionPageProps<TReceipt> = {}) {
+  return <Suspense fallback={null}><CollectionReceiptActionInner {...props} /></Suspense>;
+}
+
+function CollectionReceiptActionInner<TReceipt>({
   api,
   baseHref = CollectionReceiptHref,
   copyFromRecords,
@@ -75,8 +83,18 @@ export function CollectionReceiptActionPage<TReceipt>({
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
+  const autoCopiedRefundRef = useRef("");
   const billingCopyFromRecords = useCollectionReceiptCopyFrom(activeBranchId);
-  const availableCopyFromRecords = copyFromRecords ?? billingCopyFromRecords;
+  const refundCandidatesQuery = useQuery({
+    queryKey: CashAdvanceQueryKeys.settlementCandidates("REFUND", activeCompanyId, activeBranchId),
+    queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId),
+    enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add",
+  });
+  const refundCopyRecords = useMemo(() => (mode === "add" ? refundCandidatesQuery.data ?? [] : []).map(mapCashAdvanceRefundCopyRecord), [mode, refundCandidatesQuery.data]);
+  const availableCopyFromRecords: CollectionReceiptCopyFromRecord[] = [...(copyFromRecords ?? billingCopyFromRecords), ...refundCopyRecords];
+  const availableCopyFromSources = [...(copyFromSources ?? CollectionReceiptCopySources), "Cash Advance Refund"];
   const appliedSourceId = useRef<string | null>(null);
   const receiptForm = useCollectionReceiptActionForm(
     mode,
@@ -98,6 +116,13 @@ export function CollectionReceiptActionPage<TReceipt>({
       storageKey,
     },
   );
+  useEffect(() => {
+    if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || autoCopiedRefundRef.current === sourceCaNo) return;
+    autoCopiedRefundRef.current = sourceCaNo;
+    const source = refundCopyRecords.find((record) => record.sourceNo.toLowerCase() === sourceCaNo.toLowerCase());
+    if (source) receiptForm.applyCopyFrom([source.id]);
+    else toast.error("This Cash Advance has no refund available.");
+  }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCopyRecords, receiptForm.applyCopyFrom]);
   const receiptCurrency = useCollectionReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateCollectionReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
@@ -161,7 +186,7 @@ export function CollectionReceiptActionPage<TReceipt>({
         <CollectionReceiptActionHeader
           baseHref={baseHref}
           copyFromRecords={availableCopyFromRecords}
-          copyFromSources={copyFromSources}
+          copyFromSources={availableCopyFromSources}
           mode={mode}
           recordId={recordId}
           receiptLabel={receiptLabel}

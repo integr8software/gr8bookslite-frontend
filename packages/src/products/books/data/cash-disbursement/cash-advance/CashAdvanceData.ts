@@ -165,6 +165,26 @@ export function calculateCashAdvanceTotal(rows: CashAdvanceItem[]) {
   return rows.reduce((total, row) => total + parseFiniteNumber(row.amount), 0);
 }
 
+export function createCashAdvanceAccountingRows(
+  items: CashAdvanceItem[],
+  accountCode: string,
+  accountTitle: string,
+  remarks: string,
+): CashAdvanceAccountingEntry[] {
+  return [...items]
+    .filter((item) => item.partyCode.trim() || item.partyName.trim() || parseFiniteNumber(item.amount) > 0)
+    .sort((left, right) => left.partyName.localeCompare(right.partyName) || left.partyCode.localeCompare(right.partyCode))
+    .flatMap((item) => {
+      const amount = parseFiniteNumber(item.amount).toFixed(2);
+      const particulars = item.particulars.trim() || item.remarks?.trim() || remarks.trim();
+      const party = { partyCode: item.partyCode, partyName: item.partyName, particulars, responsibilityCenter: item.responsibilityCenter };
+      return [
+        { ...party, id: `${item.id}-advance`, accountCode, accountTitle, debit: amount, credit: "0.00" },
+        { ...party, id: `${item.id}-cash`, accountCode: "", accountTitle: "Cash", debit: "0.00", credit: amount },
+      ];
+    });
+}
+
 export function formatCashAdvanceAmount(value: number | string) {
   return formatAmount(parseFiniteNumber(value));
 }

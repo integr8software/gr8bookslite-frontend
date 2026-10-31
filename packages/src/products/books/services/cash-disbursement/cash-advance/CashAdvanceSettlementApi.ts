@@ -28,7 +28,7 @@ export async function transitionCashAdvanceLiquidation(id: string, batchId: stri
   return (await ApiClient.patch(`${url(id)}/liquidations/${encodeURIComponent(batchId)}/status`, { status })).data;
 }
 
-export async function linkCashAdvanceSettlementDocument(id: string, input: { documentType: "CV" | "DV" | "AR"; documentId: string; purpose: SettlementPurpose }) {
+export async function linkCashAdvanceSettlementDocument(id: string, input: { documentType: "CV" | "DV" | "AR" | "CR" | "OR"; documentId: string; purpose: SettlementPurpose }) {
   return (await ApiClient.post(`${url(id)}/settlement/documents`, input)).data;
 }
 

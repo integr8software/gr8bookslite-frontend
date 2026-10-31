@@ -6,6 +6,8 @@ import type {
   JournalVoucherRecord,
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
+import { calculateAtcTreatmentAmounts } from "@gr8books/frontend/shared/data/tax/TaxData";
+import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 
 export function getJournalVoucherCopiedResponsibilityCenter(
   entry: { responsibilityCenter?: string | null; responsibilityCenterId?: string | null },
@@ -68,6 +70,28 @@ export function createJournalVoucherDetail(overrides: Partial<JournalVoucherSour
     debit: 0,
     credit: 0,
     ...overrides,
+  };
+}
+
+export function calculateJournalVoucherDetailAmounts(detail: JournalVoucherSourceDetail, enteredAmountValue = Number(detail.grossAmount ?? 0)) {
+  const enteredAmount = Math.round(enteredAmountValue * 100) / 100;
+  const vatPercent = Number(detail.vatPercent ?? 0);
+  const atcPercent = Number(detail.atcPercent ?? 0);
+  const treatment: AtcTreatment = detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Top Up"
+    ? detail.atcTreatment : "None";
+  const { grossAmount, atcAmount, payableAmount } = calculateAtcTreatmentAmounts(
+    enteredAmount, atcPercent, vatPercent === 12 ? vatPercent : 0, treatment,
+  );
+  const vatAmount = Math.round((vatPercent === 12
+    ? (grossAmount / 1.12) * 0.12
+    : grossAmount * vatPercent / 100) * 100) / 100;
+
+  return {
+    grossAmount,
+    vatAmount,
+    netOfVat: Math.round((grossAmount - vatAmount) * 100) / 100,
+    atcAmount,
+    netPayableAmount: payableAmount,
   };
 }
 

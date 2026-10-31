@@ -12,7 +12,7 @@ export function useCashAdvanceSettlement(id: string) {
   const mutation = useMutation({
     mutationFn: async (operation: () => Promise<unknown>) => operation(),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       toast.success("Cash Advance updated.");
     },
     onError: (error: Error) => toast.error(error.message),

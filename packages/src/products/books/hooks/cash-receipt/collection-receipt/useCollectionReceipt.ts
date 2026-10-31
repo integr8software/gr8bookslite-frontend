@@ -298,6 +298,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       setValues((current) => ({
         ...current,
         referenceNo: recordIds.join(", "),
+        cashAdvanceRefundNo: "",
         lineEntries: current.lineEntries.length ? current.lineEntries : [createBlankCollectionReceiptLineEntry()],
       }));
     }

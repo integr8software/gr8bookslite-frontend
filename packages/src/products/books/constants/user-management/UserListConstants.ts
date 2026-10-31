@@ -6,7 +6,8 @@ export const UserListTablePaginationStorageKey =
   "system-administration-users";
 
 export const UserListTableColumns = [
-  { key: "name", label: "Full Name", className: "w-[18rem]" },
-  { key: "email", label: "Email", className: "w-[22rem]" },
-  { key: "userRole", label: "User Role", className: "w-[16rem]" },
+  { key: "name", label: "Full Name", className: "w-[27%]" },
+  { key: "email", label: "Email", className: "w-[39%]" },
+  { key: "userRole", label: "User Role", className: "w-[22%]" },
+  { key: "status", label: "Status", className: "w-[12%]" },
 ] as const;

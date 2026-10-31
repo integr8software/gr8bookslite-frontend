@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import type {
   UserAccessRoleOption,
   UserRoleFormValues,
@@ -25,38 +25,49 @@ export function UserRoleForm({
   onUpdateField: (field: keyof UserRoleFormValues, value: string | string[]) => void;
 }) {
   return (
-    <form id="user-role-form" onSubmit={onSubmit} className="grid gap-5">
-      <div className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <UserRoleField label="Role Name" error={errors.name} required>
-            <input
-              value={values.name}
-              onChange={(event) => onUpdateField("name", event.target.value)}
-              readOnly={isReadonly}
-              className={fieldClassName}
-            />
-          </UserRoleField>
-          <UserRoleField label="Status">
-            <select
-              value={values.status}
-              onChange={(event) => onUpdateField("status", event.target.value)}
-              disabled={isReadonly}
-              className={fieldClassName}
-            >
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-            </select>
-          </UserRoleField>
-          <UserRoleField label="Description" className="lg:col-span-2">
+    <form id="user-role-form" onSubmit={onSubmit} className="grid min-w-0 gap-3">
+      <div className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm">
+        <div className="grid min-w-0 gap-3">
+          <div className="grid min-w-0 gap-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-start sm:gap-2 lg:grid-cols-[8rem_minmax(0,3fr)_minmax(12rem,1fr)]">
+            <label htmlFor="user-role-name" className="pt-1.5 text-sm font-semibold text-darknavy">
+              Role Name
+              <ModuleFieldRequiredMark className="text-coralpink" fallbackRequired label="Role Name" leadingSpace />
+            </label>
+            <div className="min-w-0">
+              <input
+                id="user-role-name"
+                value={values.name}
+                onChange={(event) => onUpdateField("name", event.target.value)}
+                readOnly={isReadonly}
+                className={fieldClassName}
+              />
+              {errors.name ? <span className="mt-1 block text-xs font-medium text-coralpink">{errors.name}</span> : null}
+            </div>
+            <div className="flex min-w-0 items-start gap-2 sm:col-start-2 lg:col-auto">
+              <label htmlFor="user-role-status" className="shrink-0 pt-1.5 text-sm font-semibold text-darknavy">Status</label>
+              <select
+                id="user-role-status"
+                value={values.status}
+                onChange={(event) => onUpdateField("status", event.target.value)}
+                disabled={isReadonly}
+                className={fieldClassName}
+              >
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+          <UserRoleFieldRow controlId="user-role-description" label="Description">
             <textarea
+              id="user-role-description"
               value={values.description}
               onChange={(event) => onUpdateField("description", event.target.value)}
               readOnly={isReadonly}
-              rows={3}
-              className={fieldClassName}
+              rows={2}
+              className={`${fieldClassName} min-h-20 resize-y py-2`}
             />
-          </UserRoleField>
-          <div className="lg:col-span-2">
+          </UserRoleFieldRow>
+          <div>
             <UserRolePermissionsPanel
               error={errors.accessRoles}
               isReadonly={isReadonly}
@@ -71,30 +82,25 @@ export function UserRoleForm({
   );
 }
 
-function UserRoleField({
-  children,
-  className,
-  error,
-  label,
-  required,
-}: {
-  children: React.ReactNode;
-  className?: string;
+function UserRoleFieldRow({ children, controlId, error, label, required }: {
+  children: ReactNode;
+  controlId: string;
   error?: string;
   label: string;
   required?: boolean;
 }) {
   return (
-    <label className={className}>
-      <span className="mb-2 block text-sm font-semibold text-darknavy">
+    <div className="grid min-w-0 gap-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-start sm:gap-2">
+      <label htmlFor={controlId} className="pt-1.5 text-sm font-semibold text-darknavy">
         {label}
         <ModuleFieldRequiredMark className="text-coralpink" fallbackRequired={required} label={label} leadingSpace />
-      </span>
-      {children}
-      {error ? <span className="mt-1 block text-xs font-medium text-coralpink">{error}</span> : null}
-    </label>
+      </label>
+      <div className="min-w-0">
+        {children}
+        {error ? <span className="mt-1 block text-xs font-medium text-coralpink">{error}</span> : null}
+      </div>
+    </div>
   );
 }
 
-const fieldClassName =
-  "min-h-11 w-full rounded-md border border-darknavy/15 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/20 disabled:cursor-not-allowed disabled:bg-darknavy/5 read-only:bg-darknavy/[0.03]";
+const fieldClassName = "h-8 w-full min-w-0 rounded-none border border-darknavy/15 bg-white px-3 text-sm text-darknavy outline-none transition focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-offwhite/65 read-only:bg-offwhite/65";

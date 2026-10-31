@@ -53,6 +53,28 @@ export type CashAdvanceSettlementCandidate = {
   purpose: "REFUND" | "REIMBURSEMENT";
 };
 
+export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementCandidate) {
+  return {
+    id: `CARF:${candidate.id}`,
+    source: "Cash Advance Refund",
+    sourceNo: candidate.transactionNo,
+    documentDate: candidate.documentDate,
+    amount: candidate.availableAmount.toFixed(2),
+    partyName: candidate.partyName,
+    customerName: candidate.partyName,
+    partyCode: candidate.partyCode,
+    currency: candidate.currency,
+    exchangeRate: String(candidate.exchangeRate),
+    accountCode: candidate.accountCode,
+    accountTitle: candidate.accountTitle,
+    collectionType: "Cash Advance Refund",
+    particulars: `Return of unused Cash Advance ${candidate.transactionNo}`,
+    remarks: `Refund of Cash Advance ${candidate.transactionNo}`,
+    paymentType: "Cash",
+    cashAdvanceRefundNo: candidate.transactionNo,
+  };
+}
+
 export async function fetchCashAdvanceSettlementCandidates(
   purpose: CashAdvanceSettlementCandidate["purpose"],
   branchUnitId?: number | null,
@@ -320,6 +342,9 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
       : undefined,
     status: mapCashAdvanceStatusFromApi(String(record.status ?? "")),
     displayStatus: record.displayStatus ? String(record.displayStatus) : undefined,
+    liquidationProgress: record.liquidationProgress ? String(record.liquidationProgress) : undefined,
+    settlementStatus: record.settlementStatus ? String(record.settlementStatus) : undefined,
+    settlementOutstanding: record.settlementOutstanding == null ? null : String(record.settlementOutstanding),
     createdAt: record.createdAt ? String(record.createdAt) : undefined,
     createdBy: record.createdBy ? String(record.createdBy) : undefined,
     updatedAt: record.updatedAt ? String(record.updatedAt) : undefined,

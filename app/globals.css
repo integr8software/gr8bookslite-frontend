@@ -923,9 +923,7 @@ select.app-select-control:not(:disabled) {
 }
 
 :is(.books-compact-drawer, .books-compact-page) .party-type-dropdown .app-advanced-dropdown-placeholder {
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  transform: translateY(-0.125rem);
+  padding: 0 !important;
 }
 
 :is(.books-compact-drawer, .books-compact-page) :is(input, select, textarea, button, .app-advanced-dropdown-control, .rounded-md, .rounded-lg, .rounded-xl, .rounded-full) {

@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { fetchCashAdvanceSettlementCandidates } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { fetchCashAdvanceSettlementCandidates, mapCashAdvanceRefundCopyRecord } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import {
   useAcknowledgementReceiptCurrency,
@@ -89,25 +89,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add",
   });
-  const refundCopyRecords = useMemo(() => (mode === "add" ? refundCandidatesQuery.data ?? [] : []).map((candidate) => ({
-    id: `CARF:${candidate.id}`,
-    source: "Cash Advance Refund",
-    sourceNo: candidate.transactionNo,
-    documentDate: candidate.documentDate,
-    amount: candidate.availableAmount.toFixed(2),
-    partyName: candidate.partyName,
-    customerName: candidate.partyName,
-    partyCode: candidate.partyCode,
-    currency: candidate.currency,
-    exchangeRate: String(candidate.exchangeRate),
-    accountCode: candidate.accountCode,
-    accountTitle: candidate.accountTitle,
-    collectionType: "Cash Advance Refund",
-    particulars: `Return of unused Cash Advance ${candidate.transactionNo}`,
-    remarks: `Refund of Cash Advance ${candidate.transactionNo}`,
-    paymentType: "Cash",
-    cashAdvanceRefundNo: candidate.transactionNo,
-  })), [mode, refundCandidatesQuery.data]);
+  const refundCopyRecords = useMemo(() => (mode === "add" ? refundCandidatesQuery.data ?? [] : []).map(mapCashAdvanceRefundCopyRecord), [mode, refundCandidatesQuery.data]);
   const copyFromRecordsWithJournalVoucher = [...(copyFromRecords ?? []), ...journalVoucherCopyFromRecords, ...refundCopyRecords];
   const copyFromSourcesWithJournalVoucher = copyFromSources?.includes(journalVoucherCopyFrom.source)
     ? copyFromSources

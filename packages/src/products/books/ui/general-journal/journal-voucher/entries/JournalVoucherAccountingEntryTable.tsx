@@ -121,7 +121,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
         canAddPartyName,
         onAddPartyName,
         onAddResponsibilityCenter,
-        true,
+        page.isReadonly || !page.isCashAdvanceExpenseFlow,
       ),
     width: columnWidths[columnId],
     widthClassName: "",
@@ -238,7 +238,11 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       rowNumberColumnWidth={48}
       autoGrow
       fitColumnsToContainer
-      embedded
+      integratedHeader
+      bordered
+      collapsible
+      collapseOnHeaderClick
+      sectionNumber={6}
       columns={columns}
       columnResetLabel="Default"
       columnOptions={columnOptions}
@@ -253,6 +257,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       getCellValue={(line, columnId) => (isJournalVoucherLineColumnId(columnId) ? getLineExportCell(line, columnId) : "")}
       isDraggable={false}
       isReadonly={page.isReadonly || !page.isCashAdvanceExpenseFlow}
+      hideAddButton={page.isReadonly || !page.isCashAdvanceExpenseFlow}
       isRowReadonly={isJournalVoucherGeneratedTaxLine}
       isRowNumberColumnFixed
       canConfigureColumnsWhenReadonly

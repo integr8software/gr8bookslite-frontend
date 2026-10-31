@@ -78,11 +78,13 @@ function PartyManagementFormPageInner() {
       <form id={PartyManagementFormId} onSubmit={page.handleSubmit} noValidate className="books-compact-page grid gap-5">
         <PartyInformationActionHeader
           canSave={page.canSave}
+          hasDiscardableChanges={page.hasDiscardableChanges}
           editHref={page.editHref}
           isReadonly={page.isReadonly}
           mode={page.mode}
           nextStatus={page.existingRecord ? page.nextStatus : undefined}
-          onCancel={page.handleCancel}
+          onBack={page.handleBack}
+          onDiscardChanges={page.handleDiscardChanges}
           onSave={() => {
             if (page.validateBeforeSubmit()) {
               setIsSaveDialogOpen(true);
@@ -124,6 +126,7 @@ function PartyManagementFormPageInner() {
           onSelectCityMunicipality={page.selectCityMunicipality}
           onSelectProvince={page.selectProvince}
           onSelectTerm={page.selectTerm}
+          onSelectLiquidationTerm={page.selectLiquidationTerm}
           onSelectResponsibilityCenter={page.selectResponsibilityCenter}
           onSelectPaymentType={page.selectPaymentType}
           onUpdateField={page.updateField}

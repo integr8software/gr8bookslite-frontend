@@ -231,6 +231,7 @@ export function applyCopyFromRecordToOfficialReceiptForm(
     currency: record.currency || currentValues.currency,
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
+    cashAdvanceRefundNo: record.cashAdvanceRefundNo ?? "",
     remarks: record.remarks || `Copied from ${record.source} ${record.sourceNo}`,
     lineEntries,
   };
@@ -315,6 +316,7 @@ export function applyCopyFromRecordsToOfficialReceiptForm(
     currency: firstRecord.currency || currentValues.currency,
     exchangeRate: firstRecord.exchangeRate || currentValues.exchangeRate,
     referenceNo: combinedRefNo,
+    cashAdvanceRefundNo: "",
     remarks: combinedRemarks,
     lineEntries: lineEntries.length > 0 ? lineEntries : currentValues.lineEntries,
   };
@@ -354,6 +356,7 @@ export function createOfficialReceiptFormValues(): OfficialReceiptFormValues {
     receiptNo: "OR-2026-0006",
     receiptDate: "2026-07-08",
     referenceNo: "",
+    cashAdvanceRefundNo: "",
     customerName: "",
     partyCode: "",
     paymentType: "",

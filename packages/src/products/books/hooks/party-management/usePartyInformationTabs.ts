@@ -49,6 +49,7 @@ export function usePartyInformationTabs({
   onSelectProvince,
   onUpdateField,
   onSelectTerm,
+  onSelectLiquidationTerm,
   onSelectResponsibilityCenter,
   onSelectPaymentType,
 }: PartyInformationDetailsFieldsProps) {
@@ -144,6 +145,7 @@ export function usePartyInformationTabs({
   ]);
   const accountingErrorCount = countErrors(errors, [
     "termId",
+    "liquidationTermId",
     "defaultResponsibilityCenterId",
     "defaultReceivableAccount",
     "customerAdvanceAccount",
@@ -236,6 +238,7 @@ export function usePartyInformationTabs({
     onAddTerm,
     onAddResponsibilityCenter,
     onSelectTerm,
+    onSelectLiquidationTerm,
     onSelectResponsibilityCenter,
     basicErrorCount,
     contactErrorCount,

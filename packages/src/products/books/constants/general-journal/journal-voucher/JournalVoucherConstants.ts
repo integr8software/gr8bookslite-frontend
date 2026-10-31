@@ -128,7 +128,7 @@ export const JournalVoucherLineColumnIds = [
   "particulars",
 ] as const;
 
-export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit"]);
+export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit", "particulars"]);
 
 export const JournalVoucherLineDefaultVisibleColumnIds = [...JournalVoucherLineColumnIds];
 
@@ -136,18 +136,18 @@ export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, 
   accountCode: "Account Code",
   accountTitle: "Account Title",
   particulars: "Particulars",
-  partyName: "Party Name",
+  partyName: "Supplier/Payee Name",
   debit: "Debit",
   credit: "Credit",
 };
 
 export const JournalVoucherLineColumnWidths: Record<JournalVoucherLineColumnId, number> = {
-  accountCode: 130,
+  accountCode: 160,
   accountTitle: 220,
-  debit: 130,
-  credit: 130,
-  partyName: 150,
-  particulars: 170,
+  debit: 105,
+  credit: 105,
+  partyName: 220,
+  particulars: 260,
 };
 
 export const JournalVoucherBaseCurrencyCode = "PHP";

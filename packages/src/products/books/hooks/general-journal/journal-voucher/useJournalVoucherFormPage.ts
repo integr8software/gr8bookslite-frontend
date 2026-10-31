@@ -15,6 +15,7 @@ import {
   createJournalVoucherFormValues,
   createJournalVoucherFromForm,
   createJournalVoucherDetail,
+  calculateJournalVoucherDetailAmounts,
   createJournalVoucherLine,
   getJournalVoucherTotals,
   getJournalVoucherCopiedResponsibilityCenter,
@@ -403,11 +404,16 @@ export function useJournalVoucherFormPage() {
         const next = { ...detail, ...patch };
         const normalized = next.atcTreatment === "Inclusive" || next.atcTreatment === "Top Up"
           ? next
-          : { ...next, atcTreatment: "", atc: "", atcPercent: 0, atcAmount: 0 };
-        if (!("grossAmount" in patch || "atcAmount" in patch || "atcTreatment" in patch)) return normalized;
+          : { ...next, atcTreatment: "None", atc: "", atcPercent: 0, atcAmount: 0 };
+        if (!("grossAmount" in patch || "vatType" in patch || "vatPercent" in patch || "atc" in patch || "atcPercent" in patch || "atcTreatment" in patch)) return normalized;
+        const enteredAmount = "grossAmount" in patch || (patch.atcTreatment === "Top Up" && detail.atcTreatment !== "Top Up")
+          ? Number(normalized.grossAmount ?? 0)
+          : detail.atcTreatment === "Top Up"
+            ? Number(detail.netPayableAmount ?? normalized.grossAmount ?? 0)
+            : Number(normalized.grossAmount ?? 0);
         return {
           ...normalized,
-          netPayableAmount: Math.round((Number(normalized.grossAmount ?? 0) - Number(normalized.atcAmount ?? 0)) * 100) / 100,
+          ...calculateJournalVoucherDetailAmounts(normalized, enteredAmount),
         };
       }),
     }));

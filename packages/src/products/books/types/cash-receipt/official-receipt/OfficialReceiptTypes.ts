@@ -60,6 +60,7 @@ export type OfficialReceiptFormValues = {
   transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
+  cashAdvanceRefundNo?: string;
   customerName: string;
   partyCode: string;
   paymentType: string;
@@ -92,6 +93,7 @@ export type OfficialReceiptTotals = {
 };
 
 export type OfficialReceiptCopyFromRecord = AppCopyFromRecord & {
+  cashAdvanceRefundNo?: string;
   customerName?: string;
   partyCode?: string;
   paymentType?: string;

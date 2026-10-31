@@ -5,6 +5,8 @@ import { useTransactionApprovalHistory } from "@gr8books/frontend/shared/hooks/a
 import { Suspense, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
 
@@ -48,6 +50,7 @@ import { CashAdvanceFileAttachmentFields } from "@gr8books/frontend/products/boo
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
+import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
@@ -72,6 +75,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const [pendingItemPartyRowId, setPendingItemPartyRowId] = useState<string | null>(null);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
+  const [isPaymentTypeDrawerOpen, setIsPaymentTypeDrawerOpen] = useState(false);
   const [disbursementTypeRowId, setDisbursementTypeRowId] = useState<string | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const workflowTargetRef = useRef<"CV" | "DV" | null>(null);
@@ -246,6 +250,8 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           {releaseSummary.data.outcome === "For Refund" && Number(releaseSummary.data.amounts.advanceOutstanding) > 0 ? <>
             <span>Unused advance to return: {formatCashAdvanceAmount(releaseSummary.data.amounts.advanceOutstanding)}</span>
             {releaseSummary.data.permissions.canCreateAr && !releaseSummary.data.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status)) && <Link className="underline" href={`${AcknowledgementReceiptHref}/add?${new URLSearchParams({ sourceCaNo: form.record.transNo, settlement: "refund" })}`}>Collect excess through AR</Link>}
+            {releaseSummary.data.permissions.canCreateCr && !releaseSummary.data.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status)) && <Link className="underline" href={`${CollectionReceiptHref}/add?${new URLSearchParams({ sourceCaNo: form.record.transNo, settlement: "refund" })}`}>Collect excess through CR</Link>}
+            {releaseSummary.data.permissions.canCreateOr && !releaseSummary.data.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status)) && <Link className="underline" href={`${OfficialReceiptHref}/add?${new URLSearchParams({ sourceCaNo: form.record.transNo, settlement: "refund" })}`}>Collect excess through OR</Link>}
           </> : null}
           {releaseSummary.data.outcome === "For Reimbursement" && Number(releaseSummary.data.amounts.reimbursementOutstanding) > 0 ? <>
             <span>Employee reimbursement: {formatCashAdvanceAmount(releaseSummary.data.amounts.reimbursementOutstanding)}</span>
@@ -254,7 +260,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
               {releaseSummary.data.permissions.canCreateDv && <Link className="underline" href={`${DisbursementVoucherAddLink}?${new URLSearchParams({ sourceCaNo: form.record.transNo, settlement: "reimbursement" })}`}>Reimburse through DV</Link>}
             </> : null}
           </> : null}
-          {releaseSummary.data.documents.map((document) => <Link key={document.id} className="underline" href={document.type === "AR" ? `${AcknowledgementReceiptHref}/view/${document.documentId}` : document.type === "CV" ? getCashVoucherViewLink(document.documentId) : getDisbursementVoucherViewLink(document.documentId)}>{document.number ?? document.documentId} · {document.status}</Link>)}
+          {releaseSummary.data.documents.map((document) => <Link key={document.id} className="underline" href={document.type === "AR" ? `${AcknowledgementReceiptHref}/view/${document.documentId}` : document.type === "CR" ? `${CollectionReceiptHref}/view/${document.documentId}` : document.type === "OR" ? `${OfficialReceiptHref}/view/${document.documentId}` : document.type === "CV" ? getCashVoucherViewLink(document.documentId) : getDisbursementVoucherViewLink(document.documentId)}>{document.number ?? document.documentId} · {document.status}</Link>)}
         </div> : null}
         </ModuleStickyActionHeader>
         <CashAdvanceDetailsFields
@@ -271,11 +277,15 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           }}
           onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
           onOpenBankDrawer={() => setIsBankDrawerOpen(true)}
+          onOpenPaymentTypeDrawer={() => setIsPaymentTypeDrawerOpen(true)}
           onUpdateCurrency={form.updateCurrency}
           onUpdateField={form.updateField}
         />
         <CashAdvanceEntrySection
           canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
+          accountCode={form.values.accountCode}
+          accountTitle={form.values.accountTitle}
+          remarks={form.values.remarks}
           error={form.errors.accountTitle ?? form.errors.items}
           accountingRows={form.values.accountingEntries}
           isReadonly={isReadonly}
@@ -305,7 +315,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           responsibilityCenterOptions={responsibilityCenterOptions}
           onRowsChange={form.updateItems}
         />
-        <TransactionSection collapsible number={4} title="Attachments, Approval & Audit" flush>
+        <TransactionSection collapsible number={5} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
@@ -382,6 +392,11 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           form.updateField("fromBankId", bank.id);
           form.updateField("fromAccountNo", bank.accountNumber);
         }}
+      />
+      <PaymentTypeDrawer
+        isOpen={!isReadonly && isPaymentTypeDrawerOpen}
+        mode="add"
+        onClose={() => setIsPaymentTypeDrawerOpen(false)}
       />
       <DisbursementTypeDrawer
         isOpen={!isReadonly && disbursementTypeRowId !== null}

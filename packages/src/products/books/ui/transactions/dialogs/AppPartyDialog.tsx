@@ -424,6 +424,13 @@ function AppPartyDialogContent({
     setErrors((current) => ({ ...current, partyTypes: undefined }));
   }
 
+  function selectLiquidationTerm(value: string | string[]) {
+    const liquidationTermId = getSingleSelectedValue(value);
+    const term = termDropdown.terms.find((item) => item.id === liquidationTermId);
+    setValues((current) => ({ ...current, liquidationTermId, liquidationTermName: term?.name ?? "" }));
+    setErrors((current) => ({ ...current, liquidationTermId: undefined }));
+  }
+
   function selectTerm(value: string | string[]) {
     const termId = getSingleSelectedValue(value);
     const term = termDropdown.terms.find((currentTerm) => currentTerm.id === termId);
@@ -532,7 +539,8 @@ function AppPartyDialogContent({
               onSelectBarangay={selectBarangay}
               onSelectCityMunicipality={selectCityMunicipality}
               onSelectProvince={selectProvince}
-              onSelectTerm={selectTerm}
+              onSelectLiquidationTerm={selectLiquidationTerm}
+          onSelectTerm={selectTerm}
               onUpdateField={updateField}
             />
           </div>

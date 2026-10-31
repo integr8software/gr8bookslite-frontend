@@ -17,6 +17,7 @@ import {
 import { formatExchangeRateInput } from "@gr8books/frontend/shared/utils/number.util";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
+import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
 import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
 
 export function CashAdvanceDetailsFields({
@@ -27,6 +28,7 @@ export function CashAdvanceDetailsFields({
   statusLabel,
   onOpenPartyDrawer,
   onOpenBankDrawer,
+  onOpenPaymentTypeDrawer,
   onOpenProjectDrawer,
   onUpdateCurrency,
   onUpdateField,
@@ -40,6 +42,7 @@ export function CashAdvanceDetailsFields({
   statusLabel?: string;
   onOpenPartyDrawer: () => void;
   onOpenBankDrawer: () => void;
+  onOpenPaymentTypeDrawer: () => void;
   onOpenProjectDrawer: () => void;
   onUpdateCurrency: (currencyCode: string) => void;
   projectOptions: AppAdvancedDropdownOption[];
@@ -66,6 +69,7 @@ export function CashAdvanceDetailsFields({
     refreshPaymentTypes,
   } = useCashAdvanceDetailsLookups(values);
   const bankStore = useBankMasterfileStore();
+  const canAddPaymentType = usePaymentTypeStore((state) => state.permissions.canCreate);
   const banks = bankStore.banks;
   const paymentType = paymentTypeOptions.find((option) => option.value === values.paymentMethod)?.label;
   const showBankFields = paymentType === "Check" || paymentType === "Debit Memo" || paymentType === "Bank Transfer";
@@ -135,6 +139,7 @@ export function CashAdvanceDetailsFields({
                 placeholder="Select Payment Method (optional)"
                 searchPlaceholder="Search Payment Method"
                 emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Method options..." : "No Payment Method options found."}
+                addAction={!isReadonly && canAddPaymentType ? { label: "Add Payment Method", onClick: onOpenPaymentTypeDrawer } : undefined}
                 onOpen={refreshPaymentTypes}
                 onChange={(value) => {
                   onUpdateField("paymentMethod", value);

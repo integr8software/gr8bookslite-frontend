@@ -54,6 +54,7 @@ export type PartyAccountingFieldsProps = {
   onAddTerm?: PartyInformationDetailsFieldsProps["onAddTerm"];
   onSelectResponsibilityCenter?: PartyInformationDetailsFieldsProps["onSelectResponsibilityCenter"];
   onSelectTerm: PartyInformationDetailsFieldsProps["onSelectTerm"];
+  onSelectLiquidationTerm: PartyInformationDetailsFieldsProps["onSelectLiquidationTerm"];
   onUpdateField: PartyInformationFieldUpdateHandler;
 };
 
@@ -131,5 +132,6 @@ export type PartyAccountingInformationTabProps = PartyTabCommonProps &
     | "onAddTerm"
     | "onAddResponsibilityCenter"
     | "onSelectTerm"
+    | "onSelectLiquidationTerm"
     | "onSelectResponsibilityCenter"
   >;

@@ -32,6 +32,7 @@ export function PartyAccountingInformationTab({
   onAddResponsibilityCenter,
   onUpdateField,
   onSelectTerm,
+  onSelectLiquidationTerm,
   onSelectResponsibilityCenter,
   isDetailsDisabled,
 }: PartyAccountingInformationTabProps) {
@@ -52,6 +53,7 @@ export function PartyAccountingInformationTab({
         onAddTerm={onAddTerm}
         onSelectResponsibilityCenter={onSelectResponsibilityCenter}
         onSelectTerm={onSelectTerm}
+        onSelectLiquidationTerm={onSelectLiquidationTerm}
         onUpdateField={onUpdateField}
       />
     </div>
@@ -73,6 +75,7 @@ function AccountFields({
   onAddTerm,
   onSelectResponsibilityCenter,
   onSelectTerm,
+  onSelectLiquidationTerm,
   onUpdateField,
 }: PartyAccountingFieldsProps) {
   const isCustomer = values.partyTypes.includes("Customer");
@@ -225,19 +228,8 @@ function AccountFields({
           />
         </Field>
       ) : null}
-      {isEmployee ? (
-        <Field label="Cash Advance Limit" error={errors.cashAdvanceLimit}>
-          <MoneyNumberField
-            name="cashAdvanceLimit"
-            value={values.cashAdvanceLimit}
-            onValueChange={(value) => onUpdateField("cashAdvanceLimit", value)}
-            readOnly={disabled}
-            className={`${PartyManagementFieldClassName} text-right tabular-nums`}
-            placeholder="0.00"
-          />
-        </Field>
-      ) : null}
-      <Field label="Default Terms" error={errors.termId}>
+
+      <Field label="Payment Terms" error={errors.termId}>
         <AppAdvancedDropdown
           addAction={
             canAddTerm && onAddTerm
@@ -258,6 +250,21 @@ function AccountFields({
           onChange={onSelectTerm}
         />
       </Field>
+      {isEmployee ? (
+        <Field label="Liquidation Terms" error={errors.liquidationTermId}>
+          <AppAdvancedDropdown
+            disabled={disabled}
+            emptyMessage="No Active Terms Found."
+            options={termOptions}
+            preserveOptionOrder
+            placeholder="Select Terms"
+            searchPlaceholder="Search Terms"
+            value={values.liquidationTermId}
+            onChange={onSelectLiquidationTerm}
+          />
+        </Field>
+      ) : null}
+
       <Field
         label="Default Responsibility Center"
         error={errors.defaultResponsibilityCenterId}
@@ -288,6 +295,18 @@ function AccountFields({
           }
         />
       </Field>
+      {isEmployee ? (
+        <Field label="Cash Advance Limit" error={errors.cashAdvanceLimit}>
+          <MoneyNumberField
+            name="cashAdvanceLimit"
+            value={values.cashAdvanceLimit}
+            onValueChange={(value) => onUpdateField("cashAdvanceLimit", value)}
+            readOnly={disabled}
+            className={`${PartyManagementFieldClassName} text-right tabular-nums`}
+            placeholder="0.00"
+          />
+        </Field>
+      ) : null}
     </div>
   );
 }

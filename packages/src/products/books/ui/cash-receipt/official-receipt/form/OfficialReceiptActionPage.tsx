@@ -1,8 +1,13 @@
 "use client";
 
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { fetchCashAdvanceSettlementCandidates, mapCashAdvanceRefundCopyRecord } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import {
   useOfficialReceiptCurrency,
   useOfficialReceiptActionForm,
@@ -52,7 +57,11 @@ type OfficialReceiptActionPageProps<
   receiptLabel?: string;
 };
 
-export function OfficialReceiptActionPage<TReceipt>({
+export function OfficialReceiptActionPage<TReceipt>(props: OfficialReceiptActionPageProps<TReceipt> = {}) {
+  return <Suspense fallback={null}><OfficialReceiptActionInner {...props} /></Suspense>;
+}
+
+function OfficialReceiptActionInner<TReceipt>({
   api,
   baseHref = OfficialReceiptHref,
   copyFromRecords,
@@ -63,6 +72,11 @@ export function OfficialReceiptActionPage<TReceipt>({
   storageKey,
 }: OfficialReceiptActionPageProps<TReceipt> = {}) {
   const params = useParams<{ recordId?: string }>();
+  const searchParams = useSearchParams();
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const autoCopiedRefundRef = useRef("");
   const pathname = usePathname();
   const router = useRouter();
   const mode = getModeFromPathname(pathname);
@@ -70,10 +84,17 @@ export function OfficialReceiptActionPage<TReceipt>({
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const journalVoucherCopyFrom = useOfficialReceiptJournalVoucherCopyFrom(isReadonly);
   const journalVoucherCopyFromRecords = journalVoucherCopyFrom.records;
-  const copyFromRecordsWithJournalVoucher = [...(copyFromRecords ?? []), ...journalVoucherCopyFromRecords];
+  const refundCandidatesQuery = useQuery({
+    queryKey: CashAdvanceQueryKeys.settlementCandidates("REFUND", activeCompanyId, activeBranchId),
+    queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId),
+    enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add",
+  });
+  const refundCopyRecords = useMemo(() => (mode === "add" ? refundCandidatesQuery.data ?? [] : []).map(mapCashAdvanceRefundCopyRecord), [mode, refundCandidatesQuery.data]);
+  const copyFromRecordsWithJournalVoucher = [...(copyFromRecords ?? []), ...journalVoucherCopyFromRecords, ...refundCopyRecords];
   const copyFromSourcesWithJournalVoucher = copyFromSources?.includes(journalVoucherCopyFrom.source)
     ? copyFromSources
     : [...(copyFromSources ?? []), journalVoucherCopyFrom.source];
+  const copyFromSourcesWithSettlement = [...copyFromSourcesWithJournalVoucher, "Cash Advance Refund"];
   const receiptForm = useOfficialReceiptActionForm(
     mode,
     recordId,
@@ -87,6 +108,13 @@ export function OfficialReceiptActionPage<TReceipt>({
       storageKey,
     },
   );
+  useEffect(() => {
+    if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || autoCopiedRefundRef.current === sourceCaNo) return;
+    autoCopiedRefundRef.current = sourceCaNo;
+    const source = refundCopyRecords.find((record) => record.sourceNo.toLowerCase() === sourceCaNo.toLowerCase());
+    if (source) receiptForm.applyCopyFrom([source.id]);
+    else toast.error("This Cash Advance has no refund available.");
+  }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCopyRecords, receiptForm.applyCopyFrom]);
   const receiptCurrency = useOfficialReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateOfficialReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
@@ -127,7 +155,7 @@ export function OfficialReceiptActionPage<TReceipt>({
         <OfficialReceiptActionHeader
           baseHref={baseHref}
           copyFromRecords={copyFromRecordsWithJournalVoucher} // Initial
-          copyFromSources={copyFromSourcesWithJournalVoucher} // Initial
+          copyFromSources={copyFromSourcesWithSettlement} // Initial
           mode={mode}
           receiptLabel={receiptLabel}
           values={receiptForm.values}

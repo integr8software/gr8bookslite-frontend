@@ -58,6 +58,7 @@ export function UserListTableRow({
 					))}
 				</select>
 			</UserListTableCell>
+			<UserListTableCell>{user.status}</UserListTableCell>
 		</tr>
 	);
 }

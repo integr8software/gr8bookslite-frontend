@@ -4653,6 +4653,8 @@ export interface PartyResponseDto {
   cashAdvanceLimit: string;
   accountingAccounts: PartyAccountingAccountsResponseDto;
   termId: string;
+  liquidationTermId: string;
+  liquidationTermName: string;
   termName: string;
   defaultResponsibilityCenterId: string;
   defaultResponsibilityCenterName: string;
@@ -5142,6 +5144,8 @@ export interface CreatePartyDto {
   /** @nullable */
   termId?: string | null;
   /** @nullable */
+  liquidationTermId?: string | null;
+  /** @nullable */
   defaultResponsibilityCenterId?: string | null;
   /** @nullable */
   defaultPaymentTypeId?: string | null;
@@ -5425,6 +5429,8 @@ export interface UpdatePartyDto {
   cashAdvanceLimit?: number | null;
   /** @nullable */
   termId?: string | null;
+  /** @nullable */
+  liquidationTermId?: string | null;
   /** @nullable */
   defaultResponsibilityCenterId?: string | null;
   /** @nullable */

@@ -3,7 +3,7 @@ import { useJournalVoucherPaymentSource } from "@gr8books/frontend/products/book
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 
@@ -20,6 +20,9 @@ import { GetApprovalTransactionHistory, GetApprovalTransactions } from "@gr8book
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
+import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
+import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
+import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import {
   applyJournalVoucherLinePartyTaxDefaults,
@@ -37,6 +40,7 @@ import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/A
 import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
+import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
@@ -55,6 +59,7 @@ export function JournalVoucherActionPage() {
 
 function JournalVoucherActionInner() {
   const page = useJournalVoucherFormPage();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -66,10 +71,12 @@ function JournalVoucherActionInner() {
   const cashAdvanceSource = useCashAdvanceWorkflowSource(paymentSource.data?.referenceNo ?? "");
   const partyStore = usePartyManagementStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
+  const disbursementTypeStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const journalVoucherLookups = useJournalVoucherLookups();
   const showRemarks = useModuleFieldVisibility(["Remarks"]);
   const [partyAddTarget, setPartyAddTarget] = useState<{ kind: "detail" | "line"; id: string } | null>(null);
   const [responsibilityCenterAddTarget, setResponsibilityCenterAddTarget] = useState<{ kind: "detail" | "line"; id: string } | null>(null);
+  const [disbursementTypeAddTarget, setDisbursementTypeAddTarget] = useState<string | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [currencyRateInput, setCurrencyRateInput] = useState(() => formatExchangeRateDisplay(page.values.currencyRate));
   const isCurrencyRateFocusedRef = useRef(false);
@@ -179,6 +186,21 @@ function JournalVoucherActionInner() {
     setPartyAddTarget(null);
   }
 
+  function handleCreateDisbursementType(record?: DisbursementType) {
+    void queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.maintenanceTypes(activeCompanyId) });
+    if (record && disbursementTypeAddTarget) {
+      const account = record.generatedAccounts.find((item) => item.role === "EXPENSE") ?? record.generatedAccounts[0];
+      page.updateDetail(disbursementTypeAddTarget, {
+        maintenanceTypeId: record.id,
+        maintenanceTypeSource: "DISBURSEMENT",
+        maintenanceTypeName: record.disbursementTypeName,
+        accountCode: account?.accountCode ?? "",
+        accountTitle: account?.accountTitle ?? "",
+      });
+    }
+    setDisbursementTypeAddTarget(null);
+  }
+
   return (
     <>
       <form onSubmit={page.handleSubmit} className="grid gap-5">
@@ -276,9 +298,7 @@ function JournalVoucherActionInner() {
         </div>
 
         <ModuleReferenceTable rowNumberColumnWidth={48} collapsible rows={referenceRows} number={3} matchDataEntrySizing />
-        <TransactionSection number={4} title="Transaction Details" collapsible flush className="overflow-hidden">
-          <JournalVoucherDetailEntryTable details={page.values.sourceDetails} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} partyOptions={detailPartyOptions} responsibilityCenterOptions={detailResponsibilityCenterOptions} onAddPartyName={partyStore.permissions.canCreate ? (id) => setPartyAddTarget({ kind: "detail", id }) : undefined} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "detail", id }) : undefined} page={page} />
-        </TransactionSection>
+        <JournalVoucherDetailEntryTable details={page.values.sourceDetails} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} partyOptions={detailPartyOptions} responsibilityCenterOptions={detailResponsibilityCenterOptions} onAddPartyName={partyStore.permissions.canCreate ? (id) => setPartyAddTarget({ kind: "detail", id }) : undefined} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "detail", id }) : undefined} onAddDisbursementType={disbursementTypeStore.permissions.canCreate ? setDisbursementTypeAddTarget : undefined} page={page} />
         <CashDisbursementTotalsSection
           number={5}
           title="Journal Voucher Totals"
@@ -291,10 +311,8 @@ function JournalVoucherActionInner() {
           totalLabel="Net Disbursement"
           totalAmount={detailTotals.netDisbursement}
         />
-        <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
-          {page.isCashAdvanceExpenseFlow && !page.isReadonly ? <p className="px-4 py-2 text-sm">Record the actual expenses and credit the employee advance used. For expenses above the released amount, credit the remaining amount to the employee payable account. Keep the employee on these lines. Posting the JV makes the unused advance available for an AR refund or the excess expenses available for a CV/DV reimbursement.</p> : null}
-          <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} />
-        </TransactionSection>
+        {page.isCashAdvanceExpenseFlow && !page.isReadonly ? <p className="px-4 py-2 text-sm">Record the actual expenses and credit the employee advance used. For expenses above the released amount, credit the remaining amount to the employee payable account. Keep the employee on these lines. Posting the JV makes the unused advance available for an AR refund or the excess expenses available for a CV/DV reimbursement.</p> : null}
+        <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} />
 
         <TransactionSection number={7} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
@@ -363,6 +381,14 @@ function JournalVoucherActionInner() {
           if (responsibilityCenterAddTarget?.kind === "line") page.updateLine(responsibilityCenterAddTarget.id, "responsibilityCenter", center.name);
           setResponsibilityCenterAddTarget(null);
         }}
+      />
+      <DisbursementTypeDrawer
+        isOpen={!page.isReadonly && disbursementTypeAddTarget !== null}
+        kind="disbursement"
+        mode="add"
+        permissions={disbursementTypeStore.permissions}
+        onClose={() => setDisbursementTypeAddTarget(null)}
+        onSaved={handleCreateDisbursementType}
       />
     </>
   );

@@ -120,6 +120,7 @@ export function applyCopyFromRecordToCollectionReceiptForm(
     currency: record.currency || currentValues.currency,
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
+    cashAdvanceRefundNo: record.cashAdvanceRefundNo ?? "",
     remarks: record.remarks || `Copied from ${record.source} ${record.sourceNo}`,
     lineEntries,
   };
@@ -202,6 +203,7 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
     currency: firstRecord.currency || currentValues.currency,
     exchangeRate: firstRecord.exchangeRate || currentValues.exchangeRate,
     referenceNo: combinedRefNo,
+    cashAdvanceRefundNo: "",
     remarks: combinedRemarks,
     lineEntries: lineEntries.length > 0 ? lineEntries : currentValues.lineEntries,
   };
@@ -241,6 +243,7 @@ export function createCollectionReceiptFormValues(): CollectionReceiptFormValues
     receiptNo: "",
     receiptDate: new Date().toLocaleDateString("en-CA"),
     referenceNo: "",
+    cashAdvanceRefundNo: "",
     customerName: "",
     partyCode: "",
     paymentType: "",

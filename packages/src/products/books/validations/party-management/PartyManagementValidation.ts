@@ -99,7 +99,9 @@ export const PartyInformationFormSchema = z
         },
       ),
     termId: z.string().trim(),
+    liquidationTermId: z.string().trim(),
     termName: z.string().trim(),
+    liquidationTermName: z.string().trim(),
     defaultResponsibilityCenterId: z.string().trim(),
     defaultResponsibilityCenterName: z.string().trim(),
     defaultPaymentTypeId: z.string().trim(),
@@ -340,6 +342,12 @@ export function validatePartyInformationForm(values: PartyInformationFormValues)
       errors.employeePayableAccount = issue.message;
     } else if (field === "cashAdvanceLimit" && !errors.cashAdvanceLimit) {
       errors.cashAdvanceLimit = issue.message;
+    } else if (field === "defaultBank" && !errors.defaultBank) {
+      errors.defaultBank = issue.message;
+    } else if (field === "defaultBankAccountNo" && !errors.defaultBankAccountNo) {
+      errors.defaultBankAccountNo = issue.message;
+    } else if (field === "liquidationTermId" && !errors.liquidationTermId) {
+      errors.liquidationTermId = issue.message;
     } else if (field === "termId" && !errors.termId) {
       errors.termId = issue.message;
     }

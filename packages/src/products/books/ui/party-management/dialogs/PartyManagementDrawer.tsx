@@ -498,6 +498,13 @@ export function PartyManagementDrawer({
     });
   }
 
+  function selectLiquidationTerm(value: string | string[]) {
+    const liquidationTermId = getSingleSelectedValue(value);
+    const term = termDropdown.terms.find((item) => item.id === liquidationTermId);
+    setValues((current) => ({ ...current, liquidationTermId, liquidationTermName: term?.name ?? "" }));
+    setErrors((current) => ({ ...current, liquidationTermId: undefined }));
+  }
+
   function selectTerm(value: string | string[]) {
     const termId = getSingleSelectedValue(value);
     const term = termDropdown.terms.find((currentTerm) => currentTerm.id === termId);
@@ -627,6 +634,7 @@ export function PartyManagementDrawer({
           onSyncAutocompleteAddressDetails={syncAutocompleteAddressDetails}
           onSelectCityMunicipality={selectCityMunicipality}
           onSelectProvince={selectProvince}
+          onSelectLiquidationTerm={selectLiquidationTerm}
           onSelectTerm={selectTerm}
           onSelectResponsibilityCenter={selectResponsibilityCenter}
           onSelectPaymentType={selectPaymentType}

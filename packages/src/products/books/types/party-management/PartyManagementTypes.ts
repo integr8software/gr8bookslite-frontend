@@ -77,7 +77,9 @@ export type PartyInformationRecord = {
   employeePayableAccount: string;
   cashAdvanceLimit?: string;
   termId: string;
+  liquidationTermId: string;
   termName: string;
+  liquidationTermName: string;
   defaultResponsibilityCenterId?: string;
   defaultResponsibilityCenterName?: string;
   defaultPaymentTypeId?: string;
@@ -134,7 +136,9 @@ export type PartyInformationFormValues = {
   employeePayableAccount: string;
   cashAdvanceLimit: string;
   termId: string;
+  liquidationTermId: string;
   termName: string;
+  liquidationTermName: string;
   defaultResponsibilityCenterId: string;
   defaultResponsibilityCenterName: string;
   defaultPaymentTypeId: string;
@@ -198,6 +202,7 @@ export type PartyInformationFormErrors = Partial<{
   employeePayableAccount: string;
   cashAdvanceLimit: string;
   termId: string;
+  liquidationTermId: string;
   defaultResponsibilityCenterId: string;
   defaultPaymentTypeId: string;
   defaultBankAccountId: string;
@@ -225,11 +230,13 @@ export type PartyInformationTab = ModuleTabItem<PartyInformationTabId> & {
 
 export type PartyInformationActionHeaderProps = {
   canSave?: boolean;
+  hasDiscardableChanges?: boolean;
   editHref?: string;
   isReadonly: boolean;
   mode: PartyInformationActionMode;
   nextStatus?: PartyInformationStatus;
-  onCancel?: () => void;
+  onBack?: () => void;
+  onDiscardChanges?: () => void;
   onSave?: () => void;
   onStatusChange?: () => void;
 };
@@ -364,6 +371,7 @@ export type PartyInformationDetailsFieldsProps = {
   onSelectProvince: (value: string | string[], addressId?: string) => void;
   onUpdateField: PartyInformationFieldUpdateHandler;
   onSelectTerm: (value: string | string[]) => void;
+  onSelectLiquidationTerm: (value: string | string[]) => void;
   onSelectResponsibilityCenter?: (value: string | string[]) => void;
   onSelectPaymentType?: (value: string | string[]) => void;
 };

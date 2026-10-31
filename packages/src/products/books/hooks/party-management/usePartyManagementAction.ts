@@ -88,6 +88,7 @@ export function usePartyManagementAction() {
     [existingRecord],
   );
   const [values, setValues] = useState<PartyInformationFormValues>(initialValues);
+  const hasDiscardableChanges = JSON.stringify(values) !== JSON.stringify(initialValues);
   const [syncedAddressSources, setSyncedAddressSources] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<PartyInformationFormErrors>({});
   const [isStatusDialogOpen, setIsStatusDialogOpen] = useState(false);
@@ -140,7 +141,7 @@ export function usePartyManagementAction() {
     [accountingValues, isAutoPartyCode, partyCodePreview],
   );
   const isClassificationSelected = Boolean(values.classification);
-  const canSave = isClassificationSelected && values.partyTypes.length > 0;
+  const canSave = !isReadonly && !partyManagement.isMutating;
   const nextStatus: PartyInformationStatus =
     existingRecord?.status === "Active" ? "Inactive" : "Active";
   const taxDefaults = usePartyTaxDefaultOptions();
@@ -652,11 +653,15 @@ export function usePartyManagementAction() {
     router.push(mode === "edit" && openedFromView ? viewHref : PartyManagementHref);
   }
 
-  function handleCancel() {
+  function handleBack() {
+    draft.saveDraft();
+    router.push(cancelHref);
+  }
+
+  function handleDiscardChanges() {
     draft.discardDraft();
     setErrors({});
     setSyncedAddressSources({});
-    router.push(cancelHref);
   }
 
   function updateAddressMeta(
@@ -674,6 +679,13 @@ export function usePartyManagementAction() {
         updateAddressRole(address, addressId, field, value),
       ),
     }));
+  }
+
+  function selectLiquidationTerm(value: string | string[]) {
+    const liquidationTermId = getSingleSelectedValue(value);
+    const term = termDropdown.terms.find((item) => item.id === liquidationTermId);
+    setValues((current) => ({ ...current, liquidationTermId, liquidationTermName: term?.name ?? "" }));
+    setErrors((current) => ({ ...current, liquidationTermId: undefined }));
   }
 
   function selectTerm(value: string | string[]) {
@@ -743,7 +755,9 @@ export function usePartyManagementAction() {
     existingRecord,
     handleAddressInputChange,
     handleConfirmStatusChange,
-    handleCancel,
+    handleBack,
+    handleDiscardChanges,
+    hasDiscardableChanges,
     handleInputChange,
     handlePartyTypesChange,
     handleSubmit,
@@ -771,6 +785,7 @@ export function usePartyManagementAction() {
     selectProvince,
     selectRegion,
     selectTerm,
+    selectLiquidationTerm,
     setSelectedTerm: updateTermSelection,
     selectResponsibilityCenter,
     selectPaymentType,

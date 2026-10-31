@@ -6,7 +6,6 @@ import {
 	CircleOff,
 	Edit3,
 	Save,
-	X,
 } from "lucide-react";
 import {
 	PartyManagementActionCopy,
@@ -16,6 +15,7 @@ import {
 import type {
 	PartyInformationActionHeaderProps,
 } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
@@ -23,11 +23,13 @@ import {
 
 export function PartyInformationActionHeader({
 	canSave = true,
+	hasDiscardableChanges = false,
 	editHref,
 	isReadonly,
 	mode,
 	nextStatus,
-	onCancel,
+	onBack,
+	onDiscardChanges,
 	onSave,
 	onStatusChange,
 }: PartyInformationActionHeaderProps) {
@@ -84,15 +86,18 @@ export function PartyInformationActionHeader({
 							{statusLabel}
 						</button>
 					) : null}
-					{mode !== "view" && onCancel ? (
+					{mode !== "view" && onBack ? (
 						<button
 							type="button"
-							onClick={onCancel}
+							onClick={onBack}
 							className={moduleHeaderActionClassNames.secondary}
 						>
-							<X className="h-4 w-4" aria-hidden="true" />
-							Cancel
+							<ArrowLeft className="h-4 w-4" aria-hidden="true" />
+							Back
 						</button>
+					) : null}
+					{mode !== "view" && onDiscardChanges ? (
+						<ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={PartyManagementHref} mode={mode} onDiscard={onDiscardChanges} />
 					) : null}
 					{!isReadonly ? (
 						<button

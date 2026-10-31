@@ -55,7 +55,7 @@ export function AppSwitch<TValue extends string | boolean>({
         isTransactionField
           ? `${isChecked ? "border-[var(--skyblue)]" : "border-[var(--input-border)]"} bg-white text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25`
           : isChecked
-          ? `border-[var(--input-border)] bg-white text-darknavy${readOnly ? "" : " ring-2 ring-[rgb(var(--skyblue-rgb)/0.15)]"}`
+          ? "border-[var(--input-border)] bg-white text-darknavy"
           : "border-[var(--input-border)] bg-white text-darknavy hover:border-[rgb(var(--skyblue-rgb)/0.55)] hover:bg-[rgb(var(--skyblue-rgb)/0.05)]",
         readOnly ? "app-switch-readonly shadow-none" : "",
         isDisabled ? "cursor-default" : "cursor-pointer",

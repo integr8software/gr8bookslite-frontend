@@ -896,6 +896,16 @@ select.app-select-control:not(:disabled) {
   font-size: 0.9375rem;
 }
 
+.books-compact-page .app-advanced-dropdown-control[data-selection-mode="multiple"] {
+  height: auto !important;
+  min-height: 2rem !important;
+}
+
+.books-compact-drawer .app-advanced-dropdown-control[data-selection-mode="multiple"] {
+  height: auto !important;
+  min-height: 2.5rem !important;
+}
+
 .books-compact-page textarea {
   font-size: 0.9375rem;
 }

@@ -51,7 +51,7 @@ The branch code is part of the current single input. If a future form introduces
 
 The shared invalid-format message is:
 
-> Enter a TIN in the format 123-456-789 or 123-456-789-00000.
+> Please enter a 9-digit TIN or a 14-digit TIN with a branch code.
 
 | Form or flow | Required? | Frontend rule and feedback |
 | --- | --- | --- |

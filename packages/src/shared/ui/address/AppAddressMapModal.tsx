@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Crosshair,
@@ -45,6 +45,7 @@ export type AppAddressMapModalProps = {
 // Default center: Manila, Philippines
 const DEFAULT_CENTER = { lat: 14.5995, lng: 120.9842 };
 const DEFAULT_ZOOM = 12;
+const SEARCH_DEBOUNCE_MS = 500;
 
 export function AppAddressMapModal({
   isOpen,
@@ -54,16 +55,19 @@ export function AppAddressMapModal({
   initialCity,
   initialBarangay,
 }: AppAddressMapModalProps) {
+  const searchResultsId = useId();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<LeafletMap | null>(null);
   const markerInstanceRef = useRef<LeafletMarker | null>(null);
   const searchBarRef = useRef<HTMLDivElement>(null);
   const searchRequestRef = useRef(0);
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<OsmSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [activeResultIndex, setActiveResultIndex] = useState(-1);
 
   const [isLoadingLocation, setIsLoadingLocation] = useState(false);
   const [isLocatingUser, setIsLocatingUser] = useState(false);
@@ -195,6 +199,17 @@ export function AppAddressMapModal({
     };
   }, []);
 
+  useEffect(() => () => {
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    searchRequestRef.current += 1;
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (showDropdown && activeResultIndex >= 0) {
+      document.getElementById(`${searchResultsId}-${activeResultIndex}`)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeResultIndex, searchResultsId, showDropdown]);
+
   // Position change & reverse geocode handler
   async function handlePositionChange(lat: number, lng: number) {
     setIsLoadingLocation(true);
@@ -224,18 +239,33 @@ export function AppAddressMapModal({
     }
   }
 
-  // Show results only after an explicit search submission.
-  async function handleSearch(e?: React.FormEvent) {
-    e?.preventDefault();
-    const query = searchQuery.trim();
-    if (!query) return;
+  function clearSearchDebounce() {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+  }
+
+  function handleClose() {
+    clearSearchDebounce();
+    searchRequestRef.current += 1;
+    setIsSearching(false);
+    setShowDropdown(false);
+    setActiveResultIndex(-1);
+    onClose();
+  }
+
+  async function searchForQuery(query: string) {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) return;
 
     const requestId = ++searchRequestRef.current;
     setSearchResults([]);
     setShowDropdown(true);
+    setActiveResultIndex(-1);
     setIsSearching(true);
     try {
-      const results = await searchPlacesOsm(query);
+      const results = await searchPlacesOsm(trimmedQuery);
       if (requestId !== searchRequestRef.current) return;
       setSearchResults(results);
     } catch (err) {
@@ -247,10 +277,20 @@ export function AppAddressMapModal({
       if (requestId === searchRequestRef.current) setIsSearching(false);
     }
   }
+
+  function handleSearch(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    clearSearchDebounce();
+    void searchForQuery(searchQuery);
+  }
+
   // Select search result from dropdown
   function handleSelectSearchResult(result: OsmSearchResult) {
+    clearSearchDebounce();
     searchRequestRef.current += 1;
     setShowDropdown(false);
+    setActiveResultIndex(-1);
     setSearchResults([]);
     setSearchQuery(result.displayName);
     flyToCoordinates(result.lat, result.lng);
@@ -307,7 +347,7 @@ export function AppAddressMapModal({
       },
     });
 
-    onClose();
+    handleClose();
   }
 
   if (!isOpen) return null;
@@ -317,7 +357,7 @@ export function AppAddressMapModal({
       role="presentation"
       className="fixed inset-0 z-150 flex items-center justify-center bg-slate-950/50 p-2 backdrop-blur-sm sm:p-4"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
     >
       <div
@@ -346,7 +386,7 @@ export function AppAddressMapModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close map picker"
             className="flex size-8 items-center justify-center rounded-lg text-darknavy/50 transition hover:bg-darknavy/5 hover:text-darknavy"
           >
@@ -364,17 +404,50 @@ export function AppAddressMapModal({
               <input
                 type="text"
                 value={searchQuery}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls={searchResultsId}
+                aria-expanded={showDropdown && searchQuery.trim().length > 0}
+                aria-activedescendant={showDropdown && activeResultIndex >= 0 ? `${searchResultsId}-${activeResultIndex}` : undefined}
                 onKeyDown={(e) => {
+                  if ((e.key === "ArrowDown" || e.key === "ArrowUp") && showDropdown && !isSearching && searchResults.length > 0) {
+                    e.preventDefault();
+                    setActiveResultIndex((current) =>
+                      e.key === "ArrowDown"
+                        ? (current + 1) % searchResults.length
+                        : current <= 0 ? searchResults.length - 1 : current - 1,
+                    );
+                    return;
+                  }
+                  if (e.key === "Enter" && showDropdown && activeResultIndex >= 0) {
+                    const result = searchResults[activeResultIndex];
+                    if (result) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleSelectSearchResult(result);
+                      return;
+                    }
+                  }
                   if (e.key === "Escape") {
                     setShowDropdown(false);
+                    setActiveResultIndex(-1);
                   }
                 }}
                 onChange={(e) => {
+                  const query = e.target.value;
+                  clearSearchDebounce();
                   searchRequestRef.current += 1;
-                  setSearchQuery(e.target.value);
+                  setSearchQuery(query);
                   setSearchResults([]);
                   setShowDropdown(false);
+                  setActiveResultIndex(-1);
                   setIsSearching(false);
+                  if (query.trim()) {
+                    searchDebounceRef.current = setTimeout(() => {
+                      searchDebounceRef.current = null;
+                      void searchForQuery(query);
+                    }, SEARCH_DEBOUNCE_MS);
+                  }
                 }}
                 placeholder="Search street, barangay, municipality, city, or landmark..."
                 className="h-10 w-full rounded-lg border border-darknavy/15 bg-white pl-9 pr-20 text-sm text-darknavy placeholder:text-darknavy/40 focus:border-skyblue focus:ring-2 focus:ring-skyblue/20"
@@ -382,7 +455,7 @@ export function AppAddressMapModal({
               <Search className="absolute left-3 top-2.5 size-4 text-darknavy/40" />
               <button
                 type="submit"
-                disabled={isSearching}
+                disabled={isSearching || !searchQuery.trim()}
                 className="absolute right-1.5 top-1.5 inline-flex h-7 items-center rounded-md bg-darknavy px-3 text-xs font-medium text-white transition hover:bg-darknavy/90 disabled:opacity-50"
               >
                 {isSearching ? <Loader2 className="size-3 animate-spin" /> : "Search"}
@@ -406,7 +479,7 @@ export function AppAddressMapModal({
 
           {/* Autocomplete suggestions dropdown */}
           {showDropdown && searchQuery.trim().length > 0 && (
-            <div className="absolute left-5 right-5 top-full z-[1200] mt-1 max-h-60 overflow-y-auto rounded-xl border border-darknavy/15 bg-white py-1.5 shadow-xl">
+            <div id={searchResultsId} role="listbox" aria-label="Suggested locations" className="absolute left-5 right-5 top-full z-[1200] mt-1 max-h-60 overflow-y-auto rounded-xl border border-darknavy/15 bg-white py-1.5 shadow-xl">
               {isSearching ? (
                 <div className="flex items-center gap-2.5 px-3.5 py-3 text-xs text-darknavy/60">
                   <Loader2 className="size-4 animate-spin text-skyblue" />
@@ -417,12 +490,16 @@ export function AppAddressMapModal({
                   <div className="px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-darknavy/45">
                     Suggested Locations
                   </div>
-                  {searchResults.map((item) => (
+                  {searchResults.map((item, index) => (
                     <button
                       key={item.placeId}
+                      id={`${searchResultsId}-${index}`}
                       type="button"
+                      role="option"
+                      aria-selected={index === activeResultIndex}
                       onClick={() => handleSelectSearchResult(item)}
-                      className="flex w-full items-start gap-2.5 px-3.5 py-2 text-left text-xs text-darknavy transition hover:bg-skyblue/10"
+                      onMouseEnter={() => setActiveResultIndex(index)}
+                      className={`flex w-full items-start gap-2.5 px-3.5 py-2 text-left text-xs text-darknavy transition hover:bg-skyblue/10 ${index === activeResultIndex ? "bg-skyblue/10" : ""}`}
                     >
                       <MapPin className="mt-0.5 size-3.5 shrink-0 text-skyblue" />
                       <span className="line-clamp-2 font-medium">{item.displayName}</span>
@@ -513,7 +590,7 @@ export function AppAddressMapModal({
             <div className="mt-4 flex gap-2 border-t border-darknavy/10 pt-4">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 className="flex-1 rounded-lg border border-darknavy/15 bg-white py-2 text-xs font-semibold text-darknavy transition hover:bg-darknavy/5"
               >
                 Cancel

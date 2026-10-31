@@ -1,4 +1,4 @@
-import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 import { CashVoucherAccountingPartyFallbackValuePrefix } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { syncTaxDetailsAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherData";
@@ -11,7 +11,7 @@ import {
   isGeneratedEwtEntry,
   isGeneratedVatEntry,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
-import { isPaymentVoucherCopiedApvEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { isPaymentVoucherCopiedApvEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 import type {
   CashVoucherAccountingEntryColumnsParams,
   CashVoucherExpenseEntryColumnsParams,

@@ -15,6 +15,7 @@ import type {
 import { Field } from "@gr8books/frontend/products/books/ui/party-management/forms/PartyInformationField";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { validateTin } from "@gr8books/frontend/products/books/validations/party-management/PartyManagementValidation";
+import { useTinInput } from "@gr8books/frontend/shared/hooks/useTinInput";
 
 export function PartyTaxInformationTab({
   errors,
@@ -23,12 +24,14 @@ export function PartyTaxInformationTab({
   taxDefaultOptionsLoading,
   taxDefaultOptions,
   values,
-  onInputChange,
   onUpdateField,
   isDetailsDisabled,
   showWithholdingDefaults,
 }: PartyTaxInformationTabProps) {
   const [isTouched, setIsTouched] = useState(false);
+  const isSinglePartyType = values.partyTypes.length === 1;
+  const isSingleTaxType = isSinglePartyType && (values.partyTypes.includes("Vendor") || values.partyTypes.includes("Customer"));
+  const tinInput = useTinInput(values.tin, (value) => onUpdateField("tin", value));
   const activeTinError =
     isTouched || Boolean(errors.tin)
       ? validateTin(values.tin)
@@ -36,69 +39,69 @@ export function PartyTaxInformationTab({
 
   function handleTinChange(event: ChangeEvent<HTMLInputElement>) {
     setIsTouched(true);
-    onInputChange(event);
+    tinInput.onChange(event);
   }
 
   function handleTinBlur() {
     setIsTouched(true);
   }
 
+  const tinField = (
+    <Field label="Tax Identification Number (TIN)" error={activeTinError}>
+      <input
+        name="tin"
+        inputMode="numeric"
+        maxLength={18}
+        value={tinInput.value}
+        onChange={handleTinChange}
+        onBlur={handleTinBlur}
+        readOnly={isReadonly}
+        disabled={isDetailsDisabled && !isReadonly}
+        className={PartyManagementFieldClassName}
+        placeholder="123-456-789-00000"
+      />
+    </Field>
+  );
+
   return (
     <div className="grid gap-5">
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Field label="Tax Identification Number (TIN)" error={activeTinError}>
-          <input
-            name="tin"
-            inputMode="numeric"
-            maxLength={15}
-            value={values.tin}
-            onChange={handleTinChange}
-            onBlur={handleTinBlur}
-            readOnly={isReadonly}
-            disabled={isDetailsDisabled && !isReadonly}
-            className={PartyManagementFieldClassName}
-            placeholder="000-000-000-000"
-          />
-        </Field>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Field label="Default Tax Treatment" error={errors.defaultTaxTreatment}>
-          <AppAdvancedDropdown
-            disabled={isReadonly || isDetailsDisabled}
-            options={PartyDefaultTaxTreatmentOptions.map((treatment) => ({ name: treatment, value: treatment }))}
-            placeholder="Select Tax Treatment"
-            value={values.defaultTaxTreatment === "None" ? "" : values.defaultTaxTreatment}
-            onChange={(nextValue) =>
-              onUpdateField(
-                "defaultTaxTreatment",
-                PartyDefaultTaxTreatmentOptions.find((treatment) => treatment === getSingleSelectedValue(nextValue)) ?? "None",
-              )
-            }
-          />
-        </Field>
-      </div>
+      {!isSingleTaxType ? <div className="grid gap-4 lg:grid-cols-2">{tinField}</div> : null}
       {values.partyTypes.includes("Vendor") ? (
-        <TaxDefaultGroup title="Purchase Tax Defaults">
+        <TaxDefaultGroup title={isSingleTaxType ? "" : "Purchase Tax Defaults"}>
+          {isSingleTaxType ? tinField : null}
           <TaxDefaultField
             disabled={isDetailsDisabled}
             error={errors.defaultPurchaseInputVatTaxSourceKey}
             field="defaultPurchaseInputVatTaxSourceKey"
-            label="Input VAT"
+            label={isSinglePartyType ? "Value Added Tax" : "Input VAT"}
             loadState={getTaxDefaultLoadState(
               taxDefaultOptionsLoading,
               taxDefaultOptionsError,
             )}
-            options={
-              taxDefaultOptions.defaultPurchaseInputVatTaxSourceKey ?? []
-            }
+            options={taxDefaultOptions.defaultPurchaseInputVatTaxSourceKey ?? []}
             value={values.defaultPurchaseInputVatTaxSourceKey}
             onUpdateField={onUpdateField}
           />
+          <Field label="Default EWT Treatment" error={errors.defaultTaxTreatment}>
+            <AppAdvancedDropdown
+              disabled={isReadonly || isDetailsDisabled}
+              isSearchable={false}
+              options={PartyDefaultTaxTreatmentOptions.map((treatment) => ({ name: treatment === "Top Up" ? "Gross Up" : treatment, value: treatment }))}
+              placeholder="Select EWT Treatment"
+              value={values.defaultTaxTreatment === "None" ? "" : values.defaultTaxTreatment}
+              onChange={(nextValue) =>
+                onUpdateField(
+                  "defaultTaxTreatment",
+                  PartyDefaultTaxTreatmentOptions.find((treatment) => treatment === getSingleSelectedValue(nextValue)) ?? "None",
+                )
+              }
+            />
+          </Field>
           <TaxDefaultField
             disabled={isDetailsDisabled}
             error={errors.defaultPurchaseEwtTaxSourceKey}
             field="defaultPurchaseEwtTaxSourceKey"
-            label="Expanded Withholding Tax"
+            label={isSinglePartyType ? "Withholding Tax" : "Expanded Withholding Tax"}
             loadState={getTaxDefaultLoadState(
               taxDefaultOptionsLoading,
               taxDefaultOptionsError,
@@ -142,12 +145,13 @@ export function PartyTaxInformationTab({
         </TaxDefaultGroup>
       ) : null}
       {values.partyTypes.includes("Customer") ? (
-        <TaxDefaultGroup title="Sales Tax Defaults">
+        <TaxDefaultGroup title={isSingleTaxType ? "" : "Sales Tax Defaults"}>
+          {isSingleTaxType ? tinField : null}
           <TaxDefaultField
             disabled={isDetailsDisabled}
             error={errors.defaultSalesOutputVatTaxSourceKey}
             field="defaultSalesOutputVatTaxSourceKey"
-            label="Output VAT"
+            label={isSinglePartyType ? "Value Added Tax" : "Output VAT"}
             loadState={getTaxDefaultLoadState(
               taxDefaultOptionsLoading,
               taxDefaultOptionsError,
@@ -160,7 +164,7 @@ export function PartyTaxInformationTab({
             disabled={isDetailsDisabled}
             error={errors.defaultSalesCwtTaxSourceKey}
             field="defaultSalesCwtTaxSourceKey"
-            label="Creditable Withholding Tax"
+            label={isSinglePartyType ? "Withholding Tax" : "Creditable Withholding Tax"}
             loadState={getTaxDefaultLoadState(
               taxDefaultOptionsLoading,
               taxDefaultOptionsError,
@@ -200,7 +204,7 @@ function TaxDefaultField({
   value,
   onUpdateField,
 }: PartyTaxDefaultFieldProps) {
-  const showOptionViewToggle = ![
+  const isVatTaxField = [
     "defaultPurchaseInputVatTaxSourceKey",
     "defaultSalesOutputVatTaxSourceKey",
   ].includes(field);
@@ -210,7 +214,8 @@ function TaxDefaultField({
       <AppAdvancedDropdown
         disabled={disabled}
         emptyMessage={getTaxDefaultEmptyMessage(loadState)}
-        optionViewToggle={showOptionViewToggle}
+        isSearchable={!isVatTaxField}
+        optionViewToggle={!isVatTaxField}
         options={options}
         placeholder={`Select ${label}`}
         searchPlaceholder="Search tax name, code, rate, or description"
@@ -226,8 +231,8 @@ function TaxDefaultField({
 function TaxDefaultGroup({ children, title }: PartyTaxDefaultGroupProps) {
   return (
     <div className="grid gap-3">
-      <h3 className="text-sm font-semibold text-darknavy">{title}</h3>
-      <div className="grid gap-4 lg:grid-cols-2">{children}</div>
+      {title ? <h3 className="text-sm font-semibold text-darknavy">{title}</h3> : null}
+      <div className={`grid gap-4 ${title ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>{children}</div>
     </div>
   );
 }

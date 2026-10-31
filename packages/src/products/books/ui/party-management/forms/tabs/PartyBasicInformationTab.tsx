@@ -9,6 +9,7 @@ import {
   PartyManagementSelectClassName,
 } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import { getSingleSelectedValue } from "@gr8books/frontend/products/books/data/party-management/PartyInformationTabsData";
+import { getPartyTypeSelectionValue } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import type {
   PartyBasicInformationTabProps,
   PartyInformationStatusFieldProps,
@@ -90,10 +91,8 @@ export function PartyBasicInformationTab({
                 ? "Select Party Type"
                 : "Select Classification First"
             }
-            removeSelectionOnSelectedOptionClick
-            selectionMode="multiple"
-            showSelectionRemoveButton={false}
-            value={values.partyTypes}
+            preserveOptionOrder
+            value={getPartyTypeSelectionValue(values.partyTypes)}
             onChange={onPartyTypesChange}
           />
         </Field>

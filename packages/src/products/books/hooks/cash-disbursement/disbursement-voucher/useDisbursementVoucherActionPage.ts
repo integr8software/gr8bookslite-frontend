@@ -1,6 +1,6 @@
 "use client";
 
-import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -150,7 +150,7 @@ import {
   PaymentVoucherCopyPrefixes,
   scalePaymentVoucherCopyAmount,
   validatePaymentVoucherCopySelection,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 
 export function useDisbursementVoucherActionPage(mode: DisbursementVoucherActionMode) {
   const router = useRouter();

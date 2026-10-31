@@ -1,4 +1,4 @@
-import { isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 import { useMemo } from "react";
 import {
   DefaultDisbursementEntryColumnOrder,

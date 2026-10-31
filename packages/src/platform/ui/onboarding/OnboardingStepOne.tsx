@@ -6,7 +6,7 @@ import {
   FormatPhilippineContactNumber,
   PhilippineContactNumberPlaceholder,
 } from "@gr8books/frontend/shared/data/contact/ContactData";
-import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
+import { useTinInput } from "@gr8books/frontend/shared/hooks/useTinInput";
 import { OnboardingNonIndividualTypeOptions } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
 import type {
   OnboardingFieldErrors,
@@ -51,6 +51,7 @@ export function OnboardingStepOne({
   handleBack,
   handleNext,
 }: OnboardingStepOneProps) {
+  const tinInput = useTinInput(values.tin, (value) => updateValue("tin", value));
   const isIndividual = values.taxpayerType === "individual";
   const isOtherOrganizationType = values.nonIndividualType === "Other";
   const { countries, currencies, isLoading: isReferenceLoading } =
@@ -274,10 +275,10 @@ export function OnboardingStepOne({
           name="tin"
           type="text"
           inputMode="numeric"
-          placeholder="123-456-789-000"
-          maxLength={15}
-          value={values.tin}
-          onChange={(e) => updateValue("tin", FormatTinNumber(e.target.value))}
+          placeholder="123-456-789-00000"
+          maxLength={18}
+          value={tinInput.value}
+          onChange={tinInput.onChange}
           errors={errors.tin}
         />
       </div>

@@ -31,7 +31,7 @@ export function PartyBankInformationTab({
 
   return (
     <div className="grid gap-5">
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Field label="Default Payment Type" error={errors.defaultPaymentTypeId}>
           <AppAdvancedDropdown
             addAction={
@@ -78,7 +78,7 @@ export function PartyBankInformationTab({
             }
           />
         </Field>
-        <Field label="Party Bank" error={errors.defaultBank}>
+        <Field label="Default Party Bank" error={errors.defaultBank}>
           <input
             name="defaultBank"
             value={values.defaultBank}
@@ -87,10 +87,10 @@ export function PartyBankInformationTab({
             disabled={isDetailsDisabled && !isReadonly}
             maxLength={255}
             className={PartyManagementFieldClassName}
-            placeholder="Enter party bank"
+            placeholder="Enter Party Bank"
           />
         </Field>
-        <Field label="Party Bank Account No." error={errors.defaultBankAccountNo}>
+        <Field label="Default Party Bank Account No." error={errors.defaultBankAccountNo}>
           <input
             name="defaultBankAccountNo"
             value={values.defaultBankAccountNo}
@@ -99,7 +99,7 @@ export function PartyBankInformationTab({
             disabled={isDetailsDisabled && !isReadonly}
             maxLength={120}
             className={PartyManagementFieldClassName}
-            placeholder="Enter party account number"
+            placeholder="Enter Party Bank Account Number"
           />
         </Field>
       </div>

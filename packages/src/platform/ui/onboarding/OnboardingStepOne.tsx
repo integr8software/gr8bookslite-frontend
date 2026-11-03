@@ -54,43 +54,34 @@ export function OnboardingStepOne({
   const tinInput = useTinInput(values.tin, (value) => updateValue("tin", value));
   const isIndividual = values.taxpayerType === "individual";
   const isOtherOrganizationType = values.nonIndividualType === "Other";
-  const { countries, currencies, isLoading: isReferenceLoading } =
-    useOnboardingReferenceData();
+  const { countries, currencies, isLoading: isReferenceLoading } = useOnboardingReferenceData();
 
   return (
     <div className="space-y-8">
       {/* Taxpayer Type Toggle */}
       <section>
-        <p className="mb-3 block text-sm font-semibold text-darknavy">
-          Taxpayer Type
-        </p>
+        <p className="mb-3 block text-sm font-semibold text-darknavy">Taxpayer Type</p>
         <div className="grid grid-cols-2 gap-2 rounded-xl border border-darknavy/10 p-1.5">
           <button
             type="button"
             onClick={() => setTaxpayerType("individual")}
-            className={`rounded-lg py-3 text-sm font-semibold transition ${isIndividual
-              ? "bg-darknavy text-white shadow-sm"
-              : "text-darknavy/55 hover:bg-offwhite hover:text-darknavy"
-              }`}
+            className={`rounded-lg py-3 text-sm font-semibold transition ${
+              isIndividual ? "bg-darknavy text-white shadow-sm" : "text-darknavy/55 hover:bg-offwhite hover:text-darknavy"
+            }`}
           >
             Individual
           </button>
           <button
             type="button"
             onClick={() => setTaxpayerType("non-individual")}
-            className={`rounded-lg py-3 text-sm font-semibold transition ${!isIndividual
-              ? "bg-darknavy text-white shadow-sm"
-              : "text-darknavy/55 hover:bg-offwhite hover:text-darknavy"
-              }`}
+            className={`rounded-lg py-3 text-sm font-semibold transition ${
+              !isIndividual ? "bg-darknavy text-white shadow-sm" : "text-darknavy/55 hover:bg-offwhite hover:text-darknavy"
+            }`}
           >
             Non-Individual
           </button>
         </div>
-        {!isIndividual && (
-          <p className="mt-2 text-xs text-darknavy/60">
-            Select the organization type that best describes your company.
-          </p>
-        )}
+        {!isIndividual && <p className="mt-2 text-xs text-darknavy/60">Select the organization type that best describes your company.</p>}
       </section>
 
       {/* Individual Fields */}
@@ -140,11 +131,7 @@ export function OnboardingStepOne({
             onChange={(e) => updateValue("companyName", e.target.value)}
             errors={errors.companyName}
           />
-          <div
-            className={`grid gap-5 ${
-              isOtherOrganizationType ? "md:grid-cols-2" : "md:grid-cols-1"
-            }`}
-          >
+          <div className={`grid gap-5 ${isOtherOrganizationType ? "md:grid-cols-2" : "md:grid-cols-1"}`}>
             <OnboardingSelectField
               id="nonIndividualType"
               name="nonIndividualType"
@@ -162,9 +149,7 @@ export function OnboardingStepOne({
                 type="text"
                 placeholder="Specify organization type"
                 value={values.nonIndividualTypeOther}
-                onChange={(e) =>
-                  updateValue("nonIndividualTypeOther", e.target.value)
-                }
+                onChange={(e) => updateValue("nonIndividualTypeOther", e.target.value)}
                 errors={errors.nonIndividualTypeOther}
               />
             )}
@@ -229,11 +214,7 @@ export function OnboardingStepOne({
           onChange={updateBaseCurrency}
         />
       </div>
-      {isReferenceLoading ? (
-        <p className="-mt-5 text-xs text-darknavy/55">
-          Loading country and currency references...
-        </p>
-      ) : null}
+      {isReferenceLoading ? <p className="-mt-5 text-xs text-darknavy/55">Loading country and currency references...</p> : null}
 
       {/* TIN + Company Email + Contact Number */}
       <div className="grid gap-5 lg:grid-cols-3">
@@ -256,12 +237,7 @@ export function OnboardingStepOne({
           placeholder={PhilippineContactNumberPlaceholder}
           maxLength={16}
           value={values.contactNumber}
-          onChange={(e) =>
-            updateValue(
-              "contactNumber",
-              FormatPhilippineContactNumber(e.target.value),
-            )
-          }
+          onChange={(e) => updateValue("contactNumber", FormatPhilippineContactNumber(e.target.value))}
           onFocus={(e) => {
             if (!e.target.value) {
               updateValue("contactNumber", DefaultPhilippineContactNumber);
@@ -283,34 +259,29 @@ export function OnboardingStepOne({
         />
       </div>
 
-      <OnboardingReportYearField
-        basis={values.reportYearBasis}
-        startDate={values.reportStartDate}
-        endDate={values.reportEndDate}
-        errors={errors}
-        onStartDateChange={(value) => updateValue("reportStartDate", value)}
-        onEndDateChange={(value) => updateValue("reportEndDate", value)}
-      />
+      {/* Reporting Date + Website (Optional) in one row */}
+      <div className="grid gap-5 md:grid-cols-2">
+        <OnboardingReportYearField
+          basis={values.reportYearBasis}
+          startDate={values.reportStartDate}
+          endDate={values.reportEndDate}
+          errors={errors}
+          onStartDateChange={(value) => updateValue("reportStartDate", value)}
+        />
 
-      {/* Website (Optional) */}
-      <OnboardingField
-        label="Company Website (Optional)"
-        id="website"
-        name="website"
-        type="url"
-        placeholder="https://acmecorp.com"
-        value={values.website}
-        onChange={(e) => updateValue("website", e.target.value)}
-        errors={errors.website}
-      />
+        <OnboardingField
+          label="Company Website (Optional)"
+          id="website"
+          name="website"
+          type="url"
+          placeholder="https://acmecorp.com"
+          value={values.website}
+          onChange={(e) => updateValue("website", e.target.value)}
+          errors={errors.website}
+        />
+      </div>
 
-      <OnboardingActionRow
-        showBack
-        primaryLabel="Continue"
-        isPending={isSubmitting}
-        onPrimary={handleNext}
-        onBack={handleBack}
-      />
+      <OnboardingActionRow showBack primaryLabel="Continue" isPending={isSubmitting} onPrimary={handleNext} onBack={handleBack} />
     </div>
   );
 }

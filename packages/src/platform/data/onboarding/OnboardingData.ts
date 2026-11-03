@@ -130,7 +130,7 @@ export function getPlanComparisonValue(plan: PricingPlan, rowLabel: string): str
   }
 }
 
-const OnboardingMonthNames = [
+export const OnboardingMonthNames = [
   "January",
   "February",
   "March",
@@ -144,6 +144,14 @@ const OnboardingMonthNames = [
   "November",
   "December",
 ] as const;
+
+export function FormatOnboardingReportDateMonthDayLabel(value: string) {
+  const parts = GetOnboardingDateParts(value);
+
+  if (!parts) return "";
+
+  return `${OnboardingMonthNames[parts.month - 1]} ${parts.day}`;
+}
 
 function PadDatePart(value: number) {
   return String(value).padStart(2, "0");

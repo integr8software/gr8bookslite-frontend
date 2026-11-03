@@ -66,7 +66,7 @@ export function AdvancesToSuppliersApprovalAuditSection({ page }: { page: Advanc
                 readOnly={!canAct}
                 disabled={isPending}
                 maxLength={500}
-                placeholder="No remarks yet."
+                placeholder={!canAct ? "" : "No remarks yet."}
                 className="min-h-20 resize-y rounded-md border-darknavy/10 px-3 py-2 read-only:bg-offwhite"
               />
               {hasApprovalSetup && page.values.status === "For Approval" ? (

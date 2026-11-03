@@ -343,6 +343,10 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
 
   async function resetAddValuesWithNextTransactionNo() {
     const nextValues = createPettyCashVoucherFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
+    if (activeParty?.partyCode && activeParty.partyName) {
+      nextValues.partyCode = activeParty.partyCode;
+      nextValues.partyName = activeParty.partyName;
+    }
 
     try {
       const nextNo = await fetchNextPettyCashVoucherNo(activeBranchId ?? undefined);

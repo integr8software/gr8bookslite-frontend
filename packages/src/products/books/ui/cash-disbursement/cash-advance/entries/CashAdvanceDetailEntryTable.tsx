@@ -132,7 +132,7 @@ export function CashAdvanceDetailEntryTable({
     <ModuleDataEntry rowNumberColumnWidth={48} bordered autoGrow integratedHeader collapsible collapseOnHeaderClick
       error={error}
       addButtonLabel="Add Entry"
-      sectionNumber={3}
+      sectionNumber={4}
       columns={columns}
       columnOptions={columnOptions}
       emptyRowLabel="row"

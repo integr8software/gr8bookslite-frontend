@@ -3,15 +3,17 @@
 import { PartyAccountingAccountFieldLabels } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { useChartsOfAccounts } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartsOfAccounts";
+import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
 import { usePartyManagementAction } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagementAction";
 import { useAppDialogFormSubmit } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppDialogFormSubmit";
 import type { ChartAccount } from "@gr8books/frontend/products/books/types/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
 import type { PartyAccountingAccountField } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { ChartAccountQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartAccountQuickAddDialog";
+import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { TermsMaintenanceQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceQuickAddDialog";
+import { TermsMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceDrawer";
 import { PartyInformationActionHeader } from "@gr8books/frontend/products/books/ui/party-management/forms/PartyInformationActionHeader";
 import { PartyInformationDetailsFields } from "@gr8books/frontend/products/books/ui/party-management/forms/PartyInformationDetailsFields";
 import { PartyInformationNotFound } from "@gr8books/frontend/products/books/ui/party-management/forms/PartyInformationNotFound";
@@ -33,9 +35,11 @@ export function PartyManagementFormPage() {
 function PartyManagementFormPageInner() {
   const page = usePartyManagementAction();
   const chartAccounts = useChartsOfAccounts();
+  const disbursementTypes = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [accountTitleDialog, setAccountTitleDialog] = useState<ChartAccountQuickAddDialogState>(null);
-  const [isTermDialogOpen, setIsTermDialogOpen] = useState(false);
+  const [isDisbursementTypeDrawerOpen, setIsDisbursementTypeDrawerOpen] = useState(false);
+  const [termDrawerField, setTermDrawerField] = useState<"termId" | "liquidationTermId" | null>(null);
   const [isRcDialogOpen, setIsRcDialogOpen] = useState(false);
   const [isPaymentTypeDialogOpen, setIsPaymentTypeDialogOpen] = useState(false);
   const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
@@ -108,11 +112,13 @@ function PartyManagementFormPageInner() {
           values={page.values}
           syncedAddressSources={page.syncedAddressSources}
           canAddAccountTitle={chartAccounts.permissions.canCreate}
+          canAddDisbursementType={disbursementTypes.permissions.canCreate}
           canAddTerm={page.termPermissions.canCreate}
           canAddResponsibilityCenter
           canAddPaymentType
           onAddAccountTitle={openAccountTitleDialog}
-          onAddTerm={() => setIsTermDialogOpen(true)}
+          onAddDisbursementType={() => setIsDisbursementTypeDrawerOpen(true)}
+          onAddTerm={setTermDrawerField}
           onAddResponsibilityCenter={() => setIsRcDialogOpen(true)}
           onAddPaymentType={() => setIsPaymentTypeDialogOpen(true)}
           onAddBank={() => setIsBankDrawerOpen(true)}
@@ -175,13 +181,33 @@ function PartyManagementFormPageInner() {
           setAccountTitleDialog(null);
         }}
       />
-      <TermsMaintenanceQuickAddDialog
-        isOpen={isTermDialogOpen}
-        onClose={() => setIsTermDialogOpen(false)}
+      <DisbursementTypeDrawer
+        isOpen={isDisbursementTypeDrawerOpen}
+        kind="disbursement"
+        mode="add"
+        permissions={disbursementTypes.permissions}
+        onClose={() => setIsDisbursementTypeDrawerOpen(false)}
+        onSaved={(record) => {
+          if (record) {
+            page.updateField("employeeAdvanceAccount", record.id);
+          }
+          void page.accountOptionsRefetch();
+          setIsDisbursementTypeDrawerOpen(false);
+        }}
+      />
+      <TermsMaintenanceDrawer
+        isOpen={termDrawerField !== null}
+        mode="add"
+        onClose={() => setTermDrawerField(null)}
         onSaved={(term) => {
-          page.setSelectedTerm(term.id, term.name);
+          if (termDrawerField === "liquidationTermId") {
+            page.updateField("liquidationTermId", term.id);
+            page.updateField("liquidationTermName", term.name);
+          } else {
+            page.setSelectedTerm(term.id, term.name);
+          }
           void page.refreshTermOptions();
-          setIsTermDialogOpen(false);
+          setTermDrawerField(null);
         }}
       />
       <ResponsibilityCenterDrawer

@@ -43,7 +43,7 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
-import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import { CashAdvanceLinkedReferenceTable as ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceLinkedReferenceTable";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
@@ -88,8 +88,8 @@ function CollectionReceiptActionInner<TReceipt>({
   const autoCopiedRefundRef = useRef("");
   const billingCopyFromRecords = useCollectionReceiptCopyFrom(activeBranchId);
   const refundCandidatesQuery = useQuery({
-    queryKey: CashAdvanceQueryKeys.settlementCandidates("REFUND", activeCompanyId, activeBranchId),
-    queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId),
+    queryKey: CashAdvanceQueryKeys.settlementCandidates("REFUND", activeCompanyId, activeBranchId, "CR"),
+    queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId, "CR"),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add",
   });
   const refundCopyRecords = useMemo(() => (mode === "add" ? refundCandidatesQuery.data ?? [] : []).map(mapCashAdvanceRefundCopyRecord), [mode, refundCandidatesQuery.data]);
@@ -279,7 +279,7 @@ function CollectionReceiptActionInner<TReceipt>({
             />
           </TransactionSection>
         </div>
-        <ModuleReferenceTable
+        <ModuleReferenceTable referenceText="" sourceCashAdvanceNo={receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : "")} receiptType="CR" receiptId={recordId} currentDocumentNo={receiptForm.values.receiptNo}
           number={3}
           collapsible
           rows={

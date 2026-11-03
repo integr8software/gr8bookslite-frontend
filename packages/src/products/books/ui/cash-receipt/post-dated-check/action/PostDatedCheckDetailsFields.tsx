@@ -77,7 +77,7 @@ export function PostDatedCheckDetailsFields({
               id="pdc-registry-number"
               className={inputClass}
               readOnly={isReadonly || numberInputMode === "AUTO"}
-              placeholder="Auto Generated PDC Number"
+              placeholder={isReadonly || numberInputMode === "AUTO" ? "" : "Auto Generated PDC Number"}
               value={values.registryNo}
               onChange={(event) => onUpdateField("registryNo", event.target.value)}
             />

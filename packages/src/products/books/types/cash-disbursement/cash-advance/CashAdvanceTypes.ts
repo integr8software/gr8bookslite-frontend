@@ -2,6 +2,7 @@ import type { DisbursementAttachment } from "@gr8books/frontend/products/books/t
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { FormSignatoryRow } from "@gr8books/frontend/products/books/types/system-administration/form-signatory/FormSignatoryTypes";
 import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
+import type { ReactNode } from "react";
 import type {
   useCashAdvanceActionForm,
   useCashAdvanceTable,
@@ -56,6 +57,8 @@ export type CashAdvanceFormValues = {
   currency: string;
   documentDate: string;
   liquidationDueDate?: string;
+  liquidationTermId?: string;
+  liquidationTermName?: string;
   dateNeededAt?: string;
   exchangeRate: string;
   items: CashAdvanceItem[];
@@ -82,6 +85,8 @@ export type CashAdvanceRecord = {
   transNo: string;
   documentDate: string;
   liquidationDueDate?: string;
+  liquidationTermId?: string;
+  liquidationTermName?: string;
   dateNeededAt?: string;
   partyCode: string;
   partyName: string;
@@ -139,6 +144,7 @@ export type CashAdvanceStoreState = {
 };
 
 export type CashAdvanceEntrySectionProps = {
+  releaseSection?: ReactNode;
   canAddDisbursementType: boolean;
   accountCode?: string;
   accountTitle?: string;

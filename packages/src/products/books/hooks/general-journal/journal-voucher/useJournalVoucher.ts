@@ -1,4 +1,6 @@
 "use client";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+
 
 import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -77,10 +79,12 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
   });
 
   const invalidateJournalVoucherQueries = useCallback(
-    () =>
+    () => Promise.all([
       queryClient.invalidateQueries({
         queryKey: JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId),
       }),
+      queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
+    ]),
     [activeBranchId, activeCompanyId, queryClient],
   );
   const refreshRecords = useCallback(() => {

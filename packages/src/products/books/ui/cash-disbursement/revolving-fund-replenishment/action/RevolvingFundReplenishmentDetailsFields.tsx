@@ -59,7 +59,7 @@ export function RevolvingFundReplenishmentDetailsFields({
                 value={page.values.partyCode}
                 options={partyOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Requestor Name"
+                placeholder={page.isReadonly ? "" : "Select Requestor Name"}
                 searchPlaceholder="Search Requestor Name"
                 emptyMessage={isPartyLookupLoading ? "Loading Requestor Name options..." : "No Requestor Name options found."}
                 addAction={
@@ -81,7 +81,7 @@ export function RevolvingFundReplenishmentDetailsFields({
                 value={page.values.responsibilityCenterCode}
                 options={responsibilityCenterOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Responsibility Center"
+                placeholder={page.isReadonly ? "" : "Select Responsibility Center"}
                 searchPlaceholder="Search Responsibility Center"
                 emptyMessage={
                   isResponsibilityCenterLookupLoading ? "Loading Responsibility Centers..." : "No Responsibility Centers found."
@@ -107,7 +107,7 @@ export function RevolvingFundReplenishmentDetailsFields({
                 value={page.values.projectCode}
                 options={projectOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Project Name"
+                placeholder={page.isReadonly ? "" : "Select Project Name"}
                 searchPlaceholder="Search Project Name"
                 emptyMessage={isProjectLookupLoading ? "Loading projects..." : "No projects found."}
                 addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
@@ -125,7 +125,7 @@ export function RevolvingFundReplenishmentDetailsFields({
             <div className="min-w-0 @min-[700px]:col-span-2">
               <TransactionField compact controlId="revolving-fund-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
                 <AppLimitedTextarea
-                  placeholder="Enter remarks (optional)..."
+                  placeholder={isRemarksReadonly ? "" : "Enter remarks (optional)..."}
                   id="revolving-fund-replenishment-remarks"
                   name="remarks"
                   value={page.values.remarks}
@@ -148,7 +148,6 @@ export function RevolvingFundReplenishmentDetailsFields({
             label="RFR No."
             error={page.errors.transactionNo}
             onValueChange={(value) => page.updateField("transactionNo", value)}
-            placeholder="Auto Generated RFR Transaction Number"
           />
           <TransactionDateField compact
             value={page.values.documentDate}
@@ -167,7 +166,7 @@ export function RevolvingFundReplenishmentDetailsFields({
               isClearable={false}
               menuMinWidth={320}
               options={page.currencyOptions}
-              placeholder="Currency"
+              placeholder={page.isReadonly ? "" : "Currency"}
               searchPlaceholder="Search Currency"
               onChange={(value) => page.updateCurrency(String(value))}
             />
@@ -183,7 +182,7 @@ export function RevolvingFundReplenishmentDetailsFields({
               onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
               onBlur={() => page.updateField("exchangeRate", formatRevolvingFundReplenishmentExchangeRate(page.values.exchangeRate))}
               className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
-              placeholder="0.00"
+              placeholder={page.isReadonly ? "" : "0.00"}
             />
           </TransactionField>
           <TransactionTextField compact value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />

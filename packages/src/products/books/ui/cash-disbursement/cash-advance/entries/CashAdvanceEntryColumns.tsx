@@ -31,15 +31,6 @@ export function createCashAdvanceItemColumns({
   const partySelectOptions = createPartyOptions("name", employeeOptions);
 
   return {
-    partyCode: {
-      header: "Employee Code",
-      id: "partyCode",
-      width: 125,
-      widthClassName: "w-[7.75rem]",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell id={context.fieldId} name={context.fieldName} readOnly value={row.partyCode} />
-      ),
-    },
     partyName: {
       header: "Employee Name",
       id: "partyName",
@@ -85,7 +76,7 @@ export function createCashAdvanceItemColumns({
       renderCell: (row, _index, context) => (
         <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} readOnly={isReadonly}
           options={disbursementTypeOptions} emptyMessage={disbursementTypeEmptyMessage} value={row.disbursementTypeId ?? ""}
-          placeholder="Select Disbursement Type" searchPlaceholder="Search Disbursement Type"
+          placeholder={isReadonly ? "" : "Select Disbursement Type"} searchPlaceholder="Search Disbursement Type"
           addAction={!isReadonly && canAddDisbursementType
             ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) }
             : undefined}
@@ -193,20 +184,6 @@ export function createCashAdvanceItemColumns({
           />
         );
       },
-    },
-    responsibilityCenterCode: {
-      header: "Responsibility Center Code",
-      id: "responsibilityCenterCode",
-      width: 155,
-      widthClassName: "w-[9.75rem]",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          readOnly
-          value={getResponsibilityCenterCode(row.responsibilityCenter, responsibilityCenterOptions)}
-        />
-      ),
     },
     responsibilityCenter: {
       header: "Responsibility Center",

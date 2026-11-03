@@ -507,7 +507,7 @@ function TextareaField({
         maxLength={500}
         name={name}
         onChange={onChange}
-        placeholder={placeholder}
+        placeholder={disabled ? "" : placeholder}
         value={value}
       />
     </FieldShell>

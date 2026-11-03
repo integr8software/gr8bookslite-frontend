@@ -3,6 +3,7 @@ import { createCashAdvanceAccountingRows, formatCashAdvanceAmount } from "@gr8bo
 import type { CashAdvanceAccountingEntry, CashAdvanceItem } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
+import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 const columns: ModuleDataEntryColumn<CashAdvanceAccountingEntry>[] = [
@@ -11,7 +12,18 @@ const columns: ModuleDataEntryColumn<CashAdvanceAccountingEntry>[] = [
   { id: "accountTitle", header: "Account Title", width: 220, widthClassName: "min-w-[220px]", renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountTitle} /> },
   { id: "debit", header: "Debit", width: 105, widthClassName: "min-w-[105px]", renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.debit === "0.00" ? "" : formatCashAdvanceAmount(row.debit)} /> },
   { id: "credit", header: "Credit", width: 105, widthClassName: "min-w-[105px]", renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.credit === "0.00" ? "" : formatCashAdvanceAmount(row.credit)} /> },
-  { id: "particulars", header: "Particulars", width: 260, widthClassName: "min-w-[260px]", renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.particulars} /> },
+  { id: "particulars", header: "Particulars", width: 260, widthClassName: "min-w-[260px]", renderCell: (row, _index, context) => (
+    <ModuleDataEntryRemarksCell
+      inputId={context.fieldId}
+      inputName={context.fieldName}
+      isReadonly
+      dialogTitle="Particulars"
+      value={row.particulars}
+      placeholder=""
+      textareaId={`${context.fieldId}-dialog`}
+      onChange={() => undefined}
+    />
+  ) },
 ];
 
 export function CashAdvanceAccountingEntryTable({
@@ -45,9 +57,9 @@ export function CashAdvanceAccountingEntryTable({
       collapsible
       collapseOnHeaderClick
       hideAddButton
-      sectionNumber={4}
+      sectionNumber={6}
       title="Accounting Entries"
-      description="Preview by party. CV or DV posting records the actual cash movement."
+      emptyRowLabel="row"
       summaryEndContent={<span className={`text-sm font-semibold ${variance < 0.001 ? "text-emerald-700" : "text-coralpink"}`}>Variance: {formatCashAdvanceAmount(variance)}</span>}
       columns={columns}
       rows={rows}

@@ -26,6 +26,7 @@ import { useAddressOptions } from "@gr8books/frontend/shared/hooks/address/useAd
 import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
 import { usePartyManagementAccountOptions } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagementAccountOptions";
 import { useChartsOfAccounts } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartsOfAccounts";
+import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
 import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { usePaymentTypeLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentTypeLookup";
 import { mapClassificationFromApi } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeApi";
@@ -59,6 +60,7 @@ import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/Modul
 import { PartyInformationDetailsFields } from "@gr8books/frontend/products/books/ui/party-management/forms/PartyInformationDetailsFields";
 import { ChartAccountQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartAccountQuickAddDialog";
 import { TermsMaintenanceQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceQuickAddDialog";
+import { DisbursementTypeQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeQuickAddDialog";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import type { AddressAutocompleteDetails, AddressAutocompleteItem } from "@gr8books/frontend/shared/types/address/AddressTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -85,11 +87,13 @@ export function PartyManagementDrawer({
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const partyAccountOptions = usePartyManagementAccountOptions();
   const chartAccounts = useChartsOfAccounts();
+  const disbursementTypes = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const termDropdown = useTermDropdownOptions();
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const [errors, setErrors] = useState<PartyInformationFormErrors>({});
   const [accountTitleDialog, setAccountTitleDialog] = useState<ChartAccountQuickAddDialogState>(null);
-  const [isTermDialogOpen, setIsTermDialogOpen] = useState(false);
+  const [isDisbursementTypeDialogOpen, setIsDisbursementTypeDialogOpen] = useState(false);
+  const [termDialogField, setTermDialogField] = useState<"termId" | "liquidationTermId" | null>(null);
   const activeAddress = values.addresses.find((address) => address.id === values.activeAddressId) ?? values.addresses[0] ?? values.address;
   const addressOptions = useAddressOptions({
     barangayCode: activeAddress.barangayCode,
@@ -571,7 +575,8 @@ export function PartyManagementDrawer({
       setErrors({});
       setSyncedAddressSources({});
       setAccountTitleDialog(null);
-      setIsTermDialogOpen(false);
+      setIsDisbursementTypeDialogOpen(false);
+      setTermDialogField(null);
       onCreateParty(savedRecord);
       onClose();
     } catch {
@@ -622,9 +627,11 @@ export function PartyManagementDrawer({
           values={effectiveValues}
           syncedAddressSources={syncedAddressSources}
           canAddAccountTitle={chartAccounts.permissions.canCreate}
+          canAddDisbursementType={disbursementTypes.permissions.canCreate}
           canAddTerm={termDropdown.permissions.canCreate}
           onAddAccountTitle={openAccountTitleDialog}
-          onAddTerm={() => setIsTermDialogOpen(true)}
+          onAddDisbursementType={() => setIsDisbursementTypeDialogOpen(true)}
+          onAddTerm={setTermDialogField}
           onAddressInputChange={handleAddressInputChange}
           onCopyAddress={copyAddress}
           onInputChange={handleInputChange}
@@ -656,12 +663,27 @@ export function PartyManagementDrawer({
         }}
       />
       <TermsMaintenanceQuickAddDialog
-        isOpen={isTermDialogOpen}
-        onClose={() => setIsTermDialogOpen(false)}
+        isOpen={termDialogField !== null}
+        onClose={() => setTermDialogField(null)}
         onSaved={(term) => {
-          updateTermSelection(term.id, term.name);
+          if (termDialogField === "liquidationTermId") {
+            setValues((current) => ({ ...current, liquidationTermId: term.id, liquidationTermName: term.name }));
+            setErrors((current) => ({ ...current, liquidationTermId: undefined }));
+          } else {
+            updateTermSelection(term.id, term.name);
+          }
           void termDropdown.refetch();
-          setIsTermDialogOpen(false);
+          setTermDialogField(null);
+        }}
+      />
+      <DisbursementTypeQuickAddDialog
+        isOpen={isDisbursementTypeDialogOpen}
+        onClose={() => setIsDisbursementTypeDialogOpen(false)}
+        onSaved={(record) => {
+          setValues((current) => ({ ...current, employeeAdvanceAccount: record.id }));
+          setErrors((current) => ({ ...current, employeeAdvanceAccount: undefined }));
+          void partyAccountOptions.refetch();
+          setIsDisbursementTypeDialogOpen(false);
         }}
       />
     </ModuleDrawer>

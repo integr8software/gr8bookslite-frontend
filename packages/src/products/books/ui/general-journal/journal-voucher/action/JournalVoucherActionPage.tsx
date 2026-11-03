@@ -3,13 +3,16 @@ import { useJournalVoucherPaymentSource } from "@gr8books/frontend/products/book
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 
 import { useCashAdvanceWorkflowSource } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
+import { CashAdvanceSettlementActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceReleaseSection";
+import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { getJournalVoucherDetailTotals } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import { MultiCurrencyCatalog } from "@gr8books/frontend/products/books/data/system-administration/multi-currency-setup/MultiCurrencySetupData";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
@@ -43,7 +46,7 @@ import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
-import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import { CashAdvanceLinkedReferenceTable as ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceLinkedReferenceTable";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import {
   TransactionField,
@@ -64,11 +67,18 @@ function JournalVoucherActionInner() {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const copiedSource = page.values.sourceDetails.find((detail) => detail.source === "CV" || detail.source === "DV");
-  const sourceKind = searchParams.get("sourceVoucherKind") || copiedSource?.source;
-  const sourceId = searchParams.get("sourceVoucherId") ?? "";
-  const sourceNo = searchParams.get("sourceVoucherNo") || copiedSource?.voucherNo || "";
+  const sourceKind = page.existingRecord?.cvId ? "CV" : page.existingRecord?.dvId ? "DV" : searchParams.get("sourceVoucherKind") || copiedSource?.source;
+  const sourceId = page.existingRecord ? page.existingRecord.cvId || page.existingRecord.dvId || "" : searchParams.get("sourceVoucherId") ?? "";
+  const sourceNo = page.existingRecord ? "" : searchParams.get("sourceVoucherNo") || copiedSource?.voucherNo || "";
   const paymentSource = useJournalVoucherPaymentSource(activeCompanyId, activeBranchId, sourceKind, sourceId, sourceNo);
-  const cashAdvanceSource = useCashAdvanceWorkflowSource(paymentSource.data?.referenceNo ?? "");
+  const cashAdvanceSource = useCashAdvanceWorkflowSource(paymentSource.data?.referenceNo ?? "", "", page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined);
+  const cashAdvanceId = cashAdvanceSource.data?.id;
+  const cashAdvanceSettlement = useQuery({
+    queryKey: CashAdvanceQueryKeys.settlement(cashAdvanceId ?? ""),
+    queryFn: cashAdvanceId ? () => fetchCashAdvanceSettlement(cashAdvanceId) : skipToken,
+    enabled: Boolean(cashAdvanceSource.data?.id && page.isReadonly && page.values.status === "Posted"),
+    refetchOnMount: "always",
+  });
   const partyStore = usePartyManagementStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const disbursementTypeStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
@@ -249,7 +259,7 @@ function JournalVoucherActionInner() {
                   onFocus={() => {
                     isCurrencyRateFocusedRef.current = true;
                   }}
-                  placeholder="0.00"
+                  placeholder={page.isReadonly ? "" : "0.00"}
                   readOnly={page.isReadonly}
                   type="text"
                   value={currencyRateInput}
@@ -297,7 +307,7 @@ function JournalVoucherActionInner() {
           </TransactionSection>
         </div>
 
-        <ModuleReferenceTable rowNumberColumnWidth={48} collapsible rows={referenceRows} number={3} matchDataEntrySizing />
+        <ModuleReferenceTable sourceDocument={page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined} referenceText={paymentSource.data?.referenceNo ?? ""} currentDocumentNo={page.values.transactionNo} rowNumberColumnWidth={48} collapsible rows={referenceRows} number={3} matchDataEntrySizing />
         <JournalVoucherDetailEntryTable details={page.values.sourceDetails} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} partyOptions={detailPartyOptions} responsibilityCenterOptions={detailResponsibilityCenterOptions} onAddPartyName={partyStore.permissions.canCreate ? (id) => setPartyAddTarget({ kind: "detail", id }) : undefined} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "detail", id }) : undefined} onAddDisbursementType={disbursementTypeStore.permissions.canCreate ? setDisbursementTypeAddTarget : undefined} page={page} />
         <CashDisbursementTotalsSection
           number={5}
@@ -311,8 +321,13 @@ function JournalVoucherActionInner() {
           totalLabel="Net Disbursement"
           totalAmount={detailTotals.netDisbursement}
         />
-        {page.isCashAdvanceExpenseFlow && !page.isReadonly ? <p className="px-4 py-2 text-sm">Record the actual expenses and credit the employee advance used. For expenses above the released amount, credit the remaining amount to the employee payable account. Keep the employee on these lines. Posting the JV makes the unused advance available for an AR refund or the excess expenses available for a CV/DV reimbursement.</p> : null}
+        {page.isCashAdvanceExpenseFlow && !page.isReadonly ? <p className="px-4 py-2 text-sm">Record the actual expenses and credit the employee advance used. For expenses above the released amount, credit the remaining amount to the employee payable account. Keep the employee on these lines. Posting the JV makes the unused advance available for an OR, AR or CR return, or the excess expenses available for a CV/DV reimbursement.</p> : null}
         <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} />
+        {page.isReadonly && page.values.status === "Posted" && cashAdvanceSource.data?.id ? <div className="px-4 pb-3">
+          {cashAdvanceSettlement.isLoading ? <p role="status" className="text-sm">Loading Cash Advance settlement…</p>
+            : cashAdvanceSettlement.isError ? <p role="alert" className="text-sm">Could not load Cash Advance settlement. <button type="button" className="underline" onClick={() => void cashAdvanceSettlement.refetch()}>Retry</button></p>
+            : <CashAdvanceSettlementActions currency={page.values.currencyType} summary={cashAdvanceSettlement.data} transactionNo={cashAdvanceSource.data.no} />}
+        </div> : null}
 
         <TransactionSection number={7} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel

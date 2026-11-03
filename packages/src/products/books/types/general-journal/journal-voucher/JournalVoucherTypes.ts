@@ -57,6 +57,8 @@ export type JournalVoucherSourceDetail = {
 };
 
 export type JournalVoucherRecord = {
+  cvId?: string | null;
+  dvId?: string | null;
   branchUnitId?: number;
   id: string;
   transactionNo: string;

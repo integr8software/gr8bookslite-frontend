@@ -8,6 +8,7 @@ export type ModuleReferenceRow = {
   href?: string;
   otherRefNo?: string;
   sourceModule?: string;
+  amount?: string;
   referenceDate?: string;
   onView?: () => void;
 };
@@ -20,6 +21,7 @@ type ModuleReferenceTableProps = {
   defaultCollapsed?: boolean;
   matchDataEntrySizing?: boolean;
   rowNumberColumnWidth?: number;
+  showAmount?: boolean;
 };
 
 const columns = [
@@ -37,7 +39,11 @@ export function ModuleReferenceTable({
   defaultCollapsed = false,
   matchDataEntrySizing = false,
   rowNumberColumnWidth = 64,
+  showAmount = false,
 }: ModuleReferenceTableProps) {
+  const visibleColumns = showAmount
+    ? [...columns.slice(0, 2), { id: "amount", label: "Amount", className: "min-w-[9rem]" }, ...columns.slice(2)]
+    : columns;
   const rowNumberStyle = { width: rowNumberColumnWidth, minWidth: rowNumberColumnWidth, maxWidth: rowNumberColumnWidth };
   return (
     <TransactionSection number={number} title={title} flush collapsible={collapsible} defaultCollapsed={defaultCollapsed}>
@@ -52,7 +58,7 @@ export function ModuleReferenceTable({
                 >
                   No.
                 </th>
-                {columns.map((column) => (
+                {visibleColumns.map((column) => (
                   <th
                     key={column.id}
                     className={`${column.className} sticky top-0 z-40 border border-skyblue/20 bg-skyblue/14 px-3 py-0 text-darknavy shadow-sm`}
@@ -90,6 +96,9 @@ export function ModuleReferenceTable({
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">{row.sourceModule || "-"}</div>
                     </td>
+                    {showAmount ? <td className="app-theme-field border p-0 align-middle">
+                      <div className="flex h-8 items-center justify-end px-3 tabular-nums">{row.amount || "-"}</div>
+                    </td> : null}
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">{row.referenceDate || "-"}</div>
                     </td>
@@ -122,7 +131,7 @@ export function ModuleReferenceTable({
                   <td style={rowNumberStyle} className="app-theme-field-readonly sticky left-0 z-40 border p-0 text-center text-xs font-semibold shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                     <div className="flex h-8 items-center justify-center px-2">—</div>
                   </td>
-                  <td colSpan={columns.length} className="app-theme-field border p-0 text-center text-sm text-darknavy/45">
+                  <td colSpan={visibleColumns.length} className="app-theme-field border p-0 text-center text-sm text-darknavy/45">
                     <div className="flex h-8 items-center justify-center px-3">
                       No linked references
                     </div>

@@ -81,8 +81,8 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const router = useRouter();
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
   const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
-  const cashAdvanceSource = useCashAdvanceWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceCaNo);
-  const linkedJournal = useCashAdvanceWorkflowJournal("CV", voucherAction.existingVoucher?.voucherNo ?? "");
+  const cashAdvanceSource = useCashAdvanceWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceCaNo, { type: "CV", id: voucherAction.existingVoucher?.id });
+  const linkedJournal = useCashAdvanceWorkflowJournal("CV", voucherAction.existingVoucher?.id ?? "");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isCashAdvanceFlow = voucherAction.values.referenceModule !== "Cash Advance Reimbursement" && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
@@ -212,7 +212,7 @@ function CashVoucherDetailsSection({ voucherAction }: { voucherAction: CashVouch
         onPartyChange={voucherAction.handlePartyChange}
         onUpdateField={voucherAction.updateField}
       />
-      <CashVoucherReferenceSection values={values} />
+      <CashVoucherReferenceSection recordId={voucherAction.existingVoucher?.id} values={values} />
       <CashVoucherEntrySection
         currency={voucherAction.values.currency}
         canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}

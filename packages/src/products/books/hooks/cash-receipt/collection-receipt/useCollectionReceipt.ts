@@ -1,4 +1,7 @@
 "use client";
+import { useQueryClient } from "@tanstack/react-query";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -99,6 +102,7 @@ export function useCollectionReceiptStore<
   TSelected = CollectionReceiptStoreState,
   TReceipt = Parameters<typeof mapApiCollectionReceipt>[0],
 >(selector?: (state: CollectionReceiptStoreState) => TSelected, config: CollectionReceiptModuleConfig<TReceipt> = {}) {
+  const queryClient = useQueryClient();
   const receiptLabel = config.receiptLabel ?? "Collection receipt";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<CollectionReceiptRecord[]>([]);
@@ -144,6 +148,7 @@ export function useCollectionReceiptStore<
       api
         .updateReceiptStatus({ recordId: receipt.id, status })
         .then((updatedReceipt) => {
+          void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
           setReceipts((currentReceipts) =>
             currentReceipts.map((currentReceipt) => (currentReceipt.id === receipt.id ? updatedReceipt : currentReceipt)),
           );
@@ -154,7 +159,7 @@ export function useCollectionReceiptStore<
           toast.error(`Could not update ${receiptLabel.toLowerCase()} status.`);
         });
     },
-    [api, receiptLabel],
+    [api, receiptLabel, queryClient],
   );
 
   const state = useMemo<CollectionReceiptStoreState>(
@@ -178,6 +183,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   onSaved?: (record: CollectionReceiptRecord) => void,
   config: CollectionReceiptModuleConfig<TReceipt> = {},
 ) {
+  const queryClient = useQueryClient();
   const receiptLabel = config.receiptLabel ?? "Collection receipt";
   const transactionNumberCode = config.transactionNumberCode ?? "CR";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
@@ -344,6 +350,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
         : submitForApproval
           ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`
           : mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
+      void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       onSaved?.(nextRecord);
     } catch {
       toast.error(`Could not save ${receiptLabel}.`);

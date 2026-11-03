@@ -49,6 +49,10 @@ export function ModuleSettingsPage() {
       toast.error("Enter a due offset from 1 to 8760.");
       return;
     }
+    if (!Number.isInteger(settings.defaultLiquidationDueDays) || (settings.defaultLiquidationDueDays ?? -1) < 0 || (settings.defaultLiquidationDueDays ?? 3651) > 3650) {
+      toast.error("Enter a default Due Date offset from 0 to 3650 days.");
+      return;
+    }
     if (settings.defaultLimit !== null && (!Number.isFinite(settings.defaultLimit) || settings.defaultLimit < 0)) {
       toast.error("Enter a valid default limit.");
       return;
@@ -135,6 +139,14 @@ export function ModuleSettingsPage() {
                 </label>
               </div>
               <p className="-mt-4 text-xs text-darknavy/60">Date Needed is calculated from the CA Date plus this offset. The default is 24 hours.</p>
+              <label className="grid gap-1 text-sm font-medium">Default Due Date (days after CA Date)
+                <input className={inputClass} type="number" min="0" max="3650" value={settings.defaultLiquidationDueDays ?? 7} onChange={(event) => setSettings({ ...settings, defaultLiquidationDueDays: Number(event.target.value) })} />
+              </label>
+              <p className="-mt-4 text-xs text-darknavy/60">Used when the employee has no Liquidation Term. The Due Date can then be edited on the Cash Advance.</p>
+              <label className="flex items-start gap-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={settings.allowLiquidationTermOverride} onChange={(event) => setSettings({ ...settings, allowLiquidationTermOverride: event.target.checked })} />
+                <span>Allow overriding the employee Liquidation Term</span>
+              </label>
               <label className="grid gap-1 text-sm font-medium">Default Cash Advance limit
                 <input className={inputClass} type="number" min="0" step="0.01" placeholder="No default limit" value={settings.defaultLimit ?? ""} onChange={(event) => setSettings({ ...settings, defaultLimit: event.target.value === "" ? null : Number(event.target.value) })} />
               </label>
@@ -146,6 +158,11 @@ export function ModuleSettingsPage() {
                 <input type="checkbox" className="mt-1" checked={settings.allowConcurrentRequests} onChange={(event) => setSettings({ ...settings, allowConcurrentRequests: event.target.checked })} />
                 <span>Allow another request while a Cash Advance is in progress</span>
               </label>
+              <label className="flex items-start gap-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={settings.allowMultipleRefundDestinations ?? false} onChange={(event) => setSettings({ ...settings, allowMultipleRefundDestinations: event.target.checked })} />
+                <span>Allow partial excess returns across AR, CR and OR</span>
+              </label>
+              <p className="-mt-4 text-xs text-darknavy/60">Off by default. The first refund selects the receipt module for subsequent partial returns. Enable this to split returns across receipt modules. Post each pending receipt before creating the next return.</p>
               <p className="text-xs text-darknavy/60">The limit includes the requested amount and other active Cash Advances for the same party. Leave the default limit blank for no company-wide limit.</p>
             </div>
           )}

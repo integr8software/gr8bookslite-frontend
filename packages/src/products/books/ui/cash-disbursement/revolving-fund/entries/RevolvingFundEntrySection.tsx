@@ -120,7 +120,7 @@ export function RevolvingFundEntrySection({
         onTaxLookupOpen={handleTaxLookupOpen}
     />
       <CashDisbursementTotalsSection
-        number={4}
+        number={5}
         title="Revolving Fund Totals"
         currency={page.values.currency}
         rows={[

@@ -81,7 +81,7 @@ export function DisbursementVoucherDetailsFields({
               value={values.partyCode}
               options={partyOptions}
               readOnly={sourceReadOnly}
-              placeholder="Select Party Name"
+              placeholder={sourceReadOnly ? "" : "Select Party Name"}
               searchPlaceholder="Search Party Name"
               emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
               onOpen={handlePartyLookupOpen}
@@ -108,7 +108,7 @@ export function DisbursementVoucherDetailsFields({
               options={projectOptions}
               showSelectedDetails
               readOnly={sourceReadOnly}
-              placeholder="Select Project Name"
+              placeholder={sourceReadOnly ? "" : "Select Project Name"}
               searchPlaceholder="Search Project Name"
               emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
               onOpen={handleProjectLookupOpen}
@@ -133,7 +133,7 @@ export function DisbursementVoucherDetailsFields({
               value={values.paymentMethod}
               options={paymentTypeOptions}
               readOnly={isReadonly}
-              placeholder="Select Payment Method"
+              placeholder={isReadonly ? "" : "Select Payment Method"}
               searchPlaceholder="Search Payment Method"
               emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Method options..." : "No Payment Method options found."}
               onOpen={handlePaymentTypeLookupOpen}
@@ -157,7 +157,7 @@ export function DisbursementVoucherDetailsFields({
               isClearable={false}
               menuMinWidth={320}
               options={currencyOptions}
-              placeholder="Currency"
+              placeholder={sourceReadOnly ? "" : "Currency"}
               searchPlaceholder="Search Currency"
               onChange={(value) => onCurrencyChange(String(value))}
             />
@@ -181,7 +181,7 @@ export function DisbursementVoucherDetailsFields({
                 setExchangeRateInput(null);
               }}
               className={`${TransactionFieldClassName} text-right tabular-nums${sourceReadOnly || isExchangeRateLoading ? " transaction-readonly-placeholder !bg-darknavy/[0.025]" : ""}`}
-              placeholder="0.00"
+              placeholder={sourceReadOnly ? "" : "0.00"}
             />
           </TransactionField>
           <div className="xl:col-span-2">
@@ -192,7 +192,7 @@ export function DisbursementVoucherDetailsFields({
                 onChange={(event) => onUpdateField("remarks", event.target.value)}
                 className={`${TransactionFieldClassName} min-h-24 max-w-full resize py-3${sourceReadOnly ? " !bg-darknavy/[0.025]" : ""}`}
                 counterMode="used"
-                placeholder="Enter remarks (optional)..."
+                placeholder={sourceReadOnly ? "" : "Enter remarks (optional)..."}
               />
             </TransactionField>
           </div>
@@ -215,7 +215,6 @@ export function DisbursementVoucherDetailsFields({
                 label="DV No."
                 error={errors.voucherNo}
                 onValueChange={() => undefined}
-                placeholder="Auto Generated DV Transaction Number"
               />
             </div>
             <div className={isReadonly ? "[&_input]:!bg-darknavy/[0.025]" : undefined}>

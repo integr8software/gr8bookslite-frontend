@@ -352,12 +352,14 @@ export type PartyInformationDetailsFieldsProps = {
   values: PartyInformationFormValues;
   syncedAddressSources?: Record<string, string>;
   canAddAccountTitle?: boolean;
+  canAddDisbursementType?: boolean;
   canAddTerm?: boolean;
   canAddResponsibilityCenter?: boolean;
   canAddPaymentType?: boolean;
   onAddBank?: () => void;
   onAddAccountTitle?: (field: PartyAccountingAccountField) => void;
-  onAddTerm?: () => void;
+  onAddDisbursementType?: () => void;
+  onAddTerm?: (field: "termId" | "liquidationTermId") => void;
   onAddResponsibilityCenter?: () => void;
   onAddPaymentType?: () => void;
   onAddressInputChange: ChangeEventHandler<HTMLInputElement>;

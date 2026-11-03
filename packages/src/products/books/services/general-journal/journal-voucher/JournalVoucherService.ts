@@ -19,6 +19,7 @@ import type {
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 
 export type JournalVoucherListQuery = {
+  sourceVoucherId?: string;
   sourceVoucherKind?: JournalVoucherControllerFindAllV1Params["sourceVoucherKind"];
   sourceVoucherNo?: JournalVoucherControllerFindAllV1Params["sourceVoucherNo"];
   amountFrom?: number | null;
@@ -115,6 +116,8 @@ type ApiJournalVoucherListItem = {
 };
 
 type ApiJournalVoucher = ApiJournalVoucherListItem & {
+  cvId?: string | null;
+  dvId?: string | null;
   companyId: number;
   attachments?: TransactionAttachment[];
   lines: ApiJournalVoucherLine[];
@@ -164,6 +167,7 @@ export async function fetchJournalVouchers(query: JournalVoucherListQuery = {}):
       page: query.page ?? 1,
       search: query.search,
       sourceVoucherKind: query.sourceVoucherKind,
+      sourceVoucherId: query.sourceVoucherId,
       sourceVoucherNo: query.sourceVoucherNo,
       sortBy: query.sortBy ?? "documentDate",
       sortDirection: query.sortDirection ?? "desc",
@@ -296,6 +300,8 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
     currencyType: voucher.currencyCode,
     documentDate: voucher.documentDate,
     id: voucher.id,
+    cvId: voucher.cvId,
+    dvId: voucher.dvId,
     lines: voucher.lines.map((line) => ({
       accountCode: line.accountCode,
       accountTitle: line.accountTitle,

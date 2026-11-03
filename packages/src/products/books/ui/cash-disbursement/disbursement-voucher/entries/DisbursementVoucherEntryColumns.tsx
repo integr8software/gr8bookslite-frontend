@@ -106,7 +106,7 @@ export function createDisbursementAccountingEntryColumns({
             readOnly={isReadonly || isPaymentVoucherSourceLockedEntry(entry)}
             isClearable
             className={moduleDataEntryDropdownClassName}
-            placeholder="Select Account Title"
+            placeholder={isReadonly || isPaymentVoucherSourceLockedEntry(entry) ? "" : "Select Account Title"}
             searchPlaceholder="Search Account Title"
             onOpen={onAccountTitleLookupOpen}
             onChange={() => undefined}

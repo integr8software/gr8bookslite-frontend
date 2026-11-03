@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -18,6 +19,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ReceiptText } from "lucide-react";
 import {
   calculateCashAdvanceTotal,
+  calculateCashAdvanceLiquidationDueDate,
   createBlankCashAdvanceAccountingEntry,
   createBlankCashAdvanceItem,
   createCashAdvanceFormValues,
@@ -71,6 +73,8 @@ import {
 } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
+import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
@@ -169,10 +173,12 @@ export function useCashAdvanceActionForm(
   const hasApprovalSetup = useHasActiveApprovalWorkflow("CA");
   const accessToken = useAppStore((state) => state.accessToken);
   const profileQuery = useAuthProfileQuery({ accessToken, enabled: mode === CashAdvanceActionModes.Add });
+  const paymentTypes = usePaymentTypeStore((state) => state.paymentTypes);
+  const banks = useBankMasterfileStore((state) => state.banks);
   const partyOptionsQuery = useQuery({
     queryKey: PartyManagementQueryKeys.cashAdvancePartyOptions(),
     queryFn: fetchCashAdvancePartyOptions,
-    enabled: mode === CashAdvanceActionModes.Add,
+    enabled: mode !== CashAdvanceActionModes.View,
   });
   const [loadedRecord, setLoadedRecord] = useState<CashAdvanceRecord | null>(null);
   const [values, setValues] = useState<CashAdvanceFormValues>(() =>
@@ -187,7 +193,15 @@ export function useCashAdvanceActionForm(
   const defaultPartyAppliedRef = useRef(false);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty = mode === CashAdvanceActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["transNo"]) : rawIsDirty;
-  const availabilityWarning = useMemo(() => getCashAdvanceAvailabilityWarning(values), [values]);
+  const policySettings = useQuery({
+    queryKey: ["module-settings", activeCompanyId, activeBranchId],
+    queryFn: () => fetchModuleSettings(activeBranchId),
+    enabled: activeCompanyId !== null,
+  });
+  const availabilityWarning = useMemo(() => policySettings.data
+    ? getCashAdvanceAvailabilityWarning(values, policySettings.data.cashAdvance, partyOptionsQuery.data ?? [],
+        loadedRecord && ["Open", "Saved", "For Approval"].includes(loadedRecord.status) ? loadedRecord.formValues?.items : [])
+    : null, [values, policySettings.data, partyOptionsQuery.data, loadedRecord]);
   const draft = useModuleDraft({
     enabled: mode !== CashAdvanceActionModes.View,
     initialValues,
@@ -197,24 +211,42 @@ export function useCashAdvanceActionForm(
     values,
   });
 
-  useEffect(() => {
-    if (mode !== CashAdvanceActionModes.Add || defaultPartyAppliedRef.current || !profileQuery.data?.user.name || !partyOptionsQuery.data) return;
-    const employees = partyOptionsQuery.data.filter((party) => !party.partyTypes?.length || party.partyTypes.some((type) => type.toLowerCase() === "employee"));
+  const defaultParty = useMemo(() => {
+    const activeParty = profileQuery.data?.activeCompanyId === activeCompanyId ? profileQuery.data?.activeParty : null;
+    const employees = partyOptionsQuery.data?.filter((party) => party.partyTypes?.some((type) => type.toLowerCase() === "employee")) ?? [];
+    if (activeParty) return employees.find((party) => party.partyId === activeParty.partyId) ?? null;
+    if (!profileQuery.data?.user.name) return null;
     const emailMatches = employees.filter((party) => party.email?.trim().toLowerCase() === profileQuery.data.user.email.trim().toLowerCase());
     const matchingParties = emailMatches.length ? emailMatches : employees.filter((party) => party.partyName.trim().toLowerCase() === profileQuery.data.user.name.trim().toLowerCase());
-    if (matchingParties.length !== 1) return;
+    return matchingParties.length === 1 ? matchingParties[0] : null;
+  }, [activeCompanyId, profileQuery.data, partyOptionsQuery.data]);
+
+  const currentUserName = profileQuery.data?.user.name.trim() ?? "";
+  useEffect(() => {
+    if (mode !== CashAdvanceActionModes.Add || !currentUserName) return;
+    const applyRequestor = (current: CashAdvanceFormValues) => current.partyName.trim()
+      ? current
+      : { ...current, partyName: currentUserName };
+    setValues(applyRequestor);
+    setInitialValues(applyRequestor);
+  }, [currentUserName, mode]);
+
+  function applyDefaultParty(current: CashAdvanceFormValues) {
+    if (!defaultParty || current.partyCode || current.items[0]?.partyCode) return current;
+    return { ...current, partyCode: defaultParty.partyCode,
+      liquidationTermId: defaultParty.liquidationTermId,
+      liquidationTermName: defaultParty.liquidationTermName,
+      items: [{ ...current.items[0], partyCode: defaultParty.partyCode, partyName: defaultParty.partyName,
+        cashAdvanceBalance: defaultParty.availableCashAdvance, cashAdvanceLimit: defaultParty.cashAdvanceLimit,
+        disbursementTypeId: defaultParty.employeeAdvanceDisbursementTypeId ?? "" }, ...current.items.slice(1)] };
+  }
+
+  useEffect(() => {
+    if (mode !== CashAdvanceActionModes.Add || defaultPartyAppliedRef.current || !defaultParty) return;
     defaultPartyAppliedRef.current = true;
-    const party = matchingParties[0];
-    const applyDefault = (current: CashAdvanceFormValues) => {
-      if (current.partyCode || current.items[0]?.partyCode) return current;
-      return { ...current, partyCode: party.partyCode, partyName: party.partyName,
-        items: [{ ...current.items[0], partyCode: party.partyCode, partyName: party.partyName,
-          cashAdvanceBalance: party.availableCashAdvance, cashAdvanceLimit: party.cashAdvanceLimit,
-          disbursementTypeId: party.employeeAdvanceDisbursementTypeId ?? "" }, ...current.items.slice(1)] };
-    };
-    setValues(applyDefault);
-    setInitialValues(applyDefault);
-  }, [mode, profileQuery.data, partyOptionsQuery.data, values.partyCode]);
+    setValues(applyDefaultParty);
+    setInitialValues(applyDefaultParty);
+  }, [mode, defaultParty]);
 
   const refreshNextTransactionNo = useCallback(async () => {
     try {
@@ -307,17 +339,80 @@ export function useCashAdvanceActionForm(
     }
   }
 
+  function selectRequestor(party: {
+    partyName: string;
+    defaultPaymentTypeId?: string;
+    defaultPaymentTypeName?: string;
+    defaultBankAccountId?: string;
+    defaultBank?: string;
+    defaultBankAccountNo?: string;
+    liquidationTermId?: string;
+    liquidationTermName?: string;
+    liquidationTermPeriod?: number;
+    liquidationTermDatemode?: string;
+  }) {
+    const paymentType = paymentTypes.find((record) =>
+      record.id === party.defaultPaymentTypeId || record.paymentType === party.defaultPaymentTypeName);
+    const paymentMethod = paymentType?.paymentType ?? party.defaultPaymentTypeName ?? "";
+    const usesBank = paymentType?.type === "Check" || paymentType?.type === "Debit Memo" || paymentType?.type === "Bank Transfer";
+    const bank = usesBank ? banks.find((record) => record.id === party.defaultBankAccountId) : undefined;
+    const isBankTransfer = paymentType?.type === "Bank Transfer";
+    setValues((current) => ({
+      ...current,
+      partyName: party.partyName,
+      paymentMethod,
+      fromBankId: bank?.id ?? "",
+      fromAccountNo: bank?.accountNumber ?? "",
+      toBank: isBankTransfer ? party.defaultBank ?? "" : "",
+      toAccountNo: isBankTransfer ? party.defaultBankAccountNo ?? "" : "",
+      liquidationTermId: party.liquidationTermId ?? "",
+      liquidationTermName: party.liquidationTermName ?? "",
+      liquidationDueDate: current.documentDate
+        ? calculateCashAdvanceLiquidationDueDate(
+            current.documentDate,
+            party.liquidationTermId ? Number(party.liquidationTermPeriod ?? 0) : policySettings.data?.cashAdvance.defaultLiquidationDueDays ?? 7,
+            party.liquidationTermId ? party.liquidationTermDatemode ?? "DAY" : "DAY",
+          )
+        : "",
+    }));
+    setErrors((current) => ({ ...current, partyName: undefined }));
+  }
+
+  function updateAutomaticDueDate(dueDate: string) {
+    const applyDueDate = (current: CashAdvanceFormValues) => current.liquidationDueDate === dueDate
+      ? current
+      : { ...current, liquidationDueDate: dueDate };
+    setValues(applyDueDate);
+    if (mode === CashAdvanceActionModes.Add && !isDirty) setInitialValues(applyDueDate);
+  }
+
+  function syncAccountFromDisbursementType(disbursementTypeId: string, accountCode: string, accountTitle: string) {
+    if (mode === CashAdvanceActionModes.Edit &&
+      values.disbursementTypeId === initialValues.disbursementTypeId &&
+      values.items[0]?.disbursementTypeId === initialValues.items[0]?.disbursementTypeId) return;
+
+    const applyAccount = (current: CashAdvanceFormValues) => ({ ...current, disbursementTypeId, accountCode, accountTitle });
+    setValues(applyAccount);
+    if (mode === CashAdvanceActionModes.Add && !isDirty) setInitialValues(applyAccount);
+  }
+
   function updateItems(items: CashAdvanceItem[]) {
     const totalAmount = formatCashAdvanceAmount(calculateCashAdvanceTotal(items));
 
-    setValues((current) => ({
-      ...current,
-      amount: totalAmount,
-      items: (items.length ? items : [createBlankCashAdvanceItem()]).map((item) =>
-        item.particulars?.trim() || item.remarks?.trim() ? item : withCashAdvanceRemarksFallback(item, current.remarks)),
-      ...((current.items[0]?.partyCode !== items[0]?.partyCode || current.items[0]?.disbursementTypeId !== items[0]?.disbursementTypeId) && !items[0]?.disbursementTypeId
-        ? { disbursementTypeId: "", accountCode: "", accountTitle: "" } : {}),
-    }));
+    setValues((current) => {
+      const firstPartyChanged = current.items[0]?.partyCode !== items[0]?.partyCode;
+      return {
+        ...current,
+        amount: totalAmount,
+        items: (items.length ? items : [createBlankCashAdvanceItem()]).map((item) =>
+          item.particulars?.trim() || item.remarks?.trim() ? item : withCashAdvanceRemarksFallback(item, current.remarks)),
+        ...(firstPartyChanged ? {
+          partyCode: items[0]?.partyCode ?? "",
+        } : {}),
+        ...((firstPartyChanged || current.items[0]?.disbursementTypeId !== items[0]?.disbursementTypeId) && !items[0]?.disbursementTypeId
+          ? { disbursementTypeId: "", accountCode: "", accountTitle: "" } : {}),
+      };
+    });
   }
 
   function updateAccountingEntries(accountingEntries: CashAdvanceAccountingEntry[]) {
@@ -462,22 +557,13 @@ export function useCashAdvanceActionForm(
     return true;
   }
 
-  async function resetAddValuesWithNextTransactionNo() {
-    defaultPartyAppliedRef.current = false;
-    const nextValues = createCashAdvanceFormValues(transactionCurrency.baseCurrencyCode);
-
-    try {
-      const nextTransNo = await fetchNextCashAdvanceTransactionNo(activeBranchId ?? undefined);
-
-      if (nextTransNo) {
-        nextValues.transNo = nextTransNo;
-      }
-    } catch {
-      // Keep the blank add form if the number endpoint is temporarily unavailable.
-    }
-
+  function resetAddValuesWithNextTransactionNo() {
+    const nextValues = applyDefaultParty(createCashAdvanceFormValues(transactionCurrency.baseCurrencyCode));
+    nextValues.partyName = currentUserName;
     setValues(nextValues);
     setInitialValues(nextValues);
+    setErrors({});
+    void refreshNextTransactionNo();
   }
 
   function discardDraft() {
@@ -509,8 +595,11 @@ export function useCashAdvanceActionForm(
     addAccountingEntries,
     addItems,
     updateAccountingEntries,
+    syncAccountFromDisbursementType,
     updateEntryStatus,
     updateField,
+    selectRequestor,
+    updateAutomaticDueDate,
     updateCurrency,
     updateItems,
     validateEntry,
@@ -590,9 +679,9 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
       {
         accessorKey: "partyName",
         id: "partyName",
-        header: "Employee Name",
+        header: "Requestor Name",
         size: CashAdvanceOverviewColumnWidths.partyName,
-        meta: { label: "Employee Name" },
+        meta: { label: "Requestor Name" },
       },
       {
         accessorFn: (record) => record.currency ?? record.formValues?.currency ?? "PHP",

@@ -97,7 +97,7 @@ function createCashAdvancePdfDefinition(
       },
       {
         columns: [
-          { text: [{ text: "Employee Name: ", bold: true }, values.partyName || "-"] },
+          { text: [{ text: "Requestor Name: ", bold: true }, values.partyName || "-"] },
           { text: [{ text: "Document Date: ", bold: true }, formatDate(values.documentDate)] },
         ],
         margin: [0, 0, 0, 8],

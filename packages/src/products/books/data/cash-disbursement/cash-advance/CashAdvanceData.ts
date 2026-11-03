@@ -17,6 +17,29 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseFiniteNumber } from "@gr8books/frontend/shared/utils/number.util";
 
+export function calculateCashAdvanceLiquidationDueDate(
+  documentDate: string,
+  period: number,
+  dateMode: string,
+): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(documentDate) || !Number.isInteger(period) || period < 0) return "";
+  const start = new Date(`${documentDate}T00:00:00.000Z`);
+  if (Number.isNaN(start.getTime())) return "";
+  const result = new Date(start);
+  if (dateMode === "DAY") {
+    result.setUTCDate(result.getUTCDate() + period);
+  } else if (dateMode === "MONTH" || dateMode === "YEAR") {
+    const targetMonth = result.getUTCMonth() + (dateMode === "MONTH" ? period : period * 12);
+    const lastDay = new Date(Date.UTC(result.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate();
+    result.setUTCDate(1);
+    result.setUTCMonth(targetMonth);
+    result.setUTCDate(Math.min(start.getUTCDate(), lastDay));
+  } else {
+    return "";
+  }
+  return result.toISOString().slice(0, 10);
+}
+
 export function withCashAdvanceRemarksFallback<T extends { particulars?: string; remarks?: string }>(row: T, remarks: string): T {
   const particulars = row.particulars?.trim() || row.remarks?.trim() || remarks.trim();
   return { ...row, particulars, remarks: particulars };
@@ -141,6 +164,9 @@ export function createCashAdvanceFormValuesFromRecord(
     currency: record.currency ?? "PHP",
     documentDate: record.documentDate,
     dateNeededAt: record.dateNeededAt ?? "",
+    liquidationDueDate: record.liquidationDueDate ?? "",
+    liquidationTermId: record.liquidationTermId ?? "",
+    liquidationTermName: record.liquidationTermName ?? "",
     exchangeRate: String(record.exchangeRate ?? "1.00"),
     partyCode: record.partyCode,
     partyName: record.partyName,

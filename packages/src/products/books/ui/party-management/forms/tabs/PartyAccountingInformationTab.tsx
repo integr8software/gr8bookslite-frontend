@@ -25,9 +25,11 @@ export function PartyAccountingInformationTab({
   responsibilityCenterOptions,
   values,
   canAddAccountTitle,
+  canAddDisbursementType,
   canAddTerm,
   canAddResponsibilityCenter,
   onAddAccountTitle,
+  onAddDisbursementType,
   onAddTerm,
   onAddResponsibilityCenter,
   onUpdateField,
@@ -41,6 +43,7 @@ export function PartyAccountingInformationTab({
       <AccountFields
         accountOptions={accountOptions}
         canAddAccountTitle={canAddAccountTitle}
+        canAddDisbursementType={canAddDisbursementType}
         canAddResponsibilityCenter={canAddResponsibilityCenter}
         canAddTerm={canAddTerm}
         disabled={isDetailsDisabled}
@@ -49,6 +52,7 @@ export function PartyAccountingInformationTab({
         termOptions={termOptions}
         values={values}
         onAddAccountTitle={onAddAccountTitle}
+        onAddDisbursementType={onAddDisbursementType}
         onAddResponsibilityCenter={onAddResponsibilityCenter}
         onAddTerm={onAddTerm}
         onSelectResponsibilityCenter={onSelectResponsibilityCenter}
@@ -63,6 +67,7 @@ export function PartyAccountingInformationTab({
 function AccountFields({
   accountOptions,
   canAddAccountTitle,
+  canAddDisbursementType,
   canAddResponsibilityCenter,
   canAddTerm,
   disabled,
@@ -71,6 +76,7 @@ function AccountFields({
   termOptions,
   values,
   onAddAccountTitle,
+  onAddDisbursementType,
   onAddResponsibilityCenter,
   onAddTerm,
   onSelectResponsibilityCenter,
@@ -199,6 +205,9 @@ function AccountFields({
           error={errors.employeeAdvanceAccount}
         >
           <ChartAccountDropdown
+            addAction={canAddDisbursementType && onAddDisbursementType
+              ? { disabled: isAccountingDisabled, label: "Add Disbursement Type", onClick: onAddDisbursementType }
+              : undefined}
             accounts={accountOptions.employeeAdvanceAccount}
             disabled={isAccountingDisabled}
             valueField="id"
@@ -236,7 +245,7 @@ function AccountFields({
               ? {
                   disabled,
                   label: "Add Terms",
-                  onClick: onAddTerm,
+                  onClick: () => onAddTerm("termId"),
                 }
               : undefined
           }
@@ -253,6 +262,15 @@ function AccountFields({
       {isEmployee ? (
         <Field label="Liquidation Terms" error={errors.liquidationTermId}>
           <AppAdvancedDropdown
+            addAction={
+              canAddTerm && onAddTerm
+                ? {
+                    disabled,
+                    label: "Add Terms",
+                    onClick: () => onAddTerm("liquidationTermId"),
+                  }
+                : undefined
+            }
             disabled={disabled}
             emptyMessage="No Active Terms Found."
             options={termOptions}

@@ -685,7 +685,7 @@ export function AppAdvancedDropdown({
 									centerContent={centerContent}
 								/>
 							)
-						) : (
+						) : readOnly ? null : (
 							<span
 								title={placeholder}
 								className={joinClasses(

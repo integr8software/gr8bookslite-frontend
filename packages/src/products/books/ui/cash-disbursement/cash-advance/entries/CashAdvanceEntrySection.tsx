@@ -14,6 +14,7 @@ export function CashAdvanceEntrySection({
   onOpenItemResponsibilityCenterDrawer,
   onOpenItemPartyDrawer,
   onRowsChange,
+  releaseSection,
   remarks = "",
   responsibilityCenterOptions = [],
   rows,
@@ -41,6 +42,7 @@ export function CashAdvanceEntrySection({
         onRowsChange={onRowsChange}
         rows={rows}
       />
+      {releaseSection}
       <CashAdvanceAccountingEntryTable accountCode={accountCode} accountTitle={accountTitle} items={rows} remarks={remarks} />
     </div>
   );

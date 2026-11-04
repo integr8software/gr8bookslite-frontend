@@ -15,6 +15,7 @@ export type OnboardingPlanPriceSummary = {
 export type OnboardingPlan = {
   code: string;
   name: string;
+  system?: string;
   description: string | null;
   trialDays: number;
   trialPriceInCents?: number;

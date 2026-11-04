@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ListTree, Save } from "lucide-react";
+import { ArrowLeft, BookOpen, Briefcase, Layers, ListTree, Save, Users } from "lucide-react";
 import { type MasterModuleSystem } from "@gr8books/frontend/platform/services/master/module-systems/MasterModuleSystemApi";
 import {
   MasterModuleSystemsHref,
@@ -86,10 +86,7 @@ export function MasterModuleSystemFormPage({ mode, recordId }: MasterModuleSyste
         }
       />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-        <SystemDetailsPanel
-          draft={effectiveMetadataDraft}
-          onUpdate={updateMetadataDraft}
-        />
+        <SystemDetailsPanel draft={effectiveMetadataDraft} onUpdate={updateMetadataDraft} />
         <AssignedModulesPanel
           isLoading={modulesQuery.isLoading}
           moduleDraft={effectiveModuleDraft}
@@ -102,13 +99,7 @@ export function MasterModuleSystemFormPage({ mode, recordId }: MasterModuleSyste
   );
 }
 
-function SystemDetailsPanel({
-  draft,
-  onUpdate,
-}: {
-  draft: MasterModuleSystemDraft;
-  onUpdate: (draft: MasterModuleSystemDraft) => void;
-}) {
+function SystemDetailsPanel({ draft, onUpdate }: { draft: MasterModuleSystemDraft; onUpdate: (draft: MasterModuleSystemDraft) => void }) {
   return (
     <section className="grid content-start gap-4 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm">
       <div>
@@ -165,6 +156,35 @@ function SystemDetailsPanel({
   );
 }
 
+const SystemConfig: Record<string, { label: string; badgeClass: string; activeTabClass: string; icon: typeof BookOpen }> = {
+  BOOKS: {
+    label: "Books",
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+    activeTabClass: "border-emerald-600 bg-emerald-50/70 text-emerald-800",
+    icon: BookOpen,
+  },
+  PAYROLL: {
+    label: "Payroll",
+    badgeClass: "bg-purple-50 text-purple-700 border-purple-200/80",
+    activeTabClass: "border-purple-600 bg-purple-50/70 text-purple-800",
+    icon: Users,
+  },
+  CRM: {
+    label: "CRM",
+    badgeClass: "bg-amber-50 text-amber-700 border-amber-200/80",
+    activeTabClass: "border-amber-600 bg-amber-50/70 text-amber-800",
+    icon: Briefcase,
+  },
+};
+
+const SystemTabAll = "ALL" as const;
+const SystemTabBooks = "BOOKS" as const;
+const SystemTabPayroll = "PAYROLL" as const;
+const SystemTabCrm = "CRM" as const;
+
+const SystemTabKeys = [SystemTabAll, SystemTabBooks, SystemTabPayroll, SystemTabCrm] as const;
+type SystemTabKey = (typeof SystemTabKeys)[number];
+
 function AssignedModulesPanel({
   isLoading,
   moduleDraft,
@@ -179,22 +199,126 @@ function AssignedModulesPanel({
   onToggleMany: (moduleCodes: string[], shouldSelect: boolean) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [selectedTab, setSelectedTab] = useState<SystemTabKey>(SystemTabAll);
+
+  const normalizedModules = useMemo(
+    () =>
+      modules.map((m) => ({
+        ...m,
+        system: m.system?.toUpperCase() || SystemTabBooks,
+      })),
+    [modules],
+  );
+
+  const countsBySystem = useMemo(() => {
+    const counts: Record<string, { total: number; selected: number }> = {
+      [SystemTabAll]: { total: normalizedModules.length, selected: moduleDraft.size },
+      [SystemTabBooks]: { total: 0, selected: 0 },
+      [SystemTabPayroll]: { total: 0, selected: 0 },
+      [SystemTabCrm]: { total: 0, selected: 0 },
+    };
+    for (const mod of normalizedModules) {
+      const sys = mod.system in counts ? mod.system : SystemTabBooks;
+      counts[sys].total += 1;
+      if (moduleDraft.has(mod.code)) {
+        counts[sys].selected += 1;
+      }
+    }
+    return counts;
+  }, [normalizedModules, moduleDraft]);
+
   const filteredModules = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery) return modules;
-    return modules.filter((module) => [module.name, module.code, module.description].join(" ").toLowerCase().includes(normalizedQuery));
-  }, [modules, query]);
-  const filteredModuleCodes = filteredModules.map((module) => module.code);
-  const selectedFilteredCount = filteredModuleCodes.filter((moduleCode) => moduleDraft.has(moduleCode)).length;
+    return normalizedModules.filter((module) => {
+      if (selectedTab !== SystemTabAll && module.system !== selectedTab) {
+        return false;
+      }
+      if (!normalizedQuery) return true;
+      const haystack = [module.name, module.code, module.description, module.system].join(" ").toLowerCase();
+      return haystack.includes(normalizedQuery);
+    });
+  }, [normalizedModules, query, selectedTab]);
+
+  const groupedModules = useMemo(() => {
+    const order = selectedTab === SystemTabAll ? [SystemTabBooks, SystemTabPayroll, SystemTabCrm] : [selectedTab];
+    return order
+      .map((key) => {
+        const systemModules = filteredModules.filter((m) => m.system === key);
+        return {
+          systemKey: key,
+          label: SystemConfig[key]?.label ?? key,
+          config: SystemConfig[key] ?? SystemConfig[SystemTabBooks],
+          modules: systemModules,
+        };
+      })
+      .filter((group) => group.modules.length > 0);
+  }, [filteredModules, selectedTab]);
+
+  const filteredModuleCodes = useMemo(() => filteredModules.map((m) => m.code), [filteredModules]);
+  const selectedFilteredCount = useMemo(
+    () => filteredModuleCodes.filter((code) => moduleDraft.has(code)).length,
+    [filteredModuleCodes, moduleDraft],
+  );
   const hasFilteredModules = filteredModuleCodes.length > 0;
   const isFilteredSelectionComplete = hasFilteredModules && selectedFilteredCount === filteredModuleCodes.length;
 
   return (
     <section className="grid content-start gap-4 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm">
-      <div>
-        <h2 className="text-base font-semibold text-darknavy">Assigned Modules</h2>
-        <p className="mt-1 text-sm text-darknavy/52">{moduleDraft.size} modules selected for this system.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-semibold text-darknavy">Assigned Modules</h2>
+          <p className="mt-0.5 text-sm text-darknavy/52">
+            {moduleDraft.size} of {modules.length} total modules selected for this system.
+          </p>
+        </div>
       </div>
+
+      {/* System Filter Tabs */}
+      <div className="flex flex-wrap gap-1.5 border-b border-darknavy/8 pb-2">
+        <button
+          type="button"
+          onClick={() => setSelectedTab("ALL")}
+          className={joinClasses(
+            "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition border",
+            selectedTab === "ALL"
+              ? "border-skyblue bg-skyblue/10 text-darknavy"
+              : "border-transparent bg-offwhite/70 text-darknavy/65 hover:bg-darknavy/5 hover:text-darknavy",
+          )}
+        >
+          <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>All Systems</span>
+          <span className="ml-1 rounded-full bg-darknavy/10 px-1.5 py-0.2 text-[10px] font-bold text-darknavy">
+            {countsBySystem.ALL.selected}/{countsBySystem.ALL.total}
+          </span>
+        </button>
+
+        {(["BOOKS", "PAYROLL", "CRM"] as const).map((key) => {
+          const cfg = SystemConfig[key];
+          const Icon = cfg.icon;
+          const isSelected = selectedTab === key;
+          const stat = countsBySystem[key];
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setSelectedTab(key)}
+              className={joinClasses(
+                "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition border",
+                isSelected
+                  ? cfg.activeTabClass
+                  : "border-transparent bg-offwhite/70 text-darknavy/65 hover:bg-darknavy/5 hover:text-darknavy",
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{cfg.label}</span>
+              <span className="ml-1 rounded-full bg-darknavy/10 px-1.5 py-0.2 text-[10px] font-bold text-darknavy">
+                {stat.selected}/{stat.total}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {isLoading ? (
         <AppSkeleton className="h-10 w-full rounded-lg" />
       ) : (
@@ -204,16 +328,17 @@ function AssignedModulesPanel({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search modules"
+            placeholder={`Search ${selectedTab === "ALL" ? "all" : (SystemConfig[selectedTab]?.label ?? "")} modules by name, code, or description...`}
             className={ControlClassName}
           />
         </label>
       )}
+
       <div className="min-h-[18rem] max-h-[34rem] overflow-y-auto rounded-lg border border-darknavy/10">
         {isLoading ? (
           <AssignedModulesSkeleton />
         ) : hasFilteredModules ? (
-          <label className="grid cursor-pointer grid-cols-[1.25rem_minmax(0,1fr)] gap-3 border-b border-darknavy/8 bg-offwhite/55 px-4 py-3 hover:bg-skyblue/8">
+          <label className="grid cursor-pointer grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-3 border-b border-darknavy/8 bg-offwhite/80 px-4 py-3 hover:bg-skyblue/8">
             <input
               type="checkbox"
               checked={isFilteredSelectionComplete}
@@ -221,31 +346,83 @@ function AssignedModulesPanel({
               className="mt-0.5 h-4 w-4 rounded border-darknavy/20 text-skyblue focus:ring-skyblue/20"
             />
             <span className="text-sm font-semibold text-darknavy">
-              {query.trim() ? "Select all matching modules" : "Select all modules"}
+              {query.trim()
+                ? "Select all matching modules"
+                : `Select all in ${selectedTab === "ALL" ? "current view" : SystemConfig[selectedTab]?.label}`}
+            </span>
+            <span className="text-xs font-bold text-darknavy/45">
+              {selectedFilteredCount}/{filteredModuleCodes.length} selected
             </span>
           </label>
         ) : null}
-        {filteredModules.map((module) => (
-          <label
-            key={module.code}
-            className="grid cursor-pointer grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-3 border-b border-darknavy/6 px-4 py-3 last:border-b-0 hover:bg-skyblue/8"
-          >
-            <input
-              type="checkbox"
-              checked={moduleDraft.has(module.code)}
-              onChange={() => onToggle(module.code)}
-              className="mt-0.5 h-4 w-4 rounded border-darknavy/20 text-skyblue focus:ring-skyblue/20"
-            />
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-darknavy">{module.name}</span>
-              <span className="mt-0.5 block text-xs font-medium text-darknavy/48">{module.description || module.code}</span>
-            </span>
-            <span className="text-xs font-bold text-darknavy/38">{module.code}</span>
-          </label>
-        ))}
+
+        {groupedModules.map((group) => {
+          const groupCodes = group.modules.map((m) => m.code);
+          const groupSelectedCount = groupCodes.filter((code) => moduleDraft.has(code)).length;
+          const isGroupAllSelected = groupCodes.length > 0 && groupSelectedCount === groupCodes.length;
+          const GroupIcon = group.config.icon;
+
+          return (
+            <div key={group.systemKey} className="border-b border-darknavy/10 last:border-b-0">
+              {/* Group Header */}
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-offwhite/50 px-4 py-2 border-y border-darknavy/6 first:border-t-0">
+                <div className="flex items-center gap-2">
+                  <GroupIcon className="h-4 w-4 text-darknavy/60" aria-hidden="true" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-darknavy/75">{group.label} Modules</span>
+                  <span className={joinClasses("rounded border px-1.5 py-0.2 text-[10px] font-semibold", group.config.badgeClass)}>
+                    {groupSelectedCount}/{group.modules.length} selected
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onToggleMany(groupCodes, !isGroupAllSelected)}
+                  className="text-xs font-semibold text-skyblue hover:underline"
+                >
+                  {isGroupAllSelected ? `Deselect all ${group.label}` : `Select all ${group.label}`}
+                </button>
+              </div>
+
+              {/* Group Modules */}
+              {group.modules.map((module) => {
+                const isChecked = moduleDraft.has(module.code);
+                const modCfg = SystemConfig[module.system] ?? SystemConfig.BOOKS;
+                return (
+                  <label
+                    key={module.code}
+                    className="grid cursor-pointer grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-3 border-b border-darknavy/6 px-4 py-2.5 last:border-b-0 hover:bg-skyblue/8 transition-colors"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => onToggle(module.code)}
+                      className="mt-0.5 h-4 w-4 rounded border-darknavy/20 text-skyblue focus:ring-skyblue/20"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-darknavy">{module.name}</span>
+                      <span className="mt-0.5 block text-xs font-medium text-darknavy/48">{module.description || module.code}</span>
+                    </span>
+                    <div className="flex items-center">
+                      <span
+                        className={joinClasses(
+                          "rounded border px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase",
+                          modCfg.badgeClass,
+                        )}
+                      >
+                        {modCfg.label}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          );
+        })}
+
         {!isLoading && filteredModules.length === 0 ? (
           <div className="grid min-h-[18rem] place-items-center px-4 py-6 text-center">
-            <p className="text-sm font-semibold text-darknavy/52">No modules available</p>
+            <p className="text-sm font-semibold text-darknavy/52">
+              {query ? "No modules matching your search" : "No modules available in this system"}
+            </p>
           </div>
         ) : null}
       </div>

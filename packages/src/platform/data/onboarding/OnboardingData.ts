@@ -1,3 +1,5 @@
+import type { PricingPlan } from "@gr8books/frontend/public-site/pricing/types/PricingTypes";
+
 export const OnboardingSteps = [
   {
     title: "Choose your free trial",
@@ -66,11 +68,7 @@ export const OnboardingPlanComparisonRows = [
   },
   {
     label: "Additional users",
-    values: [
-      "PHP 100/user/month",
-      "PHP 100/user/month",
-      "Configured per company",
-    ],
+    values: ["PHP 100/user/month", "PHP 100/user/month", "Configured per company"],
   },
   {
     label: "Priority support",
@@ -90,7 +88,49 @@ export const OnboardingPlanComparisonRows = [
   },
 ] as const;
 
-const OnboardingMonthNames = [
+export function getPlanComparisonRowsForPlan(plan: PricingPlan) {
+  return OnboardingPlanComparisonRows.filter((row) => {
+    if (plan.system && plan.system !== "BOOKS") {
+      if (row.label === "Inventory workflows" || row.label === "Multi-company management") {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+export function getPlanComparisonValue(plan: PricingPlan, rowLabel: string): string | boolean {
+  switch (rowLabel) {
+    case "Best for":
+      return plan.description || "Tailored for your business operations";
+    case "Included users": {
+      const userFeature = plan.features.find((f) => f.label.toLowerCase().includes("included user"));
+      return userFeature ? userFeature.label : "1 user included";
+    }
+    case "Additional users": {
+      const additionalUserFeature = plan.features.find((f) => f.label.toLowerCase().includes("additional user"));
+      return additionalUserFeature ? additionalUserFeature.label : "PHP 100/user/month";
+    }
+    case "Priority support":
+      return true;
+    case "Inventory workflows":
+      return (
+        plan.code === "ACCOUNT_AND_INVENTORY_TRIAL" ||
+        plan.code === "BOOKS_TRIAL" ||
+        plan.code === "REGULAR_PLAN_BOOKS" ||
+        plan.code === "REGULAR_PLAN_ACCOUNTING_AND_INVENTORY" ||
+        plan.name.toLowerCase().includes("inventory")
+      );
+    case "Multi-company management":
+      return plan.name.toLowerCase().includes("company") || plan.code.includes("ADDITIONAL_COMPANY");
+    case "Branch and satellite add-ons":
+      return "Configurable";
+    default:
+      return "-";
+  }
+}
+
+export const OnboardingMonthNames = [
   "January",
   "February",
   "March",
@@ -105,14 +145,20 @@ const OnboardingMonthNames = [
   "December",
 ] as const;
 
+export function FormatOnboardingReportDateMonthDayLabel(value: string) {
+  const parts = GetOnboardingDateParts(value);
+
+  if (!parts) return "";
+
+  return `${OnboardingMonthNames[parts.month - 1]} ${parts.day}`;
+}
+
 function PadDatePart(value: number) {
   return String(value).padStart(2, "0");
 }
 
 function GetOnboardingDateValue(date: Date) {
-  return `${date.getFullYear()}-${PadDatePart(
-    date.getMonth() + 1,
-  )}-${PadDatePart(date.getDate())}`;
+  return `${date.getFullYear()}-${PadDatePart(date.getMonth() + 1)}-${PadDatePart(date.getDate())}`;
 }
 
 export function GetOnboardingDateParts(value: string) {
@@ -125,11 +171,7 @@ export function GetOnboardingDateParts(value: string) {
   const day = Number(match[3]);
   const date = new Date(year, month - 1, day);
 
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
     return null;
   }
 
@@ -175,15 +217,7 @@ export function IsCalendarYearReportRange(startDate: string, endDate: string) {
   const start = GetOnboardingDateParts(startDate);
   const end = GetOnboardingDateParts(endDate);
 
-  return Boolean(
-    start &&
-    end &&
-    start.month === 1 &&
-    start.day === 1 &&
-    end.month === 12 &&
-    end.day === 31 &&
-    start.year === end.year,
-  );
+  return Boolean(start && end && start.month === 1 && start.day === 1 && end.month === 12 && end.day === 31 && start.year === end.year);
 }
 
 export function FormatOnboardingReportDateLabel(value: string) {

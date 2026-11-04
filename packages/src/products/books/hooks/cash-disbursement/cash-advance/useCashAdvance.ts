@@ -200,7 +200,7 @@ export function useCashAdvanceActionForm(
   });
   const availabilityWarning = useMemo(() => policySettings.data
     ? getCashAdvanceAvailabilityWarning(values, policySettings.data.cashAdvance, partyOptionsQuery.data ?? [],
-        loadedRecord && ["Open", "Saved", "For Approval"].includes(loadedRecord.status) ? loadedRecord.formValues?.items : [])
+        loadedRecord && ["Saved", "For Approval"].includes(loadedRecord.status) ? loadedRecord.formValues?.items : [])
     : null, [values, policySettings.data, partyOptionsQuery.data, loadedRecord]);
   const draft = useModuleDraft({
     enabled: mode !== CashAdvanceActionModes.View,

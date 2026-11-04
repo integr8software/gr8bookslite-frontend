@@ -297,7 +297,8 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
     transactionId: record.id,
     lineEntries: rawDetails.map((detail, index) => ({
       id: detail.id ?? `line-${index + 1}`,
-      disbursementType: (detail as typeof detail & { disbursementTypeSnapshot?: string | null }).disbursementTypeSnapshot ?? undefined,
+      disbursementType: (detail as typeof detail & { disbursementType?: string | null; disbursementTypeSnapshot?: string | null }).disbursementType?.trim()
+        || (detail as typeof detail & { disbursementTypeSnapshot?: string | null }).disbursementTypeSnapshot?.trim() || undefined,
       disbursementTypeId: detail.disbursementTypeId ?? undefined,
       accountCode: detail.accountCode ?? "",
       accountName: detail.accountName || detail.accountTitle || "",

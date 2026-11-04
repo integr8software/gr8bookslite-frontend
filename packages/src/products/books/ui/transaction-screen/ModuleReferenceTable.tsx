@@ -42,7 +42,7 @@ export function ModuleReferenceTable({
   showAmount = false,
 }: ModuleReferenceTableProps) {
   const visibleColumns = showAmount
-    ? [...columns.slice(0, 2), { id: "amount", label: "Amount", className: "min-w-[9rem]" }, ...columns.slice(2)]
+    ? [...columns.slice(0, 2), { id: "amount", label: "Amount", className: "w-[12rem] min-w-[12rem] max-w-[12rem]" }, ...columns.slice(2)]
     : columns;
   const rowNumberStyle = { width: rowNumberColumnWidth, minWidth: rowNumberColumnWidth, maxWidth: rowNumberColumnWidth };
   return (

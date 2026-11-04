@@ -408,7 +408,7 @@ export function createCashVoucherExpenseEntryColumns({
           <ModuleDataEntryMoneyCell
             id={context.fieldId}
             name={context.fieldName}
-            value={entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount}
+            value={entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount}
             placeholder=""
             isInvalid={isInvalid}
             readOnly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isCashAdvanceReleaseEntry(entry))}
@@ -464,7 +464,7 @@ export function createCashVoucherExpenseEntryColumns({
                   vatCode: nextVatCode,
                   vatPercent: nextVatPercent,
                 },
-                entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount,
+                entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount,
                 nextTaxRate,
               );
 
@@ -527,7 +527,7 @@ export function createCashVoucherExpenseEntryColumns({
                   atcCode: nextEwtCode,
                   atcPercent: nextEwtPercent,
                 },
-                entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount,
+                entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount,
                 entry.taxRate,
               );
 
@@ -565,7 +565,7 @@ export function createCashVoucherExpenseEntryColumns({
           placeholder=""
           className={moduleDataEntryDropdownClassName}
           onChange={(value) => {
-            const enteredAmount = entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount;
+            const enteredAmount = entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount;
             const taxDetails = syncTaxDetailsAmount(
               {
                 ...entry.taxDetails,

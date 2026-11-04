@@ -136,7 +136,7 @@ export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, 
   accountCode: "Account Code",
   accountTitle: "Account Title",
   particulars: "Particulars",
-  partyName: "Supplier/Payee Name",
+  partyName: "Party Name",
   debit: "Debit",
   credit: "Credit",
 };

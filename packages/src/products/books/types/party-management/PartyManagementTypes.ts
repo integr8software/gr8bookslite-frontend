@@ -15,7 +15,7 @@ export type PartyType = "Vendor" | "Customer" | "Employee" | "Member";
 
 export type PartyPurchaseType = "Goods" | "Services" | "Assets";
 
-export type PartyDefaultTaxTreatment = "Top Up" | "Inclusive" | "None";
+export type PartyDefaultTaxTreatment = "Gross Up" | "Inclusive" | "None";
 
 export type PartyEntityType = string;
 

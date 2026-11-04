@@ -137,6 +137,7 @@ export async function fetchCashAdvanceEmployeeOptions(): Promise<CashAdvanceEmpl
   const response = await partyMaintenanceControllerFindOptionsV1(EmployeeApiPartyType);
 
   return response.parties.map((party) => ({
+    totalCashAdvance: party.totalCashAdvance,
     cashAdvanceBalance: party.cashAdvanceBalance ?? party.cashAdvanceLimit ?? "",
     cashAdvanceLimit: party.cashAdvanceLimit ?? "",
     partyCode: party.partyCodeNo,

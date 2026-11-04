@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { getPettyCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type {
   PettyCashReplenishmentAccountingEntryColumnsParams,
@@ -262,7 +263,7 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "atcTreatment",
       width: columnWidths.atcTreatment,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.atcTreatment === "None" ? "" : row.atcTreatment ?? ""} />,
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={AtcTreatmentSelectionOptions.find(({ value }) => value === row.atcTreatment)?.name ?? ""} />,
     },
     debit: {
       header: columnLabels.debit,

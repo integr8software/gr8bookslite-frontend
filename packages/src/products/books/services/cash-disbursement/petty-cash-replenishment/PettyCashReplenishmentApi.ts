@@ -60,7 +60,7 @@ export type PettyCashReplenishmentCopyFromCandidate = {
     disbursementType?: string | null;
     atcAmount: number;
     atcCode?: string | null;
-    atcTreatment?: "Inclusive" | "Top Up" | "None";
+    atcTreatment?: "Inclusive" | "Gross Up" | "None";
     atcId?: number | null;
     atcRate: number;
     id: string;
@@ -172,7 +172,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
       disburseAmount: String(disburseAmount),
       atcAmount: String(atcAmount),
       atcCode: d.atcCode ?? "",
-      atcTreatment: (d.atcTreatment as "Inclusive" | "Top Up" | "None") ?? "None",
+      atcTreatment: (d.atcTreatment as "Inclusive" | "Gross Up" | "None") ?? "None",
       atcId: d.atcId ?? null,
       atcPercent: String(d.atcRate ?? 0),
       netAmount: String(netAmount),
@@ -225,7 +225,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
       vatPercent: String(d.vatPercent ?? 0),
       vatAmount: String(vatAmount),
       atcCode: d.atcCode ?? "",
-      atcTreatment: (d.atcTreatment as "Inclusive" | "Top Up" | "None") ?? "None",
+      atcTreatment: (d.atcTreatment as "Inclusive" | "Gross Up" | "None") ?? "None",
       atcId: d.atcId ?? null,
       atcPercent: String(d.atcRate ?? 0),
       atcAmount: String(atcAmount),

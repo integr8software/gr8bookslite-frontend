@@ -27,6 +27,7 @@ export function createCashAdvanceItemColumns({
   onUpdateEntry,
   responsibilityCenterOptions,
   rows,
+  originalItems = [],
 }: CashAdvanceItemColumnsParams): Record<string, ModuleDataEntryColumn<CashAdvanceItem>> {
   const partySelectOptions = createPartyOptions("name", employeeOptions);
 
@@ -96,14 +97,19 @@ export function createCashAdvanceItemColumns({
         const effectiveBalance = row.cashAdvanceBalance?.trim() || employee?.cashAdvanceBalance?.trim() || "";
         const rowAmount = parseMoneyNumberInput(row.amount);
         const hasBalance = Boolean(effectiveBalance);
-        const balance = parseMoneyNumberInput(effectiveBalance);
+        const ownAmount = originalItems.filter((item) => item.partyCode === row.partyCode)
+          .reduce((sum, item) => sum + parseMoneyNumberInput(item.amount), 0);
+        const effectiveLimit = employee?.cashAdvanceLimit?.trim() || row.cashAdvanceLimit?.trim() || "";
+        const balance = employee?.totalCashAdvance !== undefined && effectiveLimit
+          ? Math.max(0, parseMoneyNumberInput(effectiveLimit) - Math.max(0, parseMoneyNumberInput(employee.totalCashAdvance) - ownAmount))
+          : parseMoneyNumberInput(effectiveBalance);
         const partyKey = row.partyCode.trim() || row.partyName.trim();
         const employeeTotal = partyKey
           ? rows
               .filter((r) => (r.partyCode.trim() || r.partyName.trim()) === partyKey)
               .reduce((sum, r) => sum + parseMoneyNumberInput(r.amount), 0)
           : rowAmount;
-        const isExceeded = hasBalance && rowAmount > 0 && (rowAmount > balance || employeeTotal > balance);
+        const isExceeded = !isReadonly && hasBalance && rowAmount > 0 && (rowAmount > balance || employeeTotal > balance);
         const warningMessage = isExceeded
           ? `Total Cash Advance Amount for ${row.partyName.trim() || "the employee"} cannot exceed the Available Cash Advance of ${formatCashAdvanceAmount(balance)}.`
           : undefined;

@@ -13,7 +13,6 @@ import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books
 import { CashAdvanceSettlementActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceReleaseSection";
 import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
-import { getJournalVoucherDetailTotals } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import { MultiCurrencyCatalog } from "@gr8books/frontend/products/books/data/system-administration/multi-currency-setup/MultiCurrencySetupData";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useJournalVoucherLookups } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucher";
@@ -92,7 +91,6 @@ function JournalVoucherActionInner() {
   const isCurrencyRateFocusedRef = useRef(false);
   const currencyOptions = useMemo(() => createJournalVoucherCurrencyDropdownOptions(), []);
   const taxCodes = useMemo(() => journalVoucherLookups.data?.taxCodes ?? [], [journalVoucherLookups.data?.taxCodes]);
-  const detailTotals = useMemo(() => getJournalVoucherDetailTotals(page.values.sourceDetails, taxCodes), [page.values.sourceDetails, taxCodes]);
   const detailPartyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const names = new Map<string, AppAdvancedDropdownOption>();
     for (const party of journalVoucherLookups.data?.parties ?? []) {
@@ -190,7 +188,7 @@ function JournalVoucherActionInner() {
       page.updateLine(partyAddTarget.id, "partyName", getPartyDisplayName(record));
       applyJournalVoucherLinePartyTaxDefaults(page, partyAddTarget.id, record, taxCodes);
     } else if (partyAddTarget?.kind === "detail") {
-      page.updateDetail(partyAddTarget.id, { partyName: getPartyDisplayName(record) });
+      page.updateDetail(partyAddTarget.id, { partyName: getPartyDisplayName(record) }, record);
     }
 
     setPartyAddTarget(null);
@@ -314,14 +312,14 @@ function JournalVoucherActionInner() {
           title="Journal Voucher Totals"
           currency={page.values.currencyType}
           rows={[
-            { label: "Subtotal (Gross Amount)", amount: detailTotals.grossAmount },
-            { label: "Net of VAT", amount: detailTotals.netOfVat },
-            ...detailTotals.taxRows,
+            ...(page.detailTotals.grossAmount !== 0 ? [{ label: "Sub Total (Gross Amount)", amount: page.detailTotals.grossAmount }] : []),
+            ...(page.detailTotals.taxRows.some((row) => row.label === "Input VAT" || row.label === "Output VAT")
+              ? [{ label: "Net of VAT", amount: page.detailTotals.netOfVat }] : []),
+            ...page.detailTotals.taxRows,
           ]}
-          totalLabel="Net Disbursement"
-          totalAmount={detailTotals.netDisbursement}
+          totalLabel="Variance"
+          totalAmount={Math.abs(page.totals.variance)}
         />
-        {page.isCashAdvanceExpenseFlow && !page.isReadonly ? <p className="px-4 py-2 text-sm">Record the actual expenses and credit the employee advance used. For expenses above the released amount, credit the remaining amount to the employee payable account. Keep the employee on these lines. Posting the JV makes the unused advance available for an OR, AR or CR return, or the excess expenses available for a CV/DV reimbursement.</p> : null}
         <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} />
         {page.isReadonly && page.values.status === "Posted" && cashAdvanceSource.data?.id ? <div className="px-4 pb-3">
           {cashAdvanceSettlement.isLoading ? <p role="status" className="text-sm">Loading Cash Advance settlement…</p>

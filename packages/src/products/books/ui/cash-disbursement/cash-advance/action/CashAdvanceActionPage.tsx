@@ -181,6 +181,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           onRetry={() => void releaseSummary.refetch()}
         />
         <CashAdvanceEntrySection
+          originalItems={form.record && ["Saved", "For Approval"].includes(form.record.status) ? form.record.formValues?.items : undefined}
           releaseSection={
             <CashAdvanceReleaseSection
               currency={form.values.currency}

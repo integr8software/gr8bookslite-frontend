@@ -43,6 +43,7 @@ export function CashAdvanceDetailEntryTable({
   onOpenPartyDrawer,
   onOpenResponsibilityCenterDrawer,
   onRowsChange,
+  originalItems,
   responsibilityCenterOptions,
   rows,
 }: CashAdvanceDetailEntryTableProps) {
@@ -81,6 +82,7 @@ export function CashAdvanceDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createCashAdvanceItemColumns({
+        originalItems,
         canAddDisbursementType,
         disbursementTypeEmptyMessage,
         employeeOptions: detailEmployeeOptions,
@@ -95,7 +97,7 @@ export function CashAdvanceDetailEntryTable({
         responsibilityCenterOptions,
         rows,
       }),
-    [canAddDisbursementType, detailEmployeeOptions, employeeEmptyMessage, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
+    [originalItems, canAddDisbursementType, detailEmployeeOptions, employeeEmptyMessage, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
   );
   const columns = useMemo<ModuleDataEntryColumn<CashAdvanceItem>[]>(
     () =>

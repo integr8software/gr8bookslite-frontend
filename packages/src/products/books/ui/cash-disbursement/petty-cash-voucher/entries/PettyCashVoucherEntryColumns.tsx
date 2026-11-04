@@ -304,7 +304,7 @@ export function createPettyCashVoucherItemColumns({
           menuMinWidth={140}
           placeholder=""
           onChange={(value) =>
-            updateItem(row.id, value === "Inclusive" || value === "Top Up"
+            updateItem(row.id, value === "Inclusive" || value === "Gross Up"
               ? { atcTreatment: value }
               : { atcTreatment: "None", atcCode: "", atcTaxId: "" })
           }

@@ -67,7 +67,7 @@ export const PartyVendorCustomerType = "Vendor/Customer";
 
 export const PartyPurchaseTypeOptions = ["Goods", "Services", "Assets"] as const satisfies readonly PartyPurchaseType[];
 
-export const PartyDefaultTaxTreatmentOptions = ["Inclusive", "Top Up"] as const satisfies readonly PartyDefaultTaxTreatment[];
+export const PartyDefaultTaxTreatmentOptions = ["Inclusive", "Gross Up"] as const satisfies readonly PartyDefaultTaxTreatment[];
 
 export const PartyEntityTypeOptions = [
   {

@@ -69,7 +69,7 @@ export type PettyCashVoucherCopyFromCandidate = {
     availableGrossAmount: number;
     atcAmount: number;
     atcCode?: string | null;
-    atcTreatment?: "Inclusive" | "Top Up" | "None";
+    atcTreatment?: "Inclusive" | "Gross Up" | "None";
     atcId?: number | null;
     atcPercent: number;
     grossAmount: number;
@@ -188,7 +188,7 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
       supplierName: d.partyNameSnapshot ?? "",
       particulars: getPettyCashVoucherParticularsWithRemarksFallback(d.particulars, remarks),
       remarks: "",
-      amount: String(d.atcTreatment === "Top Up" ? d.netPayableAmount ?? d.grossAmount ?? 0 : d.grossAmount ?? 0),
+      amount: String(d.atcTreatment === "Gross Up" ? d.netPayableAmount ?? d.grossAmount ?? 0 : d.grossAmount ?? 0),
       netAmount: String(d.netOfVatAmount ?? 0),
       vatPercent: String(d.vatPercent ?? 0),
       vatAmount: String(d.vatAmount ?? 0),

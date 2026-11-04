@@ -28,7 +28,6 @@ export function CashAdvanceLinkedReferenceTable({ referenceText, sourceCashAdvan
   const fallbackRows = linkedRows.length ? rows.filter((row) => !getCashAdvanceReference(row.moduleRefNo)) : rows;
   const mergedRows = Array.from(new Map([...fallbackRows, ...linkedRows].filter((row) => row.moduleRefNo !== currentDocumentNo).map((row) => [row.moduleRefNo, row])).values());
   return <>
-    {settlement.data ? <p className="text-sm font-medium text-darknavy">Cash Advance status: {settlement.data.displayStatus}</p> : null}
     {source.isError || receiptSource.isError || settlement.isError ? <p role="alert" className="text-sm">Could not load Cash Advance references. <button type="button" className="underline" onClick={() => { if (source.isError) void source.refetch(); if (receiptType && receiptId) void receiptSource.refetch(); if (sourceId) void settlement.refetch(); }}>Retry</button></p> : null}
     <ModuleReferenceTable {...props} rows={mergedRows} showAmount={Boolean(linkedRows.length) || props.showAmount} />
   </>;

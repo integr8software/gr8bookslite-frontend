@@ -1155,8 +1155,16 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   function handleUpdateEntryFields(entryId: string, updates: Partial<DisbursementLineEntry>) {
     const sourceEntry = values.lineEntries.find((entry) => entry.id === entryId);
     if (sourceEntry && isPaymentVoucherSourceLockedEntry(sourceEntry)) {
-      if (!isCashAdvanceReleaseEntry(sourceEntry)) return;
-      updates = { debit: updates.debit ?? sourceEntry.debit, credit: updates.credit ?? sourceEntry.credit, taxDetails: updates.taxDetails ?? sourceEntry.taxDetails };
+      updates = {
+        ...(updates.particulars !== undefined ? { particulars: updates.particulars } : {}),
+        ...(updates.remarks !== undefined ? { remarks: updates.remarks } : {}),
+        ...(isCashAdvanceReleaseEntry(sourceEntry) ? {
+          debit: updates.debit ?? sourceEntry.debit,
+          credit: updates.credit ?? sourceEntry.credit,
+          taxDetails: updates.taxDetails ?? sourceEntry.taxDetails,
+        } : {}),
+      };
+      if (!Object.keys(updates).length) return;
     }
     const isEditableExpenseEntry = sourceEntry !== undefined && !isGeneratedAccountingEntry(sourceEntry);
     if (sourceEntry && isGeneratedAccountingEntry(sourceEntry)) {

@@ -252,7 +252,7 @@ export function createRevolvingFundItemColumns({
           isSearchable={false}
           menuMinWidth={140}
           placeholder=""
-          onChange={(value) => updateItem(row.id, value === "Inclusive" || value === "Top Up"
+          onChange={(value) => updateItem(row.id, value === "Inclusive" || value === "Gross Up"
             ? { atcTreatment: value }
             : { atcTreatment: "None", ewtCode: "", ewtTaxId: "" })}
         />

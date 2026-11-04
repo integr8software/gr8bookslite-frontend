@@ -116,7 +116,7 @@ export const PartyInformationFormSchema = z
         message: PartyInformationInvalidTinMessage,
       }),
     atcCode: z.string().trim(),
-    defaultTaxTreatment: z.enum(["Top Up", "Inclusive", "None"]),
+    defaultTaxTreatment: z.enum(["Gross Up", "Inclusive", "None"]),
     defaultPurchaseInputVatTaxSourceKey: z.string().trim(),
     defaultPurchaseEwtTaxSourceKey: z.string().trim(),
     defaultPurchaseFwtTaxSourceKey: z.string().trim(),

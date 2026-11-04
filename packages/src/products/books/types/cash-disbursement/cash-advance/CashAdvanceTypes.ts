@@ -14,6 +14,7 @@ export type CashAdvanceSubmitConfirmationAction = "save" | "draft";
 export type CashAdvanceStatus = "Open" | "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 
 export type CashAdvanceEmployeeOption = {
+  totalCashAdvance?: string;
   cashAdvanceBalance: string;
   cashAdvanceLimit: string;
   partyCode: string;
@@ -144,6 +145,7 @@ export type CashAdvanceStoreState = {
 };
 
 export type CashAdvanceEntrySectionProps = {
+  originalItems?: CashAdvanceItem[];
   releaseSection?: ReactNode;
   canAddDisbursementType: boolean;
   accountCode?: string;
@@ -166,6 +168,7 @@ export type CashAdvanceEntrySectionProps = {
 };
 
 export type CashAdvanceDetailEntryTableProps = {
+  originalItems?: CashAdvanceItem[];
   employeeEmptyMessage?: string;
   canAddDisbursementType: boolean;
   error?: string;
@@ -192,6 +195,7 @@ export type CashAdvanceAccountingEntryTableProps = {
 };
 
 export type CashAdvanceItemColumnsParams = {
+  originalItems?: CashAdvanceItem[];
   employeeEmptyMessage?: string;
   canAddDisbursementType: boolean;
   disbursementTypeEmptyMessage: string;

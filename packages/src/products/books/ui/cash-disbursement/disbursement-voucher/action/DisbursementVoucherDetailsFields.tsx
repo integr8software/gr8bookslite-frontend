@@ -25,7 +25,6 @@ export function DisbursementVoucherDetailsFields({
   canAddProjectName,
   currencyOptions,
   errors,
-  isCopyLocked = false,
   isExchangeRateLoading,
   isReadonly,
   onOpenPartyNameDrawer,
@@ -39,7 +38,6 @@ export function DisbursementVoucherDetailsFields({
   paymentTypeRecords: propsPaymentTypeRecords,
   values,
 }: DisbursementVoucherDetailsFormProps) {
-  const sourceReadOnly = isReadonly || isCopyLocked;
   const [partySearch, setPartySearch] = useState("");
   const [exchangeRateInput, setExchangeRateInput] = useState<string | null>(null);
   const debouncedPartySearch = useDebounce(partySearch, 500);
@@ -80,14 +78,14 @@ export function DisbursementVoucherDetailsFields({
             <AppLookupDropdown
               value={values.partyCode}
               options={partyOptions}
-              readOnly={sourceReadOnly}
-              placeholder={sourceReadOnly ? "" : "Select Party Name"}
+              readOnly={isReadonly}
+              placeholder={isReadonly ? "" : "Select Party Name"}
               searchPlaceholder="Search Party Name"
               emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
               onOpen={handlePartyLookupOpen}
               onSearchChange={setPartySearch}
               addAction={
-                !sourceReadOnly && canAddPartyName
+                !isReadonly && canAddPartyName
                   ? {
                       label: "Add Party Name",
                       onClick: onOpenPartyNameDrawer,
@@ -107,13 +105,13 @@ export function DisbursementVoucherDetailsFields({
               value={values.projectName}
               options={projectOptions}
               showSelectedDetails
-              readOnly={sourceReadOnly}
-              placeholder={sourceReadOnly ? "" : "Select Project Name"}
+              readOnly={isReadonly}
+              placeholder={isReadonly ? "" : "Select Project Name"}
               searchPlaceholder="Search Project Name"
               emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
               onOpen={handleProjectLookupOpen}
               addAction={
-                !sourceReadOnly && canAddProjectName
+                !isReadonly && canAddProjectName
                   ? {
                       label: "Add Project Name",
                       onClick: onOpenProjectNameDrawer,
@@ -153,11 +151,11 @@ export function DisbursementVoucherDetailsFields({
               id="disbursement-voucher-currency"
               className="w-full min-w-0"
               value={values.currency}
-              readOnly={sourceReadOnly}
+              readOnly={isReadonly}
               isClearable={false}
               menuMinWidth={320}
               options={currencyOptions}
-              placeholder={sourceReadOnly ? "" : "Currency"}
+              placeholder={isReadonly ? "" : "Currency"}
               searchPlaceholder="Search Currency"
               onChange={(value) => onCurrencyChange(String(value))}
             />
@@ -167,9 +165,9 @@ export function DisbursementVoucherDetailsFields({
               id="disbursement-voucher-exchange-rate"
               type="text"
               inputMode="decimal"
-              value={sourceReadOnly ? formatExchangeRateDisplay(values.exchangeRate) : exchangeRateInput ?? formatExchangeRateDisplay(values.exchangeRate)}
-              readOnly={sourceReadOnly}
-              disabled={sourceReadOnly || isExchangeRateLoading}
+              value={isReadonly ? formatExchangeRateDisplay(values.exchangeRate) : exchangeRateInput ?? formatExchangeRateDisplay(values.exchangeRate)}
+              readOnly={isReadonly}
+              disabled={isReadonly || isExchangeRateLoading}
               onChange={(event) => {
                 const value = formatExchangeRateInput(event.target.value);
                 setExchangeRateInput(value);
@@ -180,19 +178,19 @@ export function DisbursementVoucherDetailsFields({
                 onUpdateField("exchangeRate", formatExchangeRateDisplay(exchangeRateInput ?? values.exchangeRate));
                 setExchangeRateInput(null);
               }}
-              className={`${TransactionFieldClassName} text-right tabular-nums${sourceReadOnly || isExchangeRateLoading ? " transaction-readonly-placeholder !bg-darknavy/[0.025]" : ""}`}
-              placeholder={sourceReadOnly ? "" : "0.00"}
+              className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder !bg-darknavy/[0.025]" : ""}`}
+              placeholder={isReadonly ? "" : "0.00"}
             />
           </TransactionField>
           <div className="xl:col-span-2">
             <TransactionField compact label="Remarks" error={errors.remarks}>
               <AppLimitedTextarea
                 value={values.remarks}
-                readOnly={sourceReadOnly}
+                readOnly={isReadonly}
                 onChange={(event) => onUpdateField("remarks", event.target.value)}
-                className={`${TransactionFieldClassName} min-h-24 max-w-full resize py-3${sourceReadOnly ? " !bg-darknavy/[0.025]" : ""}`}
+                className={`${TransactionFieldClassName} min-h-24 max-w-full resize py-3${isReadonly ? " !bg-darknavy/[0.025]" : ""}`}
                 counterMode="used"
-                placeholder={sourceReadOnly ? "" : "Enter remarks (optional)..."}
+                placeholder={isReadonly ? "" : "Enter remarks (optional)..."}
               />
             </TransactionField>
           </div>

@@ -110,6 +110,8 @@ export type JournalVoucherLookupAccount = {
 };
 
 export type JournalVoucherLookupParty = {
+  defaultTaxTreatment?: string;
+  defaultPurchaseFwtTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultSalesCwtTaxSourceKey?: string;

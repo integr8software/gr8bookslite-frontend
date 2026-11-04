@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { getRevolvingFundViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import type {
   RevolvingFundReplenishmentAccountingEntryColumnsParams,
@@ -310,7 +311,7 @@ export function createRevolvingFundReplenishmentAccountingColumns({
       id: "atcTreatment",
       width: columnWidths.atcTreatment,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.atcTreatment === "None" ? "" : row.atcTreatment ?? ""} />,
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={AtcTreatmentSelectionOptions.find(({ value }) => value === row.atcTreatment)?.name ?? ""} />,
     },
     debit: {
       header: columnLabels.debit,

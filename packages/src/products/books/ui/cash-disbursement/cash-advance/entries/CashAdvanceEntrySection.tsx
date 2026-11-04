@@ -14,6 +14,7 @@ export function CashAdvanceEntrySection({
   onOpenItemResponsibilityCenterDrawer,
   onOpenItemPartyDrawer,
   onRowsChange,
+  originalItems,
   releaseSection,
   remarks = "",
   responsibilityCenterOptions = [],
@@ -29,6 +30,7 @@ export function CashAdvanceEntrySection({
   return (
     <div className="grid gap-5">
       <CashAdvanceDetailEntryTable
+        originalItems={originalItems}
         canAddDisbursementType={canAddDisbursementType}
         error={error}
         employeeOptions={employeeOptions}

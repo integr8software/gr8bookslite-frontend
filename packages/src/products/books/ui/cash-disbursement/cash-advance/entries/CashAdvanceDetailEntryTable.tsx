@@ -131,6 +131,12 @@ export function CashAdvanceDetailEntryTable({
   const totalAmount = useMemo(() => calculateCashAdvanceTotal(rows), [rows]);
 
   return (
+    <>
+      {rows.length === 0 ? (
+        <p role="status" className="text-sm text-darknavy/60">
+          {isReadonly ? "No Cash Advance entries found." : "No Cash Advance entries yet. Use Add Entry to get started."}
+        </p>
+      ) : null}
     <ModuleDataEntry rowNumberColumnWidth={48} bordered autoGrow integratedHeader collapsible collapseOnHeaderClick
       error={error}
       addButtonLabel="Add Entry"
@@ -183,6 +189,7 @@ export function CashAdvanceDetailEntryTable({
       onUpdateColumnHeader={handleUpdateColumnHeader}
       onUpdateColumnWidth={handleUpdateColumnWidth}
     />
+    </>
   );
 }
 

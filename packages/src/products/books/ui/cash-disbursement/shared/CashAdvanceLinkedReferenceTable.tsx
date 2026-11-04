@@ -31,6 +31,6 @@ export function CashAdvanceLinkedReferenceTable({ referenceText, sourceCashAdvan
   return <>
     {isLoading ? <p role="status" className="text-sm">Loading Cash Advance references...</p> : null}
     {source.isError || receiptSource.isError || settlement.isError ? <p role="alert" className="text-sm">Could not load Cash Advance references. <button type="button" className="underline" onClick={() => { if (source.isError) void source.refetch(); if (receiptType && receiptId) void receiptSource.refetch(); if (sourceId) void settlement.refetch(); }}>Retry</button></p> : null}
-    {!isLoading || mergedRows.length > 0 ? <ModuleReferenceTable {...props} rows={mergedRows} showAmount={Boolean(linkedRows.length) || props.showAmount} /> : null}
+    {!isLoading || mergedRows.length > 0 ? <ModuleReferenceTable emptyMessage="No linked Cash Advance references." {...props} rows={mergedRows} showAmount={Boolean(linkedRows.length) || props.showAmount} /> : null}
   </>;
 }

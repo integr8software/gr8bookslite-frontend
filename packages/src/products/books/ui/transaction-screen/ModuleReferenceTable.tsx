@@ -22,6 +22,7 @@ type ModuleReferenceTableProps = {
   matchDataEntrySizing?: boolean;
   rowNumberColumnWidth?: number;
   showAmount?: boolean;
+  emptyMessage?: string;
 };
 
 const columns = [
@@ -40,6 +41,7 @@ export function ModuleReferenceTable({
   matchDataEntrySizing = false,
   rowNumberColumnWidth = 64,
   showAmount = false,
+  emptyMessage = "No linked references",
 }: ModuleReferenceTableProps) {
   const visibleColumns = showAmount
     ? [...columns.slice(0, 2), { id: "amount", label: "Amount", className: "w-[12rem] min-w-[12rem] max-w-[12rem]" }, ...columns.slice(2)]
@@ -133,7 +135,7 @@ export function ModuleReferenceTable({
                   </td>
                   <td colSpan={visibleColumns.length} className="app-theme-field border p-0 text-center text-sm text-darknavy/45">
                     <div className="flex h-8 items-center justify-center px-3">
-                      No linked references
+                      {emptyMessage}
                     </div>
                   </td>
                 </tr>

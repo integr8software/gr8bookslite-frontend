@@ -165,6 +165,17 @@ function OfficialReceiptActionInner<TReceipt>({
           isSubmitting={receiptForm.isSubmitting}
           onSaveDraft={() => receiptForm.submitReceipt(true)}
         />
+        {mode === "add" ? (
+          refundCandidatesQuery.isLoading ? (
+            <p role="status" className="text-sm text-darknavy/60">Loading Cash Advance refund records...</p>
+          ) : refundCandidatesQuery.isError ? (
+            <p role="alert" className="text-sm text-coralpink">
+              Could not load Cash Advance refund records. <button type="button" className="underline" onClick={() => void refundCandidatesQuery.refetch()}>Retry</button>
+            </p>
+          ) : refundCandidatesQuery.isSuccess && refundCopyRecords.length === 0 ? (
+            <p role="status" className="text-sm text-darknavy/60">No Cash Advance refunds available to copy.</p>
+          ) : null
+        ) : null}
         {journalVoucherCopyFrom.isError ? (
           <div role="alert" className="rounded-md border border-coralpink/30 bg-coralpink/5 px-3 py-2 text-sm font-semibold text-coralpink">
             {journalVoucherCopyFrom.error instanceof Error

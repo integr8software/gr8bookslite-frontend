@@ -118,7 +118,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     [responsibilityCenterStore.classifications, responsibilityCenterStore.types],
   );
   if (form.isLoading) {
-    return null;
+    return <p role="status" className="text-sm">Loading Cash Advance...</p>;
   }
   if (form.isRecordMissing) {
     return <CashAdvanceNotFound />;
@@ -174,6 +174,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           onUpdateAutomaticDueDate={form.updateAutomaticDueDate}
         />
         <CashAdvanceReferenceSection
+          emptyMessage="No linked releases or settlements for this Cash Advance."
           transactionNo={form.record?.transNo}
           summary={releaseSummary.data}
           isLoading={releaseSummary.isLoading}
@@ -277,7 +278,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
               );
             } else {
               form.selectRequestor({
-                partyName: record.partyName,
+                partyName,
                 defaultPaymentTypeId: record.defaultPaymentTypeId,
                 defaultPaymentTypeName: record.defaultPaymentTypeName,
                 defaultBankAccountId: record.defaultBankAccountId,

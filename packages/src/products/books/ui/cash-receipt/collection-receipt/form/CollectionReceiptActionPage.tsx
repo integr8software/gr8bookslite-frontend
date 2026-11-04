@@ -213,6 +213,17 @@ function CollectionReceiptActionInner<TReceipt>({
           isSubmitting={receiptForm.isSubmitting}
           onSaveDraft={() => receiptForm.submitReceipt(true)}
         />
+        {mode === "add" ? (
+          refundCandidatesQuery.isLoading ? (
+            <p role="status" className="text-sm text-darknavy/60">Loading Cash Advance refund records...</p>
+          ) : refundCandidatesQuery.isError ? (
+            <p role="alert" className="text-sm text-coralpink">
+              Could not load Cash Advance refund records. <button type="button" className="underline" onClick={() => void refundCandidatesQuery.refetch()}>Retry</button>
+            </p>
+          ) : refundCandidatesQuery.isSuccess && refundCopyRecords.length === 0 ? (
+            <p role="status" className="text-sm text-darknavy/60">No Cash Advance refunds available to copy.</p>
+          ) : null
+        ) : null}
         <ModuleTransactionTracker
           currentStep="CR"
           steps={[

@@ -307,7 +307,7 @@ function JournalVoucherActionInner() {
           </TransactionSection>
         </div>
 
-        <ModuleReferenceTable sourceDocument={page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined} referenceText={paymentSource.data?.referenceNo ?? ""} currentDocumentNo={page.values.transactionNo} rowNumberColumnWidth={48} collapsible rows={referenceRows} number={3} matchDataEntrySizing />
+        <ModuleReferenceTable emptyMessage="No linked references for this Journal Voucher." sourceDocument={page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined} referenceText={paymentSource.data?.referenceNo ?? ""} currentDocumentNo={page.values.transactionNo} rowNumberColumnWidth={48} collapsible rows={referenceRows} number={3} matchDataEntrySizing />
         <JournalVoucherDetailEntryTable details={page.values.sourceDetails} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} partyOptions={detailPartyOptions} responsibilityCenterOptions={detailResponsibilityCenterOptions} onAddPartyName={partyStore.permissions.canCreate ? (id) => setPartyAddTarget({ kind: "detail", id }) : undefined} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "detail", id }) : undefined} onAddDisbursementType={disbursementTypeStore.permissions.canCreate ? setDisbursementTypeAddTarget : undefined} page={page} />
         <CashDisbursementTotalsSection
           number={5}

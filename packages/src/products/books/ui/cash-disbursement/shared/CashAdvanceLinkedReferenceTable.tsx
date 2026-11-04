@@ -9,7 +9,7 @@ import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services
 import { fetchCashAdvanceSettlement, fetchCashAdvanceReceiptSource } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 
-export function CashAdvanceLinkedReferenceTable({ referenceText, sourceCashAdvanceNo, sourceDocument, receiptType, receiptId, currentDocumentNo, rows, ...props }: ComponentProps<typeof ModuleReferenceTable> & { referenceText: string; sourceCashAdvanceNo?: string; sourceDocument?: { type: "CV" | "DV" | "JV"; id?: string }; receiptType?: "OR" | "AR" | "CR"; receiptId?: string; currentDocumentNo?: string }) {
+export function CashAdvanceLinkedReferenceTable({ referenceText, sourceCashAdvanceNo, sourceDocument, receiptType, receiptId, currentDocumentNo, rows, emptyMessage = "No linked Cash Advance references.", ...props }: ComponentProps<typeof ModuleReferenceTable> & { referenceText: string; sourceCashAdvanceNo?: string; sourceDocument?: { type: "CV" | "DV" | "JV"; id?: string }; receiptType?: "OR" | "AR" | "CR"; receiptId?: string; currentDocumentNo?: string }) {
   const companyId = useAppStore((state) => state.activeCompanyId);
   const source = useCashAdvanceWorkflowSource(referenceText, sourceCashAdvanceNo, sourceDocument);
   const receiptSource = useQuery({
@@ -28,9 +28,10 @@ export function CashAdvanceLinkedReferenceTable({ referenceText, sourceCashAdvan
   const fallbackRows = linkedRows.length ? rows.filter((row) => !getCashAdvanceReference(row.moduleRefNo)) : rows;
   const mergedRows = Array.from(new Map([...fallbackRows, ...linkedRows].filter((row) => row.moduleRefNo !== currentDocumentNo).map((row) => [row.moduleRefNo, row])).values());
   const isLoading = source.isLoading || receiptSource.isLoading || settlement.isLoading;
+  const isError = source.isError || receiptSource.isError || settlement.isError;
   return <>
     {isLoading ? <p role="status" className="text-sm">Loading Cash Advance references...</p> : null}
-    {source.isError || receiptSource.isError || settlement.isError ? <p role="alert" className="text-sm">Could not load Cash Advance references. <button type="button" className="underline" onClick={() => { if (source.isError) void source.refetch(); if (receiptType && receiptId) void receiptSource.refetch(); if (sourceId) void settlement.refetch(); }}>Retry</button></p> : null}
-    {!isLoading || mergedRows.length > 0 ? <ModuleReferenceTable emptyMessage="No linked Cash Advance references." {...props} rows={mergedRows} showAmount={Boolean(linkedRows.length) || props.showAmount} /> : null}
+    {isError ? <p role="alert" className="text-sm">Could not load Cash Advance references. <button type="button" className="underline" onClick={() => { if (source.isError) void source.refetch(); if (receiptType && receiptId) void receiptSource.refetch(); if (sourceId) void settlement.refetch(); }}>Retry</button></p> : null}
+    {(!isLoading && !isError) || mergedRows.length > 0 ? <ModuleReferenceTable {...props} emptyMessage={emptyMessage} rows={mergedRows} showAmount={Boolean(linkedRows.length) || props.showAmount} /> : null}
   </>;
 }

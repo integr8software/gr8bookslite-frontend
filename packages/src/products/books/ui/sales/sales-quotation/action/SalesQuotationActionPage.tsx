@@ -69,7 +69,7 @@ function SalesQuotationActionPageInner() {
     return options;
   }, [parties, page.values.partyCode, page.values.partyName]);
   const title = getSalesQuotationTitle(page.mode, page.existingRequest?.transNo);
-  const totals = getSalesQuotationTotals({ items: page.values.items });
+  const totals = getSalesQuotationTotals({ items: page.effectiveItems });
   const linkedSalesOrder = useMemo(() => {
     const relatedOrders = salesOrders.filter((order) => order.referenceNo === page.values.transNo);
     return relatedOrders.find((order) => order.status === "Approved") ?? relatedOrders[0];
@@ -211,19 +211,21 @@ function SalesQuotationActionPageInner() {
           isReadonly={page.isReadonly}
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
-          rows={page.values.items}
+          isCwtRateFromParty={page.isCwtRateFromParty}
+          rows={page.effectiveItems}
           onRowsChange={page.updateItems}
         />
       </TransactionSection>
 
       <TransactionTotalsSummary
+        customizationKey="sales-quotation:visible-totals"
         title="Sales Quotation Totals"
         rows={[
           { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
           { label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) },
           { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
           { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
-          { label: "EWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) },
+          { label: "CWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) },
         ]}
         totalLabel="Total SQ Amount"
         totalValue={formatSummaryMoney(totals.netAmount, page.values.currency)}
@@ -231,7 +233,7 @@ function SalesQuotationActionPageInner() {
 
       <SalesDocumentSupportSections
         number={4}
-        apiPath="/accounting/sales/sales-quotation"
+        apiPath="/sales/sales-quotation"
         recordId={page.existingRequest?.id}
         status={page.values.status}
         attachments={

@@ -83,6 +83,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   error?: string;
   exportOptions?: ModuleDataEntryExportOption[];
   footerDetails?: ReactNode;
+  headerActions?: ReactNode;
   summaryCells?: Record<string, ReactNode>;
   summaryEndContent?: ReactNode;
   summaryRowHeader?: ReactNode;
@@ -101,6 +102,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   title: ReactNode;
   hideHeader?: boolean;
   hideFooter?: boolean;
+  hideRowActionMenu?: boolean;
   isSquare?: boolean;
   embedded?: boolean;
   sectionNumber?: number | string;
@@ -147,6 +149,7 @@ export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
   fitColumnsToContainer?: boolean;
   isDraggable: boolean;
   isReadonly: boolean;
+  hideRowActionMenu?: boolean;
   isRowReadonly?: (row: TRow) => boolean;
   isRowNumberColumnFixed: boolean;
   rowNumberColumnWidth?: number;

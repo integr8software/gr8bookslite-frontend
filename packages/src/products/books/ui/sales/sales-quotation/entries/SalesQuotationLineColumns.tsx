@@ -44,6 +44,7 @@ export function createSalesQuotationLineColumns(
   onUpdateEntry: SalesQuotationEntryUpdater,
   itemOptions: ItemRecord[] = [],
   discountOptions: Discount[] = [],
+  isCwtRateFromParty = false,
 ): ModuleDataEntryColumn<SalesQuotationItem>[] {
   return SalesQuotationEntryColumnConfigs.map((column) => ({
     header: column.header,
@@ -56,6 +57,7 @@ export function createSalesQuotationLineColumns(
         fieldId={context.fieldId}
         fieldName={context.fieldName}
         isReadonly={isReadonly}
+        isCwtRateFromParty={isCwtRateFromParty}
         discountOptions={discountOptions}
         itemOptions={itemOptions}
         row={row}
@@ -70,6 +72,7 @@ function SalesQuotationEntryCell({
   fieldId,
   fieldName,
   isReadonly,
+  isCwtRateFromParty,
   discountOptions,
   itemOptions,
   onUpdateEntry,
@@ -79,6 +82,7 @@ function SalesQuotationEntryCell({
   fieldId: string;
   fieldName: string;
   isReadonly: boolean;
+  isCwtRateFromParty: boolean;
   discountOptions: Discount[];
   itemOptions: ItemRecord[];
   onUpdateEntry: SalesQuotationEntryUpdater;
@@ -258,7 +262,7 @@ function SalesQuotationEntryCell({
         id={fieldId}
         name={fieldName}
         value={value}
-        readOnly={isReadonly}
+        readOnly={isReadonly || (column.id === "ewtRate" && isCwtRateFromParty)}
         onValueChange={(nextValue) => onUpdateEntry(row.id, { [column.id]: Number(nextValue) })}
         className={entryCellControlClassName("text-right tabular-nums")}
       />
@@ -337,8 +341,8 @@ const SalesQuotationEntryColumnConfigs = [
   column("Item Price", "itemPrice", AmountColumnKind, 110, "w-[7rem]"),
   column("Gross Amount", "grossAmount", AmountColumnKind, 150, "w-[9.5rem]"),
   column("VAT Amount", "vatAmount", AmountColumnKind, 110, "w-[7rem]"),
-  column("EWT Rate (%)", "ewtRate", AmountColumnKind, 130, "w-[8.125rem]"),
-  column("EWT Amount", "ewtAmount", AmountColumnKind, 130, "w-[8.125rem]"),
+  column("CWT Rate (%)", "ewtRate", AmountColumnKind, 130, "w-[8.125rem]"),
+  column("CWT Amount", "ewtAmount", AmountColumnKind, 130, "w-[8.125rem]"),
   column("Discount Maintenance", "discountMaintenanceId", TextColumnKind, 190, "w-[12rem]"),
   column("Discount Type", "discountValueType", SelectColumnKind, 125, "w-[8rem]"),
   column("Discount % / Amount", "discountPercent", AmountColumnKind, 135, "w-[8.5rem]"),

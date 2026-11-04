@@ -34,6 +34,10 @@ export function useSalesOrderActionPage() {
   const appliedSourceQuotationRef = useRef<string | null>(null);
   const loadedOrderRef = useRef<string | null>(null);
   const existingOrder = orders.find((order) => order.id === params.recordId);
+  const initialEditValues = useMemo(
+    () => existingOrder ? createSalesOrderFormValues(existingOrder) : undefined,
+    [existingOrder],
+  );
   const orderNumberSetup = useMemo(
     () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "SO", activeBranchId),
     [activeBranchId, transactionNumberSetup.setups],
@@ -119,6 +123,13 @@ export function useSalesOrderActionPage() {
 
   async function save(navigateAfterSave = true) {
     if (isReadonly || isSubmitting) return undefined;
+    if (mode === "edit" && existingOrder && initialEditValues &&
+      (activeBranchId ?? existingOrder.branchUnitId) === existingOrder.branchUnitId &&
+      JSON.stringify(values) === JSON.stringify(initialEditValues)) {
+      toast.success("No changes to save.");
+      if (navigateAfterSave) router.push(`${SalesOrderHref}/view/${existingOrder.id}`);
+      return existingOrder;
+    }
     const nextErrors = validateSalesQuotationForm(values);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);

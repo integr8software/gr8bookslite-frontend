@@ -2365,6 +2365,19 @@ export const ItemBasicInfoResponseDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
+/**
+ * @nullable
+ */
+export type ItemBasicInfoResponseDtoItemType = typeof ItemBasicInfoResponseDtoItemType[keyof typeof ItemBasicInfoResponseDtoItemType] | null;
+
+
+export const ItemBasicInfoResponseDtoItemType = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Expenses: 'Expenses',
+  Fixed_Asset: 'Fixed Asset',
+} as const;
+
 export interface ItemBasicInfoResponseDto {
   /**
      * Replace all supplier rows. Nonempty lists require exactly one default.
@@ -2404,6 +2417,8 @@ export interface ItemBasicInfoResponseDto {
   tags?: string[];
   status?: ItemBasicInfoResponseDtoStatus;
   id: string;
+  /** @nullable */
+  itemType?: ItemBasicInfoResponseDtoItemType;
   categoryName: string;
   unitOfMeasurementSymbol: string;
   responsibilityCenterName: string;
@@ -2477,6 +2492,16 @@ export interface ItemSupplierDto {
   isDefault: boolean;
 }
 
+export type CreateItemBasicInfoDtoItemType = typeof CreateItemBasicInfoDtoItemType[keyof typeof CreateItemBasicInfoDtoItemType];
+
+
+export const CreateItemBasicInfoDtoItemType = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Expenses: 'Expenses',
+  Fixed_Asset: 'Fixed Asset',
+} as const;
+
 export type CreateItemBasicInfoDtoStatus = typeof CreateItemBasicInfoDtoStatus[keyof typeof CreateItemBasicInfoDtoStatus];
 
 
@@ -2502,6 +2527,7 @@ export interface CreateItemBasicInfoDto {
   skuCode?: string;
   /** @maxLength 150 */
   name: string;
+  itemType: CreateItemBasicInfoDtoItemType;
   /** @maxLength 100 */
   barcode?: string;
   /** @pattern ^[1-9][0-9]*$ */
@@ -2530,6 +2556,64 @@ export interface CreateItemBasicInfoDto {
   status?: CreateItemBasicInfoDtoStatus;
 }
 
+export type QuickEntryItemDtoItemType = typeof QuickEntryItemDtoItemType[keyof typeof QuickEntryItemDtoItemType];
+
+
+export const QuickEntryItemDtoItemType = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Expenses: 'Expenses',
+  Fixed_Asset: 'Fixed Asset',
+} as const;
+
+export interface QuickEntryItemDto {
+  /**
+     * Required when item numbering is manual.
+     * @maxLength 50
+     */
+  code?: string;
+  /** @maxLength 150 */
+  name: string;
+  itemType: QuickEntryItemDtoItemType;
+  /** @pattern ^[1-9][0-9]*$ */
+  categoryId: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  unitOfMeasurementId: string;
+  /** @maxLength 150 */
+  brand?: string;
+  /** @minimum 0 */
+  cost: number;
+  /** @minimum 0 */
+  suggestedPrice: number;
+  /** @minimum 0 */
+  sellingPrice: number;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  taxTreatment?: string | null;
+}
+
+export interface CreateItemsQuickEntryDto {
+  /** @minimum 1 */
+  branchUnitId?: number;
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: QuickEntryItemDto[];
+}
+
+export type UpdateItemBasicInfoDtoItemType = typeof UpdateItemBasicInfoDtoItemType[keyof typeof UpdateItemBasicInfoDtoItemType];
+
+
+export const UpdateItemBasicInfoDtoItemType = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Expenses: 'Expenses',
+  Fixed_Asset: 'Fixed Asset',
+} as const;
+
 export type UpdateItemBasicInfoDtoStatus = typeof UpdateItemBasicInfoDtoStatus[keyof typeof UpdateItemBasicInfoDtoStatus];
 
 
@@ -2550,6 +2634,7 @@ export interface UpdateItemBasicInfoDto {
   skuCode?: string;
   /** @maxLength 150 */
   name?: string;
+  itemType?: UpdateItemBasicInfoDtoItemType;
   /** @maxLength 100 */
   barcode?: string;
   /** @pattern ^[1-9][0-9]*$ */

@@ -47,7 +47,7 @@ export const SalesQuotationFormValidationSchema = z
     projectCode: z.string(),
     projectName: z.string(),
     remarks: z.string(),
-    status: z.enum(["Draft", "Open", "Approved", "Closed", "Cancelled"]),
+    status: z.enum(["Draft", "Open", "For Approval", "Approved", "Disapproved", "Closed", "Cancelled"]),
     vatInclusiveMode: z.enum(["VAT Ex", "VAT Inc"]),
     telephoneNo: requiredText("Enter the telephone number."),
     transNo: requiredText("Enter a transaction number."),

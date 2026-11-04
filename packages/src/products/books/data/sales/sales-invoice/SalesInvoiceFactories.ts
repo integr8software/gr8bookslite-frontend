@@ -51,6 +51,27 @@ export function createBlankSalesInvoiceAccountEntry(overrides: Partial<SalesInvo
   };
 }
 
+export function resolveSalesInvoiceAccountEntries(
+  entries: SalesInvoiceAccountEntry[],
+  accounts: Pick<SalesInvoiceAccountEntry, "accountCode" | "accountTitle">[],
+): SalesInvoiceAccountEntry[] {
+  const byCode = new Map(accounts.map((account) => [account.accountCode.trim(), account]));
+  const byTitle = new Map<string, typeof accounts>();
+  accounts.forEach((account) => {
+    const title = account.accountTitle.trim().toLowerCase();
+    byTitle.set(title, [...(byTitle.get(title) ?? []), account]);
+  });
+
+  return entries.map((entry) => {
+    const code = entry.accountCode.trim();
+    const title = entry.accountTitle.trim();
+    const titleMatches = byTitle.get(title.toLowerCase()) ?? [];
+    const account = (code && byCode.get(code)) || (!code && byCode.get(title)) || (!code && titleMatches.length === 1 && titleMatches[0]);
+    if (!account || (entry.accountCode === account.accountCode && entry.accountTitle === account.accountTitle)) return entry;
+    return { ...entry, accountCode: account.accountCode, accountTitle: account.accountTitle };
+  });
+}
+
 export function createSalesInvoiceAccountingEntries(
   lineItems: SalesInvoiceLineItem[],
   existingEntries: SalesInvoiceAccountEntry[] = [],

@@ -1,5 +1,6 @@
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { SalesQuotationCurrencyOptions } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
+import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type {
 	DeliveryReceiptAccountingEntry,
 	DeliveryReceiptFormValues,
@@ -214,6 +215,23 @@ export function calculateDeliveryReceiptTotalQuantity(
 		(total, entry) => total + parseMoneyNumberInput(entry.quantity),
 		0,
 	);
+}
+
+export function calculateDeliveryReceiptInventoryCost(
+	entries: DeliveryReceiptLineEntry[],
+	items: ItemRecord[],
+) {
+	const itemsByCode = new Map(items.map((item) => [item.code.trim().toLowerCase(), item]));
+	const itemsById = new Map(items.map((item) => [item.id, item]));
+	const itemsBySku = new Map(items.filter((item) => item.skuCode.trim()).map((item) => [item.skuCode.trim().toLowerCase(), item]));
+	const itemsByBarcode = new Map(items.filter((item) => item.barcode.trim()).map((item) => [item.barcode.trim().toLowerCase(), item]));
+	const total = entries.reduce((amount, entry) => {
+		const code = entry.itemCode.trim().toLowerCase();
+		const item = (entry.itemId ? itemsById.get(entry.itemId) : undefined) ??
+			itemsByCode.get(code) ?? itemsBySku.get(code) ?? itemsByBarcode.get(entry.barcode.trim().toLowerCase());
+		return amount + parseMoneyNumberInput(entry.quantity) * (item?.costPrice ?? 0);
+	}, 0);
+	return Math.round((total + Number.EPSILON) * 100) / 100;
 }
 
 export function formatDeliveryReceiptDate(value: string) {

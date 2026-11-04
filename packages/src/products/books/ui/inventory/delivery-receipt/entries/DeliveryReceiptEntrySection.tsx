@@ -41,6 +41,7 @@ type DeliveryReceiptEntrySectionProps = {
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   uomOptions: AppAdvancedDropdownOption[];
   warehouseOptions?: AppAdvancedDropdownOption[];
+  defaultWarehouse?: string;
   orderedQuantityByLineId?: Record<string, number>;
   previouslyDeliveredQuantityByLineId?: Record<string, number>;
   vatTypeOptions: AppAdvancedDropdownOption[];
@@ -58,6 +59,7 @@ export function DeliveryReceiptEntrySection({
   responsibilityCenterOptions,
   uomOptions,
   warehouseOptions = [],
+  defaultWarehouse = "",
   orderedQuantityByLineId = {},
   previouslyDeliveredQuantityByLineId = {},
   vatTypeOptions,
@@ -207,7 +209,7 @@ export function DeliveryReceiptEntrySection({
   }
 
   function addRows(count: number) {
-    onRowsChange([...rows, ...createDeliveryReceiptLineEntries(count)]);
+    onRowsChange([...rows, ...createDeliveryReceiptLineEntries(count).map((row) => ({ ...row, warehouse: defaultWarehouse }))]);
   }
 
   return (
@@ -235,7 +237,9 @@ export function DeliveryReceiptEntrySection({
         onDuplicateRow={(rowId) => onRowsChange(duplicateDeliveryReceiptLine(rows, rowId))}
         onFitColumnWidth={() => undefined}
         onImport={() => undefined}
-        onInsertRow={(rowId, position) => onRowsChange(insertDeliveryReceiptLine(rows, rowId, position))}
+        onInsertRow={(rowId, position) => onRowsChange(insertDeliveryReceiptLine(rows, rowId, position).map((row) =>
+          rows.some((existing) => existing.id === row.id) ? row : { ...row, warehouse: defaultWarehouse },
+        ))}
         onMoveRow={(fromRowId, toRowId) => onRowsChange(moveDeliveryReceiptLine(rows, fromRowId, toRowId))}
         onRemoveRow={(rowId) => onRowsChange(removeDeliveryReceiptLine(rows, rowId))}
         onResetColumns={() => setVisibleColumnIds(DefaultVisibleColumnIds)}

@@ -21,7 +21,9 @@ import {
   createSalesInvoiceAccountingEntries,
   createSalesInvoiceFormValues,
   createSalesInvoiceFormValuesFromRecord,
+  resolveSalesInvoiceAccountEntries,
 } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import { calculateSalesInvoiceTotals, recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
@@ -125,6 +127,7 @@ export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(selecto
 export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId?: string, onSaved?: (record: SalesInvoiceRecord) => void) {
   const deliveryReceiptStore = useDeliveryReceiptStore();
   const salesOrderStore = useSalesOrderStore();
+  const postingAccountsQuery = usePostingAccountLookup();
   const transactionNumberState = useTransactionNumberSetupStore();
   const branchUnitId = useAppStore((state) => state.activeBranchId);
   const salesInvoiceNumberSetup = useMemo(
@@ -132,7 +135,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
     [branchUnitId, transactionNumberState.setups],
   );
   const temporaryTransactionNumberPreview = getNextPurchaseTransactionNumberPreview(salesInvoiceNumberSetup);
-  const isTransactionNumberReadonly = mode === "add" && salesInvoiceNumberSetup?.inputMode === "Auto";
+  const isTransactionNumberReadonly = mode !== "add" || salesInvoiceNumberSetup?.inputMode === "Auto";
   const lastAppliedTemporaryNumberRef = useRef(temporaryTransactionNumberPreview);
   const initialRecord = null;
   const [loadedRecord, setLoadedRecord] = useState<SalesInvoiceRecord | null>(initialRecord);
@@ -142,6 +145,15 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
       ? createSalesInvoiceFormValuesFromRecord(initialRecord)
       : createSalesInvoiceFormValues(temporaryTransactionNumberPreview),
   );
+  useEffect(() => {
+    if (!postingAccountsQuery.data) return;
+    setValues((current) => {
+      const accountEntries = resolveSalesInvoiceAccountEntries(current.accountEntries, postingAccountsQuery.data);
+      return accountEntries.some((entry, index) => entry !== current.accountEntries[index])
+        ? { ...current, accountEntries }
+        : current;
+    });
+  }, [postingAccountsQuery.data, values.accountEntries]);
   useEffect(() => {
     if (mode === "add" || !recordId) return;
     let cancelled = false;
@@ -296,6 +308,10 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
   }
 
   async function saveInvoice(asDraft = false) {
+    if (mode === "edit" && (!recordId || !loadedRecord)) {
+      toast.error("Wait for the sales invoice to load before saving.");
+      return;
+    }
     const lineItems = values.lineItems.map(recalculateSalesInvoiceLineItem);
     const totals = calculateSalesInvoiceTotals(lineItems);
     const valuesToSave: SalesInvoiceFormValues = {

@@ -318,7 +318,7 @@ function CollectionReceiptActionInner<TReceipt>({
           <CollectionReceiptEntries
             entryView="collection"
             isReadonly={isReadonly}
-            isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || /check/i.test(receiptForm.values.paymentType))}
+            isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Debit Memo" || /check|debit memo/i.test(receiptForm.values.paymentType))}
             rows={receiptForm.values.lineEntries}
             onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
             onRowsChange={receiptForm.updateLineEntries}
@@ -329,10 +329,10 @@ function CollectionReceiptActionInner<TReceipt>({
           number={5}
           title="Collection Receipt Totals"
           rows={[
-            { label: "Subtotal (Gross)", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt)}` },
+            { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt)}` },
             { label: "Net of VAT", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat)}` },
-            { label: "VAT", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.vat)}` },
-            { label: "CWT", value: `- ${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Output VAT", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.vat)}` },
+            { label: "Less: Withholding Tax", value: `− ${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.ewt)}` },
           ]}
           totalLabel="Total Amount Received"
           totalValue={`${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}

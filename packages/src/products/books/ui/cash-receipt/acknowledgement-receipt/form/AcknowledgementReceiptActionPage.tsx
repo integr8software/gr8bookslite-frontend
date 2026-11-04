@@ -237,7 +237,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           <AcknowledgementReceiptEntries
             entryView="collection"
             isReadonly={isReadonly}
-            isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || /check/i.test(receiptForm.values.paymentType))}
+            isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Debit Memo" || /check|debit memo/i.test(receiptForm.values.paymentType))}
             rows={receiptForm.values.lineEntries}
             onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
             onRowsChange={receiptForm.updateLineEntries}
@@ -248,10 +248,10 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           number={5}
           title="Acknowledgement Receipt Totals"
           rows={[
-            { label: "Subtotal (Gross)", value: `${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt)}` },
+            { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt)}` },
             { label: "Net of VAT", value: `${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat)}` },
-            { label: "VAT", value: `${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.vat)}` },
-            { label: "CWT", value: `- ${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Output VAT", value: `${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.vat)}` },
+            { label: "Less: Withholding Tax", value: `− ${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.ewt)}` },
           ]}
           totalLabel="Total Amount Received"
           totalValue={`${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}

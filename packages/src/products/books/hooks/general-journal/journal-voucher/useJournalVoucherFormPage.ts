@@ -10,6 +10,7 @@ import {
   JournalVoucherOutputVatTaxType,
   JournalVoucherEwtTaxType,
   JournalVoucherCwtTaxType,
+  JournalVoucherFwtTaxType,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import {
   createJournalVoucherFormValues,
@@ -1128,7 +1129,7 @@ function createJournalVoucherGeneratedTaxLines(
       values,
       sourceLine,
       sourceLine.atcCode,
-      [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, "FWT"],
+      [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType],
       taxAccountingContext,
     ),
   ].filter((line): line is JournalVoucherLine => Boolean(line));
@@ -1261,7 +1262,7 @@ function getJournalVoucherGeneratedTaxLineConfig(taxCode: JournalVoucherLookupTa
         side: "debit",
         type: "withholding",
       };
-    case "FWT":
+    case JournalVoucherFwtTaxType:
       return {
         accountCandidates: [
           { accountCode: "", accountTitle: "Final Withholding Tax Payable" },
@@ -1399,7 +1400,7 @@ function findJournalVoucherTaxCode(taxCodes: JournalVoucherLookupTax[], taxValue
 
 function normalizeJournalVoucherSourceLineTaxValues(line: JournalVoucherLine, taxCodes: JournalVoucherLookupTax[]) {
   const vatTaxCode = findJournalVoucherTaxCode(taxCodes, line.vatType, [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType]);
-  const withholdingTaxCode = findJournalVoucherTaxCode(taxCodes, line.atcCode, [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, "FWT"]);
+  const withholdingTaxCode = findJournalVoucherTaxCode(taxCodes, line.atcCode, [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType]);
 
   return {
     ...line,

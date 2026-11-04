@@ -27,8 +27,10 @@ export function CashAdvanceLinkedReferenceTable({ referenceText, sourceCashAdvan
   const linkedRows = settlement.data ? createCashAdvanceReferenceRows(settlement.data, true).filter((row) => row.moduleRefNo !== currentDocumentNo) : [];
   const fallbackRows = linkedRows.length ? rows.filter((row) => !getCashAdvanceReference(row.moduleRefNo)) : rows;
   const mergedRows = Array.from(new Map([...fallbackRows, ...linkedRows].filter((row) => row.moduleRefNo !== currentDocumentNo).map((row) => [row.moduleRefNo, row])).values());
+  const isLoading = source.isLoading || receiptSource.isLoading || settlement.isLoading;
   return <>
+    {isLoading ? <p role="status" className="text-sm">Loading Cash Advance references...</p> : null}
     {source.isError || receiptSource.isError || settlement.isError ? <p role="alert" className="text-sm">Could not load Cash Advance references. <button type="button" className="underline" onClick={() => { if (source.isError) void source.refetch(); if (receiptType && receiptId) void receiptSource.refetch(); if (sourceId) void settlement.refetch(); }}>Retry</button></p> : null}
-    <ModuleReferenceTable {...props} rows={mergedRows} showAmount={Boolean(linkedRows.length) || props.showAmount} />
+    {!isLoading || mergedRows.length > 0 ? <ModuleReferenceTable {...props} rows={mergedRows} showAmount={Boolean(linkedRows.length) || props.showAmount} /> : null}
   </>;
 }

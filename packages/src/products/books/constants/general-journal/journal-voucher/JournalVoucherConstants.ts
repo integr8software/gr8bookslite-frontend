@@ -156,5 +156,6 @@ export const JournalVoucherInputVatTaxType = "INPUT VAT";
 export const JournalVoucherOutputVatTaxType = "OUTPUT VAT";
 export const JournalVoucherEwtTaxType = "EWT";
 export const JournalVoucherCwtTaxType = "CWT";
+export const JournalVoucherFwtTaxType = "FWT";
 
 export const JournalVoucherDefaultStatus = ["ACTIVE"] as const;

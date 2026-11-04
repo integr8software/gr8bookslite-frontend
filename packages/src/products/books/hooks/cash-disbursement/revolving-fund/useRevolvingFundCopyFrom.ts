@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { toRevolvingFundCopyRecord } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundCopyFromData";
+import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
 import { fetchRevolvingFundCopyDocument, fetchRevolvingFundCopyDocuments } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundCopyFromService";
 import type { RevolvingFundActionPageState } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
 
@@ -13,7 +14,7 @@ export function useRevolvingFundCopyFrom(page: RevolvingFundActionPageState) {
   const branchUnitId = useAppStore((state) => state.activeBranchId);
   const [isApplying, setIsApplying] = useState(false);
   const query = useQuery({
-    queryKey: ["revolving-fund", "incoming-copy-from", companyId, branchUnitId],
+    queryKey: RevolvingFundQueryKeys.incomingCopyFrom(companyId, branchUnitId),
     queryFn: () => fetchRevolvingFundCopyDocuments(branchUnitId),
     enabled: false,
   });

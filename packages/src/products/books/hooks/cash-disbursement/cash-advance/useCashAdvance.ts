@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -194,7 +195,7 @@ export function useCashAdvanceActionForm(
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty = mode === CashAdvanceActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["transNo"]) : rawIsDirty;
   const policySettings = useQuery({
-    queryKey: ["module-settings", activeCompanyId, activeBranchId],
+    queryKey: ModuleSettingsQueryKeys.settings(activeCompanyId, activeBranchId),
     queryFn: () => fetchModuleSettings(activeBranchId),
     enabled: activeCompanyId !== null,
   });

@@ -7,10 +7,13 @@ export const itemFieldClassName = ModuleInputDefaultClassName;
 export const activeStatusOption = { label: "Active", value: "Active" } as const;
 export const inactiveStatusOption = { label: "Inactive", value: "Inactive" } as const;
 
-export function ItemTabPanel({ children, contentClassName, title }: { children: ReactNode; contentClassName?: string; title: string }) {
+export function ItemTabPanel({ children, contentClassName, title, titleAction }: { children: ReactNode; contentClassName?: string; title: string; titleAction?: ReactNode }) {
   return (
     <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="text-base font-semibold text-darknavy">{title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-darknavy">{title}</h2>
+        {titleAction}
+      </div>
       <div className={contentClassName ?? "mt-4 grid gap-4 lg:grid-cols-2"}>{children}</div>
     </section>
   );

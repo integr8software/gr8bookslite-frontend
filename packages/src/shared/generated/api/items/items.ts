@@ -26,6 +26,7 @@ import type {
 
 import type {
   CreateItemBasicInfoDto,
+  CreateItemsQuickEntryDto,
   ItemBasicInfoListResponseDto,
   ItemBasicInfoOptionsResponseDto,
   ItemBasicInfoResponseDto,
@@ -458,6 +459,69 @@ export const useItemsControllerUpdateV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getItemsControllerUpdateV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Create multiple items with pricing in one transaction
+ */
+export const itemsControllerCreateQuickEntryV1 = (
+    createItemsQuickEntryDto: CreateItemsQuickEntryDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<ItemBasicInfoListResponseDto>(
+      {url: `/api/v1/maintenance/items/quick-entry`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createItemsQuickEntryDto, signal
+    },
+      options);
+    }
+
+
+
+export const getItemsControllerCreateQuickEntryV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof itemsControllerCreateQuickEntryV1>>, TError,{data: CreateItemsQuickEntryDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof itemsControllerCreateQuickEntryV1>>, TError,{data: CreateItemsQuickEntryDto}, TContext> => {
+
+const mutationKey = ['itemsControllerCreateQuickEntryV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof itemsControllerCreateQuickEntryV1>>, {data: CreateItemsQuickEntryDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  itemsControllerCreateQuickEntryV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ItemsControllerCreateQuickEntryV1MutationResult = NonNullable<Awaited<ReturnType<typeof itemsControllerCreateQuickEntryV1>>>
+    export type ItemsControllerCreateQuickEntryV1MutationBody = CreateItemsQuickEntryDto
+    export type ItemsControllerCreateQuickEntryV1MutationError = unknown
+
+    /**
+ * @summary Create multiple items with pricing in one transaction
+ */
+export const useItemsControllerCreateQuickEntryV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof itemsControllerCreateQuickEntryV1>>, TError,{data: CreateItemsQuickEntryDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof itemsControllerCreateQuickEntryV1>>,
+        TError,
+        {data: CreateItemsQuickEntryDto},
+        TContext
+      > => {
+      return useMutation(getItemsControllerCreateQuickEntryV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Get pricing details for an item

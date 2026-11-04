@@ -18,6 +18,7 @@ import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/
 import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
 import { SalesInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
+import { useSalesInvoiceStore } from "@gr8books/frontend/products/books/hooks/sales/sales-invoice/useSalesInvoice";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
@@ -59,13 +60,19 @@ export function DeliveryReceiptActionPage() {
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const continueToSalesInvoiceRef = useRef(false);
   const { isFetching: salesOrdersAreFetching, orders: salesOrders } = useSalesOrderStore();
+  const { invoices: salesInvoices, isLoading: salesInvoicesAreLoading } = useSalesInvoiceStore();
   const { requests: salesQuotations } = useSalesQuotationStore();
   const [sourceSalesOrderId, setSourceSalesOrderId] = useState<string | null>(null);
   const appliedSourceOrderRef = useRef<string | null>(null);
   const receiptForm = useDeliveryReceiptActionForm(mode, recordId, (savedReceipt) => {
     if (continueToSalesInvoiceRef.current) {
       continueToSalesInvoiceRef.current = false;
-      const nextStepHref = getSalesInvoiceHrefFromReceipt(savedReceipt.id);
+      const linkedInvoice = salesInvoices.find((invoice) =>
+        splitReferenceNumbers(invoice.formValues?.drNo ?? "").includes(savedReceipt.transactionNo),
+      );
+      const nextStepHref = linkedInvoice
+        ? `${SalesInvoiceHref}/view/${linkedInvoice.id}`
+        : getSalesInvoiceHrefFromReceipt(savedReceipt.id);
       if (savedReceipt.status === "Posted") {
         router.push(nextStepHref);
       } else {
@@ -115,6 +122,9 @@ export function DeliveryReceiptActionPage() {
   const referencedQuotation = useMemo(
     () => salesQuotations.find((quotation) => quotation.transNo === referencedOrder?.referenceNo),
     [referencedOrder?.referenceNo, salesQuotations],
+  );
+  const linkedInvoice = salesInvoices.find((invoice) =>
+    splitReferenceNumbers(invoice.formValues?.drNo ?? "").includes(receiptForm.values.transactionNo),
   );
   const orderedQuantityByLineId = useMemo(
     () => Object.fromEntries((referencedOrder?.items ?? []).map((item) => [item.id, item.quantity])),
@@ -221,7 +231,10 @@ export function DeliveryReceiptActionPage() {
     }
 
     if (mode === "view" && recordId) {
-      const nextStepHref = getSalesInvoiceHrefFromReceipt(recordId);
+      if (salesInvoicesAreLoading) return;
+      const nextStepHref = linkedInvoice
+        ? `${SalesInvoiceHref}/view/${linkedInvoice.id}`
+        : getSalesInvoiceHrefFromReceipt(recordId);
       if (receiptForm.values.status === "Posted") {
         router.push(nextStepHref);
       } else {
@@ -237,6 +250,7 @@ export function DeliveryReceiptActionPage() {
       return;
     }
 
+    if (salesInvoicesAreLoading) return;
     continueToSalesInvoiceRef.current = true;
     await receiptForm.submitReceipt();
     // Validation or persistence failures don't invoke the save callback.
@@ -310,7 +324,12 @@ export function DeliveryReceiptActionPage() {
               documentNo: receiptForm.values.transactionNo,
               href: recordId ? `${DeliveryReceiptHref}/view/${recordId}` : undefined,
             },
-            { code: "SI", label: "Sales Invoice", href: SalesInvoiceHref },
+            {
+              code: "SI",
+              label: "Sales Invoice",
+              documentNo: linkedInvoice?.invoiceNo,
+              href: linkedInvoice ? `${SalesInvoiceHref}/view/${linkedInvoice.id}` : SalesInvoiceHref,
+            },
             { code: "CR", label: "Collection Receipt" },
           ]}
         />
@@ -456,6 +475,10 @@ export function DeliveryReceiptActionPage() {
 function getSalesInvoiceHrefFromReceipt(receiptId: string) {
   const query = new URLSearchParams({ sourceDeliveryReceiptId: receiptId });
   return `${SalesInvoiceHref}/add?${query.toString()}`;
+}
+
+function splitReferenceNumbers(value: string) {
+  return value.split(/[,;]/).map((referenceNo) => referenceNo.trim()).filter(Boolean);
 }
 
 function getModeFromPathname(pathname: string): DeliveryReceiptActionMode {

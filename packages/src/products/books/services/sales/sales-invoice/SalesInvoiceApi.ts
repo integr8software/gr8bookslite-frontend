@@ -72,9 +72,9 @@ function mapSalesInvoice(invoice: ApiSalesInvoice): SalesInvoiceRecord {
     amount: invoice.grossAmount,
     customerName: invoice.customerName,
     dueDate: invoice.dueDate,
-    formValues: { ...values, attachments: invoice.attachments ?? [], status: normalizeSalesInvoiceStatus(values.status) },
+    formValues: { ...values, attachments: invoice.attachments ?? [], invoiceNo: invoice.transactionNo, transNo: invoice.transactionNo, status },
     invoiceDate: invoice.invoiceDate,
-    invoiceNo: values.invoiceNo ?? invoice.transactionNo,
+    invoiceNo: invoice.transactionNo,
     referenceNo: values.referenceNo ?? "",
     status,
   };

@@ -306,6 +306,10 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
 
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
+    if (mode === "edit" && !loadedRecord) {
+      toast.error(`Wait for the ${receiptLabel.toLowerCase()} to load before saving.`);
+      return;
+    }
     const syncedValues = syncCollectionReceiptCheckDetails(values);
     const validation = validateCollectionReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {

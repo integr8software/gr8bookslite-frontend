@@ -169,10 +169,10 @@ export function createSalesInvoiceAccountColumns(
 ): ModuleDataEntryColumn<SalesInvoiceAccountEntry>[] {
   const accountCodeOptions: AppAdvancedDropdownOption[] = accounts
     .filter((account) => account.accountCode)
-    .map((account) => ({ label: account.accountCode, name: account.accountTitle, value: account.accountCode }));
+    .map((account) => ({ label: account.accountTitle, name: account.accountCode, value: account.accountCode }));
   const accountTitleOptions: AppAdvancedDropdownOption[] = accounts.map((account) => ({
-    label: account.accountTitle || account.accountCode,
-    name: account.accountCode || account.accountTitle,
+    label: account.accountCode || account.accountTitle,
+    name: account.accountTitle || account.accountCode,
     value: account.accountCode || account.accountTitle,
   }));
 

@@ -49,6 +49,7 @@ import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-pic
 
 type DeliveryReceiptStoreState = {
 	isLoading: boolean;
+	isFetching: boolean;
 	lastSyncedAt: number;
 	receipts: DeliveryReceiptRecord[];
 	addReceipt: (values: DeliveryReceiptFormValues, branchUnitId: number) => Promise<DeliveryReceiptRecord>;
@@ -109,13 +110,14 @@ export function useDeliveryReceiptStore<TSelected = DeliveryReceiptStoreState>(
 	const state = useMemo<DeliveryReceiptStoreState>(
 		() => ({
 			isLoading: receiptsQuery.isLoading,
+			isFetching: receiptsQuery.isFetching,
 			lastSyncedAt: receiptsQuery.dataUpdatedAt,
 			receipts: receiptsQuery.data ?? [],
 			addReceipt: (values, branchUnitId) => createMutation.mutateAsync({ values, branchUnitId }),
 			updateReceipt: (record, branchUnitId) => updateMutation.mutateAsync({ record, branchUnitId }),
 			updateReceiptStatus,
 		}),
-		[createMutation, receiptsQuery.data, receiptsQuery.dataUpdatedAt, receiptsQuery.isLoading, updateMutation, updateReceiptStatus],
+		[createMutation, receiptsQuery.data, receiptsQuery.dataUpdatedAt, receiptsQuery.isFetching, receiptsQuery.isLoading, updateMutation, updateReceiptStatus],
 	);
 
 	return selector ? selector(state) : (state as TSelected);
@@ -136,7 +138,7 @@ export function useDeliveryReceiptActionForm(
 		[activeBranchId, transactionNumberState.setups],
 	);
 	const temporaryTransactionNumberPreview = getNextPurchaseTransactionNumberPreview(deliveryReceiptNumberSetup);
-	const isTransactionNumberReadonly = mode === "add" && deliveryReceiptNumberSetup?.inputMode === "Auto";
+	const isTransactionNumberReadonly = mode !== "add" || deliveryReceiptNumberSetup?.inputMode === "Auto";
 	const lastAppliedTemporaryNumberRef = useRef(temporaryTransactionNumberPreview);
 	const isSubmittingRef = useRef(false);
 	const [loadedRecord, setLoadedRecord] = useState<DeliveryReceiptRecord | null>(null);
@@ -238,6 +240,7 @@ export function useDeliveryReceiptActionForm(
 		key: Key,
 		value: DeliveryReceiptFormValues[Key],
 	) {
+		if (key === "transactionNo" && isTransactionNumberReadonly) return;
 		if (key === "branch") {
 			const warehouse = String(value ?? "");
 			setValues((current) => ({
@@ -308,6 +311,10 @@ export function useDeliveryReceiptActionForm(
 
 	async function submitReceipt() {
 		if (isSubmittingRef.current) return;
+		if (mode === "edit" && !loadedRecord) {
+			toast.error("Wait for the delivery receipt to load before saving.");
+			return;
+		}
 
 		const validation = validateDeliveryReceiptForm(values);
 

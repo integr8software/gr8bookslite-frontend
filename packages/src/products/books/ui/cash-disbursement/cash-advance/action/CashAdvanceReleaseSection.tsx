@@ -112,7 +112,7 @@ export function CashAdvanceSettlementActions({ currency, summary, transactionNo 
   const pendingReimbursement = summary?.documents.some((document) => document.purpose === "REIMBURSEMENT" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const refundQuery = transactionNo ? new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" }) : null;
   const reimbursementQuery = transactionNo ? new URLSearchParams({ sourceCaNo: transactionNo, settlement: "reimbursement" }) : null;
-  const actionClass = "inline-flex w-full max-w-full items-center justify-center rounded-md border border-skyblue/40 px-3 py-1.5 text-center text-sm font-semibold text-skyblue hover:bg-skyblue/10 sm:w-72";
+  const actionClass = "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-skyblue/40 px-3 py-1.5 text-center text-sm font-semibold text-skyblue hover:bg-skyblue/10";
   const needsRefund = summary?.outcome === "For Refund" && Number(summary.amounts.advanceOutstanding) > 0;
   const needsReimbursement = summary?.outcome === "For Reimbursement" && Number(summary.amounts.reimbursementOutstanding) > 0;
   const showRefundActions = needsRefund && !pendingRefund && !summary?.classificationWarning;

@@ -1,16 +1,7 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type SetStateAction,
-} from "react";
-import {
-  AppMaxFileUploadSizeBytes,
-  AppMaxFileUploadSizeLabel,
-} from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
+import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import {
   GetSyncedReportEndDate,
   GetSyncedReportStartDate,
@@ -23,10 +14,7 @@ import {
   type OnboardingTaxpayerType,
   type OnboardingValues,
 } from "@gr8books/frontend/platform/types/onboarding/OnboardingTypes";
-import type {
-  BillingCycle,
-  PricingPlan,
-} from "@gr8books/frontend/public-site/pricing/types/PricingTypes";
+import type { BillingCycle, PricingPlan } from "@gr8books/frontend/public-site/pricing/types/PricingTypes";
 
 function RevokeObjectUrlIfNeeded(value: string) {
   if (value.startsWith("blob:")) {
@@ -49,21 +37,15 @@ export function useOnboardingFormState() {
     stepIndex: 0,
     furthestStepIndex: 0,
   });
-  const [values, setValues] = useState<OnboardingValues>(
-    InitialOnboardingValues,
-  );
+  const [values, setValues] = useState<OnboardingValues>(InitialOnboardingValues);
   const [errors, setErrors] = useState<OnboardingFieldErrors>({});
   const [logoInputKey, setLogoInputKey] = useState(0);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState("");
   const [selectedPlan, setSelectedPlan] = useState<PricingPlan | null>(null);
-  const [selectedBillingCycle, setSelectedBillingCycle] =
-    useState<BillingCycle>("monthly");
-  const [hasPersistedBillingSetup, setHasPersistedBillingSetup] =
-    useState(false);
+  const [selectedBillingCycle, setSelectedBillingCycle] = useState<BillingCycle>("monthly");
+  const [hasPersistedBillingSetup, setHasPersistedBillingSetup] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittingPlanCode, setSubmittingPlanCode] = useState<string | null>(
-    null,
-  );
+  const [submittingPlanCode, setSubmittingPlanCode] = useState<string | null>(null);
   const logoPreviewUrlRef = useRef("");
   const previousStepIndexRef = useRef(stepIndex);
   const baseCurrencyWasManuallySelectedRef = useRef(false);
@@ -92,8 +74,7 @@ export function useOnboardingFormState() {
 
   function setStepIndex(action: SetStateAction<number>) {
     setStepNavigation((current) => {
-      const next =
-        typeof action === "function" ? action(current.stepIndex) : action;
+      const next = typeof action === "function" ? action(current.stepIndex) : action;
 
       if (next === current.stepIndex) {
         return current;
@@ -107,11 +88,7 @@ export function useOnboardingFormState() {
   }
 
   function navigateToStep(nextStepIndex: number) {
-    if (
-      isSubmitting ||
-      nextStepIndex < 0 ||
-      nextStepIndex > furthestStepIndex
-    ) {
+    if (isSubmitting || nextStepIndex < 0 || nextStepIndex > furthestStepIndex) {
       return;
     }
 
@@ -170,14 +147,7 @@ export function useOnboardingFormState() {
 
     if (key === "reportStartDate") {
       setValues((current) => {
-        if (!IsValidOnboardingDateValue(value)) {
-          return {
-            ...current,
-            reportYearBasis: "Calendar Year",
-          };
-        }
-
-        const reportEndDate = GetSyncedReportEndDate(value);
+        const reportEndDate = IsValidOnboardingDateValue(value) ? GetSyncedReportEndDate(value) : current.reportEndDate;
 
         return {
           ...current,
@@ -236,9 +206,7 @@ export function useOnboardingFormState() {
     setValues((current) => ({
       ...current,
       countryCode,
-      ...(baseCurrencyWasManuallySelectedRef.current
-        ? {}
-        : { baseCurrencyCode: defaultCurrencyCode }),
+      ...(baseCurrencyWasManuallySelectedRef.current ? {} : { baseCurrencyCode: defaultCurrencyCode }),
     }));
     setErrors((current) => ({
       ...current,

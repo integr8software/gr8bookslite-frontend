@@ -10,23 +10,10 @@ type OnboardingFieldProps = ComponentPropsWithoutRef<"input"> & {
   endAdornment?: ReactNode;
 };
 
-export function OnboardingField({
-  label,
-  errors,
-  id,
-  name,
-  className,
-  endAdornment,
-  ...props
-}: OnboardingFieldProps) {
+export function OnboardingField({ label, errors, id, name, className, endAdornment, ...props }: OnboardingFieldProps) {
   const fieldId = id ?? String(name);
   const errorId = `${fieldId}-error`;
-  const {
-    isPassword,
-    inputType,
-    isPasswordVisible,
-    togglePasswordVisibility,
-  } = usePasswordVisibility(props.type);
+  const { isPassword, inputType, isPasswordVisible, togglePasswordVisibility } = usePasswordVisibility(props.type);
   const fieldClassName =
     `h-12 w-full rounded-lg border bg-white px-4 text-sm text-darknavy outline-none transition placeholder:text-darknavy/35 hover:border-skyblue/60 focus:ring-4 ${
       errors?.length
@@ -36,10 +23,7 @@ export function OnboardingField({
 
   return (
     <div>
-      <label
-        htmlFor={fieldId}
-        className="mb-2 block text-sm font-semibold text-darknavy"
-      >
+      <label htmlFor={fieldId} className="mb-2 block text-sm font-semibold text-darknavy">
         {label}
       </label>
       <div className="relative">
@@ -59,16 +43,10 @@ export function OnboardingField({
             aria-label={isPasswordVisible ? "Hide password" : "Show password"}
             className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-darknavy/55 transition hover:text-darknavy focus:outline-none focus:ring-2 focus:ring-skyblue/30"
           >
-            {isPasswordVisible ? (
-              <EyeOff className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Eye className="h-4 w-4" aria-hidden="true" />
-            )}
+            {isPasswordVisible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
           </button>
         ) : endAdornment ? (
-          <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
-            {endAdornment}
-          </div>
+          <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">{endAdornment}</div>
         ) : null}
       </div>
       {errors?.length ? (

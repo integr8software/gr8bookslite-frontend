@@ -7,7 +7,7 @@ export function useTinInput(value: string, onChange: (value: string) => void) {
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const entered = input.value;
-    let digits = entered.replace(/\D/g, "").slice(0, 14);
+    let digits = entered.replace(/\D/g, "").slice(0, 15);
     let digitsBeforeCaret = entered.slice(0, input.selectionStart ?? entered.length).replace(/\D/g, "").length;
     const inputType = (event.nativeEvent as InputEvent).inputType;
 

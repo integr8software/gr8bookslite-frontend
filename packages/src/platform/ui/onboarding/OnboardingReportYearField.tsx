@@ -145,7 +145,6 @@ export function OnboardingReportYearField({
             ref={buttonRef}
             id="reportStartDate"
             type="button"
-            aria-invalid={hasError ? true : undefined}
             aria-describedby={hasError ? errorId : undefined}
             aria-expanded={isOpen}
             aria-haspopup="dialog"

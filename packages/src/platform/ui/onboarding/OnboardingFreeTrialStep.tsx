@@ -7,27 +7,31 @@ import { OnboardingPricingDesktopPlans } from "@gr8books/frontend/platform/ui/on
 import { OnboardingPricingHero } from "@gr8books/frontend/platform/ui/onboarding/OnboardingPricingHero";
 import { OnboardingPricingMobilePlans } from "@gr8books/frontend/platform/ui/onboarding/OnboardingPricingMobilePlans";
 
-const SystemKeys = ["BOOKS", "PAYROLL", "CRM"] as const;
+const SystemBooks = "BOOKS" as const;
+const SystemPayroll = "PAYROLL" as const;
+const SystemCrm = "CRM" as const;
+
+const SystemKeys = [SystemBooks, SystemPayroll, SystemCrm] as const;
 type SystemKey = (typeof SystemKeys)[number];
 
 const SystemLabels: Record<SystemKey, string> = {
-  BOOKS: "Books",
-  PAYROLL: "Payroll",
-  CRM: "CRM",
+  [SystemBooks]: "Books",
+  [SystemPayroll]: "Payroll",
+  [SystemCrm]: "CRM",
 };
 
 function getPlanSystem(plan: PricingPlan): SystemKey {
   if (plan.system) {
     const s = plan.system.toUpperCase();
-    if (s.includes("PAYROLL")) return "PAYROLL";
-    if (s.includes("CRM")) return "CRM";
-    return "BOOKS";
+    if (s.includes(SystemPayroll)) return SystemPayroll;
+    if (s.includes(SystemCrm)) return SystemCrm;
+    return SystemBooks;
   }
   const code = (plan.code || "").toUpperCase();
   const name = (plan.name || "").toUpperCase();
-  if (code.includes("PAYROLL") || name.includes("PAYROLL")) return "PAYROLL";
-  if (code.includes("CRM") || name.includes("CRM")) return "CRM";
-  return "BOOKS";
+  if (code.includes(SystemPayroll) || name.includes(SystemPayroll)) return SystemPayroll;
+  if (code.includes(SystemCrm) || name.includes(SystemCrm)) return SystemCrm;
+  return SystemBooks;
 }
 
 type OnboardingFreeTrialStepProps = {
@@ -48,7 +52,7 @@ export function OnboardingFreeTrialStep({ plans, handlePlanSelection, isSubmitti
         return getPlanSystem(matchingPlan);
       }
     }
-    return "BOOKS";
+    return SystemBooks;
   }, [plans, submittingPlanCode]);
 
   const [activeSystem, setActiveSystem] = useState<SystemKey>(initialSystem);

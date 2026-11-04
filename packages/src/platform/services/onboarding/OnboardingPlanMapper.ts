@@ -57,18 +57,24 @@ function getFeatures(plan: OnboardingDraftPlan) {
   return features;
 }
 
-export function derivePlanSystem(plan: { system?: string | null; code: string; name: string }): "BOOKS" | "PAYROLL" | "CRM" {
+const SystemBooks = "BOOKS" as const;
+const SystemPayroll = "PAYROLL" as const;
+const SystemCrm = "CRM" as const;
+
+export type OnboardingPlanSystem = typeof SystemBooks | typeof SystemPayroll | typeof SystemCrm;
+
+export function derivePlanSystem(plan: { system?: string | null; code: string; name: string }): OnboardingPlanSystem {
   if (plan.system) {
     const s = plan.system.toUpperCase();
-    if (s.includes("PAYROLL")) return "PAYROLL";
-    if (s.includes("CRM")) return "CRM";
-    return "BOOKS";
+    if (s.includes(SystemPayroll)) return SystemPayroll;
+    if (s.includes(SystemCrm)) return SystemCrm;
+    return SystemBooks;
   }
   const upperCode = plan.code.toUpperCase();
   const upperName = plan.name.toUpperCase();
-  if (upperCode.includes("PAYROLL") || upperName.includes("PAYROLL")) return "PAYROLL";
-  if (upperCode.includes("CRM") || upperName.includes("CRM")) return "CRM";
-  return "BOOKS";
+  if (upperCode.includes(SystemPayroll) || upperName.includes(SystemPayroll)) return SystemPayroll;
+  if (upperCode.includes(SystemCrm) || upperName.includes(SystemCrm)) return SystemCrm;
+  return SystemBooks;
 }
 
 export function MapOnboardingPlanToPricingPlan(plan: OnboardingDraftPlan, index = 0): PricingPlan {
@@ -90,7 +96,8 @@ export function MapOnboardingPlanToPricingPlan(plan: OnboardingDraftPlan, index 
     ctaLabel: "Get started",
     ctaHref: "/signup",
     features: getFeatures(plan),
-    highlighted: plan.code === "ACCOUNT_AND_INVENTORY_TRIAL" || plan.code === "ACCOUNTING_INVENTORY" || (system === "BOOKS" && index === 1),
+    highlighted:
+      plan.code === "ACCOUNT_AND_INVENTORY_TRIAL" || plan.code === "ACCOUNTING_INVENTORY" || (system === SystemBooks && index === 1),
     trialDays: plan.trialDays,
     trialPrice: plan.trialPriceDisplay ?? (plan.trialPriceInCents ? `₱${(plan.trialPriceInCents / 100).toFixed(2)}` : "₱0.00"),
     trialPriceInCents: plan.trialPriceInCents ?? 0,

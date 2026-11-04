@@ -177,7 +177,12 @@ const SystemConfig: Record<string, { label: string; badgeClass: string; activeTa
   },
 };
 
-const SystemTabKeys = ["ALL", "BOOKS", "PAYROLL", "CRM"] as const;
+const SystemTabAll = "ALL" as const;
+const SystemTabBooks = "BOOKS" as const;
+const SystemTabPayroll = "PAYROLL" as const;
+const SystemTabCrm = "CRM" as const;
+
+const SystemTabKeys = [SystemTabAll, SystemTabBooks, SystemTabPayroll, SystemTabCrm] as const;
 type SystemTabKey = (typeof SystemTabKeys)[number];
 
 function AssignedModulesPanel({
@@ -194,26 +199,26 @@ function AssignedModulesPanel({
   onToggleMany: (moduleCodes: string[], shouldSelect: boolean) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [selectedTab, setSelectedTab] = useState<SystemTabKey>("ALL");
+  const [selectedTab, setSelectedTab] = useState<SystemTabKey>(SystemTabAll);
 
   const normalizedModules = useMemo(
     () =>
       modules.map((m) => ({
         ...m,
-        system: m.system?.toUpperCase() || "BOOKS",
+        system: m.system?.toUpperCase() || SystemTabBooks,
       })),
     [modules],
   );
 
   const countsBySystem = useMemo(() => {
     const counts: Record<string, { total: number; selected: number }> = {
-      ALL: { total: normalizedModules.length, selected: moduleDraft.size },
-      BOOKS: { total: 0, selected: 0 },
-      PAYROLL: { total: 0, selected: 0 },
-      CRM: { total: 0, selected: 0 },
+      [SystemTabAll]: { total: normalizedModules.length, selected: moduleDraft.size },
+      [SystemTabBooks]: { total: 0, selected: 0 },
+      [SystemTabPayroll]: { total: 0, selected: 0 },
+      [SystemTabCrm]: { total: 0, selected: 0 },
     };
     for (const mod of normalizedModules) {
-      const sys = mod.system in counts ? mod.system : "BOOKS";
+      const sys = mod.system in counts ? mod.system : SystemTabBooks;
       counts[sys].total += 1;
       if (moduleDraft.has(mod.code)) {
         counts[sys].selected += 1;
@@ -225,7 +230,7 @@ function AssignedModulesPanel({
   const filteredModules = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return normalizedModules.filter((module) => {
-      if (selectedTab !== "ALL" && module.system !== selectedTab) {
+      if (selectedTab !== SystemTabAll && module.system !== selectedTab) {
         return false;
       }
       if (!normalizedQuery) return true;
@@ -235,14 +240,14 @@ function AssignedModulesPanel({
   }, [normalizedModules, query, selectedTab]);
 
   const groupedModules = useMemo(() => {
-    const order = selectedTab === "ALL" ? ["BOOKS", "PAYROLL", "CRM"] : [selectedTab];
+    const order = selectedTab === SystemTabAll ? [SystemTabBooks, SystemTabPayroll, SystemTabCrm] : [selectedTab];
     return order
       .map((key) => {
         const systemModules = filteredModules.filter((m) => m.system === key);
         return {
           systemKey: key,
           label: SystemConfig[key]?.label ?? key,
-          config: SystemConfig[key] ?? SystemConfig.BOOKS,
+          config: SystemConfig[key] ?? SystemConfig[SystemTabBooks],
           modules: systemModules,
         };
       })

@@ -9,6 +9,7 @@ export type ApiSalesInvoiceStatus = SalesInvoiceStatus | "Approved";
 
 export type SalesInvoiceLineItem = {
   id: string;
+  itemId?: string;
   amountDue: string;
   barcode: string;
   discount: string;

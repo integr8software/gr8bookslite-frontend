@@ -381,9 +381,7 @@ export function SalesInvoiceFormPage() {
             { label: "Discount", value: formatSummaryMoney(totals.discount, invoiceForm.values.currency, true) },
             { label: "Net before VAT", value: formatSummaryMoney(totals.netOfVatAmount, invoiceForm.values.currency) },
             { label: "VAT", value: formatSummaryMoney(totals.vatAmount, invoiceForm.values.currency) },
-            ...(totals.ewtAmount > 0
-              ? [{ label: "EWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) }]
-              : []),
+            { label: "EWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) },
           ]}
           totalLabel="Total Amount"
           totalValue={formatSummaryMoney(totals.netAmount, invoiceForm.values.currency)}

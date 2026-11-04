@@ -37,6 +37,7 @@ export type DeliveryReceiptRecord = {
 
 export type DeliveryReceiptLineEntry = {
 	id: string;
+	itemId?: string;
 	itemCode: string;
 	barcode: string;
 	name: string;

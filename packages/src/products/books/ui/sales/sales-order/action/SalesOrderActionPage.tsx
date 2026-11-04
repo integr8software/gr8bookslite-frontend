@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
@@ -10,6 +11,7 @@ import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/trans
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { useSalesOrderActionPage } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrderActionPage";
+import { useDeliveryReceiptStore } from "@gr8books/frontend/products/books/hooks/inventory/delivery-receipt/useDeliveryReceipt";
 import { SalesOrderEntrySection } from "@gr8books/frontend/products/books/ui/sales/sales-order/entries/SalesOrderEntrySection";
 import { SalesOrderReportPreview } from "@gr8books/frontend/products/books/ui/sales/sales-order/reports/SalesOrderReportPreview";
 import { SalesOrderDetailsFields } from "@gr8books/frontend/products/books/ui/sales/sales-order/action/SalesOrderDetailsFields";
@@ -27,6 +29,7 @@ import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/t
 
 export function SalesOrderActionPage() {
   const page = useSalesOrderActionPage();
+  const { isFetching: receiptsAreFetching, isLoading: receiptsAreLoading, receipts } = useDeliveryReceiptStore();
   const router = useRouter();
   const parties = usePartyManagementStore((state) => state.records);
   const sellableItems = useItemManagementStore(selectSellableItems);
@@ -38,6 +41,9 @@ export function SalesOrderActionPage() {
   const [showPreview, setShowPreview] = useState(false);
   const totals = getSalesQuotationTotals({ items: page.values.items });
   const sourceQuotation = page.allQuotations.find((quotation) => quotation.transNo === page.values.referenceNo);
+  const linkedReceipt = receipts.find(
+    (receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === page.values.transNo,
+  );
   const partyOptions = useMemo(() => {
     const options = parties
       .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
@@ -84,12 +90,18 @@ export function SalesOrderActionPage() {
       if (step.href) router.push(step.href);
       return;
     }
+    if (receiptsAreLoading || receiptsAreFetching) {
+      toast("Delivery Receipts are still loading. Please try again in a moment.");
+      return;
+    }
     const order = page.isReadonly ? page.existingOrder : await page.save(false);
     if (!order) return;
-    const nextStep = new URL(`${DeliveryReceiptHref}/add`, window.location.origin);
-    nextStep.searchParams.set("sourceSalesOrderId", order.id);
+    const linkedReceipt = receipts.find((receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === order.transNo);
+    const nextStepHref = linkedReceipt
+      ? `${DeliveryReceiptHref}/view/${linkedReceipt.id}`
+      : `${DeliveryReceiptHref}/add?sourceSalesOrderId=${encodeURIComponent(order.id)}`;
     if (order.status === "Approved") {
-      router.push(`${nextStep.pathname}${nextStep.search}`);
+      router.push(nextStepHref);
       return;
     }
     showApprovalRequiredToast({
@@ -97,7 +109,7 @@ export function SalesOrderActionPage() {
       moduleLabel: "Sales Order",
       documentNo: order.transNo,
       referenceId: order.id,
-      returnTo: `${nextStep.pathname}${nextStep.search}`,
+      returnTo: nextStepHref,
       navigate: router.push,
     });
   }
@@ -129,7 +141,12 @@ export function SalesOrderActionPage() {
             documentNo: page.values.transNo,
             href: page.existingOrder ? `${SalesOrderHref}/view/${page.existingOrder.id}` : undefined,
           },
-          { code: "DR", label: "Delivery Receipt", href: DeliveryReceiptHref },
+          {
+            code: "DR",
+            label: "Delivery Receipt",
+            documentNo: linkedReceipt?.transactionNo,
+            href: linkedReceipt ? `${DeliveryReceiptHref}/view/${linkedReceipt.id}` : DeliveryReceiptHref,
+          },
           { code: "SI", label: "Sales Invoice" },
           { code: "CR", label: "Collection Receipt" },
         ]}

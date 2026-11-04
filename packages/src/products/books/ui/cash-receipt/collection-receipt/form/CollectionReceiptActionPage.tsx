@@ -21,6 +21,7 @@ import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
 import { useCashVoucherDefaultAccounts } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherDefaultAccounts";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import type {
   CollectionReceiptActionMode,
   CollectionReceiptCopyFromRecord,
@@ -101,7 +102,13 @@ function CollectionReceiptActionInner<TReceipt>({
     recordId,
     (savedReceipt) => {
       if (mode === "add") {
-        router.replace(`${baseHref}/view/${savedReceipt.id}`);
+        const workflowQuery = new URLSearchParams();
+        for (const key of ["source", "sourceId", "sourceNo"] as const) {
+          const value = searchParams.get(key);
+          if (value) workflowQuery.set(key, value);
+        }
+        const queryString = workflowQuery.toString();
+        router.replace(`${baseHref}/view/${savedReceipt.id}${queryString ? `?${queryString}` : ""}`);
         return;
       }
 
@@ -127,17 +134,26 @@ function CollectionReceiptActionInner<TReceipt>({
   const receiptTotals = useMemo(() => calculateCollectionReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
   const bankStore = useBankMasterfileStore();
+  const paymentCategory = paymentTypeStore.paymentTypes.find((payment) => payment.id === receiptForm.values.paymentId)?.type ?? "";
+  const isBankPayment = /check|transfer|instapay|pesonet|wire/i.test(`${receiptForm.values.paymentType} ${paymentCategory}`);
+  const isCashPayment = Boolean(receiptForm.values.paymentType.trim()) && !isBankPayment;
   const cashAccountsQuery = useCashVoucherDefaultAccounts();
+  const cashPostingAccountsQuery = usePostingAccountLookup({ search: "Cash" }, { enabled: isCashPayment });
   const selectedSettlementBank = bankStore.banks.find((bank) => bank.id === receiptForm.values.fromBank);
-  const isCashPayment = receiptForm.values.paymentType.trim().toLowerCase() === "cash";
-  const resolvedSettlementAccount = isCashPayment ? cashAccountsQuery.data?.defaultCashAccount : selectedSettlementBank;
+  const cashPostingAccount = cashPostingAccountsQuery.data?.find((account) =>
+    /^cash (on|in) hand$/i.test(account.accountTitle.trim()),
+  ) ?? cashPostingAccountsQuery.data?.find((account) => /cash (on|in) hand/i.test(account.accountTitle));
+  const defaultCashAccount = cashAccountsQuery.data?.defaultCashAccount;
+  const resolvedSettlementAccount = isCashPayment
+    ? defaultCashAccount?.accountCode ? defaultCashAccount : cashPostingAccount
+    : isBankPayment ? selectedSettlementBank : undefined;
   const settlementAccount = useMemo(() => ({
-    accountCode: resolvedSettlementAccount?.accountCode ?? receiptForm.values.settlementAccountCode ?? "",
-    accountTitle: resolvedSettlementAccount?.accountTitle ?? receiptForm.values.settlementAccountTitle ?? (isCashPayment ? "Cash on Hand" : "Cash in Bank"),
-  }), [isCashPayment, receiptForm.values.settlementAccountCode, receiptForm.values.settlementAccountTitle, resolvedSettlementAccount?.accountCode, resolvedSettlementAccount?.accountTitle]);
+    accountCode: resolvedSettlementAccount?.accountCode || receiptForm.values.settlementAccountCode || "",
+    accountTitle: resolvedSettlementAccount?.accountTitle || receiptForm.values.settlementAccountTitle || (isCashPayment ? "Cash on Hand" : isBankPayment ? "Cash in Bank" : ""),
+  }), [isBankPayment, isCashPayment, receiptForm.values.settlementAccountCode, receiptForm.values.settlementAccountTitle, resolvedSettlementAccount?.accountCode, resolvedSettlementAccount?.accountTitle]);
 
   useEffect(() => {
-    if (!resolvedSettlementAccount) return;
+    if (!resolvedSettlementAccount?.accountCode) return;
     if (receiptForm.values.settlementAccountCode !== resolvedSettlementAccount.accountCode) {
       receiptForm.updateField("settlementAccountCode", resolvedSettlementAccount.accountCode);
     }
@@ -200,43 +216,34 @@ function CollectionReceiptActionInner<TReceipt>({
         <ModuleTransactionTracker
           currentStep="CR"
           steps={[
-            ...(isSalesInvoiceSource
-              ? salesInvoiceSourceReferences.map((reference) => ({
-                  code: reference.moduleCode,
-                  label: reference.sourceModule,
-                  documentNo: reference.moduleRefNo,
-                  href: getSalesInvoiceSourceHref(reference),
-                }))
-              : [
-                  {
-                    code: "B",
-                    label: "Billing",
-                    documentNo:
-                      linkedSourceRecord?.source === "Billing"
-                        ? linkedSourceRecord.sourceNo
-                        : receiptForm.values.referenceNo || sourceNo || undefined,
-                    href:
-                      linkedSourceRecord?.source === "Billing" && linkedSourceRecord.sourceRecordId
-                        ? `${BillingHref}/view/${linkedSourceRecord.sourceRecordId}`
-                        : BillingHref,
-                  },
-                ]),
-            ...(isSalesInvoiceSource
-              ? [
-                  {
-                    code: "SI",
-                    label: "Sales Invoice",
-                    documentNo:
-                      linkedSourceRecord?.source === "Sales Invoice"
-                        ? linkedSourceRecord.sourceNo
-                        : receiptForm.values.referenceNo || sourceNo || undefined,
-                    href:
-                      linkedSourceRecord?.source === "Sales Invoice" && linkedSourceRecord.sourceRecordId
-                        ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
-                        : SalesInvoiceHref,
-                  },
-                ]
-              : []),
+            ...(["SQ", "SO", "DR"] as const).map((code) => {
+              const reference = salesInvoiceSourceReferences.find((item) => item.moduleCode === code);
+              const label = code === "SQ" ? "Sales Quotation" : code === "SO" ? "Sales Order" : "Delivery Receipt";
+              return {
+                code,
+                label,
+                documentNo: reference?.moduleRefNo,
+                href: (reference && getSalesInvoiceSourceHref(reference)) || {
+                  SQ: SalesQuotationHref,
+                  SO: SalesOrderHref,
+                  DR: DeliveryReceiptHref,
+                }[code],
+              };
+            }),
+            {
+              code: "SI",
+              label: "Sales Invoice",
+              documentNo:
+                linkedSourceRecord?.source === "Sales Invoice"
+                  ? linkedSourceRecord.sourceNo
+                  : isSalesInvoiceSource
+                    ? receiptForm.values.referenceNo || sourceNo || undefined
+                    : undefined,
+              href:
+                linkedSourceRecord?.source === "Sales Invoice" && linkedSourceRecord.sourceRecordId
+                  ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
+                  : SalesInvoiceHref,
+            },
             {
               code: "CR",
               label: receiptLabel,
@@ -338,6 +345,14 @@ function CollectionReceiptActionInner<TReceipt>({
           totalValue={`${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
         />
         <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
+          {receiptTotals.grossReceipt > 0 && receiptForm.values.paymentType && !settlementAccount.accountCode &&
+            !(isCashPayment && (cashAccountsQuery.isLoading || cashPostingAccountsQuery.isLoading)) ? (
+              <p role="alert" className="px-4 pt-3 text-sm text-amber-800">
+                {isBankPayment
+                  ? "Select a bank with an account code in Receipt Information."
+                  : "Set up an active Cash on Hand posting account for this company."}
+              </p>
+            ) : null}
           <CollectionReceiptEntries
             entryView="accounting"
             isReadonly={isReadonly}

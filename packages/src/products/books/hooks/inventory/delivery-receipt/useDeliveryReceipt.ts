@@ -14,6 +14,7 @@ import {
 import toast from "react-hot-toast";
 import {
 	createBlankDeliveryReceiptLineEntry,
+	calculateDeliveryReceiptInventoryCost,
 	createDeliveryReceiptFormValues,
 	createDeliveryReceiptFormValuesFromRecord,
 	createDeliveryReceiptRecordFromForm,
@@ -30,6 +31,7 @@ import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/s
 import { DeliveryReceiptStatusFilters } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
 import {
 	getNextPurchaseTransactionNumberPreview,
 	getPurchaseTransactionNumberSetup,
@@ -47,6 +49,7 @@ import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-pic
 
 type DeliveryReceiptStoreState = {
 	isLoading: boolean;
+	isFetching: boolean;
 	lastSyncedAt: number;
 	receipts: DeliveryReceiptRecord[];
 	addReceipt: (values: DeliveryReceiptFormValues, branchUnitId: number) => Promise<DeliveryReceiptRecord>;
@@ -107,13 +110,14 @@ export function useDeliveryReceiptStore<TSelected = DeliveryReceiptStoreState>(
 	const state = useMemo<DeliveryReceiptStoreState>(
 		() => ({
 			isLoading: receiptsQuery.isLoading,
+			isFetching: receiptsQuery.isFetching,
 			lastSyncedAt: receiptsQuery.dataUpdatedAt,
 			receipts: receiptsQuery.data ?? [],
 			addReceipt: (values, branchUnitId) => createMutation.mutateAsync({ values, branchUnitId }),
 			updateReceipt: (record, branchUnitId) => updateMutation.mutateAsync({ record, branchUnitId }),
 			updateReceiptStatus,
 		}),
-		[createMutation, receiptsQuery.data, receiptsQuery.dataUpdatedAt, receiptsQuery.isLoading, updateMutation, updateReceiptStatus],
+		[createMutation, receiptsQuery.data, receiptsQuery.dataUpdatedAt, receiptsQuery.isFetching, receiptsQuery.isLoading, updateMutation, updateReceiptStatus],
 	);
 
 	return selector ? selector(state) : (state as TSelected);
@@ -125,6 +129,8 @@ export function useDeliveryReceiptActionForm(
 	onSaved?: (record: DeliveryReceiptRecord) => void,
 ) {
 	const receiptStore = useDeliveryReceiptStore();
+	const items = useItemManagementStore((state) => state.items);
+	const lastAutomaticAccountingAmountRef = useRef<number | null>(null);
 	const transactionNumberState = useTransactionNumberSetupStore();
 	const activeBranchId = useAppStore((state) => state.activeBranchId);
 	const deliveryReceiptNumberSetup = useMemo(
@@ -132,7 +138,7 @@ export function useDeliveryReceiptActionForm(
 		[activeBranchId, transactionNumberState.setups],
 	);
 	const temporaryTransactionNumberPreview = getNextPurchaseTransactionNumberPreview(deliveryReceiptNumberSetup);
-	const isTransactionNumberReadonly = mode === "add" && deliveryReceiptNumberSetup?.inputMode === "Auto";
+	const isTransactionNumberReadonly = mode !== "add" || deliveryReceiptNumberSetup?.inputMode === "Auto";
 	const lastAppliedTemporaryNumberRef = useRef(temporaryTransactionNumberPreview);
 	const isSubmittingRef = useRef(false);
 	const [loadedRecord, setLoadedRecord] = useState<DeliveryReceiptRecord | null>(null);
@@ -143,7 +149,31 @@ export function useDeliveryReceiptActionForm(
 	);
 
 	useEffect(() => {
+		const amount = calculateDeliveryReceiptInventoryCost(values.lineEntries, items);
+		setValues((current) => {
+			const debitIndex = current.accountingEntries.findIndex((entry) => entry.accountTitle === "Cost of Goods Sold");
+			const creditIndex = current.accountingEntries.findIndex((entry) => entry.accountTitle === "Inventory");
+			if (debitIndex < 0 || creditIndex < 0) return current;
+			const debitEntry = current.accountingEntries[debitIndex];
+			const creditEntry = current.accountingEntries[creditIndex];
+			const previousAmount = lastAutomaticAccountingAmountRef.current;
+			const isUntouched = debitEntry.debit === 0 && debitEntry.credit === 0 && creditEntry.debit === 0 && creditEntry.credit === 0;
+			const isPreviouslyAutomatic = previousAmount !== null && debitEntry.debit === previousAmount && debitEntry.credit === 0 && creditEntry.debit === 0 && creditEntry.credit === previousAmount;
+			if (!isUntouched && !isPreviouslyAutomatic) return current;
+			lastAutomaticAccountingAmountRef.current = amount;
+			if (debitEntry.debit === amount && creditEntry.credit === amount) return current;
+			return {
+				...current,
+				accountingEntries: current.accountingEntries.map((entry, index) =>
+					index === debitIndex ? { ...entry, debit: amount } : index === creditIndex ? { ...entry, credit: amount } : entry,
+				),
+			};
+		});
+	}, [items, values.lineEntries]);
+
+	useEffect(() => {
 		if (mode === "add") {
+			lastAutomaticAccountingAmountRef.current = null;
 			setLoadedRecord(null);
 			setIsRecordMissing(false);
 			setIsLoading(false);
@@ -160,6 +190,7 @@ export function useDeliveryReceiptActionForm(
 		void fetchDeliveryReceipt(recordId)
 			.then((record) => {
 				if (cancelled) return;
+				lastAutomaticAccountingAmountRef.current = null;
 				setLoadedRecord(record);
 				setValues(createDeliveryReceiptFormValuesFromRecord(record));
 			})
@@ -209,6 +240,7 @@ export function useDeliveryReceiptActionForm(
 		key: Key,
 		value: DeliveryReceiptFormValues[Key],
 	) {
+		if (key === "transactionNo" && isTransactionNumberReadonly) return;
 		if (key === "branch") {
 			const warehouse = String(value ?? "");
 			setValues((current) => ({
@@ -255,6 +287,7 @@ export function useDeliveryReceiptActionForm(
 				vceCode: salesOrder.partyCode || current.vceCode,
 				vceName: salesOrder.partyName || current.vceName,
 				lineEntries: salesOrder.items.map((item) => createBlankDeliveryReceiptLineEntry({
+					itemId: item.itemId,
 					itemCode: item.itemCode,
 					barcode: item.barcode,
 					name: item.itemName,
@@ -278,6 +311,10 @@ export function useDeliveryReceiptActionForm(
 
 	async function submitReceipt() {
 		if (isSubmittingRef.current) return;
+		if (mode === "edit" && !loadedRecord) {
+			toast.error("Wait for the delivery receipt to load before saving.");
+			return;
+		}
 
 		const validation = validateDeliveryReceiptForm(values);
 

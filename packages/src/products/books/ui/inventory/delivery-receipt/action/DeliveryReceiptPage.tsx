@@ -32,6 +32,9 @@ import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/t
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { DeliveryReceiptFileAttachmentFields } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptFileAttachmentFields";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { GetAuthProfileAccess, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import {
   calculateDeliveryReceiptTotalQuantity,
   formatDeliveryReceiptQuantity,
@@ -43,6 +46,16 @@ export function DeliveryReceiptActionPage() {
   const router = useRouter();
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
+  const accessToken = useAppStore((state) => state.accessToken);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const isAuthSessionReady = useAppStore((state) => state.isAuthSessionReady);
+  const { data: authProfile } = useAuthProfileQuery({ accessToken, enabled: isAuthSessionReady });
+  const access = GetAuthProfileAccess(authProfile);
+  const branchAccess = access?.userModules?.byBranch?.find((branch) => String(branch.branchUnitId) === String(activeBranchId));
+  const canViewAccounting = Boolean(authProfile && (
+    ResolveAuthProfileEffectiveRole(authProfile) !== "USER" ||
+    (branchAccess?.companyRoleCode ?? access?.companyRoleCode)?.toUpperCase() === "ACCOUNTING"
+  ));
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const continueToSalesInvoiceRef = useRef(false);
@@ -169,19 +182,14 @@ export function DeliveryReceiptActionPage() {
     }
 
     const totalOrdered = Object.values(orderedQuantityByLineId).reduce((total, quantity) => total + quantity, 0);
-    const totalPreviouslyDelivered = Object.values(previouslyDeliveredQuantityByLineId).reduce(
-      (total, quantity) => total + quantity,
-      0,
-    );
-    const totalDeliveredToDate = totalPreviouslyDelivered + calculateDeliveryReceiptTotalQuantity(receiptForm.values.lineEntries);
     const totalRemaining = Object.entries(orderedQuantityByLineId).reduce(
       (total, [lineId, ordered]) =>
         total + Math.max(ordered - (previouslyDeliveredQuantityByLineId[lineId] ?? 0) - (currentDeliveredByLineId.get(lineId) ?? 0), 0),
       0,
     );
 
-    return { totalDeliveredToDate, totalOrdered, totalRemaining };
-  }, [deliveryRows, orderedQuantityByLineId, previouslyDeliveredQuantityByLineId, receiptForm.values.lineEntries]);
+    return { totalOrdered, totalRemaining };
+  }, [deliveryRows, orderedQuantityByLineId, previouslyDeliveredQuantityByLineId]);
   const approvalAuditActivity = useModuleApprovalAuditActivity("DR", "Delivery Receipt", recordId);
 
   function selectParty(partyCode: string) {
@@ -400,6 +408,7 @@ export function DeliveryReceiptActionPage() {
             responsibilityCenterOptions={responsibilityCenterOptions}
             uomOptions={uomOptions}
             warehouseOptions={warehouseOptions}
+            defaultWarehouse={receiptForm.values.branch}
             orderedQuantityByLineId={orderedQuantityByLineId}
             previouslyDeliveredQuantityByLineId={previouslyDeliveredQuantityByLineId}
             vatTypeOptions={vatTypeOptions}
@@ -410,12 +419,12 @@ export function DeliveryReceiptActionPage() {
           title="Delivery Receipt Totals"
           rows={[
             { label: "Total ordered qty", value: formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalOrdered) },
-            { label: "Total delivered to date", value: formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalDeliveredToDate) },
+            { label: "Total quantity for delivery", value: formatDeliveryReceiptQuantity(calculateDeliveryReceiptTotalQuantity(receiptForm.values.lineEntries)) || "0.00" },
           ]}
           totalLabel="Total remaining qty"
           totalValue={formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalRemaining)}
         />
-        <TransactionSection number={5} title="Accounting Entries" collapsible flush>
+        {canViewAccounting ? <TransactionSection number={5} title="Accounting Entries" collapsible flush>
           <DeliveryReceiptEntrySection
             entryView="accounting"
             isReadonly={isReadonly}
@@ -429,7 +438,7 @@ export function DeliveryReceiptActionPage() {
             vatTypeOptions={vatTypeOptions}
             atcCodeOptions={atcCodeOptions}
           />
-        </TransactionSection>
+        </TransactionSection> : null}
         <TransactionSection number={6} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
             compact

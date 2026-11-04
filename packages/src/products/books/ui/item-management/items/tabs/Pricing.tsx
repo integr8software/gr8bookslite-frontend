@@ -1,4 +1,5 @@
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
+import { calculateItemSuggestedPrice } from "@gr8books/frontend/products/books/data/item-management/items/ItemQuickEntryData";
 import type {
   ItemFormErrors,
   ItemFormValues,
@@ -30,8 +31,7 @@ export function Pricing({
   onUpdateDiscount,
 }: PricingProps) {
   const selectedTax = taxTreatmentOptions.find((option) => option.value === values.taxTreatment);
-  const suggestedSellingPrice =
-    selectedTax && selectedTax.percentage > 0 ? values.costPrice * (1 + selectedTax.percentage / 100) : values.costPrice;
+  const suggestedSellingPrice = calculateItemSuggestedPrice(values.costPrice, selectedTax?.percentage ?? 0);
   return (
     <div className="grid gap-5">
       <ItemTabPanel title="Pricing and Tax" contentClassName="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

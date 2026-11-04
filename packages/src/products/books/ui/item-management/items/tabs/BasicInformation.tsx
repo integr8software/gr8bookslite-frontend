@@ -1,5 +1,7 @@
 import type { ChangeEventHandler } from "react";
-import { ItemTypeOptions } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import Link from "next/link";
+import { Info } from "lucide-react";
+import { ItemTypeOptions, ItemsHref } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import type { ItemFormErrors, ItemFormValues } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
@@ -13,6 +15,7 @@ export type BasicInformationProps = {
   errors: ItemFormErrors;
   isReadonly: boolean;
   isItemCodeReadonly: boolean;
+  showQuickEntryLink?: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   uomOptions: AppAdvancedDropdownOption[];
   values: ItemFormValues;
@@ -27,6 +30,7 @@ export function BasicInformation({
   errors,
   isReadonly,
   isItemCodeReadonly,
+  showQuickEntryLink,
   responsibilityCenterOptions,
   uomOptions,
   values,
@@ -36,7 +40,15 @@ export function BasicInformation({
   onRemoveTag,
 }: BasicInformationProps) {
   return (
-    <ItemTabPanel title="Basic Information">
+    <ItemTabPanel
+      title="Basic Information"
+      titleAction={showQuickEntryLink ? (
+        <Link href={`${ItemsHref}/quick-entry`} className="inline-flex items-center gap-1.5 text-sm font-medium text-skyblue hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue">
+          <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="leading-4">Need multiple entries? Quick Entry</span>
+        </Link>
+      ) : undefined}
+    >
       <ItemTabField label="Item Code" error={errors.code} required>
         <input
           name="code"

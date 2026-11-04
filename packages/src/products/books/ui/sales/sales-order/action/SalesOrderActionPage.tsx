@@ -200,6 +200,7 @@ export function SalesOrderActionPage() {
         />
       </TransactionSection>
       <TransactionTotalsSummary
+        customizationKey="sales-order:visible-totals"
         title="Sales Order Totals"
         rows={[
           { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },

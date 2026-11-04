@@ -20,6 +20,7 @@ import { createSalesQuotationLineColumns } from "@gr8books/frontend/products/boo
 type SalesQuotationEntrySectionProps = {
   error?: string;
   isReadonly: boolean;
+  isCwtRateFromParty: boolean;
   itemOptions: ItemRecord[];
   discountOptions: Discount[];
   rows: SalesQuotationItem[];
@@ -32,8 +33,9 @@ const DefaultVisibleSalesQuotationColumnIds = [
   "uom",
   "quantity",
   "itemPrice",
-  "discountPercent",
+  "grossAmount",
   "vatAmount",
+  "ewtRate",
   "netAmount",
 ];
 
@@ -43,14 +45,16 @@ const DefaultSalesQuotationColumnWidths: Record<string, number> = {
   uom: 80,
   quantity: 80,
   itemPrice: 100,
-  discountPercent: 110,
+  grossAmount: 120,
   vatAmount: 100,
+  ewtRate: 110,
   netAmount: 110,
 };
 
 export function SalesQuotationEntrySection({
   error,
   isReadonly,
+  isCwtRateFromParty,
   itemOptions,
   discountOptions,
   onRowsChange,
@@ -65,8 +69,8 @@ export function SalesQuotationEntrySection({
   );
   const totals = useMemo(() => getSalesQuotationTotals({ items: rows }), [rows]);
   const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(
-    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions),
-    [discountOptions, isReadonly, itemOptions, updateEntry],
+    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty),
+    [discountOptions, isCwtRateFromParty, isReadonly, itemOptions, updateEntry],
   );
   const visibleColumns = useMemo(
     () =>

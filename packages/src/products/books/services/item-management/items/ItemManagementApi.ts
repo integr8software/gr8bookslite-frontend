@@ -3,18 +3,35 @@ import { unitOfMeasurementControllerFindOptionsV1 } from "@gr8books/frontend/sha
 import axios from "axios";
 import {
   itemsControllerCreateV1,
+  itemsControllerCreateQuickEntryV1,
   itemsControllerFindAllV1,
   itemsControllerGetPricingV1,
   itemsControllerUpdateV1,
   itemsControllerUpsertPricingV1,
 } from "@gr8books/frontend/shared/generated/api/items/items";
-import type { CreateItemBasicInfoDto, ItemBasicInfoResponseDto, UpsertItemPricingDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type { CreateItemBasicInfoDto, CreateItemBasicInfoDtoItemType, CreateItemsQuickEntryDto, ItemBasicInfoResponseDto, QuickEntryItemDtoItemType, UpsertItemPricingDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { ItemInitialFormValues } from "@gr8books/frontend/products/books/data/item-management/items/ItemManagementData";
 import {
   ItemActiveStatus,
   ItemInactiveStatus,
 } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { ItemQuickEntryRow } from "@gr8books/frontend/products/books/types/item-management/items/ItemQuickEntryTypes";
+import { calculateItemSuggestedPrice } from "@gr8books/frontend/products/books/data/item-management/items/ItemQuickEntryData";
+
+export async function createItemsQuickEntry(rows: ItemQuickEntryRow[], taxPercentages: Record<string, number>, branchUnitId?: number | null) {
+  const payload: CreateItemsQuickEntryDto = {
+      ...(branchUnitId ? { branchUnitId } : {}),
+      items: rows.map((row) => ({
+        code: row.code.trim(), name: row.name.trim(), itemType: row.itemType as QuickEntryItemDtoItemType,
+        categoryId: row.categoryId, unitOfMeasurementId: row.unitOfMeasurementId,
+        brand: row.brand.trim(), cost: row.cost, sellingPrice: row.sellingPrice,
+        suggestedPrice: calculateItemSuggestedPrice(row.cost, taxPercentages[row.taxTreatment] ?? 0),
+        taxTreatment: row.taxTreatment || null,
+      })),
+  };
+  return itemsControllerCreateQuickEntryV1(payload);
+}
 
 export async function fetchItems(): Promise<ItemRecord[]> {
   return (await itemsControllerFindAllV1()).items.map(mapItem);
@@ -73,6 +90,7 @@ function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfo
   return {
     suppliers: item.suppliers.map((row) => ({ supplierId: row.supplier, supplierCode: row.supplierItemCode.trim(), leadTime: row.leadTime.trim(), cost: row.lastCost, isDefault: row.isDefault })),
     code: item.code.trim(), skuCode: item.skuCode.trim(), name: item.name.trim(),
+    itemType: item.itemType as CreateItemBasicInfoDtoItemType,
     barcode: item.barcode.trim(), categoryId: item.primaryCategory,
     unitOfMeasurementId: item.unitOfMeasurementId ?? item.uom,
     responsibilityCenterId: (item.responsibilityCenterId ?? item.responsibilityCenter) || null,
@@ -86,6 +104,7 @@ function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfo
 function mapItem(item: ItemBasicInfoResponseDto): ItemRecord {
   return {
     ...ItemInitialFormValues, id: item.id, code: item.code, skuCode: item.skuCode ?? "", name: item.name,
+    itemType: item.itemType ?? "",
     barcode: item.barcode ?? "", primaryCategory: item.categoryId, category: item.categoryName,
     categories: [item.categoryName], uom: item.unitOfMeasurementSymbol,
     unitOfMeasurementId: item.unitOfMeasurementId,

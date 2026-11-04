@@ -241,7 +241,7 @@ function BranchTaxField({
         inputMode="numeric"
         maxLength={18}
         className={branchFieldClassName}
-        placeholder="123-456-789-00000"
+        placeholder="123-456-789-000000"
       />
     </BranchField>
   );

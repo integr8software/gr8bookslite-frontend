@@ -1,5 +1,6 @@
 import { Eye, MoreVertical } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 
 export type ModuleReferenceRow = {
@@ -23,6 +24,7 @@ type ModuleReferenceTableProps = {
   rowNumberColumnWidth?: number;
   showAmount?: boolean;
   emptyMessage?: string;
+  emptyState?: ReactNode;
 };
 
 const columns = [
@@ -42,6 +44,7 @@ export function ModuleReferenceTable({
   rowNumberColumnWidth = 64,
   showAmount = false,
   emptyMessage = "No linked references",
+  emptyState,
 }: ModuleReferenceTableProps) {
   const visibleColumns = showAmount
     ? [...columns.slice(0, 2), { id: "amount", label: "Amount", className: "w-[12rem] min-w-[12rem] max-w-[12rem]" }, ...columns.slice(2)]
@@ -135,7 +138,7 @@ export function ModuleReferenceTable({
                   </td>
                   <td colSpan={visibleColumns.length} className="app-theme-field border p-0 text-center text-sm text-darknavy/45">
                     <div className="flex h-8 items-center justify-center px-3">
-                      {emptyMessage}
+                      {emptyState ?? emptyMessage}
                     </div>
                   </td>
                 </tr>

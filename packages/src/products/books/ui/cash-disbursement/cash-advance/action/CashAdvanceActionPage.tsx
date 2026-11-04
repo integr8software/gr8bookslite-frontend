@@ -174,7 +174,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           onUpdateAutomaticDueDate={form.updateAutomaticDueDate}
         />
         <CashAdvanceReferenceSection
-          emptyMessage="No linked releases or settlements for this Cash Advance."
+          emptyState={<p role="status">No linked releases or settlements for this Cash Advance.</p>}
           transactionNo={form.record?.transNo}
           summary={releaseSummary.data}
           isLoading={releaseSummary.isLoading}

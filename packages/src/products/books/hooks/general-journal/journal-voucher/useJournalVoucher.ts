@@ -1,5 +1,7 @@
 "use client";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { WorkspaceAuditLogQueryKeys } from "@gr8books/frontend/platform/services/workspace/audit-logs/WorkspaceAuditLogQueryKeys";
+import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 
 
 import { useCallback, useMemo } from "react";
@@ -84,6 +86,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
         queryKey: JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId),
       }),
       queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: WorkspaceAuditLogQueryKeys.records() }),
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) }),
     ]),
     [activeBranchId, activeCompanyId, queryClient],
   );

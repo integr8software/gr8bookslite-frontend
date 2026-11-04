@@ -57,7 +57,7 @@ export const JournalVoucherTableColumns = [
   {
     key: "status",
     label: "Status",
-    className: "w-[9rem]",
+    className: "w-[9rem] text-center",
   },
   {
     label: "Actions",

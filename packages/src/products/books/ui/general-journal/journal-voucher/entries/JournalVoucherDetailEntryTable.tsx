@@ -128,7 +128,8 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
         return <ModuleDataEntryReadonlyCell align={amountColumns.has(id) || id === "vatPercent" || id === "atcPercent" ? "right" : "left"} value={display} />;
       },
     }));
-  const totals = details.reduce((sum, detail) => ({
+  const totalDetails = page.isCashAdvanceLiquidation ? details.filter((detail) => detail.source === "JV") : details;
+  const totals = totalDetails.reduce((sum, detail) => ({
     grossAmount: sum.grossAmount + Number(detail.grossAmount ?? 0),
     netPayableAmount: sum.netPayableAmount + Number(detail.netPayableAmount ?? 0),
     vatAmount: sum.vatAmount + Number(detail.vatAmount ?? 0),
@@ -157,7 +158,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       isRowReadonly={(row) => row.source !== "JV"}
       canConfigureColumnsWhenReadonly
       isDraggable={false}
-      summaryRowHeader="Totals"
+      summaryRowHeader={page.isCashAdvanceLiquidation ? "Expenses" : "Totals"}
       summaryCells={details.length ? {
         grossAmount: formatJournalVoucherAmount(totals.grossAmount),
         netPayableAmount: formatJournalVoucherAmount(totals.netPayableAmount),

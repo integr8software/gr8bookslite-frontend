@@ -1,5 +1,8 @@
 "use client";
 
+import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -101,6 +104,12 @@ function CollectionReceiptActionInner<TReceipt>({
     mode,
     recordId,
     (savedReceipt) => {
+      if (savedReceipt.status === "For Approval") {
+        showApprovalRequiredToast({
+          moduleCode: "CR", moduleLabel: receiptLabel, documentNo: savedReceipt.transactionNo || savedReceipt.receiptNo, referenceId: savedReceipt.id,
+          returnTo: `${baseHref}/view/${savedReceipt.id}`, navigate: router.push,
+        });
+      }
       if (mode === "add") {
         const workflowQuery = new URLSearchParams();
         for (const key of ["source", "sourceId", "sourceNo"] as const) {
@@ -118,7 +127,6 @@ function CollectionReceiptActionInner<TReceipt>({
       api,
       copyFromRecords: availableCopyFromRecords,
       receiptLabel: receiptLabel.toLowerCase(),
-      submitForApprovalOnCreate: true,
       transactionNumberCode: receiptCodeLabel,
       storageKey,
     },
@@ -209,9 +217,9 @@ function CollectionReceiptActionInner<TReceipt>({
           values={receiptForm.values}
           onCopyFrom={receiptForm.applyCopyFrom}
           onPreview={() => setIsReportPreviewOpen(true)}
-          onSubmit={receiptForm.submitReceipt}
+          onSubmit={() => receiptForm.requestSubmit(false)}
           isSubmitting={receiptForm.isSubmitting}
-          onSaveDraft={() => receiptForm.submitReceipt(true)}
+          onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
         {mode === "add" ? (
           refundCandidatesQuery.isLoading ? (
@@ -374,6 +382,7 @@ function CollectionReceiptActionInner<TReceipt>({
           />
         </TransactionSection>
         <SalesDocumentSupportSections
+          moduleCode="CR"
           number={7}
           moduleName={receiptLabel}
           apiPath="/cash-receipt/collection-receipt"
@@ -394,6 +403,19 @@ function CollectionReceiptActionInner<TReceipt>({
           }
         />
       </section>
+
+      <AppDialog
+        isOpen={receiptForm.pendingSaveAsDraft !== null}
+        isPending={receiptForm.isSubmitting}
+        title={receiptForm.pendingSaveAsDraft ? "Save receipt as draft?" : mode === "edit" ? "Save changes?" : "Save receipt?"}
+        description={receiptForm.pendingSaveAsDraft ? "Save this receipt in Draft status?" : "Save this receipt and submit it through the configured approval workflow? If no approval is required, it will be posted."}
+        confirmLabel={receiptForm.pendingSaveAsDraft ? "Save as Draft" : mode === "edit" ? "Update" : "Save"}
+        pendingLabel="Saving..."
+        iconTone="question"
+        tone="success"
+        onCancel={receiptForm.closeSaveDialog}
+        onConfirm={receiptForm.confirmSubmit}
+      />
 
       <CollectionReceiptReportPreview
         isOpen={isReportPreviewOpen}

@@ -56,7 +56,7 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
     {
       title: "Settlement",
       rows: [
-        { label: "Amount to Return", amount: summary?.outcome === "For Refund" ? Math.max(0, released - liquidated) : 0 },
+        { label: "Refund Outstanding", amount: summary?.outcome === "For Refund" ? Number(summary.amounts.advanceOutstanding) : 0 },
         { label: "Additional Reimbursement", amount: summary?.outcome === "For Reimbursement" ? Math.max(0, liquidated - released) : 0 },
         { label: "Settled Amount", amount: refunded + reimbursed },
       ],
@@ -112,7 +112,7 @@ export function CashAdvanceSettlementActions({ currency, summary, transactionNo 
   const pendingReimbursement = summary?.documents.some((document) => document.purpose === "REIMBURSEMENT" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const refundQuery = transactionNo ? new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" }) : null;
   const reimbursementQuery = transactionNo ? new URLSearchParams({ sourceCaNo: transactionNo, settlement: "reimbursement" }) : null;
-  const actionClass = "inline-flex rounded-md border border-skyblue/40 px-3 py-1.5 text-sm font-semibold text-skyblue hover:bg-skyblue/10";
+  const actionClass = "inline-flex w-full max-w-full items-center justify-center rounded-md border border-skyblue/40 px-3 py-1.5 text-center text-sm font-semibold text-skyblue hover:bg-skyblue/10 sm:w-72";
   const needsRefund = summary?.outcome === "For Refund" && Number(summary.amounts.advanceOutstanding) > 0;
   const needsReimbursement = summary?.outcome === "For Reimbursement" && Number(summary.amounts.reimbursementOutstanding) > 0;
   const showRefundActions = needsRefund && !pendingRefund && !summary?.classificationWarning;
@@ -121,20 +121,18 @@ export function CashAdvanceSettlementActions({ currency, summary, transactionNo 
   const showReimbursementActions = needsReimbursement && !pendingReimbursement && !summary?.classificationWarning;
 
   return (summary && (needsRefund || needsReimbursement || summary.classificationWarning || summary.historicalWarning) ?
-        <div className="ml-auto mt-4 w-full max-w-xl border-t border-darknavy/15 pt-3 text-sm text-darknavy">
-          {needsRefund ? <p className="text-right">Refund outstanding: <strong>{amount(summary.amounts.advanceOutstanding)}</strong></p> : null}
-          {needsRefund ? <p className="mt-2 text-right text-xs">The released advance exceeds the recorded expenses. Return the unused amount through OR, AR or CR.</p> : null}
+        <div className="mt-4 w-full border-t border-darknavy/15 pt-3 text-sm text-darknavy">
           {needsRefund && pendingRefund ? <p role="status" className="mt-2 text-right text-xs">A return receipt is in progress.</p> : null}
           {needsReimbursement ? <p className="text-right">Reimbursement outstanding: <strong>{amount(summary.amounts.reimbursementOutstanding)}</strong></p> : null}
           {needsReimbursement ? <p className="mt-2 text-right text-xs">Expenses exceed the released advance. Pay the difference through a reimbursement CV or DV.</p> : null}
           {needsReimbursement && pendingReimbursement ? <p role="status" className="mt-2 text-right text-xs">A reimbursement voucher is in progress.</p> : null}
           {summary.classificationWarning ? <p role="alert" className="mt-3 text-amber-700">{summary.classificationWarning}</p> : null}
           {summary.historicalWarning ? <p role="alert" className="mt-3 text-amber-700">{summary.historicalWarning}</p> : null}
-          {showRefundActions || showReimbursementActions ? <div className="mt-3 flex flex-wrap justify-end gap-2">
+          {showRefundActions || showReimbursementActions ? <div className="flex w-full flex-wrap justify-end gap-2">
             {showRefundActions ? <>
-              {summary.permissions.canCreateOr && canRefundTo("OR") ? <Link className={actionClass} href={`${OfficialReceiptHref}/add?${refundQuery}`}>Return unused advance through OR</Link> : null}
-              {summary.permissions.canCreateAr && canRefundTo("AR") ? <Link className={actionClass} href={`${AcknowledgementReceiptHref}/add?${refundQuery}`}>Return unused advance through AR</Link> : null}
-              {summary.permissions.canCreateCr && canRefundTo("CR") ? <Link className={actionClass} href={`${CollectionReceiptHref}/add?${refundQuery}`}>Return unused advance through CR</Link> : null}
+              {summary.permissions.canCreateOr && canRefundTo("OR") ? <Link className={actionClass} href={`${OfficialReceiptHref}/add?${refundQuery}`}>Return unused advance through Official Receipt</Link> : null}
+              {summary.permissions.canCreateCr && canRefundTo("CR") ? <Link className={actionClass} href={`${CollectionReceiptHref}/add?${refundQuery}`}>Return unused advance through Collection Receipt</Link> : null}
+              {summary.permissions.canCreateAr && canRefundTo("AR") ? <Link className={actionClass} href={`${AcknowledgementReceiptHref}/add?${refundQuery}`}>Return unused advance through Acknowledgement Receipt</Link> : null}
             </> : null}
             {showReimbursementActions ? <>
               {summary.permissions.canCreateCv ? <Link className={actionClass} href={`${CashVoucherAddLink}?${reimbursementQuery}`}>Reimburse through CV</Link> : null}

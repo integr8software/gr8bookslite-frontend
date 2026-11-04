@@ -93,7 +93,6 @@ export type CollectionReceiptModuleConfig<TReceipt = Parameters<typeof mapApiCol
   api?: CollectionReceiptApi<TReceipt>;
   copyFromRecords?: CollectionReceiptCopyFromRecord[];
   receiptLabel?: string;
-  submitForApprovalOnCreate?: boolean;
   transactionNumberCode?: string;
   storageKey?: string;
 };
@@ -197,6 +196,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   const [isNotFound, setIsNotFound] = useState(mode !== CollectionReceiptAddMode && !recordId);
   const [loadedRecord, setLoadedRecord] = useState<CollectionReceiptRecord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingSaveAsDraft, setPendingSaveAsDraft] = useState<boolean | null>(null);
   const [values, setValues] = useState<CollectionReceiptFormValues>(() => createCollectionReceiptFormValues());
 
   useEffect(() => {
@@ -311,6 +311,22 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     toast.success("Copied receipt source details.");
   }
 
+  function requestSubmit(saveAsDraft: boolean) {
+    if (isSubmitting) return;
+    const validation = validateCollectionReceiptForm(syncCollectionReceiptCheckDetails(values), saveAsDraft);
+    if (!validation.isValid) {
+      toast.error(validation.message ?? "Review the receipt details.");
+      return;
+    }
+    setPendingSaveAsDraft(saveAsDraft);
+  }
+
+  async function confirmSubmit() {
+    if (pendingSaveAsDraft === null) return;
+    const saved = await submitReceipt(pendingSaveAsDraft);
+    if (saved) setPendingSaveAsDraft(null);
+  }
+
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
     if (mode === "edit" && !loadedRecord) {
@@ -326,16 +342,14 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
 
     setIsSubmitting(true);
     try {
-      let nextRecord =
-        mode === "edit" && loadedRecord
-          ? await api.updateReceipt({
-              ...loadedRecord,
-              formValues: syncedValues,
-            })
-          : await api.createReceipt(syncedValues);
+      let nextRecord = loadedRecord
+        ? await api.updateReceipt({
+            ...loadedRecord,
+            formValues: syncedValues,
+          })
+        : await api.createReceipt(syncedValues);
 
-      const submitForApproval = !saveAsDraft && (mode !== CollectionReceiptAddMode || config.submitForApprovalOnCreate);
-      if (submitForApproval && nextRecord.status === "Draft") {
+      if (!saveAsDraft && nextRecord.status === "Draft") {
         try {
           nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
         } catch {
@@ -351,11 +365,10 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
 
       toast.success(saveAsDraft
         ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : submitForApproval
-          ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`
-          : mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
+        : `${receiptLabel} ${nextRecord.status === "For Approval" ? "submitted for approval" : "saved"}.`);
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       onSaved?.(nextRecord);
+      return nextRecord;
     } catch {
       toast.error(`Could not save ${receiptLabel}.`);
     } finally {
@@ -367,6 +380,10 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     applyCopyFrom,
     isNotFound,
     submitReceipt,
+    requestSubmit,
+    confirmSubmit,
+    pendingSaveAsDraft,
+    closeSaveDialog: () => setPendingSaveAsDraft(null),
     isSubmitting,
     updateFirstLineEntry,
     updateField,

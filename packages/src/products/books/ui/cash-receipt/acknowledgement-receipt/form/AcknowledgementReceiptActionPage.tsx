@@ -1,5 +1,8 @@
 "use client";
 
+import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -98,8 +101,14 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   const receiptForm = useAcknowledgementReceiptActionForm(
     mode,
     recordId,
-    () => {
-      router.push(baseHref);
+    (savedReceipt) => {
+      if (savedReceipt.status === "For Approval") {
+        showApprovalRequiredToast({
+          moduleCode: "AR", moduleLabel: receiptLabel, documentNo: savedReceipt.transactionNo || savedReceipt.receiptNo, referenceId: savedReceipt.id,
+          returnTo: `${baseHref}/view/${savedReceipt.id}`, navigate: router.push,
+        });
+      }
+      router.replace(`${baseHref}/view/${savedReceipt.id}`);
     },
     {
       api,
@@ -165,9 +174,9 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           values={receiptForm.values}
           onCopyFrom={receiptForm.applyCopyFrom}
           onPreview={() => setIsReportPreviewOpen(true)}
-          onSubmit={receiptForm.submitReceipt}
+          onSubmit={() => receiptForm.requestSubmit(false)}
           isSubmitting={receiptForm.isSubmitting}
-          onSaveDraft={() => receiptForm.submitReceipt(true)}
+          onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
         {mode === "add" && sourceCaNo && refundCandidatesQuery.isSuccess && refundCandidatesQuery.data.length === 0 ? (
           <p role="status" className="rounded-md border border-darknavy/10 bg-white px-3 py-2 text-sm text-darknavy/65">
@@ -267,6 +276,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           />
         </TransactionSection>
         <SalesDocumentSupportSections
+          moduleCode="AR"
           number={7}
           moduleName={receiptLabel}
           apiPath="/cash-receipt/acknowledgement-receipt"
@@ -287,6 +297,19 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           }
         />
       </section>
+
+      <AppDialog
+        isOpen={receiptForm.pendingSaveAsDraft !== null}
+        isPending={receiptForm.isSubmitting}
+        title={receiptForm.pendingSaveAsDraft ? "Save receipt as draft?" : mode === "edit" ? "Save changes?" : "Save receipt?"}
+        description={receiptForm.pendingSaveAsDraft ? "Save this receipt in Draft status?" : "Save this receipt and submit it through the configured approval workflow? If no approval is required, it will be posted."}
+        confirmLabel={receiptForm.pendingSaveAsDraft ? "Save as Draft" : mode === "edit" ? "Update" : "Save"}
+        pendingLabel="Saving..."
+        iconTone="question"
+        tone="success"
+        onCancel={receiptForm.closeSaveDialog}
+        onConfirm={receiptForm.confirmSubmit}
+      />
 
       <AcknowledgementReceiptReportPreview
         isOpen={isReportPreviewOpen}

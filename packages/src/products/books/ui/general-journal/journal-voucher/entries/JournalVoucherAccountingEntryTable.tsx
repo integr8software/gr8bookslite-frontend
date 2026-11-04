@@ -41,6 +41,7 @@ import { clampColumnWidth } from "@gr8books/frontend/shared/utils/entry-table-st
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
 import { formatMoneyNumberInput, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import { isJournalVoucherCopiedAdvanceLine } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 
 type JournalVoucherAccountingEntryTableProps = {
   canAddPartyName: boolean;
@@ -89,8 +90,9 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
     [page.values.lines, responsibilityCenters],
   );
   const displayLines = useMemo(() => [...page.values.lines].sort((left, right) =>
-    getJournalVoucherLineDisplayOrder(left) - getJournalVoucherLineDisplayOrder(right),
-  ), [page.values.lines]);
+    getJournalVoucherLineDisplayOrder(left, isJournalVoucherCopiedAdvanceLine(left, page.values.sourceDetails)) -
+    getJournalVoucherLineDisplayOrder(right, isJournalVoucherCopiedAdvanceLine(right, page.values.sourceDetails)),
+  ), [page.values.lines, page.values.sourceDetails]);
   const visibleColumnOrder = columnOrder.filter((columnId) => visibleColumnIds.includes(columnId));
   const columns: ModuleDataEntryColumn<JournalVoucherLine>[] = visibleColumnOrder.map((columnId) => ({
     header: columnLabels[columnId],
@@ -836,7 +838,8 @@ function getLineExportCell(line: JournalVoucherLine, columnId: JournalVoucherLin
   }
 }
 
-function getJournalVoucherLineDisplayOrder(line: JournalVoucherLine) {
+function getJournalVoucherLineDisplayOrder(line: JournalVoucherLine, isCopiedAdvance: boolean) {
+  if (isCopiedAdvance) return 3;
   if (Number.isFinite(Number(line.debit)) && Number(line.debit) !== 0) return 0;
   if (Number.isFinite(Number(line.credit)) && Number(line.credit) !== 0) return 1;
   return 2;

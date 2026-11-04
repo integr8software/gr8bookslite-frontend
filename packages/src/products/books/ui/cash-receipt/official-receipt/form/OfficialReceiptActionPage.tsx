@@ -1,5 +1,8 @@
 "use client";
 
+import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -98,8 +101,14 @@ function OfficialReceiptActionInner<TReceipt>({
   const receiptForm = useOfficialReceiptActionForm(
     mode,
     recordId,
-    () => {
-      router.push(baseHref);
+    (savedReceipt) => {
+      if (savedReceipt.status === "For Approval") {
+        showApprovalRequiredToast({
+          moduleCode: "OR", moduleLabel: receiptLabel, documentNo: savedReceipt.transactionNo || savedReceipt.receiptNo, referenceId: savedReceipt.id,
+          returnTo: `${baseHref}/view/${savedReceipt.id}`, navigate: router.push,
+        });
+      }
+      router.replace(`${baseHref}/view/${savedReceipt.id}`);
     },
     {
       api,
@@ -161,9 +170,9 @@ function OfficialReceiptActionInner<TReceipt>({
           values={receiptForm.values}
           onCopyFrom={receiptForm.applyCopyFrom}
           onPreview={() => setIsReportPreviewOpen(true)}
-          onSubmit={receiptForm.submitReceipt}
+          onSubmit={() => receiptForm.requestSubmit(false)}
           isSubmitting={receiptForm.isSubmitting}
-          onSaveDraft={() => receiptForm.submitReceipt(true)}
+          onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
         {mode === "add" ? (
           refundCandidatesQuery.isLoading ? (
@@ -269,6 +278,7 @@ function OfficialReceiptActionInner<TReceipt>({
           />
         </TransactionSection>
         <SalesDocumentSupportSections
+          moduleCode="OR"
           number={7}
           moduleName={receiptLabel}
           apiPath="/cash-receipt/official-receipt"
@@ -289,6 +299,19 @@ function OfficialReceiptActionInner<TReceipt>({
           }
         />
       </section>
+
+      <AppDialog
+        isOpen={receiptForm.pendingSaveAsDraft !== null}
+        isPending={receiptForm.isSubmitting}
+        title={receiptForm.pendingSaveAsDraft ? "Save receipt as draft?" : mode === "edit" ? "Save changes?" : "Save receipt?"}
+        description={receiptForm.pendingSaveAsDraft ? "Save this receipt in Draft status?" : "Save this receipt and submit it through the configured approval workflow? If no approval is required, it will be posted."}
+        confirmLabel={receiptForm.pendingSaveAsDraft ? "Save as Draft" : mode === "edit" ? "Update" : "Save"}
+        pendingLabel="Saving..."
+        iconTone="question"
+        tone="success"
+        onCancel={receiptForm.closeSaveDialog}
+        onConfirm={receiptForm.confirmSubmit}
+      />
 
       <OfficialReceiptReportPreview
         isOpen={isReportPreviewOpen}

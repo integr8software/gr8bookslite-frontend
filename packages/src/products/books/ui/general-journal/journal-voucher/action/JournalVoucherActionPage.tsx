@@ -1,5 +1,8 @@
 "use client";
 import { useJournalVoucherPaymentSource } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherPaymentSource";
+import { buildJournalVoucherApprovalTimeline, buildJournalVoucherAuditTimeline } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { useJournalVoucherSupportQueries } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherSupportQueries";
+import { recordJournalVoucherView } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -17,8 +20,7 @@ import { MultiCurrencyCatalog } from "@gr8books/frontend/products/books/data/sys
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useJournalVoucherLookups } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucher";
 import { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
-import { useTransactionAuditTrail } from "@gr8books/frontend/shared/hooks/audit-logs/useTransactionAuditTrail";
-import { GetApprovalTransactionHistory, GetApprovalTransactions } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
+import { GetApprovalTransactionHistory } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
@@ -115,47 +117,47 @@ function JournalVoucherActionInner() {
     }
     return Array.from(names.values());
   }, [responsibilityCenterStore.centers, page.values.sourceDetails]);
-  const audit = useTransactionAuditTrail("Journal Voucher", page.existingRecord?.id);
-  const approvalTransactions = useQuery({
-    queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
-    queryFn: GetApprovalTransactions,
-    enabled: activeCompanyId !== null && Boolean(page.existingRecord?.id),
+  const { approvalTransactionsQuery, auditTrailQuery } = useJournalVoucherSupportQueries({
+    activeCompanyId,
+    activeBranchId,
+    voucherId: page.existingRecord?.id,
+    enabled: page.mode !== "add",
   });
   const approvalHistoryQuery = useQuery({
     queryKey: ApprovalManagementQueryKeys.transactionHistory("JV", page.existingRecord?.id),
     queryFn: () => GetApprovalTransactionHistory({ moduleId: "JV", referenceId: String(page.existingRecord?.id) }),
     enabled: Boolean(page.existingRecord?.id),
   });
-  const approvalTransaction = approvalTransactions.data?.find((item) =>
+  const approvalTransaction = approvalTransactionsQuery.data?.find((item) =>
     item.moduleScope === "JV" && (item.referenceId === page.existingRecord?.id || item.referenceNo === page.values.transactionNo),
   );
   const currentApprover = approvalTransaction?.approvers.find((approver) => approver.userId === approvalTransaction.currentApproverId);
   const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Journal Voucher")}&dateRange=all`;
+  const auditTrail = useMemo(() => buildJournalVoucherAuditTimeline({
+    events: auditTrailQuery.data?.events ?? [],
+    isLoading: auditTrailQuery.isLoading,
+    isError: auditTrailQuery.isError,
+    hasRecord: Boolean(page.existingRecord?.id),
+  }), [auditTrailQuery.data, auditTrailQuery.isError, auditTrailQuery.isLoading, page.existingRecord?.id]);
+  const recordedViewRef = useRef<string | null>(null);
+  useEffect(() => {
+    const voucherId = page.existingRecord?.id;
+    if (!voucherId || page.mode === "add" || activeCompanyId === null) return;
+    const viewKey = `${activeCompanyId}:${voucherId}:${page.mode}`;
+    if (recordedViewRef.current === viewKey) return;
+    recordedViewRef.current = viewKey;
+    void recordJournalVoucherView(voucherId, page.mode === "edit" ? "edit" : "view")
+      .then(() => queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.auditTrail(activeCompanyId, activeBranchId, voucherId) }))
+      .catch(() => { recordedViewRef.current = null; });
+  }, [activeCompanyId, activeBranchId, page.existingRecord?.id, page.mode, queryClient]);
   const status = page.existingRecord ? page.values.status : "Open";
-  const approvalEvents = approvalHistoryQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
-  const approvalHistoryEmptyDetail = approvalHistoryQuery.isSuccess && approvalHistoryQuery.data.length === 0
-    ? "No approval events have been recorded for this voucher."
-    : "This voucher has not been submitted for approval.";
-  const approvalHistory = approvalHistoryQuery.isError
-    ? [{ label: "Approval history unavailable", detail: "Could not load approval activity. Try refreshing.", rejected: true }]
-    : approvalHistoryQuery.isLoading
-      ? [{ label: "Loading approval history", detail: "Fetching approval activity." }]
-    : approvalEvents.length
-      ? approvalEvents.map((event) => ({
-          label: event.label,
-          detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
-        }))
-      : approvalTransaction
-        ? [
-            { label: "Submitted for approval", detail: new Date(approvalTransaction.requestedAt).toLocaleString(), completed: true },
-            ...approvalTransaction.approvers.slice().sort((first, second) => first.sequence - second.sequence).map((approver) => ({
-              label: approver.status,
-              detail: `Level ${approver.sequence} · ${approver.name}${approver.approvedAt ? ` · ${new Date(approver.approvedAt).toLocaleString()}` : ""}${approver.remarks ? ` · ${approver.remarks}` : ""}`,
-              active: approver.userId === approvalTransaction.currentApproverId,
-              completed: approver.status.toLowerCase() === "approved",
-            })),
-          ]
-        : [{ label: "No approval history", detail: approvalHistoryEmptyDetail }];
+  const approvalHistory = buildJournalVoucherApprovalTimeline({
+    record: page.existingRecord,
+    transaction: approvalTransaction,
+    events: approvalHistoryQuery.data,
+    isLoading: approvalHistoryQuery.isLoading,
+    isError: approvalHistoryQuery.isError,
+  });
   const referenceRows = Array.from(
     new Map(
       page.values.sourceDetails.filter((detail) => detail.source === "CV" || detail.source === "DV").map((detail) => [
@@ -312,20 +314,24 @@ function JournalVoucherActionInner() {
           title="Journal Voucher Totals"
           currency={page.values.currencyType}
           rows={[
-            ...(page.detailTotals.grossAmount !== 0 ? [{ label: "Sub Total (Gross Amount)", amount: page.detailTotals.grossAmount }] : []),
+            ...(page.detailTotals.grossAmount !== 0 ? [{ label: "Subtotal (Gross Amount)", amount: page.detailTotals.grossAmount }] : []),
             ...(page.detailTotals.taxRows.some((row) => row.label === "Input VAT" || row.label === "Output VAT")
               ? [{ label: "Net of VAT", amount: page.detailTotals.netOfVat }] : []),
             ...page.detailTotals.taxRows,
+            ...(page.isReadonly && page.values.status === "Posted" && cashAdvanceSource.data?.id &&
+              cashAdvanceSettlement.isSuccess && Number(cashAdvanceSettlement.data.amounts.advanceOutstanding) > 0
+              ? [{ label: "Refund Outstanding", amount: cashAdvanceSettlement.data.amounts.advanceOutstanding }] : []),
           ]}
           totalLabel="Total"
           totalAmount={page.detailTotals.netDisbursement}
-        />
+        >
+          {page.isReadonly && page.values.status === "Posted" && cashAdvanceSource.data?.id ? (
+            cashAdvanceSettlement.isLoading ? <p role="status" className="mt-2 text-right text-xs">Loading Cash Advance settlement…</p>
+              : cashAdvanceSettlement.isError ? <p role="alert" className="mt-2 text-right text-xs">Could not load Cash Advance settlement. <button type="button" className="underline" onClick={() => void cashAdvanceSettlement.refetch()}>Retry</button></p>
+              : <CashAdvanceSettlementActions currency={page.values.currencyType} summary={cashAdvanceSettlement.data} transactionNo={cashAdvanceSource.data.no} />
+          ) : null}
+        </CashDisbursementTotalsSection>
         <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} />
-        {page.isReadonly && page.values.status === "Posted" && cashAdvanceSource.data?.id ? <div className="px-4 pb-3">
-          {cashAdvanceSettlement.isLoading ? <p role="status" className="text-sm">Loading Cash Advance settlement…</p>
-            : cashAdvanceSettlement.isError ? <p role="alert" className="text-sm">Could not load Cash Advance settlement. <button type="button" className="underline" onClick={() => void cashAdvanceSettlement.refetch()}>Retry</button></p>
-            : <CashAdvanceSettlementActions currency={page.values.currencyType} summary={cashAdvanceSettlement.data} transactionNo={cashAdvanceSource.data.no} />}
-        </div> : null}
 
         <TransactionSection number={7} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
@@ -336,8 +342,8 @@ function JournalVoucherActionInner() {
             approvalLevel={currentApprover ? `Level ${currentApprover.sequence}` : "-"}
             remarks={page.values.remarks}
             approvalHistory={approvalHistory}
-            auditTrail={page.existingRecord ? audit.timeline : [{ label: "Not saved", detail: "Audit events will appear after this voucher is saved.", active: true }]}
-            auditTrailTotalCount={audit.total}
+            auditTrail={auditTrail}
+            auditTrailTotalCount={auditTrailQuery.data?.total}
             auditTrailHref={auditTrailHref}
             attachments={
               <TransactionFileAttachmentFields
@@ -351,6 +357,7 @@ function JournalVoucherActionInner() {
                 moduleCode="JV"
                 uploadTitle="Attach Journal Voucher Files"
                 onAttachmentsChange={page.updateAttachments}
+                onOcrApply={page.applyOcrAttachments}
               />
             }
           />

@@ -194,6 +194,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
   const [entryView, setEntryView] = useState<OfficialReceiptEntryView>("collection");
   const [loadedRecord, setLoadedRecord] = useState<OfficialReceiptRecord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingSaveAsDraft, setPendingSaveAsDraft] = useState<boolean | null>(null);
   const [values, setValues] = useState<OfficialReceiptFormValues>(() => createOfficialReceiptFormValues());
 
   useEffect(() => {
@@ -307,8 +308,28 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     toast.success("Copied receipt source details.");
   }
 
+  function requestSubmit(saveAsDraft: boolean) {
+    if (isSubmitting) return;
+    const validation = validateOfficialReceiptForm(syncOfficialReceiptCheckDetails(values), saveAsDraft);
+    if (!validation.isValid) {
+      toast.error(validation.message ?? "Review the receipt details.");
+      return;
+    }
+    setPendingSaveAsDraft(saveAsDraft);
+  }
+
+  async function confirmSubmit() {
+    if (pendingSaveAsDraft === null) return;
+    const saved = await submitReceipt(pendingSaveAsDraft);
+    if (saved) setPendingSaveAsDraft(null);
+  }
+
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
+    if (mode === "edit" && !loadedRecord) {
+      toast.error("Wait for the receipt to load before saving.");
+      return;
+    }
     const syncedValues = syncOfficialReceiptCheckDetails(values);
     const validation = validateOfficialReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {
@@ -318,7 +339,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
 
     setIsSubmitting(true);
     try {
-      let nextRecord = mode === "edit" && loadedRecord
+      let nextRecord = loadedRecord
         ? await api.updateReceipt({ ...loadedRecord, formValues: syncedValues })
         : await api.createReceipt(syncedValues);
 
@@ -337,9 +358,10 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
       setValues(createOfficialReceiptFormValuesFromRecord(nextRecord));
       toast.success(saveAsDraft
         ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`);
+        : `${receiptLabel} ${nextRecord.status === "For Approval" ? "submitted for approval" : "saved"}.`);
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       onSaved?.(nextRecord);
+      return nextRecord;
     } catch {
       toast.error(`Could not save ${receiptLabel}.`);
     } finally {
@@ -353,6 +375,10 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     isNotFound,
     setEntryView,
     submitReceipt,
+    requestSubmit,
+    confirmSubmit,
+    pendingSaveAsDraft,
+    closeSaveDialog: () => setPendingSaveAsDraft(null),
     isSubmitting,
     updateFirstLineEntry,
     updateField,

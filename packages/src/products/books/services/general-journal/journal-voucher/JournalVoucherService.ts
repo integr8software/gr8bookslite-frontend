@@ -15,6 +15,8 @@ import type {
   JournalVoucherStatistics,
   JournalVoucherMaintenanceType,
   JournalVoucherSourceDetail,
+  JournalVoucherAuditEvent,
+  JournalVoucherPaymentSourceUsage,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 
@@ -116,6 +118,14 @@ type ApiJournalVoucherListItem = {
 };
 
 type ApiJournalVoucher = ApiJournalVoucherListItem & {
+  submittedBy?: string | null;
+  submittedAt?: string | null;
+  postedBy?: string | null;
+  postedAt?: string | null;
+  disapprovedBy?: string | null;
+  disapprovedAt?: string | null;
+  cancelledBy?: string | null;
+  cancelledAt?: string | null;
   cvId?: string | null;
   dvId?: string | null;
   companyId: number;
@@ -138,6 +148,25 @@ type ApiJournalVoucherResponse = {
 };
 
 const JournalVoucherApiPath = "/general-journal/journal-voucher";
+
+export async function fetchJournalVoucherPaymentSourceUsage(branchUnitId?: number | null): Promise<JournalVoucherPaymentSourceUsage[]> {
+  const response = await ApiClient.get<JournalVoucherPaymentSourceUsage[]>(`${JournalVoucherApiPath}/payment-voucher-usage`, {
+    params: { branchUnitId: branchUnitId ?? undefined },
+  });
+  return response.data;
+}
+
+export async function fetchJournalVoucherAuditTrail(id: string, includeAll = false): Promise<{ events: JournalVoucherAuditEvent[]; total: number }> {
+  const response = await ApiClient.get<{ events: JournalVoucherAuditEvent[]; total: number }>(
+    `${JournalVoucherApiPath}/${encodeURIComponent(id)}/audit-trail`,
+    { params: includeAll ? { all: true } : undefined },
+  );
+  return response.data;
+}
+
+export async function recordJournalVoucherView(id: string, mode: "edit" | "view") {
+  await ApiClient.post(`${JournalVoucherApiPath}/${encodeURIComponent(id)}/view`, undefined, { params: { mode } });
+}
 
 const StatusFromApi: Record<ApiJournalVoucherStatus, JournalVoucherStatus> = {
   CANCELLED: "Cancelled",
@@ -318,6 +347,14 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
       vatType: line.vatType ?? "",
     })),
     sourceDetails: voucher.sourceDetails ?? [],
+    submittedBy: voucher.submittedBy,
+    submittedAt: voucher.submittedAt,
+    postedBy: voucher.postedBy,
+    postedAt: voucher.postedAt,
+    disapprovedBy: voucher.disapprovedBy,
+    disapprovedAt: voucher.disapprovedAt,
+    cancelledBy: voucher.cancelledBy,
+    cancelledAt: voucher.cancelledAt,
     remarks,
     status: mapStatusFromApi(voucher.status),
     totalCredit: toNumber(voucher.totalCredit),

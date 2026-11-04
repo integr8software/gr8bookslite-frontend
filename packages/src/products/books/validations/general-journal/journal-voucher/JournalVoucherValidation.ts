@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { JournalVoucherEmployeePayableLineId } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import { getJournalVoucherTotals } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import type {
   JournalVoucherFormErrors,
@@ -42,6 +43,9 @@ export function validateJournalVoucherForm(
   }
 
   for (const line of values.lines) {
+    if (line.id === JournalVoucherEmployeePayableLineId && !line.accountCode) {
+      errors.lines = "Configure the employee's Employee Payable Account in Party Management before posting excess liquidation.";
+    }
     const lineResult = journalVoucherLineSchema.safeParse(line);
     const hasDebit = Number(line.debit || 0) > 0;
     const hasCredit = Number(line.credit || 0) > 0;

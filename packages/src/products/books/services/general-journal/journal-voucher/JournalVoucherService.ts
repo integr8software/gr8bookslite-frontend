@@ -352,7 +352,10 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
       responsibilityCenter: cleanOptional(line.responsibilityCenter),
       vatType: cleanOptional(line.vatType),
     })),
-    sourceDetails: record.sourceDetails ?? [],
+    sourceDetails: (record.sourceDetails ?? []).map((detail) => ({
+      ...detail,
+      atcTreatment: cleanOptional(detail.atcTreatment) ?? "None",
+    })),
     attachments: record.attachments ?? [],
     status: mapStatusToApi(record.status),
     remarks,

@@ -317,8 +317,8 @@ function JournalVoucherActionInner() {
               ? [{ label: "Net of VAT", amount: page.detailTotals.netOfVat }] : []),
             ...page.detailTotals.taxRows,
           ]}
-          totalLabel="Variance"
-          totalAmount={Math.abs(page.totals.variance)}
+          totalLabel="Total"
+          totalAmount={page.detailTotals.netDisbursement}
         />
         <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} />
         {page.isReadonly && page.values.status === "Posted" && cashAdvanceSource.data?.id ? <div className="px-4 pb-3">

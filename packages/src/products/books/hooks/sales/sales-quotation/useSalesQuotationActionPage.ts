@@ -47,7 +47,7 @@ export function useSalesQuotationActionPage() {
     () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "SQ", activeBranchId),
     [activeBranchId, transactionNumberSetup.setups],
   );
-  const isTransactionNumberReadonly = mode === SalesQuotationAddMode && salesQuotationNumberSetup?.inputMode === "Auto";
+  const isTransactionNumberReadonly = mode !== SalesQuotationAddMode || salesQuotationNumberSetup?.inputMode === "Auto";
   const temporaryTransactionNumberPreview = salesQuotationNumberSetup
     ? `${salesQuotationNumberSetup.prefix}TMP-${String(salesQuotationNumberSetup.temporaryCurrentNumber ?? salesQuotationNumberSetup.startingNumber).padStart(salesQuotationNumberSetup.padding, "0")}${salesQuotationNumberSetup.suffix}`
     : "";

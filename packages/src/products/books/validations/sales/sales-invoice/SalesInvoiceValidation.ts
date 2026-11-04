@@ -31,6 +31,13 @@ export function validateSalesInvoiceForm(
     };
   }
 
+  if (values.accountEntries.some((entry) =>
+    (parseMoneyNumberInput(entry.debit) > 0 || parseMoneyNumberInput(entry.credit) > 0) &&
+    (!entry.accountCode.trim() || !entry.accountTitle.trim()),
+  )) {
+    return { isValid: false, message: "Select an account code and title for every accounting entry with an amount." };
+  }
+
   return { isValid: true };
 }
 

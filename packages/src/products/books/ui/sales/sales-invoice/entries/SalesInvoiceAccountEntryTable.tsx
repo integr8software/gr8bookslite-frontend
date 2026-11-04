@@ -40,10 +40,11 @@ export function SalesInvoiceAccountEntryTable({
   );
   const totals = useMemo(() => calculateSalesInvoiceAccountEntryTotals(rows), [rows]);
   const accountLookupQuery = usePostingAccountLookup();
+  const postingAccounts = accountLookupQuery.data;
   const accounts = useMemo(() => {
     const options = new Map<string, { accountCode: string; accountTitle: string }>();
 
-    (accountLookupQuery.data ?? []).forEach((account) => {
+    (postingAccounts ?? []).forEach((account) => {
       options.set(account.accountCode, { accountCode: account.accountCode, accountTitle: account.accountTitle });
     });
     rows.forEach((row) => {
@@ -54,7 +55,7 @@ export function SalesInvoiceAccountEntryTable({
     });
 
     return [...options.values()];
-  }, [accountLookupQuery.data, rows]);
+  }, [postingAccounts, rows]);
   const columns = useMemo(
     () => createSalesInvoiceAccountColumns(isReadonly, updateEntry, accounts, partyName, particulars),
     [accounts, isReadonly, partyName, particulars, updateEntry],

@@ -25,6 +25,9 @@ export function validateCollectionReceiptForm(values: CollectionReceiptFormValue
     if (!values.toBank?.trim()) return { isValid: false, message: "Enter a To Bank." };
     if (!values.toAccountNo?.trim()) return { isValid: false, message: "Enter a To Account No." };
   }
+  if (!values.settlementAccountCode?.trim()) {
+    return { isValid: false, message: "Select a payment account with an account code before saving the receipt." };
+  }
   if (!values.customerName.trim()) return { isValid: false, message: "Select a party name." };
   if (!values.receiptNo.trim()) return { isValid: false, message: "Enter the transaction number." };
 

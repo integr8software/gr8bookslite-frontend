@@ -42,6 +42,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   fitColumnsToContainer = false,
   isDraggable,
   isReadonly,
+  hideRowActionMenu = false,
   isRowReadonly,
   isRowNumberColumnFixed,
   rowNumberColumnWidth = ModuleDataEntryRowNumberColumnWidth,
@@ -602,6 +603,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         />
         <ModuleDataEntryTableBody
           canEditRows={canEditRows}
+          hideRowActionMenu={hideRowActionMenu}
           isRowReadonly={isRowReadonly}
           columnDropTargetId={columnDropTargetId}
           columns={displayColumns}

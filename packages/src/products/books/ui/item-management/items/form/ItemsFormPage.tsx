@@ -85,7 +85,7 @@ export function ItemsFormPage() {
         "description",
         "tags",
       ]),
-      content: <BasicInformation {...itemFieldsProps} />,
+      content: <BasicInformation {...itemFieldsProps} showQuickEntryLink={page.mode === "add"} />,
       id: "item-information",
       label: "Basic Information",
     },

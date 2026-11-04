@@ -20,6 +20,7 @@ import type { ModuleDataEntrySelection } from "@gr8books/frontend/products/books
 
 export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 	canEditRows,
+	hideRowActionMenu,
 	columnDropTargetId,
 	columns,
 	draggedColumnId,
@@ -47,6 +48,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 	onStartRowDrag,
 }: {
 	canEditRows: boolean;
+	hideRowActionMenu: boolean;
 	columnDropTargetId: string | null;
 	columns: ModuleDataEntryDisplayColumn<TRow>[];
 	draggedColumnId: string | null;
@@ -125,7 +127,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								: undefined
 						}
 					>
-						{(canEditRows && !isRowReadonly?.(row)) ? (
+						{(canEditRows && !hideRowActionMenu && !isRowReadonly?.(row)) ? (
 							<button
 								ref={(node) => {
 									if (node) {
@@ -159,7 +161,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								{index + 1}
 							</span>
 						</div>
-						{(canEditRows && !isRowReadonly?.(row)) && openMenuRowId === row.id && typeof document !== "undefined"
+						{(canEditRows && !hideRowActionMenu && !isRowReadonly?.(row)) && openMenuRowId === row.id && typeof document !== "undefined"
 							? createPortal(
 									<ModuleDataEntryRowActions
 										canRemove

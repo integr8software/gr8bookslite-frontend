@@ -7,6 +7,7 @@ import { PayrollEmployeeListHref, getPayrollEmployeeViewHref } from "@gr8books/f
 import { useEmployee201Maintenance } from "@gr8books/frontend/products/payroll/hooks/employee-management/employee-records/useEmployee201Maintenance";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleTabs } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleTabs";
+import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { Employee201MaintenanceFields } from "./Employee201MaintenanceFields";
 import { Employee201MaintenanceSection } from "./Employee201MaintenanceSection";
 
@@ -19,7 +20,7 @@ export function Employee201MaintenancePage({ id }: { id?: string }) {
   const backHref = page.file && !isNew ? getPayrollEmployeeViewHref(page.file.id) : PayrollEmployeeListHref;
 
   return (
-    <div className="mx-auto grid w-full max-w-[94rem] gap-5 py-5 text-darknavy">
+    <div className="books-compact-page mx-auto grid w-full max-w-[94rem] gap-5 py-5 text-darknavy">
       <ModuleHeader
         variant="panel"
         titleAs="h1"
@@ -28,10 +29,7 @@ export function Employee201MaintenancePage({ id }: { id?: string }) {
         actions={
           <>
             <Link href={backHref} className={moduleHeaderActionClassNames.secondary}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back</Link>
-            <button type="button" onClick={page.save} disabled={!page.file}
-              className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-45`}>
-              <Save className="h-4 w-4" aria-hidden="true" />Save mock file
-            </button>
+            <ModuleActionButton label="Save mock file" icon={Save} disabled={!page.file} onAction={page.save} />
           </>
         }
       />
@@ -79,10 +77,7 @@ export function Employee201MaintenancePage({ id }: { id?: string }) {
             <Employee201MaintenanceSection key={section.id} file={page.file!} section={section} setup={page.setup}
               onAdd={page.addRecord} onCorrect={page.correctRecord} />
           ))}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm">
-            <p role="status" className="text-sm text-darknavy/60">{page.notice || "Save to keep this mock file for the current browser session."}</p>
-            <button type="button" onClick={page.save} className={moduleHeaderActionClassNames.primary}>Save mock file</button>
-          </div>
+          <p role="status" className="text-sm text-darknavy/60">{page.notice || "Save to keep this mock file for the current browser session."}</p>
         </>
       ) : null}
     </div>

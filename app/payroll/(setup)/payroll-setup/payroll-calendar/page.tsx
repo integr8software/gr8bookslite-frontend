@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { PayrollCalendarPage } from "@gr8books/frontend/products/payroll/ui/payroll-setup/payroll-calendar/PayrollCalendarPage";
 
-const PageTitle = "Payroll Calendar";
+const PageTitle = "Payroll Cutoff";
 
 export const metadata: Metadata = {
   title: `${PageTitle} | ${AppName}`,

@@ -1,7 +1,7 @@
 "use client";
 
-import { Fragment, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { PayrollListDefinition } from "@gr8books/frontend/products/payroll/constants/payroll-setup/PayrollSetupConstants";
 import type { PayrollSetupListKey, PayrollSetupRow } from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
 import { PayrollCompactFormField } from "@gr8books/frontend/products/payroll/ui/PayrollCompactFormField";
@@ -21,6 +21,21 @@ type Props = {
 
 export function PayrollEditableList({ definition, rows, groupOptions, shiftOptions, fieldErrors, onAdd, onRemove, onUpdate, onMaskBankAccount }: Props) {
   const [focusedAccountId, setFocusedAccountId] = useState<string | null>(null);
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    setExpandedRows((current) => {
+      const rowIds = new Set(rows.map((row) => row.id));
+      const next = new Set([...current].filter((id) => rowIds.has(id)));
+      rows.forEach((row) => {
+        const isEmpty = definition.fields.every((field) => !String(row[field.key] ?? "").trim());
+        const hasErrors = definition.fields.some((field) => fieldErrors[`${definition.key}.${row.id}.${field.key}`]);
+        if (isEmpty || hasErrors) next.add(row.id);
+      });
+      return next;
+    });
+  }, [definition.fields, definition.key, fieldErrors, rows]);
+
   return (
     <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
@@ -38,9 +53,26 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
           <p className="rounded-md bg-offwhite px-4 py-3 text-sm text-darknavy/55">No entries yet. Select Add to create one.</p>
         ) : null}
         {rows.map((row, index) => (
-          <div key={row.id} className="rounded-lg border border-darknavy/10 bg-offwhite/50 p-3">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-darknavy/50">Entry {index + 1}</p>
+          <div key={row.id} className="overflow-hidden rounded-lg border border-darknavy/10 bg-white">
+            <div className="flex items-center gap-3 bg-offwhite/45 px-3 py-3 sm:px-4">
+              <button
+                type="button"
+                aria-expanded={expandedRows.has(row.id)}
+                aria-controls={`payroll-entry-fields-${row.id}`}
+                onClick={() => setExpandedRows((current) => {
+                  const next = new Set(current);
+                  if (next.has(row.id)) next.delete(row.id);
+                  else next.add(row.id);
+                  return next;
+                })}
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+              >
+                <ChevronDown className={`h-4 w-4 shrink-0 text-darknavy/55 transition-transform ${expandedRows.has(row.id) ? "rotate-180" : ""}`} aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-darknavy">{getEntryTitle(definition, row, index)}</span>
+                  <span className="mt-0.5 block truncate text-xs text-darknavy/55">{getEntrySummary(definition, row)}</span>
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={() => onRemove(definition.key, row.id)}
@@ -51,7 +83,9 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
                 Remove
               </button>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            {expandedRows.has(row.id) ? (
+              <div id={`payroll-entry-fields-${row.id}`} className="border-t border-darknavy/10 p-3 sm:p-4">
+                <div className="grid gap-4 sm:grid-cols-2">
               {definition.fields.filter((field) => isVisibleField(definition.key, row, field.key)).map((field) => {
                 const id = `payroll-${definition.key}-${row.id}-${field.key}`;
                 const options =
@@ -106,6 +140,8 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
                                     : "text"
                           }
                           value={row[field.key] ?? ""}
+                          readOnly={field.readOnly}
+                          className={field.readOnly ? "bg-darknavy/5 text-darknavy/65" : undefined}
                           min={field.type === "number" ? 0 : undefined}
                           step={field.type === "number" ? "any" : undefined}
                           placeholder={field.type === "account" ? "Enter account number" : undefined}
@@ -132,12 +168,29 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
                   </Fragment>
                 );
               })}
-            </div>
+                </div>
+              </div>
+            ) : null}
           </div>
         ))}
       </div>
     </section>
   );
+}
+
+function getEntryTitle(definition: PayrollListDefinition, row: PayrollSetupRow, index: number) {
+  const titleField = definition.fields.find((field) => ["name", "bank", "institution", "groupCode", "code", "kind"].includes(field.key) && row[field.key]?.trim());
+  const title = titleField ? row[titleField.key].trim() : "New entry";
+  return `${title} · ${index + 1}`;
+}
+
+function getEntrySummary(definition: PayrollListDefinition, row: PayrollSetupRow) {
+  const summary = definition.fields
+    .filter((field) => ["effectiveDate", "frequency", "date", "status", "authority", "purpose"].includes(field.key))
+    .map((field) => row[field.key]?.trim())
+    .filter(Boolean)
+    .slice(0, 2);
+  return summary.length ? summary.join(" · ") : "Select to review or edit setup details";
 }
 
 function isRequiredField(listKey: PayrollSetupListKey, row: PayrollSetupRow, fieldKey: string, defaultRequired?: boolean): boolean {
@@ -153,6 +206,10 @@ function isRequiredField(listKey: PayrollSetupListKey, row: PayrollSetupRow, fie
 }
 
 function isVisibleField(listKey: PayrollSetupListKey, row: PayrollSetupRow, fieldKey: string): boolean {
+  if (listKey === "periodTemplates" && ["secondCutoff", "secondPayoutDay"].includes(fieldKey)) {
+    return row.frequency === "Semi-monthly";
+  }
+
   if (listKey === "policies") {
     if (fieldKey === "graceMinutes") return row.lateMethod === "Grace period";
     if (["minimumHoursBeforeBreak", "breakMinutes"].includes(fieldKey)) return row.applyBreaktime === "Yes";

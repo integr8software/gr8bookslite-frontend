@@ -597,3 +597,5 @@ export const PartyImportPreviewPageSize = 20;
 export const PartyImportBatchSize = 25;
 export const PartyImportMinFileSizeBytes = 1;
 export const PartyImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
+
+export const PartyImportBasicFieldOrder: PartyImportColumnId[] = ["partyCodeNo", "classification", "partyEntityType", "partyTypes", "partyName", "tradeName", "tin", "contactPerson", "email", "contactNo"];

@@ -630,13 +630,14 @@ export function normalizeImportedPartyCellValue(field: PartyImportColumnId, valu
   return value;
 }
 
-export async function downloadPartyImportTemplate() {
+export async function downloadPartyImportTemplate(fields?: PartyImportColumnId[]) {
+  const headers = fields ? fields.map((field) => PartyImportTemplateHeaders[PartyImportDefaultColumnIndexes[field] ?? 0]) : PartyImportTemplateHeaders;
   try {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
     const worksheet = workbook.addWorksheet("Parties");
 
-    worksheet.addRow(PartyImportTemplateHeaders);
+    worksheet.addRow(headers);
     for (let rowNumber = 2; rowNumber <= 101; rowNumber += 1) {
       worksheet.getCell(`B${rowNumber}`).dataValidation = {
         allowBlank: false,
@@ -645,7 +646,7 @@ export async function downloadPartyImportTemplate() {
         type: "list",
       };
     }
-    worksheet.columns = PartyImportTemplateHeaders.map((header) => ({
+    worksheet.columns = headers.map((header) => ({
       width: Math.max(14, header.length + 4),
     }));
 
@@ -659,7 +660,7 @@ export async function downloadPartyImportTemplate() {
     );
   } catch {
     downloadBlob(
-      new Blob([createPartyImportTemplateCsv()], {
+      new Blob([createPartyImportTemplateCsv(headers)], {
         type: "text/csv;charset=utf-8",
       }),
       "party-management-import-template.csv",
@@ -667,8 +668,8 @@ export async function downloadPartyImportTemplate() {
   }
 }
 
-function createPartyImportTemplateCsv() {
-  return [PartyImportTemplateHeaders]
+function createPartyImportTemplateCsv(headers = PartyImportTemplateHeaders) {
+  return [headers]
     .map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","))
     .join("\n");
 }
@@ -715,7 +716,7 @@ async function readPartyImportXlsxRows(buffer: ArrayBuffer) {
   return rows;
 }
 
-export function parsePartyImportText(text: string, startRowNumber = 1): PartyImportPreviewRow[] {
+export function parsePartyImportText(text: string, startRowNumber = 1, fields?: PartyImportColumnId[]): PartyImportPreviewRow[] {
   const rows = parsePartyImportTabularRows(text).filter((row) =>
     row.some((cell) => cell.trim() !== ""),
   );
@@ -725,7 +726,7 @@ export function parsePartyImportText(text: string, startRowNumber = 1): PartyImp
   }
 
   const headerIndexes = getPartyImportHeaderIndexes(rows[0]);
-  const indexes = headerIndexes ?? PartyImportDefaultColumnIndexes;
+  const indexes = headerIndexes ?? (fields ? Object.fromEntries(fields.map((field, index) => [field, index])) : PartyImportDefaultColumnIndexes);
   const dataRows = headerIndexes ? rows.slice(1) : rows;
   const importBatchId = Date.now();
 

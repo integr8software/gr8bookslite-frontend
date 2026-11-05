@@ -48,7 +48,7 @@ const ReservedRoleProjectPermissions: ProjectMaintenancePermissions = {
   canCreate: true,
   canUpdate: true,
   canExport: true,
-  canImport: false,
+  canImport: true,
 };
 
 const EmptyProjectStatistics: ProjectMaintenanceStatistics = {

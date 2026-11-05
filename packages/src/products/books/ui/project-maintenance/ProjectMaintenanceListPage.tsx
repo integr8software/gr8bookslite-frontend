@@ -10,9 +10,11 @@ import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/p
 import { ProjectMaintenanceHeader } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceHeader";
 import { ProjectMaintenanceStatisticCards } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceStatisticCards";
 import { ProjectMaintenanceTable } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceTable";
+import { ProjectMaintenanceImportDialog } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceImportDialog";
 
 export function ProjectMaintenanceListPage() {
   const page = useProjectMaintenanceListPage();
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [drawerState, setDrawerState] = useState<ProjectMaintenanceDrawerState>(null);
   const [drawerVersion, setDrawerVersion] = useState(0);
   const closeDrawer = useCallback(() => setDrawerState(null), []);
@@ -29,7 +31,13 @@ export function ProjectMaintenanceListPage() {
 
   return (
     <section className="grid gap-3">
-      <ProjectMaintenanceHeader onAdd={openAddDrawer} permissions={page.permissions} />
+      <ProjectMaintenanceHeader onAdd={openAddDrawer} onImport={() => setIsImportOpen(true)} permissions={page.permissions} />
+      <ProjectMaintenanceImportDialog
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        projects={page.projects}
+        canImport={page.permissions.canCreate && page.permissions.canImport}
+      />
       <ProjectMaintenanceStatisticCards statistics={page.statistics} isLoading={page.isLoading} />
       <ProjectMaintenanceTable
         filteredProjects={page.filteredProjects}

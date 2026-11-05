@@ -91,7 +91,7 @@ For Party API payloads, [`normalizeOptionalText`](../packages/src/products/books
 
 ## 5. Party Tax Information and EWT treatment
 
-TIN and EWT treatment are separate fields in the Party Tax Information tab. The **Default EWT Treatment** dropdown is shown only when the Party has the Vendor type. The visible options are **Inclusive** and **Gross Up**. The existing API and database value for Gross Up remains `Top Up`; this is a display label mapping, not a renamed contract. A cleared dropdown displays blank and sends `None`, which means no selected EWT treatment.
+TIN and EWT treatment are separate fields in the Party Tax Information tab. The **Default EWT Treatment** dropdown is shown only when the Party has the Vendor type. The visible options are **Inclusive** and **Gross Up**. The UI, API, and database use `Gross Up` as the treatment value. A cleared dropdown displays blank and sends `None`, which means no selected EWT treatment.
 
 Selecting Vendor on a new Party defaults treatment to `Inclusive`. The Party drawer, full action page, quick-add dialog, Party import, and backend create service apply that default when appropriate. An existing Vendor whose saved treatment is `None` remains blank when opened for editing; a user who clears the dropdown while Vendor stays selected also keeps `None`. Removing Vendor sets treatment to `None`; adding Vendor again applies `Inclusive`. On API creation, an omitted treatment defaults to `Inclusive` for Vendors and `None` for other Party types. An explicitly supplied `None` remains `None`. On update, an omitted treatment keeps the saved value.
 

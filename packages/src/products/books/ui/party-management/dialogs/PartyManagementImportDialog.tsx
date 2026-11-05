@@ -4,8 +4,6 @@ import {
   PartyImportAcceptedFileExtensions,
   PartyImportAcceptedFileLabel,
   PartyImportColumnHeaders,
-  PartyImportFieldOrder,
-  PartyImportPreviewColumnCount,
   PartyImportPreviewGridLabel,
 } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import { AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
@@ -15,7 +13,10 @@ import {
   ModuleImportRowNumberColumnWidth,
   ModuleImportSelectionColumnWidth,
 } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
-import { downloadPartyImportTemplate, isPartyImportGridPasteTarget } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import {
+  downloadPartyImportTemplate,
+  isPartyImportGridPasteTarget,
+} from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { usePartyManagementImportDialog } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagementImportDialog";
 import type { PartyManagementImportDialogProps } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { PartyManagementImportPreviewTableRow } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementImportPreviewTableRow";
@@ -48,13 +49,27 @@ export function PartyManagementImportDialog({ existingParties, isOpen, onClose, 
       description="Upload a template or paste spreadsheet rows, review validation, then import the ready party records."
       onClose={onClose}
       actions={
-        <ModuleImportHeaderActions
-          accept={PartyImportAcceptedFileExtensions}
-          disabled={Boolean(importDialog.progress)}
-          isParsing={importDialog.isParsing}
-          onDownloadTemplate={() => void downloadPartyImportTemplate()}
-          onFileSelect={(file) => void importDialog.handleFileUpload(file)}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm font-medium text-darknavy">
+            Uploader
+            <select
+              value={importDialog.uploaderMode}
+              disabled={importDialog.isParsing || Boolean(importDialog.progress)}
+              onChange={(event) => importDialog.setUploaderMode(event.target.value as "basic" | "detailed")}
+              className="rounded-md border border-darknavy/20 bg-white px-3 py-2"
+            >
+              <option value="basic">Basic Uploader</option>
+              <option value="detailed">Detailed Uploader</option>
+            </select>
+          </label>
+          <ModuleImportHeaderActions
+            accept={PartyImportAcceptedFileExtensions}
+            disabled={Boolean(importDialog.progress)}
+            isParsing={importDialog.isParsing}
+            onDownloadTemplate={() => void downloadPartyImportTemplate(importDialog.fieldOrder)}
+            onFileSelect={(file) => void importDialog.handleFileUpload(file)}
+          />
+        </div>
       }
       progress={importDialog.progress ? <ModuleImportProgressPanel progress={importDialog.progress} /> : null}
       footer={
@@ -117,13 +132,13 @@ export function PartyManagementImportDialog({ existingParties, isOpen, onClose, 
               <colgroup>
                 <col style={{ width: ModuleImportSelectionColumnWidth }} />
                 <col style={{ width: ModuleImportRowNumberColumnWidth }} />
-                {PartyImportFieldOrder.map((field) => (
+                {importDialog.fieldOrder.map((field) => (
                   <col
                     key={field}
                     style={{
                       width: getModuleImportDataColumnWidth(
                         importDialog.columnWidths[field],
-                        Object.values(importDialog.columnWidths).reduce((total, width) => total + width, 0),
+                        importDialog.fieldOrder.reduce((total, field) => total + importDialog.columnWidths[field], 0),
                       ),
                     }}
                   />
@@ -141,11 +156,11 @@ export function PartyManagementImportDialog({ existingParties, isOpen, onClose, 
                     onToggleOpen={() => importDialog.setIsSelectionMenuOpen((isOpen) => !isOpen)}
                   />
                   <ModuleImportRowNumberHeader />
-                  {PartyImportColumnHeaders.map((column) => (
+                  {PartyImportColumnHeaders.filter((column) => importDialog.fieldOrder.includes(column.id)).map((column) => (
                     <ModuleImportResizableColumnHeader
                       key={column.id}
                       className={column.className}
-                      left={column.id === PartyImportFieldOrder[0] ? ModuleImportFixedColumnsWidth : undefined}
+                      left={column.id === importDialog.fieldOrder[0] ? ModuleImportFixedColumnsWidth : undefined}
                       width={importDialog.columnWidths[column.id]}
                       onResize={(width) => importDialog.updateColumnWidth(column.id, width)}
                     >
@@ -160,6 +175,7 @@ export function PartyManagementImportDialog({ existingParties, isOpen, onClose, 
                     <PartyManagementImportPreviewTableRow
                       key={row.id}
                       row={row}
+                      fields={importDialog.fieldOrder}
                       isSelected={importDialog.selectedRowIds.has(row.id)}
                       onUpdateCell={importDialog.updatePreviewCell}
                       onPasteCell={importDialog.pasteIntoPreviewCell}
@@ -170,7 +186,7 @@ export function PartyManagementImportDialog({ existingParties, isOpen, onClose, 
                 ) : (
                   <tr>
                     <td
-                      colSpan={PartyImportPreviewColumnCount + 1}
+                      colSpan={importDialog.fieldOrder.length + 2}
                       className="module-import-empty-cell px-3 py-10 text-center text-sm font-medium text-darknavy/45"
                     >
                       <ModuleImportEmptyDropzone

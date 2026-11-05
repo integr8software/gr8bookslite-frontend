@@ -35,7 +35,7 @@ export function AdvancesToSuppliersDetailsFields({
             <div className="min-w-0 @min-[700px]:col-span-2">
               <TransactionField compact label="Party Name" error={page.errors.partyName} isRequired>
                 <AppLookupDropdown value={page.values.partyCode} options={page.partyOptions} readOnly={page.isReadonly}
-                  placeholder={page.isLookupLoading ? "Loading Party Names" : "Select Party Name"} searchPlaceholder="Search Party Name"
+                  placeholder={page.isReadonly ? "" : page.isLookupLoading ? "Loading Party Names" : "Select Party Name"} searchPlaceholder="Search Party Name"
                   addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
                   onOpen={page.handlePartyLookupOpen} onSearchChange={page.setPartySearch}
                   onChange={(code, name) => {
@@ -49,7 +49,7 @@ export function AdvancesToSuppliersDetailsFields({
             <div className="min-w-0">
               <TransactionField compact label="Responsibility Center">
                 <AppLookupDropdown value={page.values.responsibilityCenterCode} options={page.responsibilityCenterOptions}
-                  readOnly={page.isReadonly} placeholder="Select Responsibility Center" searchPlaceholder="Search Responsibility Center"
+                  readOnly={page.isReadonly} placeholder={page.isReadonly ? "" : "Select Responsibility Center"} searchPlaceholder="Search Responsibility Center"
                   addAction={!page.isReadonly && canAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer } : undefined}
                   onOpen={page.handleResponsibilityCenterLookupOpen} onSearchChange={page.setResponsibilityCenterSearch}
                   onChange={(code, name) => { page.updateField("responsibilityCenterCode", code); page.updateField("responsibilityCenter", name); }} />
@@ -58,7 +58,7 @@ export function AdvancesToSuppliersDetailsFields({
             <div className="min-w-0">
               <TransactionField compact label="Project Name">
                 <AppLookupDropdown value={page.values.projectCode} options={page.projectOptions} readOnly={page.isReadonly}
-                  placeholder="Select Project Name" searchPlaceholder="Search Project Name"
+                  placeholder={page.isReadonly ? "" : "Select Project Name"} searchPlaceholder="Search Project Name"
                   addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
                   onOpen={page.handleProjectLookupOpen}
                   onChange={(code, name) => { page.updateField("projectCode", code); page.updateField("projectName", name); }} />
@@ -68,7 +68,7 @@ export function AdvancesToSuppliersDetailsFields({
               <TransactionField compact label="Remarks">
                 <AppLimitedTextarea value={page.values.remarks} readOnly={page.isReadonly}
                   onChange={(event) => page.updateField("remarks", event.target.value)}
-                  className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`} placeholder="Enter remarks (optional)..." />
+                  className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`} placeholder={page.isReadonly ? "" : "Enter remarks (optional)..."} />
               </TransactionField>
             </div>
           </div>
@@ -77,24 +77,24 @@ export function AdvancesToSuppliersDetailsFields({
           <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
             <TransactionTextField compact value={page.values.transactionNo} isReadonly isRequired label="ATS No."
               error={page.errors.transactionNo} onValueChange={(value) => page.updateField("transactionNo", value)}
-              placeholder="Auto Generated ATS Transaction Number" />
+            />
             <TransactionDateField compact value={page.values.documentDate} isReadonly={page.isReadonly} isRequired label="ATS Date"
               error={page.errors.documentDate} onValueChange={(value) => page.updateField("documentDate", value)} />
             <TransactionField compact controlId="ats-currency" label="Currency" error={page.errors.currency} isRequired>
               <AppAdvancedDropdown id="ats-currency" className="w-full min-w-0" value={page.values.currency}
                 readOnly={page.isReadonly} isClearable={false} menuMinWidth={320} options={page.currencyOptions}
-                placeholder="Currency" searchPlaceholder="Search Currency" onChange={(value) => page.updateCurrency(String(value))} />
+                placeholder={page.isReadonly ? "" : "Currency"} searchPlaceholder="Search Currency" onChange={(value) => page.updateCurrency(String(value))} />
             </TransactionField>
             <TransactionField compact controlId="ats-exchange-rate" label="Exchange Rate" error={page.errors.exchangeRate}>
               <input id="ats-exchange-rate" type="text" inputMode="decimal" value={page.values.exchangeRate}
                 readOnly={page.isReadonly} disabled={page.isExchangeRateLoading && !page.isReadonly}
                 onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
                 className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
-                placeholder="0.00" />
+                placeholder={page.isReadonly ? "" : "0.00"} />
             </TransactionField>
             <TransactionField compact label="Disbursement Type" error={page.errors.disbursementType ?? page.errors.accountCode} isRequired>
               <AppLookupDropdown value={page.values.disbursementType} options={page.accountOptions} readOnly={page.isReadonly}
-                placeholder={page.isLookupLoading ? "Loading Disbursement Types" : "Select Disbursement Type"}
+                placeholder={page.isReadonly ? "" : page.isLookupLoading ? "Loading Disbursement Types" : "Select Disbursement Type"}
                 addAction={!page.isReadonly && canAddDisbursementType ? { label: "Add Disbursement Type", onClick: onOpenDisbursementTypeDrawer } : undefined}
                 searchPlaceholder="Search Disbursement Type" onOpen={page.handleAccountLookupOpen} onSearchChange={page.setAccountSearch}
                 onChange={(value) => {
@@ -116,25 +116,25 @@ export function AdvancesToSuppliersDetailsFields({
           <FormField htmlFor="ats-po-amount" label="Basis Amount" error={page.errors.totalPoAmount} required>
             <MoneyNumberField id="ats-po-amount" value={page.values.totalPoAmount} min="0" readOnly={page.isReadonly}
               onValueChange={(value) => page.updateField("totalPoAmount", value)}
-              className={`${TransactionFieldClassName} text-right tabular-nums`} placeholder="0.00" />
+              className={`${TransactionFieldClassName} text-right tabular-nums`} placeholder={page.isReadonly ? "" : "0.00"} />
           </FormField>
           <FormField htmlFor="ats-advance-payment-type" label="Advance Payment Type" required>
             <AppAdvancedDropdown id="ats-advance-payment-type" value={page.values.advancePaymentType}
               readOnly={page.isReadonly} isClearable={false} options={AdvancesToSuppliersPaymentTypeDropdownOptions}
-              placeholder="Select Advance Payment Type" searchPlaceholder="Search Payment Type"
+              placeholder={page.isReadonly ? "" : "Select Advance Payment Type"} searchPlaceholder="Search Payment Type"
               onChange={(value) => page.updateField("advancePaymentType", value as "Percentage" | "Fixed Amount")} />
           </FormField>
           <FormField htmlFor="ats-advance-percentage" label="Advance Payment (%)" error={page.errors.advancePaymentPercentage} required>
             <PercentageNumberField id="ats-advance-percentage" value={page.values.advancePaymentPercentage} readOnly={page.isReadonly || isFixedAmount}
               onValueChange={(value) => page.updateField("advancePaymentPercentage", value)}
               className={`${TransactionFieldClassName} text-right tabular-nums${isFixedAmount ? " transaction-readonly-placeholder" : ""}`}
-              placeholder="0.00" />
+              placeholder={page.isReadonly || isFixedAmount ? "" : "0.00"} />
           </FormField>
           <FormField htmlFor="ats-advance-amount" label="Amount of Advance Payment" error={page.errors.advancePaymentAmount} required>
             <MoneyNumberField id="ats-advance-amount" value={page.values.advancePaymentAmount} min="0" readOnly={page.isReadonly || !isFixedAmount}
               onValueChange={(value) => page.updateField("advancePaymentAmount", value)}
               className={`${TransactionFieldClassName} text-right tabular-nums${!isFixedAmount ? " transaction-readonly-placeholder" : ""}`}
-              placeholder="0.00" />
+              placeholder={page.isReadonly || !isFixedAmount ? "" : "0.00"} />
           </FormField>
         </div>
       </TransactionSection>

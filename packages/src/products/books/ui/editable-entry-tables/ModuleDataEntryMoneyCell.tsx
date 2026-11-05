@@ -52,7 +52,7 @@ export function ModuleDataEntryMoneyCell({
         value={displayValue}
         aria-invalid={isInvalid || undefined}
         readOnly={readOnly}
-        placeholder={placeholder === "0.00" ? "" : placeholder}
+        placeholder={readOnly || placeholder === "0.00" ? "" : placeholder}
         onValueChange={onChange ?? (() => undefined)}
         className={`${moduleDataEntryMoneyClassName} ${statusClass} ${className ?? ""}`}
       />

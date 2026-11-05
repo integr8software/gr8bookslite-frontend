@@ -7,7 +7,6 @@ import {
   PartyImportDeliveryAddressRole,
   PartyImportFieldOrder,
   PartyImportHomeAddressRole,
-  PartyImportPreviewColumnCount,
 } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import { partyImportRowHasErrors } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import type {
@@ -23,79 +22,45 @@ import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-ta
 
 export function PartyManagementImportPreviewTableRow({
   row,
+  fields = PartyImportFieldOrder,
   isSelected,
   onUpdateCell,
   onPasteCell,
   onMoveRow,
   onToggleSelected,
 }: {
+  fields?: PartyImportColumnId[];
   row: PartyImportPreviewRow;
   isSelected: boolean;
-  onUpdateCell: (
-    rowId: string,
-    field: PartyImportColumnId,
-    value: string,
-  ) => void;
-  onPasteCell: (
-    rowId: string,
-    field: PartyImportColumnId,
-    text: string,
-  ) => void;
+  onUpdateCell: (rowId: string, field: PartyImportColumnId, value: string) => void;
+  onPasteCell: (rowId: string, field: PartyImportColumnId, text: string) => void;
   onToggleSelected: (rowId: string, isSelected: boolean) => void;
-  onMoveRow: (
-    sourceRowId: string,
-    targetRowId: string,
-    position: "before" | "after",
-  ) => void;
+  onMoveRow: (sourceRowId: string, targetRowId: string, position: "before" | "after") => void;
 }) {
-  const stickyCellBackground = isSelected
-    ? "bg-skyblue/10"
-    : partyImportRowHasErrors(row)
-      ? "bg-coralpink/[0.025]"
-      : "bg-white";
+  const stickyCellBackground = isSelected ? "bg-skyblue/10" : partyImportRowHasErrors(row) ? "bg-coralpink/[0.025]" : "bg-white";
 
   return (
     <>
-      <tr
-        className={
-          isSelected
-            ? "bg-skyblue/10"
-            : partyImportRowHasErrors(row)
-              ? "bg-coralpink/[0.025]"
-              : undefined
-        }
-      >
-        <td
-          className={joinClasses(
-            "module-import-selection-column sticky left-0 z-20 text-center",
-            stickyCellBackground,
-          )}
-        >
+      <tr className={isSelected ? "bg-skyblue/10" : partyImportRowHasErrors(row) ? "bg-coralpink/[0.025]" : undefined}>
+        <td className={joinClasses("module-import-selection-column sticky left-0 z-20 text-center", stickyCellBackground)}>
           <div className="flex items-center justify-center">
             <input
               type="checkbox"
               checked={isSelected}
               onClick={(event) => event.stopPropagation()}
-              onChange={(event) =>
-                onToggleSelected(row.id, event.target.checked)
-              }
+              onChange={(event) => onToggleSelected(row.id, event.target.checked)}
               aria-label={`Select row ${row.rowNumber}`}
               className="h-4 w-4 rounded border-darknavy/20 text-skyblue focus:ring-skyblue/20"
             />
           </div>
         </td>
-        <ModuleImportRowNumberCell
-          rowId={row.id}
-          rowNumber={row.rowNumber}
-          onMoveRow={onMoveRow}
-        />
-        {PartyImportFieldOrder.map((field) => (
+        <ModuleImportRowNumberCell rowId={row.id} rowNumber={row.rowNumber} onMoveRow={onMoveRow} />
+        {fields.map((field) => (
           <td
             key={field}
             className={joinClasses(
               "px-3 py-2 align-middle",
-              field === PartyImportFieldOrder[0] &&
-                "module-import-first-data-column sticky z-10",
+              field === PartyImportFieldOrder[0] && "module-import-first-data-column sticky z-10",
               field === PartyImportFieldOrder[0] && stickyCellBackground,
             )}
           >
@@ -105,18 +70,11 @@ export function PartyManagementImportPreviewTableRow({
                 errors={row.cellErrors.classification}
                 warnings={row.cellWarnings.classification}
                 options={PartyClassificationOptions}
-                onChange={(value) =>
-                  onUpdateCell(row.id, "classification", value)
-                }
+                onChange={(value) => onUpdateCell(row.id, "classification", value)}
                 onPaste={(text) => onPasteCell(row.id, "classification", text)}
               />
             ) : (
-              <ImportCell
-                row={row}
-                field={field}
-                onUpdateCell={onUpdateCell}
-                onPasteCell={onPasteCell}
-              />
+              <ImportCell row={row} field={field} onUpdateCell={onUpdateCell} onPasteCell={onPasteCell} />
             )}
           </td>
         ))}
@@ -125,10 +83,7 @@ export function PartyManagementImportPreviewTableRow({
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
           <td />
           <td />
-          <td
-            colSpan={PartyImportPreviewColumnCount - 1}
-            className="px-3 pb-3 text-xs font-semibold text-coralpink"
-          >
+          <td colSpan={fields.length} className="px-3 pb-3 text-xs font-semibold text-coralpink">
             {row.rowErrors.join(" ")}
           </td>
         </tr>
@@ -145,16 +100,8 @@ function ImportCell({
 }: {
   row: PartyImportPreviewRow;
   field: PartyImportColumnId;
-  onUpdateCell: (
-    rowId: string,
-    field: PartyImportColumnId,
-    value: string,
-  ) => void;
-  onPasteCell: (
-    rowId: string,
-    field: PartyImportColumnId,
-    text: string,
-  ) => void;
+  onUpdateCell: (rowId: string, field: PartyImportColumnId, value: string) => void;
+  onPasteCell: (rowId: string, field: PartyImportColumnId, text: string) => void;
 }) {
   return (
     <ModuleImportEditableCell
@@ -167,10 +114,7 @@ function ImportCell({
   );
 }
 
-function getPartyImportCellValue(
-  row: PartyImportPreviewRow,
-  field: PartyImportColumnId,
-) {
+function getPartyImportCellValue(row: PartyImportPreviewRow, field: PartyImportColumnId) {
   if (field === "partyTypes") {
     return row.party.partyTypes.join(", ");
   }
@@ -182,25 +126,17 @@ function getPartyImportCellValue(
   return String(row.party[field] ?? "");
 }
 
-function getPartyImportAddressValue(
-  row: PartyImportPreviewRow,
-  field: PartyImportAddressColumnId,
-) {
+function getPartyImportAddressValue(row: PartyImportPreviewRow, field: PartyImportAddressColumnId) {
   const { property, role } = PartyImportAddressColumnMap[field];
   const address =
     role === PartyImportDefaultAddressRole
       ? row.party.address
-      : row.party.addresses.find((candidate) =>
-          partyImportAddressHasRole(candidate, role),
-        );
+      : row.party.addresses.find((candidate) => partyImportAddressHasRole(candidate, role));
 
   return String(address?.[property] ?? "");
 }
 
-function partyImportAddressHasRole(
-  address: PartyImportPreviewRow["party"]["address"],
-  role: PartyImportAddressRole,
-) {
+function partyImportAddressHasRole(address: PartyImportPreviewRow["party"]["address"], role: PartyImportAddressRole) {
   if (role === PartyImportBillingAddressRole) return address.isBilling;
   if (role === PartyImportDeliveryAddressRole) return address.isDelivery;
   if (role === PartyImportHomeAddressRole) return address.isHome;
@@ -208,9 +144,7 @@ function partyImportAddressHasRole(
   return address.isDefault;
 }
 
-function isPartyImportAddressColumn(
-  field: PartyImportColumnId,
-): field is PartyImportAddressColumnId {
+function isPartyImportAddressColumn(field: PartyImportColumnId): field is PartyImportAddressColumnId {
   return field in PartyImportAddressColumnMap;
 }
 
@@ -286,5 +220,4 @@ const PartyImportAddressColumnMap = {
 } as const;
 
 type PartyImportAddressColumnId = keyof typeof PartyImportAddressColumnMap;
-type PartyImportAddressRole =
-  (typeof PartyImportAddressColumnMap)[PartyImportAddressColumnId]["role"];
+type PartyImportAddressRole = (typeof PartyImportAddressColumnMap)[PartyImportAddressColumnId]["role"];

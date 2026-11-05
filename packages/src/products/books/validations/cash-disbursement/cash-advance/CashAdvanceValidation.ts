@@ -62,7 +62,12 @@ export function validateCashAdvanceForm(values: CashAdvanceFormValues): CashAdva
   return errors;
 }
 
-export function getCashAdvanceAvailabilityWarning(values: CashAdvanceFormValues): string | null {
+export function getCashAdvanceAvailabilityWarning(
+  values: CashAdvanceFormValues,
+  policy?: { allowPartyLimitOverride: boolean; defaultLimit: number | null },
+  parties: Array<{ partyCode: string; cashAdvanceLimit: string; totalCashAdvance: string }> = [],
+  originalItems: CashAdvanceFormValues["items"] = [],
+): string | null {
   const balances = new Map<string, number>();
   const totals = new Map<string, number>();
 
@@ -70,11 +75,21 @@ export function getCashAdvanceAvailabilityWarning(values: CashAdvanceFormValues)
     const partyKey = item.partyCode.trim() || item.partyName.trim() || item.id;
     totals.set(partyKey, (totals.get(partyKey) ?? 0) + parseMoneyNumberInput(item.amount));
 
-    if (!item.cashAdvanceBalance.trim()) {
+    let available = item.cashAdvanceBalance;
+    if (policy) {
+      const party = parties.find((candidate) => candidate.partyCode === item.partyCode);
+      if (!party) return;
+      const limit = policy.allowPartyLimitOverride && party.cashAdvanceLimit.trim()
+        ? parseMoneyNumberInput(party.cashAdvanceLimit) : policy.defaultLimit;
+      const ownAmount = originalItems.filter((original) => original.partyCode === item.partyCode)
+        .reduce((sum, original) => sum + parseMoneyNumberInput(original.amount), 0);
+      available = limit === null ? "" : String(Math.max(0, limit - Math.max(0, parseMoneyNumberInput(party.totalCashAdvance) - ownAmount)));
+    }
+    if (!available.trim()) {
       return;
     }
 
-    const balance = parseMoneyNumberInput(item.cashAdvanceBalance);
+    const balance = parseMoneyNumberInput(available);
     const current = balances.get(partyKey);
 
     if (current === undefined || balance < current) {

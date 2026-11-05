@@ -26,9 +26,17 @@ import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/a
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
+import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
+import { RevolvingFundCopySources } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundCopyFromData";
 
 export function RevolvingFundActionHeader({
   canDecideApproval = false,
+  copyFromRecords = [],
+  isCopyFromApplying = false,
+  isCopyFromLoading = false,
+  onCopyFrom,
+  onCopyFromOpen,
+  onCopyFromRefresh,
   confirmation,
   hasApprovalSetup,
   isApprovalActionPending = false,
@@ -122,6 +130,22 @@ export function RevolvingFundActionHeader({
               />
             ) : null}
             <ReportPreviewAction onPreview={onPreview} />
+            {page.mode === "add" && onCopyFrom ? (
+              <TransactionCopyFromDropdown
+                density="compact"
+                onOpen={onCopyFromOpen}
+                disabled={isCopyFromApplying}
+                isApplying={isCopyFromApplying}
+                isLoading={isCopyFromLoading}
+                enableSourceSearch
+                lockedPartyName={page.values.partyName}
+                records={copyFromRecords}
+                restrictToSameParty
+                sources={[...RevolvingFundCopySources]}
+                onApply={onCopyFrom}
+                onRefresh={onCopyFromRefresh}
+              />
+            ) : null}
             {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canApproveRevolvingFund(page.record.status) ? (
               <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("approve")} />
             ) : null}

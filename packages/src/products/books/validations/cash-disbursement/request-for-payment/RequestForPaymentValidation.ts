@@ -54,9 +54,9 @@ export function validateRequestForPaymentForm(
     errors.items = "A copied amount cannot exceed its source line amount.";
   } else if (values.items.some((item) => {
     const rate = parseAmount(item.atcPercent ?? "0") ?? 0;
-    return rate < 0 || rate > 100 || (item.atcTreatment === "Top Up" && rate >= 100);
+    return rate < 0 || rate > 100 || (item.atcTreatment === "Gross Up" && rate >= 100);
   })) {
-    errors.items = "ATC % must be from 0 to 100, and below 100 for Top Up.";
+    errors.items = "EWT % must be from 0 to 100, and below 100 for Gross Up.";
   }
 
   return errors;

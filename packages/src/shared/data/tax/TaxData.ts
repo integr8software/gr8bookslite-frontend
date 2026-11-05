@@ -449,7 +449,7 @@ export function createEwtTaxIdOptionsFromDefaultAccounts(taxOptions: TaxDefaultA
 }
 export const AtcTreatmentOptions = [
   { label: "Inclusive", name: "Inclusive", value: "Inclusive" },
-  { label: "Top Up", name: "Top Up", value: "Top Up" },
+  { label: "Gross Up", name: "Gross Up", value: "Gross Up" },
   { label: "None", name: "None", value: "None" },
 ];
 export const AtcTreatmentSelectionOptions = AtcTreatmentOptions.filter(({ value }) => value !== "None").map(({ name, value }) => ({
@@ -466,10 +466,12 @@ export function calculateAtcTreatmentAmounts(
   const rate = Math.max(0, atcPercent) / 100;
   const vatDivisor = vatPercent > 0 ? 1 + vatPercent / 100 : 1;
   const withholdingFraction = rate / vatDivisor;
-  let grossAmount = treatment === "Top Up" && withholdingFraction < 1 ? enteredAmount / (1 - withholdingFraction) : enteredAmount;
+  let grossAmount = treatment === "Gross Up" && withholdingFraction < 1
+    ? enteredAmount / (1 - withholdingFraction)
+    : enteredAmount;
   grossAmount = Math.round(grossAmount * 100) / 100;
   let atcAmount = treatment === "None" ? 0 : Math.round((grossAmount / vatDivisor) * rate * 100) / 100;
-  if (treatment === "Top Up") {
+  if (treatment === "Gross Up") {
     for (let attempt = 0; attempt < 4 && Math.round((grossAmount - atcAmount) * 100) !== Math.round(enteredAmount * 100); attempt += 1) {
       grossAmount = Math.round((enteredAmount + atcAmount) * 100) / 100;
       atcAmount = Math.round((grossAmount / vatDivisor) * rate * 100) / 100;

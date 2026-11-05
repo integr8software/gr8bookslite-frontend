@@ -53,13 +53,36 @@ export type CashAdvanceSettlementCandidate = {
   purpose: "REFUND" | "REIMBURSEMENT";
 };
 
+export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementCandidate) {
+  return {
+    id: `CARF:${candidate.id}`,
+    source: "Cash Advance Refund",
+    sourceNo: candidate.transactionNo,
+    documentDate: candidate.documentDate,
+    amount: candidate.availableAmount.toFixed(2),
+    partyName: candidate.partyName,
+    customerName: candidate.partyName,
+    partyCode: candidate.partyCode,
+    currency: candidate.currency,
+    exchangeRate: String(candidate.exchangeRate),
+    accountCode: candidate.accountCode,
+    accountTitle: candidate.accountTitle,
+    collectionType: "Cash Advance Refund",
+    particulars: `Return of unused Cash Advance ${candidate.transactionNo}`,
+    remarks: `Refund of Cash Advance ${candidate.transactionNo}`,
+    paymentType: "Cash",
+    cashAdvanceRefundNo: candidate.transactionNo,
+  };
+}
+
 export async function fetchCashAdvanceSettlementCandidates(
   purpose: CashAdvanceSettlementCandidate["purpose"],
   branchUnitId?: number | null,
+  documentType?: "AR" | "CR" | "OR",
 ): Promise<CashAdvanceSettlementCandidate[]> {
   const response = await ApiClient.get<{ records: CashAdvanceSettlementCandidate[] }>(
     "/cash-disbursement/cash-advance/settlement/candidates",
-    { params: { purpose, branchUnitId: branchUnitId ?? undefined } },
+    { params: { purpose, branchUnitId: branchUnitId ?? undefined, documentType } },
   );
   return response.data.records;
 }
@@ -112,6 +135,15 @@ export async function fetchCashAdvancePartyOptions() {
       totalCashAdvance: String(party.totalCashAdvance ?? "0.00"),
       availableCashAdvance: String(party.availableCashAdvance ?? ""),
       employeeAdvanceDisbursementTypeId,
+      liquidationTermId: String(party.liquidationTermId ?? ""),
+      liquidationTermName: String(party.liquidationTermName ?? ""),
+      liquidationTermPeriod: Number(party.liquidationTermPeriod ?? 0),
+      liquidationTermDatemode: String(party.liquidationTermDatemode ?? ""),
+      defaultPaymentTypeId: party.defaultPaymentTypeId,
+      defaultPaymentTypeName: party.defaultPaymentTypeName,
+      defaultBankAccountId: party.defaultBankAccountId,
+      defaultBank: party.defaultBank,
+      defaultBankAccountNo: party.defaultBankAccountNo,
       employeeAdvanceAccountCode,
       employeeAdvanceAccountTitle,
     };
@@ -254,6 +286,8 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     currency: values.currency,
     documentDate: values.documentDate,
     liquidationDueDate: values.liquidationDueDate || undefined,
+    liquidationTermId: values.liquidationTermId,
+    dateNeededAt: values.dateNeededAt || undefined,
     exchangeRate: values.exchangeRate,
     items: (values.items || []).filter((item) => item.partyCode.trim() || item.partyName.trim() || item.amount.trim())
       .map((item) => withCashAdvanceRemarksFallback(item, values.remarks)),
@@ -291,6 +325,8 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     transNo: String(record.transactionNo ?? record.transNo ?? ""),
     documentDate: String(record.documentDate ?? ""),
     liquidationDueDate: String(record.liquidationDueDate ?? formValues?.liquidationDueDate ?? ""),
+    liquidationTermId: String(record.liquidationTermId ?? formValues?.liquidationTermId ?? ""),
+    liquidationTermName: String(record.liquidationTermName ?? formValues?.liquidationTermName ?? ""),
     dateNeededAt: String(record.dateNeededAt ?? formValues?.dateNeededAt ?? ""),
     partyCode: String(record.partyCode ?? ""),
     partyName: String(record.partyName ?? ""),
@@ -320,6 +356,9 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
       : undefined,
     status: mapCashAdvanceStatusFromApi(String(record.status ?? "")),
     displayStatus: record.displayStatus ? String(record.displayStatus) : undefined,
+    liquidationProgress: record.liquidationProgress ? String(record.liquidationProgress) : undefined,
+    settlementStatus: record.settlementStatus ? String(record.settlementStatus) : undefined,
+    settlementOutstanding: record.settlementOutstanding == null ? null : String(record.settlementOutstanding),
     createdAt: record.createdAt ? String(record.createdAt) : undefined,
     createdBy: record.createdBy ? String(record.createdBy) : undefined,
     updatedAt: record.updatedAt ? String(record.updatedAt) : undefined,

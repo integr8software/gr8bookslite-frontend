@@ -2,6 +2,7 @@ import type { DisbursementAttachment } from "@gr8books/frontend/products/books/t
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { FormSignatoryRow } from "@gr8books/frontend/products/books/types/system-administration/form-signatory/FormSignatoryTypes";
 import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
+import type { ReactNode } from "react";
 import type {
   useCashAdvanceActionForm,
   useCashAdvanceTable,
@@ -13,6 +14,7 @@ export type CashAdvanceSubmitConfirmationAction = "save" | "draft";
 export type CashAdvanceStatus = "Open" | "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 
 export type CashAdvanceEmployeeOption = {
+  totalCashAdvance?: string;
   cashAdvanceBalance: string;
   cashAdvanceLimit: string;
   partyCode: string;
@@ -56,6 +58,8 @@ export type CashAdvanceFormValues = {
   currency: string;
   documentDate: string;
   liquidationDueDate?: string;
+  liquidationTermId?: string;
+  liquidationTermName?: string;
   dateNeededAt?: string;
   exchangeRate: string;
   items: CashAdvanceItem[];
@@ -82,6 +86,8 @@ export type CashAdvanceRecord = {
   transNo: string;
   documentDate: string;
   liquidationDueDate?: string;
+  liquidationTermId?: string;
+  liquidationTermName?: string;
   dateNeededAt?: string;
   partyCode: string;
   partyName: string;
@@ -103,6 +109,9 @@ export type CashAdvanceRecord = {
   remarks: string;
   status: CashAdvanceStatus;
   displayStatus?: string;
+  liquidationProgress?: string;
+  settlementStatus?: string;
+  settlementOutstanding?: string | null;
   formValues?: CashAdvanceFormValues;
   createdAt?: string;
   createdBy?: string;
@@ -136,7 +145,12 @@ export type CashAdvanceStoreState = {
 };
 
 export type CashAdvanceEntrySectionProps = {
+  originalItems?: CashAdvanceItem[];
+  releaseSection?: ReactNode;
   canAddDisbursementType: boolean;
+  accountCode?: string;
+  accountTitle?: string;
+  remarks?: string;
   error?: string;
   accountingRows?: CashAdvanceAccountingEntry[];
   isReadonly: boolean;
@@ -154,6 +168,7 @@ export type CashAdvanceEntrySectionProps = {
 };
 
 export type CashAdvanceDetailEntryTableProps = {
+  originalItems?: CashAdvanceItem[];
   employeeEmptyMessage?: string;
   canAddDisbursementType: boolean;
   error?: string;
@@ -180,6 +195,7 @@ export type CashAdvanceAccountingEntryTableProps = {
 };
 
 export type CashAdvanceItemColumnsParams = {
+  originalItems?: CashAdvanceItem[];
   employeeEmptyMessage?: string;
   canAddDisbursementType: boolean;
   disbursementTypeEmptyMessage: string;

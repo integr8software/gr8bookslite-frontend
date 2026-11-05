@@ -259,7 +259,7 @@ function getJournalEntriesForDetail(
 function toApiOfficialReceiptPayload(
   values: OfficialReceiptFormValues,
   branchUnitId?: number | null,
-): CreateOfficialReceiptDto {
+): CreateOfficialReceiptDto & { cashAdvanceRefundNo?: string } {
   const syncedValues = syncOfficialReceiptCheckDetails(values);
   const currencyCode = values.currency.trim();
   const exchangeRate = toExchangeRate(values.exchangeRate);
@@ -317,6 +317,7 @@ function toApiOfficialReceiptPayload(
     receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (syncedValues.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
+    cashAdvanceRefundNo: syncedValues.cashAdvanceRefundNo || undefined,
     remarks: cleanOptional(syncedValues.remarks),
     transactionNo: cleanOptional(syncedValues.transactionNo || syncedValues.receiptNo),
     vatAmount: totals.vat,

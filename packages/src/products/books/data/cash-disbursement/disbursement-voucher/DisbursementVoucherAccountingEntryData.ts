@@ -97,7 +97,7 @@ export function normalizeDisbursementLineEntryFields(entry: DisbursementLineEntr
 }
 
 export function syncDisbursementLineEntryTaxDetails(entry: DisbursementLineEntry): DisbursementLineEntry {
-  const amount = parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount) || parseMoneyNumberInput(entry.debit) || parseMoneyNumberInput(entry.credit);
+  const amount = parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount) || parseMoneyNumberInput(entry.debit) || parseMoneyNumberInput(entry.credit);
   const taxDetails = syncTaxDetailsAmount(
     {
       ...entry.taxDetails,

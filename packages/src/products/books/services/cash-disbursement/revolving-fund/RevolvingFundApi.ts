@@ -54,7 +54,7 @@ type RevolvingFundResponseExtras = {
 
 type RevolvingFundDetailExtras = {
   type?: string | null;
-  atcTreatment?: "Inclusive" | "Top Up" | "None";
+  atcTreatment?: "Inclusive" | "Gross Up" | "None";
 };
 
 type RevolvingFundQueryParams = NonNullable<Parameters<typeof revolvingFundControllerFindAllV1>[0]>;
@@ -77,7 +77,7 @@ export type RevolvingFundCopyFromCandidate = {
     consumedGrossAmount: number;
     ewtAmount: number;
     ewtCode?: string | null;
-    atcTreatment?: "Inclusive" | "Top Up" | "None";
+    atcTreatment?: "Inclusive" | "Gross Up" | "None";
     ewtPercent: number;
     grossAmount: number;
     id: string;

@@ -60,6 +60,7 @@ export type CollectionReceiptFormValues = {
   transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
+  cashAdvanceRefundNo?: string;
   customerName: string;
   partyCode: string;
   paymentType: string;
@@ -100,6 +101,7 @@ export type CollectionReceiptSourceReference = {
 };
 
 export type CollectionReceiptCopyFromRecord = AppCopyFromRecord & {
+  cashAdvanceRefundNo?: string;
   sourceRecordId?: string;
   sourceReferences?: CollectionReceiptSourceReference[];
   customerName?: string;

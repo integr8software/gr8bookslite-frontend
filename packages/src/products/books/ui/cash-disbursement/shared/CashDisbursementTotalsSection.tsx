@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 export function CashDisbursementTotalsSection({
+  children,
   currency,
   number,
   rows,
@@ -10,6 +12,7 @@ export function CashDisbursementTotalsSection({
   totalAmount,
   totalLabel = "Total Amount",
 }: {
+  children?: ReactNode;
   currency: string;
   number?: number;
   rows: { label: string; amount: number | string; deduction?: boolean }[];
@@ -27,6 +30,8 @@ export function CashDisbursementTotalsSection({
       rows={rows.map((row) => ({ label: row.label, value: `${row.deduction ? "− " : ""}${format(row.amount)}` }))}
       totalLabel={totalLabel}
       totalValue={format(totalAmount)}
-    />
+    >
+      {children}
+    </TransactionTotalsSummary>
   );
 }

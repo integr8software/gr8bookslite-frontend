@@ -86,7 +86,7 @@ export function PartyTaxInformationTab({
             <AppAdvancedDropdown
               disabled={isReadonly || isDetailsDisabled}
               isSearchable={false}
-              options={PartyDefaultTaxTreatmentOptions.map((treatment) => ({ name: treatment === "Top Up" ? "Gross Up" : treatment, value: treatment }))}
+              options={PartyDefaultTaxTreatmentOptions.map((treatment) => ({ name: treatment, value: treatment }))}
               placeholder="Select EWT Treatment"
               value={values.defaultTaxTreatment === "None" ? "" : values.defaultTaxTreatment}
               onChange={(nextValue) =>

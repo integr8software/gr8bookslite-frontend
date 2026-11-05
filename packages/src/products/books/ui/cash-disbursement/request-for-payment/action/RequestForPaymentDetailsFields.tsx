@@ -143,7 +143,7 @@ export function RequestForPaymentDetailsFields({
                 value={page.values.partyCode}
                 options={partyOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Requestor Name"
+                placeholder={page.isReadonly ? "" : "Select Requestor Name"}
                 searchPlaceholder="Search Requestor Name"
                 addAction={!page.isReadonly ? { label: "Add Requestor", onClick: onOpenPartyDrawer } : undefined}
                 onChange={(code, name) => {
@@ -160,7 +160,7 @@ export function RequestForPaymentDetailsFields({
                 value={page.values.responsibilityCenterCode}
                 options={RequestForPaymentResponsibilityCenterLookupOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Responsibility Center"
+                placeholder={page.isReadonly ? "" : "Select Responsibility Center"}
                 searchPlaceholder="Search Responsibility Center"
                 addAction={
                   !page.isReadonly
@@ -181,7 +181,7 @@ export function RequestForPaymentDetailsFields({
                 value={page.values.projectCode}
                 options={projectOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Project Name"
+                placeholder={page.isReadonly ? "" : "Select Project Name"}
                 searchPlaceholder="Search Project Name"
                 emptyMessage={projectQuery.isLoading ? "Loading Project Name options..." : "No Project Name options found."}
                 addAction={!page.isReadonly ? { label: "Add Project", onClick: onOpenProjectDrawer } : undefined}
@@ -201,7 +201,7 @@ export function RequestForPaymentDetailsFields({
                   : page.values.paymentTypeId || page.values.paymentTypeName || ""}
                 options={paymentTypeOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Payment Method"
+                placeholder={page.isReadonly ? "" : "Select Payment Method"}
                 searchPlaceholder="Search Payment Method"
                 addAction={!page.isReadonly && paymentTypeStore.permissions.canCreate
                   ? { label: "Add Payment Method", onClick: onOpenPaymentTypeDrawer }
@@ -234,7 +234,7 @@ export function RequestForPaymentDetailsFields({
                 maxLength={500}
                 onChange={(event) => page.updateField("remarks", event.target.value)}
                 className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
-                placeholder="Enter remarks (optional)..."
+                placeholder={page.isReadonly ? "" : "Enter remarks (optional)..."}
               />
             </TransactionField>
           </div>
@@ -249,7 +249,6 @@ export function RequestForPaymentDetailsFields({
             label="RFP No."
             error={page.errors.transactionNo}
             onValueChange={(value) => page.updateField("transactionNo", value)}
-            placeholder="Auto Generated RFP Transaction Number"
           />
 
           <TransactionDateField compact
@@ -266,7 +265,7 @@ export function RequestForPaymentDetailsFields({
               options={termOptions}
               preserveOptionOrder
               readOnly={page.isReadonly}
-              placeholder="Select Terms"
+              placeholder={page.isReadonly ? "" : "Select Terms"}
               searchPlaceholder="Search Terms"
               addAction={!page.isReadonly && termsQuery.permissions.canCreate
                 ? { label: "Add Terms", onClick: onOpenTermsDrawer }
@@ -295,7 +294,7 @@ export function RequestForPaymentDetailsFields({
               readOnly={page.isReadonly}
               isClearable={false}
               options={page.currencyOptions}
-              placeholder="Currency"
+              placeholder={page.isReadonly ? "" : "Currency"}
               searchPlaceholder="Search Currency"
               onChange={(value) => page.updateCurrency(String(value))}
             />
@@ -312,7 +311,7 @@ export function RequestForPaymentDetailsFields({
               className={`${TransactionFieldClassName} text-right tabular-nums${
                 page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""
               }`}
-              placeholder="0.00"
+              placeholder={page.isReadonly ? "" : "0.00"}
             />
           </TransactionField>
 
@@ -322,7 +321,7 @@ export function RequestForPaymentDetailsFields({
                 value={selectedBank?.id ?? page.values.bankId ?? page.values.bankAccountNo ?? ""}
                 options={bankOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Bank"
+                placeholder={page.isReadonly ? "" : "Select Bank"}
                 searchPlaceholder="Search Bank or Account No."
                 emptyMessage={bankStore.isLoading ? "Loading Bank options..." : "No Bank options found."}
                 addAction={!page.isReadonly && bankStore.permissions.canCreate

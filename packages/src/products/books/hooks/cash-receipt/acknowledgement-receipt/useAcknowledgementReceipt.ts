@@ -192,6 +192,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
   const [entryView, setEntryView] = useState<AcknowledgementReceiptEntryView>("collection");
   const [loadedRecord, setLoadedRecord] = useState<AcknowledgementReceiptRecord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingSaveAsDraft, setPendingSaveAsDraft] = useState<boolean | null>(null);
   const [values, setValues] = useState<AcknowledgementReceiptFormValues>(() => createAcknowledgementReceiptFormValues());
 
   useEffect(() => {
@@ -311,8 +312,28 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
     toast.success("Copied receipt source details.");
   }
 
+  function requestSubmit(saveAsDraft: boolean) {
+    if (isSubmitting) return;
+    const validation = validateAcknowledgementReceiptForm(syncAcknowledgementReceiptCheckDetails(values), saveAsDraft);
+    if (!validation.isValid) {
+      toast.error(validation.message ?? "Review the receipt details.");
+      return;
+    }
+    setPendingSaveAsDraft(saveAsDraft);
+  }
+
+  async function confirmSubmit() {
+    if (pendingSaveAsDraft === null) return;
+    const saved = await submitReceipt(pendingSaveAsDraft);
+    if (saved) setPendingSaveAsDraft(null);
+  }
+
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
+    if (mode === "edit" && !loadedRecord) {
+      toast.error("Wait for the receipt to load before saving.");
+      return;
+    }
     const syncedValues = syncAcknowledgementReceiptCheckDetails(values);
     const validation = validateAcknowledgementReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {
@@ -322,7 +343,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
 
     setIsSubmitting(true);
     try {
-      let nextRecord = mode === "edit" && loadedRecord
+      let nextRecord = loadedRecord
         ? await api.updateReceipt({ ...loadedRecord, formValues: syncedValues })
         : await api.createReceipt(syncedValues);
 
@@ -342,8 +363,9 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       toast.success(saveAsDraft
         ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`);
+        : `${receiptLabel} ${nextRecord.status === "For Approval" ? "submitted for approval" : "saved"}.`);
       onSaved?.(nextRecord);
+      return nextRecord;
     } catch {
       toast.error(`Could not save ${receiptLabel}.`);
     } finally {
@@ -357,6 +379,10 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
     isNotFound,
     setEntryView,
     submitReceipt,
+    requestSubmit,
+    confirmSubmit,
+    pendingSaveAsDraft,
+    closeSaveDialog: () => setPendingSaveAsDraft(null),
     isSubmitting,
     updateFirstLineEntry,
     updateField,

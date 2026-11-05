@@ -1,11 +1,19 @@
-export type LiquidationStatus =
-  "DRAFT" | "FOR_REVIEW" | "FOR_APPROVAL" | "RETURNED_FOR_CORRECTION" | "APPROVED" | "POSTED" | "REJECTED" | "REVERSED";
 export type SettlementPurpose = "ADVANCE_RELEASE" | "REIMBURSEMENT" | "REFUND";
+export type CashAdvanceLiquidationProgress = "Not Started" | "For Liquidation" | "Partially Liquidated" | "For Settlement" | "Fully Liquidated";
+export type CashAdvanceFinancialStatus = "Open" | "Liquidated" | "Closed" | "Cancelled" | "Reconciliation Required";
 export type SettlementSummary = {
+  id?: string;
+  transactionNo?: string;
+  documentDate?: string | null;
+  currencyCode: string;
+  allowMultipleRefundDestinations: boolean;
+  refundDocumentType: "AR" | "CR" | "OR" | null;
   requestStatus: string;
   classificationWarning: string | null;
   historicalWarning: string | null;
   releaseStatus: string;
+  liquidationProgress: CashAdvanceLiquidationProgress;
+  financialStatus: CashAdvanceFinancialStatus;
   settlementStatus: string;
   outcome: "Exact" | "For Reimbursement" | "For Refund" | null;
   lifecycle: string;
@@ -20,6 +28,8 @@ export type SettlementSummary = {
     canCreateCv: boolean;
     canCreateDv: boolean;
     canCreateAr: boolean;
+    canCreateCr: boolean;
+    canCreateOr: boolean;
   };
   amounts: Record<
     | "requested"
@@ -33,30 +43,32 @@ export type SettlementSummary = {
     | "releaseCancelled",
     string
   >;
-  batches: Array<{
-    id: string;
-    status: LiquidationStatus;
-    isFinal: boolean;
-    canApprove: boolean;
-    amount: string;
-    remarks: string | null;
-    lines: Array<{
-      id: string;
-      accountId: string;
-      amount: string;
-      entrySide: "DEBIT" | "CREDIT";
-      particulars: string | null;
-      evidenceRef: string | null;
-    }>;
-  }>;
   documents: Array<{
     id: string;
-    type: "CV" | "DV" | "AR";
+    type: "CV" | "DV" | "AR" | "CR" | "OR";
     documentId: string;
     number: string | null;
+    documentDate: string | null;
     purpose: SettlementPurpose;
     amount: string;
     status: string;
     effective: boolean;
+  }>;
+  pendingReleaseDocuments: Array<{
+    type: "CV" | "DV";
+    documentId: string;
+    number: string;
+    documentDate: string | null;
+    status: string;
+    amount: string;
+  }>;
+  journalVouchers: Array<{
+    id: string;
+    number: string;
+    documentDate: string;
+    status: string;
+    amount: string | null;
+    sourceType: "CV" | "DV";
+    sourceDocumentId: string;
   }>;
 };

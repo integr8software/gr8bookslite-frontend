@@ -25,14 +25,14 @@ export const UserRoleSpotlightTutorialSteps = [
     key: "list",
     title: "Review existing role templates",
     description:
-      "This list shows the available user roles, their descriptions, and how many access roles are attached to each one.",
+      "This table shows user roles, their descriptions, status, and access role counts. Search or filter to find a template.",
     selectors: ["[data-spotlight-id='user-role-list']"],
   },
   {
     key: "actions",
     title: "Open each template to manage details",
     description:
-      "Use the record actions on each card to review, edit, or mark user roles inactive as responsibilities change.",
+      "Use the row actions to review, edit, or change a user role's status as responsibilities change.",
     selectors: ["[data-spotlight-id='user-role-actions']"],
   },
 ] satisfies readonly SpotlightTourStep[];

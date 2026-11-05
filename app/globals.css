@@ -923,9 +923,7 @@ select.app-select-control:not(:disabled) {
 }
 
 :is(.books-compact-drawer, .books-compact-page) .party-type-dropdown .app-advanced-dropdown-placeholder {
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  transform: translateY(-0.125rem);
+  padding: 0 !important;
 }
 
 :is(.books-compact-drawer, .books-compact-page) :is(input, select, textarea, button, .app-advanced-dropdown-control, .rounded-md, .rounded-lg, .rounded-xl, .rounded-full) {
@@ -1149,8 +1147,14 @@ select.app-select-control:not(:disabled) {
 }
 
 .transaction-readonly-placeholder::placeholder {
-  color: rgba(33, 39, 56, 0.35) !important;
-  -webkit-text-fill-color: rgba(33, 39, 56, 0.35) !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+input[readonly]::placeholder,
+textarea[readonly]::placeholder {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
 }
 
 :root[data-app-theme="midnight-dark"] .app-data-entry-field {
@@ -1189,8 +1193,8 @@ select.app-select-control:not(:disabled) {
 }
 
 :root[data-app-theme="midnight-dark"] .transaction-readonly-placeholder::placeholder {
-  color: #6e7681 !important;
-  -webkit-text-fill-color: #6e7681 !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
 }
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.module-table-search-input):not(:focus):not([aria-invalid="true"]),

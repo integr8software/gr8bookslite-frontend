@@ -39,7 +39,7 @@ export function normalizeCashVoucherLineEntryFields(entry: CashVoucherLineEntry)
 }
 
 export function syncCashVoucherLineEntryTaxDetails(entry: CashVoucherLineEntry): CashVoucherLineEntry {
-  const amount = parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount) || parseMoneyNumberInput(entry.debit) || parseMoneyNumberInput(entry.credit);
+  const amount = parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount) || parseMoneyNumberInput(entry.debit) || parseMoneyNumberInput(entry.credit);
   const taxDetails = syncTaxDetailsAmount(
     {
       ...entry.taxDetails,

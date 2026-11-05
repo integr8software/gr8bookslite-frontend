@@ -58,6 +58,9 @@ export function MapWorkspaceAuditLogApiRecord(
 }
 
 function NormalizeModule(value: string) {
+	if (value.toLowerCase() === "journal voucher") {
+		return "Journal Voucher";
+	}
 	if (value === "Advances to Supplier") {
 		return "Advances to Suppliers";
 	}

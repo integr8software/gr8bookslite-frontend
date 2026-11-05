@@ -140,7 +140,7 @@ export function createRequestForPaymentItemColumns(
           isSearchable={false}
           menuMinWidth={140}
           placeholder=""
-          onChange={(value) => page.updateItem(row.id, value === "Inclusive" || value === "Top Up"
+          onChange={(value) => page.updateItem(row.id, value === "Inclusive" || value === "Gross Up"
             ? { atcTreatment: value }
             : { atcTreatment: "None", atcPercent: "" })}
         />

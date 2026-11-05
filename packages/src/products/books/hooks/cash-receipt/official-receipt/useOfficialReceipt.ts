@@ -1,4 +1,7 @@
 "use client";
+import { useQueryClient } from "@tanstack/react-query";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -99,6 +102,7 @@ export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, T
   selector?: (state: OfficialReceiptStoreState) => TSelected,
   config: OfficialReceiptModuleConfig<TReceipt> = {},
 ) {
+  const queryClient = useQueryClient();
   const receiptLabel = config.receiptLabel ?? "Official receipt";
   const api = (config.api ?? DefaultOfficialReceiptApi) as OfficialReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<OfficialReceiptRecord[]>([]);
@@ -144,6 +148,7 @@ export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, T
       api
         .updateReceiptStatus({ recordId: receipt.id, status })
         .then((updatedReceipt) => {
+          void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
           setReceipts((currentReceipts) =>
             currentReceipts.map((currentReceipt) => (currentReceipt.id === receipt.id ? updatedReceipt : currentReceipt)),
           );
@@ -154,7 +159,7 @@ export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, T
           toast.error(`Could not update ${receiptLabel.toLowerCase()} status.`);
         });
     },
-    [api, receiptLabel],
+    [api, receiptLabel, queryClient],
   );
 
   const state = useMemo<OfficialReceiptStoreState>(
@@ -178,6 +183,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
   onSaved?: (record: OfficialReceiptRecord) => void,
   config: OfficialReceiptModuleConfig<TReceipt> = {},
 ) {
+  const queryClient = useQueryClient();
   const receiptLabel = config.receiptLabel ?? "Official receipt";
   const api = (config.api ?? DefaultOfficialReceiptApi) as OfficialReceiptApi<TReceipt>;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -188,6 +194,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
   const [entryView, setEntryView] = useState<OfficialReceiptEntryView>("collection");
   const [loadedRecord, setLoadedRecord] = useState<OfficialReceiptRecord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingSaveAsDraft, setPendingSaveAsDraft] = useState<boolean | null>(null);
   const [values, setValues] = useState<OfficialReceiptFormValues>(() => createOfficialReceiptFormValues());
 
   useEffect(() => {
@@ -294,14 +301,35 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
       setValues((current) => ({
         ...current,
         referenceNo: recordIds.join(", "),
+        cashAdvanceRefundNo: "",
         lineEntries: current.lineEntries.length ? current.lineEntries : [createBlankOfficialReceiptLineEntry()],
       }));
     }
     toast.success("Copied receipt source details.");
   }
 
+  function requestSubmit(saveAsDraft: boolean) {
+    if (isSubmitting) return;
+    const validation = validateOfficialReceiptForm(syncOfficialReceiptCheckDetails(values), saveAsDraft);
+    if (!validation.isValid) {
+      toast.error(validation.message ?? "Review the receipt details.");
+      return;
+    }
+    setPendingSaveAsDraft(saveAsDraft);
+  }
+
+  async function confirmSubmit() {
+    if (pendingSaveAsDraft === null) return;
+    const saved = await submitReceipt(pendingSaveAsDraft);
+    if (saved) setPendingSaveAsDraft(null);
+  }
+
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
+    if (mode === "edit" && !loadedRecord) {
+      toast.error("Wait for the receipt to load before saving.");
+      return;
+    }
     const syncedValues = syncOfficialReceiptCheckDetails(values);
     const validation = validateOfficialReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {
@@ -311,7 +339,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
 
     setIsSubmitting(true);
     try {
-      let nextRecord = mode === "edit" && loadedRecord
+      let nextRecord = loadedRecord
         ? await api.updateReceipt({ ...loadedRecord, formValues: syncedValues })
         : await api.createReceipt(syncedValues);
 
@@ -330,8 +358,10 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
       setValues(createOfficialReceiptFormValuesFromRecord(nextRecord));
       toast.success(saveAsDraft
         ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`);
+        : `${receiptLabel} ${nextRecord.status === "For Approval" ? "submitted for approval" : "saved"}.`);
+      void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       onSaved?.(nextRecord);
+      return nextRecord;
     } catch {
       toast.error(`Could not save ${receiptLabel}.`);
     } finally {
@@ -345,6 +375,10 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     isNotFound,
     setEntryView,
     submitReceipt,
+    requestSubmit,
+    confirmSubmit,
+    pendingSaveAsDraft,
+    closeSaveDialog: () => setPendingSaveAsDraft(null),
     isSubmitting,
     updateFirstLineEntry,
     updateField,

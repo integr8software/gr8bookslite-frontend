@@ -22,4 +22,5 @@ export type UserListTableRecord = UserManagementRecord & {
 export type UserListTableColumnKey =
   | "email"
   | "name"
-  | "userRole";
+  | "userRole"
+  | "status";

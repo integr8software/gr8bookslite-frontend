@@ -4702,7 +4702,7 @@ export type PartyResponseDtoDefaultTaxTreatment = typeof PartyResponseDtoDefault
 
 
 export const PartyResponseDtoDefaultTaxTreatment = {
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   Inclusive: 'Inclusive',
   None: 'None',
 } as const;
@@ -4739,6 +4739,8 @@ export interface PartyResponseDto {
   accountingAccounts: PartyAccountingAccountsResponseDto;
   termId: string;
   termName: string;
+  liquidationTermId: string;
+  liquidationTermName: string;
   defaultResponsibilityCenterId: string;
   defaultResponsibilityCenterName: string;
   defaultPaymentTypeId: string;
@@ -4913,7 +4915,7 @@ export type PartyOptionResponseDtoDefaultTaxTreatment = typeof PartyOptionRespon
 
 
 export const PartyOptionResponseDtoDefaultTaxTreatment = {
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   Inclusive: 'Inclusive',
   None: 'None',
 } as const;
@@ -5109,13 +5111,13 @@ export const CreatePartyDtoPurchaseTypeItem = {
 } as const;
 
 /**
- * Top Up is shown as Gross Up in the Party UI. None means no EWT treatment.
+ * EWT treatment. None means no EWT treatment.
  */
 export type CreatePartyDtoDefaultTaxTreatment = typeof CreatePartyDtoDefaultTaxTreatment[keyof typeof CreatePartyDtoDefaultTaxTreatment];
 
 
 export const CreatePartyDtoDefaultTaxTreatment = {
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   Inclusive: 'Inclusive',
   None: 'None',
 } as const;
@@ -5227,6 +5229,8 @@ export interface CreatePartyDto {
   /** @nullable */
   termId?: string | null;
   /** @nullable */
+  liquidationTermId?: string | null;
+  /** @nullable */
   defaultResponsibilityCenterId?: string | null;
   /** @nullable */
   defaultPaymentTypeId?: string | null;
@@ -5252,7 +5256,7 @@ export interface CreatePartyDto {
      * @nullable
      */
   atcCode?: string | null;
-  /** Top Up is shown as Gross Up in the Party UI. None means no EWT treatment. */
+  /** EWT treatment. None means no EWT treatment. */
   defaultTaxTreatment?: CreatePartyDtoDefaultTaxTreatment;
   /**
      * @maxLength 40
@@ -5393,13 +5397,13 @@ export const UpdatePartyDtoPurchaseTypeItem = {
 } as const;
 
 /**
- * Top Up is shown as Gross Up in the Party UI. None means no EWT treatment.
+ * EWT treatment. None means no EWT treatment.
  */
 export type UpdatePartyDtoDefaultTaxTreatment = typeof UpdatePartyDtoDefaultTaxTreatment[keyof typeof UpdatePartyDtoDefaultTaxTreatment];
 
 
 export const UpdatePartyDtoDefaultTaxTreatment = {
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   Inclusive: 'Inclusive',
   None: 'None',
 } as const;
@@ -5511,6 +5515,8 @@ export interface UpdatePartyDto {
   /** @nullable */
   termId?: string | null;
   /** @nullable */
+  liquidationTermId?: string | null;
+  /** @nullable */
   defaultResponsibilityCenterId?: string | null;
   /** @nullable */
   defaultPaymentTypeId?: string | null;
@@ -5536,7 +5542,7 @@ export interface UpdatePartyDto {
      * @nullable
      */
   atcCode?: string | null;
-  /** Top Up is shown as Gross Up in the Party UI. None means no EWT treatment. */
+  /** EWT treatment. None means no EWT treatment. */
   defaultTaxTreatment?: UpdatePartyDtoDefaultTaxTreatment;
   /**
      * @maxLength 40
@@ -8245,10 +8251,13 @@ export const CashAdvanceSettingsResponseDtoDueOffsetUnit = {
 export interface CashAdvanceSettingsResponseDto {
   dueOffset: number;
   dueOffsetUnit: CashAdvanceSettingsResponseDtoDueOffsetUnit;
+  defaultLiquidationDueDays: number;
+  allowLiquidationTermOverride: boolean;
   /** @nullable */
   defaultLimit: number | null;
   allowPartyLimitOverride: boolean;
   allowConcurrentRequests: boolean;
+  allowMultipleRefundDestinations: boolean;
 }
 
 export interface ModuleSettingsResponseDto {
@@ -8278,12 +8287,22 @@ export interface SaveCashAdvanceSettingsDto {
   dueOffset: number;
   dueOffsetUnit: SaveCashAdvanceSettingsDtoDueOffsetUnit;
   /**
+     * Default number of calendar days from the CA Date when the employee has no Liquidation Term.
+     * @minimum 0
+     * @maximum 3650
+     */
+  defaultLiquidationDueDays?: number;
+  /** Allow selecting a different Liquidation Term from the employee default on a Cash Advance. */
+  allowLiquidationTermOverride?: boolean;
+  /**
      * @minimum 0
      * @nullable
      */
   defaultLimit?: number | null;
   allowPartyLimitOverride: boolean;
   allowConcurrentRequests: boolean;
+  /** Allow partial Cash Advance refunds across AR, CR and OR. Defaults to one receipt module. */
+  allowMultipleRefundDestinations?: boolean;
 }
 
 export interface SaveCashAdvanceSettingsResponseDto {
@@ -9063,7 +9082,7 @@ export type AccountsPayableVoucherDetailsDtoAtcTreatment = typeof AccountsPayabl
 
 export const AccountsPayableVoucherDetailsDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -9527,6 +9546,18 @@ export interface JournalVoucherCopyFromCandidatesResponseDto {
   pagination: JournalVoucherCopyFromCandidatesResponseDtoPagination;
 }
 
+/**
+ * EWT treatment
+ */
+export type JournalVoucherSourceDetailDtoAtcTreatment = typeof JournalVoucherSourceDetailDtoAtcTreatment[keyof typeof JournalVoucherSourceDetailDtoAtcTreatment];
+
+
+export const JournalVoucherSourceDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Gross_Up: 'Gross Up',
+  None: 'None',
+} as const;
+
 export interface JournalVoucherSourceDetailDto {
   /**
      * Stable identifier for an editable journal voucher detail row
@@ -9596,11 +9627,8 @@ export interface JournalVoucherSourceDetailDto {
      * @maxLength 100
      */
   atc?: string;
-  /**
-     * ATC treatment
-     * @maxLength 100
-     */
-  atcTreatment?: string;
+  /** EWT treatment */
+  atcTreatment?: JournalVoucherSourceDetailDtoAtcTreatment;
   /** ATC percentage */
   atcPercent?: number;
   /** ATC amount */
@@ -13055,6 +13083,11 @@ export interface OfficialReceiptJournalEntryDto {
 
 export interface CreateOfficialReceiptDto {
   /**
+     * Cash Advance number selected through refund Copy From
+     * @maxLength 80
+     */
+  cashAdvanceRefundNo?: string;
+  /**
      * @maxLength 40
      * @nullable
      */
@@ -13145,6 +13178,11 @@ export interface SaveOfficialReceiptResponseDto {
 }
 
 export interface UpdateOfficialReceiptDto {
+  /**
+     * Cash Advance number selected through refund Copy From
+     * @maxLength 80
+     */
+  cashAdvanceRefundNo?: string;
   /**
      * @maxLength 40
      * @nullable
@@ -13649,6 +13687,11 @@ export interface CollectionReceiptJournalEntryDto {
 
 export interface CreateCollectionReceiptDto {
   /**
+     * Cash Advance number selected through refund Copy From
+     * @maxLength 80
+     */
+  cashAdvanceRefundNo?: string;
+  /**
      * @maxLength 40
      * @nullable
      */
@@ -13739,6 +13782,11 @@ export interface SaveCollectionReceiptResponseDto {
 }
 
 export interface UpdateCollectionReceiptDto {
+  /**
+     * Cash Advance number selected through refund Copy From
+     * @maxLength 80
+     */
+  cashAdvanceRefundNo?: string;
   /**
      * @maxLength 40
      * @nullable
@@ -14887,50 +14935,6 @@ export interface CashAdvanceSettlementCandidatesResponseDto {
   records: CashAdvanceSettlementCandidateDto[];
 }
 
-export type CashAdvanceLiquidationLineDtoEntrySide = typeof CashAdvanceLiquidationLineDtoEntrySide[keyof typeof CashAdvanceLiquidationLineDtoEntrySide];
-
-
-export const CashAdvanceLiquidationLineDtoEntrySide = {
-  DEBIT: 'DEBIT',
-  CREDIT: 'CREDIT',
-} as const;
-
-export interface CashAdvanceLiquidationLineDto {
-  accountId: string;
-  /** @pattern ^\d+(\.\d{1,2})?$ */
-  amount: string;
-  entrySide?: CashAdvanceLiquidationLineDtoEntrySide;
-  /** @maxLength 500 */
-  particulars?: string;
-  /** @maxLength 255 */
-  evidenceRef?: string;
-}
-
-export interface CreateCashAdvanceLiquidationDto {
-  isFinal: boolean;
-  /** @maxLength 500 */
-  remarks?: string;
-  lines: CashAdvanceLiquidationLineDto[];
-}
-
-export type CashAdvanceLiquidationTransitionDtoStatus = typeof CashAdvanceLiquidationTransitionDtoStatus[keyof typeof CashAdvanceLiquidationTransitionDtoStatus];
-
-
-export const CashAdvanceLiquidationTransitionDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_REVIEW: 'FOR_REVIEW',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  RETURNED_FOR_CORRECTION: 'RETURNED_FOR_CORRECTION',
-  APPROVED: 'APPROVED',
-  POSTED: 'POSTED',
-  REJECTED: 'REJECTED',
-  REVERSED: 'REVERSED',
-} as const;
-
-export interface CashAdvanceLiquidationTransitionDto {
-  status: CashAdvanceLiquidationTransitionDtoStatus;
-}
-
 export type LinkCashAdvanceDocumentDtoDocumentType = typeof LinkCashAdvanceDocumentDtoDocumentType[keyof typeof LinkCashAdvanceDocumentDtoDocumentType];
 
 
@@ -14938,6 +14942,8 @@ export const LinkCashAdvanceDocumentDtoDocumentType = {
   CV: 'CV',
   DV: 'DV',
   AR: 'AR',
+  CR: 'CR',
+  OR: 'OR',
 } as const;
 
 export type LinkCashAdvanceDocumentDtoPurpose = typeof LinkCashAdvanceDocumentDtoPurpose[keyof typeof LinkCashAdvanceDocumentDtoPurpose];
@@ -15022,8 +15028,14 @@ export interface CreateCashAdvanceDto {
   currency?: string;
   exchangeRate?: string;
   documentDate: string;
+  /** Liquidation Term name used when the due date was set. */
+  liquidationTermName?: string;
+  /** Liquidation Term ID selected for this Cash Advance. */
+  liquidationTermId?: string;
   /** Liquidation due date */
   liquidationDueDate?: string;
+  /** Requested Date Needed, no later than the configured CA Date offset. */
+  dateNeededAt?: string;
   transactionNo?: string;
   /** Legacy alias for transactionNo */
   transNo?: string;
@@ -15077,6 +15089,17 @@ export interface CashAdvanceRecordResponseDto {
   transactionNo: string;
   /** @nullable */
   temporaryTransactionNo?: string | null;
+  /** Liquidation Term name saved with the Cash Advance. */
+  liquidationTermName?: string;
+  /**
+     * Liquidation Term ID saved with the Cash Advance.
+     * @nullable
+     */
+  liquidationTermId?: string | null;
+  /** Liquidation deadline. */
+  liquidationDueDate?: string;
+  /** Requested Date Needed. */
+  dateNeededAt?: string;
   /**
      * Project ID
      * @nullable
@@ -15136,6 +15159,17 @@ export interface CashAdvanceRecordResponseDto {
   /** @nullable */
   toAccountNo?: string | null;
   status: CashAdvanceRecordResponseDtoStatus;
+  /** Derived status shown on the Cash Advance list. */
+  displayStatus?: string;
+  /** Aggregate liquidation progress derived from posted evidence. */
+  liquidationProgress?: string;
+  /** Derived settlement status. */
+  settlementStatus?: string;
+  /**
+     * Remaining refund or reimbursement amount in transaction currency.
+     * @nullable
+     */
+  settlementOutstanding?: string | null;
   formValues?: CreateCashAdvanceDto;
   createdAt?: string;
   createdBy?: string;
@@ -15259,8 +15293,14 @@ export interface UpdateCashAdvanceDto {
   currency?: string;
   exchangeRate?: string;
   documentDate: string;
+  /** Liquidation Term name used when the due date was set. */
+  liquidationTermName?: string;
+  /** Liquidation Term ID selected for this Cash Advance. */
+  liquidationTermId?: string;
   /** Liquidation due date */
   liquidationDueDate?: string;
+  /** Requested Date Needed, no later than the configured CA Date offset. */
+  dateNeededAt?: string;
   transactionNo?: string;
   /** Legacy alias for transactionNo */
   transNo?: string;
@@ -15637,7 +15677,7 @@ export type CashVoucherDetailResponseDtoAtcTreatment = typeof CashVoucherDetailR
 
 export const CashVoucherDetailResponseDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -15978,7 +16018,7 @@ export type CashVoucherDetailDtoAtcTreatment = typeof CashVoucherDetailDtoAtcTre
 
 export const CashVoucherDetailDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -16554,7 +16594,7 @@ export type DisbursementVoucherDetailResponseDtoAtcTreatment = typeof Disburseme
 
 export const DisbursementVoucherDetailResponseDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -16897,7 +16937,7 @@ export type DisbursementVoucherDetailDtoAtcTreatment = typeof DisbursementVouche
 
 export const DisbursementVoucherDetailDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -17509,7 +17549,7 @@ export type PettyCashVoucherDetailDtoAtcTreatment = typeof PettyCashVoucherDetai
 
 export const PettyCashVoucherDetailDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -17979,7 +18019,7 @@ export type PettyCashReplenishmentDetailDtoAtcTreatment = typeof PettyCashReplen
 
 export const PettyCashReplenishmentDetailDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -18273,7 +18313,7 @@ export type PettyCashReplenishmentCopyFromCandidateDetailDtoAtcTreatment = typeo
 
 export const PettyCashReplenishmentCopyFromCandidateDetailDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -18962,7 +19002,7 @@ export type RevolvingFundDetailDtoAtcTreatment = typeof RevolvingFundDetailDtoAt
 
 export const RevolvingFundDetailDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -19220,7 +19260,7 @@ export type RevolvingFundCopyFromCandidateDetailDtoAtcTreatment = typeof Revolvi
 
 export const RevolvingFundCopyFromCandidateDetailDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -19601,7 +19641,7 @@ export type RevolvingFundReplenishmentDetailDtoAtcTreatment = typeof RevolvingFu
 
 export const RevolvingFundReplenishmentDetailDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -19881,7 +19921,7 @@ export type RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment = t
 
 export const RevolvingFundReplenishmentCopyFromCandidateDetailDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -20253,7 +20293,7 @@ export type RequestForPaymentDetailResponseDtoAtcTreatment = typeof RequestForPa
 
 export const RequestForPaymentDetailResponseDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -20479,7 +20519,7 @@ export type RequestForPaymentDetailDtoAtcTreatment = typeof RequestForPaymentDet
 
 export const RequestForPaymentDetailDtoAtcTreatment = {
   Inclusive: 'Inclusive',
-  Top_Up: 'Top Up',
+  Gross_Up: 'Gross Up',
   None: 'None',
 } as const;
 
@@ -23926,6 +23966,11 @@ export const AccountsPayableVoucherControllerFindOneV1SortDirection = {
 
 export type JournalVoucherControllerFindAllV1Params = {
 /**
+ * Originating voucher foreign key.
+ * @pattern ^[1-9]\d*$
+ */
+sourceVoucherId?: string;
+/**
  * Filter by the originating Cash Voucher or Disbursement Voucher kind.
  */
 sourceVoucherKind?: JournalVoucherControllerFindAllV1SourceVoucherKind;
@@ -24002,6 +24047,11 @@ export const JournalVoucherControllerFindAllV1SortDirection = {
 } as const;
 
 export type JournalVoucherControllerSuggestTransactionNumberV1Params = {
+/**
+ * Originating voucher foreign key.
+ * @pattern ^[1-9]\d*$
+ */
+sourceVoucherId?: string;
 /**
  * Filter by the originating Cash Voucher or Disbursement Voucher kind.
  */
@@ -24128,6 +24178,11 @@ export const JournalVoucherControllerFindCopyFromCandidatesV1Target = {
 } as const;
 
 export type JournalVoucherControllerFindOneV1Params = {
+/**
+ * Originating voucher foreign key.
+ * @pattern ^[1-9]\d*$
+ */
+sourceVoucherId?: string;
 /**
  * Filter by the originating Cash Voucher or Disbursement Voucher kind.
  */
@@ -25887,8 +25942,50 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   desc: 'desc',
 } as const;
 
+export type CashAdvanceControllerVoucherSourceV1Params = {
+documentType: CashAdvanceControllerVoucherSourceV1DocumentType;
+/**
+ * @pattern ^[1-9]\d*$
+ */
+documentId: string;
+};
+
+export type CashAdvanceControllerVoucherSourceV1DocumentType = typeof CashAdvanceControllerVoucherSourceV1DocumentType[keyof typeof CashAdvanceControllerVoucherSourceV1DocumentType];
+
+
+export const CashAdvanceControllerVoucherSourceV1DocumentType = {
+  CV: 'CV',
+  DV: 'DV',
+  JV: 'JV',
+} as const;
+
+export type CashAdvanceControllerVoucherSourceV1200 = { [key: string]: unknown };
+
+export type CashAdvanceControllerReceiptSourceV1Params = {
+documentType: CashAdvanceControllerReceiptSourceV1DocumentType;
+/**
+ * @pattern ^[1-9]\d*$
+ */
+documentId: string;
+};
+
+export type CashAdvanceControllerReceiptSourceV1DocumentType = typeof CashAdvanceControllerReceiptSourceV1DocumentType[keyof typeof CashAdvanceControllerReceiptSourceV1DocumentType];
+
+
+export const CashAdvanceControllerReceiptSourceV1DocumentType = {
+  AR: 'AR',
+  CR: 'CR',
+  OR: 'OR',
+} as const;
+
+export type CashAdvanceControllerReceiptSourceV1200 = { [key: string]: unknown };
+
 export type CashAdvanceControllerSettlementCandidatesV1Params = {
 purpose: CashAdvanceControllerSettlementCandidatesV1Purpose;
+/**
+ * Target receipt module for refund Copy From.
+ */
+documentType?: CashAdvanceControllerSettlementCandidatesV1DocumentType;
 /**
  * @minimum 1
  */
@@ -25901,6 +25998,15 @@ export type CashAdvanceControllerSettlementCandidatesV1Purpose = typeof CashAdva
 export const CashAdvanceControllerSettlementCandidatesV1Purpose = {
   REFUND: 'REFUND',
   REIMBURSEMENT: 'REIMBURSEMENT',
+} as const;
+
+export type CashAdvanceControllerSettlementCandidatesV1DocumentType = typeof CashAdvanceControllerSettlementCandidatesV1DocumentType[keyof typeof CashAdvanceControllerSettlementCandidatesV1DocumentType];
+
+
+export const CashAdvanceControllerSettlementCandidatesV1DocumentType = {
+  AR: 'AR',
+  CR: 'CR',
+  OR: 'OR',
 } as const;
 
 export type CashAdvanceControllerFindAllV1Params = {

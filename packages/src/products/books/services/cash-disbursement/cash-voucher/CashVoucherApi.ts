@@ -303,7 +303,8 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
     invoiceReferenceNo: record.invoiceReferenceNo ?? "",
     lineEntries: record.details.map((detail) => ({
       id: detail.id,
-      disbursementType: (detail as typeof detail & { disbursementTypeSnapshot?: string | null }).disbursementTypeSnapshot ?? undefined,
+      disbursementType: (detail as typeof detail & { disbursementType?: string | null; disbursementTypeSnapshot?: string | null }).disbursementType?.trim()
+        || (detail as typeof detail & { disbursementTypeSnapshot?: string | null }).disbursementTypeSnapshot?.trim() || undefined,
       disbursementTypeId: (detail as typeof detail & { disbursementTypeId?: string | null }).disbursementTypeId ?? undefined,
       accountCode: detail.accountCode,
       accountName: detail.accountTitle,

@@ -1,4 +1,7 @@
 "use client";
+import { useQueryClient } from "@tanstack/react-query";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -90,7 +93,6 @@ export type CollectionReceiptModuleConfig<TReceipt = Parameters<typeof mapApiCol
   api?: CollectionReceiptApi<TReceipt>;
   copyFromRecords?: CollectionReceiptCopyFromRecord[];
   receiptLabel?: string;
-  submitForApprovalOnCreate?: boolean;
   transactionNumberCode?: string;
   storageKey?: string;
 };
@@ -99,6 +101,7 @@ export function useCollectionReceiptStore<
   TSelected = CollectionReceiptStoreState,
   TReceipt = Parameters<typeof mapApiCollectionReceipt>[0],
 >(selector?: (state: CollectionReceiptStoreState) => TSelected, config: CollectionReceiptModuleConfig<TReceipt> = {}) {
+  const queryClient = useQueryClient();
   const receiptLabel = config.receiptLabel ?? "Collection receipt";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<CollectionReceiptRecord[]>([]);
@@ -144,6 +147,7 @@ export function useCollectionReceiptStore<
       api
         .updateReceiptStatus({ recordId: receipt.id, status })
         .then((updatedReceipt) => {
+          void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
           setReceipts((currentReceipts) =>
             currentReceipts.map((currentReceipt) => (currentReceipt.id === receipt.id ? updatedReceipt : currentReceipt)),
           );
@@ -154,7 +158,7 @@ export function useCollectionReceiptStore<
           toast.error(`Could not update ${receiptLabel.toLowerCase()} status.`);
         });
     },
-    [api, receiptLabel],
+    [api, receiptLabel, queryClient],
   );
 
   const state = useMemo<CollectionReceiptStoreState>(
@@ -178,6 +182,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   onSaved?: (record: CollectionReceiptRecord) => void,
   config: CollectionReceiptModuleConfig<TReceipt> = {},
 ) {
+  const queryClient = useQueryClient();
   const receiptLabel = config.receiptLabel ?? "Collection receipt";
   const transactionNumberCode = config.transactionNumberCode ?? "CR";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
@@ -191,6 +196,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   const [isNotFound, setIsNotFound] = useState(mode !== CollectionReceiptAddMode && !recordId);
   const [loadedRecord, setLoadedRecord] = useState<CollectionReceiptRecord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingSaveAsDraft, setPendingSaveAsDraft] = useState<boolean | null>(null);
   const [values, setValues] = useState<CollectionReceiptFormValues>(() => createCollectionReceiptFormValues());
 
   useEffect(() => {
@@ -298,10 +304,27 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       setValues((current) => ({
         ...current,
         referenceNo: recordIds.join(", "),
+        cashAdvanceRefundNo: "",
         lineEntries: current.lineEntries.length ? current.lineEntries : [createBlankCollectionReceiptLineEntry()],
       }));
     }
     toast.success("Copied receipt source details.");
+  }
+
+  function requestSubmit(saveAsDraft: boolean) {
+    if (isSubmitting) return;
+    const validation = validateCollectionReceiptForm(syncCollectionReceiptCheckDetails(values), saveAsDraft);
+    if (!validation.isValid) {
+      toast.error(validation.message ?? "Review the receipt details.");
+      return;
+    }
+    setPendingSaveAsDraft(saveAsDraft);
+  }
+
+  async function confirmSubmit() {
+    if (pendingSaveAsDraft === null) return;
+    const saved = await submitReceipt(pendingSaveAsDraft);
+    if (saved) setPendingSaveAsDraft(null);
   }
 
   async function submitReceipt(saveAsDraft = false) {
@@ -319,16 +342,14 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
 
     setIsSubmitting(true);
     try {
-      let nextRecord =
-        mode === "edit" && loadedRecord
-          ? await api.updateReceipt({
-              ...loadedRecord,
-              formValues: syncedValues,
-            })
-          : await api.createReceipt(syncedValues);
+      let nextRecord = loadedRecord
+        ? await api.updateReceipt({
+            ...loadedRecord,
+            formValues: syncedValues,
+          })
+        : await api.createReceipt(syncedValues);
 
-      const submitForApproval = !saveAsDraft && (mode !== CollectionReceiptAddMode || config.submitForApprovalOnCreate);
-      if (submitForApproval && nextRecord.status === "Draft") {
+      if (!saveAsDraft && nextRecord.status === "Draft") {
         try {
           nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
         } catch {
@@ -344,10 +365,10 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
 
       toast.success(saveAsDraft
         ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : submitForApproval
-          ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`
-          : mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
+        : `${receiptLabel} ${nextRecord.status === "For Approval" ? "submitted for approval" : "saved"}.`);
+      void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       onSaved?.(nextRecord);
+      return nextRecord;
     } catch {
       toast.error(`Could not save ${receiptLabel}.`);
     } finally {
@@ -359,6 +380,10 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     applyCopyFrom,
     isNotFound,
     submitReceipt,
+    requestSubmit,
+    confirmSubmit,
+    pendingSaveAsDraft,
+    closeSaveDialog: () => setPendingSaveAsDraft(null),
     isSubmitting,
     updateFirstLineEntry,
     updateField,

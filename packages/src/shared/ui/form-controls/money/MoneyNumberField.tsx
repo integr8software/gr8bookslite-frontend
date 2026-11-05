@@ -89,6 +89,7 @@ export function MoneyNumberField({
 	return (
 		<input
 			{...props}
+			placeholder={props.readOnly ? "" : props.placeholder}
 			ref={inputRef}
 			type="text"
 			inputMode={inputMode}

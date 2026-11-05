@@ -24,6 +24,7 @@ import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import { parsePercentage } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { grossReceiptFromTotalReceived } from "@gr8books/frontend/products/books/data/cash-receipt/CashReceiptEntryAmounts";
 import {
   OfficialReceiptEntryAmountInput,
   OfficialReceiptEntryDropdown,
@@ -172,7 +173,13 @@ function renderCollectionCell(
     case "cwtAmount":
       return <OfficialReceiptEntryReadOnlyAmount value={calculateOfficialReceiptCwtAmount(row)} />;
     case "totalReceived":
-      return <OfficialReceiptEntryReadOnlyAmount value={calculateOfficialReceiptTotalReceived(row)} />;
+      return (
+        <OfficialReceiptEntryAmountInput
+          value={calculateOfficialReceiptTotalReceived(row).toFixed(2)}
+          readOnly={isReadonly}
+          onValueChange={(totalReceived) => onUpdateEntry(row.id, { grossReceipt: grossReceiptFromTotalReceived(totalReceived, row.cwtPercent) })}
+        />
+      );
     case "partyCode":
       return (
         <OfficialReceiptEntryInput

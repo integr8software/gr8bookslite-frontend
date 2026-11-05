@@ -276,7 +276,7 @@ export function CountSheetForm({
         <TransactionSection number={2} title="Count Information" collapsible className="transaction-compact-fields @container min-w-0">
           <div className="grid min-w-0 gap-2.5 @min-[700px]:grid-cols-2 [&>div]:grid-cols-1 @min-[700px]:[&>div]:grid-cols-[8rem_minmax(0,1fr)]">
             <TransactionField compact label="Sheet No.">
-              <input className={TransactionFieldClassName} value={form.sheetNo} placeholder="Temporary sheet number" readOnly={!isManualNumbering || (isEdit && form.status === "Submitted")} onChange={(event) => setForm({ ...form, sheetNo: event.target.value })} />
+              <input className={TransactionFieldClassName} value={form.sheetNo} placeholder={!isManualNumbering || (isEdit && form.status === "Submitted") ? "" : "Temporary sheet number"} readOnly={!isManualNumbering || (isEdit && form.status === "Submitted")} onChange={(event) => setForm({ ...form, sheetNo: event.target.value })} />
             </TransactionField>
             <TransactionField compact controlId="count-sheet-date" label="Count Date" isRequired>
               <TransactionDateInput id="count-sheet-date" label="Count Date" value={form.countDate} onChange={(value) => setForm({ ...form, countDate: value })} className={TransactionFieldClassName} />

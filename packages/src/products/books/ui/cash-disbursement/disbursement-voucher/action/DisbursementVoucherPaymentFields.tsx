@@ -232,7 +232,7 @@ function BankAccountDropdown({
       value={value}
       readOnly={isReadonly}
       options={options}
-      placeholder={DisbursementVoucherBankSelectPlaceholder}
+      placeholder={isReadonly ? "" : DisbursementVoucherBankSelectPlaceholder}
       searchPlaceholder={DisbursementVoucherBankSearchPlaceholder}
       onChange={(nextValue) => onChange(String(nextValue))}
     />

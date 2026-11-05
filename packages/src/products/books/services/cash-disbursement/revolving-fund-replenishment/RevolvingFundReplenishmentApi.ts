@@ -61,7 +61,7 @@ export type RevolvingFundReplenishmentCopyFromCandidate = {
     disbursementType?: string | null;
     atcAmount: number;
     atcCode?: string | null;
-    atcTreatment?: "Inclusive" | "Top Up" | "None";
+    atcTreatment?: "Inclusive" | "Gross Up" | "None";
     atcId?: number | null;
     atcRate: number;
     id: string;
@@ -154,7 +154,7 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
       custodianName?: string;
       custodianNameSnapshot?: string;
       disbursementType?: string;
-      atcTreatment?: "Inclusive" | "Top Up" | "None";
+      atcTreatment?: "Inclusive" | "Gross Up" | "None";
     };
     const revolvingFundNo = detail.revolvingFundNo ?? detail.voucherNo ?? "";
     const revolvingFundDate = (detail.revolvingFundDate ?? detail.date)?.split("T")[0] ?? "";

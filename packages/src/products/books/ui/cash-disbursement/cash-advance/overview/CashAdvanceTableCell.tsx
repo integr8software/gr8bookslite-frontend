@@ -46,7 +46,12 @@ export function renderCashAdvanceTableCell(
     case "updatedAt":
       return formatTransactionDisplayDate(record.updatedAt);
     case "status":
-      return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.displayStatus ?? record.status} /></div>;
+      return <div className="flex w-full flex-col items-center gap-1 text-center">
+        <ModuleStatusBadge status={record.displayStatus ?? record.status} />
+        {record.liquidationProgress && record.liquidationProgress !== "Not Started" && <span className="text-xs text-slate-600">Liquidation: {record.liquidationProgress}</span>}
+        {record.settlementOutstanding && record.settlementStatus && record.settlementStatus !== "Settled" && record.settlementStatus !== "Not Ready" &&
+          <span className="text-xs text-slate-600">{record.settlementStatus}: {record.currency ?? "PHP"} {formatCashAdvanceAmount(Number(record.settlementOutstanding))}</span>}
+      </div>;
     case "actions":
       return renderActions();
     default:

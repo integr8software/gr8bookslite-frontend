@@ -333,7 +333,7 @@ function renderExpenseCell(
         <LineAmountInput
           disabled={isReadonly}
           error={lineErrors.amount}
-          value={line.atcTreatment === "Top Up" ? line.enteredAmount ?? line.totalAmountDue : line.amount}
+          value={line.atcTreatment === "Gross Up" ? line.enteredAmount ?? line.totalAmountDue : line.amount}
           onChange={(value) => page.updateExpenseLine(line.id, "enteredAmount", value)}
         />
       );

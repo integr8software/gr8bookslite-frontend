@@ -289,40 +289,34 @@ export const CashAdvanceEntryTabs: {
 ];
 
 export const CashAdvanceItemColumnOrder = [
-  "partyCode",
   "partyName",
   "disbursementTypeId",
   "amount",
   "cashAdvanceLimit",
   "totalCashAdvanced",
   "cashAdvanceBalance",
-  "responsibilityCenterCode",
   "responsibilityCenter",
   "particulars",
 ];
 
 export const CashAdvanceItemColumnLabels: Record<string, string> = {
-  partyCode: "Employee Code",
   partyName: "Employee Name",
   disbursementTypeId: "Disbursement Type",
   amount: "Cash Advance Amount",
   cashAdvanceLimit: "Cash Advance Limit",
   totalCashAdvanced: "Total Cash Advances",
   cashAdvanceBalance: "Available Cash Advance",
-  responsibilityCenterCode: "Responsibility Center Code",
   responsibilityCenter: "Responsibility Center",
   particulars: "Particulars",
 };
 
 export const CashAdvanceItemColumnWidths: Record<string, number> = {
-  partyCode: 125,
   partyName: 220,
   disbursementTypeId: 220,
   amount: 140,
   cashAdvanceLimit: 155,
   totalCashAdvanced: 165,
   cashAdvanceBalance: 155,
-  responsibilityCenterCode: 155,
   responsibilityCenter: 165,
   particulars: 300,
 };
@@ -330,7 +324,7 @@ export const CashAdvanceItemColumnWidths: Record<string, number> = {
 export const CashAdvanceDetailTablePreferencesStorageKey = "gr8books:cash-advance:detail-table-preferences";
 
 export const CashAdvanceDefaultItemColumnIds = CashAdvanceItemColumnOrder.filter(
-  (columnId) => columnId !== "partyCode" && columnId !== "disbursementTypeId" && columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter",
+  (columnId) => columnId !== "disbursementTypeId" && columnId !== "responsibilityCenter",
 );
 
 export const CashAdvanceProtectedItemColumnIds = new Set(["partyName", "amount"]);

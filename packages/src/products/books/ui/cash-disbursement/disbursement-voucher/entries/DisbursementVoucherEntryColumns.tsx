@@ -106,7 +106,7 @@ export function createDisbursementAccountingEntryColumns({
             readOnly={isReadonly || isPaymentVoucherSourceLockedEntry(entry)}
             isClearable
             className={moduleDataEntryDropdownClassName}
-            placeholder="Select Account Title"
+            placeholder={isReadonly || isPaymentVoucherSourceLockedEntry(entry) ? "" : "Select Account Title"}
             searchPlaceholder="Search Account Title"
             onOpen={onAccountTitleLookupOpen}
             onChange={() => undefined}
@@ -205,7 +205,7 @@ export function createDisbursementAccountingEntryColumns({
           inputId={context.fieldId}
           inputName={context.fieldName}
           value={entry.particulars ?? entry.remarks ?? ""}
-          isReadonly={isReadonly || isPaymentVoucherSourceLockedEntry(entry)}
+          isReadonly={isReadonly}
           dialogTitle="Particulars"
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}
@@ -495,7 +495,7 @@ export function createDisbursementExpenseEntryColumns({
           <ModuleDataEntryMoneyCell
             id={context.fieldId}
             name={context.fieldName}
-            value={entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount}
+            value={entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount}
             placeholder=""
             isInvalid={isInvalid}
             readOnly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isCashAdvanceReleaseEntry(entry))}
@@ -569,7 +569,7 @@ export function createDisbursementExpenseEntryColumns({
                   vatCode: nextVatCode,
                   vatPercent: nextVatPercent,
                 },
-                entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount,
+                entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount,
                 nextTaxRate,
               );
 
@@ -634,7 +634,7 @@ export function createDisbursementExpenseEntryColumns({
                   atcCode: nextEwtCode,
                   atcPercent: nextEwtPercent,
                 },
-                entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount,
+                entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount,
                 entry.taxRate,
               );
 
@@ -674,7 +674,7 @@ export function createDisbursementExpenseEntryColumns({
           placeholder=""
           className={moduleDataEntryDropdownClassName}
           onChange={(value) => {
-            const enteredAmount = entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount;
+            const enteredAmount = entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount;
             const taxDetails = syncTaxDetailsAmount(
               {
                 ...entry.taxDetails,

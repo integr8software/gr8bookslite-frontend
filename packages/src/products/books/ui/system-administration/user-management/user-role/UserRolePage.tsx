@@ -2,18 +2,17 @@
 
 import { Suspense } from "react";
 import Link from "next/link";
-import { Plus, ShieldCheck } from "lucide-react";
+import { Plus, ShieldCheck, ShieldOff, Shield } from "lucide-react";
 import { UserRoleHref } from "@gr8books/frontend/products/books/constants/user-management/UserManagementConstants";
 import { useUserRoleListPage } from "@gr8books/frontend/products/books/hooks/system-administration/user-management/user-role/useUserRoleListPage";
-import { UserRoleEmptyState } from "@gr8books/frontend/products/books/ui/system-administration/user-management/user-role/UserRoleEmptyState";
 import { UserRoleList } from "@gr8books/frontend/products/books/ui/system-administration/user-management/user-role/UserRoleList";
-import { UserRoleLoading } from "@gr8books/frontend/products/books/ui/system-administration/user-management/user-role/UserRoleLoading";
 import { UserRoleSpotlightTutorial } from "@gr8books/frontend/products/books/ui/system-administration/user-management/user-role/UserRoleSpotlightTutorial";
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
 } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 
 export function UserRolePage() {
   return (
@@ -28,10 +27,16 @@ function UserRolePageInner() {
     addHref,
     confirmStatusChange,
     description,
-    isEmpty,
     isError,
     isLoading,
     isMutating,
+    lastSyncedAt,
+    query,
+    resetFilters,
+    setQuery,
+    setStatusFilter,
+    statusFilter,
+    table,
     pendingNextStatus,
     pendingStatusLabel,
     pendingStatusRole,
@@ -41,7 +46,7 @@ function UserRolePageInner() {
   } = useUserRoleListPage();
 
   return (
-    <section className="grid gap-5">
+    <section className="grid min-w-0 gap-3">
       <UserRoleSpotlightTutorial />
       <ModuleHeader
         variant="panel"
@@ -63,14 +68,17 @@ function UserRolePageInner() {
               className={`${moduleHeaderActionClassNames.primary} max-sm:w-full`}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Type
+              Add User Role
             </Link>
           </>
         }
       />
-      {isLoading ? (
-        <UserRoleLoading />
-      ) : isError ? (
+      <ModuleStatisticCards compact className="min-w-0 md:grid-cols-3" isLoading={isLoading} items={[
+        { icon: Shield, label: "Total Roles", value: userRoles.length, helper: "Role templates", tone: "blue" },
+        { icon: ShieldCheck, label: "Active", value: userRoles.filter((role) => role.status === "Active").length, helper: "Available for assignment", tone: "emerald" },
+        { icon: ShieldOff, label: "Inactive", value: userRoles.filter((role) => role.status === "Inactive").length, helper: "Unavailable for assignment", tone: "slate" },
+      ]} />
+      {isError ? (
         <div className="grid min-h-48 place-items-center rounded-lg border border-dashed border-darknavy/15 bg-white px-6 py-10 text-center">
           <div>
             <h2 className="text-sm font-semibold text-darknavy">Could not load user roles</h2>
@@ -84,13 +92,17 @@ function UserRolePageInner() {
             </button>
           </div>
         </div>
-      ) : isEmpty ? (
-        <UserRoleEmptyState />
       ) : (
         <UserRoleList
           baseHref={UserRoleHref}
-          icon={ShieldCheck}
-          items={userRoles}
+          isLoading={isLoading}
+          lastSyncedAt={lastSyncedAt}
+          query={query}
+          statusFilter={statusFilter}
+          table={table}
+          onQueryChange={setQuery}
+          onResetFilters={resetFilters}
+          onStatusFilterChange={setStatusFilter}
           onStatusChange={setPendingStatusRole}
         />
       )}

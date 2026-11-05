@@ -20,7 +20,7 @@ export const PaymentVoucherCopyPrefixes = {
   RevolvingFundReplenishment: "RFR",
 } as const;
 
-type ReferencedVoucherEntry = { id: string; refId?: string; cashAdvanceDetailId?: string; copiedFrom?: "Cash Advance"; debit?: number; credit?: number; taxDetails?: { refId?: string } };
+type ReferencedVoucherEntry = { id: string; refId?: string; cashAdvanceDetailId?: string; copiedFrom?: "Cash Advance"; particulars?: string; remarks?: string; debit?: number; credit?: number; taxDetails?: { refId?: string } };
 
 export function isCashAdvanceReleaseEntry(entry: ReferencedVoucherEntry) {
   return entry.copiedFrom === "Cash Advance" || Boolean(entry.cashAdvanceDetailId) ||
@@ -42,9 +42,12 @@ export function preservePaymentVoucherSourceEntries<TEntry extends ReferencedVou
   const result = nextEntries.map((entry) => {
     const original = lockedById.get(entry.id);
     if (!original) return entry;
-    return isCashAdvanceReleaseEntry(original)
-      ? { ...original, debit: entry.debit, credit: entry.credit, taxDetails: entry.taxDetails }
-      : original;
+    return {
+      ...original,
+      particulars: entry.particulars,
+      remarks: entry.remarks,
+      ...(isCashAdvanceReleaseEntry(original) ? { debit: entry.debit, credit: entry.credit, taxDetails: entry.taxDetails } : {}),
+    };
   });
   const nextIds = new Set(result.map((entry) => entry.id));
   return [...result, ...lockedEntries.filter((entry) => !nextIds.has(entry.id))];

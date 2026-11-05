@@ -141,7 +141,7 @@ export function createDisbursementVoucherFormValues(
       partyName: voucher.partyName,
       amount: voucherGrossAmount.toFixed(2),
       taxRate: voucher.taxRate,
-      taxDetails: syncTaxDetailsAmount(voucher.taxDetails, voucher.taxDetails?.atcTreatment === "Top Up" ? voucher.taxDetails.amount : voucherGrossAmount, voucher.taxRate),
+      taxDetails: syncTaxDetailsAmount(voucher.taxDetails, voucher.taxDetails?.atcTreatment === "Gross Up" ? voucher.taxDetails.amount : voucherGrossAmount, voucher.taxRate),
       remarks: voucher.remarks,
       referenceModule: voucher.referenceModule ?? "",
       voucherReferenceNo: voucher.voucherReferenceNo,

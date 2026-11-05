@@ -17,6 +17,29 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseFiniteNumber } from "@gr8books/frontend/shared/utils/number.util";
 
+export function calculateCashAdvanceLiquidationDueDate(
+  documentDate: string,
+  period: number,
+  dateMode: string,
+): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(documentDate) || !Number.isInteger(period) || period < 0) return "";
+  const start = new Date(`${documentDate}T00:00:00.000Z`);
+  if (Number.isNaN(start.getTime())) return "";
+  const result = new Date(start);
+  if (dateMode === "DAY") {
+    result.setUTCDate(result.getUTCDate() + period);
+  } else if (dateMode === "MONTH" || dateMode === "YEAR") {
+    const targetMonth = result.getUTCMonth() + (dateMode === "MONTH" ? period : period * 12);
+    const lastDay = new Date(Date.UTC(result.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate();
+    result.setUTCDate(1);
+    result.setUTCMonth(targetMonth);
+    result.setUTCDate(Math.min(start.getUTCDate(), lastDay));
+  } else {
+    return "";
+  }
+  return result.toISOString().slice(0, 10);
+}
+
 export function withCashAdvanceRemarksFallback<T extends { particulars?: string; remarks?: string }>(row: T, remarks: string): T {
   const particulars = row.particulars?.trim() || row.remarks?.trim() || remarks.trim();
   return { ...row, particulars, remarks: particulars };
@@ -141,6 +164,9 @@ export function createCashAdvanceFormValuesFromRecord(
     currency: record.currency ?? "PHP",
     documentDate: record.documentDate,
     dateNeededAt: record.dateNeededAt ?? "",
+    liquidationDueDate: record.liquidationDueDate ?? "",
+    liquidationTermId: record.liquidationTermId ?? "",
+    liquidationTermName: record.liquidationTermName ?? "",
     exchangeRate: String(record.exchangeRate ?? "1.00"),
     partyCode: record.partyCode,
     partyName: record.partyName,
@@ -163,6 +189,26 @@ export function createCashAdvanceFormValuesFromRecord(
 
 export function calculateCashAdvanceTotal(rows: CashAdvanceItem[]) {
   return rows.reduce((total, row) => total + parseFiniteNumber(row.amount), 0);
+}
+
+export function createCashAdvanceAccountingRows(
+  items: CashAdvanceItem[],
+  accountCode: string,
+  accountTitle: string,
+  remarks: string,
+): CashAdvanceAccountingEntry[] {
+  return [...items]
+    .filter((item) => item.partyCode.trim() || item.partyName.trim() || parseFiniteNumber(item.amount) > 0)
+    .sort((left, right) => left.partyName.localeCompare(right.partyName) || left.partyCode.localeCompare(right.partyCode))
+    .flatMap((item) => {
+      const amount = parseFiniteNumber(item.amount).toFixed(2);
+      const particulars = item.particulars.trim() || item.remarks?.trim() || remarks.trim();
+      const party = { partyCode: item.partyCode, partyName: item.partyName, particulars, responsibilityCenter: item.responsibilityCenter };
+      return [
+        { ...party, id: `${item.id}-advance`, accountCode, accountTitle, debit: amount, credit: "0.00" },
+        { ...party, id: `${item.id}-cash`, accountCode: "", accountTitle: "Cash", debit: "0.00", credit: amount },
+      ];
+    });
 }
 
 export function formatCashAdvanceAmount(value: number | string) {

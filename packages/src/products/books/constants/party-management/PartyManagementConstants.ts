@@ -67,7 +67,7 @@ export const PartyVendorCustomerType = "Vendor/Customer";
 
 export const PartyPurchaseTypeOptions = ["Goods", "Services", "Assets"] as const satisfies readonly PartyPurchaseType[];
 
-export const PartyDefaultTaxTreatmentOptions = ["Inclusive", "Top Up"] as const satisfies readonly PartyDefaultTaxTreatment[];
+export const PartyDefaultTaxTreatmentOptions = ["Inclusive", "Gross Up"] as const satisfies readonly PartyDefaultTaxTreatment[];
 
 export const PartyEntityTypeOptions = [
   {
@@ -597,3 +597,5 @@ export const PartyImportPreviewPageSize = 20;
 export const PartyImportBatchSize = 25;
 export const PartyImportMinFileSizeBytes = 1;
 export const PartyImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
+
+export const PartyImportBasicFieldOrder: PartyImportColumnId[] = ["partyCodeNo", "classification", "partyEntityType", "partyTypes", "partyName", "tradeName", "tin", "contactPerson", "email", "contactNo"];

@@ -227,7 +227,7 @@ export function TransactionTextField({
           readOnly={isReadonly}
           onValueChange={onValueChange}
           className={className}
-          placeholder={placeholder}
+          placeholder={isReadonly ? "" : placeholder}
         />
       ) : (
         <input
@@ -238,7 +238,7 @@ export function TransactionTextField({
           readOnly={isReadonly}
           onChange={(event) => onValueChange(event.target.value)}
           className={className}
-          placeholder={placeholder}
+          placeholder={isReadonly ? "" : placeholder}
         />
       )}
     </TransactionField>

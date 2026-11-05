@@ -57,7 +57,7 @@ export const JournalVoucherTableColumns = [
   {
     key: "status",
     label: "Status",
-    className: "w-[9rem]",
+    className: "w-[9rem] text-center",
   },
   {
     label: "Actions",
@@ -128,7 +128,7 @@ export const JournalVoucherLineColumnIds = [
   "particulars",
 ] as const;
 
-export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit"]);
+export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit", "particulars"]);
 
 export const JournalVoucherLineDefaultVisibleColumnIds = [...JournalVoucherLineColumnIds];
 
@@ -142,12 +142,12 @@ export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, 
 };
 
 export const JournalVoucherLineColumnWidths: Record<JournalVoucherLineColumnId, number> = {
-  accountCode: 130,
+  accountCode: 160,
   accountTitle: 220,
-  debit: 130,
-  credit: 130,
-  partyName: 150,
-  particulars: 170,
+  debit: 105,
+  credit: 105,
+  partyName: 220,
+  particulars: 260,
 };
 
 export const JournalVoucherBaseCurrencyCode = "PHP";
@@ -156,5 +156,6 @@ export const JournalVoucherInputVatTaxType = "INPUT VAT";
 export const JournalVoucherOutputVatTaxType = "OUTPUT VAT";
 export const JournalVoucherEwtTaxType = "EWT";
 export const JournalVoucherCwtTaxType = "CWT";
+export const JournalVoucherFwtTaxType = "FWT";
 
 export const JournalVoucherDefaultStatus = ["ACTIVE"] as const;

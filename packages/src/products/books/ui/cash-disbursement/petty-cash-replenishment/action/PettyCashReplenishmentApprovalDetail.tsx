@@ -47,7 +47,7 @@ export function PettyCashReplenishmentApprovalDetail({
           readOnly={!canAct}
           disabled={isActionPending}
           maxLength={500}
-          placeholder="No remarks yet."
+          placeholder={!canAct ? "" : "No remarks yet."}
           className="min-h-20 resize-y rounded-md border-darknavy/10 px-3 py-2 read-only:bg-offwhite"
         />
       </div>

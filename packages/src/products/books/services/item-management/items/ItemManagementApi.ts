@@ -94,9 +94,12 @@ function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfo
     barcode: item.barcode.trim(), categoryId: item.primaryCategory,
     unitOfMeasurementId: item.unitOfMeasurementId ?? item.uom,
     responsibilityCenterId: (item.responsibilityCenterId ?? item.responsibilityCenter) || null,
-    brand: item.brand.trim(), model: item.model.trim(),
-    externalReferenceCode: item.externalReferenceCode.trim(), description: item.description.trim(),
-    tags: item.tags.map((tag) => tag.trim()), status: item.status === ItemActiveStatus ? "ACTIVE" : "INACTIVE",
+    brand: item.brand.trim(),
+    model: item.model.trim(),
+    externalReferenceCode: item.externalReferenceCode.trim(),
+    description: item.description.trim(),
+    tags: item.tags.map((tag) => tag.trim()),
+    status: item.status === ItemActiveStatus ? "ACTIVE" : "INACTIVE",
     ...(branchUnitId ? { branchUnitId } : {}),
   };
 }
@@ -108,15 +111,28 @@ function mapItem(item: ItemBasicInfoResponseDto): ItemRecord {
     barcode: item.barcode ?? "", primaryCategory: item.categoryId, category: item.categoryName,
     categories: [item.categoryName], uom: item.unitOfMeasurementSymbol,
     unitOfMeasurementId: item.unitOfMeasurementId,
-    responsibilityCenter: item.responsibilityCenterName, responsibilityCenterId: item.responsibilityCenterId ?? "",
-    brand: item.brand ?? "", model: item.model ?? "", externalReferenceCode: item.externalReferenceCode ?? "",
-    description: item.description ?? "", tags: item.tags ?? [], status: item.status === "INACTIVE" ? ItemInactiveStatus : ItemActiveStatus,
+    responsibilityCenter: item.responsibilityCenterName,
+    responsibilityCenterId: item.responsibilityCenterId ?? "",
+    brand: item.brand ?? "",
+    model: item.model ?? "",
+    externalReferenceCode: item.externalReferenceCode ?? "",
+    description: item.description ?? "",
+    tags: item.tags ?? [],
+    status: item.status === "INACTIVE" ? ItemInactiveStatus : ItemActiveStatus,
     costPrice: item.costPrice ?? 0,
     sellingPrice: item.sellingPrice ?? 0,
     suggestedPrice: item.suggestedPrice ?? 0,
     taxTreatment: item.taxTreatment ?? "",
     supplier: item.suppliers?.find((row) => row.isDefault)?.supplierName ?? "",
-    suppliers: (item.suppliers ?? []).map((row) => ({ id: row.id, supplier: row.supplierId, supplierName: row.supplierName, supplierItemCode: row.supplierCode ?? "", leadTime: row.leadTime ?? "", lastCost: row.cost, isDefault: row.isDefault })),
+    suppliers: (item.suppliers ?? []).map((row) => ({
+      id: row.id,
+      supplier: row.supplierId,
+      supplierName: row.supplierName,
+      supplierItemCode: row.supplierCode ?? "",
+      leadTime: row.leadTime ?? "",
+      lastCost: row.cost,
+      isDefault: row.isDefault,
+    })),
   };
 }
 
@@ -135,4 +151,31 @@ export async function fetchItemReferenceOptions() {
     centers: centers.responsibilityCenters.map((center) => ({ name: center.name, value: center.id, description: center.code })),
     units: units.units.map((unit) => ({ name: unit.name, value: unit.id, description: unit.symbol })),
   };
+}
+
+export async function importItems(
+  rows: import("@gr8books/frontend/products/books/types/item-management/items/ItemImportTypes").ItemImportRow[],
+  branchUnitId?: number,
+) {
+  const { OrvalApiClient } = await import("@gr8books/frontend/shared/services/api/OrvalApiClient");
+  return OrvalApiClient<{
+    items: ItemBasicInfoResponseDto[];
+    importedCount: number;
+    failure: { row: number; message: string } | null;
+  }>({
+    url: "/maintenance/items/import",
+    method: "POST",
+    data: {
+      branchUnitId,
+      items: rows.map((row) => ({
+        code: row.code.trim(),
+        name: row.name.trim(),
+        itemType: row.itemType,
+        categoryId: row.primaryCategory.trim(),
+        unitOfMeasurementId: row.uom.trim(),
+        description: row.description.trim(),
+        status: row.status === "Active" ? "ACTIVE" : "INACTIVE",
+      })),
+    },
+  });
 }

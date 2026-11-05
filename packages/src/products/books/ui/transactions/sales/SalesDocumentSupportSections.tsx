@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { ApprovalManagementHref } from "@gr8books/frontend/products/books/constants/approval-management/ApprovalManagementConstants";
 import type { SalesApprovalHistoryResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useSalesDocumentSupportQueries } from "@gr8books/frontend/products/books/hooks/sales/shared/useSalesDocumentSupportQueries";
@@ -17,11 +19,12 @@ type SalesDocumentSupportSectionsProps = {
   recordId?: string;
   status: string;
   moduleName?: string;
+  moduleCode?: string;
 };
 
-export function SalesDocumentSupportSections({ number = 5, attachments, apiPath, recordId, status, moduleName }: SalesDocumentSupportSectionsProps) {
+export function SalesDocumentSupportSections({ number = 5, attachments, apiPath, recordId, status, moduleName, moduleCode }: SalesDocumentSupportSectionsProps) {
   const combinedAttachments = attachments !== undefined;
-  const { approvalQuery, auditQuery } = useSalesDocumentSupportQueries(apiPath, recordId);
+  const { approvalQuery, auditQuery, routingQuery } = useSalesDocumentSupportQueries(apiPath, recordId, moduleCode);
   const approvalHistory: ModuleApprovalTimelineItem[] = !recordId && moduleName
     ? [{ label: `${moduleName} not saved`, detail: "Approval history will appear after saving.", active: true }]
     : makeApprovalTimeline(approvalQuery.data?.history);
@@ -47,14 +50,24 @@ export function SalesDocumentSupportSections({ number = 5, attachments, apiPath,
       collapsible
       flush={combinedAttachments}
     >
+      {moduleCode && recordId && status === "For Approval" ? (
+        <div className="px-3 pt-3 text-sm">
+          <Link className="font-semibold text-skyblue underline" href={`${ApprovalManagementHref}/approval-transactions?${new URLSearchParams({ moduleCode, referenceId: recordId })}`}>
+            Open approval
+          </Link>
+        </div>
+      ) : null}
       {combinedAttachments ? (
         <>
-          {recordId && (approvalQuery.isError || auditQuery.isError) ? (
+          {recordId && (approvalQuery.isError || auditQuery.isError || (moduleCode && routingQuery.isError)) ? (
             <p role="status" className="px-3 pt-3 text-sm text-red-700">
               Could not load this document’s history.
             </p>
           ) : null}
           <ModuleApprovalAuditPanel
+            moduleName={moduleCode ? moduleName : undefined}
+            recordId={moduleCode ? recordId : undefined}
+            isUnsaved={!recordId}
             compact
             layout="three-column"
             attachments={attachments}

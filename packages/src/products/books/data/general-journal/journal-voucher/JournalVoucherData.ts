@@ -1,11 +1,170 @@
 import type {
   JournalVoucherFormValues,
+  JournalVoucherAuditEvent,
+  JournalVoucherPaymentSourceUsage,
   JournalVoucherLine,
   JournalVoucherLookupTax,
+  JournalVoucherLookupAccount,
+  JournalVoucherLookupParty,
   JournalVoucherLookupResponsibilityCenter,
+  JournalVoucherMaintenanceType,
   JournalVoucherRecord,
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
+import { calculateAtcTreatmentAmounts } from "@gr8books/frontend/shared/data/tax/TaxData";
+import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
+import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
+import type { ApprovalTransactionHistoryEvent } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
+import type { ModuleApprovalTimelineItem } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
+import { JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+
+export function getJournalVoucherPartyTaxTypes(source: string, party?: Pick<JournalVoucherLookupParty, "partyTypes">): { vat: string[]; atc: string[] } {
+  const types = party?.partyTypes.map((type) => type.trim().toUpperCase()) ?? [];
+  const vendor = types.includes("VENDOR");
+  const customer = types.includes("CUSTOMER");
+  if (vendor && (!customer || source === "DISBURSEMENT")) return { vat: [JournalVoucherInputVatTaxType], atc: [JournalVoucherEwtTaxType, "FWT"] };
+  if (customer && (!vendor || source === "SERVICE" || source === "COLLECTION")) return { vat: [JournalVoucherOutputVatTaxType], atc: [JournalVoucherCwtTaxType] };
+  return { vat: [], atc: [] };
+}
+
+export function isJournalVoucherPaymentSourceAvailable(
+  source: "CV" | "DV",
+  voucher: { id: string; voucherNo: string; amount?: number | string; referenceModule?: string | null },
+  usages: JournalVoucherPaymentSourceUsage[],
+  currentVoucherId?: string,
+) {
+  if (voucher.referenceModule !== "Employee Advance") return true;
+  return getJournalVoucherPaymentSourceBalance(source, voucher, usages, currentVoucherId) > 0;
+}
+
+export function getJournalVoucherPaymentSourceBalance(
+  source: "CV" | "DV",
+  voucher: { id: string; voucherNo: string; amount?: number | string },
+  usages: JournalVoucherPaymentSourceUsage[],
+  currentVoucherId?: string,
+) {
+  const matching = usages.filter((usage) => usage.id !== currentVoucherId && (
+    (source === "CV" ? usage.cvId : usage.dvId) === voucher.id ||
+    usage.sources.some((reference) => reference.source === source && reference.voucherNo.trim().toLowerCase() === voucher.voucherNo.trim().toLowerCase())
+  ));
+  if (matching.some((usage) => usage.status !== "POSTED")) return 0;
+  return Math.max(0, Math.min(Number(voucher.amount ?? 0), ...matching.map((usage) => usage.availableAmount)));
+}
+
+export function buildJournalVoucherAuditTimeline({ events, isLoading, isError, hasRecord }: {
+  events: JournalVoucherAuditEvent[];
+  isLoading: boolean;
+  isError: boolean;
+  hasRecord: boolean;
+}): ModuleApprovalTimelineItem[] {
+  if (!hasRecord) return [];
+  if (isLoading) return [{ label: "Loading audit trail", active: true }];
+  if (isError) return [{ label: "Audit trail unavailable", detail: "Could not load activity. Try refreshing.", rejected: true }];
+
+  const actionLabels: Record<string, string> = {
+    VIEW: "Viewed",
+    CREATE: "Created",
+    UPDATE: "Saved changes",
+    STATUS_CHANGE: "Status changed",
+    APPROVE: "Approval recorded",
+    DISAPPROVE: "Disapproved",
+    DELETE: "Draft deleted",
+  };
+  return [...events].reverse().map((event) => ({
+    label: `${actionLabels[event.action] ?? event.action} · ${event.actorName}`,
+    detail: event.description,
+    timestamp: event.createdAt,
+    completed: event.action !== "DISAPPROVE" && event.action !== "DELETE",
+    rejected: event.action === "DISAPPROVE",
+  }));
+}
+
+export function buildJournalVoucherApprovalTimeline({ record, transaction, events = [], isLoading, isError }: {
+  record?: JournalVoucherRecord;
+  transaction?: ApprovalTransactionApiRecord;
+  events?: ApprovalTransactionHistoryEvent[];
+  isLoading: boolean;
+  isError: boolean;
+}): ModuleApprovalTimelineItem[] {
+  if (!record) return [];
+  if (isLoading) return [{ label: "Loading approval history", detail: "Checking the latest approval progress…", active: true }];
+  if (isError) return [{ label: "Approval history unavailable", detail: "Could not load approval activity. Try refreshing.", rejected: true }];
+
+  const timeline: ModuleApprovalTimelineItem[] = [{
+    label: "Voucher created", detail: record.createdBy || "Journal voucher was created.", timestamp: record.createdAt, completed: true,
+  }];
+  const submittedAt = record.submittedAt || transaction?.requestedAt;
+  if (submittedAt) timeline.push({ label: "Submitted for approval", detail: record.submittedBy ?? undefined, timestamp: submittedAt, completed: true });
+  for (const event of events) {
+    const rejected = /disapprov|reject/i.test(event.action);
+    timeline.push({
+      label: event.label,
+      detail: `${event.actor}${event.remarks ? ` · ${event.remarks}` : ""}`,
+      timestamp: event.createdAt,
+      rejected,
+      completed: !rejected,
+    });
+  }
+  // Keep the pending routing visible after an earlier approver has acted.
+  for (const approver of [...(transaction?.approvers ?? [])].sort((first, second) => first.sequence - second.sequence)) {
+    const approved = approver.status.toLowerCase() === "approved";
+    const rejected = /disapprov|reject/i.test(approver.status);
+    if (events.length && (approved || rejected)) continue;
+    timeline.push({
+      label: `Approval ${approver.sequence} · ${approver.name}`,
+      detail: approver.remarks || approver.status,
+      timestamp: approver.approvedAt,
+      active: record.status === "For Approval" && approver.userId === transaction?.currentApproverId,
+      completed: approved,
+      rejected,
+    });
+  }
+  if (record.status === "Posted") timeline.push({ label: "Posted", detail: record.postedBy || "Voucher is posted.", timestamp: record.postedAt, completed: true });
+  else if (record.status === "Cancelled") timeline.push({ label: "Cancelled", detail: record.cancelledBy ?? undefined, timestamp: record.cancelledAt });
+  else if (record.status === "Disapproved" && !events.some((event) => /disapprov|reject/i.test(event.action))) {
+    timeline.push({ label: "Disapproved", detail: record.disapprovedBy ?? undefined, timestamp: record.disapprovedAt, rejected: true });
+  } else if (record.status === "Draft") timeline.push({ label: "Submit for approval", detail: "Waiting for the voucher to be submitted.", active: true });
+  else if (record.status === "For Approval" && !transaction?.approvers.length) {
+    timeline.push({ label: "Approval routing", detail: "Waiting for an approver to be assigned.", active: true });
+  }
+  return timeline;
+}
+
+export function normalizeJournalVoucherPartyTaxes(
+  detail: JournalVoucherSourceDetail,
+  taxCodes: JournalVoucherLookupTax[],
+  party?: Pick<JournalVoucherLookupParty, "partyTypes" | "defaultPurchaseInputVatTaxSourceKey" | "defaultPurchaseEwtTaxSourceKey" | "defaultPurchaseFwtTaxSourceKey" | "defaultSalesOutputVatTaxSourceKey" | "defaultSalesCwtTaxSourceKey" | "defaultTaxTreatment">,
+  applyDefaults = false,
+) {
+  const allowed = getJournalVoucherPartyTaxTypes(detail.maintenanceTypeSource, party);
+  const purchase = allowed.vat.includes(JournalVoucherInputVatTaxType);
+  const vatValue = applyDefaults ? purchase ? party?.defaultPurchaseInputVatTaxSourceKey : party?.defaultSalesOutputVatTaxSourceKey : detail.vatType;
+  const atcValue = applyDefaults ? purchase ? party?.defaultPurchaseEwtTaxSourceKey || party?.defaultPurchaseFwtTaxSourceKey : party?.defaultSalesCwtTaxSourceKey : detail.atc;
+  const findSelected = (value: string | undefined, types: string[]) => value ? taxCodes.find((tax) =>
+    types.includes(tax.taxType.trim().toUpperCase()) && tax.status?.trim().toUpperCase() !== "INACTIVE" &&
+    [tax.sourceKey, tax.id, tax.taxCode].includes(value)) : undefined;
+  const vat = findSelected(vatValue, allowed.vat);
+  const atc = findSelected(atcValue, allowed.atc);
+
+  return {
+    vatType: vat ? vat.sourceKey || vat.id || vat.taxCode : "",
+    vatPercent: Number(vat?.taxRate ?? 0),
+    atc: atc ? atc.sourceKey || atc.id || atc.taxCode : "",
+    atcPercent: Number(atc?.taxRate ?? 0),
+    ...(applyDefaults ? { atcTreatment: purchase ? party?.defaultTaxTreatment ?? "Inclusive" : "Inclusive" } : {}),
+  };
+}
+
+export function resolveJournalVoucherCopiedDisbursementType(
+  entry: { id?: string; name?: string; accountCode?: string },
+  maintenanceTypes: JournalVoucherMaintenanceType[],
+) {
+  const name = entry.name?.trim().toLowerCase();
+  return maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && entry.id && type.id === entry.id)
+    ?? maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && name && type.name.trim().toLowerCase() === name)
+    ?? maintenanceTypes.find((type) => name && type.name.trim().toLowerCase() === name)
+    ?? (!name ? maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && entry.accountCode?.trim() && type.accountCode === entry.accountCode.trim()) : undefined);
+}
 
 export function getJournalVoucherCopiedResponsibilityCenter(
   entry: { responsibilityCenter?: string | null; responsibilityCenterId?: string | null },
@@ -68,6 +227,28 @@ export function createJournalVoucherDetail(overrides: Partial<JournalVoucherSour
     debit: 0,
     credit: 0,
     ...overrides,
+  };
+}
+
+export function calculateJournalVoucherDetailAmounts(detail: JournalVoucherSourceDetail, enteredAmountValue = Number(detail.grossAmount ?? 0)) {
+  const enteredAmount = Math.round(enteredAmountValue * 100) / 100;
+  const vatPercent = Number(detail.vatPercent ?? 0);
+  const atcPercent = Number(detail.atcPercent ?? 0);
+  const treatment: AtcTreatment = detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Gross Up"
+    ? detail.atcTreatment : "None";
+  const { grossAmount, atcAmount, payableAmount } = calculateAtcTreatmentAmounts(
+    enteredAmount, atcPercent, vatPercent === 12 ? vatPercent : 0, treatment,
+  );
+  const vatAmount = Math.round((vatPercent === 12
+    ? (grossAmount / 1.12) * 0.12
+    : grossAmount * vatPercent / 100) * 100) / 100;
+
+  return {
+    grossAmount,
+    vatAmount,
+    netOfVat: Math.round((grossAmount - vatAmount) * 100) / 100,
+    atcAmount,
+    netPayableAmount: payableAmount,
   };
 }
 
@@ -174,10 +355,10 @@ export function getJournalVoucherTotals(
   persistedTotals?: Pick<JournalVoucherRecord, "totalDebit" | "totalCredit">,
 ) {
   const totalDebit =
-    lines.length > 0 ? lines.reduce((sum, line) => sum + Number(line.debit || 0), 0) : Number(persistedTotals?.totalDebit ?? 0);
+    Math.round((lines.length > 0 ? lines.reduce((sum, line) => sum + Number(line.debit || 0), 0) : Number(persistedTotals?.totalDebit ?? 0)) * 100) / 100;
   const totalCredit =
-    lines.length > 0 ? lines.reduce((sum, line) => sum + Number(line.credit || 0), 0) : Number(persistedTotals?.totalCredit ?? 0);
-  const variance = totalDebit - totalCredit;
+    Math.round((lines.length > 0 ? lines.reduce((sum, line) => sum + Number(line.credit || 0), 0) : Number(persistedTotals?.totalCredit ?? 0)) * 100) / 100;
+  const variance = Math.round((totalDebit - totalCredit) * 100) / 100;
 
   return {
     totalCredit,
@@ -207,7 +388,7 @@ export function getJournalVoucherDetailTotals(details: JournalVoucherSourceDetai
 
   for (const detail of details) {
     grossAmount += Number(detail.grossAmount ?? 0);
-    netOfVat += Number(detail.netOfVat ?? 0);
+    netOfVat += Number(detail.netOfVat ?? (Number(detail.grossAmount ?? 0) - Number(detail.vatAmount ?? 0)));
     netDisbursement += Number(detail.netPayableAmount ?? 0);
 
     const vatAmount = Number(detail.vatAmount ?? 0);
@@ -218,20 +399,28 @@ export function getJournalVoucherDetailTotals(details: JournalVoucherSourceDetai
     }
 
     const withholdingAmount = Number(detail.atcAmount ?? 0);
-    if (withholdingAmount || ((detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Top Up") && detail.atc)) {
+    if (withholdingAmount || ((detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Gross Up") && detail.atc)) {
       const type = taxTypeFor(detail.atc) ?? "Withholding Tax";
       withholdingTotals.set(type, (withholdingTotals.get(type) ?? 0) + withholdingAmount);
     }
   }
 
+  const taxLabels: Record<string, string> = {
+    CWT: "Creditable Withholding Tax",
+    EWT: "Expanded Withholding Tax",
+    FWT: "Final Withholding Tax",
+  };
+  const taxOrder = ["Input VAT", "Output VAT", "Creditable Withholding Tax", "Expanded Withholding Tax", "Final Withholding Tax"];
+  const roundAmount = (amount: number) => Math.round(amount * 100) / 100;
   return {
-    grossAmount,
-    netOfVat,
-    netDisbursement,
+    grossAmount: roundAmount(grossAmount),
+    netOfVat: roundAmount(netOfVat),
+    netDisbursement: roundAmount(netDisbursement),
     taxRows: [
-      ...vatTotals.entries().map(([label, amount]) => ({ label, amount })),
-      ...withholdingTotals.entries().map(([label, amount]) => ({ label: `Less: ${label}`, amount, deduction: true })),
-    ],
+      ...vatTotals.entries().map(([label, amount]) => ({ label, amount: roundAmount(amount) })),
+      ...withholdingTotals.entries().map(([type, amount]) => ({ label: taxLabels[type] ?? type, amount: roundAmount(amount) })),
+    ].filter((row) => row.amount !== 0)
+      .sort((a, b) => taxOrder.indexOf(a.label) - taxOrder.indexOf(b.label)),
   };
 }
 
@@ -274,4 +463,42 @@ function getParticularsWithRemarksFallback(particulars: string | null | undefine
   const normalizedParticulars = particulars?.trim() ?? "";
 
   return normalizedParticulars || remarks;
+}
+
+export const JournalVoucherEmployeePayableLineId = "jv-line-employee-payable";
+
+export function isJournalVoucherCopiedAdvanceLine(line: JournalVoucherLine, details: JournalVoucherSourceDetail[]) {
+  return Number(line.debit) === 0 && details.some((detail) =>
+    (detail.source === "CV" || detail.source === "DV") && Number(detail.debit) > 0 &&
+    detail.accountCode === line.accountCode && line.refNo === `${detail.source}:${detail.voucherNo}`,
+  );
+}
+
+const roundJournalVoucherLiquidationAmount = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
+
+export function reconcileJournalVoucherAdvance(
+  lines: JournalVoucherLine[],
+  advance: JournalVoucherLine,
+  payableAccount?: Pick<JournalVoucherLookupAccount, "accountCode" | "accountTitle">,
+) {
+  const expenses = lines.filter((line) => line.id !== advance.id && line.id !== JournalVoucherEmployeePayableLineId);
+  // Existing tax generation determines the actual amount paid by the employee.
+  // Input VAT increases debits; withholding liabilities reduce advance clearing.
+  const netExpenses = roundJournalVoucherLiquidationAmount(expenses.reduce((sum, line) => sum + Number(line.debit) - Number(line.credit), 0));
+  const cleared = roundJournalVoucherLiquidationAmount(Math.min(Math.max(0, netExpenses), Number(advance.credit)));
+  const payable = roundJournalVoucherLiquidationAmount(Math.max(0, netExpenses - cleared));
+  return [
+    ...expenses,
+    ...(payable > 0 ? [{
+      ...advance,
+      id: JournalVoucherEmployeePayableLineId,
+      accountCode: payableAccount?.accountCode ?? "",
+      accountTitle: payableAccount?.accountTitle ?? "Employee Payable (configure in Party Management)",
+      // Rebuild this derived line from expenses when reopening, even after database IDs change.
+      refNo: "",
+      debit: 0,
+      credit: payable,
+    }] : []),
+    { ...advance, debit: 0, credit: cleared },
+  ];
 }

@@ -43,6 +43,7 @@ export function CashAdvanceDetailEntryTable({
   onOpenPartyDrawer,
   onOpenResponsibilityCenterDrawer,
   onRowsChange,
+  originalItems,
   responsibilityCenterOptions,
   rows,
 }: CashAdvanceDetailEntryTableProps) {
@@ -81,6 +82,7 @@ export function CashAdvanceDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createCashAdvanceItemColumns({
+        originalItems,
         canAddDisbursementType,
         disbursementTypeEmptyMessage,
         employeeOptions: detailEmployeeOptions,
@@ -95,7 +97,7 @@ export function CashAdvanceDetailEntryTable({
         responsibilityCenterOptions,
         rows,
       }),
-    [canAddDisbursementType, detailEmployeeOptions, employeeEmptyMessage, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
+    [originalItems, canAddDisbursementType, detailEmployeeOptions, employeeEmptyMessage, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
   );
   const columns = useMemo<ModuleDataEntryColumn<CashAdvanceItem>[]>(
     () =>
@@ -129,10 +131,16 @@ export function CashAdvanceDetailEntryTable({
   const totalAmount = useMemo(() => calculateCashAdvanceTotal(rows), [rows]);
 
   return (
+    <>
+      {rows.length === 0 ? (
+        <p role="status" className="text-sm text-darknavy/60">
+          {isReadonly ? "No Cash Advance entries found." : "No Cash Advance entries yet. Use Add Entry to get started."}
+        </p>
+      ) : null}
     <ModuleDataEntry rowNumberColumnWidth={48} bordered autoGrow integratedHeader collapsible collapseOnHeaderClick
       error={error}
       addButtonLabel="Add Entry"
-      sectionNumber={3}
+      sectionNumber={4}
       columns={columns}
       columnOptions={columnOptions}
       emptyRowLabel="row"
@@ -181,6 +189,7 @@ export function CashAdvanceDetailEntryTable({
       onUpdateColumnHeader={handleUpdateColumnHeader}
       onUpdateColumnWidth={handleUpdateColumnWidth}
     />
+    </>
   );
 }
 

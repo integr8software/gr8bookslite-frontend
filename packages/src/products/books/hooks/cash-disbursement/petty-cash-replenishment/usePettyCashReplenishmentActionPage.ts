@@ -401,6 +401,10 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
   async function resetAddValuesWithNextTransactionNo() {
     const nextValues = createPettyCashReplenishmentFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
+    if (activeParty?.partyCode && activeParty.partyName) {
+      nextValues.partyCode = activeParty.partyCode;
+      nextValues.partyName = activeParty.partyName;
+    }
 
     try {
       const nextNo = await fetchNextPettyCashReplenishmentNo(activeBranchId ?? undefined);

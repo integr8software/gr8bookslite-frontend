@@ -14,6 +14,7 @@ type TotalsSettings = {
 };
 
 export function TransactionTotalsSummary({
+  children,
   className,
   customizationKey,
   defaultCollapsed = false,
@@ -23,6 +24,7 @@ export function TransactionTotalsSummary({
   totalLabel,
   totalValue,
 }: {
+  children?: ReactNode;
   className?: string;
   customizationKey?: string;
   defaultCollapsed?: boolean;
@@ -110,6 +112,7 @@ export function TransactionTotalsSummary({
           <dt className="border-t border-darknavy/15 pt-2 font-bold text-black">{totalLabel}</dt>
           <dd className="border-t border-darknavy/15 pt-2 text-right text-sm font-bold text-black">{totalValue}</dd>
         </dl>
+        {children}
       </div>
     </TransactionSection>
   );

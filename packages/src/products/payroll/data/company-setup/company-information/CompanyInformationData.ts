@@ -12,7 +12,9 @@ export const DefaultCompanyInformation: CompanyInformationValues = {
   registeredName: "Payroll Demo Company",
   tradeName: "",
   companyType: "",
+  companyTypeOther: "",
   employerSector: "",
+  employerSectorOther: "",
   vatRegistrationStatus: "",
   industry: "",
   registrationNumber: "",
@@ -62,7 +64,7 @@ export function getCompanyInformationCompletion(values: CompanyInformationValues
 }
 
 export function getRegisteredAddressPreview(values: CompanyInformationValues) {
-  return [
+  const addressParts = [
     values.houseLotBlock,
     values.houseUnit,
     values.street,
@@ -72,11 +74,11 @@ export function getRegisteredAddressPreview(values: CompanyInformationValues) {
     values.province,
     values.region,
     values.zip,
-    values.country,
   ]
     .map((part) => part.trim())
     .filter(Boolean)
-    .join(", ");
+  if (addressParts.length === 0) return "";
+  return [...addressParts, values.country.trim()].filter(Boolean).join(", ");
 }
 
 export function readCompanyInformation(): CompanyInformationValues {

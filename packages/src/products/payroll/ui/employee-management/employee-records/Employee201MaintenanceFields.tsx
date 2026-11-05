@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FileSignature, ImageIcon } from "lucide-react";
 import { getEmployee201ReferenceOptions } from "@gr8books/frontend/products/payroll/data/employee-management/employee-records/Employee201ReferenceData";
 import { PayrollCompactFormField } from "@gr8books/frontend/products/payroll/ui/PayrollCompactFormField";
@@ -11,16 +12,18 @@ import {
 import type { Employee201Field, Employee201SectionId } from "@gr8books/frontend/products/payroll/types/employee-management/employee-records/Employee201FileTypes";
 import type { PayrollSetupValues } from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
 
-export function Employee201MaintenanceFields({ sectionId, fields, values, setup, errors = {}, onChange }: {
+export function Employee201MaintenanceFields({ sectionId, fields, values, setup, beforeFields, errors = {}, onChange }: {
   sectionId: Employee201SectionId | "master";
   fields: Employee201Field[];
   values: Record<string, string>;
   setup: PayrollSetupValues;
+  beforeFields?: ReactNode;
   errors?: Record<string, string>;
   onChange: (key: string, value: string) => void;
 }) {
   return (
-    <div className="grid gap-2.5 sm:grid-cols-2">
+    <div className="grid gap-4 sm:grid-cols-2">
+      {beforeFields}
       {fields.filter((field) => {
         if (sectionId === "lifecycle" && field.key === "type") return values.event === "Separation";
         if (sectionId === "contacts" && ["personToNotify", "relationship"].includes(field.key)) return values.kind === "Emergency";
@@ -57,9 +60,9 @@ export function Employee201MaintenanceFields({ sectionId, fields, values, setup,
                     if (file) onChange(field.key, `${file.name} (mock filename only)`);
                   }}
                   className="peer sr-only" />
-                <label htmlFor={id}
-                  className="flex h-8 w-full cursor-pointer items-center overflow-hidden border border-slate-500 bg-white text-[0.9375rem] text-darknavy transition hover:border-skyblue/45 peer-focus-visible:border-skyblue/60 peer-focus-visible:ring-4 peer-focus-visible:ring-skyblue/10">
-                  <span className="flex h-full w-8 shrink-0 items-center justify-center border-r border-darknavy/10 bg-offwhite text-darknavy/45">
+                  <label htmlFor={id}
+                  className="flex h-11 w-full cursor-pointer items-center overflow-hidden rounded-lg border border-darknavy/10 bg-white text-sm text-darknavy transition hover:border-skyblue/45 peer-focus-visible:border-skyblue/60 peer-focus-visible:ring-4 peer-focus-visible:ring-skyblue/10">
+                  <span className="flex h-full w-11 shrink-0 items-center justify-center border-r border-darknavy/10 bg-offwhite text-darknavy/45">
                     {field.key === "picture" ? <ImageIcon className="h-4 w-4" aria-hidden="true" /> : <FileSignature className="h-4 w-4" aria-hidden="true" />}
                   </span>
                   <span className="min-w-0 flex-1 truncate px-3 text-darknavy/75">

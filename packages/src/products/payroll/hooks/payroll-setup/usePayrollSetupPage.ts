@@ -12,6 +12,18 @@ import {
 import type { PayrollSetupListKey, PayrollSetupTab, PayrollSetupValues } from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
 import { validatePayrollSetupPreview } from "@gr8books/frontend/products/payroll/validations/payroll-setup/PayrollSetupValidation";
 
+type LedgerKind = "Income" | "Deduction" | "Adjustment";
+
+function nextLedgerCode(rows: PayrollSetupValues["ledgerTypes"], kind: LedgerKind) {
+  const prefix = kind === "Income" ? "INC" : kind === "Deduction" ? "DED" : "ADJ";
+  const next = rows
+    .filter((row) => row.kind === kind)
+    .map((row) => Number.parseInt(String(row.code ?? "").replace(`${prefix}-`, ""), 10))
+    .filter(Number.isFinite)
+    .reduce((highest, value) => Math.max(highest, value), 0) + 1;
+  return `${prefix}-${String(next).padStart(3, "0")}`;
+}
+
 export function usePayrollSetupPage() {
   const [values, setValues] = useState<PayrollSetupValues>(DefaultPayrollSetup);
   const [isDirty, setIsDirty] = useState(false);
@@ -34,6 +46,35 @@ export function usePayrollSetupPage() {
 
   function addRow(key: PayrollSetupListKey) {
     setValues((current) => ({ ...current, [key]: [...current[key], createEmptyPayrollRow(key)] }));
+    setIsDirty(true);
+    setNotice("");
+    setFieldErrors({});
+  }
+
+  function addLedgerType(kind: LedgerKind) {
+    setValues((current) => {
+      const row = createEmptyPayrollRow("ledgerTypes");
+      return { ...current, ledgerTypes: [...current.ledgerTypes, { ...row, kind, code: nextLedgerCode(current.ledgerTypes, kind) }] };
+    });
+    setIsDirty(true);
+    setNotice("");
+    setFieldErrors({});
+  }
+
+  function importLedgerTypes(rows: Array<Record<string, string>>) {
+    setValues((current) => {
+      let nextRows = [...current.ledgerTypes];
+      const imported = rows.flatMap((source) => {
+        const rawKind = source.kind?.trim().toLowerCase();
+        const kind: LedgerKind = rawKind === "deduction" ? "Deduction" : rawKind === "adjustment" ? "Adjustment" : "Income";
+        const row = createEmptyPayrollRow("ledgerTypes");
+        const normalized = Object.fromEntries(Object.entries(source).map(([key, value]) => [key.trim(), value.trim()])) as Record<string, string>;
+        const importedRow = { ...row, ...normalized, kind, code: nextLedgerCode(nextRows, kind) };
+        nextRows = [...nextRows, importedRow];
+        return [importedRow];
+      });
+      return { ...current, ledgerTypes: [...current.ledgerTypes, ...imported] };
+    });
     setIsDirty(true);
     setNotice("");
     setFieldErrors({});
@@ -89,6 +130,8 @@ export function usePayrollSetupPage() {
     completion: getPayrollSetupCompletion(values),
     updateCalendar,
     addRow,
+    addLedgerType,
+    importLedgerTypes,
     removeRow,
     updateRow,
     maskBankAccount,

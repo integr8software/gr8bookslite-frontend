@@ -54,6 +54,7 @@ export type ExpenseEntryColumnId =
   | "refId";
 
 export type VoucherDataEntryProps = {
+  isCashAdvanceFlow?: boolean;
   currency: string;
   bankAccount?: DisbursementVoucherBankAccount | null;
   canAddDisbursementType: boolean;
@@ -133,6 +134,7 @@ export type DisbursementExpenseEntryColumnsParams = {
 };
 
 export type DisbursementVoucherAccountingEntryTableProps = {
+  sectionNumber?: number;
   accountingColumns?: Record<DisbursementEntryColumnId, ModuleDataEntryColumn<DisbursementLineEntry>>;
   accountingRows: DisbursementLineEntry[];
   errors: DisbursementVoucherFormErrors;
@@ -150,6 +152,7 @@ export type DisbursementVoucherAccountingEntryTableProps = {
 };
 
 export type DisbursementVoucherDetailEntryTableProps = {
+  isCashAdvanceFlow?: boolean;
   accountingColumns: Record<DisbursementEntryColumnId, ModuleDataEntryColumn<DisbursementLineEntry>>;
   canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;

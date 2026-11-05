@@ -30,6 +30,7 @@ export function CashVoucherDetailEntryTable({
   ewtOptions,
   disbursementAccounts,
   expenseRows,
+  isCashAdvanceFlow,
   isReadonly,
   lineErrors,
   title = "",
@@ -75,7 +76,18 @@ export function CashVoucherDetailEntryTable({
     [expenseColumnLabels],
   );
 
-  const visibleExpenseColumnOrder = expenseColumnOrder.filter((columnId) => visibleExpenseColumnIds.includes(columnId));
+  const visibleExpenseColumnOrder = isCashAdvanceFlow
+    ? (["partyName", "disbursementType", "amount", "particulars", "refId"] as CashVoucherDetailColumnId[])
+    : expenseColumnOrder.filter((columnId) => visibleExpenseColumnIds.includes(columnId));
+
+  const visibleLineErrors = useMemo(() => {
+    if (!isCashAdvanceFlow || isReadonly || !errors.lineEntries) return lineErrors;
+    return Object.fromEntries(expenseRows.map((entry) => [entry.id, {
+      ...lineErrors?.[entry.id],
+      ...(!entry.accountCode.trim() || !entry.accountName.trim() ? { accountCode: errors.lineEntries } : {}),
+      ...(entry.debit <= 0 && entry.credit <= 0 ? { amount: errors.lineEntries } : {}),
+    }]));
+  }, [errors.lineEntries, expenseRows, isCashAdvanceFlow, isReadonly, lineErrors]);
 
   const allExpenseColumns = useMemo(
     () =>
@@ -88,7 +100,7 @@ export function CashVoucherDetailEntryTable({
         expenseColumnLabels: displayColumnLabels,
         expenseColumnWidths,
         isReadonly,
-        lineErrors,
+        lineErrors: visibleLineErrors,
         onAddDisbursementType,
         onAddResponsibilityCenter,
         onDisbursementTypeLookupOpen,
@@ -108,7 +120,7 @@ export function CashVoucherDetailEntryTable({
       displayColumnLabels,
       expenseColumnWidths,
       isReadonly,
-      lineErrors,
+      visibleLineErrors,
       onAddDisbursementType,
       onAddResponsibilityCenter,
       onDisbursementTypeLookupOpen,
@@ -129,12 +141,12 @@ export function CashVoucherDetailEntryTable({
           if (!col) return null;
           return {
             ...col,
-            header: displayColumnLabels[columnId] || col.header,
+            header: isCashAdvanceFlow && columnId === "amount" ? "Amount" : displayColumnLabels[columnId] || col.header,
             width: expenseColumnWidths[columnId] ?? col.width,
           };
         })
         .filter((col): col is NonNullable<typeof col> => col !== null),
-    [allExpenseColumns, displayColumnLabels, expenseColumnWidths, visibleExpenseColumnOrder],
+    [allExpenseColumns, displayColumnLabels, expenseColumnWidths, isCashAdvanceFlow, visibleExpenseColumnOrder],
   );
 
   const expenseColumnOptions = useMemo<ModuleDataEntryColumnOption[]>(
@@ -193,7 +205,7 @@ export function CashVoucherDetailEntryTable({
       emptyRowLabel="row"
       error={errors.lineEntries}
       columns={expenseColumns}
-      columnOptions={expenseColumnOptions}
+      columnOptions={isCashAdvanceFlow ? undefined : expenseColumnOptions}
       rows={expenseRows}
       canConfigureColumnsWhenReadonly
       isDraggable={false}
@@ -207,10 +219,10 @@ export function CashVoucherDetailEntryTable({
       onRemoveRow={onRemoveEntry}
       onAutoColumnWidth={handleFitColumnWidth}
       onFitColumnWidth={handleFitColumnWidth}
-      onMoveColumn={handleMoveColumn}
+      onMoveColumn={isCashAdvanceFlow ? undefined : handleMoveColumn}
       onResetColumns={handleResetColumns}
-      onToggleColumnVisibility={handleToggleColumnVisibility}
-      onUpdateColumnHeader={handleUpdateColumnHeader}
+      onToggleColumnVisibility={isCashAdvanceFlow ? undefined : handleToggleColumnVisibility}
+      onUpdateColumnHeader={isCashAdvanceFlow ? undefined : handleUpdateColumnHeader}
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryCells={{

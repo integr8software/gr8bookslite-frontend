@@ -215,11 +215,15 @@ export function useCashAdvanceActionForm(
   const defaultParty = useMemo(() => {
     const activeParty = profileQuery.data?.activeCompanyId === activeCompanyId ? profileQuery.data?.activeParty : null;
     const employees = partyOptionsQuery.data?.filter((party) => party.partyTypes?.some((type) => type.toLowerCase() === "employee")) ?? [];
-    if (activeParty) return employees.find((party) => party.partyId === activeParty.partyId) ?? null;
+    if (activeParty) {
+      const matchedParty = employees.find((party) => party.partyId === activeParty.partyId);
+      if (matchedParty?.partyName.trim().toLowerCase() === profileQuery.data?.user.name.trim().toLowerCase()) return matchedParty;
+    }
     if (!profileQuery.data?.user.name) return null;
     const emailMatches = employees.filter((party) => party.email?.trim().toLowerCase() === profileQuery.data.user.email.trim().toLowerCase());
     const matchingParties = emailMatches.length ? emailMatches : employees.filter((party) => party.partyName.trim().toLowerCase() === profileQuery.data.user.name.trim().toLowerCase());
-    return matchingParties.length === 1 ? matchingParties[0] : null;
+    return matchingParties.length === 1 && matchingParties[0].partyName.trim().toLowerCase() === profileQuery.data.user.name.trim().toLowerCase()
+      ? matchingParties[0] : null;
   }, [activeCompanyId, profileQuery.data, partyOptionsQuery.data]);
 
   const currentUserName = profileQuery.data?.user.name.trim() ?? "";
@@ -233,12 +237,14 @@ export function useCashAdvanceActionForm(
   }, [currentUserName, mode]);
 
   function applyDefaultParty(current: CashAdvanceFormValues) {
-    if (!defaultParty || current.partyCode || current.items[0]?.partyCode) return current;
+    if (!defaultParty || current.partyName.trim().toLowerCase() !== defaultParty.partyName.trim().toLowerCase() ||
+      current.partyCode || current.items[0]?.partyCode) return current;
     return { ...current, partyCode: defaultParty.partyCode,
       liquidationTermId: defaultParty.liquidationTermId,
       liquidationTermName: defaultParty.liquidationTermName,
       items: [{ ...current.items[0], partyCode: defaultParty.partyCode, partyName: defaultParty.partyName,
         cashAdvanceBalance: defaultParty.availableCashAdvance, cashAdvanceLimit: defaultParty.cashAdvanceLimit,
+        responsibilityCenter: current.items[0]?.responsibilityCenter || defaultParty.defaultResponsibilityCenterName,
         disbursementTypeId: defaultParty.employeeAdvanceDisbursementTypeId ?? "" }, ...current.items.slice(1)] };
   }
 
@@ -342,6 +348,7 @@ export function useCashAdvanceActionForm(
 
   function selectRequestor(party: {
     partyName: string;
+    partyCode?: string;
     defaultPaymentTypeId?: string;
     defaultPaymentTypeName?: string;
     defaultBankAccountId?: string;
@@ -358,9 +365,37 @@ export function useCashAdvanceActionForm(
     const usesBank = paymentType?.type === "Check" || paymentType?.type === "Debit Memo" || paymentType?.type === "Bank Transfer";
     const bank = usesBank ? banks.find((record) => record.id === party.defaultBankAccountId) : undefined;
     const isBankTransfer = paymentType?.type === "Bank Transfer";
-    setValues((current) => ({
+    setValues((current) => {
+      const first = current.items[0];
+      const previousEmployee = partyOptionsQuery.data?.find((option) =>
+        option.partyName === current.partyName && option.partyTypes?.some((type) => type.toLowerCase() === "employee"));
+      const nextEmployee = partyOptionsQuery.data?.find((option) =>
+        option.partyCode === party.partyCode && option.partyTypes?.some((type) => type.toLowerCase() === "employee"));
+      const firstIsBlank = first && !first.partyCode.trim() && !first.partyName.trim();
+      const firstMatchesPrevious = first && previousEmployee &&
+        first.partyCode === previousEmployee.partyCode && first.partyName === previousEmployee.partyName;
+      const canReplaceFirst = firstIsBlank || firstMatchesPrevious;
+      const hasManualFirstDetails = first && (
+        first.amount.trim() ||
+        (first.particulars.trim() && first.particulars.trim() !== current.remarks.trim()) ||
+        (first.remarks?.trim() && first.remarks.trim() !== current.remarks.trim()) ||
+        (first.responsibilityCenter && first.responsibilityCenter !== previousEmployee?.defaultResponsibilityCenterName) ||
+        (first.disbursementTypeId && first.disbursementTypeId !== previousEmployee?.employeeAdvanceDisbursementTypeId)
+      );
+      const nextFirst = canReplaceFirst && nextEmployee && first
+        ? { ...first, partyCode: nextEmployee.partyCode, partyName: nextEmployee.partyName,
+            cashAdvanceBalance: nextEmployee.availableCashAdvance, cashAdvanceLimit: nextEmployee.cashAdvanceLimit,
+            responsibilityCenter: !first.responsibilityCenter || first.responsibilityCenter === previousEmployee?.defaultResponsibilityCenterName
+              ? nextEmployee.defaultResponsibilityCenterName : first.responsibilityCenter,
+            disbursementTypeId: firstIsBlank || first.disbursementTypeId === (previousEmployee?.employeeAdvanceDisbursementTypeId ?? "")
+              ? nextEmployee.employeeAdvanceDisbursementTypeId ?? "" : first.disbursementTypeId }
+        : canReplaceFirst && !hasManualFirstDetails && first
+          ? { ...first, partyCode: "", partyName: "", cashAdvanceBalance: "", cashAdvanceLimit: "", disbursementTypeId: "", responsibilityCenter: "" }
+          : first;
+      return {
       ...current,
       partyName: party.partyName,
+      ...(nextFirst !== first ? { partyCode: nextFirst?.partyCode ?? "", items: [nextFirst, ...current.items.slice(1)] } : {}),
       paymentMethod,
       fromBankId: bank?.id ?? "",
       fromAccountNo: bank?.accountNumber ?? "",
@@ -375,7 +410,8 @@ export function useCashAdvanceActionForm(
             party.liquidationTermId ? party.liquidationTermDatemode ?? "DAY" : "DAY",
           )
         : "",
-    }));
+    };
+    });
     setErrors((current) => ({ ...current, partyName: undefined }));
   }
 
@@ -500,8 +536,8 @@ export function useCashAdvanceActionForm(
       );
       onSaved?.(nextRecord);
       return true;
-    } catch {
-      toast.error("Could not save the Cash Advance. Please try again.");
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Could not save the Cash Advance. Please try again."));
       return false;
     } finally {
       isSubmittingRef.current = false;
@@ -559,8 +595,10 @@ export function useCashAdvanceActionForm(
   }
 
   function resetAddValuesWithNextTransactionNo() {
-    const nextValues = applyDefaultParty(createCashAdvanceFormValues(transactionCurrency.baseCurrencyCode));
-    nextValues.partyName = currentUserName;
+    const nextValues = applyDefaultParty({
+      ...createCashAdvanceFormValues(transactionCurrency.baseCurrencyCode),
+      partyName: currentUserName,
+    });
     setValues(nextValues);
     setInitialValues(nextValues);
     setErrors({});

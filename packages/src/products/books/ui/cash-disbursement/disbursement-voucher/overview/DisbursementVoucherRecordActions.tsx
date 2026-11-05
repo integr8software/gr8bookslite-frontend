@@ -144,7 +144,7 @@ export function DisbursementVoucherRecordActions({
 
   return (
     <>
-      <ModuleTableActions className="!justify-center">
+      <ModuleTableActions className="w-full !justify-center">
         <Link
           href={getDisbursementVoucherViewLink(transactionId)}
           aria-label={`View disbursement voucher ${recordLabel}`}

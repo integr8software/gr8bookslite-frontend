@@ -29,14 +29,14 @@ const labels: Record<DetailColumnId, string> = {
 };
 const widths: Record<DetailColumnId, number> = {
   partyName: 220, transactionDetail: 230, grossAmount: 110, vatType: 112, vatPercent: 70,
-  vatAmount: 100, netOfVat: 100, atcTreatment: 125, atc: 95, atcPercent: 105, atcAmount: 115,
+  vatAmount: 100, netOfVat: 100, atcTreatment: 125, atc: 95, atcPercent: 105, atcAmount: 100,
   netPayableAmount: 110, particulars: 220, responsibilityCenter: 190, referenceNo: 135,
 };
 const amountColumns = new Set<DetailColumnId>(["grossAmount", "vatAmount", "netOfVat", "atcAmount", "netPayableAmount"]);
 
 export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxCodes, partyOptions, responsibilityCenterOptions, onAddPartyName, onAddResponsibilityCenter, onAddDisbursementType, page }: { details: JournalVoucherSourceDetail[]; maintenanceTypes: JournalVoucherMaintenanceType[]; taxCodes: JournalVoucherLookupTax[]; partyOptions: AppAdvancedDropdownOption[]; responsibilityCenterOptions: AppAdvancedDropdownOption[]; onAddPartyName?: (detailId: string) => void; onAddResponsibilityCenter?: (detailId: string) => void; onAddDisbursementType?: (detailId: string) => void; page: ReturnType<typeof useJournalVoucherFormPage> }) {
   const preferences = useDataEntryTablePreferences<DetailColumnId>({
-    storageKey: "journal-voucher-detail-columns-v5",
+    storageKey: "journal-voucher-detail-columns-v6",
     defaultColumnOrder: columnIds,
     defaultVisibleColumnIds: defaultVisibleColumns,
     defaultColumnWidths: widths,
@@ -76,6 +76,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       id,
       header: preferences.columnLabels[id],
       width: preferences.columnWidths[id],
+      preserveWidth: id === "vatAmount" || id === "atcAmount",
       widthClassName: "w-auto",
       widthMode: "fixed" as const,
       isRemovable: !protectedColumns.has(id),
@@ -124,7 +125,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
           : id === "vatPercent" || id === "atcPercent" ? `${Number(value ?? 0)}%`
             : id === "vatType" ? tax?.taxDescription || String(value ?? "")
               : id === "atc" ? tax?.officialAtcCode || tax?.taxCode || String(value ?? "")
-                : String(value ?? "");
+                : id === "atcTreatment" && value === "None" ? "" : String(value ?? "");
         return <ModuleDataEntryReadonlyCell align={amountColumns.has(id) || id === "vatPercent" || id === "atcPercent" ? "right" : "left"} value={display} />;
       },
     }));
@@ -139,7 +140,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
 
   return (
     <ModuleDataEntry
-      rowNumberColumnWidth={48}
+      rowNumberColumnWidth={64}
       autoGrow
       fitColumnsToContainer
       integratedHeader
@@ -158,7 +159,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       isRowReadonly={(row) => row.source !== "JV"}
       canConfigureColumnsWhenReadonly
       isDraggable={false}
-      summaryRowHeader={page.isCashAdvanceLiquidation ? "Expenses" : "Totals"}
+      summaryRowHeader="Total"
       summaryCells={details.length ? {
         grossAmount: formatJournalVoucherAmount(totals.grossAmount),
         netPayableAmount: formatJournalVoucherAmount(totals.netPayableAmount),

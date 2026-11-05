@@ -461,7 +461,7 @@ export function createDisbursementExpenseEntryColumns({
                   }
                 : undefined
             }
-            className={moduleDataEntryDropdownClassName}
+            className={`${moduleDataEntryDropdownClassName} ${isInvalid ? "[&_.app-advanced-dropdown-control]:bg-coralpink/10 [&_.app-advanced-dropdown-control]:ring-2 [&_.app-advanced-dropdown-control]:ring-inset [&_.app-advanced-dropdown-control]:ring-coralpink/50" : ""}`}
             placeholder=""
             searchPlaceholder="Search Disbursement Type"
             onOpen={onDisbursementTypeLookupOpen}

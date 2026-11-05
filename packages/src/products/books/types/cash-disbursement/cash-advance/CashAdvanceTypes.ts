@@ -20,6 +20,7 @@ export type CashAdvanceEmployeeOption = {
   partyCode: string;
   partyName: string;
   employeeAdvanceDisbursementTypeId?: string;
+  defaultResponsibilityCenterName?: string;
 };
 
 export type CashAdvanceItem = {
@@ -48,6 +49,14 @@ export type CashAdvanceAccountingEntry = {
   remarks?: string;
   responsibilityCenter: string;
 };
+
+export type CashAdvanceAccountingColumnId =
+  | "partyName"
+  | "accountCode"
+  | "accountTitle"
+  | "debit"
+  | "credit"
+  | "particulars";
 
 export type CashAdvanceFormValues = {
   accountCode: string;
@@ -152,6 +161,8 @@ export type CashAdvanceEntrySectionProps = {
   accountTitle?: string;
   remarks?: string;
   error?: string;
+  itemError?: string;
+  disbursementTypeError?: string;
   accountingRows?: CashAdvanceAccountingEntry[];
   isReadonly: boolean;
   rows: CashAdvanceItem[];
@@ -172,6 +183,8 @@ export type CashAdvanceDetailEntryTableProps = {
   employeeEmptyMessage?: string;
   canAddDisbursementType: boolean;
   error?: string;
+  itemError?: string;
+  disbursementTypeError?: string;
   employeeOptions: CashAdvanceEmployeeOption[];
   isReadonly: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
@@ -199,6 +212,8 @@ export type CashAdvanceItemColumnsParams = {
   employeeEmptyMessage?: string;
   canAddDisbursementType: boolean;
   disbursementTypeEmptyMessage: string;
+  itemError?: string;
+  disbursementTypeError?: string;
   disbursementTypeOptions: AppAdvancedDropdownOption[];
   employeeOptions: CashAdvanceEmployeeOption[];
   isReadonly: boolean;
@@ -218,3 +233,5 @@ export type CashAdvanceAccountingColumnsParams = {
   onUpdateEntry: (rowId: string, updates: Partial<CashAdvanceAccountingEntry>) => void;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
 };
+
+export type CashAdvanceWorkflowDocument = { id?: string; no?: string };

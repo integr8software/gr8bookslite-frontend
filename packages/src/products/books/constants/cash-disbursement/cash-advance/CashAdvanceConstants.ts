@@ -3,6 +3,7 @@ import { TransactionOverviewColumnWidths } from "@gr8books/frontend/shared/const
 import type { ColumnOrderState, VisibilityState } from "@tanstack/react-table";
 import type {
   CashAdvanceActionMode,
+  CashAdvanceAccountingColumnId,
   CashAdvanceDetailsTab,
   CashAdvanceSubmitConfirmationAction,
   CashAdvanceTab,
@@ -329,14 +330,37 @@ export const CashAdvanceDefaultItemColumnIds = CashAdvanceItemColumnOrder.filter
 
 export const CashAdvanceProtectedItemColumnIds = new Set(["partyName", "amount"]);
 
-export const CashAdvanceDefaultAccountingColumnIds = [
+export const CashAdvanceAccountingTablePreferencesStorageKey = "gr8books:cash-advance:accounting-table-preferences";
+
+export const CashAdvanceDefaultAccountingColumnIds: CashAdvanceAccountingColumnId[] = [
+  "partyName",
   "accountCode",
   "accountTitle",
-  "credit",
   "debit",
-  "partyCode",
-  "partyName",
-  "responsibilityCenterCode",
-  "responsibilityCenter",
+  "credit",
   "particulars",
-].filter((columnId) => columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter");
+];
+
+export const CashAdvanceAccountingColumnLabels: Record<CashAdvanceAccountingColumnId, string> = {
+  partyName: "Party Name",
+  accountCode: "Account Code",
+  accountTitle: "Account Title",
+  debit: "Debit",
+  credit: "Credit",
+  particulars: "Particulars",
+};
+
+export const CashAdvanceAccountingColumnWidths: Record<CashAdvanceAccountingColumnId, number> = {
+  partyName: 220,
+  accountCode: 160,
+  accountTitle: 220,
+  debit: 105,
+  credit: 105,
+  particulars: 260,
+};
+
+export const CashAdvanceProtectedAccountingColumnIds = new Set<CashAdvanceAccountingColumnId>([
+  "accountTitle",
+  "debit",
+  "credit",
+]);

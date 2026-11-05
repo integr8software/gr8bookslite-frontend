@@ -8,6 +8,8 @@ export function CashAdvanceEntrySection({
   accountTitle = "",
   canAddDisbursementType,
   error,
+  itemError,
+  disbursementTypeError,
   isReadonly,
   onAddRows,
   onAddDisbursementType,
@@ -33,6 +35,8 @@ export function CashAdvanceEntrySection({
         originalItems={originalItems}
         canAddDisbursementType={canAddDisbursementType}
         error={error}
+        itemError={itemError}
+        disbursementTypeError={disbursementTypeError}
         employeeOptions={employeeOptions}
         employeeEmptyMessage={employeeEmptyMessage}
         isReadonly={isReadonly}

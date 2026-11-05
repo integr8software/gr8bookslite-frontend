@@ -6,13 +6,15 @@ import { TransactionSection } from "@gr8books/frontend/products/books/ui/transac
 export function CashVoucherApprovalAuditSection({
   attachments,
   record,
+  number = 7,
 }: {
   attachments: ReactNode;
   record?: CashVoucherRecord;
+  number?: number;
 }) {
   const { approvalHistory, auditTrail } = useCashVoucherApprovalAudit(record);
   return (
-    <TransactionSection collapsible number={7} title="Attachments, Approval & Audit" flush>
+    <TransactionSection collapsible number={number} title="Attachments, Approval & Audit" flush>
       <ModuleApprovalAuditPanel
         compact
         layout="three-column"

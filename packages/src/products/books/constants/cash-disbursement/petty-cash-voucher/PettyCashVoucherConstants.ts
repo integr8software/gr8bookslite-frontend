@@ -24,7 +24,7 @@ export const getPettyCashVoucherViewLink = (recordId: string) => `${PettyCashVou
 export const PettyCashVoucherStorageKey = "cash-disbursement-petty-cash-voucher-records";
 export const PettyCashVoucherPaginationStorageKey = "cash-disbursement-petty-cash-voucher-table";
 export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences-v4";
-export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences-v4";
+export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences";
 
 // Form modes and record statuses
 export const PettyCashVoucherFormModes = {
@@ -217,7 +217,7 @@ export const PettyCashVoucherAccountingColumns = [
   { id: "accountTitle", label: "Account Title", width: 220, defaultVisible: true, protected: true },
   { id: "debit", label: "Debit", width: 105, defaultVisible: true, protected: true },
   { id: "credit", label: "Credit", width: 105, defaultVisible: true, protected: true },
-  { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: true },
+  { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: false },
 ] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherAccountingColumnId>[];
 
 // Derived order, labels, widths, and visibility settings for accounting entries

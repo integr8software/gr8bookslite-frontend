@@ -135,6 +135,7 @@ export async function fetchCashAdvancePartyOptions() {
       totalCashAdvance: String(party.totalCashAdvance ?? "0.00"),
       availableCashAdvance: String(party.availableCashAdvance ?? ""),
       employeeAdvanceDisbursementTypeId,
+      defaultResponsibilityCenterName: party.defaultResponsibilityCenterName ?? "",
       liquidationTermId: String(party.liquidationTermId ?? ""),
       liquidationTermName: String(party.liquidationTermName ?? ""),
       liquidationTermPeriod: Number(party.liquidationTermPeriod ?? 0),

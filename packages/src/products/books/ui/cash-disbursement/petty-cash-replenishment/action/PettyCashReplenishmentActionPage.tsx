@@ -2,7 +2,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { PettyCashReplenishmentLink, PettyCashReplenishmentStatuses, getPettyCashReplenishmentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
+import {
+  PettyCashReplenishmentLink,
+  PettyCashReplenishmentStatuses,
+  getPettyCashReplenishmentViewLink,
+  PettyCashReplenishmentAddLink,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { usePettyCashReplenishmentActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentActionPage";
 import { usePettyCashReplenishmentApprovalActions } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalActions";
@@ -15,6 +20,7 @@ import type {
   PettyCashReplenishmentActionMode,
   PettyCashReplenishmentConfirmationAction,
   PettyCashReplenishmentStatus,
+  PettyCashReplenishmentWorkflowDocument,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { PettyCashReplenishmentActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentActionHeader";
@@ -33,15 +39,27 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { useFormSignatories } from "@gr8books/frontend/shared/hooks/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { ModuleScopePcr, usePettyCashReplenishmentApprovalAudit } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalAudit";
-import { PettyCashWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/PettyCashWorkflowTracker";
+
 import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 import { getPettyCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
-import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
-import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import {
+  CashVoucherAddLink,
+  getCashVoucherViewLink,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import {
+  DisbursementVoucherAddLink,
+  getDisbursementVoucherViewLink,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
-import { getPettyCashReplenishmentReference } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/usePettyCashWorkflowSource";
+import { getPettyCashReplenishmentReference } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
+
+import {
+  ModuleTransactionTracker,
+  type ModuleTransactionTrackerStep,
+} from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
+
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
@@ -314,5 +332,101 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
         branchUnitId={activeBranchId}
       />
     </>
+  );
+}
+
+function PettyCashWorkflowTracker({
+  currentStep,
+  pcv,
+  pcr,
+  canCreateReplenishment = false,
+  canCreatePayment = false,
+  paymentNo,
+  payment,
+  journalEntryNo,
+  onStepClick,
+  onCreatePayment,
+}: {
+  currentStep: "PCV" | "PCR" | "DV" | "CV";
+  pcv?: PettyCashReplenishmentWorkflowDocument;
+  pcr?: PettyCashReplenishmentWorkflowDocument;
+  canCreateReplenishment?: boolean;
+  canCreatePayment?: boolean;
+  paymentNo?: string;
+  payment?: PettyCashReplenishmentWorkflowDocument & { kind: "CV" | "DV" };
+  journalEntryNo?: string | null;
+  onStepClick?: (step: ModuleTransactionTrackerStep) => void;
+  onCreatePayment?: (kind: "CV" | "DV") => void;
+}) {
+  const pcrSource = pcv?.id ? new URLSearchParams({ sourcePcvId: pcv.id, ...(pcv.no ? { sourcePcvNo: pcv.no } : {}) }) : null;
+  const paymentSource = pcr?.id ? new URLSearchParams({ sourcePcrId: pcr.id, ...(pcr.no ? { sourcePcrNo: pcr.no } : {}) }) : null;
+  const pcrAddHref = pcrSource ? `${PettyCashReplenishmentAddLink}?${pcrSource}` : undefined;
+  const dvAddHref = paymentSource ? `${DisbursementVoucherAddLink}?${paymentSource}` : undefined;
+  const cvAddHref = paymentSource ? `${CashVoucherAddLink}?${paymentSource}` : undefined;
+  const paymentStep = currentStep === "DV" || currentStep === "CV" ? currentStep : (payment?.kind ?? "DV/CV");
+  const paymentHref = payment?.id
+    ? payment.kind === "CV"
+      ? getCashVoucherViewLink(payment.id)
+      : getDisbursementVoucherViewLink(payment.id)
+    : canCreatePayment
+      ? (dvAddHref ?? DisbursementVoucherAddLink)
+      : undefined;
+
+  return (
+    <ModuleTransactionTracker
+      label="Petty cash workflow"
+      currentStep={currentStep}
+      onStepClick={
+        onStepClick || onCreatePayment
+          ? (step) => {
+              if ((step.code === "DV" || step.code === "CV") && canCreatePayment && !payment?.id && onCreatePayment) {
+                onCreatePayment(step.code);
+                return;
+              }
+              onStepClick?.(step);
+            }
+          : undefined
+      }
+      steps={[
+        {
+          code: "PCV",
+          label: "Petty Cash Voucher",
+          documentNo: pcv?.no,
+          href: currentStep !== "PCV" && pcv?.id ? getPettyCashVoucherViewLink(pcv.id) : undefined,
+        },
+        {
+          code: "PCR",
+          label: "Petty Cash Replenishment",
+          documentNo: pcr?.no,
+          href:
+            currentStep !== "PCR" && pcr?.id
+              ? getPettyCashReplenishmentViewLink(pcr.id)
+              : canCreateReplenishment
+                ? (pcrAddHref ?? PettyCashReplenishmentAddLink)
+                : undefined,
+        },
+        ...(paymentStep === "DV/CV"
+          ? [
+              { code: "DV", label: "Disbursement Voucher", href: canCreatePayment ? (dvAddHref ?? DisbursementVoucherAddLink) : undefined },
+              {
+                code: "CV",
+                label: "Cash Voucher",
+                href: canCreatePayment ? (cvAddHref ?? CashVoucherAddLink) : undefined,
+                alternativeToPrevious: true,
+              },
+            ]
+          : [
+              {
+                code: paymentStep,
+                label: paymentStep === "DV" ? "Disbursement Voucher" : "Cash Voucher",
+                documentNo: payment?.no ?? paymentNo,
+                href: paymentHref,
+              },
+            ]),
+        ...(journalEntryNo && paymentHref
+          ? [{ code: "JE", label: "Journal Entry via CV/DV", documentNo: `JE No. ${journalEntryNo}`, href: paymentHref }]
+          : []),
+      ]}
+    />
   );
 }

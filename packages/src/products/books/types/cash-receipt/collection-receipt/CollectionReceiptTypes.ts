@@ -1,5 +1,6 @@
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
+import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 
 export type CollectionReceiptActionMode = "add" | "edit" | "view";
 
@@ -128,4 +129,14 @@ export type CollectionReceiptCopyFromRecord = AppCopyFromRecord & {
   accountCode?: string;
   accountTitle?: string;
   lineEntries?: CollectionReceiptLineEntry[];
+};
+
+export type CollectionReceiptLinkedReferenceOptions = {
+  referenceText: string;
+  sourceCashAdvanceNo?: string;
+  sourceDocument?: { type: "CV" | "DV" | "JV"; id?: string };
+  receiptType?: "OR" | "AR" | "CR";
+  receiptId?: string;
+  currentDocumentNo?: string;
+  rows: ModuleReferenceRow[];
 };

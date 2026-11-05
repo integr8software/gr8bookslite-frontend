@@ -1,18 +1,26 @@
 import { useMemo } from "react";
+import {
+  CashAdvanceAccountingColumnLabels,
+  CashAdvanceAccountingColumnWidths,
+  CashAdvanceAccountingTablePreferencesStorageKey,
+  CashAdvanceDefaultAccountingColumnIds,
+  CashAdvanceProtectedAccountingColumnIds,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { createCashAdvanceAccountingRows, formatCashAdvanceAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
-import type { CashAdvanceAccountingEntry, CashAdvanceItem } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
+import type { CashAdvanceAccountingColumnId, CashAdvanceAccountingEntry, CashAdvanceItem } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
 import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { useDataEntryTablePreferences } from "@gr8books/frontend/shared/hooks/module/useDataEntryTablePreferences";
 
-const columns: ModuleDataEntryColumn<CashAdvanceAccountingEntry>[] = [
-  { id: "partyName", header: "Party Name", width: 220, widthClassName: "min-w-[220px]", renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.partyName} /> },
-  { id: "accountCode", header: "Account Code", width: 160, widthClassName: "min-w-[160px]", renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountCode} /> },
-  { id: "accountTitle", header: "Account Title", width: 220, widthClassName: "min-w-[220px]", renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountTitle} /> },
-  { id: "debit", header: "Debit", width: 105, widthClassName: "min-w-[105px]", renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.debit === "0.00" ? "" : formatCashAdvanceAmount(row.debit)} /> },
-  { id: "credit", header: "Credit", width: 105, widthClassName: "min-w-[105px]", renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.credit === "0.00" ? "" : formatCashAdvanceAmount(row.credit)} /> },
-  { id: "particulars", header: "Particulars", width: 260, widthClassName: "min-w-[260px]", renderCell: (row, _index, context) => (
+const renderCells: Record<CashAdvanceAccountingColumnId, ModuleDataEntryColumn<CashAdvanceAccountingEntry>["renderCell"]> = {
+  partyName: (row) => <ModuleDataEntryReadonlyCell value={row.partyName} />,
+  accountCode: (row) => <ModuleDataEntryReadonlyCell value={row.accountCode} />,
+  accountTitle: (row) => <ModuleDataEntryReadonlyCell value={row.accountTitle} />,
+  debit: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.debit === "0.00" ? "" : formatCashAdvanceAmount(row.debit)} />,
+  credit: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.credit === "0.00" ? "" : formatCashAdvanceAmount(row.credit)} />,
+  particulars: (row, _index, context) => (
     <ModuleDataEntryRemarksCell
       inputId={context.fieldId}
       inputName={context.fieldName}
@@ -23,8 +31,8 @@ const columns: ModuleDataEntryColumn<CashAdvanceAccountingEntry>[] = [
       textareaId={`${context.fieldId}-dialog`}
       onChange={() => undefined}
     />
-  ) },
-];
+  ),
+};
 
 export function CashAdvanceAccountingEntryTable({
   accountCode,
@@ -37,6 +45,42 @@ export function CashAdvanceAccountingEntryTable({
   items: CashAdvanceItem[];
   remarks: string;
 }) {
+  const {
+    columnOrder,
+    visibleColumnIds,
+    columnLabels,
+    columnWidths,
+    handleMoveColumn: moveColumn,
+    handleToggleColumnVisibility: toggleColumnVisibility,
+    handleUpdateColumnHeader: updateColumnHeader,
+    handleUpdateColumnWidth: updateColumnWidth,
+    handleFitColumnWidth: fitColumnWidth,
+    handleResetColumns,
+  } = useDataEntryTablePreferences<CashAdvanceAccountingColumnId>({
+    storageKey: CashAdvanceAccountingTablePreferencesStorageKey,
+    defaultColumnOrder: CashAdvanceDefaultAccountingColumnIds,
+    defaultVisibleColumnIds: CashAdvanceDefaultAccountingColumnIds,
+    defaultColumnLabels: CashAdvanceAccountingColumnLabels,
+    defaultColumnWidths: CashAdvanceAccountingColumnWidths,
+    protectedColumnIds: CashAdvanceProtectedAccountingColumnIds,
+  });
+  const columns = useMemo<ModuleDataEntryColumn<CashAdvanceAccountingEntry>[]>(
+    () => columnOrder.filter((columnId) => visibleColumnIds.includes(columnId)).map((columnId) => ({
+      id: columnId,
+      header: columnLabels[columnId],
+      width: columnWidths[columnId],
+      widthClassName: "w-auto",
+      renderCell: renderCells[columnId],
+    })),
+    [columnLabels, columnOrder, columnWidths, visibleColumnIds],
+  );
+  const columnOptions = columnOrder.map((columnId) => ({
+    id: columnId,
+    isHideable: !CashAdvanceProtectedAccountingColumnIds.has(columnId),
+    isVisible: visibleColumnIds.includes(columnId),
+    label: columnLabels[columnId],
+    width: columnWidths[columnId],
+  }));
   const accountingRows = useMemo(() => createCashAdvanceAccountingRows(items, accountCode, accountTitle, remarks), [items, accountCode, accountTitle, remarks]);
   const totals = accountingRows.reduce((amount, row) => ({
     debit: amount.debit + parseMoneyNumberInput(row.debit),
@@ -48,6 +92,12 @@ export function CashAdvanceAccountingEntryTable({
     partyCode: "", partyName: "", particulars: "", responsibilityCenter: "",
   }];
 
+  function handleFitColumnWidth(columnId: string) {
+    if (isAccountingColumnId(columnId)) {
+      fitColumnWidth(columnId, rows);
+    }
+  }
+
   return (
     <ModuleDataEntry
       rowNumberColumnWidth={48}
@@ -58,10 +108,13 @@ export function CashAdvanceAccountingEntryTable({
       collapseOnHeaderClick
       hideAddButton
       sectionNumber={6}
-      title="Accounting Entries"
+      title="Memorandum Entries"
       emptyRowLabel="row"
       summaryEndContent={<span className={`text-sm font-semibold ${variance < 0.001 ? "text-emerald-700" : "text-coralpink"}`}>Variance: {formatCashAdvanceAmount(variance)}</span>}
+      summaryEndColumnId="credit"
       columns={columns}
+      columnOptions={columnOptions}
+      canConfigureColumnsWhenReadonly
       rows={rows}
       isReadonly
       isDraggable={false}
@@ -70,8 +123,27 @@ export function CashAdvanceAccountingEntryTable({
       onInsertRow={() => undefined}
       onMoveRow={() => undefined}
       onRemoveRow={() => undefined}
+      onMoveColumn={(fromId, toId) => {
+        if (isAccountingColumnId(fromId) && isAccountingColumnId(toId)) moveColumn(fromId, toId);
+      }}
+      onToggleColumnVisibility={(columnId, isVisible) => {
+        if (isAccountingColumnId(columnId)) toggleColumnVisibility(columnId, isVisible);
+      }}
+      onUpdateColumnHeader={(columnId, header) => {
+        if (isAccountingColumnId(columnId)) updateColumnHeader(columnId, header);
+      }}
+      onUpdateColumnWidth={(columnId, width) => {
+        if (isAccountingColumnId(columnId)) updateColumnWidth(columnId, width);
+      }}
+      onAutoColumnWidth={handleFitColumnWidth}
+      onFitColumnWidth={handleFitColumnWidth}
+      onResetColumns={handleResetColumns}
       summaryRowHeader="Totals"
-      summaryCells={{ debit: formatCashAdvanceAmount(totals.debit), credit: formatCashAdvanceAmount(totals.credit), particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatCashAdvanceAmount(variance)}` }}
+      summaryCells={{ debit: formatCashAdvanceAmount(totals.debit), credit: formatCashAdvanceAmount(totals.credit) }}
     />
   );
+}
+
+function isAccountingColumnId(columnId: string): columnId is CashAdvanceAccountingColumnId {
+  return CashAdvanceDefaultAccountingColumnIds.includes(columnId as CashAdvanceAccountingColumnId);
 }

@@ -22,29 +22,23 @@ function documentHref(document: Pick<SettlementSummary["documents"][number], "ty
 }
 
 export function createCashAdvanceReferenceRows(summary: SettlementSummary, includeCashAdvance = false): ModuleReferenceRow[] {
-  const documents = summary.documents.filter((document) => document.status.toUpperCase() === "POSTED");
-  const rows: ModuleReferenceRow[] = includeCashAdvance && summary.requestStatus.toUpperCase() === "POSTED" && summary.id && summary.transactionNo ? [{ moduleRefNo: summary.transactionNo, sourceModule: "Cash Advance", amount: formatCashAdvanceAmount(Number(summary.amounts.requested)), referenceDate: summary.documentDate ? formatTransactionDisplayDate(summary.documentDate) : "Unavailable", href: getCashAdvanceViewLink(summary.id) }] : [];
-  rows.push(...documents.flatMap((document) => {
-    const rows: ModuleReferenceRow[] = [{
-      moduleRefNo: document.number ?? `${document.type} #${document.documentId}`,
-      sourceModule: moduleNames[document.type],
-      amount: formatCashAdvanceAmount(Number(document.amount)),
-      referenceDate: document.documentDate ? formatTransactionDisplayDate(document.documentDate) : "Unavailable",
-      href: documentHref(document),
-    }];
-    if (document.type === "CV" || document.type === "DV") {
-      rows.push(...(summary.journalVouchers ?? [])
-        .filter((journal) => journal.status.toUpperCase() === "POSTED" && journal.sourceType === document.type && journal.sourceDocumentId === document.documentId)
-        .map((journal) => ({
-          moduleRefNo: journal.number,
-          sourceModule: "Journal Voucher",
-          amount: journal.amount == null ? "Unavailable" : formatCashAdvanceAmount(Number(journal.amount)),
-          referenceDate: formatTransactionDisplayDate(journal.documentDate),
-          href: `${JournalVoucherHref}/view/${journal.id}`,
-        })));
-    }
-    return rows;
-  }));
+  const documents = [...summary.documents, ...(summary.pendingReleaseDocuments ?? [])];
+  const rows: ModuleReferenceRow[] = includeCashAdvance && summary.id && summary.transactionNo ? [{ moduleRefNo: summary.transactionNo, sourceModule: "Cash Advance", amount: formatCashAdvanceAmount(Number(summary.amounts.requested)), referenceDate: summary.documentDate ? formatTransactionDisplayDate(summary.documentDate) : "Unavailable", href: getCashAdvanceViewLink(summary.id) }] : [];
+  // References describe the document links, including documents that are not posted.
+  rows.push(...documents.map((document) => ({
+    moduleRefNo: document.number ?? `${document.type} #${document.documentId}`,
+    sourceModule: moduleNames[document.type],
+    amount: formatCashAdvanceAmount(Number(document.amount)),
+    referenceDate: document.documentDate ? formatTransactionDisplayDate(document.documentDate) : "Unavailable",
+    href: documentHref(document),
+  })));
+  rows.push(...(summary.journalVouchers ?? []).map((journal) => ({
+    moduleRefNo: journal.number,
+    sourceModule: "Journal Voucher",
+    amount: journal.amount == null ? "Unavailable" : formatCashAdvanceAmount(Number(journal.amount)),
+    referenceDate: formatTransactionDisplayDate(journal.documentDate),
+    href: `${JournalVoucherHref}/view/${journal.id}`,
+  })));
   return Array.from(new Map(rows.map((row) => [row.href ?? row.moduleRefNo, row])).values());
 }
 

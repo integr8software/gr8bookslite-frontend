@@ -1,18 +1,24 @@
 "use client";
-import { Suspense } from "react";
+import { Suspense, type ReactNode, type ComponentProps } from "react";
 
-import type { ReactNode } from "react";
 import {
   DisbursementVoucherCopySources,
   DisbursementVoucherStatuses,
+  getDisbursementVoucherViewLink,
+  DisbursementVoucherAddLink,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
-import { AccountsPayableVoucherModuleCode } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import {
+  AccountsPayableVoucherModuleCode,
+  AccountsPayableVoucherHref,
+} from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { useDisbursementVoucherActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherActionPage";
 import { useDisbursementVoucherApprovalAudit } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherApprovalAudit";
 import { useDisbursementVoucherReferenceRows } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherReferenceRows";
 import type {
   DisbursementVoucherActionMode,
   DisbursementVoucherActionPageState,
+  DisbursementVoucherLinkedReferenceOptions,
+  DisbursementVoucherWorkflowDocument,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
@@ -31,30 +37,60 @@ import { DisbursementVoucherReportPreview } from "@gr8books/frontend/products/bo
 import { AppSkeleton, AppSkeletonCard } from "@gr8books/frontend/shared/ui/feedback/AppSkeleton";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
-import { CashAdvanceLinkedReferenceTable as ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceLinkedReferenceTable";
-import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
-import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
+
+import {
+  type ModuleReferenceRow,
+  ModuleReferenceTable,
+} from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import {
+  ModuleTransactionTracker,
+  type ModuleTransactionTrackerStep,
+} from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
-import { getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
-import { getPettyCashReplenishmentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
-import { AccountsPayableVoucherHref } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+
+import {
+  getPettyCashReplenishmentViewLink,
+  PettyCashReplenishmentAddLink,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
+
 import { PurchaseOrderHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
 import { PurchaseRequestHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
 import { useRouter } from "next/navigation";
 import { useAccountsPayableVoucherRecord, useAccountsPayableVoucherStore } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
 import { usePurchaseOrderStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-order/usePurchaseOrder";
 import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequest";
-import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/usePettyCashWorkflowSource";
-import { PettyCashWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/PettyCashWorkflowTracker";
-import { getRevolvingFundReplenishmentReference, useRevolvingFundWorkflowSource } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useRevolvingFundWorkflowSource";
-import { RevolvingFundWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/RevolvingFundWorkflowTracker";
-import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
-import { CashAdvanceWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
-import { useCashAdvanceWorkflowJournal } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
+
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import toast from "react-hot-toast";
+import {
+  getPettyCashReplenishmentReference,
+  getRevolvingFundReplenishmentReference,
+  getCashAdvanceReference,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import {
+  usePettyCashWorkflowSource,
+  useRevolvingFundWorkflowSource,
+  useCashAdvanceWorkflowSource,
+  useCashAdvanceWorkflowJournal,
+  useDisbursementVoucherLinkedReferences,
+} from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherWorkflowSources";
+
+import {
+  CashVoucherAddLink,
+  getCashVoucherViewLink,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+
+import { getPettyCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+
+import {
+  RevolvingFundReplenishmentAddLink,
+  getRevolvingFundReplenishmentViewLink,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+
+import { getRevolvingFundViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
@@ -403,8 +439,9 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onPaymentTypeChange={voucherAction.handlePaymentTypeChange}
         onUpdateField={voucherAction.updateField}
       />
-      <ModuleReferenceTable sourceDocument={{ type: "DV", id: voucherAction.existingVoucher?.id }} referenceText={voucherAction.values.voucherReferenceNo} currentDocumentNo={voucherAction.values.voucherNo} rowNumberColumnWidth={48} rows={referenceRows} number={3} collapsible matchDataEntrySizing />
+      <DisbursementVoucherLinkedReferenceTable sourceDocument={{ type: "DV", id: voucherAction.existingVoucher?.id }} referenceText={voucherAction.values.voucherReferenceNo} currentDocumentNo={voucherAction.values.voucherNo} rowNumberColumnWidth={48} rows={referenceRows} number={3} collapsible matchDataEntrySizing />
       <DisbursementVoucherEntrySection
+        isCashAdvanceFlow={isCashAdvanceFlow}
         currency={voucherAction.values.currency}
         bankAccount={voucherAction.selectedBankAccount}
         canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}
@@ -437,7 +474,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onUpdateEntry={voucherAction.handleUpdateEntry}
         onUpdateEntryFields={voucherAction.handleUpdateEntryFields}
       />
-      <TransactionSection number={7} title="Attachments, Approval & Audit" collapsible flush>
+      <TransactionSection number={isCashAdvanceFlow ? 6 : 7} title="Attachments, Approval & Audit" collapsible flush>
         <ModuleApprovalAuditPanel
           compact
           layout="three-column"
@@ -533,5 +570,344 @@ function DisbursementVoucherActionSkeleton() {
         <AppSkeleton className="h-80 w-full rounded-lg" />
       </AppSkeletonCard>
     </section>
+  );
+}
+
+function DisbursementVoucherLinkedReferenceTable({
+  referenceText,
+  sourceCashAdvanceNo,
+  sourceDocument,
+  receiptType,
+  receiptId,
+  currentDocumentNo,
+  rows,
+  emptyMessage = "No linked Cash Advance references.",
+  emptyState,
+  ...props
+}: ComponentProps<typeof ModuleReferenceTable> & Omit<DisbursementVoucherLinkedReferenceOptions, "rows">) {
+  const { mergedRows, isLoading, isError, hasLinkedRows, retry } = useDisbursementVoucherLinkedReferences({
+    referenceText,
+    sourceCashAdvanceNo,
+    sourceDocument,
+    receiptType,
+    receiptId,
+    currentDocumentNo,
+    rows,
+  });
+  return (
+    <>
+      {isLoading ? (
+        <p role="status" className="text-sm">
+          Loading Cash Advance references...
+        </p>
+      ) : null}
+      {isError ? (
+        <p role="alert" className="text-sm">
+          Could not load Cash Advance references.{" "}
+          <button type="button" className="underline" onClick={retry}>
+            Retry
+          </button>
+        </p>
+      ) : null}
+      {(!isLoading && !isError) || mergedRows.length > 0 ? (
+        <ModuleReferenceTable
+          {...props}
+          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          rows={mergedRows}
+          showAmount={hasLinkedRows || props.showAmount}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function PettyCashWorkflowTracker({
+  currentStep,
+  pcv,
+  pcr,
+  canCreateReplenishment = false,
+  canCreatePayment = false,
+  paymentNo,
+  payment,
+  journalEntryNo,
+  onStepClick,
+  onCreatePayment,
+}: {
+  currentStep: "PCV" | "PCR" | "DV" | "CV";
+  pcv?: DisbursementVoucherWorkflowDocument;
+  pcr?: DisbursementVoucherWorkflowDocument;
+  canCreateReplenishment?: boolean;
+  canCreatePayment?: boolean;
+  paymentNo?: string;
+  payment?: DisbursementVoucherWorkflowDocument & { kind: "CV" | "DV" };
+  journalEntryNo?: string | null;
+  onStepClick?: (step: ModuleTransactionTrackerStep) => void;
+  onCreatePayment?: (kind: "CV" | "DV") => void;
+}) {
+  const pcrSource = pcv?.id ? new URLSearchParams({ sourcePcvId: pcv.id, ...(pcv.no ? { sourcePcvNo: pcv.no } : {}) }) : null;
+  const paymentSource = pcr?.id ? new URLSearchParams({ sourcePcrId: pcr.id, ...(pcr.no ? { sourcePcrNo: pcr.no } : {}) }) : null;
+  const pcrAddHref = pcrSource ? `${PettyCashReplenishmentAddLink}?${pcrSource}` : undefined;
+  const dvAddHref = paymentSource ? `${DisbursementVoucherAddLink}?${paymentSource}` : undefined;
+  const cvAddHref = paymentSource ? `${CashVoucherAddLink}?${paymentSource}` : undefined;
+  const paymentStep = currentStep === "DV" || currentStep === "CV" ? currentStep : (payment?.kind ?? "DV/CV");
+  const paymentHref = payment?.id
+    ? payment.kind === "CV"
+      ? getCashVoucherViewLink(payment.id)
+      : getDisbursementVoucherViewLink(payment.id)
+    : canCreatePayment
+      ? (dvAddHref ?? DisbursementVoucherAddLink)
+      : undefined;
+
+  return (
+    <ModuleTransactionTracker
+      label="Petty cash workflow"
+      currentStep={currentStep}
+      onStepClick={
+        onStepClick || onCreatePayment
+          ? (step) => {
+              if ((step.code === "DV" || step.code === "CV") && canCreatePayment && !payment?.id && onCreatePayment) {
+                onCreatePayment(step.code);
+                return;
+              }
+              onStepClick?.(step);
+            }
+          : undefined
+      }
+      steps={[
+        {
+          code: "PCV",
+          label: "Petty Cash Voucher",
+          documentNo: pcv?.no,
+          href: currentStep !== "PCV" && pcv?.id ? getPettyCashVoucherViewLink(pcv.id) : undefined,
+        },
+        {
+          code: "PCR",
+          label: "Petty Cash Replenishment",
+          documentNo: pcr?.no,
+          href:
+            currentStep !== "PCR" && pcr?.id
+              ? getPettyCashReplenishmentViewLink(pcr.id)
+              : canCreateReplenishment
+                ? (pcrAddHref ?? PettyCashReplenishmentAddLink)
+                : undefined,
+        },
+        ...(paymentStep === "DV/CV"
+          ? [
+              { code: "DV", label: "Disbursement Voucher", href: canCreatePayment ? (dvAddHref ?? DisbursementVoucherAddLink) : undefined },
+              {
+                code: "CV",
+                label: "Cash Voucher",
+                href: canCreatePayment ? (cvAddHref ?? CashVoucherAddLink) : undefined,
+                alternativeToPrevious: true,
+              },
+            ]
+          : [
+              {
+                code: paymentStep,
+                label: paymentStep === "DV" ? "Disbursement Voucher" : "Cash Voucher",
+                documentNo: payment?.no ?? paymentNo,
+                href: paymentHref,
+              },
+            ]),
+        ...(journalEntryNo && paymentHref
+          ? [{ code: "JE", label: "Journal Entry via CV/DV", documentNo: `JE No. ${journalEntryNo}`, href: paymentHref }]
+          : []),
+      ]}
+    />
+  );
+}
+
+function RevolvingFundWorkflowTracker({
+  currentStep,
+  rf,
+  rfr,
+  payment,
+  paymentNo,
+  canCreateReplenishment = false,
+  canCreatePayment = false,
+  onStepClick,
+  onCreatePayment,
+}: {
+  currentStep: "RF" | "RFR" | "DV" | "CV";
+  rf?: DisbursementVoucherWorkflowDocument;
+  rfr?: DisbursementVoucherWorkflowDocument;
+  payment?: DisbursementVoucherWorkflowDocument & { kind: "CV" | "DV" };
+  paymentNo?: string;
+  canCreateReplenishment?: boolean;
+  canCreatePayment?: boolean;
+  onStepClick?: (step: ModuleTransactionTrackerStep) => void;
+  onCreatePayment?: (kind: "CV" | "DV") => void;
+}) {
+  const replenishmentSource = rf?.id ? new URLSearchParams({ sourceRfId: rf.id, ...(rf.no ? { sourceRfNo: rf.no } : {}) }) : null;
+  const paymentSource = rfr?.id ? new URLSearchParams({ sourceRfrId: rfr.id, ...(rfr.no ? { sourceRfrNo: rfr.no } : {}) }) : null;
+  const replenishmentAddHref = replenishmentSource
+    ? `${RevolvingFundReplenishmentAddLink}?${replenishmentSource}`
+    : RevolvingFundReplenishmentAddLink;
+  const paymentStep = currentStep === "DV" || currentStep === "CV" ? currentStep : (payment?.kind ?? "DV/CV");
+  const paymentHref = payment?.id
+    ? payment.kind === "CV"
+      ? getCashVoucherViewLink(payment.id)
+      : getDisbursementVoucherViewLink(payment.id)
+    : canCreatePayment
+      ? `${DisbursementVoucherAddLink}${paymentSource ? `?${paymentSource}` : ""}`
+      : undefined;
+
+  return (
+    <ModuleTransactionTracker
+      label="Revolving fund workflow"
+      currentStep={currentStep}
+      onStepClick={
+        onStepClick || onCreatePayment
+          ? (step) => {
+              if ((step.code === "DV" || step.code === "CV") && canCreatePayment && !payment?.id && onCreatePayment) {
+                onCreatePayment(step.code);
+                return;
+              }
+              onStepClick?.(step);
+            }
+          : undefined
+      }
+      steps={[
+        {
+          code: "RF",
+          label: "Revolving Fund",
+          documentNo: rf?.no,
+          href: currentStep !== "RF" && rf?.id ? getRevolvingFundViewLink(rf.id) : undefined,
+        },
+        {
+          code: "RFR",
+          label: "Revolving Fund Replenishment",
+          documentNo: rfr?.no,
+          href:
+            currentStep !== "RFR" && rfr?.id
+              ? getRevolvingFundReplenishmentViewLink(rfr.id)
+              : canCreateReplenishment
+                ? replenishmentAddHref
+                : undefined,
+        },
+        ...(paymentStep === "DV/CV"
+          ? [
+              {
+                code: "DV",
+                label: "Disbursement Voucher",
+                href: canCreatePayment ? `${DisbursementVoucherAddLink}${paymentSource ? `?${paymentSource}` : ""}` : undefined,
+              },
+              {
+                code: "CV",
+                label: "Cash Voucher",
+                href: canCreatePayment ? `${CashVoucherAddLink}${paymentSource ? `?${paymentSource}` : ""}` : undefined,
+                alternativeToPrevious: true,
+              },
+            ]
+          : [
+              {
+                code: paymentStep,
+                label: paymentStep === "DV" ? "Disbursement Voucher" : "Cash Voucher",
+                documentNo: payment?.no ?? paymentNo,
+                href: paymentHref,
+              },
+            ]),
+      ]}
+    />
+  );
+}
+
+function CashAdvanceWorkflowTracker({
+  currentStep,
+  cashAdvance,
+  payment,
+  journalVoucher,
+  canCreatePayment = false,
+  canCreateCv = canCreatePayment,
+  canCreateDv = canCreatePayment,
+  canCreateJournal = false,
+  onCreatePayment,
+  onCreateJournal,
+}: {
+  currentStep: "CA" | "CV" | "DV" | "JV";
+  cashAdvance?: DisbursementVoucherWorkflowDocument;
+  payment?: DisbursementVoucherWorkflowDocument & { kind: "CV" | "DV" };
+  journalVoucher?: DisbursementVoucherWorkflowDocument;
+  canCreatePayment?: boolean;
+  canCreateCv?: boolean;
+  canCreateDv?: boolean;
+  canCreateJournal?: boolean;
+  onCreatePayment?: (kind: "CV" | "DV") => void;
+  onCreateJournal?: () => void;
+}) {
+  const router = useRouter();
+  const paymentKind = currentStep === "CV" || currentStep === "DV" ? currentStep : (payment?.kind ?? "DV/CV");
+  const sourceCaQuery = cashAdvance?.no ? new URLSearchParams({ sourceCaNo: cashAdvance.no }) : null;
+  const paymentHref = payment?.id
+    ? payment.kind === "CV"
+      ? getCashVoucherViewLink(payment.id)
+      : getDisbursementVoucherViewLink(payment.id)
+    : undefined;
+  const sourceVoucherQuery =
+    payment?.id && payment.no
+      ? new URLSearchParams({ sourceVoucherKind: payment.kind, sourceVoucherId: payment.id, sourceVoucherNo: payment.no })
+      : null;
+
+  return (
+    <ModuleTransactionTracker
+      label="Cash advance workflow"
+      currentStep={currentStep}
+      onStepClick={
+        (canCreatePayment && onCreatePayment) || (canCreateJournal && onCreateJournal)
+          ? (step) => {
+              if (step.code === "JV" && canCreateJournal && onCreateJournal && !journalVoucher?.id) onCreateJournal();
+              else if (((step.code === "DV" && canCreateDv) || (step.code === "CV" && canCreateCv)) && onCreatePayment && !payment?.id)
+                onCreatePayment(step.code as "DV" | "CV");
+              else if (step.href) router.push(step.href);
+            }
+          : undefined
+      }
+      steps={[
+        {
+          code: "CA",
+          label: "Cash Advance",
+          documentNo: cashAdvance?.no,
+          href: currentStep !== "CA" && cashAdvance?.id ? getCashAdvanceViewLink(cashAdvance.id) : undefined,
+        },
+        ...(paymentKind === "DV/CV"
+          ? [
+              {
+                code: "DV",
+                label: "Disbursement Voucher",
+                href:
+                  currentStep === "CA" && canCreateDv
+                    ? `${DisbursementVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}`
+                    : undefined,
+              },
+              {
+                code: "CV",
+                label: "Cash Voucher",
+                href: currentStep === "CA" && canCreateCv ? `${CashVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}` : undefined,
+                alternativeToPrevious: true,
+              },
+            ]
+          : [
+              {
+                code: paymentKind,
+                label: paymentKind === "DV" ? "Disbursement Voucher" : "Cash Voucher",
+                documentNo: payment?.no,
+                href: currentStep !== paymentKind ? paymentHref : undefined,
+              },
+            ]),
+        {
+          code: "JV",
+          label: "Journal Voucher",
+          documentNo: journalVoucher?.no,
+          href:
+            currentStep !== "JV" && journalVoucher?.id
+              ? `${JournalVoucherHref}/view/${journalVoucher.id}`
+              : canCreateJournal && onCreateJournal
+                ? `${JournalVoucherHref}/add`
+                : canCreateJournal && sourceVoucherQuery
+                  ? `${JournalVoucherHref}/add?${sourceVoucherQuery}`
+                  : undefined,
+        },
+      ]}
+    />
   );
 }

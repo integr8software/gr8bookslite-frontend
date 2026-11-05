@@ -38,6 +38,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   headerActions,
   summaryCells,
   summaryEndContent,
+  summaryEndColumnId,
   summaryRowHeader,
   toolbarActions = [],
   canConfigureColumnsWhenReadonly = false,
@@ -249,6 +250,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         scrollContainerRef={scrollContainerRef}
         summaryCells={summaryCells}
         summaryEndContent={summaryEndContent}
+        summaryEndColumnId={summaryEndColumnId}
         summaryRowHeader={summaryRowHeader}
         onAddRows={handleAddRows}
         onAutoColumnWidth={onAutoColumnWidth}

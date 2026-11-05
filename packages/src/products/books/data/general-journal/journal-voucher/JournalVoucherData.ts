@@ -57,7 +57,7 @@ export function buildJournalVoucherAuditTimeline({ events, isLoading, isError, h
   isError: boolean;
   hasRecord: boolean;
 }): ModuleApprovalTimelineItem[] {
-  if (!hasRecord) return [];
+  if (!hasRecord) return [{ label: "Not saved", detail: "Audit events will appear after this voucher is saved." }];
   if (isLoading) return [{ label: "Loading audit trail", active: true }];
   if (isError) return [{ label: "Audit trail unavailable", detail: "Could not load activity. Try refreshing.", rejected: true }];
 
@@ -501,4 +501,17 @@ export function reconcileJournalVoucherAdvance(
     }] : []),
     { ...advance, debit: 0, credit: cleared },
   ];
+}
+
+export function getCashAdvanceReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^CA:/i.test(reference))
+      ?.split(":")
+      .slice(1)
+      .join(":")
+      .trim() ?? ""
+  );
 }

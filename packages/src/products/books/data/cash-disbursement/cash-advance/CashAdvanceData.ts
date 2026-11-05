@@ -197,18 +197,22 @@ export function createCashAdvanceAccountingRows(
   accountTitle: string,
   remarks: string,
 ): CashAdvanceAccountingEntry[] {
-  return [...items]
+  const advanceRows = [...items]
     .filter((item) => item.partyCode.trim() || item.partyName.trim() || parseFiniteNumber(item.amount) > 0)
     .sort((left, right) => left.partyName.localeCompare(right.partyName) || left.partyCode.localeCompare(right.partyCode))
-    .flatMap((item) => {
+    .map((item) => {
       const amount = parseFiniteNumber(item.amount).toFixed(2);
       const particulars = item.particulars.trim() || item.remarks?.trim() || remarks.trim();
       const party = { partyCode: item.partyCode, partyName: item.partyName, particulars, responsibilityCenter: item.responsibilityCenter };
-      return [
-        { ...party, id: `${item.id}-advance`, accountCode, accountTitle, debit: amount, credit: "0.00" },
-        { ...party, id: `${item.id}-cash`, accountCode: "", accountTitle: "Cash", debit: "0.00", credit: amount },
-      ];
+      return { ...party, id: `${item.id}-advance`, accountCode, accountTitle, debit: amount, credit: "0.00" };
     });
+  if (!advanceRows.length) return [];
+
+  const cashCredit = advanceRows.reduce((total, row) => total + Math.round(parseFiniteNumber(row.debit) * 100), 0) / 100;
+  return [...advanceRows, {
+    id: "ca-accounting-cash", partyCode: "", partyName: "", accountCode: "", accountTitle: "Cash",
+    debit: "0.00", credit: cashCredit.toFixed(2), particulars: remarks.trim(), responsibilityCenter: "",
+  }];
 }
 
 export function formatCashAdvanceAmount(value: number | string) {

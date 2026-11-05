@@ -27,7 +27,7 @@ export const RevolvingFundReplenishmentPaginationStorageKey = "cash-disbursement
 export const RevolvingFundReplenishmentDetailTablePreferencesStorageKey =
   "gr8books:revolving-fund-replenishment:detail-table-preferences-v3";
 export const RevolvingFundReplenishmentAccountingTablePreferencesStorageKey =
-  "gr8books:revolving-fund-replenishment:accounting-table-preferences-v3";
+  "gr8books:revolving-fund-replenishment:accounting-table-preferences";
 export const RevolvingFundReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
@@ -359,55 +359,47 @@ export const RevolvingFundReplenishmentProtectedEntryColumnIds = new Set<Revolvi
 ]);
 
 export const RevolvingFundReplenishmentAccountingColumnOrder: RevolvingFundReplenishmentAccountingColumnId[] = [
-  "revolvingFundNo",
   "supplierName",
-  "particulars",
   "accountCode",
   "accountTitle",
-  "atcTreatment",
   "debit",
   "credit",
-  "responsibilityCenter",
-  "date",
+  "particulars",
+  "revolvingFundNo",
 ];
 
 export const RevolvingFundReplenishmentDefaultVisibleAccountingColumnIds: RevolvingFundReplenishmentAccountingColumnId[] = [
-  ...RevolvingFundReplenishmentAccountingColumnOrder.filter(
-    (columnId) => columnId !== "date" && columnId !== "responsibilityCenter" && columnId !== "responsibilityCenterCode",
-  ),
+  "supplierName",
+  "accountCode",
+  "accountTitle",
+  "debit",
+  "credit",
+  "particulars",
 ];
 
 export const RevolvingFundReplenishmentAccountingColumnLabels: Record<RevolvingFundReplenishmentAccountingColumnId, string> = {
-  revolvingFundNo: "RF No.",
+  revolvingFundNo: "Reference No",
   date: "RF Date",
   supplierCode: "Supplier/Payee Code",
   supplierName: "Supplier/Payee Name",
   particulars: "Particulars",
   accountCode: "Account Code",
   accountTitle: "Account Title",
-  atcTreatment: "EWT Treatment",
   debit: "Debit",
   credit: "Credit",
-  responsibilityCenterCode: "Responsibility Center Code",
-  responsibilityCenter: "Responsibility Center",
 };
 export const RevolvingFundReplenishmentAccountingColumnWidths: Record<RevolvingFundReplenishmentAccountingColumnId, number> = {
   revolvingFundNo: 130,
   date: 110,
   supplierCode: 150,
-  supplierName: 160,
-  particulars: 170,
-  accountCode: 120,
-  accountTitle: 170,
-  atcTreatment: 120,
-  debit: 110,
-  credit: 110,
-  responsibilityCenterCode: 180,
-  responsibilityCenter: 160,
+  supplierName: 220,
+  particulars: 260,
+  accountCode: 160,
+  accountTitle: 220,
+  debit: 105,
+  credit: 105,
 };
 export const RevolvingFundReplenishmentProtectedAccountingColumnIds = new Set<RevolvingFundReplenishmentAccountingColumnId>([
-  "revolvingFundNo",
-  "supplierName",
   "accountTitle",
   "debit",
   "credit",

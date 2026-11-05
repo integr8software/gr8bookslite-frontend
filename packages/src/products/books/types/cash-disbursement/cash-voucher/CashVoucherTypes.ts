@@ -5,6 +5,7 @@ import type { TransactionAttachment } from "@gr8books/frontend/products/books/ty
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { useCashVoucherPreviewTable } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import type { useCashVoucherActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherActionPage";
+import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 
 export type CashVoucherStatus = "Open" | "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
 
@@ -471,4 +472,16 @@ export type CashVoucherDisbursementType = {
 export type CashVoucherDefaultAccounts = {
   defaultCashAccount: CashVoucherDisbursementType;
   creditAccount?: CashVoucherDisbursementType;
+};
+
+export type CashVoucherWorkflowDocument = { id?: string; no?: string };
+
+export type CashVoucherLinkedReferenceOptions = {
+  referenceText: string;
+  sourceCashAdvanceNo?: string;
+  sourceDocument?: { type: "CV" | "DV" | "JV"; id?: string };
+  receiptType?: "OR" | "AR" | "CR";
+  receiptId?: string;
+  currentDocumentNo?: string;
+  rows: ModuleReferenceRow[];
 };

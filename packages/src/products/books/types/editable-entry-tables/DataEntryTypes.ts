@@ -86,6 +86,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   headerActions?: ReactNode;
   summaryCells?: Record<string, ReactNode>;
   summaryEndContent?: ReactNode;
+  summaryEndColumnId?: string;
   summaryRowHeader?: ReactNode;
   toolbarActions?: ModuleDataEntryToolbarAction[];
   canConfigureColumnsWhenReadonly?: boolean;
@@ -157,6 +158,7 @@ export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
   scrollContainerRef: RefObject<HTMLDivElement | null>;
   summaryCells?: Record<string, ReactNode>;
   summaryEndContent?: ReactNode;
+  summaryEndColumnId?: string;
   summaryRowHeader?: ReactNode;
   onAddRows: (count: number) => void;
   onAutoColumnWidth?: (columnId: string) => void;

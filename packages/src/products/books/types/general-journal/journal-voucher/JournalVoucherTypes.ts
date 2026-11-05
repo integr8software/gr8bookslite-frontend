@@ -1,6 +1,7 @@
 import type { JournalVoucherLineColumnIds } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import type { Tax } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
+import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 
 export type JournalVoucherStatus = "Draft" | "For Approval" | "Disapproved" | "Posted" | "Cancelled";
 
@@ -163,4 +164,16 @@ export type JournalVoucherLookups = {
   parties: JournalVoucherLookupParty[];
   responsibilityCenters: JournalVoucherLookupResponsibilityCenter[];
   taxCodes: JournalVoucherLookupTax[];
+};
+
+export type JournalVoucherWorkflowDocument = { id?: string; no?: string };
+
+export type JournalVoucherLinkedReferenceOptions = {
+  referenceText: string;
+  sourceCashAdvanceNo?: string;
+  sourceDocument?: { type: "CV" | "DV" | "JV"; id?: string };
+  receiptType?: "OR" | "AR" | "CR";
+  receiptId?: string;
+  currentDocumentNo?: string;
+  rows: ModuleReferenceRow[];
 };

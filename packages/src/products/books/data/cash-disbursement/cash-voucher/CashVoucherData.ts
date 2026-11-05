@@ -59,7 +59,6 @@ export function ensureCashVoucherLineEntries(entries: CashVoucherLineEntry[]) {
   return entries.length > 0 ? entries : [createBlankCashVoucherLineEntry()];
 }
 
-
 const LegacyDemoAttachmentNames = new Set([
   "invoice-office-depot.pdf",
   "approval-memo-q2.docx",
@@ -821,4 +820,39 @@ function normalizePaymentDetails(paymentDetails: CashVoucherPaymentDetails): Cas
 function getCashVoucherPartyCode(partyName: string) {
   void partyName;
   return "";
+}
+
+export function getPettyCashReplenishmentReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^PCR:/i.test(reference))
+      ?.slice(4)
+      .trim() ?? ""
+  );
+}
+
+export function getRevolvingFundReplenishmentReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^RFR:/i.test(reference))
+      ?.slice(4)
+      .trim() ?? ""
+  );
+}
+
+export function getCashAdvanceReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^CA:/i.test(reference))
+      ?.split(":")
+      .slice(1)
+      .join(":")
+      .trim() ?? ""
+  );
 }

@@ -9,9 +9,9 @@ const field = (key: string, label: string, sensitive = false): Employee201Field 
 export const Employee201Tabs: { id: Employee201Tab; label: string }[] = [
   { id: "profile", label: "Profile & IDs" },
   { id: "employment", label: "Employment" },
-  { id: "payroll", label: "Payroll & Payment" },
   { id: "timekeeping", label: "Timekeeping & Leave" },
   { id: "background", label: "Family & Background" },
+  { id: "payroll", label: "Payroll & Payment" },
 ];
 
 export const Employee201MasterFields: Employee201Field[] = [

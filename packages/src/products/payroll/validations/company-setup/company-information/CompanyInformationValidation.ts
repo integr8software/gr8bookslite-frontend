@@ -12,7 +12,9 @@ export const CompanyInformationStorageSchema = z.object({
   registeredName: z.string(),
   tradeName: z.string(),
   companyType: z.string(),
+  companyTypeOther: z.string(),
   employerSector: z.string(),
+  employerSectorOther: z.string(),
   vatRegistrationStatus: z.string(),
   industry: z.string(),
   registrationNumber: z.string(),
@@ -63,15 +65,15 @@ const CompanyInformationSubmitSchema = CompanyInformationStorageSchema.extend({
   registeredName: requiredText,
   companyType: requiredText,
   employerSector: requiredText,
-  registrationNumber: requiredText,
+  registrationNumber: z.string(),
   tin: requiredText,
   revenueDistrictOffice: requiredText,
   sssEmployerNumber: requiredText,
   philhealthEmployerNumber: requiredText,
   pagibigEmployerId: requiredText,
   industry: requiredText,
-  companyStatus: requiredText,
-  payrollAccountStatus: requiredText,
+  companyStatus: z.string(),
+  payrollAccountStatus: z.string(),
   country: requiredText,
   city: requiredText,
   province: requiredText,
@@ -91,6 +93,12 @@ const CompanyInformationSubmitSchema = CompanyInformationStorageSchema.extend({
   }
   if (values.foreignAddress.trim() && !values.foreignCountry.trim()) {
     context.addIssue({ code: "custom", path: ["foreignCountry"], message: "Enter the foreign country." });
+  }
+  if (values.companyType === "Other" && !values.companyTypeOther.trim()) {
+    context.addIssue({ code: "custom", path: ["companyTypeOther"], message: "Specify the company type." });
+  }
+  if (values.employerSector === "Other" && !values.employerSectorOther.trim()) {
+    context.addIssue({ code: "custom", path: ["employerSectorOther"], message: "Specify the employer sector." });
   }
 });
 

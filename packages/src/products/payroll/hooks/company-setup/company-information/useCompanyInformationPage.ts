@@ -79,7 +79,9 @@ export function useCompanyInformationPage() {
         nextErrors.companyCode ||
           nextErrors.registeredName ||
           nextErrors.companyType ||
+          nextErrors.companyTypeOther ||
           nextErrors.employerSector ||
+          nextErrors.employerSectorOther ||
           nextErrors.registrationNumber ||
           nextErrors.industry ||
           nextErrors.companyStatus ||

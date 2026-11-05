@@ -41,6 +41,7 @@ const requiredShift = z.string().trim().min(1, "Choose a shift or REST DAY.");
 const PeriodTemplateSchema = z.object({
   code: requiredCode,
   name: requiredName,
+  groupCode: requiredGroup,
   frequency: z.enum(PayFrequencyOptions, { error: "Choose a period type." }),
   firstCutoff: z.string().trim().min(1, "Enter the first cutoff window."),
   firstPayoutDay: z.string().trim().min(1, "Enter the first payout rule."),
@@ -56,8 +57,6 @@ const LeaveTypeSchema = z.object({
 
 const PolicySchema = z
   .object({
-    code: requiredCode,
-    name: requiredName,
     groupCode: requiredGroup,
     effectiveDate: requiredDate,
     timekeepingProcess: z.enum(["Upload logs", "Summary"], { error: "Choose a timekeeping process." }),
@@ -178,7 +177,7 @@ function uniqueCodes(rows: { code: string }[], context: z.RefinementCtx) {
 }
 
 const PayrollSetupPreviewSaveSchema = PayrollSetupStorageSchema.extend({
-  policies: z.array(PolicySchema).superRefine(uniqueCodes),
+  policies: z.array(PolicySchema),
   periodTemplates: z.array(PeriodTemplateSchema).superRefine(uniqueCodes),
   periods: z.array(PeriodSchema).superRefine(uniqueCodes),
   calendars: z.array(CalendarSchema).superRefine(uniqueCodes),
@@ -198,6 +197,12 @@ const PayrollSetupPreviewSaveSchema = PayrollSetupStorageSchema.extend({
       }
     });
   }
+
+  values.periodTemplates.forEach((template, index) => {
+    if (!groupCodes.has(template.groupCode.trim().toLowerCase())) {
+      context.addIssue({ code: "custom", path: ["periodTemplates", index, "groupCode"], message: "Choose an existing payroll group." });
+    }
+  });
 
   values.weeklySchedules.forEach((row, index) => {
     for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const) {
@@ -336,7 +341,7 @@ export function validatePayrollSetupPreview(values: PayrollSetupValues, tab: Pay
     divisions: "Division",
     payrollGroups: "Payroll group",
     policies: "Payroll/timekeeping policy",
-    periodTemplates: "Period template",
+    periodTemplates: "Payroll cutoff",
     periods: "Payroll period",
     calendars: "Work calendar",
     schedules: "Work shift",

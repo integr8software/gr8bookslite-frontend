@@ -7,7 +7,9 @@ export type CompanyInformationValues = {
   registeredName: string;
   tradeName: string;
   companyType: string;
+  companyTypeOther: string;
   employerSector: string;
+  employerSectorOther: string;
   vatRegistrationStatus: string;
   industry: string;
   registrationNumber: string;

@@ -76,16 +76,16 @@ export function Employee201MaintenanceSection({ file, section, setup, onAdd, onC
             <h4 className="text-sm font-bold text-darknavy">{editingId ? "Correct mock record" : isVersioned ? "New effective-dated version" : `New ${section.title.toLowerCase()} record`}</h4>
             <p className="mt-1 text-sm text-darknavy/55">{editingId ? "This replaces the selected mock value; a backend audit trail is not connected." : "Existing dated records remain visible in the 201 file history."}</p>
           </div>
-          {isVersioned ? (
-            <PayrollCompactFormField label="Effective From" htmlFor={`employee-201-effective-${section.id}`} required>
-              <input id={`employee-201-effective-${section.id}`} type="date" value={effectiveFrom}
-                onChange={(event) => { setEffectiveFrom(event.target.value); setError(""); }} />
-            </PayrollCompactFormField>
-          ) : null}
           <Employee201MaintenanceFields sectionId={section.id}
             fields={section.fields.filter((field) => !isVersioned || !["salaryEffectivityDate", "scheduleValidFrom"].includes(field.key))}
             values={values}
             setup={setup}
+            beforeFields={isVersioned ? (
+              <PayrollCompactFormField label="Effective From" htmlFor={`employee-201-effective-${section.id}`} required>
+                <input id={`employee-201-effective-${section.id}`} type="date" value={effectiveFrom}
+                  onChange={(event) => { setEffectiveFrom(event.target.value); setError(""); }} />
+              </PayrollCompactFormField>
+            ) : undefined}
             onChange={(key, value) => {
               setValues((current) => ({
                 ...current,

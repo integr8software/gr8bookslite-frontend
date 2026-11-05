@@ -308,7 +308,7 @@ function JournalVoucherActionInner() {
         </div>
 
         <ModuleReferenceTable
-          emptyState={<p role="status">No linked references for this Journal Voucher.</p>}
+          emptyState={referenceRows.length === 0 ? <p role="status">No linked references for this Journal Voucher.</p> : undefined}
           sourceDocument={page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined}
           referenceText={paymentSource.data?.referenceNo ?? ""}
           currentDocumentNo={page.values.transactionNo}

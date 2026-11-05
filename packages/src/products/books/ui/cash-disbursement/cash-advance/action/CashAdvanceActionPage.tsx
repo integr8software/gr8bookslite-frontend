@@ -5,6 +5,7 @@ import { useTransactionApprovalHistory } from "@gr8books/frontend/shared/hooks/a
 import { Suspense, useMemo, useState } from "react";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
+import { createCashAdvanceReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 
 import { useParams, useRouter } from "next/navigation";
 import { CashAdvanceLink, CashAdvanceStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
@@ -90,6 +91,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     enabled: Boolean(recordId && form.record),
     refetchOnMount: "always",
   });
+  const referenceRows = releaseSummary.data ? createCashAdvanceReferenceRows(releaseSummary.data) : [];
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories("CA");
@@ -174,7 +176,11 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           onUpdateAutomaticDueDate={form.updateAutomaticDueDate}
         />
         <CashAdvanceReferenceSection
-          emptyState={<p role="status">No linked releases or settlements for this Cash Advance.</p>}
+          emptyState={
+            !releaseSummary.isLoading && !releaseSummary.isError && referenceRows.length === 0
+              ? <p role="status">No linked releases or settlements for this Cash Advance.</p>
+              : undefined
+          }
           transactionNo={form.record?.transNo}
           summary={releaseSummary.data}
           isLoading={releaseSummary.isLoading}

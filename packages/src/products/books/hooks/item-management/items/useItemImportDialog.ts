@@ -8,6 +8,8 @@ import {
   itemSaveError,
 } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementApi";
 import { fetchItemCategoryOptions } from "@gr8books/frontend/products/books/services/item-management/item-category/ItemCategoryApi";
+import { ItemCategoryActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/item-category/ItemCategoryConstants";
+import { ItemActiveStatus, ItemDefaultStatus, ItemInactiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import toast from "react-hot-toast";
 import {
   ItemImportBasicColumns,
@@ -46,7 +48,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
   const companyId = useAppStore((state) => state.activeCompanyId);
   const numbering = useTransactionNumberSetupStore();
   const references = useQuery({
-    queryKey: ["item-import-references", companyId],
+    queryKey: ItemManagementQueryKeys.importReferences(companyId),
     queryFn: async () => ({ ...(await fetchItemReferenceOptions()), categories: await fetchItemCategoryOptions() }),
     enabled: companyId !== null,
   });
@@ -70,7 +72,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
           const row = rows[index];
           if (!references.data) errors.primaryCategory = "Category and UOM references are unavailable. Try reopening the uploader.";
           else {
-            if (!references.data.categories.some((category) => category.id === row.primaryCategory && category.status === "Active"))
+            if (!references.data.categories.some((category) => category.id === row.primaryCategory && category.status === ItemCategoryActiveStatus))
               errors.primaryCategory = "Enter an active category ID.";
             if (!references.data.units.some((unit) => unit.value === row.uom)) errors.uom = "Enter an active UOM ID.";
           }
@@ -131,7 +133,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
   }
   function addBlankRow() {
     if (busy.current) return;
-    append([{ code: "", name: "", itemType: "", uom: "", primaryCategory: "", description: "", status: "Active" }]);
+    append([{ code: "", name: "", itemType: "", uom: "", primaryCategory: "", description: "", status: ItemDefaultStatus }]);
     setPage(Math.ceil((rows.length + 1) / ItemImportPageSize));
   }
   function toggleSelected(id: string, checked: boolean) {
@@ -181,7 +183,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
             uom: "",
             primaryCategory: "",
             description: "",
-            status: "Active" as const,
+            status: ItemDefaultStatus,
           }),
         };
         cells.forEach((value, columnOffset) => {
@@ -191,8 +193,8 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
               [target]:
                 target === "status" && /^(active|inactive)$/i.test(value.trim())
                   ? value.trim().toLowerCase() === "active"
-                    ? "Active"
-                    : "Inactive"
+                    ? ItemActiveStatus
+                    : ItemInactiveStatus
                   : value,
             });
         });

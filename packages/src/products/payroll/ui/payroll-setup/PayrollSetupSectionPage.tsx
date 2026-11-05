@@ -13,6 +13,8 @@ import type { PayrollSetupTab } from "@gr8books/frontend/products/payroll/types/
 import { PayrollCompactFormField } from "@gr8books/frontend/products/payroll/ui/PayrollCompactFormField";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
+import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { TransactionDateInput } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 import { PayrollEditableList } from "./PayrollEditableList";
 import { CompanySetupProgressCard } from "../company-setup/CompanySetupProgressCard";
 
@@ -35,10 +37,10 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
       />
       <p className="text-xs font-medium text-darknavy/55">Mock workspace data · Saved in this browser</p>
       {tab === "organization" ? <CompanySetupProgressCard /> : null}
-      <p className="rounded-lg border border-skyblue/25 bg-skyblue/5 px-4 py-3 text-sm text-darknavy/70">
-        Fields marked * are required when you add an entry. Save checks this section only; you can complete other sections later. Payroll groups
-        are needed for group-specific rules and schedules. These are editable drafts, not approved payroll settings.
-      </p>
+      <div role="note" className="rounded-lg border border-amber-200/90 bg-amber-50/70 px-4 py-3 text-sm text-amber-900">
+        Fields marked * are required when you add an entry. Save checks this section only; you can complete other sections later. Payroll
+        groups are needed for group-specific rules and schedules. These are editable drafts, not approved payroll settings.
+      </div>
       {tabNotice ? (
         <p role="status" className="rounded-md border border-darknavy/10 bg-white px-4 py-3 text-sm text-darknavy">
           {tabNotice}
@@ -47,9 +49,8 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
       <div className="grid min-w-0 gap-5">
         <div className="grid min-w-0 gap-5">
           {tab === "payroll" ? (
-            <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
-              <h2 className="text-base font-semibold text-darknavy">Payroll calendar</h2>
-              <p className="mb-5 mt-1 text-sm text-darknavy/60">Set the frequency and cutoff schedule for upcoming pay runs.</p>
+            <TransactionSection number={1} title="Payroll calendar" collapsible defaultCollapsed={false}>
+              <p className="mb-4 text-xs text-darknavy/60">Set the frequency and cutoff schedule for upcoming pay runs.</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <PayrollCompactFormField label="Pay Frequency" required>
                   <select
@@ -87,19 +88,22 @@ export function PayrollSetupSectionPage({ tab }: { tab: PayrollSetupTab }) {
                   </PayrollCompactFormField>
                 ) : null}
                 <PayrollCompactFormField label="First Pay Date">
-                  <input
-                    type="date"
+                  <TransactionDateInput
+                    id="payroll-calendar-first-pay-date"
+                    label="First Pay Date"
                     value={page.values.firstPayDate}
-                    onChange={(event) => page.updateCalendar("firstPayDate", event.target.value)}
+                    onChange={(value) => page.updateCalendar("firstPayDate", value)}
+                    className="w-full"
                   />
                 </PayrollCompactFormField>
               </div>
-            </section>
+            </TransactionSection>
           ) : null}
           {page.isLoaded ? (
-            definitions.map((definition) => (
+            definitions.map((definition, index) => (
               <PayrollEditableList
                 key={definition.key}
+                sectionNumber={tab === "payroll" ? index + 2 : index + 1}
                 definition={definition}
                 rows={page.values[definition.key]}
                 groupOptions={page.values.payrollGroups.map((group) => group.code).filter(Boolean)}

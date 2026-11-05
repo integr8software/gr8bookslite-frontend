@@ -6,6 +6,8 @@ import type { PayrollListDefinition } from "@gr8books/frontend/products/payroll/
 import type { PayrollSetupListKey, PayrollSetupRow } from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
 import { PayrollCompactFormField } from "@gr8books/frontend/products/payroll/ui/PayrollCompactFormField";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
+import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { TransactionDateInput } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 
 type Props = {
   definition: PayrollListDefinition;
@@ -13,13 +15,25 @@ type Props = {
   groupOptions: string[];
   shiftOptions: string[];
   fieldErrors: Record<string, string>;
+  sectionNumber?: number | string;
   onAdd: (key: PayrollSetupListKey) => void;
   onRemove: (key: PayrollSetupListKey, id: string) => void;
   onUpdate: (key: PayrollSetupListKey, id: string, field: string, value: string) => void;
   onMaskBankAccount: (id: string) => void;
 };
 
-export function PayrollEditableList({ definition, rows, groupOptions, shiftOptions, fieldErrors, onAdd, onRemove, onUpdate, onMaskBankAccount }: Props) {
+export function PayrollEditableList({
+  definition,
+  rows,
+  groupOptions,
+  shiftOptions,
+  fieldErrors,
+  sectionNumber,
+  onAdd,
+  onRemove,
+  onUpdate,
+  onMaskBankAccount,
+}: Props) {
   const [focusedAccountId, setFocusedAccountId] = useState<string | null>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(() => new Set());
 
@@ -37,37 +51,49 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
   }, [definition.fields, definition.key, fieldErrors, rows]);
 
   return (
-    <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-darknavy">{definition.title}</h2>
-          <p className="mt-1 text-sm text-darknavy/60">{definition.description}</p>
-        </div>
+    <TransactionSection
+      number={sectionNumber}
+      title={definition.title}
+      collapsible
+      defaultCollapsed={false}
+      actions={
         <button type="button" onClick={() => onAdd(definition.key)} className={moduleHeaderActionClassNames.secondary}>
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add
         </button>
-      </div>
+      }
+    >
+      {definition.description ? <p className="mb-4 text-xs text-darknavy/60">{definition.description}</p> : null}
+
       <div className="space-y-3">
         {rows.length === 0 ? (
           <p className="rounded-md bg-offwhite px-4 py-3 text-sm text-darknavy/55">No entries yet. Select Add to create one.</p>
         ) : null}
         {rows.map((row, index) => (
-          <div key={row.id} className="overflow-hidden rounded-lg border border-darknavy/10 bg-white">
-            <div className="flex items-center gap-3 bg-offwhite/45 px-3 py-3 sm:px-4">
+          <div
+            key={row.id}
+            data-transaction-section=""
+            className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-sm"
+          >
+            <div className="flex items-center gap-3 border-b border-slate-200/90 bg-slate-50/75 px-3 py-2.5 sm:px-4">
               <button
                 type="button"
                 aria-expanded={expandedRows.has(row.id)}
                 aria-controls={`payroll-entry-fields-${row.id}`}
-                onClick={() => setExpandedRows((current) => {
-                  const next = new Set(current);
-                  if (next.has(row.id)) next.delete(row.id);
-                  else next.add(row.id);
-                  return next;
-                })}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+                onClick={() =>
+                  setExpandedRows((current) => {
+                    const next = new Set(current);
+                    if (next.has(row.id)) next.delete(row.id);
+                    else next.add(row.id);
+                    return next;
+                  })
+                }
+                className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
               >
-                <ChevronDown className={`h-4 w-4 shrink-0 text-darknavy/55 transition-transform ${expandedRows.has(row.id) ? "rotate-180" : ""}`} aria-hidden="true" />
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-darknavy/55 transition-transform ${expandedRows.has(row.id) ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-darknavy">{getEntryTitle(definition, row, index)}</span>
                   <span className="mt-0.5 block truncate text-xs text-darknavy/55">{getEntrySummary(definition, row)}</span>
@@ -84,102 +110,108 @@ export function PayrollEditableList({ definition, rows, groupOptions, shiftOptio
               </button>
             </div>
             {expandedRows.has(row.id) ? (
-              <div id={`payroll-entry-fields-${row.id}`} className="border-t border-darknavy/10 p-3 sm:p-4">
+              <div id={`payroll-entry-fields-${row.id}`} className="p-3 sm:p-4">
                 <div className="grid gap-4 sm:grid-cols-2">
-              {definition.fields.filter((field) => isVisibleField(definition.key, row, field.key)).map((field) => {
-                const id = `payroll-${definition.key}-${row.id}-${field.key}`;
-                const options =
-                  field.optionsFrom === "payrollGroups"
-                    ? groupOptions
-                    : field.optionsFrom === "shifts"
-                      ? ["REST DAY", ...shiftOptions]
-                      : field.options;
-                const required = isRequiredField(definition.key, row, field.key, field.required);
-                const error = fieldErrors[`${definition.key}.${row.id}.${field.key}`];
-                return (
-                  <Fragment key={field.key}>
-                    {field.section ? (
-                      <h3 className="border-b border-darknavy/10 pb-2 pt-3 text-sm font-semibold text-darknavy sm:col-span-2">
-                        {field.section}
-                      </h3>
-                    ) : null}
-                    <PayrollCompactFormField
-                      label={field.label}
-                      htmlFor={id}
-                      required={required}
-                      helper={field.helper}
-                      error={error}
-                    >
-                      {options ? (
-                        <select
-                          id={id}
-                          aria-invalid={Boolean(error)}
-                          value={row[field.key] ?? ""}
-                          onChange={(event) => onUpdate(definition.key, row.id, field.key, event.target.value)}
-                        >
-                          <option value="">Select {field.label}</option>
-                          {options.map((option) => (
-                            <option key={option} value={option}>
-                              {option}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          id={id}
-                          aria-invalid={Boolean(error)}
-                          type={
-                            field.type === "date" || field.type === "month"
-                              ? field.type
-                              : field.type === "time"
-                                ? "time"
-                                : field.type === "number"
-                                  ? "number"
-                                  : field.type === "account" && focusedAccountId === row.id
-                                    ? "password"
-                                    : "text"
-                          }
-                          value={row[field.key] ?? ""}
-                          readOnly={field.readOnly}
-                          className={field.readOnly ? "bg-darknavy/5 text-darknavy/65" : undefined}
-                          min={field.type === "number" ? 0 : undefined}
-                          step={field.type === "number" ? "any" : undefined}
-                          placeholder={field.type === "account" ? "Enter account number" : undefined}
-                          onChange={(event) => onUpdate(definition.key, row.id, field.key, event.target.value)}
-                          onBlur={
-                            field.type === "account"
-                              ? () => {
-                                  onMaskBankAccount(row.id);
-                                  setFocusedAccountId(null);
+                  {definition.fields
+                    .filter((field) => isVisibleField(definition.key, row, field.key))
+                    .map((field) => {
+                      const id = `payroll-${definition.key}-${row.id}-${field.key}`;
+                      const options =
+                        field.optionsFrom === "payrollGroups"
+                          ? groupOptions
+                          : field.optionsFrom === "shifts"
+                            ? ["REST DAY", ...shiftOptions]
+                            : field.options;
+                      const required = isRequiredField(definition.key, row, field.key, field.required);
+                      const error = fieldErrors[`${definition.key}.${row.id}.${field.key}`];
+                      return (
+                        <Fragment key={field.key}>
+                          {field.section ? (
+                            <h3 className="border-b border-slate-200/90 pb-2 pt-3 text-sm font-bold text-darknavy sm:col-span-2">
+                              {field.section}
+                            </h3>
+                          ) : null}
+                          <PayrollCompactFormField label={field.label} htmlFor={id} required={required} helper={field.helper} error={error}>
+                            {options ? (
+                              <select
+                                id={id}
+                                aria-invalid={Boolean(error)}
+                                value={row[field.key] ?? ""}
+                                onChange={(event) => onUpdate(definition.key, row.id, field.key, event.target.value)}
+                              >
+                                <option value="">Select {field.label}</option>
+                                {options.map((option) => (
+                                  <option key={option} value={option}>
+                                    {option}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : field.type === "date" ? (
+                              <TransactionDateInput
+                                id={id}
+                                label={field.label}
+                                value={row[field.key] ?? ""}
+                                onChange={(value) => onUpdate(definition.key, row.id, field.key, value)}
+                                className="w-full"
+                              />
+                            ) : (
+                              <input
+                                id={id}
+                                aria-invalid={Boolean(error)}
+                                type={
+                                  field.type === "month"
+                                    ? "month"
+                                    : field.type === "time"
+                                      ? "time"
+                                      : field.type === "number"
+                                        ? "number"
+                                        : field.type === "account" && focusedAccountId === row.id
+                                          ? "password"
+                                          : "text"
                                 }
-                              : undefined
-                          }
-                          onFocus={
-                            field.type === "account"
-                              ? (event) => {
-                                  setFocusedAccountId(row.id);
-                                  event.target.select();
+                                value={row[field.key] ?? ""}
+                                readOnly={field.readOnly}
+                                className={field.readOnly ? "bg-darknavy/5 text-darknavy/65" : undefined}
+                                min={field.type === "number" ? 0 : undefined}
+                                step={field.type === "number" ? "any" : undefined}
+                                placeholder={field.type === "account" ? "Enter account number" : undefined}
+                                onChange={(event) => onUpdate(definition.key, row.id, field.key, event.target.value)}
+                                onBlur={
+                                  field.type === "account"
+                                    ? () => {
+                                        onMaskBankAccount(row.id);
+                                        setFocusedAccountId(null);
+                                      }
+                                    : undefined
                                 }
-                              : undefined
-                          }
-                        />
-                      )}
-                    </PayrollCompactFormField>
-                  </Fragment>
-                );
-              })}
+                                onFocus={
+                                  field.type === "account"
+                                    ? (event) => {
+                                        setFocusedAccountId(row.id);
+                                        event.target.select();
+                                      }
+                                    : undefined
+                                }
+                              />
+                            )}
+                          </PayrollCompactFormField>
+                        </Fragment>
+                      );
+                    })}
                 </div>
               </div>
             ) : null}
           </div>
         ))}
       </div>
-    </section>
+    </TransactionSection>
   );
 }
 
 function getEntryTitle(definition: PayrollListDefinition, row: PayrollSetupRow, index: number) {
-  const titleField = definition.fields.find((field) => ["name", "bank", "institution", "groupCode", "code", "kind"].includes(field.key) && row[field.key]?.trim());
+  const titleField = definition.fields.find(
+    (field) => ["name", "bank", "institution", "groupCode", "code", "kind"].includes(field.key) && row[field.key]?.trim(),
+  );
   const title = titleField ? row[titleField.key].trim() : "New entry";
   return `${title} · ${index + 1}`;
 }

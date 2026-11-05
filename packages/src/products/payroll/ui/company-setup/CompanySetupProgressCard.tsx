@@ -7,9 +7,7 @@ import {
   getCompanyInformationCompletion,
   readCompanyInformation,
 } from "@gr8books/frontend/products/payroll/data/company-setup/company-information/CompanyInformationData";
-import {
-  CompanyInformationSavedEvent,
-} from "@gr8books/frontend/products/payroll/constants/company-setup/company-information/CompanyInformationConstants";
+import { CompanyInformationSavedEvent } from "@gr8books/frontend/products/payroll/constants/company-setup/company-information/CompanyInformationConstants";
 import type { CompanyInformationValues } from "@gr8books/frontend/products/payroll/types/company-setup/company-information/CompanyInformationTypes";
 
 export function CompanySetupProgressCard() {
@@ -25,7 +23,11 @@ export function CompanySetupProgressCard() {
   const completion = getCompanyInformationCompletion(values);
 
   return (
-    <section aria-label="Company setup progress" className="grid gap-5 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] xl:items-center">
+    <section
+      aria-label="Company setup progress"
+      data-transaction-section=""
+      className="grid gap-5 rounded-lg border border-slate-200/90 bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] xl:items-center"
+    >
       <div className="flex items-center gap-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-offwhite font-semibold text-darknavy/55">
           {values.logoDataUrl ? (
@@ -44,7 +46,14 @@ export function CompanySetupProgressCard() {
           <span className="font-medium">Company setup</span>
           <span className="font-semibold">{completion}%</span>
         </div>
-        <div role="progressbar" aria-label="Company setup completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={completion} className="mt-2 h-2 overflow-hidden rounded-full bg-darknavy/10">
+        <div
+          role="progressbar"
+          aria-label="Company setup completion"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={completion}
+          className="mt-2 h-2 overflow-hidden rounded-full bg-darknavy/10"
+        >
           <div className="h-full rounded-full bg-skyblue" style={{ width: `${completion}%` }} />
         </div>
       </div>

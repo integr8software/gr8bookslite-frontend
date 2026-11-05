@@ -18,6 +18,7 @@ import type {
 } from "@gr8books/frontend/products/payroll/types/company-setup/company-information/CompanyInformationTypes";
 import { FormField, ModuleInputDefaultClassName } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 import { PayrollCompactFormField } from "@gr8books/frontend/products/payroll/ui/PayrollCompactFormField";
+import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { CompanyAddressPicker } from "./CompanyAddressPicker";
 
 type Props = {
@@ -137,7 +138,9 @@ function AddressAndContactFields({ values, errors, onFieldChange, onSameMailingA
     values.houseUnit,
     values.subdivision,
   ].some((value) => value.trim().length > 0);
-  const hasAddressErrors = ["country", "province", "city", "street", "zip", "mailingAddress"].some((field) => Boolean(errors[field as keyof typeof errors]));
+  const hasAddressErrors = ["country", "province", "city", "street", "zip", "mailingAddress"].some((field) =>
+    Boolean(errors[field as keyof typeof errors]),
+  );
   const showAddressDetails = hasAddressDetails || hasAddressErrors || isManualEntryOpen;
 
   function updateAddressField(field: CompanyTextField, value: string) {
@@ -156,15 +159,26 @@ function AddressAndContactFields({ values, errors, onFieldChange, onSameMailingA
   }
 
   function applyAddressSuggestion(address: {
-    country: string; region: string; province: string; city: string; barangay: string; zip: string;
-    street: string; houseLotBlock: string; houseUnit: string; subdivision: string;
+    country: string;
+    region: string;
+    province: string;
+    city: string;
+    barangay: string;
+    zip: string;
+    street: string;
+    houseLotBlock: string;
+    houseUnit: string;
+    subdivision: string;
   }) {
     (Object.entries(address) as [CompanyTextField, string][]).forEach(([field, value]) => onFieldChange(field, value));
   }
 
   return (
     <div className="grid gap-5">
-      <FieldSection title="Registered business address" description="Search for a location, confirm the province and barangay, then review the address details below.">
+      <FieldSection
+        title="Registered business address"
+        description="Search for a location, confirm the province and barangay, then review the address details below."
+      >
         <div className="grid gap-5">
           <div>
             <p className="mb-2 text-sm font-semibold text-darknavy">Search address</p>
@@ -174,33 +188,70 @@ function AddressAndContactFields({ values, errors, onFieldChange, onSameMailingA
           {!showAddressDetails ? (
             <>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <button type="button" onClick={() => { setIsManualEntryOpen(true); if (!values.country.trim()) onFieldChange("country", "Philippines"); }} className="text-sm font-semibold text-darknavy underline decoration-darknavy/25 underline-offset-4 transition hover:text-skyblue">Enter address manually</button>
-                <button type="button" onClick={() => setIsCountryOpen((open) => !open)} className="text-sm font-medium text-darknavy/60 transition hover:text-darknavy">{isCountryOpen ? "Hide country" : `Country: ${values.country || "Philippines"} · Change`}</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsManualEntryOpen(true);
+                    if (!values.country.trim()) onFieldChange("country", "Philippines");
+                  }}
+                  className="text-sm font-semibold text-darknavy underline decoration-darknavy/25 underline-offset-4 transition hover:text-skyblue"
+                >
+                  Enter address manually
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsCountryOpen((open) => !open)}
+                  className="text-sm font-medium text-darknavy/60 transition hover:text-darknavy"
+                >
+                  {isCountryOpen ? "Hide country" : `Country: ${values.country || "Philippines"} · Change`}
+                </button>
               </div>
-              {isCountryOpen ? <div className="max-w-md">{CompanyAddressFields.filter((field) => field.key === "country").map(renderLocationField)}</div> : null}
+              {isCountryOpen ? (
+                <div className="max-w-md">{CompanyAddressFields.filter((field) => field.key === "country").map(renderLocationField)}</div>
+              ) : null}
             </>
           ) : (
             <div className="grid gap-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-darknavy">Review address details</p>
-                <button type="button" onClick={() => setIsCountryOpen((open) => !open)} className="text-sm font-medium text-darknavy/60 transition hover:text-darknavy">{isCountryOpen ? "Hide country" : `Country: ${values.country || "Philippines"} · Change`}</button>
+                <button
+                  type="button"
+                  onClick={() => setIsCountryOpen((open) => !open)}
+                  className="text-sm font-medium text-darknavy/60 transition hover:text-darknavy"
+                >
+                  {isCountryOpen ? "Hide country" : `Country: ${values.country || "Philippines"} · Change`}
+                </button>
               </div>
-              {isCountryOpen ? <div className="max-w-md">{CompanyAddressFields.filter((field) => field.key === "country").map(renderLocationField)}</div> : null}
+              {isCountryOpen ? (
+                <div className="max-w-md">{CompanyAddressFields.filter((field) => field.key === "country").map(renderLocationField)}</div>
+              ) : null}
               <div className="grid gap-4 sm:grid-cols-2">
-                {CompanyAddressFields.filter((field) => ["region", "province", "city", "barangay", "zip"].includes(field.key)).map(renderLocationField)}
+                {CompanyAddressFields.filter((field) => ["region", "province", "city", "barangay", "zip"].includes(field.key)).map(
+                  renderLocationField,
+                )}
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-darknavy">Street details</h3>
                 <p className="mb-4 mt-1 text-xs text-darknavy/55">Add only the details needed to identify the business location.</p>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {CompanyAddressFields.filter((field) => ["houseLotBlock", "houseUnit", "street", "subdivision"].includes(field.key)).map((field) => (
-                    <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
-                  ))}
+                  {CompanyAddressFields.filter((field) => ["houseLotBlock", "houseUnit", "street", "subdivision"].includes(field.key)).map(
+                    (field) => (
+                      <CompanyField
+                        key={field.key}
+                        field={field}
+                        value={values[field.key]}
+                        error={errors[field.key]}
+                        onChange={onFieldChange}
+                      />
+                    ),
+                  )}
                 </div>
               </div>
               <div className="rounded-md bg-offwhite px-3 py-2.5">
                 <p className="text-xs font-semibold text-darknavy/65">Address preview</p>
-                <p className="mt-1 text-sm text-darknavy">{getRegisteredAddressPreview(values) || "Your complete address will appear here."}</p>
+                <p className="mt-1 text-sm text-darknavy">
+                  {getRegisteredAddressPreview(values) || "Your complete address will appear here."}
+                </p>
               </div>
             </div>
           )}
@@ -209,22 +260,47 @@ function AddressAndContactFields({ values, errors, onFieldChange, onSameMailingA
       <FieldSection title="Mailing address" description="Use the registered address unless mail should go somewhere else.">
         <label className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-darknavy/10 bg-white px-3 py-2.5 transition hover:border-skyblue/40 hover:bg-skyblue/5">
           <span className="text-sm font-semibold text-darknavy">Same as Registered Address</span>
-          <input type="checkbox" checked={values.sameMailingAddress} onChange={(event) => onSameMailingAddressChange(event.target.checked)} className="h-5 w-5 shrink-0 rounded border-darknavy/20 text-skyblue focus:ring-2 focus:ring-skyblue/20" />
+          <input
+            type="checkbox"
+            checked={values.sameMailingAddress}
+            onChange={(event) => onSameMailingAddressChange(event.target.checked)}
+            className="h-5 w-5 shrink-0 rounded border-darknavy/20 text-skyblue focus:ring-2 focus:ring-skyblue/20"
+          />
         </label>
-        {values.sameMailingAddress ? <p className="mt-3 text-sm text-darknavy/55">Mailing address: {getRegisteredAddressPreview(values) || "Complete the registered address to preview it here."}</p> : null}
-        {!values.sameMailingAddress ? <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <CompanyField field={{ key: "mailingAddress", label: "Mailing Address", required: true }} value={values.mailingAddress} error={errors.mailingAddress} onChange={onFieldChange} />
-          <CompanyField field={{ key: "mailingZip", label: "Mailing ZIP Code" }} value={values.mailingZip} error={errors.mailingZip} onChange={onFieldChange} />
-        </div> : null}
+        {values.sameMailingAddress ? (
+          <p className="mt-3 text-sm text-darknavy/55">
+            Mailing address: {getRegisteredAddressPreview(values) || "Complete the registered address to preview it here."}
+          </p>
+        ) : null}
+        {!values.sameMailingAddress ? (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <CompanyField
+              field={{ key: "mailingAddress", label: "Mailing Address", required: true }}
+              value={values.mailingAddress}
+              error={errors.mailingAddress}
+              onChange={onFieldChange}
+            />
+            <CompanyField
+              field={{ key: "mailingZip", label: "Mailing ZIP Code" }}
+              value={values.mailingZip}
+              error={errors.mailingZip}
+              onChange={onFieldChange}
+            />
+          </div>
+        ) : null}
       </FieldSection>
       <FieldSection title="Contact information" description="Contact details for payroll and company correspondence.">
         <div className="grid gap-4 sm:grid-cols-2">
-          {CompanyContactFields.map((field) => <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />)}
+          {CompanyContactFields.map((field) => (
+            <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
+          ))}
         </div>
       </FieldSection>
       <FieldSection title="Foreign address" description="Optional address details if the company also uses an overseas address.">
         <div className="grid gap-4 sm:grid-cols-2">
-          {CompanyForeignAddressFields.map((field) => <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />)}
+          {CompanyForeignAddressFields.map((field) => (
+            <CompanyField key={field.key} field={field} value={values[field.key]} error={errors[field.key]} onChange={onFieldChange} />
+          ))}
         </div>
       </FieldSection>
     </div>
@@ -233,11 +309,10 @@ function AddressAndContactFields({ values, errors, onFieldChange, onSameMailingA
 
 function FieldSection({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="text-base font-semibold text-darknavy">{title}</h2>
-      <p className="mb-5 mt-1 text-sm text-darknavy/60">{description}</p>
+    <TransactionSection title={title} collapsible defaultCollapsed={false}>
+      <p className="mb-4 text-xs text-darknavy/60">{description}</p>
       {children}
-    </section>
+    </TransactionSection>
   );
 }
 
@@ -262,17 +337,21 @@ function CompanyField({
       {field.options ? (
         <>
           <select id={id} value={value} onChange={(event) => onChange(field.key, event.target.value)}>
-          <option value="">Select {field.label}</option>
-          {field.options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
+            <option value="">Select {field.label}</option>
+            {field.options.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
           </select>
           {field.allowCustom && value === "Other" ? (
             <div className="mt-2">
               <PayrollCompactFormField label={`Specify ${field.label}`} htmlFor={`${id}-other`} required error={customError}>
-                <AutoGrowTextBox id={`${id}-other`} value={customValue ?? ""} onChange={(nextValue) => onChange(field.customKey!, nextValue)} />
+                <AutoGrowTextBox
+                  id={`${id}-other`}
+                  value={customValue ?? ""}
+                  onChange={(nextValue) => onChange(field.customKey!, nextValue)}
+                />
               </PayrollCompactFormField>
             </div>
           ) : null}
@@ -291,5 +370,14 @@ function AutoGrowTextBox({ id, value, onChange }: { id: string; value: string; o
     ref.current.style.height = "auto";
     ref.current.style.height = `${ref.current.scrollHeight}px`;
   }, [value]);
-  return <textarea ref={ref} id={id} rows={1} value={value} onChange={(event) => onChange(event.target.value)} className={`${ModuleInputDefaultClassName} min-h-11 resize-none overflow-hidden py-3`} />;
+  return (
+    <textarea
+      ref={ref}
+      id={id}
+      rows={1}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={`${ModuleInputDefaultClassName} min-h-11 resize-none overflow-hidden py-3`}
+    />
+  );
 }

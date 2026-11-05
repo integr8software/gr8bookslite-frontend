@@ -24,9 +24,16 @@ export function CompanyInformationPage() {
         actionsClassName="w-full justify-start sm:ml-auto sm:w-auto sm:justify-end sm:self-start"
         actions={
           <>
-            <Link href={PayrollDashboardHref} className={moduleHeaderActionClassNames.secondary}>Cancel</Link>
+            <Link href={PayrollDashboardHref} className={moduleHeaderActionClassNames.secondary}>
+              Cancel
+            </Link>
             <ModuleActionButton label="Save changes" icon={Save} variant="secondary" disabled={!page.isLoaded} onAction={page.save} />
-            <ModuleActionButton label="Mark for Review (mock)" icon={ClipboardCheck} disabled={!page.isLoaded} onAction={page.submitForApproval} />
+            <ModuleActionButton
+              label="Mark for Review (mock)"
+              icon={ClipboardCheck}
+              disabled={!page.isLoaded}
+              onAction={page.submitForApproval}
+            />
           </>
         }
       />

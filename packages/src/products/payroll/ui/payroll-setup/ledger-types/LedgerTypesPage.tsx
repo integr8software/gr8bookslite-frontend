@@ -55,37 +55,59 @@ export function LedgerTypesPage() {
       <p className="rounded-lg border border-skyblue/25 bg-skyblue/5 px-4 py-3 text-sm text-darknavy/70">
         Income and Deduction IDs are generated automatically when you add or upload entries. Rates are not maintained in this module.
       </p>
-      {page.noticeTab === "ledgers" && page.notice ? <p role="status" className="rounded-md border border-darknavy/10 bg-white px-4 py-3 text-sm text-darknavy">{page.notice}</p> : null}
+      {page.noticeTab === "ledgers" && page.notice ? (
+        <p role="status" className="rounded-md border border-darknavy/10 bg-white px-4 py-3 text-sm text-darknavy">
+          {page.notice}
+        </p>
+      ) : null}
       <div className="grid min-w-0 gap-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#7c8796] bg-white p-2 shadow-sm">
-            <div role="tablist" aria-label="Payroll ledger categories" className="flex flex-wrap gap-1">
-              {ledgerKinds.map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeKind === kind}
-                  onClick={() => setActiveKind(kind)}
-                  className={`rounded-md px-4 py-2 text-sm font-semibold ${activeKind === kind ? "bg-skyblue text-white" : "text-darknavy/65 hover:bg-offwhite"}`}
-                >
-                  {kind}
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <input ref={fileInput} data-ledger-template-input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={upload} className="hidden" />
-              <button type="button" onClick={() => fileInput.current?.click()} className={moduleHeaderActionClassNames.secondary}>
-                <Upload className="h-4 w-4" aria-hidden="true" /> Import Payroll Ledger Template
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#7c8796] bg-white p-2 shadow-sm">
+          <div role="tablist" aria-label="Payroll ledger categories" className="flex flex-wrap gap-1">
+            {ledgerKinds.map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                role="tab"
+                aria-selected={activeKind === kind}
+                onClick={() => setActiveKind(kind)}
+                className={`rounded-md px-4 py-2 text-sm font-semibold ${activeKind === kind ? "bg-skyblue text-white" : "text-darknavy/65 hover:bg-offwhite"}`}
+              >
+                {kind}
               </button>
-            </div>
+            ))}
           </div>
-          {page.isLoaded ? (
-            <LedgerTypesTable kind={activeKind} rows={rows} onAdd={add} onRemove={page.removeRow} onUpdate={page.updateRow} />
-          ) : <p className="text-sm text-darknavy/55">Loading local payroll setup...</p>}
+          <div className="flex gap-2">
+            <input
+              ref={fileInput}
+              data-ledger-template-input
+              type="file"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={upload}
+              className="hidden"
+            />
+            <button type="button" onClick={() => fileInput.current?.click()} className={moduleHeaderActionClassNames.secondary}>
+              <Upload className="h-4 w-4" aria-hidden="true" /> Import Payroll Ledger Template
+            </button>
+          </div>
+        </div>
+        {page.isLoaded ? (
+          <LedgerTypesTable kind={activeKind} rows={rows} onAdd={add} onRemove={page.removeRow} onUpdate={page.updateRow} />
+        ) : (
+          <p className="text-sm text-darknavy/55">Loading local payroll setup...</p>
+        )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#7c8796] bg-white p-4 shadow-sm">
-        <p role="status" className="text-xs text-darknavy/60">{page.notice || (page.isDirty ? "Unsaved changes" : "Changes are saved only in this browser.")}</p>
-        <button type="button" disabled={!page.isLoaded} onClick={() => page.save("ledgers")} className={moduleHeaderActionClassNames.primary}>Save mock changes</button>
+        <p role="status" className="text-xs text-darknavy/60">
+          {page.notice || (page.isDirty ? "Unsaved changes" : "Changes are saved only in this browser.")}
+        </p>
+        <button
+          type="button"
+          disabled={!page.isLoaded}
+          onClick={() => page.save("ledgers")}
+          className={moduleHeaderActionClassNames.primary}
+        >
+          Save mock changes
+        </button>
       </div>
     </div>
   );
@@ -134,42 +156,81 @@ function LedgerTypesTable({
             {rows.length} {rows.length === 1 ? "Ledger Row" : "Ledger Rows"}
           </span>
         </div>
-        <button type="button" onClick={onAdd} className={moduleHeaderActionClassNames.primary}>＋ Add Ledger Type</button>
+        <button type="button" onClick={onAdd} className={moduleHeaderActionClassNames.primary}>
+          ＋ Add Ledger Type
+        </button>
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-[1240px] w-full border-collapse text-sm text-black">
           <thead className="bg-skyblue/14 text-left text-sm font-semibold text-darknavy">
             <tr>
-              <th className="sticky left-0 z-30 w-[4.5rem] min-w-[4.5rem] max-w-[4.5rem] border border-[#6f7b8a] bg-[#dbe7f8] px-2 py-0 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">No.</th>
-              {columns.map(([, label]) => <th key={label} className="border border-[#6f7b8a] bg-skyblue/14 px-3 py-0 text-left whitespace-nowrap shadow-sm"><div className="flex min-h-8 items-center">{label}</div></th>)}
-              <th className="border border-[#6f7b8a] bg-skyblue/14 px-3 py-0 shadow-sm"><div className="flex min-h-8 items-center">Action</div></th>
+              <th className="sticky left-0 z-30 w-[4.5rem] min-w-[4.5rem] max-w-[4.5rem] border border-[#6f7b8a] bg-[#dbe7f8] px-2 py-0 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+                No.
+              </th>
+              {columns.map(([, label]) => (
+                <th key={label} className="border border-[#6f7b8a] bg-skyblue/14 px-3 py-0 text-left whitespace-nowrap shadow-sm">
+                  <div className="flex min-h-8 items-center">{label}</div>
+                </th>
+              ))}
+              <th className="border border-[#6f7b8a] bg-skyblue/14 px-3 py-0 shadow-sm">
+                <div className="flex min-h-8 items-center">Action</div>
+              </th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={columns.length + 2} className="border border-darknavy/10 px-4 py-8 text-center text-darknavy/50">No ledger rows yet. Click Add Ledger Type to create one.</td></tr>
-            ) : rows.map((row, index) => (
-              <tr key={row.id} className="align-top hover:bg-offwhite/50">
-                <td className="sticky left-0 z-20 w-[4.5rem] min-w-[4.5rem] max-w-[4.5rem] border-t border-r border-[#8d98a6] bg-offwhite px-3 py-2 text-center text-darknavy/60 shadow-[6px_0_12px_rgba(33,39,56,0.08)]">{index + 1}</td>
-                {columns.map(([field]) => (
-                  <td key={field} className="border-t border-r border-[#8d98a6] bg-white p-1">
-                    {options[field] ? (
-                      <select value={row[field] ?? ""} onChange={(event) => onUpdate("ledgerTypes", row.id, field, event.target.value)} className="h-9 min-w-[120px] w-full border-0 bg-transparent px-2 text-sm text-black focus:ring-1 focus:ring-skyblue">
-                        <option value="">Select</option>
-                        {options[field].map((option) => <option key={option}>{option}</option>)}
-                      </select>
-                    ) : (
-                      <input value={row[field] ?? ""} readOnly={field === "code"} onChange={(event) => onUpdate("ledgerTypes", row.id, field, event.target.value)} className={`h-9 min-w-[130px] w-full border-0 px-2 text-sm text-black focus:ring-1 focus:ring-skyblue ${field === "code" ? "bg-darknavy/5 font-semibold" : "bg-transparent"}`} />
-                    )}
-                  </td>
-                ))}
-                <td className="border-t border-r border-[#8d98a6] bg-white px-2 py-2"><button type="button" onClick={() => onRemove("ledgerTypes", row.id)} className="text-xs font-semibold text-coralpink hover:underline">Remove</button></td>
+              <tr>
+                <td colSpan={columns.length + 2} className="border border-darknavy/10 px-4 py-8 text-center text-darknavy/50">
+                  No ledger rows yet. Click Add Ledger Type to create one.
+                </td>
               </tr>
-            ))}
+            ) : (
+              rows.map((row, index) => (
+                <tr key={row.id} className="align-top hover:bg-offwhite/50">
+                  <td className="sticky left-0 z-20 w-[4.5rem] min-w-[4.5rem] max-w-[4.5rem] border-t border-r border-[#8d98a6] bg-offwhite px-3 py-2 text-center text-darknavy/60 shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+                    {index + 1}
+                  </td>
+                  {columns.map(([field]) => (
+                    <td key={field} className="border-t border-r border-[#8d98a6] bg-white p-1">
+                      {options[field] ? (
+                        <select
+                          value={row[field] ?? ""}
+                          onChange={(event) => onUpdate("ledgerTypes", row.id, field, event.target.value)}
+                          className="h-9 min-w-[120px] w-full border-0 bg-transparent px-2 text-sm text-black focus:ring-1 focus:ring-skyblue"
+                        >
+                          <option value="">Select</option>
+                          {options[field].map((option) => (
+                            <option key={option}>{option}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          value={row[field] ?? ""}
+                          readOnly={field === "code"}
+                          onChange={(event) => onUpdate("ledgerTypes", row.id, field, event.target.value)}
+                          className={`h-9 min-w-[130px] w-full border-0 px-2 text-sm text-black focus:ring-1 focus:ring-skyblue ${field === "code" ? "bg-darknavy/5 font-semibold" : "bg-transparent"}`}
+                        />
+                      )}
+                    </td>
+                  ))}
+                  <td className="border-t border-r border-[#8d98a6] bg-white px-2 py-2">
+                    <button
+                      type="button"
+                      onClick={() => onRemove("ledgerTypes", row.id)}
+                      className="text-xs font-semibold text-coralpink hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
-      <div className="border-t border-darknavy/10 bg-offwhite/60 px-4 py-3 text-xs text-darknavy/55">Use the horizontal scrollbar to view all ledger fields.</div>
+      <div className="border-t border-darknavy/10 bg-offwhite/60 px-4 py-3 text-xs text-darknavy/55">
+        Use the horizontal scrollbar to view all ledger fields.
+      </div>
     </section>
   );
 }

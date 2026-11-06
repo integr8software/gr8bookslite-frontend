@@ -32,9 +32,19 @@ export type CashAdvanceItem = {
   cashAdvanceBalance: string;
   cashAdvanceLimit: string;
   particulars: string;
-  remarks?: string;
   amount: string;
+  approvedAmount?: string | null;
   responsibilityCenter: string;
+};
+
+export type CashAdvanceRowApproval = { detailId: string; approvedAmount: string };
+
+export type CashAdvanceRowApprovalState = {
+  readOnly?: boolean;
+  amounts: Record<string, string>;
+  errors: Record<string, string | undefined>;
+  disabled: boolean;
+  onChange: (detailId: string, value: string) => void;
 };
 
 export type CashAdvanceAccountingEntry = {
@@ -46,7 +56,6 @@ export type CashAdvanceAccountingEntry = {
   partyCode: string;
   partyName: string;
   particulars: string;
-  remarks?: string;
   responsibilityCenter: string;
 };
 
@@ -91,6 +100,7 @@ export type CashAdvanceFormValues = {
 };
 
 export type CashAdvanceRecord = {
+  approvalAmountEnabled?: boolean;
   id: string;
   transNo: string;
   documentDate: string;
@@ -154,6 +164,7 @@ export type CashAdvanceStoreState = {
 };
 
 export type CashAdvanceEntrySectionProps = {
+  rowApproval?: CashAdvanceRowApprovalState;
   originalItems?: CashAdvanceItem[];
   releaseSection?: ReactNode;
   canAddDisbursementType: boolean;
@@ -179,6 +190,7 @@ export type CashAdvanceEntrySectionProps = {
 };
 
 export type CashAdvanceDetailEntryTableProps = {
+  rowApproval?: CashAdvanceRowApprovalState;
   originalItems?: CashAdvanceItem[];
   employeeEmptyMessage?: string;
   canAddDisbursementType: boolean;

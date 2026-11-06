@@ -4733,7 +4733,9 @@ export interface PartyResponseDto {
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
   purchaseType: string[];
+  /** Employee advance Disbursement Type ID. */
   employeeAdvanceAccount: string;
+  /** Employee payable Disbursement Type ID, linked to a posting account. */
   employeePayableAccount: string;
   cashAdvanceLimit: string;
   accountingAccounts: PartyAccountingAccountsResponseDto;
@@ -4810,7 +4812,9 @@ export interface PartyAccountingAccountIdsResponseDto {
   customerAdvanceAccount: string;
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
+  /** Default employee advance Disbursement Type ID. */
   employeeAdvanceAccount: string;
+  /** Default employee payable Disbursement Type ID, linked to a posting account. */
   employeePayableAccount: string;
 }
 
@@ -4957,7 +4961,9 @@ export interface PartyOptionResponseDto {
   customerAdvanceAccount?: string;
   defaultPayableAccount?: string;
   vendorAdvanceAccount?: string;
+  /** Employee advance Disbursement Type ID. */
   employeeAdvanceAccount?: string;
+  /** Employee payable Disbursement Type ID, linked to a posting account. */
   employeePayableAccount?: string;
   accountingAccounts?: PartyAccountingAccountsResponseDto;
   termId?: string;
@@ -5212,11 +5218,13 @@ export interface CreatePartyDto {
   /** @nullable */
   purchaseType?: CreatePartyDtoPurchaseTypeItem[] | null;
   /**
+     * Employee advance Disbursement Type ID.
      * @maxLength 80
      * @nullable
      */
   employeeAdvanceAccount?: string | null;
   /**
+     * Employee payable Disbursement Type ID, linked to a posting account.
      * @maxLength 80
      * @nullable
      */
@@ -5498,11 +5506,13 @@ export interface UpdatePartyDto {
   /** @nullable */
   purchaseType?: UpdatePartyDtoPurchaseTypeItem[] | null;
   /**
+     * Employee advance Disbursement Type ID.
      * @maxLength 80
      * @nullable
      */
   employeeAdvanceAccount?: string | null;
   /**
+     * Employee payable Disbursement Type ID, linked to a posting account.
      * @maxLength 80
      * @nullable
      */
@@ -8249,6 +8259,7 @@ export const CashAdvanceSettingsResponseDtoDueOffsetUnit = {
 } as const;
 
 export interface CashAdvanceSettingsResponseDto {
+  allowedRefundDocumentTypes: ('AR' | 'CR' | 'OR')[];
   dueOffset: number;
   dueOffsetUnit: CashAdvanceSettingsResponseDtoDueOffsetUnit;
   defaultLiquidationDueDays: number;
@@ -8275,6 +8286,8 @@ export const SaveCashAdvanceSettingsDtoDueOffsetUnit = {
 } as const;
 
 export interface SaveCashAdvanceSettingsDto {
+  /** Allowed receipt modules for unused Cash Advance returns. Select at least one. */
+  allowedRefundDocumentTypes?: ('AR' | 'CR' | 'OR')[];
   /**
      * Branch override; omit for the company default.
      * @minimum 1
@@ -14977,7 +14990,6 @@ export interface CashAdvanceItemDto {
   cashAdvanceLimit?: string;
   cashAdvanceBalance?: string;
   particulars?: string;
-  remarks?: string;
   responsibilityCenter?: string;
   /** Responsibility center ID */
   responsibilityCenterId?: string;
@@ -14994,7 +15006,6 @@ export interface CashAdvanceAccountingEntryDto {
   partyName?: string;
   particulars?: string;
   responsibilityCenter?: string;
-  remarks?: string;
 }
 
 export type CreateCashAdvanceDtoStatus = typeof CreateCashAdvanceDtoStatus[keyof typeof CreateCashAdvanceDtoStatus];

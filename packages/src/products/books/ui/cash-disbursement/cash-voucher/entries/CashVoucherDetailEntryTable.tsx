@@ -2,6 +2,8 @@ import { isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/b
 import { useMemo } from "react";
 import {
   CashVoucherDetailTablePreferencesStorageKey,
+  CashVoucherCashAdvanceDetailTablePreferencesStorageKey,
+  CashVoucherCashAdvanceDetailColumnIds,
   CashVoucherDefaultDetailColumnIds,
   CashVoucherDetailColumnWidths,
   CashVoucherDefaultVisibleDetailColumnIds,
@@ -50,6 +52,7 @@ export function CashVoucherDetailEntryTable({
   updateExpenseEntryFields,
   vatOptions,
 }: CashVoucherDetailEntryTableProps) {
+  const defaultColumnLabels = useMemo(() => isCashAdvanceFlow ? { ...CashVoucherDetailColumnLabels, amount: "Amount" } : CashVoucherDetailColumnLabels, [isCashAdvanceFlow]);
   const {
     columnOrder: expenseColumnOrder,
     visibleColumnIds: visibleExpenseColumnIds,
@@ -62,11 +65,11 @@ export function CashVoucherDetailEntryTable({
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
   } = useDataEntryTablePreferences<CashVoucherDetailColumnId>({
-    storageKey: CashVoucherDetailTablePreferencesStorageKey,
+    storageKey: isCashAdvanceFlow ? CashVoucherCashAdvanceDetailTablePreferencesStorageKey : CashVoucherDetailTablePreferencesStorageKey,
     defaultColumnOrder: CashVoucherDefaultDetailColumnIds,
-    defaultVisibleColumnIds: CashVoucherDefaultVisibleDetailColumnIds,
+    defaultVisibleColumnIds: isCashAdvanceFlow ? CashVoucherCashAdvanceDetailColumnIds : CashVoucherDefaultVisibleDetailColumnIds,
     defaultColumnWidths: CashVoucherDetailColumnWidths,
-    defaultColumnLabels: CashVoucherDetailColumnLabels,
+    defaultColumnLabels: defaultColumnLabels,
     protectedColumnIds: CashVoucherProtectedDetailColumnIds,
   });
   const displayColumnLabels = useMemo(
@@ -76,9 +79,7 @@ export function CashVoucherDetailEntryTable({
     [expenseColumnLabels],
   );
 
-  const visibleExpenseColumnOrder = isCashAdvanceFlow
-    ? (["partyName", "disbursementType", "amount", "particulars", "refId"] as CashVoucherDetailColumnId[])
-    : expenseColumnOrder.filter((columnId) => visibleExpenseColumnIds.includes(columnId));
+  const visibleExpenseColumnOrder = expenseColumnOrder.filter((columnId) => visibleExpenseColumnIds.includes(columnId));
 
   const visibleLineErrors = useMemo(() => {
     if (!isCashAdvanceFlow || isReadonly || !errors.lineEntries) return lineErrors;
@@ -141,12 +142,12 @@ export function CashVoucherDetailEntryTable({
           if (!col) return null;
           return {
             ...col,
-            header: isCashAdvanceFlow && columnId === "amount" ? "Amount" : displayColumnLabels[columnId] || col.header,
+            header: displayColumnLabels[columnId] || col.header,
             width: expenseColumnWidths[columnId] ?? col.width,
           };
         })
         .filter((col): col is NonNullable<typeof col> => col !== null),
-    [allExpenseColumns, displayColumnLabels, expenseColumnWidths, isCashAdvanceFlow, visibleExpenseColumnOrder],
+    [allExpenseColumns, displayColumnLabels, expenseColumnWidths, visibleExpenseColumnOrder],
   );
 
   const expenseColumnOptions = useMemo<ModuleDataEntryColumnOption[]>(
@@ -205,7 +206,7 @@ export function CashVoucherDetailEntryTable({
       emptyRowLabel="row"
       error={errors.lineEntries}
       columns={expenseColumns}
-      columnOptions={isCashAdvanceFlow ? undefined : expenseColumnOptions}
+      columnOptions={expenseColumnOptions}
       rows={expenseRows}
       canConfigureColumnsWhenReadonly
       isDraggable={false}
@@ -219,10 +220,10 @@ export function CashVoucherDetailEntryTable({
       onRemoveRow={onRemoveEntry}
       onAutoColumnWidth={handleFitColumnWidth}
       onFitColumnWidth={handleFitColumnWidth}
-      onMoveColumn={isCashAdvanceFlow ? undefined : handleMoveColumn}
+      onMoveColumn={handleMoveColumn}
       onResetColumns={handleResetColumns}
-      onToggleColumnVisibility={isCashAdvanceFlow ? undefined : handleToggleColumnVisibility}
-      onUpdateColumnHeader={isCashAdvanceFlow ? undefined : handleUpdateColumnHeader}
+      onToggleColumnVisibility={handleToggleColumnVisibility}
+      onUpdateColumnHeader={handleUpdateColumnHeader}
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryCells={{

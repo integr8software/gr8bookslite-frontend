@@ -36,7 +36,7 @@ function createCashAdvancePdfDefinition(
     { text: String(index + 1), alignment: "center" },
     { text: row.partyName || "-" },
     { text: getResponsibilityCenterName(row.responsibilityCenter, responsibilityCenterOptions) || "-" },
-    { text: row.particulars?.trim() || row.remarks?.trim() || values.remarks.trim() || "-" },
+    { text: row.particulars?.trim() || values.remarks.trim() || "-" },
     { text: formatCashAdvanceAmount(row.amount), alignment: "right" },
   ]);
 

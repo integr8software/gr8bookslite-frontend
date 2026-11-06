@@ -203,13 +203,13 @@ function AccountFields({
       ) : null}
       {isEmployee ? (
         <Field
-          label="Default Employee Advance Disbursement Type"
+          label="Default Employee Advance Account"
           required
           error={errors.employeeAdvanceAccount}
         >
           <ChartAccountDropdown
             addAction={canAddDisbursementType && onAddDisbursementType
-              ? { disabled: isAccountingDisabled, label: "Add Disbursement Type", onClick: onAddDisbursementType }
+              ? { disabled: isAccountingDisabled, label: "Add Disbursement Type", onClick: () => onAddDisbursementType("employeeAdvanceAccount") }
               : undefined}
             accounts={accountOptions.employeeAdvanceAccount}
             disabled={isAccountingDisabled}
@@ -226,12 +226,9 @@ function AccountFields({
           error={errors.employeePayableAccount}
         >
           <ChartAccountDropdown
-            addAction={createAccountAddAction(
-              "employeePayableAccount",
-              canAddAccountTitle,
-              isAccountingDisabled,
-              onAddAccountTitle,
-            )}
+            addAction={canAddDisbursementType && onAddDisbursementType
+              ? { disabled: isAccountingDisabled, label: "Add Disbursement Type", onClick: () => onAddDisbursementType("employeePayableAccount") }
+              : undefined}
             accounts={accountOptions.employeePayableAccount}
             disabled={isAccountingDisabled}
             valueField="id"

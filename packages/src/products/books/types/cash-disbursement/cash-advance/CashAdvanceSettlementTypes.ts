@@ -1,12 +1,15 @@
 export type SettlementPurpose = "ADVANCE_RELEASE" | "REIMBURSEMENT" | "REFUND";
+export type CashAdvanceRefundDocumentType = "AR" | "CR" | "OR";
 export type CashAdvanceLiquidationProgress = "Not Started" | "For Liquidation" | "Partially Liquidated" | "For Settlement" | "Fully Liquidated";
 export type CashAdvanceFinancialStatus = "Open" | "Liquidated" | "Closed" | "Cancelled" | "Reconciliation Required";
 export type SettlementSummary = {
+  approvalAmountEnabled?: boolean;
   id?: string;
   transactionNo?: string;
   documentDate?: string | null;
   currencyCode: string;
   allowMultipleRefundDestinations: boolean;
+  allowedRefundDocumentTypes: CashAdvanceRefundDocumentType[];
   refundDocumentType: "AR" | "CR" | "OR" | null;
   requestStatus: string;
   classificationWarning: string | null;

@@ -149,6 +149,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   return (
     <div className="grid gap-5">
       <DisbursementVoucherDetailEntryTable
+        key={isCashAdvanceFlow ? "cash-advance" : "standard"}
         isCashAdvanceFlow={isCashAdvanceFlow}
         accountingColumns={detailColumns}
         canAddDisbursementType={canAddDisbursementType}

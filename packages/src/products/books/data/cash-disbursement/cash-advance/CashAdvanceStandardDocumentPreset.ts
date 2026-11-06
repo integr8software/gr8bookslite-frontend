@@ -107,12 +107,12 @@ export const CashAdvanceStandardDocumentPreset: CustomizeReportLayout = (() => {
       text("project-name-label", "Project Name", 366, 233, 105),
       text("account-label", "Default Account", 366, 255, 105),
       text("center-label", "Cost Center", 366, 277, 105),
-      text("purpose-label", "Purpose", 366, 295, 105),
+      text("purpose-label", "Remarks", 366, 295, 105),
       field("projectCode", "Project Code", "projectCode", 483, 211, 248),
       field("projectName", "Project Name", "projectName", 483, 233, 248),
       field("accountTitle", "Default Account", "accountTitle", 483, 255, 248),
       field("costCenter", "Cost Center", "costCenter", 483, 277, 248),
-      field("ca-purpose", "Purpose", "purpose", 483, 295, 248, 10, false, { height: 31 }),
+      field("ca-purpose", "Remarks", "purpose", 483, 295, 248, 10, false, { height: 31 }),
       text("ca-date-label", "CA Date", 764, 187, 110),
       text("liquidation-label", "Required Liquidation Date", 764, 212, 145),
       text("status-label", "Status", 764, 237, 110),
@@ -185,10 +185,9 @@ export const CashAdvanceStandardDocumentPreset: CustomizeReportLayout = (() => {
       columns: [
         { key: "lineNo", label: "#", width: 42, visible: true, align: "center", headerAlign: "center" },
         { key: "expenseCategory", label: "Expense Category", width: 176, visible: true, align: "left", headerAlign: "center" },
-        { key: "particulars", label: "Description / Particulars", width: 302, visible: true, align: "left", headerAlign: "center" },
+        { key: "particulars", label: "Particulars", width: 516, visible: true, align: "left", headerAlign: "center" },
         { key: "dateNeeded", label: "Date Needed", width: 127, visible: true, align: "center", headerAlign: "center" },
         { key: "amount", label: "Amount (PHP)", width: 139, visible: true, align: "right", headerAlign: "center" },
-        { key: "remarks", label: "Remarks", width: 214, visible: true, align: "left", headerAlign: "center" },
       ],
     },
     marginSetup: { visible: true, top: 20, right: 20, bottom: 20, left: 20 },
@@ -203,5 +202,20 @@ export function normalizeCashAdvanceLayout(layout: CustomizeReportLayout): Custo
     layout.fields.some((field) => field.id === "employee-code-label" && field.y === 185) &&
     layout.fields.some((field) => field.id === "attachments-label" && field.y === 755);
 
-  return isOldDefault ? CashAdvanceStandardDocumentPreset : layout;
+  if (isOldDefault) return CashAdvanceStandardDocumentPreset;
+  const columns = layout.tableSetup?.columns;
+  if (!columns?.some((column) => column.key === "remarks")) return layout;
+  const hasParticulars = columns.some((column) => column.key === "particulars");
+  const remarksWidth = columns.filter((column) => column.key === "remarks").reduce((width, column) => width + column.width, 0);
+  return {
+    ...layout,
+    tableSetup: {
+      ...layout.tableSetup!,
+      columns: hasParticulars
+        ? columns.filter((column) => column.key !== "remarks").map((column) => column.key === "particulars"
+          ? { ...column, width: column.width + remarksWidth }
+          : column)
+        : columns.map((column) => column.key === "remarks" ? { ...column, key: "particulars", label: "Particulars" } : column),
+    },
+  };
 }

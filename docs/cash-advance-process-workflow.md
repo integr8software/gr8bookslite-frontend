@@ -14,7 +14,7 @@ The advance is an employee receivable when released. Valid expenses are recogniz
 | Term | Meaning in this document |
 | --- | --- |
 | Requested amount | Amount on the CA header (`CashAdvance.amount`). |
-| Approved amount | Currently the requested amount when the CA is approved; there is no separate approved amount in the CA schema. |
+| Approved amount | Defaults to the requested amount. When **Module Settings → Cash Advance → Approval of Amount** is enabled, approvers authorize amounts per employee row and the header stores their total. This setting is disabled by default and supports branch overrides. |
 | Released amount | Effective, posted CV/DV amount attributable to this CA. |
 | Liquidated amount | Net amount from posted liquidation batches and, for the supported legacy route, attributable posted JVs. |
 | Refund | Unused advance returned to the company through an AR, CR, or OR. The UI calls this **For Refund**; the original proposal calls it **Return Due**. |
@@ -42,7 +42,9 @@ flowchart TD
 ```
 
 1. **Request:** Save a draft CA with employee, purpose, amount, branch, account, currency, and any detail allocation. Drafts do not release money or recognize expense.
-2. **Approval:** Submit through the existing CA approval workflow. Depending on approval configuration, submission either enters `FOR_APPROVAL` or becomes `POSTED`. For the CA request, `POSTED` means approved/eligible for release; it does **not** mean payment was made.
+2. **Approval:** Submit through the existing CA approval workflow. Depending on approval configuration, submission either enters `FOR_APPROVAL` or becomes `POSTED`. **Approval of Amount** in Cash Advance Module Settings is disabled by default. When disabled, approval authorizes the requested row amounts, amount-entry controls are hidden, and Approved Amount is omitted from Release and Settlement Summary. When enabled, the current eligible approver enters an **Approved Amount per employee row**, from zero up to that row's requested amount, with a positive approved total. The View page shows the amounts read-only for other users. Approving from the list page or Approval Transactions opens the employee amount table. Original requests and amount-based routing remain unchanged. Disabling the setting does not change release limits already stored on approved requests. For the CA request, `POSTED` means approved/eligible for release; it does **not** mean payment was made.
+
+   The approved total is calculated from explicit employee amounts. For example, Sherwin's 5,000 request can be approved for 5,000 while Jason's 10,000 request is approved for 5,000, giving an approved total of 10,000. Each row's release is limited to its own approved amount; a partial release leaves the remainder of that authorization available. Later approvers start from the amounts saved by earlier approvers. The approval audit records employee names and requested/approved row amounts as well as totals. Returning to draft or resubmitting clears the previous approved amounts. Existing approved requests without stored approved amounts, and requests submitted with approval disabled, authorize the full requested amounts.
 3. **Release:** Copy the approved CA into one or more CVs/DVs. Draft and pending vouchers reserve source allocation. Only a posted voucher with valid posting evidence counts as released. Partial releases are supported.
 4. **Liquidation:** Record actual expense/accounting lines in one or more batches. Interim batches cannot exceed funds available to liquidate. A final batch requires the release commitment to be completed or the unreleased remainder to be cancelled. Review, approve, and post the batches.
 5. **Settlement:** The backend derives Exact, For Refund, or For Reimbursement after final posting. A refund AR/CR/OR credits the employee advance; a reimbursement CV/DV debits the employee payable. Partial settlement is supported by successive posted documents.
@@ -203,6 +205,12 @@ Do not add the proposed `/cash-advances/:id/releases`, `/returns`, or `/reimburs
 
 ### 3.8 Settings and due dates
 
+**Final closure:** A Cash Advance may show **Liquidated / Fully Liquidated** while its request is still open. Its approved commitment continues to count toward Total Cash Advances and the concurrent-request restriction until closure. On the Cash Advance View page, the Release and Settlement Summary shows **Close Cash Advance** once the backend confirms complete liquidation, zero settlement balances, completed release commitment, and no pending documents. Confirming closure uses the existing settlement close endpoint and refreshes the CA, employee availability, and audit queries. The list distinguishes **Closure: Pending** from **Closure: Closed**. Closing the only active CA restores the employee's full available limit; it does not create another accounting entry.
+
+Module Settings → Cash Advance includes **Allowed receipt modules for unused advance returns**. Select one, two, or all three of Acknowledgement Receipt (AR), Collection Receipt (CR), and Official Receipt (OR); at least one is required. Company defaults and branch overrides use the existing settings scope. Existing settings default to all three. The Cash Advance return actions and receipt Copy From candidates show only allowed modules, and the backend rejects new reservations or manual links through disabled modules. Already reserved receipts may finish after a settings change; historical refunds remain included in settlement totals.
+
+The separate **Allow partial unused advance returns across the selected receipt modules** setting controls splitting returns across modules. When off, subsequent partial returns use the first refund's receipt module, which must also remain allowed for new receipts. When on, partial returns may use any allowed module. Post or cancel a pending return receipt before creating the next one.
+
 Existing module settings support a due offset in hours/days, a default advance limit, employee limit override, and concurrent-request policy, with company and optional branch settings. The CA service uses these during request validation/due-date handling. The summary marks an open CA overdue when its liquidation due date has passed. A proposed three-way `YES / NO / WITH_APPROVAL` restriction is not the current setting; `allowConcurrentRequests` is boolean.
 
 ## 4. Current frontend design
@@ -229,7 +237,7 @@ This section is a **change plan**, not a description of completed features. Pres
 | Area | Current baseline | Proposed change |
 | --- | --- | --- |
 | Status presentation | The settlement response exposes stored request status and derived release, liquidation progress, settlement, and financial lifecycle labels; the list also shows progress and amount due. Batch status is separate. | Reuse these fields in future reports. Keep stored CA and batch enums compatible. |
-| Request/approval | Request amount is also approved amount once approved. | If approvers may approve a lower amount, add a separate approved amount and an amendment/audit rule; otherwise document that approval is for the requested total. |
+| Request/approval | Requested amounts are preserved; eligible approvers authorize amounts per employee row. Voucher Copy From and settlement use those approved amounts. | Further amendments after final approval require the existing return/resubmission flow and a new approval. |
 | Liquidation evidence | Evidence reference text per line; general attachments on CA. | Define receipt-level evidence/attachments only if business users need one attachment, supplier, invoice number, and date per expense line. Keep existing CA attachment flow for request documents. |
 | VAT/EWT | Manual debit asset/expense and credit liability lines; no dedicated liquidation tax fields. | If automated tax capture is required, reuse existing VAT/EWT policy and account mapping. Specify gross/net basis, tax rounding, supplier details, and journal derivation before changing DTO/schema/UI. Do not reintroduce a VAT Type metadata contract simply from the proposed document. |
 | Returned money | Posted refund AR, CR, or OR. | Employee refunds use the existing receipt modules. Copy From passes an explicit CA refund marker; each receipt must credit the employee advance account and debit a cash or bank posting asset account. A reference number alone does not reserve a refund. |
@@ -280,13 +288,13 @@ Run focused backend unit/service tests for settlement math, source allocation, s
 
 ## 7. Confirmed scope and remaining decisions
 
-1. **Approved amount:** Can approval reduce the amount, or does approval always authorize the request total?
+1. **Approved amount (confirmed):** Approval is per employee row. For example, requests of 5,000 and 10,000 can be explicitly approved for 5,000 each. Request amounts remain unchanged; each employee's release uses their approved amount, while release completion and settlement use the summed approved total.
 2. **Liquidation detail (confirmed):** Keep balanced accounting lines with evidence references; receipt-level supplier/VAT/EWT automation is outside this rollout.
 3. **Cash return document (confirmed):** Support AR, CR, and OR for employee refunds. The CA Copy From flow fills the reference, employee, amount, and employee advance account. The backend reserves the refund and counts it only after posting with a valid journal.
 4. **Foreign currency:** Must release, liquidation, and settlement use the original rate, or can they post FX differences under a defined policy?
 5. **Additional approval for existing advances:** Is the current allow/block setting sufficient, or is a distinct exception workflow required?
 
-The remaining approval and currency policy questions do not change the current requested amount and same-rate settlement contracts.
+The remaining exception-approval and currency policy questions do not change the current requested/approved amount and same-rate settlement contracts.
 
 ## 8. Source map
 
@@ -296,6 +304,10 @@ Paths below are relative to the named repository root, except the schema path, w
 - Backend integrations: `src/books/cash-disbursement/cash-voucher/`, `src/books/cash-disbursement/disbursement-voucher/`, `src/books/cash-receipt/acknowledgement-receipt/`, `src/books/cash-receipt/collection-receipt/`, `src/books/cash-receipt/official-receipt/`, and `src/books/system-administration/module-settings/`.
 - Schema: `gr8bookslite-backend/prisma/books/models/accounting.prisma` (`CashAdvance`, detail, liquidation, settlement document, voucher allocations, JV, and journal models) and `prisma/books/models/sales.prisma` (CR/OR receipt models).
 - Frontend: `packages/src/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceActionPage.tsx` and `CashAdvanceSettlementSection.tsx`; the AR, CR, and OR action pages under `ui/cash-receipt/`; `hooks/cash-disbursement/cash-advance/useCashAdvanceSettlement.ts`; `services/cash-disbursement/cash-advance/CashAdvanceSettlementApi.ts`; and `types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes.ts`.
+
+## Cash Advance header and detail notes
+
+Cash Advance stores **Remarks** on the header and **Particulars** on each detail row. Detail Remarks has been removed from the model, API, entry state, and report rows. Migration `20261106140000_remove_cash_advance_detail_remarks` moves existing detail Remarks into blank Particulars before dropping the detail Remarks column; populated Particulars takes precedence. Apply this migration before running the updated backend.
 
 ## Employee payment and liquidation terms
 

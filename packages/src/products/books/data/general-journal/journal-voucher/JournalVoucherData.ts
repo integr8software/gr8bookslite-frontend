@@ -16,7 +16,27 @@ import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes"
 import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
 import type { ApprovalTransactionHistoryEvent } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import type { ModuleApprovalTimelineItem } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
+import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+
+export function createJournalVoucherPaymentReferenceRows(
+  details: JournalVoucherSourceDetail[],
+  payment?: { kind: "CV" | "DV"; no: string } | null,
+): ModuleReferenceRow[] {
+  const rows = new Map<string, ModuleReferenceRow>();
+  for (const detail of details) {
+    if (detail.source !== "CV" && detail.source !== "DV") continue;
+    const referenceNo = /TMP-/i.test(detail.voucherNo)
+      ? payment?.kind === detail.source ? payment.no : ""
+      : detail.voucherNo;
+    if (!referenceNo.trim() || /TMP-/i.test(referenceNo)) continue;
+    rows.set(`${detail.source}:${referenceNo}`, {
+      moduleRefNo: referenceNo,
+      sourceModule: detail.source === "CV" ? "Cash Voucher" : "Disbursement Voucher",
+    });
+  }
+  return [...rows.values()];
+}
 
 export function getJournalVoucherPartyTaxTypes(source: string, party?: Pick<JournalVoucherLookupParty, "partyTypes">): { vat: string[]; atc: string[] } {
   const types = party?.partyTypes.map((type) => type.trim().toUpperCase()) ?? [];
@@ -485,6 +505,7 @@ export function reconcileJournalVoucherAdvance(
   // Existing tax generation determines the actual amount paid by the employee.
   // Input VAT increases debits; withholding liabilities reduce advance clearing.
   const netExpenses = roundJournalVoucherLiquidationAmount(expenses.reduce((sum, line) => sum + Number(line.debit) - Number(line.credit), 0));
+  // Clear only the net expenses funded by the advance; withholding is credited separately.
   const cleared = roundJournalVoucherLiquidationAmount(Math.min(Math.max(0, netExpenses), Number(advance.credit)));
   const payable = roundJournalVoucherLiquidationAmount(Math.max(0, netExpenses - cleared));
   return [

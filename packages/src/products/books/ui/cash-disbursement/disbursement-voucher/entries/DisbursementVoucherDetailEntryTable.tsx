@@ -5,6 +5,9 @@ import {
   DefaultExpenseEntryColumnWidths,
   DefaultVisibleExpenseEntryColumnOrder,
   DisbursementVoucherDetailTablePreferencesStorageKey,
+  DisbursementVoucherCashAdvanceAmountColumnWidth,
+  DisbursementVoucherCashAdvanceDetailColumnIds,
+  DisbursementVoucherCashAdvanceDetailTablePreferencesStorageKey,
   ExpenseEntryColumnLabels,
   MultiCheckColumnIds,
   ProtectedExpenseEntryColumnIds,
@@ -56,14 +59,15 @@ export function DisbursementVoucherDetailEntryTable({
   vatOptions,
 }: DisbursementVoucherDetailEntryTableProps) {
   const defaultExpenseColumnLabels = useMemo(() => {
-    if (!isDebitMemo) return ExpenseEntryColumnLabels;
+    const labels = isCashAdvanceFlow ? { ...ExpenseEntryColumnLabels, amount: "Amount" } : ExpenseEntryColumnLabels;
+    if (!isDebitMemo) return labels;
     return {
-      ...ExpenseEntryColumnLabels,
+      ...labels,
       checkNo: "Debit Memo No.",
       checkDate: "Debit Memo Date",
       checkStatus: "Debit Memo Status",
     };
-  }, [isDebitMemo]);
+  }, [isDebitMemo, isCashAdvanceFlow]);
 
   const {
     columnOrder: expenseColumnOrder,
@@ -77,9 +81,9 @@ export function DisbursementVoucherDetailEntryTable({
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
   } = useDataEntryTablePreferences<ExpenseEntryColumnId>({
-    storageKey: DisbursementVoucherDetailTablePreferencesStorageKey,
+    storageKey: isCashAdvanceFlow ? DisbursementVoucherCashAdvanceDetailTablePreferencesStorageKey : DisbursementVoucherDetailTablePreferencesStorageKey,
     defaultColumnOrder: DefaultExpenseEntryColumnOrder,
-    defaultVisibleColumnIds: DefaultVisibleExpenseEntryColumnOrder,
+    defaultVisibleColumnIds: isCashAdvanceFlow ? DisbursementVoucherCashAdvanceDetailColumnIds : DefaultVisibleExpenseEntryColumnOrder,
     defaultColumnWidths: DefaultExpenseEntryColumnWidths,
     defaultColumnLabels: defaultExpenseColumnLabels,
     protectedColumnIds: ProtectedExpenseEntryColumnIds,
@@ -92,9 +96,7 @@ export function DisbursementVoucherDetailEntryTable({
   );
 
   const hasMultiCheckNumberColumn = Boolean(isMultiCheckNumber);
-  const visibleExpenseColumnOrder = isCashAdvanceFlow
-    ? (["partyName", "disbursementType", "amount", "particulars", "refId"] as ExpenseEntryColumnId[])
-    : expenseColumnOrder.filter((columnId) =>
+  const visibleExpenseColumnOrder = expenseColumnOrder.filter((columnId) =>
         MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : visibleExpenseColumnIds.includes(columnId),
       );
 
@@ -159,9 +161,11 @@ export function DisbursementVoucherDetailEntryTable({
           if (!col) return null;
           return {
             ...col,
-            header: isCashAdvanceFlow && columnId === "amount" ? "Amount" : displayColumnLabels[columnId] || col.header,
+            header: displayColumnLabels[columnId] || col.header,
             stickyLeft: index < 2,
-            width: expenseColumnWidths[columnId] ?? col.width,
+            width: isCashAdvanceFlow && columnId === "amount"
+              ? Math.max(expenseColumnWidths[columnId] ?? col.width, DisbursementVoucherCashAdvanceAmountColumnWidth)
+              : expenseColumnWidths[columnId] ?? col.width,
           };
         })
         .filter((col): col is NonNullable<typeof col> => col !== null),
@@ -177,9 +181,11 @@ export function DisbursementVoucherDetailEntryTable({
           isHideable: !ProtectedExpenseEntryColumnIds.has(columnId),
           isVisible: MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : visibleExpenseColumnIds.includes(columnId),
           label: displayColumnLabels[columnId],
-          width: expenseColumnWidths[columnId],
+          width: isCashAdvanceFlow && columnId === "amount"
+            ? Math.max(expenseColumnWidths[columnId], DisbursementVoucherCashAdvanceAmountColumnWidth)
+            : expenseColumnWidths[columnId],
         })),
-    [displayColumnLabels, expenseColumnOrder, expenseColumnWidths, hasMultiCheckNumberColumn, visibleExpenseColumnIds],
+    [displayColumnLabels, expenseColumnOrder, expenseColumnWidths, hasMultiCheckNumberColumn, visibleExpenseColumnIds, isCashAdvanceFlow],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
@@ -228,7 +234,7 @@ export function DisbursementVoucherDetailEntryTable({
       emptyRowLabel="row"
       error={errors.lineEntries}
       columns={expenseColumns}
-      columnOptions={isCashAdvanceFlow ? undefined : expenseColumnOptions}
+      columnOptions={expenseColumnOptions}
       rows={expenseRows}
       canConfigureColumnsWhenReadonly
       isDraggable={false}
@@ -242,10 +248,10 @@ export function DisbursementVoucherDetailEntryTable({
       onRemoveRow={onRemoveEntry}
       onAutoColumnWidth={handleFitColumnWidth}
       onFitColumnWidth={handleFitColumnWidth}
-      onMoveColumn={isCashAdvanceFlow ? undefined : handleMoveColumn}
+      onMoveColumn={handleMoveColumn}
       onResetColumns={handleResetColumns}
-      onToggleColumnVisibility={isCashAdvanceFlow ? undefined : handleToggleColumnVisibility}
-      onUpdateColumnHeader={isCashAdvanceFlow ? undefined : handleUpdateColumnHeader}
+      onToggleColumnVisibility={handleToggleColumnVisibility}
+      onUpdateColumnHeader={handleUpdateColumnHeader}
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryCells={{

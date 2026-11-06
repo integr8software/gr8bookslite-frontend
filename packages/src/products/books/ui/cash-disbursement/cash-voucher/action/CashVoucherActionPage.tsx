@@ -34,6 +34,7 @@ import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/s
 import { useRouter } from "next/navigation";
 
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import toast from "react-hot-toast";
 import {
   getPettyCashReplenishmentReference,
@@ -122,17 +123,25 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isCashAdvanceFlow = voucherAction.values.referenceModule !== "Cash Advance Reimbursement" && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
   async function handleCreateJournal() {
+    if (voucherAction.isSubmitting) return;
     const savedVoucher = voucherAction.isReadonly
       ? voucherAction.existingVoucher
       : await voucherAction.saveForWorkflow();
     if (!savedVoucher) return;
+    const query = new URLSearchParams({ sourceVoucherKind: "CV", sourceVoucherId: savedVoucher.id, sourceVoucherNo: savedVoucher.voucherNo });
+    const nextHref = `${JournalVoucherHref}/add?${query}`;
+    if (savedVoucher.status === CashVoucherStatuses.ForApproval) {
+      if (!voucherAction.isReadonly) router.replace(getCashVoucherViewLink(savedVoucher.id));
+      showApprovalRequiredToast({ moduleCode: "CV", moduleLabel: "Cash Voucher", documentNo: savedVoucher.voucherNo,
+        referenceId: savedVoucher.id, returnTo: nextHref, navigate: router.push });
+      return;
+    }
     if (savedVoucher.status !== CashVoucherStatuses.Posted) {
       toast.error("The Cash Voucher must be posted before continuing to JV.");
       router.push(getCashVoucherViewLink(savedVoucher.id));
       return;
     }
-    const query = new URLSearchParams({ sourceVoucherKind: "CV", sourceVoucherId: savedVoucher.id, sourceVoucherNo: savedVoucher.voucherNo });
-    router.push(`${JournalVoucherHref}/add?${query}`);
+    router.push(nextHref);
   }
   return (
     <>
@@ -185,7 +194,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           payment={{ id: voucherAction.existingVoucher?.id, no: voucherAction.values.voucherNo, kind: "CV" }}
           journalVoucher={linkedJournal.data ?? undefined}
           canCreateJournal={!voucherAction.isSubmitting && !linkedJournal.isLoading && !linkedJournal.isError && !linkedJournal.data &&
-            (voucherAction.existingVoucher?.status === "Posted" || (!voucherAction.isReadonly && !voucherAction.hasApprovalSetup))}
+            (!voucherAction.isReadonly || voucherAction.existingVoucher?.status === CashVoucherStatuses.Posted || voucherAction.existingVoucher?.status === CashVoucherStatuses.ForApproval)}
           onCreateJournal={() => void handleCreateJournal()}
         />
       ) : null}

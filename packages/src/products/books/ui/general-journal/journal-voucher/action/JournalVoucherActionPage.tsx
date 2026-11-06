@@ -5,7 +5,7 @@ import {
   JournalVoucherTotalsRowOptions,
   JournalVoucherHref,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { buildJournalVoucherApprovalTimeline, buildJournalVoucherAuditTimeline } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { buildJournalVoucherApprovalTimeline, buildJournalVoucherAuditTimeline, createJournalVoucherPaymentReferenceRows } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import { useJournalVoucherSupportQueries } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherSupportQueries";
 import { recordJournalVoucherView } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 
@@ -189,14 +189,7 @@ function JournalVoucherActionInner() {
     isLoading: approvalHistoryQuery.isLoading,
     isError: approvalHistoryQuery.isError,
   });
-  const referenceRows = Array.from(
-    new Map(
-      page.values.sourceDetails.filter((detail) => detail.source === "CV" || detail.source === "DV").map((detail) => [
-        `${detail.source}:${detail.voucherNo}`,
-        { moduleRefNo: detail.voucherNo, sourceModule: detail.source === "CV" ? "Cash Voucher" : "Disbursement Voucher" },
-      ]),
-    ).values(),
-  );
+  const referenceRows = createJournalVoucherPaymentReferenceRows(page.values.sourceDetails, paymentSource.data);
   useEffect(() => {
     if (!isCurrencyRateFocusedRef.current) {
       setCurrencyRateInput(formatExchangeRateDisplay(page.values.currencyRate));

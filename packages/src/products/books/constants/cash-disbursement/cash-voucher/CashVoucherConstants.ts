@@ -26,6 +26,8 @@ export const CashVoucherTablePreferencesStorageKey = "gr8booksneo:cash-voucher:t
 export const CashVoucherTablePreferencesModuleKey = "cash-disbursement:cash-voucher";
 
 export const CashVoucherDetailTablePreferencesStorageKey = "gr8books:cash-voucher:detail-table-preferences";
+export const CashVoucherCashAdvanceDetailTablePreferencesStorageKey = `${CashVoucherDetailTablePreferencesStorageKey}:cash-advance`;
+export const CashVoucherCashAdvanceDetailColumnIds: CashVoucherDetailColumnId[] = ["partyName", "disbursementType", "amount", "particulars", "refId"];
 export const CashVoucherAccountingTablePreferencesStorageKey = "gr8books:cash-voucher:accounting-table-preferences";
 export const CashVoucherAccountingGridSessionStorageKey = "cash-disbursement-accounting-grid";
 

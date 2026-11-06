@@ -60,7 +60,7 @@ import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/Modul
 import { PartyInformationDetailsFields } from "@gr8books/frontend/products/books/ui/party-management/forms/PartyInformationDetailsFields";
 import { ChartAccountQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartAccountQuickAddDialog";
 import { TermsMaintenanceQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceQuickAddDialog";
-import { DisbursementTypeQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeQuickAddDialog";
+import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import type { AddressAutocompleteDetails, AddressAutocompleteItem } from "@gr8books/frontend/shared/types/address/AddressTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -92,7 +92,7 @@ export function PartyManagementDrawer({
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const [errors, setErrors] = useState<PartyInformationFormErrors>({});
   const [accountTitleDialog, setAccountTitleDialog] = useState<ChartAccountQuickAddDialogState>(null);
-  const [isDisbursementTypeDialogOpen, setIsDisbursementTypeDialogOpen] = useState(false);
+  const [disbursementTypeField, setDisbursementTypeField] = useState<"employeeAdvanceAccount" | "employeePayableAccount" | null>(null);
   const [termDialogField, setTermDialogField] = useState<"termId" | "liquidationTermId" | null>(null);
   const activeAddress = values.addresses.find((address) => address.id === values.activeAddressId) ?? values.addresses[0] ?? values.address;
   const addressOptions = useAddressOptions({
@@ -575,7 +575,7 @@ export function PartyManagementDrawer({
       setErrors({});
       setSyncedAddressSources({});
       setAccountTitleDialog(null);
-      setIsDisbursementTypeDialogOpen(false);
+      setDisbursementTypeField(null);
       setTermDialogField(null);
       onCreateParty(savedRecord);
       onClose();
@@ -630,7 +630,7 @@ export function PartyManagementDrawer({
           canAddDisbursementType={disbursementTypes.permissions.canCreate}
           canAddTerm={termDropdown.permissions.canCreate}
           onAddAccountTitle={openAccountTitleDialog}
-          onAddDisbursementType={() => setIsDisbursementTypeDialogOpen(true)}
+          onAddDisbursementType={(field = "employeeAdvanceAccount") => setDisbursementTypeField(field)}
           onAddTerm={setTermDialogField}
           onAddressInputChange={handleAddressInputChange}
           onCopyAddress={copyAddress}
@@ -676,14 +676,20 @@ export function PartyManagementDrawer({
           setTermDialogField(null);
         }}
       />
-      <DisbursementTypeQuickAddDialog
-        isOpen={isDisbursementTypeDialogOpen}
-        onClose={() => setIsDisbursementTypeDialogOpen(false)}
+      <DisbursementTypeDrawer
+        isOpen={disbursementTypeField !== null}
+        kind="disbursement"
+        mode="add"
+        permissions={disbursementTypes.permissions}
+        onClose={() => setDisbursementTypeField(null)}
         onSaved={(record) => {
-          setValues((current) => ({ ...current, employeeAdvanceAccount: record.id }));
-          setErrors((current) => ({ ...current, employeeAdvanceAccount: undefined }));
+          if (record && disbursementTypeField) {
+            const value = record.id;
+            setValues((current) => ({ ...current, [disbursementTypeField]: value }));
+            setErrors((current) => ({ ...current, [disbursementTypeField]: undefined }));
+          }
           void partyAccountOptions.refetch();
-          setIsDisbursementTypeDialogOpen(false);
+          setDisbursementTypeField(null);
         }}
       />
     </ModuleDrawer>

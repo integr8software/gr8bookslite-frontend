@@ -15,12 +15,14 @@ type Props = {
   isError: boolean;
   isLoading: boolean;
   onRetry: () => void;
+  onClose?: () => void;
+  isClosing?: boolean;
   requestedAmount: string;
   summary?: SettlementSummary;
   transactionNo?: string;
 };
 
-export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetry, requestedAmount, summary, transactionNo }: Props) {
+export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetry, onClose, isClosing, requestedAmount, summary, transactionNo }: Props) {
   const displayCurrency = (summary?.currencyCode || currency).trim() || "PHP";
   const requested = Number(summary?.amounts.requested ?? requestedAmount);
   const approved = Number(summary?.amounts.approved ?? 0);
@@ -37,7 +39,7 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
       title: "Request & Release",
       rows: [
         { label: "Requested Amount", amount: requested },
-        { label: "Approved Amount", amount: approved },
+        ...(summary?.approvalAmountEnabled ? [{ label: "Approved Amount", amount: approved }] : []),
         ...(cancelled > 0 ? [{ label: "Cancelled Release", amount: cancelled }] : []),
         { label: "Released Amount", amount: released },
       ],
@@ -57,7 +59,7 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
       title: "Settlement",
       rows: [
         { label: "Refund Outstanding", amount: summary?.outcome === "For Refund" ? Number(summary.amounts.advanceOutstanding) : 0 },
-        { label: "Additional Reimbursement", amount: summary?.outcome === "For Reimbursement" ? Math.max(0, liquidated - released) : 0 },
+        { label: "Additional Reimbursement", amount: summary?.outcome === "For Reimbursement" ? Math.max(0, Number(summary.amounts.reimbursementOutstanding) + reimbursed) : 0 },
         { label: "Settled Amount", amount: refunded + reimbursed },
       ],
       totalLabel: "Settlement Balance",
@@ -101,6 +103,18 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
           ))}
         </div>
         <CashAdvanceSettlementActions currency={displayCurrency} summary={summary} transactionNo={transactionNo} />
+        {summary?.canClose && summary.lifecycle !== "Closed" ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-darknavy/15 pt-3 text-sm text-darknavy">
+            <p className="min-w-0 flex-1">Liquidation and settlement are complete. Close this Cash Advance to remove it from the employee&apos;s active Cash Advances and restore their available limit.</p>
+            {summary.permissions.canUpdate && onClose ? (
+              <button type="button" disabled={isClosing} onClick={onClose} className="shrink-0 rounded-md bg-darknavy px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                {isClosing ? "Closing..." : "Close Cash Advance"}
+              </button>
+            ) : <p className="text-xs">A user with Cash Advance update permission can close this request from its View page.</p>}
+          </div>
+        ) : summary?.lifecycle === "Closed" ? (
+          <p role="status" className="mt-4 border-t border-darknavy/15 pt-3 text-sm text-darknavy">Closed. This request no longer counts toward the employee&apos;s active Cash Advances.</p>
+        ) : null}
       </div>
     </TransactionSection>
   );
@@ -117,7 +131,8 @@ export function CashAdvanceSettlementActions({ currency, summary, transactionNo 
   const needsReimbursement = summary?.outcome === "For Reimbursement" && Number(summary.amounts.reimbursementOutstanding) > 0;
   const showRefundActions = needsRefund && !pendingRefund && !summary?.classificationWarning;
   const canRefundTo = (type: "AR" | "CR" | "OR") =>
-    summary?.allowMultipleRefundDestinations || !summary?.refundDocumentType || summary.refundDocumentType === type;
+    summary?.allowedRefundDocumentTypes.includes(type) &&
+    (summary.allowMultipleRefundDestinations || !summary.refundDocumentType || summary.refundDocumentType === type);
   const showReimbursementActions = needsReimbursement && !pendingReimbursement && !summary?.classificationWarning;
 
   return (summary && (needsRefund || needsReimbursement || summary.classificationWarning || summary.historicalWarning) ?

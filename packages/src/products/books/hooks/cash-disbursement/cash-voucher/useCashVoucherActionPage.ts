@@ -1162,7 +1162,7 @@ export function useCashVoucherActionPage() {
     if (isReadonly) return existingVoucher;
     if (isSubmittingRef.current) return undefined;
     if (existingVoucher?.status === CashVoucherStatuses.Posted && !isDirty) return existingVoucher;
-    const valuesForSubmit = requestCashVoucherSubmit(CashVoucherStatuses.ForApproval, false);
+    const valuesForSubmit = requestCashVoucherSubmit(hasApprovalSetup ? CashVoucherStatuses.ForApproval : CashVoucherStatuses.Posted, false);
     return valuesForSubmit ? confirmCashVoucherSubmit(valuesForSubmit, false) : undefined;
   }
 

@@ -38,7 +38,7 @@ function PartyManagementFormPageInner() {
   const disbursementTypes = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [accountTitleDialog, setAccountTitleDialog] = useState<ChartAccountQuickAddDialogState>(null);
-  const [isDisbursementTypeDrawerOpen, setIsDisbursementTypeDrawerOpen] = useState(false);
+  const [disbursementTypeField, setDisbursementTypeField] = useState<"employeeAdvanceAccount" | "employeePayableAccount" | null>(null);
   const [termDrawerField, setTermDrawerField] = useState<"termId" | "liquidationTermId" | null>(null);
   const [isRcDialogOpen, setIsRcDialogOpen] = useState(false);
   const [isPaymentTypeDialogOpen, setIsPaymentTypeDialogOpen] = useState(false);
@@ -117,7 +117,7 @@ function PartyManagementFormPageInner() {
           canAddResponsibilityCenter
           canAddPaymentType
           onAddAccountTitle={openAccountTitleDialog}
-          onAddDisbursementType={() => setIsDisbursementTypeDrawerOpen(true)}
+          onAddDisbursementType={(field = "employeeAdvanceAccount") => setDisbursementTypeField(field)}
           onAddTerm={setTermDrawerField}
           onAddResponsibilityCenter={() => setIsRcDialogOpen(true)}
           onAddPaymentType={() => setIsPaymentTypeDialogOpen(true)}
@@ -182,17 +182,17 @@ function PartyManagementFormPageInner() {
         }}
       />
       <DisbursementTypeDrawer
-        isOpen={isDisbursementTypeDrawerOpen}
+        isOpen={disbursementTypeField !== null}
         kind="disbursement"
         mode="add"
         permissions={disbursementTypes.permissions}
-        onClose={() => setIsDisbursementTypeDrawerOpen(false)}
+        onClose={() => setDisbursementTypeField(null)}
         onSaved={(record) => {
-          if (record) {
-            page.updateField("employeeAdvanceAccount", record.id);
+          if (record && disbursementTypeField) {
+            page.updateField(disbursementTypeField, record.id);
           }
           void page.accountOptionsRefetch();
-          setIsDisbursementTypeDrawerOpen(false);
+          setDisbursementTypeField(null);
         }}
       />
       <TermsMaintenanceDrawer

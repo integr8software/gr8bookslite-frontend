@@ -40,30 +40,29 @@ export function calculateCashAdvanceLiquidationDueDate(
   return result.toISOString().slice(0, 10);
 }
 
-export function withCashAdvanceRemarksFallback<T extends { particulars?: string; remarks?: string }>(row: T, remarks: string): T {
-  const particulars = row.particulars?.trim() || row.remarks?.trim() || remarks.trim();
-  return { ...row, particulars, remarks: particulars };
+export function withCashAdvanceRemarksFallback<T extends { particulars?: string }>(row: T, remarks: string): T {
+  const particulars = row.particulars?.trim() || remarks.trim();
+  return { ...row, particulars };
 }
 
 export function syncCashAdvanceRemarks(values: CashAdvanceFormValues, remarks: string): CashAdvanceFormValues {
-  const syncRow = <T extends { particulars?: string; remarks?: string }>(row: T): T => {
-    const particulars = row.particulars?.trim() || row.remarks?.trim() || "";
+  const syncRow = <T extends { particulars?: string }>(row: T): T => {
+    const particulars = row.particulars?.trim() || "";
     return !particulars || particulars === values.remarks.trim()
-      ? { ...row, particulars: remarks.trim(), remarks: remarks.trim() }
+      ? { ...row, particulars: remarks.trim() }
       : row;
   };
   return { ...values, remarks, items: values.items.map(syncRow), accountingEntries: values.accountingEntries.map(syncRow) };
 }
 
 export function createBlankCashAdvanceItem(values: Partial<CashAdvanceItem> = {}): CashAdvanceItem {
-  const particulars = values.particulars ?? values.remarks ?? "";
+  const particulars = values.particulars ?? "";
   return {
     amount: "",
     cashAdvanceBalance: "",
     cashAdvanceLimit: "",
     id: `ca-item-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     particulars,
-    remarks: particulars,
     partyCode: "",
     partyName: "",
     disbursementTypeId: "",
@@ -76,7 +75,7 @@ export function createBlankCashAdvanceItem(values: Partial<CashAdvanceItem> = {}
 export function createBlankCashAdvanceAccountingEntry(
   values: Partial<CashAdvanceAccountingEntry> = {},
 ): CashAdvanceAccountingEntry {
-  const particulars = values.particulars ?? values.remarks ?? "";
+  const particulars = values.particulars ?? "";
   return {
     accountCode: "",
     accountTitle: "",
@@ -84,7 +83,6 @@ export function createBlankCashAdvanceAccountingEntry(
     debit: "",
     id: `ca-accounting-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     particulars,
-    remarks: particulars,
     partyCode: "",
     partyName: "",
     responsibilityCenter: "",
@@ -179,8 +177,8 @@ export function createCashAdvanceFormValuesFromRecord(
     projectName: record.projectName ?? record.projectRef ?? "",
     projectRef: record.projectName ?? record.projectRef ?? "",
     remarks,
-    items: [createBlankCashAdvanceItem({ particulars: remarks, remarks })],
-    accountingEntries: [createBlankCashAdvanceAccountingEntry({ particulars: remarks, remarks })],
+    items: [createBlankCashAdvanceItem({ particulars: remarks })],
+    accountingEntries: [createBlankCashAdvanceAccountingEntry({ particulars: remarks })],
     status: normalizeCashAdvanceStatus(record.status),
     totalAmount: String(record.amount || ""),
     transNo: record.transNo,
@@ -202,7 +200,7 @@ export function createCashAdvanceAccountingRows(
     .sort((left, right) => left.partyName.localeCompare(right.partyName) || left.partyCode.localeCompare(right.partyCode))
     .map((item) => {
       const amount = parseFiniteNumber(item.amount).toFixed(2);
-      const particulars = item.particulars.trim() || item.remarks?.trim() || remarks.trim();
+      const particulars = item.particulars.trim() || remarks.trim();
       const party = { partyCode: item.partyCode, partyName: item.partyName, particulars, responsibilityCenter: item.responsibilityCenter };
       return { ...party, id: `${item.id}-advance`, accountCode, accountTitle, debit: amount, credit: "0.00" };
     });

@@ -1,4 +1,5 @@
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import { cashAdvanceControllerCloseSettlementV1 } from "@gr8books/frontend/shared/generated/api/cash-advances/cash-advances";
 
 import type { SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 
@@ -12,4 +13,8 @@ export async function fetchCashAdvanceVoucherSource(documentType: "CV" | "DV" | 
 
 export async function fetchCashAdvanceSettlement(id: string) {
   return (await ApiClient.get<SettlementSummary>(`/cash-disbursement/cash-advance/${encodeURIComponent(id)}/settlement`)).data;
+}
+
+export async function closeCashAdvanceSettlement(id: string): Promise<void> {
+  await cashAdvanceControllerCloseSettlementV1(id);
 }

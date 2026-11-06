@@ -4,6 +4,7 @@ import { CashAdvanceDetailEntryTable } from "@gr8books/frontend/products/books/u
 import { CashAdvanceAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/entries/CashAdvanceAccountingEntryTable";
 
 export function CashAdvanceEntrySection({
+  rowApproval,
   accountCode = "",
   accountTitle = "",
   canAddDisbursementType,
@@ -32,6 +33,7 @@ export function CashAdvanceEntrySection({
   return (
     <div className="grid gap-5">
       <CashAdvanceDetailEntryTable
+        rowApproval={rowApproval}
         originalItems={originalItems}
         canAddDisbursementType={canAddDisbursementType}
         error={error}

@@ -231,10 +231,10 @@ export function createCashAdvanceItemColumns({
           inputName={context.fieldName}
           isReadonly={isReadonly}
           dialogTitle="Particulars"
-          value={row.particulars ?? row.remarks ?? ""}
+          value={row.particulars ?? ""}
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}
-          onChange={(value) => onUpdateEntry(row.id, { particulars: value, remarks: value })}
+          onChange={(value) => onUpdateEntry(row.id, { particulars: value })}
         />
       ),
     },
@@ -395,10 +395,10 @@ export function createCashAdvanceAccountingColumns({
           inputName={context.fieldName}
           isReadonly={isReadonly}
           dialogTitle="Particulars"
-          value={row.particulars ?? row.remarks ?? ""}
+          value={row.particulars ?? ""}
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}
-          onChange={(value) => onUpdateEntry(row.id, { particulars: value, remarks: value })}
+          onChange={(value) => onUpdateEntry(row.id, { particulars: value })}
         />
       ),
     },

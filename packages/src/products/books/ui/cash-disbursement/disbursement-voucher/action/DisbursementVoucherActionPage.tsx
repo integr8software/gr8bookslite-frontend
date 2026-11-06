@@ -63,6 +63,7 @@ import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import toast from "react-hot-toast";
 import {
   getPettyCashReplenishmentReference,
@@ -269,17 +270,25 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     });
   }
   async function handleCreateJournal() {
+    if (voucherAction.isSubmitting) return;
     const savedVoucher = voucherAction.isReadonly
       ? voucherAction.existingVoucher
-      : await voucherAction.saveForWorkflow(DisbursementVoucherStatuses.Posted);
+      : await voucherAction.saveForWorkflow(hasApprovalSetup ? DisbursementVoucherStatuses.ForApproval : DisbursementVoucherStatuses.Posted);
     if (!savedVoucher) return;
+    const query = new URLSearchParams({ sourceVoucherKind: "DV", sourceVoucherId: savedVoucher.id, sourceVoucherNo: savedVoucher.voucherNo });
+    const nextHref = `${JournalVoucherHref}/add?${query}`;
+    if (savedVoucher.status === DisbursementVoucherStatuses.ForApproval) {
+      if (!voucherAction.isReadonly) router.replace(getDisbursementVoucherViewLink(savedVoucher.id));
+      showApprovalRequiredToast({ moduleCode: "DV", moduleLabel: "Disbursement Voucher", documentNo: savedVoucher.voucherNo,
+        referenceId: savedVoucher.id, returnTo: nextHref, navigate: router.push });
+      return;
+    }
     if (savedVoucher.status !== DisbursementVoucherStatuses.Posted) {
       toast.error("The Disbursement Voucher must be posted before continuing to JV.");
       router.push(getDisbursementVoucherViewLink(savedVoucher.id));
       return;
     }
-    const query = new URLSearchParams({ sourceVoucherKind: "DV", sourceVoucherId: savedVoucher.id, sourceVoucherNo: savedVoucher.voucherNo });
-    router.push(`${JournalVoucherHref}/add?${query}`);
+    router.push(nextHref);
   }
 
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
@@ -348,7 +357,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           payment={{ id: voucherAction.existingVoucher?.id, no: voucherAction.values.voucherNo, kind: "DV" }}
           journalVoucher={linkedJournal.data ?? undefined}
           canCreateJournal={!voucherAction.isSubmitting && !linkedJournal.isLoading && !linkedJournal.isError && !linkedJournal.data &&
-            (voucherAction.existingVoucher?.status === "Posted" || (!voucherAction.isReadonly && !hasApprovalSetup))}
+            (!voucherAction.isReadonly || voucherAction.existingVoucher?.status === DisbursementVoucherStatuses.Posted || voucherAction.existingVoucher?.status === DisbursementVoucherStatuses.ForApproval)}
           onCreateJournal={() => void handleCreateJournal()}
         />
       ) : hasPurchaseWorkflowSource ? (

@@ -1,5 +1,6 @@
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import { TransactionOverviewColumnWidths } from "@gr8books/frontend/shared/constants/module/TransactionOverviewConstants";
+import type { CashAdvanceRefundDocumentType } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 import type { ColumnOrderState, VisibilityState } from "@tanstack/react-table";
 import type {
   CashAdvanceActionMode,
@@ -11,6 +12,11 @@ import type {
 import type { CashAdvanceStatus } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 
 export const CashAdvanceLink = getModuleRoute("CA");
+export const CashAdvanceRefundDocumentOptions = [
+  { value: "AR", label: "Acknowledgement Receipt (AR)" },
+  { value: "CR", label: "Collection Receipt (CR)" },
+  { value: "OR", label: "Official Receipt (OR)" },
+] as const satisfies ReadonlyArray<{ value: CashAdvanceRefundDocumentType; label: string }>;
 export const CashAdvanceAddLink = `${CashAdvanceLink}/add`;
 export const getCashAdvanceEditLink = (recordId: string) => `${CashAdvanceLink}/edit/${recordId}`;
 export const getCashAdvanceViewLink = (recordId: string) => `${CashAdvanceLink}/view/${recordId}`;

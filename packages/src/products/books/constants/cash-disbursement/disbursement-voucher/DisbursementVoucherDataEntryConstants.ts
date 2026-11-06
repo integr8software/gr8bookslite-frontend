@@ -4,6 +4,8 @@ import type {
   ExpenseEntryColumnId,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
 export const DisbursementVoucherLineEntriesField = "lineEntries";
+export const DisbursementVoucherCashAdvanceAmountColumnWidth = 180;
+export const DisbursementVoucherCashAdvanceDetailColumnIds: ExpenseEntryColumnId[] = ["partyName", "disbursementType", "amount", "particulars", "refId"];
 
 export const DisbursementAccountingAccountNameColumnId: DisbursementAccountingGridColumnId = "accountName";
 export const DisbursementAccountingDebitColumnId: DisbursementAccountingGridColumnId = "debit";
@@ -193,6 +195,7 @@ export const AccountingPartyFallbackValuePrefix = "entry-party:";
 export const MultiCheckColumnIds = new Set<string>(["checkNo", "checkStatus", "checkDate"]);
 
 export const DisbursementVoucherDetailTablePreferencesStorageKey = "gr8books:disbursement-voucher:detail-table-preferences-v2";
+export const DisbursementVoucherCashAdvanceDetailTablePreferencesStorageKey = `${DisbursementVoucherDetailTablePreferencesStorageKey}:cash-advance`;
 export const DisbursementVoucherAccountingTablePreferencesStorageKey = "gr8books:disbursement-voucher:accounting-table-preferences";
 export const CashDisbursementAccountingGridSessionStorageKey = "cash-disbursement-accounting-grid";
 

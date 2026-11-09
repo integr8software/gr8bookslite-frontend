@@ -1,0 +1,73 @@
+name: Deploy Frontend Staging
+
+on:
+  push:
+    branches:
+      - staging
+
+concurrency:
+  group: frontend-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on:
+      - self-hosted
+      - Windows
+      - X64
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Deploy frontend staging
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          function Assert-Success {
+            param([string]$Step)
+            if ($LASTEXITCODE -ne 0) {
+              throw "$Step failed with exit code $LASTEXITCODE."
+            }
+          }
+
+          Set-Location "I:\Gr8BooksNeo\apps\frontend"
+
+          # 1. Checkout exact staging commit
+          git fetch --no-tags origin staging:refs/remotes/origin/staging
+          Assert-Success "Git fetch"
+
+          git reset --hard $env:GITHUB_SHA
+          Assert-Success "Git reset"
+
+          $deployedSha = (git rev-parse HEAD).Trim()
+          Assert-Success "Git rev-parse"
+
+          if ($deployedSha -ne $env:GITHUB_SHA) {
+            throw "Expected $env:GITHUB_SHA but checked out $deployedSha."
+          }
+
+          Write-Host "Deploying staging commit: $deployedSha"
+
+          # 2. Stop frontend before build
+          pm2 stop gr8booksneo-frontend-staging
+          Assert-Success "Stop frontend"
+
+          # 3. Install dependencies
+          corepack pnpm install --frozen-lockfile --prod=false
+          Assert-Success "Dependency installation"
+
+          # 4. Build frontend
+          corepack pnpm run build
+          Assert-Success "Frontend build"
+
+          # 5. Restart frontend after successful deployment
+          pm2 startOrRestart ecosystem.config.cjs --update-env
+          Assert-Success "PM2 restart"
+
+          pm2 save
+          Assert-Success "PM2 save"
+
+          Write-Host "Frontend staging deployment completed successfully."

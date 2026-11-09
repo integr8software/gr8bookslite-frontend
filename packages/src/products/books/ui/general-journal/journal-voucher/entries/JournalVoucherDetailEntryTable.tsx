@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { formatJournalVoucherAmount, resolveJournalVoucherCopiedDisbursementType } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { formatJournalVoucherAmount, resolveJournalVoucherCopiedDisbursementType, resolveJournalVoucherTaxCode } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import type { JournalVoucherLookupTax, JournalVoucherMaintenanceType, JournalVoucherSourceDetail } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { ModuleDataEntryDropdownCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryDropdownCell";
@@ -103,12 +103,23 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
               page.updateDetail(row.id, selected ? { maintenanceTypeId: selected.id, maintenanceTypeSource: selected.source, maintenanceTypeName: selected.name, accountCode: selected.accountCode, accountTitle: selected.accountTitle } : { maintenanceTypeId: "", maintenanceTypeSource: "", maintenanceTypeName: "", accountCode: "", accountTitle: "" });
             }} />
           );
-          if (id === "vatType" || id === "atc") return (
-            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={String(row[id] ?? "")} options={id === "vatType" ? vatOptions.filter((option) => page.getDetailTaxTypes(row).vat.includes(option.taxType)) : atcOptions.filter((option) => page.getDetailTaxTypes(row).atc.includes(option.taxType))} menuMinWidth={id === "atc" ? 480 : undefined} optionViewToggle={id === "atc"} readOnly={id === "atc" && (row.atcTreatment !== "Inclusive" && row.atcTreatment !== "Gross Up")} searchPlaceholder={id === "vatType" ? "Search Input or Output VAT" : "Search tax name, code, rate, or description"} onChange={(value) => {
-              const selected = taxCodes.find((code) => (code.sourceKey || code.id || code.taxCode) === value);
-              page.updateDetail(row.id, id === "vatType" ? { vatType: value, vatPercent: Number(selected?.taxRate ?? 0) } : { atc: value, atcPercent: Number(selected?.taxRate ?? 0) });
-            }} />
-          );
+          if (id === "vatType" || id === "atc") {
+            const types = id === "vatType" ? [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType] : [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, "FWT"];
+            const selected = resolveJournalVoucherTaxCode(taxCodes, row[id], types);
+            const value = selected ? selected.sourceKey || selected.id || selected.taxCode : String(row[id] ?? "");
+            const options = id === "vatType" ? vatOptions.filter(option => page.getDetailTaxTypes(row).vat.includes(option.taxType)) : atcOptions.filter(option => page.getDetailTaxTypes(row).atc.includes(option.taxType));
+            // Keep saved selections visible while party lookups load or a historical tax is unavailable.
+            if (value && !options.some(option => option.value === value)) options.push({
+              taxType: selected?.taxType ?? "",
+              description: selected?.taxDescription ?? "Saved tax selection",
+              name: selected ? (id === "vatType" ? selected.taxDescription : selected.officialAtcCode || selected.taxCode) + " (" + Number(selected.taxRate) + "%)" : value,
+              value, disabled: true,
+            });
+            return <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={value} options={options} menuMinWidth={id === "atc" ? 480 : undefined} optionViewToggle={id === "atc"} readOnly={id === "atc" && (row.atcTreatment !== "Inclusive" && row.atcTreatment !== "Gross Up")} searchPlaceholder={id === "vatType" ? "Search Input or Output VAT" : "Search tax name, code, rate, or description"} onChange={(nextValue) => {
+              const nextTax = resolveJournalVoucherTaxCode(taxCodes, nextValue, types);
+              page.updateDetail(row.id, id === "vatType" ? { vatType: nextValue, vatPercent: Number(nextTax?.taxRate ?? 0) } : { atc: nextValue, atcPercent: Number(nextTax?.taxRate ?? 0) });
+            }} />;
+          }
           if (id === "atcTreatment") return (
             <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={row.atcTreatment === "None" ? "" : row.atcTreatment ?? ""} options={AtcTreatmentSelectionOptions} isSearchable={false} onChange={(value) => page.updateDetail(row.id, value === "Inclusive" || value === "Gross Up" ? { atcTreatment: value } : { atcTreatment: "None", atc: "", atcPercent: 0, atcAmount: 0 })} />
           );
@@ -118,7 +129,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
         }
         const value = row[id];
         const tax = id === "vatType" || id === "atc"
-          ? taxCodes.find((code) => [code.sourceKey, code.taxCode, code.taxAlias, code.officialAtcCode].some((key) => key?.toLowerCase() === String(value ?? "").toLowerCase()))
+          ? resolveJournalVoucherTaxCode(taxCodes, String(value ?? ""), id === "vatType" ? [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType] : [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, "FWT"])
           : undefined;
         const display = id === "referenceNo" ? (row.source === "JV" ? "" : `${row.source}:${row.voucherNo}`) : amountColumns.has(id)
           ? formatJournalVoucherAmount(Number(value ?? 0))

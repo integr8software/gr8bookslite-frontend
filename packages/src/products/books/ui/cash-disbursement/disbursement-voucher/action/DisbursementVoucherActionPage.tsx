@@ -17,7 +17,6 @@ import { useDisbursementVoucherReferenceRows } from "@gr8books/frontend/products
 import type {
   DisbursementVoucherActionMode,
   DisbursementVoucherActionPageState,
-  DisbursementVoucherLinkedReferenceOptions,
   DisbursementVoucherWorkflowDocument,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
@@ -141,7 +140,9 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   const hasApprovalSetup = useHasActiveApprovalWorkflow("DV");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
-  const isCashAdvanceFlow = voucherAction.values.referenceModule !== "Cash Advance Reimbursement" && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
+  const isReimbursement = voucherAction.values.referenceModule === "Cash Advance Reimbursement";
+  const isCashAdvanceRelease = !isReimbursement && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
+  const isCashAdvanceFlow = isCashAdvanceRelease || isReimbursement;
   const apvRecords = useAccountsPayableVoucherStore((state) => state.records);
   const purchaseOrders = usePurchaseOrderStore((state) => state.orders);
   const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
@@ -269,6 +270,13 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       onView: () => router.push(`${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`),
     });
   }
+  const linkedReferences = useDisbursementVoucherLinkedReferences({
+    sourceDocument: { type: "DV", id: voucherAction.existingVoucher?.id },
+    referenceText: voucherAction.values.voucherReferenceNo,
+    currentDocumentNo: voucherAction.values.voucherNo,
+    isReimbursement,
+    rows: referenceRows,
+  });
   async function handleCreateJournal() {
     if (voucherAction.isSubmitting) return;
     const savedVoucher = voucherAction.isReadonly
@@ -350,7 +358,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           pcr={pettyCashSource.data?.pcr ?? { no: getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
         />
-      ) : isCashAdvanceFlow ? (
+      ) : isCashAdvanceRelease ? (
         <CashAdvanceWorkflowTracker
           currentStep="DV"
           cashAdvance={cashAdvanceSource.data ?? { no: voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo) }}
@@ -448,9 +456,18 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onPaymentTypeChange={voucherAction.handlePaymentTypeChange}
         onUpdateField={voucherAction.updateField}
       />
-      <DisbursementVoucherLinkedReferenceTable sourceDocument={{ type: "DV", id: voucherAction.existingVoucher?.id }} referenceText={voucherAction.values.voucherReferenceNo} currentDocumentNo={voucherAction.values.voucherNo} rowNumberColumnWidth={48} rows={referenceRows} number={3} collapsible matchDataEntrySizing />
+      <DisbursementVoucherLinkedReferenceTable
+        linkedReferences={linkedReferences}
+        emptyMessage={isReimbursement ? "No linked Journal Voucher." : "No linked Cash Advance references."}
+        rowNumberColumnWidth={48}
+        number={3}
+        collapsible
+        matchDataEntrySizing
+      />
       <DisbursementVoucherEntrySection
         isCashAdvanceFlow={isCashAdvanceFlow}
+        reimbursementJournalNo={linkedReferences.reimbursementJournalNo}
+        reimbursementRemarks={isReimbursement && !voucherAction.isReadonly ? voucherAction.values.remarks : undefined}
         currency={voucherAction.values.currency}
         bankAccount={voucherAction.selectedBankAccount}
         canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}
@@ -583,26 +600,13 @@ function DisbursementVoucherActionSkeleton() {
 }
 
 function DisbursementVoucherLinkedReferenceTable({
-  referenceText,
-  sourceCashAdvanceNo,
-  sourceDocument,
-  receiptType,
-  receiptId,
-  currentDocumentNo,
-  rows,
-  emptyMessage = "No linked Cash Advance references.",
+  linkedReferences: { mergedRows, isLoading, isError, hasLinkedRows, retry },
+  emptyMessage,
   emptyState,
   ...props
-}: ComponentProps<typeof ModuleReferenceTable> & Omit<DisbursementVoucherLinkedReferenceOptions, "rows">) {
-  const { mergedRows, isLoading, isError, hasLinkedRows, retry } = useDisbursementVoucherLinkedReferences({
-    referenceText,
-    sourceCashAdvanceNo,
-    sourceDocument,
-    receiptType,
-    receiptId,
-    currentDocumentNo,
-    rows,
-  });
+}: Omit<ComponentProps<typeof ModuleReferenceTable>, "rows"> & {
+  linkedReferences: ReturnType<typeof useDisbursementVoucherLinkedReferences>;
+}) {
   return (
     <>
       {isLoading ? (

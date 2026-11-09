@@ -48,6 +48,11 @@ export type JournalVoucherMaintenanceType = {
 };
 
 export type JournalVoucherSourceDetail = {
+  detailId?: string;
+  date?: string;
+  partyId?: string;
+  partyCode?: string;
+  responsibilityCenterId?: string;
   id?: string;
   source: "CV" | "DV" | "JV";
   voucherNo: string;

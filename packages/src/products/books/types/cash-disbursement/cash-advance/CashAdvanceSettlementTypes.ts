@@ -13,6 +13,8 @@ export type SettlementSummary = {
   refundDocumentType: "AR" | "CR" | "OR" | null;
   requestStatus: string;
   classificationWarning: string | null;
+  reimbursementWarning?: string | null;
+  reimbursementJournalId?: string;
   historicalWarning: string | null;
   releaseStatus: string;
   liquidationProgress: CashAdvanceLiquidationProgress;
@@ -30,6 +32,7 @@ export type SettlementSummary = {
     canCancel: boolean;
     canCreateCv: boolean;
     canCreateDv: boolean;
+    canCreateReimbursementCheck?: boolean;
     canCreateAr: boolean;
     canCreateCr: boolean;
     canCreateOr: boolean;
@@ -45,7 +48,7 @@ export type SettlementSummary = {
     | "reimbursementOutstanding"
     | "releaseCancelled",
     string
-  >;
+  > & { grossLiquidated?: string; liquidationWithholding?: string };
   documents: Array<{
     id: string;
     type: "CV" | "DV" | "AR" | "CR" | "OR";

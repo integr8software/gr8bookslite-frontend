@@ -1,4 +1,5 @@
 import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
+import { isCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 import { CashVoucherAccountingPartyFallbackValuePrefix } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import type { CashVoucherAccountingTableColumnId } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
@@ -37,6 +38,7 @@ import {
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 export function createCashVoucherAccountingEntryColumns({
+  reimbursementReference,
   canAddPartyName,
   chartAccounts,
   columnLabels,
@@ -207,7 +209,9 @@ export function createCashVoucherAccountingEntryColumns({
       id: "refId",
       width: columnWidths.refId,
       widthClassName: "w-[10rem]",
-      renderCell: (entry, _rowIndex, context) => (
+      renderCell: (entry, _rowIndex, context) => isCashAdvanceReimbursementReference(entry.refId) ? (
+        <ModuleDataEntryReadonlyCell value={reimbursementReference ?? ""} />
+      ) : (
         <ModuleDataEntryInputCell
           id={context.fieldId}
           name={context.fieldName}

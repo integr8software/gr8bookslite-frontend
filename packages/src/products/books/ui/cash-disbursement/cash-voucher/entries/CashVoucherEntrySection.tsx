@@ -22,6 +22,7 @@ import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.uti
 
 export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
+    reimbursementReference,
     canAddDisbursementType,
     canAddPartyName,
     canAddResponsibilityCenter,
@@ -84,6 +85,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   const detailColumns = useMemo(
     () =>
       createCashVoucherAccountingEntryColumns({
+        reimbursementReference,
         canAddPartyName,
         chartAccounts,
         columnLabels: CashVoucherAccountingColumnLabels,
@@ -101,6 +103,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         vatOptions,
       }),
     [
+      reimbursementReference,
       canAddPartyName,
       chartAccounts,
       ewtOptions,

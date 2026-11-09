@@ -387,6 +387,7 @@ function JournalVoucherActionInner() {
                 currency={page.values.currencyType}
                 summary={cashAdvanceSettlement.data}
                 transactionNo={cashAdvanceSource.data.no}
+                journalVoucherId={page.existingRecord?.id}
               />
             )
           ) : null}

@@ -13,6 +13,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 
 export type VoucherDataEntryProps = {
+  reimbursementReference?: string;
   isCashAdvanceFlow?: boolean;
   currency: string;
   canAddDisbursementType: boolean;
@@ -46,6 +47,7 @@ export type CashVoucherEntryUpdater = (entryId: string, field: keyof CashVoucher
 export type CashVoucherEntryFieldsUpdater = (entryId: string, updates: Partial<CashVoucherLineEntry>) => void;
 
 export type CashVoucherAccountingEntryColumnsParams = {
+  reimbursementReference?: string;
   canAddPartyName: boolean;
   chartAccounts: ModuleChartAccount[];
   columnLabels: Record<CashVoucherAccountingTableColumnId, string>;

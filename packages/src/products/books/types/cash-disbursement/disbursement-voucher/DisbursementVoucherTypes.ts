@@ -450,6 +450,7 @@ export type DisbursementVoucherGeneratedAccountOptions = {
 
 export type DisbursementVoucherLinkedReferenceOptions = {
   referenceText: string;
+  isReimbursement?: boolean;
   sourceCashAdvanceNo?: string;
   sourceDocument?: { type: "CV" | "DV" | "JV"; id?: string };
   receiptType?: "OR" | "AR" | "CR";

@@ -150,6 +150,20 @@ export function buildJournalVoucherApprovalTimeline({ record, transaction, event
   return timeline;
 }
 
+export function resolveJournalVoucherTaxCode(taxCodes: JournalVoucherLookupTax[], value: string | undefined, taxTypes: string[]) {
+  const key = value?.trim();
+  if (!key) return undefined;
+  const eligible = taxCodes.filter(tax => taxTypes.includes(tax.taxType.trim().toUpperCase()));
+  const identity = eligible.find(tax => [tax.sourceKey, tax.id].some(alias => alias?.trim() === key));
+  if (identity) return identity;
+  const normalize = (alias: string | null | undefined) => {
+    const text = alias?.trim().replace(/\s+/g, " ").toUpperCase() ?? "";
+    return /^[A-Z]{1,3}\s*\d+(?:\.\d+)?$/.test(text) ? text.replace(/\s/g, "") : text;
+  };
+  const matches = eligible.filter(tax => [tax.sourceKey, tax.taxCode, tax.officialAtcCode, tax.atc, tax.taxAlias, tax.taxDescription].some(alias => normalize(alias) === normalize(key)));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 export function normalizeJournalVoucherPartyTaxes(
   detail: JournalVoucherSourceDetail,
   taxCodes: JournalVoucherLookupTax[],
@@ -160,18 +174,19 @@ export function normalizeJournalVoucherPartyTaxes(
   const purchase = allowed.vat.includes(JournalVoucherInputVatTaxType);
   const vatValue = applyDefaults ? purchase ? party?.defaultPurchaseInputVatTaxSourceKey : party?.defaultSalesOutputVatTaxSourceKey : detail.vatType;
   const atcValue = applyDefaults ? purchase ? party?.defaultPurchaseEwtTaxSourceKey || party?.defaultPurchaseFwtTaxSourceKey : party?.defaultSalesCwtTaxSourceKey : detail.atc;
-  const findSelected = (value: string | undefined, types: string[]) => value ? taxCodes.find((tax) =>
-    types.includes(tax.taxType.trim().toUpperCase()) && tax.status?.trim().toUpperCase() !== "INACTIVE" &&
-    [tax.sourceKey, tax.id, tax.taxCode].includes(value)) : undefined;
+  const findSelected = (value: string | undefined, types: string[]) => resolveJournalVoucherTaxCode(
+    taxCodes.filter(tax => tax.status?.trim().toUpperCase() !== "INACTIVE"), value, types,
+  );
   const vat = findSelected(vatValue, allowed.vat);
   const atc = findSelected(atcValue, allowed.atc);
+  const defaultTreatment = (purchase ? party?.defaultTaxTreatment : undefined) ?? "Inclusive";
 
   return {
     vatType: vat ? vat.sourceKey || vat.id || vat.taxCode : "",
     vatPercent: Number(vat?.taxRate ?? 0),
     atc: atc ? atc.sourceKey || atc.id || atc.taxCode : "",
     atcPercent: Number(atc?.taxRate ?? 0),
-    ...(applyDefaults ? { atcTreatment: purchase ? party?.defaultTaxTreatment ?? "Inclusive" : "Inclusive" } : {}),
+    ...(applyDefaults ? { atcTreatment: detail.partyName?.trim() ? defaultTreatment : "None" } : {}),
   };
 }
 

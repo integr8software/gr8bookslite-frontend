@@ -4,7 +4,9 @@ Prepared for Integr8 Books on 5 November 2026. Checked against the current front
 
 ## 1. Scenarios and expected outcome
 
-Compare actual expenses with the **posted release**, rather than merely the requested amount.
+Compare actual employee payments with the **posted release**, rather than merely the requested amount. The main scenarios below use zero VAT and zero withholding, so gross expenses equal the employee payment. With Inclusive EWT, compare gross less withholding against the release. With Gross Up, compare the entered net payment against the release.
+
+The withholding regression uses PHP 5,000 released, PHP 5,500 gross expenses, PHP 589.28 Input VAT and PHP 49.10 Inclusive EWT. Expect net liquidation PHP 5,450.90 and one reimbursement of PHP 450.90 to Due to Employees, with a matching cash/bank credit. Repeat through both CV and DV, including draft, approval and posting. Copy the liquidation JV, with Particulars matching its Remarks and reference `JV:<JVNo>`. A PHP 500.00 payment must be rejected. After PHP 450.90 is posted, both settlement and employee payable are zero. Gross Up with an actual net payment of PHP 5,500 instead produces PHP 500 reimbursement, with increased gross and withholding.
 
 | Test ID | Scenario | Requested / released | Actual expenses | Money still to move | Expected outcome after JV posting |
 | --- | --- | ---: | ---: | --- | --- |
@@ -110,7 +112,7 @@ Goal: release PHP 10,000.00, liquidate PHP 12,500.00, and reimburse the employee
 | 7 | Review the generated Accounting Entries. Verify the employee payable account comes from UAT Ben Santos's configured account. | Expense debits = 12,500.00; employee advance credit = 10,000.00; employee payable credit = 2,500.00. No excess credit is forced into the advance account. |
 | 8 | Save the JV as draft and check the CA. Then submit/approve/post the JV, record its number, and inspect the posted journal. | Draft has no liquidation effect. After posting, the correct balanced journal is effective. |
 | 9 | Reopen the CA and posted JV; expand their totals/settlement sections. | Released = 10,000.00; Liquidated = 12,500.00; Unliquidated = 0.00; Additional Reimbursement = 2,500.00; Settlement Balance = 2,500.00; display Over Liquidated; settlement For Reimbursement. |
-| 10 | Select Reimburse through CV from the CA or posted JV. If navigating directly to Cash Voucher > Add, use Copy From > Cash Advance Reimbursement and choose this CA. | Employee, CA reference, employee payable debit account, PHP/rate, and remaining reimbursement 2,500.00 populate. This is a reimbursement source. |
+| 10 | Use the posted JV reimbursement action for a Check Voucher, or Cash Voucher > Add > Copy From > Cash Advance Reimbursement. Choose the liquidation JV for this CA. | Employee, JV reference and View link, configured employee payable debit account, PHP/rate, Remarks/Particulars, and remaining reimbursement 2,500.00 populate. |
 | 11 | Verify amount 2,500.00, date, Cash payment method, cash credit account, and reimbursement Remarks. Save as draft. Refresh the CA. | Pending reimbursement is visible. Reimbursed remains 0.00 and reimbursement outstanding remains 2,500.00; another reimbursement action is suppressed while this voucher is pending. |
 | 12 | Submit/approve/post the reimbursement CV and record its number. Inspect its journal. | Debit employee payable 2,500.00; credit cash 2,500.00. It does not record expenses again. |
 | 13 | Refresh/reopen the CA and linked documents. | Reimbursed/Settled Amount = 2,500.00; reimbursement outstanding = 0.00; Settlement Balance = 0.00; settlement Settled; display Liquidated. Released stays 10,000.00 and Liquidated stays 12,500.00. |

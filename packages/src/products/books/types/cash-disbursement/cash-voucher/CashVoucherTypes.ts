@@ -478,6 +478,7 @@ export type CashVoucherWorkflowDocument = { id?: string; no?: string };
 
 export type CashVoucherLinkedReferenceOptions = {
   referenceText: string;
+  isReimbursement?: boolean;
   sourceCashAdvanceNo?: string;
   sourceDocument?: { type: "CV" | "DV" | "JV"; id?: string };
   receiptType?: "OR" | "AR" | "CR";

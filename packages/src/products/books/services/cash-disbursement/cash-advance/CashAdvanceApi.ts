@@ -50,6 +50,12 @@ export type CashAdvanceSettlementCandidate = {
   availableAmount: number;
   accountCode: string;
   accountTitle: string;
+  journalVoucherNo?: string;
+  journalVoucherId?: string;
+  remarks?: string | null;
+  employeePayableAmount?: number;
+  disbursementTypeId?: string;
+  disbursementTypeName?: string;
   purpose: "REFUND" | "REIMBURSEMENT";
 };
 
@@ -68,8 +74,8 @@ export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementC
     accountCode: candidate.accountCode,
     accountTitle: candidate.accountTitle,
     collectionType: "Cash Advance Refund",
-    particulars: `Return of unused Cash Advance ${candidate.transactionNo}`,
-    remarks: `Refund of Cash Advance ${candidate.transactionNo}`,
+    particulars: candidate.remarks?.trim() ? candidate.remarks : `Return of unused Cash Advance ${candidate.transactionNo}`,
+    remarks: candidate.remarks?.trim() ? candidate.remarks : `Refund of Cash Advance ${candidate.transactionNo}`,
     paymentType: "Cash",
     cashAdvanceRefundNo: candidate.transactionNo,
   };
@@ -78,7 +84,7 @@ export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementC
 export async function fetchCashAdvanceSettlementCandidates(
   purpose: CashAdvanceSettlementCandidate["purpose"],
   branchUnitId?: number | null,
-  documentType?: "AR" | "CR" | "OR",
+  documentType?: "AR" | "CR" | "OR" | "CV" | "DV",
 ): Promise<CashAdvanceSettlementCandidate[]> {
   const response = await ApiClient.get<{ records: CashAdvanceSettlementCandidate[] }>(
     "/cash-disbursement/cash-advance/settlement/candidates",

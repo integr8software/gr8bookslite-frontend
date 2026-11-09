@@ -27,6 +27,7 @@ import {
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { fetchJournalVouchers } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import { createCashAdvanceReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import { useCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { type CashVoucherLinkedReferenceOptions } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 
@@ -137,6 +138,7 @@ export function useCashAdvanceWorkflowJournal(paymentKind: "CV" | "DV", voucherI
 
 export function useCashVoucherLinkedReferences({
   referenceText,
+  isReimbursement = false,
   sourceCashAdvanceNo,
   sourceDocument,
   receiptType,
@@ -158,6 +160,7 @@ export function useCashVoucherLinkedReferences({
     enabled: Boolean(sourceId),
     refetchOnMount: "always",
   });
+  const reimbursement = useCashAdvanceReimbursementReference(referenceText, settlement.data, isReimbursement);
   const linkedRows = settlement.data
     ? createCashAdvanceReferenceRows(settlement.data, true).filter((row) => row.moduleRefNo !== currentDocumentNo)
     : [];
@@ -178,15 +181,18 @@ export function useCashVoucherLinkedReferences({
   );
   const isLoading = source.isLoading || receiptSource.isLoading || settlement.isLoading;
   const isError = source.isError || receiptSource.isError || settlement.isError;
+  const reimbursementRows = reimbursement.row ? [reimbursement.row, ...linkedRows.filter((row) =>
+    row.sourceModule !== "Journal Voucher" || row.moduleRefNo !== reimbursement.row?.moduleRefNo)] : linkedRows;
   return {
-    mergedRows,
-    isLoading,
-    isError,
-    hasLinkedRows: linkedRows.length > 0,
+    mergedRows: isReimbursement ? reimbursementRows : mergedRows,
+    isLoading: isReimbursement ? reimbursement.isLoading || (!reimbursement.row && isLoading) : isLoading,
+    isError: isReimbursement ? reimbursement.isError || (!reimbursement.row && isError) : isError,
+    hasLinkedRows: linkedRows.length > 0 || Boolean(reimbursement.row?.href),
     retry: () => {
       if (source.isError) void source.refetch();
       if (receiptType && receiptId) void receiptSource.refetch();
       if (sourceId) void settlement.refetch();
+      if (isReimbursement && reimbursement.isError) void reimbursement.refetch();
     },
   };
 }

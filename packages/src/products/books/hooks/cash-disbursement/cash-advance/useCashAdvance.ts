@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import { fetchJournalVouchers } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
+import { createCashAdvanceJournalReferenceRow, findCashAdvanceReimbursementJournal } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import type { SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import {
   getCoreRowModel,
@@ -83,6 +87,28 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 
 const EmptyCashAdvances: CashAdvanceRecord[] = [];
+
+export function useCashAdvanceReimbursementReference(referenceText: string, summary: SettlementSummary | null | undefined, enabled: boolean) {
+  const companyId = useAppStore((state) => state.activeCompanyId);
+  const branchUnitId = useAppStore((state) => state.activeBranchId);
+  const journalNo = referenceText.split(/[;,]/).map((reference) => reference.trim()).find((reference) => /^JV:/i.test(reference))?.slice(3).trim() ?? "";
+  const linkedJournal = enabled ? findCashAdvanceReimbursementJournal(summary, journalNo) : undefined;
+  const journalQuery = useQuery({
+    queryKey: [...JournalVoucherQueryKeys.lists(companyId, branchUnitId), "reimbursement-reference", journalNo],
+    enabled: enabled && companyId !== null && Boolean(journalNo) && !linkedJournal,
+    queryFn: async () => {
+      const { records } = await fetchJournalVouchers({ branchUnitId, search: journalNo, status: "Posted", limit: 100 });
+      const matches = records.filter((record) => record.transactionNo.trim().toUpperCase() === journalNo.toUpperCase());
+      if (matches.length !== 1) return null;
+      const record = matches[0];
+      return { id: record.id, number: record.transactionNo, documentDate: record.documentDate, amount: record.totalDebit ?? null };
+    },
+  });
+  const journal = linkedJournal ?? journalQuery.data;
+  const row = journal ? createCashAdvanceJournalReferenceRow(journal)
+    : journalNo ? { moduleRefNo: journalNo, sourceModule: "Journal Voucher" } : undefined;
+  return { row: enabled ? row : undefined, isLoading: journalQuery.isLoading, isError: journalQuery.isError, refetch: journalQuery.refetch };
+}
 
 export function useCashAdvanceClosure(recordId: string | undefined, onClosed: () => Promise<void>) {
   const queryClient = useQueryClient();

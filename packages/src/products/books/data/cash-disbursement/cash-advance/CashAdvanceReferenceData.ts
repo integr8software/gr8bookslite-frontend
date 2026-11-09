@@ -11,6 +11,29 @@ import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/tr
 import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 const moduleNames = { CV: "Cash Voucher", DV: "Disbursement Voucher", AR: "Acknowledgement Receipt", CR: "Collection Receipt", OR: "Official Receipt" } as const;
 
+export function isCashAdvanceReimbursementReference(reference?: string | null) {
+  return /^CA-REIMBURSEMENT(?:-OFFSET)?:\d+$/i.test(reference?.trim() ?? "");
+}
+
+export function createCashAdvanceJournalReferenceRow(journal: { id: string; number: string; documentDate: string; amount: string | number | null }): ModuleReferenceRow {
+  return {
+    moduleRefNo: journal.number,
+    sourceModule: "Journal Voucher",
+    amount: journal.amount == null ? "Unavailable" : formatCashAdvanceAmount(Number(journal.amount)),
+    referenceDate: formatTransactionDisplayDate(journal.documentDate),
+    href: `${JournalVoucherHref}/view/${journal.id}`,
+  };
+}
+
+export function findCashAdvanceReimbursementJournal(summary: SettlementSummary | null | undefined, journalNo: string) {
+  const journals = summary?.journalVouchers?.filter((journal) => journal.status === "POSTED") ?? [];
+  if (journalNo) return journals.find((journal) => journal.number.trim().toUpperCase() === journalNo.toUpperCase());
+  // Older reimbursements store the Cash Advance reference. Use its posted liquidation.
+  return journals.find((journal) => journal.id === summary?.reimbursementJournalId) ?? journals.reverse().find((journal) =>
+    summary?.documents.some((document) => document.purpose === "ADVANCE_RELEASE" && document.effective &&
+      document.type === journal.sourceType && document.documentId === journal.sourceDocumentId));
+}
+
 function documentHref(document: Pick<SettlementSummary["documents"][number], "type" | "documentId">) {
   switch (document.type) {
     case "CV": return getCashVoucherViewLink(document.documentId);
@@ -32,13 +55,7 @@ export function createCashAdvanceReferenceRows(summary: SettlementSummary, inclu
     referenceDate: document.documentDate ? formatTransactionDisplayDate(document.documentDate) : "Unavailable",
     href: documentHref(document),
   })));
-  rows.push(...(summary.journalVouchers ?? []).map((journal) => ({
-    moduleRefNo: journal.number,
-    sourceModule: "Journal Voucher",
-    amount: journal.amount == null ? "Unavailable" : formatCashAdvanceAmount(Number(journal.amount)),
-    referenceDate: formatTransactionDisplayDate(journal.documentDate),
-    href: `${JournalVoucherHref}/view/${journal.id}`,
-  })));
+  rows.push(...(summary.journalVouchers ?? []).map(createCashAdvanceJournalReferenceRow));
   return Array.from(new Map(rows.map((row) => [row.href ?? row.moduleRefNo, row])).values());
 }
 

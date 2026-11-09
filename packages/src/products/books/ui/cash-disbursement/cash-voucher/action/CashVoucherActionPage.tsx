@@ -121,7 +121,9 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const linkedJournal = useCashAdvanceWorkflowJournal("CV", voucherAction.existingVoucher?.id ?? "");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
-  const isCashAdvanceFlow = voucherAction.values.referenceModule !== "Cash Advance Reimbursement" && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
+  const isReimbursement = voucherAction.values.referenceModule === "Cash Advance Reimbursement";
+  const isCashAdvanceRelease = !isReimbursement && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
+  const isCashAdvanceFlow = isCashAdvanceRelease || isReimbursement;
   async function handleCreateJournal() {
     if (voucherAction.isSubmitting) return;
     const savedVoucher = voucherAction.isReadonly
@@ -187,7 +189,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           paymentNo={voucherAction.values.voucherNo}
         />
       ) : null}
-      {isCashAdvanceFlow ? (
+      {isCashAdvanceRelease ? (
         <CashAdvanceWorkflowTracker
           currentStep="CV"
           cashAdvance={cashAdvanceSource.data ?? { no: voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo) }}
@@ -259,6 +261,7 @@ function CashVoucherDetailsSection({ voucherAction, isCashAdvanceFlow }: { vouch
       />
       <CashVoucherReferenceSection recordId={voucherAction.existingVoucher?.id} values={values} />
       <CashVoucherEntrySection
+        reimbursementReference={values.referenceModule === "Cash Advance Reimbursement" && values.voucherReferenceNo.startsWith("JV:") ? values.voucherReferenceNo : undefined}
         isCashAdvanceFlow={isCashAdvanceFlow}
         currency={voucherAction.values.currency}
         canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}

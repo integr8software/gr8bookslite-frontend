@@ -5,6 +5,8 @@
 **Reviewed against source:** 31 October 2026  
 **Status:** Working implementation document; current behavior and remaining proposals are labeled separately
 
+**Computation update, 9 November 2026:** Settlement now follows posted employee advance clearance plus employee payable, which is the actual net employee payment. Inclusive withholding reduces that payment and stays in the tax liability. Compare this net amount with the effective release to determine refund or reimbursement. The current source contract and PHP 5,500 gross / PHP 450.90 reimbursement example are documented in `gr8bookslite-backend/docs/modules/cash-disbursement/cash-advance/CASH_ADVANCE_DOCUMENTATION.md`. The older proposal sections below are historical context.
+
 ## 1. Purpose and terms
 
 A Cash Advance (CA) authorizes an advance to an employee for a business purpose. Approval authorizes release; it does not prove that cash has moved. A posted Cash Voucher (CV) or Disbursement Voucher (DV) records the release. Liquidation records the actual use of the money. A posted Acknowledgment Receipt (AR), Collection Receipt (CR), or Official Receipt (OR) records unused money returned by the employee, while a posted CV or DV pays an approved reimbursement.

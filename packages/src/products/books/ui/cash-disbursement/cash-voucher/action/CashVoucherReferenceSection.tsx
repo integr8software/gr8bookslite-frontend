@@ -9,23 +9,25 @@ import { useCashVoucherLinkedReferences } from "@gr8books/frontend/products/book
 
 export function CashVoucherReferenceSection({ values, recordId }: { values: CashVoucherFormValues; recordId?: string }) {
   const rows = useCashVoucherReferenceRows(values);
-  return <CashVoucherLinkedReferenceTable sourceDocument={{ type: "CV", id: recordId }} referenceText={values.voucherReferenceNo} currentDocumentNo={values.voucherNo} rowNumberColumnWidth={48} collapsible rows={rows} number={3} matchDataEntrySizing />;
+  return <CashVoucherLinkedReferenceTable sourceDocument={{ type: "CV", id: recordId }} referenceText={values.voucherReferenceNo} currentDocumentNo={values.voucherNo} isReimbursement={values.referenceModule === "Cash Advance Reimbursement"} rowNumberColumnWidth={48} collapsible rows={rows} number={3} matchDataEntrySizing />;
 }
 
 function CashVoucherLinkedReferenceTable({
   referenceText,
+  isReimbursement,
   sourceCashAdvanceNo,
   sourceDocument,
   receiptType,
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage = "No linked Cash Advance references.",
+  emptyMessage = isReimbursement ? "No linked Journal Voucher." : "No linked Cash Advance references.",
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<CashVoucherLinkedReferenceOptions, "rows">) {
   const { mergedRows, isLoading, isError, hasLinkedRows, retry } = useCashVoucherLinkedReferences({
     referenceText,
+    isReimbursement,
     sourceCashAdvanceNo,
     sourceDocument,
     receiptType,

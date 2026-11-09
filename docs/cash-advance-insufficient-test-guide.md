@@ -118,7 +118,7 @@ Use the company's actual configured accounts; the account descriptions in this g
 ## 5. Reimburse the employee PHP 2,500.00
 
 1. In the CA's **Release and Settlement Summary**, click **Reimburse through CV**. Alternatively, open **Cash Voucher → Add → Copy From → Cash Advance Reimbursement** and select this CA.
-2. Verify **UAT Ben Santos**, the correct CA reference, PHP/rate 1.00 and the remaining reimbursement **2,500.00**. Keep the reimbursement source link populated by Copy From.
+2. Verify **UAT Ben Santos**, the liquidation JV reference `JV:<JVNo>` and View link, PHP/rate 1.00 and the remaining reimbursement **2,500.00**. Particulars must match the JV Remarks. Keep the reimbursement source link populated by Copy From. This zero-withholding example uses gross equal to net payment. With Inclusive EWT, reimbursement is based on gross less withholding, less the release.
 3. Verify the debit account is the configured **employee payable account**. Select Cash and the configured cash credit account. Enter the date and Remarks: **CA-INSUFF-01: reimbursement of excess expenses**.
 4. Save as draft and record this second CV number. Refresh the CA: reimbursement outstanding remains **2,500.00**, Settled Amount remains **0.00** and the screen indicates a reimbursement voucher is in progress.
 5. Submit and complete the configured CV approval/posting process. Verify **Posted** status and the journal:

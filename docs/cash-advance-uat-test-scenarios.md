@@ -194,9 +194,7 @@ Repeat with PHP 5,000 released and PHP 5,600 in expenses. Select a vendor with 1
 
 ## 8. Closure and screen availability
 
-The current CA page shows derived Liquidated status once the financial workflow reconciles. The inspected CA header does not expose a separate Close action. Do not invent a manual Close step or count a missing Close button as a failure of these three UI scenarios.
-
-If explicit lifecycle closure is included in your integration/API UAT, use the existing authorized settlement close operation after verifying final liquidation, completed release commitment, zero settlement balance, and no pending/unlinked documents. Verify it rejects premature closure and stores Closed only when reconciliation passes. This is a separate integration check from seeing Liquidated on the CA page.
+With **Auto Close Cash Advance** enabled, verify **Closed** after the final posted JV for exact liquidation, the final refund for an unused balance, or the final reimbursement for an overspent advance. With Auto Close disabled, verify the request stays open and **Close Cash Advance** appears in the Release and Settlement Summary once reconciliation passes. In either mode, verify that incomplete liquidation, release commitment, or settlement keeps the request open.
 
 If an expected workflow shortcut is absent, open the destination module and use its Copy From source as instructed above. Log the missing shortcut separately. If the CA still cannot be selected after checking approval, branch, employee, limits, and existing reservations, record the step as blocked and capture the message; do not manually type a reference as a substitute for the source link.
 

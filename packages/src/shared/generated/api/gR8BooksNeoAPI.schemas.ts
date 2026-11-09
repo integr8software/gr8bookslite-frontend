@@ -8296,6 +8296,7 @@ export const CashAdvanceSettingsResponseDtoDueOffsetUnit = {
 } as const;
 
 export interface CashAdvanceSettingsResponseDto {
+  autoCloseEnabled: boolean;
   allowedRefundDocumentTypes: ('AR' | 'CR' | 'OR')[];
   dueOffset: number;
   dueOffsetUnit: CashAdvanceSettingsResponseDtoDueOffsetUnit;
@@ -8323,6 +8324,8 @@ export const SaveCashAdvanceSettingsDtoDueOffsetUnit = {
 } as const;
 
 export interface SaveCashAdvanceSettingsDto {
+  /** Automatically close reconciled Cash Advances after final settlement. */
+  autoCloseEnabled?: boolean;
   /** Allowed receipt modules for unused Cash Advance returns. Select at least one. */
   allowedRefundDocumentTypes?: ('AR' | 'CR' | 'OR')[];
   /**

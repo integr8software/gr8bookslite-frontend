@@ -18,6 +18,7 @@ export async function fetchModuleSettings(branchUnitId?: number | null): Promise
   return { ...result, cashAdvance: {
     ...result.cashAdvance,
     approvalAmountEnabled: result.cashAdvance.approvalAmountEnabled ?? false,
+    autoCloseEnabled: result.cashAdvance.autoCloseEnabled ?? true,
     allowedRefundDocumentTypes: result.cashAdvance.allowedRefundDocumentTypes ?? CashAdvanceRefundDocumentOptions.map((option) => option.value),
   } };
 }

@@ -12,6 +12,8 @@ import type {
 import type { CashAdvanceStatus } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 
 export const CashAdvanceLink = getModuleRoute("CA");
+export const CashAdvanceRelatedApprovalModules = ["CA", "CV", "DV", "JV", "AR", "CR", "OR"];
+
 export const CashAdvanceRefundDocumentOptions = [
   { value: "AR", label: "Acknowledgement Receipt (AR)" },
   { value: "CR", label: "Collection Receipt (CR)" },

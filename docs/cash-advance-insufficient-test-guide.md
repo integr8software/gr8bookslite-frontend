@@ -150,7 +150,7 @@ The current summary's **Additional Reimbursement** row describes the total exces
    - Employee Advance: debit 10,000.00 from the release less credit 10,000.00 from liquidation = **0.00**.
    - Employee Payable: credit 2,500.00 from liquidation less debit 2,500.00 from reimbursement = **0.00**.
    - Total company cash outflow: 10,000.00 release + 2,500.00 reimbursement = **12,500.00**.
-3. From the CA **View** page, expand **Release and Settlement Summary** and click **Close Cash Advance** when available. Use an account with Cash Advance update permission and complete any confirmation shown.
+3. With **Auto Close Cash Advance** enabled, verify the request closes when the reimbursement posts. Repeat with Auto Close disabled and verify that an account with Cash Advance update permission can use **Close Cash Advance** in the **Release and Settlement Summary**.
 4. Refresh the record. Verify **Closed** status and the closure history. The CA should no longer count toward the employee's active Cash Advances. With the sample limit of 20,000.00 and no other active advances, the available limit should return to 20,000.00.
 
 **Pass criteria:** one CA, two posted CVs and one posted JV; actual expenses 12,500.00; reimbursement paid 2,500.00; settlement balance and both employee clearing balances zero; CA closed.

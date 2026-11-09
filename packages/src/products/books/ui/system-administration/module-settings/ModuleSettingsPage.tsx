@@ -147,6 +147,11 @@ export function ModuleSettingsPage() {
               </div>
               <div className="grid min-w-0 content-start gap-6">
                 <label className="flex items-center gap-3 text-sm">
+                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-darknavy" checked={settings.autoCloseEnabled} aria-describedby="cash-advance-auto-close-help" onChange={(event) => setSettings({ ...settings, autoCloseEnabled: event.target.checked })} />
+                  <span>Auto Close Cash Advance</span>
+                </label>
+                <p id="cash-advance-auto-close-help" className="-mt-4 text-xs text-darknavy/60">On by default. Closes the Cash Advance after liquidation and any required refund or reimbursement reconcile. Turn it off to use Close Cash Advance manually.</p>
+                <label className="flex items-center gap-3 text-sm">
                   <input type="checkbox" className="h-4 w-4 shrink-0 accent-darknavy" checked={settings.approvalAmountEnabled ?? false} onChange={(event) => setSettings({ ...settings, approvalAmountEnabled: event.target.checked })} />
                   <span>Approval of Amount</span>
                 </label>

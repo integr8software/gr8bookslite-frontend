@@ -26,9 +26,16 @@ NEXT_PUBLIC_PAYMONGO_PUBLIC_KEY=pk_test_xxxxx
 NEXT_PUBLIC_PAYMONGO_API_BASE_URL=https://api.paymongo.com/v1
 ```
 
-For Vercel staging, copy the values from `env.staging.example` into the
-Vercel project's **Environment Variables** for the Preview environment. Update
-`NEXT_PUBLIC_API_BASE_URL` after Render gives you the real backend staging URL.
+### Staging Deployment & Environment
+
+The staging environment is deployed automatically via GitHub Actions ([`.github/workflows/deploy-staging.yml`](file:///Volumes/MacMini4DevSSD/Developer/Projects/Gr8BooksLite/gr8bookslite-frontend/.github/workflows/deploy-staging.yml)) on pushes to the `staging` branch. It runs on a self-hosted Windows runner hosting:
+
+- PM2 process: `gr8booksneo-frontend-staging` at `I:\Gr8BooksNeo\apps\frontend` listening on port `3001`
+- IIS reverse proxy (`web.config`) forwarding port 3001
+- Pinned package management via Corepack pnpm (`corepack pnpm install --frozen-lockfile --prod=false`)
+- Production Turbopack build (`corepack pnpm run build`)
+
+See [Frontend Staging Deployment Workflow](file:///Volumes/MacMini4DevSSD/Developer/Projects/Gr8BooksLite/gr8bookslite-frontend/docs/deployment/FRONTEND_STAGING_DEPLOYMENT_WORKFLOW.md) for full architecture and operational details.
 
 For the company billing page, the frontend only uses the PayMongo public key to create a payment method in test mode. The backend remains the source of truth for plan loading, subscription creation, attachment, cancellation, and webhook-driven status updates.
 

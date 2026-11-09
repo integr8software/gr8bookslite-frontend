@@ -13,7 +13,7 @@ The visible application surface is not uniformly backed by persisted backend API
 
 Authentication and the application shell are shared across the frontend: login and Google OAuth flows, session cookie handling, company context switching, navigation derived from backend profile/module data, and user-facing route checks sit alongside accounting screens. The frontend has no Payroll or CRM product routes or feature directories found by the inspected searches.
 
-Deployment evidence is mixed. The repository contains an IIS reverse-proxy configuration and PM2 staging process definition, while the README also describes Vercel frontend and Render backend staging workflows. No checked-in frontend deployment workflow or Dockerfile was found in the inspected root. These files document options and deployment setups, not proof of the currently active production topology.
+Deployment evidence and staging automation: The repository contains an IIS reverse-proxy configuration (`web.config`), PM2 staging process definition (`ecosystem.config.cjs`), and an automated GitHub Actions deployment workflow (`.github/workflows/deploy-staging.yml`) targeting a self-hosted Windows runner on the staging host (`I:\Gr8BooksNeo\apps\frontend`). Earlier README notes also reference Vercel preview environments, but the active staging host topology uses PM2 and IIS.
 
 ## 2. Current Repository Structure
 
@@ -23,7 +23,7 @@ Important root-level areas:
 - `app/src/` — domain and shared application code: UI, hooks, services, data, types, validation, utilities, constants, agents, and generated API clients.
 - `public/` — static assets served by Next.js.
 - `docs/` — feature/integration notes, reviews, and implementation/planning documents. These are useful context but may describe an intended or historical state; code was used to establish current behavior.
-- `.github/workflows/` — quality/security/architecture automation. No checked-in app deployment workflow was found.
+- `.github/workflows/` — quality/security/architecture automation, plus `.github/workflows/deploy-staging.yml` for self-hosted Windows staging auto-deployment.
 - `orval.config.ts` — OpenAPI client generation configuration.
 - `next.config.ts`, `proxy.ts`, `tsconfig.json`, `tsconfig.build.json` — framework, request interception, and compiler configuration.
 - `ecosystem.config.cjs`, `web.config` — PM2 process and IIS reverse-proxy configuration.
@@ -106,16 +106,16 @@ Representative backend-connected areas include purchasing requests/orders, billi
 
 This is a classification of UI ownership based on route/source organization, not a proposal to change ownership.
 
-| Frontend area | Current location | Observed role | Notes |
-|---|---|---|---|
-| Authentication/account access | `app/(auth)`, `app/(auth-callback)`, `app/api/auth`, `app/src/services/auth` | Platform-facing | Login, registration, OAuth, recovery, cookie/session BFF. |
-| Workspace/company context | workspace routes, `app/src/shared/ui/main-layout`, auth context routes | Platform-facing | Company/branch selection and context switching affect shared shell state. |
-| Master administration | master routes and system-administration module UI | Platform/admin | Frontend surfaces include module, role, user, and package-related administration. |
-| Subscription/onboarding/billing | onboarding, billing/payment routes, `app/src/services/billing` | Platform-facing | Includes plan/checkout/payment UX; the backend is the persisted authority. |
-| Accounting & Inventory | `(modules)` and `app/src/ui|hooks|services|data/modules` | Accounting-oriented | Largest product surface; backend coverage varies by feature. |
-| Shared shell and controls | `app/src/ui/shared`, shared hooks/services | Cross-cutting | Layout, app providers, common tables/forms, auth-aware navigation. |
-| Payroll | Not found | Absent in inspected frontend | No current module to classify. |
-| CRM | Not found | Absent in inspected frontend | No current module to classify. |
+| Frontend area                   | Current location                                                             | Observed role                | Notes                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------- |
+| Authentication/account access   | `app/(auth)`, `app/(auth-callback)`, `app/api/auth`, `app/src/services/auth` | Platform-facing              | Login, registration, OAuth, recovery, cookie/session BFF.                         |
+| Workspace/company context       | workspace routes, `app/src/shared/ui/main-layout`, auth context routes       | Platform-facing              | Company/branch selection and context switching affect shared shell state.         |
+| Master administration           | master routes and system-administration module UI                            | Platform/admin               | Frontend surfaces include module, role, user, and package-related administration. |
+| Subscription/onboarding/billing | onboarding, billing/payment routes, `app/src/services/billing`               | Platform-facing              | Includes plan/checkout/payment UX; the backend is the persisted authority.        |
+| Accounting & Inventory          | `(modules)` and `app/src/ui                                                  | hooks                        | services                                                                          | data/modules` | Accounting-oriented | Largest product surface; backend coverage varies by feature. |
+| Shared shell and controls       | `app/src/ui/shared`, shared hooks/services                                   | Cross-cutting                | Layout, app providers, common tables/forms, auth-aware navigation.                |
+| Payroll                         | Not found                                                                    | Absent in inspected frontend | No current module to classify.                                                    |
+| CRM                             | Not found                                                                    | Absent in inspected frontend | No current module to classify.                                                    |
 
 ## 7. Tenant, Company, and Branch Context in the Frontend
 
@@ -186,18 +186,18 @@ The client configuration uses `NEXT_PUBLIC_PAYMONGO_PUBLIC_KEY` and `NEXT_PUBLIC
 
 ## 15. External Integrations
 
-| Integration | Frontend use/owner | Observed boundary |
-|---|---|---|
-| Backend REST API | Shared application services | Most persisted domain data flows through the Next BFF and backend. |
-| OpenAPI / Orval | Build-time API contract | Reads sibling backend `openapi.json`; generated clients are checked in. |
-| Google OAuth | Auth | Redirect/callback is coordinated with backend and frontend route handlers. |
-| PayMongo | Billing UI | Browser public-key card/tokenization integration; backend owns secret processing/settlement. |
-| jsreport, Handlebars, Chrome/Puppeteer | Customized report rendering | Node route handler renders PDF; deployment must support the externalized packages/runtime. |
-| BSP RERB Excel, Frankfurter, open.er-api | Exchange rates | Next route tries BSP RERB Excel first, then fallback rate providers; response is cached/revalidated for an hour. |
-| Nominatim, Photon | Address/geocoding UI | Direct geocoding lookups from frontend utility/service areas. |
-| ExcelJS, pdfmake, bwip-js | Export/report/barcode UI | Client-side document/export utilities. |
-| Leaflet, Recharts, Lottie, dnd-kit, image crop | UI features | Visualization, maps, animation, interactions, image manipulation. |
-| Redis, queues, AWS/S3/Textract | Not established in frontend | These are not frontend-owned integrations in the inspected source; backend may own them. |
+| Integration                                    | Frontend use/owner          | Observed boundary                                                                                                |
+| ---------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Backend REST API                               | Shared application services | Most persisted domain data flows through the Next BFF and backend.                                               |
+| OpenAPI / Orval                                | Build-time API contract     | Reads sibling backend `openapi.json`; generated clients are checked in.                                          |
+| Google OAuth                                   | Auth                        | Redirect/callback is coordinated with backend and frontend route handlers.                                       |
+| PayMongo                                       | Billing UI                  | Browser public-key card/tokenization integration; backend owns secret processing/settlement.                     |
+| jsreport, Handlebars, Chrome/Puppeteer         | Customized report rendering | Node route handler renders PDF; deployment must support the externalized packages/runtime.                       |
+| BSP RERB Excel, Frankfurter, open.er-api       | Exchange rates              | Next route tries BSP RERB Excel first, then fallback rate providers; response is cached/revalidated for an hour. |
+| Nominatim, Photon                              | Address/geocoding UI        | Direct geocoding lookups from frontend utility/service areas.                                                    |
+| ExcelJS, pdfmake, bwip-js                      | Export/report/barcode UI    | Client-side document/export utilities.                                                                           |
+| Leaflet, Recharts, Lottie, dnd-kit, image crop | UI features                 | Visualization, maps, animation, interactions, image manipulation.                                                |
+| Redis, queues, AWS/S3/Textract                 | Not established in frontend | These are not frontend-owned integrations in the inspected source; backend may own them.                         |
 
 ## 16. Shared/Common Frontend Architecture
 
@@ -248,48 +248,52 @@ Specific frontend cross-domain couplings include:
 
 ## 18. Deployment and Environment Architecture
 
-Evidence in the repository:
+Active staging setup and repository evidence:
 
-- `.env.example` and `env.staging.example` document `NEXT_APP_URL`, `NEXT_PUBLIC_API_BASE_URL`, PayMongo public configuration, and auth cookie secure/domain options. Actual secret-bearing `.env.local` files were not inspected.
-- `README.md` describes frontend development on port 3001 and a staging arrangement using Vercel Preview for the frontend with Render for the backend. Its shared-service file map has some path/content drift from current code, so it is not treated as definitive implementation evidence.
-- `ecosystem.config.cjs` defines a PM2 process named for frontend staging, runs `next start -p 3001`, and uses a Windows working directory under `I:\Gr8Neo\apps\frontend` (as declared in that file).
-- `web.config` forwards IIS requests to `http://localhost:3001` and sets forwarded host/protocol headers.
-- GitHub Actions workflows cover PR quality analysis, scheduled dependency security scans, and weekly architecture review; they are not deployment workflows.
-- No Dockerfile or checked-in frontend deployment workflow was found in the inspected root.
-
-These artifacts show that Vercel/Render and PM2/IIS have both been documented or configured. They do not establish which path currently serves production.
+- `.env.example` and `env.staging.example` document `NEXT_APP_URL`, `NEXT_PUBLIC_API_BASE_URL`, PayMongo public configuration, and auth cookie secure/domain options.
+- `ecosystem.config.cjs` defines the PM2 process `gr8booksneo-frontend-staging`, runs `node_modules\next\dist\bin\next start -p 3001` with Node, autorestarts on failure, and executes within `I:\Gr8BooksNeo\apps\frontend`.
+- `web.config` forwards IIS inbound requests on the Windows host to `http://localhost:3001` and forwards host/protocol headers.
+- `.github/workflows/deploy-staging.yml` automates deployment upon pushes to `staging` using a self-hosted Windows X64 runner:
+  - Fetches and verifies exact staging commit `$env:GITHUB_SHA`.
+  - Stops `gr8booksneo-frontend-staging` via PM2.
+  - Installs dependencies using `corepack pnpm install --frozen-lockfile --prod=false` (ensuring build-time devDependencies are available even under production environments).
+  - Builds Next.js using `corepack pnpm run build` (`next build --turbopack`).
+  - Restarts and saves PM2 via `pm2 startOrRestart ecosystem.config.cjs --update-env` and `pm2 save`.
+  - Uses explicit PowerShell `$LASTEXITCODE` assertions (`Assert-Success`) after each step.
+- GitHub Actions workflows also cover PR quality analysis, scheduled dependency security scans, and weekly architecture review.
+- Historical README references mention Vercel Preview options, but the dedicated staging server runs PM2 and IIS on Windows.
 
 ## 19. Domain Ownership Matrix
 
-| Existing area | Current location | Likely domain | Dependencies | Separation difficulty |
-|---|---|---|---|---|
-| Auth/session | `app/(auth*)`, `app/api/auth`, `app/src/services/auth` | Platform | Backend auth contract, cookie/BFF, profile, company context | HIGH — shared by every product and coupled to token/session behavior. |
-| Shared app shell | `app/src/ui/shared`, shared hooks | Platform | Auth profile, module catalog, company/branch context, app state | HIGH — central navigation and context UX across products. |
-| Workspace/company UI | workspace routes, shared shell/context | Platform | Backend company/session APIs; local branch selection state | HIGH — context is threaded through authenticated features. |
-| Master/system administration | master routes, system-administration UI | Platform/admin | Backend roles, modules, permissions, plans and users | MEDIUM-HIGH — cross-cutting metadata and auth assumptions. |
-| Onboarding/plans | onboarding routes/services | Platform | Company, subscription/plan APIs, auth | MEDIUM-HIGH — depends on platform subscription lifecycle. |
-| Billing/payment UI | billing routes, `app/src/services/billing` | Platform | Company/session, billing API, PayMongo public SDK | HIGH — external provider flow plus backend settlement contract. |
-| Accounting & Inventory UI | `(modules)`, `app/src/{ui,hooks,services,data}/modules` | Accounting | Shared auth/company/branch, generated API, shared accounting-entry UI | HIGH — broad feature surface and uneven backend/local persistence. |
-| API client/BFF | `app/api/backend`, shared API services | Platform | Cookie auth, backend URL, generated contract | HIGH — all persisted feature domains depend on this transport. |
-| Generated API types/hooks | `app/src/generated/api`, `orval.config.ts` | Shared contract | Sibling backend OpenAPI file, mutator | HIGH — build-time coupling and shared type surface. |
-| PDF/report rendering | `app/api/customize-report`, report services | Accounting/admin shared | Node runtime, jsreport/Chrome/Puppeteer, backend report inputs | MEDIUM — runtime/package constraints and consumers need mapping. |
-| Payroll | Not found | Absent | — | Not applicable to current frontend. |
-| CRM | Not found | Absent | — | Not applicable to current frontend. |
+| Existing area                | Current location                                        | Likely domain           | Dependencies                                                          | Separation difficulty                                                 |
+| ---------------------------- | ------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Auth/session                 | `app/(auth*)`, `app/api/auth`, `app/src/services/auth`  | Platform                | Backend auth contract, cookie/BFF, profile, company context           | HIGH — shared by every product and coupled to token/session behavior. |
+| Shared app shell             | `app/src/ui/shared`, shared hooks                       | Platform                | Auth profile, module catalog, company/branch context, app state       | HIGH — central navigation and context UX across products.             |
+| Workspace/company UI         | workspace routes, shared shell/context                  | Platform                | Backend company/session APIs; local branch selection state            | HIGH — context is threaded through authenticated features.            |
+| Master/system administration | master routes, system-administration UI                 | Platform/admin          | Backend roles, modules, permissions, plans and users                  | MEDIUM-HIGH — cross-cutting metadata and auth assumptions.            |
+| Onboarding/plans             | onboarding routes/services                              | Platform                | Company, subscription/plan APIs, auth                                 | MEDIUM-HIGH — depends on platform subscription lifecycle.             |
+| Billing/payment UI           | billing routes, `app/src/services/billing`              | Platform                | Company/session, billing API, PayMongo public SDK                     | HIGH — external provider flow plus backend settlement contract.       |
+| Accounting & Inventory UI    | `(modules)`, `app/src/{ui,hooks,services,data}/modules` | Accounting              | Shared auth/company/branch, generated API, shared accounting-entry UI | HIGH — broad feature surface and uneven backend/local persistence.    |
+| API client/BFF               | `app/api/backend`, shared API services                  | Platform                | Cookie auth, backend URL, generated contract                          | HIGH — all persisted feature domains depend on this transport.        |
+| Generated API types/hooks    | `app/src/generated/api`, `orval.config.ts`              | Shared contract         | Sibling backend OpenAPI file, mutator                                 | HIGH — build-time coupling and shared type surface.                   |
+| PDF/report rendering         | `app/api/customize-report`, report services             | Accounting/admin shared | Node runtime, jsreport/Chrome/Puppeteer, backend report inputs        | MEDIUM — runtime/package constraints and consumers need mapping.      |
+| Payroll                      | Not found                                               | Absent                  | —                                                                     | Not applicable to current frontend.                                   |
+| CRM                          | Not found                                               | Absent                  | —                                                                     | Not applicable to current frontend.                                   |
 
 ## 20. Refactoring Risks
 
-| Risk | Rating | Evidence and reason |
-|---|---|---|
-| Shared auth/BFF/session behavior | CRITICAL | One cookie/session path, auth profile, and generic BFF serve all protected areas; product separation cannot treat auth as feature-local. |
-| Context propagation and cache invalidation | HIGH | Company/branch context lives in shell/store/local storage and affects feature navigation and requests. Context changes must stay coherent across product clients. |
-| Generated API contract tied to sibling checkout | HIGH | Orval points outside the frontend repository to a relative backend OpenAPI file; generated outputs and backend changes can drift. |
-| Shared module-code to route mapping | HIGH | Backend module codes/permissions are translated by local frontend catalog/adapters; product catalog changes affect routes and navigation. |
-| Uneven persistence across feature routes | HIGH | Some visible screens use backend APIs while representative flows use local storage or mock/simulated records; migration boundaries require feature-by-feature verification. |
-| Accounting-specific components in shared folders | MEDIUM-HIGH | Accounting-entry/data-entry UI appears under shared UI and may be reused across accounting screens but is not necessarily neutral for future products. |
-| Billing/PayMongo flow | MEDIUM-HIGH | Browser provider integration, backend billing endpoints, company context, and subscription UX form a multi-part flow. |
-| PDF rendering packages and hosting runtime | MEDIUM | jsreport/Puppeteer are externalized and used in a Node route; deployment platform/runtime compatibility matters. |
-| README/config deployment drift | MEDIUM | README describes Vercel/Render; PM2 and IIS files describe another staging route; actual active environment is not inferable here. |
-| Frontend tests and automation coverage | MEDIUM | Few tests/configs found and no test script; behavioral regressions in extraction may not be caught by repository automation. |
+| Risk                                             | Rating      | Evidence and reason                                                                                                                                                            |
+| ------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Shared auth/BFF/session behavior                 | CRITICAL    | One cookie/session path, auth profile, and generic BFF serve all protected areas; product separation cannot treat auth as feature-local.                                       |
+| Context propagation and cache invalidation       | HIGH        | Company/branch context lives in shell/store/local storage and affects feature navigation and requests. Context changes must stay coherent across product clients.              |
+| Generated API contract tied to sibling checkout  | HIGH        | Orval points outside the frontend repository to a relative backend OpenAPI file; generated outputs and backend changes can drift.                                              |
+| Shared module-code to route mapping              | HIGH        | Backend module codes/permissions are translated by local frontend catalog/adapters; product catalog changes affect routes and navigation.                                      |
+| Uneven persistence across feature routes         | HIGH        | Some visible screens use backend APIs while representative flows use local storage or mock/simulated records; migration boundaries require feature-by-feature verification.    |
+| Accounting-specific components in shared folders | MEDIUM-HIGH | Accounting-entry/data-entry UI appears under shared UI and may be reused across accounting screens but is not necessarily neutral for future products.                         |
+| Billing/PayMongo flow                            | MEDIUM-HIGH | Browser provider integration, backend billing endpoints, company context, and subscription UX form a multi-part flow.                                                          |
+| PDF rendering packages and hosting runtime       | MEDIUM      | jsreport/Puppeteer are externalized and used in a Node route; deployment platform/runtime compatibility matters.                                                               |
+| README/config deployment drift                   | LOW         | Staging auto-deployment is now codified in `.github/workflows/deploy-staging.yml` using PM2 (`gr8booksneo-frontend-staging`) and Corepack pnpm on Windows self-hosted runners. |
+| Frontend tests and automation coverage           | MEDIUM      | Few tests/configs found and no test script; behavioral regressions in extraction may not be caught by repository automation.                                                   |
 
 ## 21. Areas That Appear More Independently Extractable
 
@@ -314,7 +318,7 @@ These are candidate seams suggested by current code organization, not an extract
 
 This repository does not answer:
 
-- Which deployment route (Vercel/Render or IIS/PM2) is active for each environment today?
+- Production hosting architecture topology (staging is standardized on PM2 + IIS on Windows; production topology remains to be confirmed).
 - Which local/mock feature flows are temporary prototypes versus supported offline/local-only behavior?
 - What is the intended source-of-truth and versioning workflow for the OpenAPI file shared with the backend repository?
 - Which frontend features are expected to be available across all future products, and which are Accounting & Inventory-only despite current placement under `shared`?
@@ -329,12 +333,10 @@ These require product, operational, or backend decisions; no future target archi
 
 Representative files and directories inspected (not an exhaustive file dump):
 
-- Root/config: `AGENTS.md`, `README.md`, `package.json`, `next.config.ts`, `tsconfig.json`, `tsconfig.build.json`, `proxy.ts`, `orval.config.ts`, `.env.example`, `env.staging.example`, `ecosystem.config.cjs`, `web.config`.
+- Root/config: `AGENTS.md`, `README.md`, `package.json`, `next.config.ts`, `tsconfig.json`, `tsconfig.build.json`, `proxy.ts`, `orval.config.ts`, `.env.example`, `env.staging.example`, `ecosystem.config.cjs`, `web.config`, `.github/workflows/deploy-staging.yml`.
 - Routes/layout: `app/layout.tsx`, route groups under `app/(auth)`, `app/(auth-callback)`, `app/(landing-page)`, `app/(modules)`, workspace/master/account/onboarding/billing routes, and representative purchasing/dashboard pages.
 - API handlers: `app/api/backend/[...path]/route.ts`, auth login/logout/me/session/context/Google handlers, `app/api/customize-report/render/route.ts`, `app/api/exchange-rates/route.ts`.
 - Shared frontend architecture: `app/src/platform/app-shell/ui/AppProviders.tsx`, `app/src/shared/ui/main-layout`, `app/src/platform/app-shell/hooks/app/useAppStore.ts`, shared auth/API services, `app/src/shared/data/modules/ModuleCatalogData.ts`, `UserModuleNavigationAdapter.ts`.
 - Domain examples: purchasing request/order UI/hooks/services/validation; billing/onboarding services; bank reconciliation service/data; post-dated-check storage; representative inventory local-data adapters; OCR mapper/service areas.
 - Generated API: `app/src/generated/api` representative endpoint, schema, and React Query output.
-- Documentation and automation: selected `docs/*.md`, `.github/workflows/*`.
-
-No application code, configuration, environment values, dependencies, or deployment files were changed for this discovery.
+- Documentation and automation: selected `docs/*.md`, `.github/workflows/*` (including `deploy-staging.yml`).

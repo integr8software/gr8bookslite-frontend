@@ -179,6 +179,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         number={5}
         title="Cash Voucher Totals"
         currency={currency}
+        showCurrencySymbol={false}
         rows={[
           { label: "Subtotal (Gross Amount)", amount: getExpenseEntryColumnTotal(expenseRows, "amount") },
           { label: "Net of VAT", amount: getExpenseEntryColumnTotal(expenseRows, "netAmount") },

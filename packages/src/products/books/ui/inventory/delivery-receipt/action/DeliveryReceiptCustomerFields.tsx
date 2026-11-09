@@ -1,4 +1,3 @@
-import { DeliveryReceiptCurrencyOptions } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
 import type { DeliveryReceiptFormValues } from "@gr8books/frontend/products/books/types/inventory/delivery-receipt/DeliveryReceiptTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import {
@@ -84,32 +83,13 @@ export function DeliveryReceiptCustomerFields({
         </div>
       </FieldShell>
       <FieldShell controlId="delivery-receipt-exchange-rate" label="Exchange Rate">
-        <div className="delivery-receipt-equal-pair">
-          <CurrencyExchangeRateRow
-            currencyControl={
-              <MoneyNumberField
-                id="delivery-receipt-exchange-rate"
-                value={values.exchangeRate}
-                readOnly={isReadonly}
-                onValueChange={(value) => onUpdateField("exchangeRate", value)}
-                className={`${FieldClassName} text-right tabular-nums`}
-              />
-            }
-            exchangeRateControlId="delivery-receipt-currency-select"
-            exchangeRateLabel="Currency"
-            fixedExchangeRateLabelColumn
-            exchangeRateControl={
-              <AppAdvancedDropdown
-                id="delivery-receipt-currency-select"
-                value={values.currency}
-                readOnly={isReadonly}
-                options={DeliveryReceiptCurrencyOptions}
-                placeholder="PHP"
-                onChange={(value) => onUpdateField("currency", String(value))}
-              />
-            }
-          />
-        </div>
+        <MoneyNumberField
+          id="delivery-receipt-exchange-rate"
+          value={values.exchangeRate}
+          readOnly={isReadonly}
+          onValueChange={(value) => onUpdateField("exchangeRate", value)}
+          className={`${FieldClassName} text-right tabular-nums`}
+        />
       </FieldShell>
       <FieldShell controlId="delivery-receipt-remarks" label="Remarks">
         <AppLimitedTextarea

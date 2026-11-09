@@ -14,7 +14,7 @@ import type {
   CashVoucherGeneratedAccount,
   CashVoucherGeneratedAccountOptions,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
-import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { formatParenthesizedAmount, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { CashVoucherStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseFlexibleDate } from "@gr8books/frontend/shared/utils/date.util";
@@ -530,7 +530,7 @@ export function createAttachmentPlaceholders(): CashVoucherAttachment[] {
 }
 
 export function formatCurrency(amount: number) {
-  return formatCurrencyValue(amount);
+  return formatParenthesizedAmount(amount, (absolute) => formatCurrencyValue(absolute));
 }
 
 export function formatDateLabel(value: string) {

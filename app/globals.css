@@ -48,6 +48,29 @@
   background-color: #0b2f78 !important;
 }
 
+.sales-quotation-entry [data-module-data-entry-table] :is(th, td),
+.sales-order-entry [data-module-data-entry-table] :is(th, td) {
+  font-size: 11px;
+}
+
+.sales-quotation-entry [data-module-data-entry-table] th,
+.sales-quotation-entry [data-module-data-entry-table] tfoot td,
+.sales-order-entry [data-module-data-entry-table] th,
+.sales-order-entry [data-module-data-entry-table] tfoot td {
+  padding-inline: 4px;
+}
+
+.sales-quotation-entry [data-module-data-entry-table] :is(input, select, .app-advanced-dropdown-control, .module-data-entry-readonly-cell),
+.sales-order-entry [data-module-data-entry-table] :is(input, select, .app-advanced-dropdown-control, .module-data-entry-readonly-cell) {
+  padding-inline: 4px;
+  font-size: 11px;
+}
+
+.sales-quotation-entry [data-module-data-entry-table] input.sales-quotation-cwt-rate-input,
+.sales-order-entry [data-module-data-entry-table] input.sales-quotation-cwt-rate-input {
+  padding-right: 20px;
+}
+
 :root {
   --darknavy: #212738;
   --coralpink: #f97068;

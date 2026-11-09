@@ -153,11 +153,12 @@ export function getSalesQuotationItemVatAmount(item: SalesQuotationItem) {
   return roundSalesQuotationMoney(isVatInclusive ? grossAfterDiscount - grossAfterDiscount / 1.12 : grossAfterDiscount * 0.12);
 }
 
+export function getSalesQuotationItemGrossAmount(item: SalesQuotationItem) {
+  return getSalesQuotationItemGrossOfVat(item) + (item.vatInclusive === "True" ? 0 : getSalesQuotationItemVatAmount(item));
+}
+
 export function getSalesQuotationItemNetAmount(item: SalesQuotationItem) {
-  const grossAfterDiscount = Math.max(0, getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item));
-  const isVatInclusive = item.vatInclusive === "True";
-  const amountBeforeEwt = isVatInclusive ? grossAfterDiscount : grossAfterDiscount + getSalesQuotationItemVatAmount(item);
-  return amountBeforeEwt - getSalesQuotationItemEwtAmount(item);
+  return getSalesQuotationItemGrossAmount(item) - getSalesQuotationItemDiscountAmount(item) - getSalesQuotationItemEwtAmount(item);
 }
 
 export function getSalesQuotationItemEwtAmount(item: SalesQuotationItem) {
@@ -211,19 +212,21 @@ export function getSalesQuotationTotals(record: Pick<SalesQuotationRecord, "item
 }
 
 export function formatSalesQuotationCurrency(amount: number) {
-  return amount.toLocaleString("en-US", {
+  const formatted = Math.abs(amount).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  return amount < 0 ? `(${formatted})` : formatted;
 }
 
 export function formatSalesQuotationMoney(amount: number, currency: string) {
   const symbol = getSalesQuotationCurrencySymbol(currency);
 
-  return `${symbol}${formatSalesQuotationCurrency(amount)}`;
+  const formatted = `${symbol}${formatSalesQuotationCurrency(Math.abs(amount))}`;
+  return amount < 0 ? `(${formatted})` : formatted;
 }
 
-function getSalesQuotationCurrencySymbol(currency: string) {
+export function getSalesQuotationCurrencySymbol(currency: string) {
   const symbols: Record<string, string> = {
     EUR: "\u20ac",
     JPY: "\u00a5",

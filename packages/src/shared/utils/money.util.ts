@@ -49,6 +49,11 @@ export function parseMoneyNumberInput(value: string | number | null | undefined)
 	return Number.isFinite(amount) ? amount : 0;
 }
 
+export function formatParenthesizedAmount(amount: number, formatAbsolute: (value: number) => string, isDeduction = false) {
+	const formatted = formatAbsolute(Math.abs(amount));
+	return amount < 0 || (isDeduction && amount > 0) ? `(${formatted})` : formatted;
+}
+
 function formatMoneyWholePart(value: string) {
 	if (!value) {
 		return "";

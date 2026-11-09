@@ -26,7 +26,6 @@ import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/book
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
-import { recordSalesQuotationAuditLog } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationAuditLog";
 import { getPurchaseTransactionNumberSetup } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
@@ -41,7 +40,6 @@ export function useSalesQuotationActionPage() {
   const { addRequest, isLoading, requests, updateRequest } = useSalesQuotationStore();
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const mode = getSalesQuotationFormMode(pathname);
   const isReadonly = mode === "view";
   const existingRequest = requests.find((request) => request.id === params.recordId);
@@ -69,6 +67,8 @@ export function useSalesQuotationActionPage() {
 
     return applyAssistantSalesQuotationPrefill(initialValues, assistantPrefill);
   });
+  const [cwtEnabled, setCwtEnabledState] = useState(() => Boolean(existingRequest?.items.some((item) => Number(item.ewtRate) > 0)));
+  const cwtVisibilityChangedRef = useRef(false);
   const [errors, setErrors] = useState<SalesQuotationFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -82,9 +82,19 @@ export function useSalesQuotationActionPage() {
     return tax && Number.isFinite(rate) && rate >= 0 ? rate : undefined;
   }, [cwtTaxGroups.data, partyCwtSourceKey]);
   const effectiveItems = useMemo(
-    () => partyCwtRate === undefined ? values.items : values.items.map((item) => recalculateSalesQuotationItem({ ...item, ewtRate: partyCwtRate })),
-    [partyCwtRate, values.items],
+    () => !cwtEnabled
+      ? values.items.map((item) => recalculateSalesQuotationItem({ ...item, ewtRate: 0, ewtAmount: 0 }))
+      : partyCwtRate === undefined
+        ? values.items
+        : values.items.map((item) => recalculateSalesQuotationItem({ ...item, ewtRate: partyCwtRate })),
+    [cwtEnabled, partyCwtRate, values.items],
   );
+
+  useEffect(() => {
+    if (!cwtVisibilityChangedRef.current && values.items.some((item) => Number(item.ewtRate) > 0)) {
+      setCwtEnabledState(true);
+    }
+  }, [values.items]);
 
   useEffect(() => {
     if (mode !== SalesQuotationAddMode || !temporaryTransactionNumberPreview) {
@@ -101,6 +111,9 @@ export function useSalesQuotationActionPage() {
 
     loadedRequestIdRef.current = existingRequest.id;
     setValues(createSalesQuotationFormValues(existingRequest));
+    if (!cwtVisibilityChangedRef.current) {
+      setCwtEnabledState(existingRequest.items.some((item) => Number(item.ewtRate) > 0));
+    }
   }, [existingRequest, mode]);
 
   useEffect(() => {
@@ -156,12 +169,24 @@ export function useSalesQuotationActionPage() {
 
     setValues((current) => ({
       ...current,
-      items: partyCwtRate === undefined ? items : items.map((item) => recalculateSalesQuotationItem({
+      items: !cwtEnabled || partyCwtRate === undefined ? items : items.map((item) => recalculateSalesQuotationItem({
         ...item,
         ewtRate: current.items.find((original) => original.id === item.id)?.ewtRate ?? 0,
       })),
     }));
     setErrors((current) => ({ ...current, items: undefined }));
+  }
+
+  function setCwtEnabled(enabled: boolean) {
+    if (isReadonly) return;
+    cwtVisibilityChangedRef.current = true;
+    setCwtEnabledState(enabled);
+    if (!enabled) {
+      setValues((current) => ({
+        ...current,
+        items: current.items.map((item) => recalculateSalesQuotationItem({ ...item, ewtRate: 0, ewtAmount: 0 })),
+      }));
+    }
   }
 
   function addItem() {
@@ -241,17 +266,9 @@ export function useSalesQuotationActionPage() {
 
       if (mode === "edit") {
         nextRequest = await updateRequest(nextRequest, branchUnitId);
-        recordSalesQuotationAuditLog("UPDATE", nextRequest, {
-          branchId: activeBranchId,
-          branchName: activeBranchName,
-        });
         toast.success("Sales quotation updated.");
       } else {
         nextRequest = await addRequest(nextRequest, branchUnitId);
-        recordSalesQuotationAuditLog("CREATE", nextRequest, {
-          branchId: activeBranchId,
-          branchName: activeBranchName,
-        });
         toast.success("Sales quotation created.");
       }
 
@@ -272,6 +289,7 @@ export function useSalesQuotationActionPage() {
   }
 
   return {
+    cwtEnabled,
     addItem,
     errors,
     existingRequest,
@@ -280,7 +298,8 @@ export function useSalesQuotationActionPage() {
     isSubmitting,
     isReadonly,
     isTransactionNumberReadonly,
-    isCwtRateFromParty: partyCwtRate !== undefined,
+    isCwtRateFromParty: cwtEnabled && partyCwtRate !== undefined,
+    setCwtEnabled,
     isLoading,
     mode,
     needsRecord: mode === "edit" || mode === "view",

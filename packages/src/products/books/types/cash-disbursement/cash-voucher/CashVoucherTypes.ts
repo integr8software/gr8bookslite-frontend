@@ -431,14 +431,12 @@ export type CashVoucherDetailsFormProps = {
   canAddPartyName: boolean;
   canAddProjectName: boolean;
   errors: CashVoucherFormErrors;
-  currencyOptions: AppAdvancedDropdownOption[];
   isExchangeRateLoading: boolean;
   isReadonly: boolean;
   values: CashVoucherFormValues;
   onOpenPartyNameDrawer: () => void;
   onOpenProjectNameDrawer: () => void;
   onPartyChange: (partyCode: string, partyName: string) => void;
-  onCurrencyChange: (currencyCode: string) => void;
   onUpdateField: CashVoucherFieldUpdater<CashVoucherFormValues>;
 };
 

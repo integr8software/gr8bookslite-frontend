@@ -1,9 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DefaultVisibleSalesOrderColumnIds } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { CompactSalesLineColumnWidths } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import {
   createSalesQuotationId,
   emptySalesQuotationItem,
   formatSalesQuotationCurrency,
+  getSalesQuotationItemGrossAmount,
   getSalesQuotationTotals,
   recalculateSalesQuotationItem,
 } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
@@ -11,6 +13,7 @@ import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
 import { createSalesQuotationLineColumns } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/entries/SalesQuotationLineColumns";
+import type { SalesDiscountDisplay } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDiscountDisplayToggle";
 import {
   ModuleDataEntry,
   type ModuleDataEntryClearAction,
@@ -21,34 +24,77 @@ import {
 type SalesOrderEntrySectionProps = {
   error?: string;
   isReadonly: boolean;
+  isCwtRateFromParty: boolean;
+  cwtEnabled: boolean;
   itemOptions: ItemRecord[];
   discountOptions: Discount[];
+  currency: string;
+  discountDisplay?: SalesDiscountDisplay;
   rows: SalesQuotationItem[];
+  onCwtEnabledChange: (enabled: boolean) => void;
   onRowsChange: (rows: SalesQuotationItem[]) => void;
 };
 
-export function SalesOrderEntrySection({ discountOptions, error, isReadonly, itemOptions, onRowsChange, rows }: SalesOrderEntrySectionProps) {
+export function SalesOrderEntrySection({
+  cwtEnabled,
+  currency,
+  discountDisplay = "entries",
+  discountOptions,
+  error,
+  isCwtRateFromParty,
+  isReadonly,
+  itemOptions,
+  onCwtEnabledChange,
+  onRowsChange,
+  rows,
+}: SalesOrderEntrySectionProps) {
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(() => [...DefaultVisibleSalesOrderColumnIds]);
+  useEffect(() => {
+    setVisibleColumnIds((current) =>
+      cwtEnabled ? [...new Set([...current, "ewtRate", "ewtAmount"])] : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"),
+    );
+  }, [cwtEnabled]);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesQuotationItem>) => {
       onRowsChange(
         rows.map((row) => {
           if (row.id !== rowId) return row;
-          return recalculateSalesQuotationItem({ ...row, ...updates });
+          const nextRow = { ...row, ...updates };
+          const discount = discountOptions.find((option) => option.id === nextRow.discountMaintenanceId);
+          return recalculateSalesQuotationItem(
+            discount
+              ? {
+                  ...nextRow,
+                  discountValueType: discount.discountType,
+                  discountPercent: discount.discountType === "Percentage" ? discount.amount : 0,
+                  discountAmount: discount.discountType === "Fixed" ? discount.amount : 0,
+                }
+              : nextRow,
+          );
         }),
       );
     },
-    [onRowsChange, rows],
+    [discountOptions, onRowsChange, rows],
   );
   const totals = useMemo(() => getSalesQuotationTotals({ items: rows }), [rows]);
   const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(
-    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions),
-    [discountOptions, isReadonly, itemOptions, updateEntry],
+    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, currency, false, true),
+    [currency, discountOptions, isCwtRateFromParty, isReadonly, itemOptions, updateEntry],
   );
-  const visibleColumns = useMemo(() => columns.filter((column) => visibleColumnIds.includes(column.id)), [columns, visibleColumnIds]);
+  const visibleColumns = useMemo(
+    () =>
+      columns
+        .filter((column) => visibleColumnIds.includes(column.id) && (discountDisplay === "entries" || !column.id.toLowerCase().includes("discount")))
+        .map((column) => ({
+          ...column,
+          width: CompactSalesLineColumnWidths[column.id] ?? column.width,
+          preserveWidth: column.id !== "itemName" && column.id !== "discountMaintenanceId",
+        })),
+    [columns, discountDisplay, visibleColumnIds],
+  );
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
-      columns.map((column) => ({
+      columns.filter((column) => discountDisplay === "entries" || !column.id.toLowerCase().includes("discount")).map((column) => ({
         id: column.id,
         isHideable: !["itemCode", "itemName", "quantity"].includes(column.id),
         isVisible: visibleColumnIds.includes(column.id),
@@ -56,7 +102,7 @@ export function SalesOrderEntrySection({ discountOptions, error, isReadonly, ite
         width: column.width,
         widthMode: column.widthMode,
       })),
-    [columns, visibleColumnIds],
+    [columns, discountDisplay, visibleColumnIds],
   );
 
   function addRows(count: number) {
@@ -105,49 +151,71 @@ export function SalesOrderEntrySection({ discountOptions, error, isReadonly, ite
     onRowsChange(nextRows.length ? nextRows : [createBlankSalesOrderItem()]);
   }
 
+  function toggleColumnVisibility(columnId: string, isVisible: boolean) {
+    if (columnId === "ewtRate" || columnId === "ewtAmount") {
+      onCwtEnabledChange(isVisible);
+      setVisibleColumnIds((current) =>
+        isVisible ? [...new Set([...current, "ewtRate", "ewtAmount"])] : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"),
+      );
+      return;
+    }
+    setVisibleColumnIds((current) =>
+      isVisible ? (current.includes(columnId) ? current : [...current, columnId]) : current.filter((id) => id !== columnId),
+    );
+  }
+
   return (
-    <ModuleDataEntry
-      columns={visibleColumns}
-      columnOptions={columnOptions}
-      description=""
-      emptyRowLabel="sales order line"
-      error={error}
-      exportOptions={[
-        { id: "csv", label: "CSV", onSelect: () => undefined },
-        { id: "excel", label: "Excel", onSelect: () => undefined },
-        { id: "pdf", label: "PDF", onSelect: () => undefined },
-      ]}
-      isDraggable
-      isReadonly={isReadonly}
-      rows={rows}
-      summaryCells={{
-        grossAmount: formatSalesQuotationCurrency(totals.grossAmount),
-        vatAmount: formatSalesQuotationCurrency(totals.vatAmount),
-        ewtAmount: formatSalesQuotationCurrency(totals.ewtAmount),
-        discountAmount: formatSalesQuotationCurrency(totals.discountAmount),
-        netOfVatAmount: formatSalesQuotationCurrency(totals.netOfVatAmount),
-        netAmount: formatSalesQuotationCurrency(totals.netAmount),
-      }}
-      title="Items"
-      onAddRows={addRows}
-      onAutoColumnWidth={() => undefined}
-      onClearRows={clearRows}
-      onDuplicateRow={duplicateRow}
-      onFitColumnWidth={() => undefined}
-      onImport={() => undefined}
-      onInsertRow={insertRow}
-      onMoveRow={moveRow}
-      onRemoveRow={removeRow}
-      onResetColumns={() => setVisibleColumnIds([...DefaultVisibleSalesOrderColumnIds])}
-      onToggleColumnVisibility={(columnId, isVisible) =>
-        setVisibleColumnIds((current) =>
-          isVisible ? (current.includes(columnId) ? current : [...current, columnId]) : current.filter((id) => id !== columnId),
-        )
-      }
-      onUpdateColumnHeader={() => undefined}
-      onUpdateColumnWidth={() => undefined}
-    />
+    <div className="sales-order-entry">
+      <ModuleDataEntry
+        columns={visibleColumns}
+        columnOptions={columnOptions}
+        description=""
+        emptyRowLabel="sales order line"
+        error={error}
+        fitColumnsToContainer
+        exportOptions={[
+          { id: "csv", label: "CSV", onSelect: () => undefined },
+          { id: "excel", label: "Excel", onSelect: () => undefined },
+          { id: "pdf", label: "PDF", onSelect: () => undefined },
+        ]}
+        isDraggable
+        isReadonly={isReadonly}
+        rowNumberColumnWidth={64}
+        rows={rows}
+        summaryCells={{
+          grossAmount: formatSummaryAmount(totals.grossAmount),
+          vatAmount: formatSummaryAmount(totals.vatAmount),
+          grossWithVatAmount: formatSummaryAmount(rows.reduce((total, item) => total + getSalesQuotationItemGrossAmount(item), 0)),
+          ewtAmount: formatSummaryAmount(totals.ewtAmount),
+          discountAmount: formatSummaryAmount(totals.discountAmount),
+          netOfVatAmount: formatSummaryAmount(totals.netOfVatAmount),
+          netAmount: formatSummaryAmount(totals.netAmount),
+        }}
+        summaryRowHeader="Totals"
+        title="Items"
+        onAddRows={addRows}
+        onAutoColumnWidth={() => undefined}
+        onClearRows={clearRows}
+        onDuplicateRow={duplicateRow}
+        onFitColumnWidth={() => undefined}
+        onImport={() => undefined}
+        onInsertRow={insertRow}
+        onMoveRow={moveRow}
+        onRemoveRow={removeRow}
+        onResetColumns={() => {
+          onCwtEnabledChange(false);
+          setVisibleColumnIds([...DefaultVisibleSalesOrderColumnIds]);
+        }}
+        onToggleColumnVisibility={toggleColumnVisibility}
+        onUpdateColumnHeader={() => undefined}
+        onUpdateColumnWidth={() => undefined}
+      />
+    </div>
   );
+}
+
+function formatSummaryAmount(amount: number) {
+  return amount === 0 ? "" : formatSalesQuotationCurrency(amount);
 }
 
 function createBlankSalesOrderItem(): SalesQuotationItem {

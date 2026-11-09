@@ -21,6 +21,27 @@ export const SalesQuotationUomOptions = ["PC", "BOX", "LOT", "SET", "KG"] as con
 
 export const SalesQuotationBooleanOptions = ["True", "False"] as const;
 
+export const DefaultVisibleSalesQuotationColumnIds = [
+  "itemCode", "itemName", "uom", "quantity", "itemPrice", "grossAmount", "vatAmount",
+  "grossWithVatAmount", "discountMaintenanceId", "discountValue", "netAmount",
+] as const;
+
+export const CompactSalesLineColumnWidths: Record<string, number> = {
+  itemCode: 70,
+  itemName: 112,
+  uom: 60,
+  quantity: 60,
+  itemPrice: 88,
+  grossAmount: 90,
+  vatAmount: 75,
+  grossWithVatAmount: 90,
+  discountMaintenanceId: 112,
+  discountValue: 90,
+  ewtRate: 70,
+  ewtAmount: 80,
+  netAmount: 90,
+};
+
 export const SalesQuotationFormSignatoryModuleCodes = ["sales-sales-quotation", "sales-quotation", "sales"] as const;
 
 export const SalesQuotationActionPageCopy = {

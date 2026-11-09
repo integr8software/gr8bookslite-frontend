@@ -3,6 +3,7 @@
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import toast from "react-hot-toast";
+import { approveReceivingReportStock } from "@gr8books/frontend/products/books/services/inventory/receiving-report/ReceivingReportStockApi";
 import {
   calculateReceivingReportTotals,
   createNextReceivingReportNo,
@@ -41,12 +42,12 @@ export function useReceivingReportActionPage() {
   const pathname = usePathname();
   const params = useParams<{ recordId?: string }>();
   const mode = getReceivingReportActionMode(pathname);
-  const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const initialRecord =
     mode === "add"
       ? null
       : (getInitialReceivingReports().find((record) => record.id === recordId) ?? null);
+  const isReadonly = mode === "view" || initialRecord?.status === "Approved" || initialRecord?.status === "Closed";
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [loadedRecord, setLoadedRecord] = useState<ReceivingReportRecord | null>(initialRecord);
   const [values, setValues] = useState<ReceivingReportFormValues>(() =>
@@ -201,8 +202,9 @@ export function useReceivingReportActionPage() {
     toast.success("Purchase order details copied.");
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isReadonly) return;
     const validationErrors = validateReceivingReport(values);
 
     setErrors(validationErrors);
@@ -217,12 +219,15 @@ export function useReceivingReportActionPage() {
         values,
         mode === "edit" ? (loadedRecord ?? undefined) : undefined,
       );
+      if (nextRecord.status === "Approved" && loadedRecord?.status !== "Approved") {
+        await approveReceivingReportStock(nextRecord);
+      }
       upsertReceivingReportRecord(nextRecord);
       setLoadedRecord(nextRecord);
       toast.success(mode === "edit" ? "Receiving report updated." : "Receiving report saved.");
       router.push(ReceivingReportHref);
-    } catch {
-      toast.error("Unable to save receiving report.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to save receiving report.");
     }
   }
 

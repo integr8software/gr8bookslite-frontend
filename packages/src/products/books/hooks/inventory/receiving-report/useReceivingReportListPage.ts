@@ -8,6 +8,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
+import { approveReceivingReportStock } from "@gr8books/frontend/products/books/services/inventory/receiving-report/ReceivingReportStockApi";
 import {
   formatReceivingReportCurrency,
   formatReceivingReportDate,
@@ -112,11 +113,12 @@ export function useReceivingReportListPage() {
     setStatusFilter("all");
   }
 
-  function updateReceivingReportStatus(
+  async function updateReceivingReportStatus(
     record: ReceivingReportRecord,
     status: ReceivingReportStatus,
   ) {
     try {
+      if (status === ReceivingReportStatuses.approved) await approveReceivingReportStock(record);
       setRecords((currentRecords) => {
         const nextRecords = currentRecords.map((currentRecord) => {
           if (currentRecord.id !== record.id) {
@@ -139,8 +141,8 @@ export function useReceivingReportListPage() {
         return nextRecords;
       });
       toast.success(`Receiving report ${status.toLowerCase()}.`);
-    } catch {
-      toast.error("Unable to update receiving report status.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update receiving report status.");
     }
   }
 
@@ -170,8 +172,7 @@ export function canEditReceivingReportStatus(status: ReceivingReportStatus) {
 export function canApproveReceivingReportStatus(status: ReceivingReportStatus) {
   return (
     status === ReceivingReportStatuses.draft ||
-    status === ReceivingReportStatuses.pending ||
-    status === ReceivingReportStatuses.approved
+    status === ReceivingReportStatuses.pending
   );
 }
 
@@ -184,7 +185,7 @@ export function canDisapproveReceivingReportStatus(status: ReceivingReportStatus
 }
 
 export function canCancelReceivingReportStatus(status: ReceivingReportStatus) {
-  return status !== ReceivingReportStatuses.closed;
+  return status !== ReceivingReportStatuses.closed && status !== ReceivingReportStatuses.approved;
 }
 
 function filterReceivingReports(

@@ -4,11 +4,18 @@ export function formatSalesInvoiceCurrency(amount: number, currency = "PHP") {
   try {
     return new Intl.NumberFormat("en-PH", {
       currency: currencyCode,
+      currencySign: "accounting",
       style: "currency",
     }).format(amount);
   } catch {
-    return `${currencyCode} ${amount.toFixed(2)}`;
+    const formatted = `${currencyCode} ${Math.abs(amount).toFixed(2)}`;
+    return amount < 0 ? `(${formatted})` : formatted;
   }
+}
+
+export function formatSalesInvoiceAmount(amount: number) {
+  const formatted = Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return amount < 0 ? `(${formatted})` : formatted;
 }
 
 export function formatSalesInvoiceDate(value: string) {

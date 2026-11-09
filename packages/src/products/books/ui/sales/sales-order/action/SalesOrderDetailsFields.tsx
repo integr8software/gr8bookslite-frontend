@@ -1,4 +1,3 @@
-import { SalesQuotationCurrencyOptions } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import type { SalesOrderFormValues } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import {
@@ -74,37 +73,15 @@ export function SalesOrderDetailsFields({
           />
         </SalesQuotationFieldShell>
         <SalesQuotationFieldShell controlId="sales-order-exchange-rate" label="Exchange Rate">
-          <CurrencyExchangeRateRow
-            currencyControl={
-              <input
-                id="sales-order-exchange-rate"
-                type="number"
-                min="0"
-                step="any"
-                readOnly={isReadonly}
-                value={values.exchangeRate}
-                onChange={(event) => onUpdateField("exchangeRate", Number(event.target.value))}
-                className={`${SalesQuotationFieldClassName} text-right`}
-              />
-            }
-            exchangeRateControlId="sales-order-currency"
-            exchangeRateLabel="Currency"
-            fixedExchangeRateLabelColumn
-            exchangeRateControl={
-              <select
-                id="sales-order-currency"
-                disabled={isReadonly}
-                value={values.currency}
-                onChange={(event) => onUpdateField("currency", event.target.value)}
-                className={SalesQuotationFieldClassName}
-              >
-                {SalesQuotationCurrencyOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            }
+          <input
+            id="sales-order-exchange-rate"
+            type="number"
+            min="0"
+            step="any"
+            readOnly={isReadonly}
+            value={values.exchangeRate}
+            onChange={(event) => onUpdateField("exchangeRate", Number(event.target.value))}
+            className={`${SalesQuotationFieldClassName} text-right`}
           />
         </SalesQuotationFieldShell>
         <SalesQuotationFieldShell controlId="sales-order-remarks" label="Remarks">

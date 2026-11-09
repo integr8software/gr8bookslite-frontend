@@ -2,6 +2,7 @@
 
 import { calculateSalesInvoiceTotals } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { formatSalesInvoiceCurrency } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFormatters";
+import { formatParenthesizedAmount } from "@gr8books/frontend/shared/utils/money.util";
 import type { SalesInvoiceFormValues } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 
@@ -64,7 +65,7 @@ export function SalesInvoiceReportPreview({ isOpen, onClose, onPrint, values }: 
           </div>
           <div className="flex justify-between">
             <span>Discount</span>
-            <span>{formatSalesInvoiceCurrency(totals.discount, values.currency)}</span>
+            <span>{formatParenthesizedAmount(totals.discount, (absolute) => formatSalesInvoiceCurrency(absolute, values.currency), true)}</span>
           </div>
           <div className="flex justify-between">
             <span>Net before VAT</span>
@@ -75,8 +76,8 @@ export function SalesInvoiceReportPreview({ isOpen, onClose, onPrint, values }: 
             <span>{formatSalesInvoiceCurrency(totals.vatAmount, values.currency)}</span>
           </div>
           <div className="flex justify-between">
-            <span>EWT</span>
-            <span>− {formatSalesInvoiceCurrency(totals.ewtAmount, values.currency)}</span>
+            <span>CWT</span>
+            <span>{formatParenthesizedAmount(totals.ewtAmount, (absolute) => formatSalesInvoiceCurrency(absolute, values.currency), true)}</span>
           </div>
           <div className="flex justify-between border-t border-darknavy/15 pt-2 font-bold">
             <span>Amount Due</span>

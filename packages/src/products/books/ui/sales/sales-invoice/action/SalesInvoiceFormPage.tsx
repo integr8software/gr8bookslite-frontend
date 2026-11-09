@@ -7,7 +7,8 @@ import { SalesInvoiceHref, SalesInvoiceModuleCode } from "@gr8books/frontend/pro
 import { isDeliveryReceiptActiveStatus } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
 import { useSalesInvoiceActionForm } from "@gr8books/frontend/products/books/hooks/sales/sales-invoice/useSalesInvoice";
 import { calculateSalesInvoiceTotals } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
-import { formatSalesInvoiceCurrency } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFormatters";
+import { formatSalesInvoiceCurrency, formatSalesInvoiceAmount } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFormatters";
+import { formatParenthesizedAmount } from "@gr8books/frontend/shared/utils/money.util";
 import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
@@ -395,14 +396,13 @@ export function SalesInvoiceFormPage() {
         <TransactionTotalsSummary
           title="Sales Invoice Totals"
           rows={[
-            { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, invoiceForm.values.currency) },
-            { label: "Discount", value: formatSummaryMoney(totals.discount, invoiceForm.values.currency, true) },
-            { label: "Net before VAT", value: formatSummaryMoney(totals.netOfVatAmount, invoiceForm.values.currency) },
-            { label: "VAT", value: formatSummaryMoney(totals.vatAmount, invoiceForm.values.currency) },
-            { label: "EWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) },
+            { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount) },
+            { label: "Net before VAT", value: formatSummaryMoney(totals.netOfVatAmount) },
+            { label: "VAT", value: formatSummaryMoney(totals.vatAmount) },
+            { label: "CWT", value: formatSummaryMoney(totals.ewtAmount, true) },
           ]}
           totalLabel="Total Amount"
-          totalValue={formatSummaryMoney(totals.netAmount, invoiceForm.values.currency)}
+          totalValue={formatSummaryMoney(totals.netAmount)}
         />
         <TransactionSection number={5} title="Accounting Entries" collapsible flush>
           <SalesInvoiceEntries
@@ -474,9 +474,8 @@ function splitReferenceNumbers(value: string) {
     .filter(Boolean);
 }
 
-function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
-  const formatted = formatSalesInvoiceCurrency(amount, currency);
-  return isDeduction && amount > 0 ? `− ${formatted}` : formatted;
+function formatSummaryMoney(amount: number, isDeduction = false) {
+  return formatParenthesizedAmount(amount, formatSalesInvoiceAmount, isDeduction);
 }
 
 function getModeFromPathname(pathname: string): SalesInvoiceActionMode {

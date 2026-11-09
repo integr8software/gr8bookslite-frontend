@@ -1,9 +1,6 @@
 import { type ReactNode } from "react";
 import Link from "next/link";
-import {
-  SalesInvoiceCurrencyOptions,
-  SalesInvoiceStatusOptions,
-} from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceOptions";
+import { SalesInvoiceStatusOptions } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceOptions";
 import type { SalesInvoiceFormValues } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
@@ -214,17 +211,6 @@ export function SalesInvoiceDetailsForm({
             />
           </div>
           <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:col-span-2">
-            <FieldShell controlId="sales-invoice-currency" isRequired={isFieldRequired("Currency")} label="Currency">
-              <AppAdvancedDropdown
-                id="sales-invoice-currency"
-                className="w-full min-w-0"
-                options={SalesInvoiceCurrencyOptions}
-                placeholder="Select Currency"
-                readOnly={isReadonly}
-                value={values.currency}
-                onChange={(value) => onUpdateField("currency", String(value))}
-              />
-            </FieldShell>
             <FieldShell controlId="sales-invoice-exchange-rate" label="Exchange Rate">
               <MoneyNumberField
                 id="sales-invoice-exchange-rate"

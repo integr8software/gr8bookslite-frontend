@@ -45,6 +45,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/general-journal/debit-memo/DebitMemoTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { isActiveStatus } from "@gr8books/frontend/shared/utils/status.util";
+import { getMemoDefaultAccount } from "@gr8books/frontend/products/books/data/financial-maintenance/credit-debit-maintenance/CreditDebitDefaultAccount";
 import { validateDebitMemoForm } from "@gr8books/frontend/products/books/validations/general-journal/debit-memo/DebitMemoValidation";
 
 export function useDebitMemoFormPage() {
@@ -250,9 +251,17 @@ export function useDebitMemoFormPage() {
       return;
     }
 
+    const account: { accountCode?: string; accountTitle?: string } = field === "debitMemoType" && mode === "add"
+      ? getMemoDefaultAccount("Debit", String(value), memoTypesQuery.data?.records)
+      : {};
     setValues((current) => ({
       ...current,
       [field]: value,
+      accountingEntries: account.accountTitle && field === "debitMemoType"
+        ? current.accountingEntries.map((entry, index) => index === 0 && !entry.accountCode && !entry.accountTitle
+          ? { ...entry, ...account }
+          : entry)
+        : current.accountingEntries,
     }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
@@ -298,6 +307,7 @@ export function useDebitMemoFormPage() {
         ...current.accountingEntries,
         ...Array.from({ length: count }, (_, index) =>
           createDebitMemoAccountingEntry(current.accountingEntries.length + index + 1, {
+            ...(mode === "add" ? getMemoDefaultAccount("Debit", current.debitMemoType, memoTypesQuery.data?.records) : {}),
             partyCode: current.partyCode,
             partyName: current.partyName,
             particulars: current.remarks,
@@ -348,6 +358,7 @@ export function useDebitMemoFormPage() {
         insertIndex,
         0,
         createDebitMemoAccountingEntry(insertIndex + 1, {
+          ...(mode === "add" ? getMemoDefaultAccount("Debit", current.debitMemoType, memoTypesQuery.data?.records) : {}),
           partyCode: current.partyCode,
           partyName: current.partyName,
           particulars: current.remarks,

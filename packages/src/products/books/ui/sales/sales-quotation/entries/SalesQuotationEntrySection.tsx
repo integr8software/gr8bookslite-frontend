@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CompactSalesLineColumnWidths, DefaultVisibleSalesQuotationColumnIds } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import {
   createSalesQuotationId,
   emptySalesQuotationItem,
   formatSalesQuotationCurrency,
+  getSalesQuotationItemGrossAmount,
   getSalesQuotationTotals,
   recalculateSalesQuotationItem,
 } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
@@ -16,72 +18,79 @@ import {
   type ModuleDataEntryColumnOption,
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { createSalesQuotationLineColumns } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/entries/SalesQuotationLineColumns";
+import type { SalesDiscountDisplay } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDiscountDisplayToggle";
 
 type SalesQuotationEntrySectionProps = {
   error?: string;
   isReadonly: boolean;
   isCwtRateFromParty: boolean;
+  cwtEnabled: boolean;
   itemOptions: ItemRecord[];
   discountOptions: Discount[];
+  currency: string;
+  discountDisplay?: SalesDiscountDisplay;
   rows: SalesQuotationItem[];
+  onCwtEnabledChange: (enabled: boolean) => void;
   onRowsChange: (rows: SalesQuotationItem[]) => void;
-};
-
-const DefaultVisibleSalesQuotationColumnIds = [
-  "itemCode",
-  "itemName",
-  "uom",
-  "quantity",
-  "itemPrice",
-  "grossAmount",
-  "vatAmount",
-  "ewtRate",
-  "netAmount",
-];
-
-const DefaultSalesQuotationColumnWidths: Record<string, number> = {
-  itemCode: 96,
-  itemName: 160,
-  uom: 80,
-  quantity: 80,
-  itemPrice: 100,
-  grossAmount: 120,
-  vatAmount: 100,
-  ewtRate: 110,
-  netAmount: 110,
 };
 
 export function SalesQuotationEntrySection({
   error,
   isReadonly,
   isCwtRateFromParty,
+  cwtEnabled,
   itemOptions,
   discountOptions,
+  currency,
+  discountDisplay = "entries",
+  onCwtEnabledChange,
   onRowsChange,
   rows,
 }: SalesQuotationEntrySectionProps) {
-  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(DefaultVisibleSalesQuotationColumnIds);
+  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>([...DefaultVisibleSalesQuotationColumnIds]);
+  useEffect(() => {
+    setVisibleColumnIds((current) => cwtEnabled
+      ? [...new Set([...current, "ewtRate", "ewtAmount"])]
+      : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"));
+  }, [cwtEnabled]);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesQuotationItem>) => {
-      onRowsChange(rows.map((row) => (row.id === rowId ? recalculateSalesQuotationItem({ ...row, ...updates }) : row)));
+      onRowsChange(rows.map((row) => {
+        if (row.id !== rowId) return row;
+        const nextRow = { ...row, ...updates };
+        const discount = discountOptions.find((option) => option.id === nextRow.discountMaintenanceId);
+        return recalculateSalesQuotationItem(discount
+          ? {
+              ...nextRow,
+              discountValueType: discount.discountType,
+              discountPercent: discount.discountType === "Percentage" ? discount.amount : 0,
+              discountAmount: discount.discountType === "Fixed" ? discount.amount : 0,
+            }
+          : nextRow);
+      }));
     },
-    [onRowsChange, rows],
+    [discountOptions, onRowsChange, rows],
   );
   const totals = useMemo(() => getSalesQuotationTotals({ items: rows }), [rows]);
   const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(
-    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty),
-    [discountOptions, isCwtRateFromParty, isReadonly, itemOptions, updateEntry],
+    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, currency, false, true),
+    [currency, discountOptions, isCwtRateFromParty, isReadonly, itemOptions, updateEntry],
   );
   const visibleColumns = useMemo(
     () =>
       columns
-        .filter((column) => visibleColumnIds.includes(column.id))
-        .map((column) => ({ ...column, width: DefaultSalesQuotationColumnWidths[column.id] ?? column.width })),
-    [columns, visibleColumnIds],
+        .filter((column) => visibleColumnIds.includes(column.id) && (discountDisplay === "entries" || !column.id.toLowerCase().includes("discount")))
+        .map((column) => ({
+          ...column,
+          width: CompactSalesLineColumnWidths[column.id] ?? column.width,
+          // Keep numeric columns compact; give the item and discount names spare space.
+          preserveWidth: column.id !== "itemName" && column.id !== "discountMaintenanceId",
+        })),
+    [columns, discountDisplay, visibleColumnIds],
   );
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
-      columns.map((column) => ({
+      columns.filter((column) => discountDisplay === "entries" || !column.id.toLowerCase().includes("discount")).map((column) => ({
         id: column.id,
         isHideable: !["itemCode", "itemName", "quantity"].includes(column.id),
         isVisible: visibleColumnIds.includes(column.id),
@@ -89,7 +98,7 @@ export function SalesQuotationEntrySection({
         width: column.width,
         widthMode: column.widthMode,
       })),
-    [columns, visibleColumnIds],
+    [columns, discountDisplay, visibleColumnIds],
   );
 
   function addRows(count: number) {
@@ -150,6 +159,23 @@ export function SalesQuotationEntrySection({
     onRowsChange(nextRows.length > 0 ? nextRows : [createBlankSalesQuotationItem()]);
   }
 
+  function toggleColumnVisibility(columnId: string, isVisible: boolean) {
+    if (columnId === "ewtRate" || columnId === "ewtAmount") {
+      onCwtEnabledChange(isVisible);
+      setVisibleColumnIds((current) =>
+        isVisible
+          ? [...new Set([...current, "ewtRate", "ewtAmount"])]
+          : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"),
+      );
+      return;
+    }
+    setVisibleColumnIds((current) =>
+      isVisible
+        ? (current.includes(columnId) ? current : [...current, columnId])
+        : current.filter((id) => id !== columnId),
+    );
+  }
+
   return (
     <div className="sales-quotation-entry">
       <ModuleDataEntry
@@ -158,6 +184,7 @@ export function SalesQuotationEntrySection({
         description=""
         emptyRowLabel="row"
         error={error}
+        fitColumnsToContainer
         exportOptions={[
           { id: "csv", label: "CSV", onSelect: () => undefined },
           { id: "excel", label: "Excel", onSelect: () => undefined },
@@ -165,10 +192,12 @@ export function SalesQuotationEntrySection({
         ]}
         isDraggable
         isReadonly={isReadonly}
+        rowNumberColumnWidth={64}
         rows={rows}
         summaryCells={{
           grossAmount: formatSummaryAmount(totals.grossAmount),
           vatAmount: formatSummaryAmount(totals.vatAmount),
+          grossWithVatAmount: formatSummaryAmount(rows.reduce((total, item) => total + getSalesQuotationItemGrossAmount(item), 0)),
           ewtAmount: formatSummaryAmount(totals.ewtAmount),
           discountAmount: formatSummaryAmount(totals.discountAmount),
           netOfVatAmount: formatSummaryAmount(totals.netOfVatAmount),
@@ -185,12 +214,11 @@ export function SalesQuotationEntrySection({
         onInsertRow={insertRow}
         onMoveRow={moveRow}
         onRemoveRow={removeRow}
-        onResetColumns={() => setVisibleColumnIds(DefaultVisibleSalesQuotationColumnIds)}
-        onToggleColumnVisibility={(columnId, isVisible) =>
-          setVisibleColumnIds((current) => {
-            return isVisible ? (current.includes(columnId) ? current : [...current, columnId]) : current.filter((id) => id !== columnId);
-          })
-        }
+        onResetColumns={() => {
+          onCwtEnabledChange(false);
+          setVisibleColumnIds([...DefaultVisibleSalesQuotationColumnIds]);
+        }}
+        onToggleColumnVisibility={toggleColumnVisibility}
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
       />

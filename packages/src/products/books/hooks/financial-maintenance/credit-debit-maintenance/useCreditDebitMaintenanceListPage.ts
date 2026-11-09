@@ -8,7 +8,7 @@ import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useA
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { GetAuthProfileCompanyId } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import { fetchCreditDebitMaintenance, saveCreditDebitMaintenance, changeCreditDebitMaintenanceStatus } from "@gr8books/frontend/products/books/services/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceApi";
-import { CreditDebitMaintenanceTableColumns } from "@gr8books/frontend/products/books/constants/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceConstants";
+import { CreditDebitMaintenanceQueryKeys, CreditDebitMaintenanceTableColumns } from "@gr8books/frontend/products/books/constants/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceConstants";
 import type { CreditDebitMaintenanceDrawerState, CreditDebitMaintenanceFormValues, CreditDebitMaintenanceRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceTypes";
 
 export function useCreditDebitMaintenanceListPage() {
@@ -31,12 +31,12 @@ export function useCreditDebitMaintenanceListPage() {
   const filteredRecords = useMemo(() => records.filter((record) => (!memoKind || record.memoKind === memoKind) && (!status || record.status === status) && [record.memoType, record.memoKind, record.purpose, record.defaultAccount].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))), [records, memoKind, status, query]);
   const saveMutation = useMutation({
     mutationFn: ({ values, id }: { values: CreditDebitMaintenanceFormValues; id?: string }) => saveCreditDebitMaintenance(values, id),
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey }); setDrawer(null); toast.success("Memo type saved successfully."); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: CreditDebitMaintenanceQueryKeys.all }); setDrawer(null); toast.success("Memo type saved successfully."); },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Could not save memo type."),
   });
   const statusMutation = useMutation({
     mutationFn: changeCreditDebitMaintenanceStatus,
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey }); setPendingStatus(null); toast.success("Memo type status updated."); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: CreditDebitMaintenanceQueryKeys.all }); setPendingStatus(null); toast.success("Memo type status updated."); },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Could not update status."),
   });
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns its state handlers.

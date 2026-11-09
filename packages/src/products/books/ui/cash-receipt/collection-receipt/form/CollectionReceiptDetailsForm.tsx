@@ -14,7 +14,6 @@ import { TransactionDateInput } from "@gr8books/frontend/products/books/ui/trans
 
 type CollectionReceiptDetailsFormProps = {
   section: "customer" | "receipt";
-  currencyOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   paymentTypeOptions: AppAdvancedDropdownOption[];
@@ -23,18 +22,15 @@ type CollectionReceiptDetailsFormProps = {
   onOpenPartyDrawer: () => void;
   onOpenBankDrawer: () => void;
   onOpenPaymentTypeDrawer: () => void;
-  onCurrencyChange: (currencyCode: string) => void;
   onUpdateField: <Key extends keyof CollectionReceiptFormValues>(key: Key, value: CollectionReceiptFormValues[Key]) => void;
 };
 
 export function CollectionReceiptDetailsForm({
   section,
-  currencyOptions,
   isReadonly,
   onOpenPartyDrawer,
   onOpenBankDrawer,
   onOpenPaymentTypeDrawer,
-  onCurrencyChange,
   onUpdateField,
   partyOptions,
   paymentTypeOptions,
@@ -118,20 +114,6 @@ export function CollectionReceiptDetailsForm({
           />
         </FieldShell>
         <div className="grid min-w-0 gap-2.5 md:grid-cols-2">
-          <FieldShell controlId="collection-receipt-currency" label="Currency" isRequired>
-            <AppAdvancedDropdown
-              id="collection-receipt-currency"
-              className="w-full min-w-0"
-              value={values.currency}
-              readOnly={isReadonly}
-              isClearable={false}
-              menuMinWidth={320}
-              options={currencyOptions}
-              placeholder="Select Currency"
-              searchPlaceholder="Search Currency"
-              onChange={(value) => onCurrencyChange(String(value))}
-            />
-          </FieldShell>
           <FieldShell controlId="collection-receipt-exchange-rate" label="Exchange Rate" compact>
             <MoneyNumberField
               id="collection-receipt-exchange-rate"

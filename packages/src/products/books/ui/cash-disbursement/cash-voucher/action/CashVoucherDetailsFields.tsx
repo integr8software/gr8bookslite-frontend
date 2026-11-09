@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { CashVoucherDetailsFormProps } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { useCashVoucherDetailsLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherDetailsLookups";
-import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
@@ -18,13 +17,11 @@ import { formatExchangeRateDisplay, formatExchangeRateInput } from "@gr8books/fr
 export function CashVoucherDetailsFields({
   canAddPartyName,
   canAddProjectName,
-  currencyOptions,
   errors,
   isExchangeRateLoading,
   isReadonly,
   onOpenPartyNameDrawer,
   onOpenProjectNameDrawer,
-  onCurrencyChange,
   onPartyChange,
   onUpdateField,
   values,
@@ -122,20 +119,6 @@ export function CashVoucherDetailsFields({
             error={errors.voucherDate}
             onValueChange={(value) => onUpdateField("voucherDate", value)}
           />
-          <TransactionField compact controlId="cash-voucher-currency" label="Currency" error={errors.currency} isRequired>
-            <AppAdvancedDropdown
-              id="cash-voucher-currency"
-              className="w-full min-w-0"
-              value={values.currency}
-              readOnly={isReadonly}
-              isClearable={false}
-              menuMinWidth={320}
-              options={currencyOptions}
-              placeholder={isReadonly ? "" : "Currency"}
-              searchPlaceholder="Search Currency"
-              onChange={(value) => onCurrencyChange(String(value))}
-            />
-          </TransactionField>
           <TransactionField compact controlId="cash-voucher-exchange-rate" label="Exchange Rate" error={errors.exchangeRate}>
             <input
               id="cash-voucher-exchange-rate"

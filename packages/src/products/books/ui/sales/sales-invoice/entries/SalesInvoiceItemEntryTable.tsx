@@ -10,6 +10,7 @@ import {
   type ModuleDataEntryExportOption,
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { createSalesInvoiceItemColumns } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/entries/SalesInvoiceEntryColumns";
+import type { SalesDiscountDisplay } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDiscountDisplayToggle";
 import {
   calculateSalesInvoiceItemEntrySummary,
   createSalesInvoiceColumnOptions,
@@ -17,13 +18,14 @@ import {
 } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/entries/SalesInvoiceEntryRowUtils";
 
 type SalesInvoiceItemEntryTableProps = {
+  discountDisplay: SalesDiscountDisplay;
   isReadonly: boolean;
   rows: SalesInvoiceLineItem[];
   title: ReactNode;
   onRowsChange: (rows: SalesInvoiceLineItem[]) => void;
 };
 
-export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, title }: SalesInvoiceItemEntryTableProps) {
+export function SalesInvoiceItemEntryTable({ discountDisplay, isReadonly, onRowsChange, rows, title }: SalesInvoiceItemEntryTableProps) {
   const sellableItems = useItemManagementStore(selectSellableItems);
   const [visibleColumnIds, setVisibleColumnIds] = useState(() => new Set(SalesInvoiceDefaultItemColumnIds));
   const updateEntry = useCallback(
@@ -36,13 +38,15 @@ export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, tit
     () => createSalesInvoiceItemColumns(isReadonly, updateEntry, sellableItems),
     [isReadonly, sellableItems, updateEntry],
   );
-  const columnOptions = useMemo(() => createSalesInvoiceColumnOptions(columns, columns.map((column) => column.id)).map((option) => ({ ...option, isVisible: visibleColumnIds.has(option.id) })), [columns, visibleColumnIds]);
+  const columnOptions = useMemo(() => createSalesInvoiceColumnOptions(columns, columns.map((column) => column.id))
+    .filter((option) => discountDisplay === "entries" || option.id !== "discount")
+    .map((option) => ({ ...option, isVisible: visibleColumnIds.has(option.id) })), [columns, discountDisplay, visibleColumnIds]);
   const summary = useMemo(() => calculateSalesInvoiceItemEntrySummary(rows), [rows]);
 
   return (
     <div className="sales-invoice-entry [&_[data-module-data-entry-table]_th]:!border-[#102a5c]/45 [&_[data-module-data-entry-table]_td]:!border-[#102a5c]/35">
       <ModuleDataEntry
-        columns={columns.filter((column) => visibleColumnIds.has(column.id))}
+        columns={columns.filter((column) => visibleColumnIds.has(column.id) && (discountDisplay === "entries" || column.id !== "discount"))}
         columnOptions={columnOptions}
         canConfigureColumnsWhenReadonly
         description=""

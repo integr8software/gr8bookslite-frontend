@@ -1,10 +1,11 @@
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
+import { DefaultVisibleSalesQuotationColumnIds } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 
 export const SalesOrderHref = getModuleRoute("SO");
 
 export const SalesOrderTablePaginationStorageKey = "sales.sales-order";
 
-export const DefaultVisibleSalesOrderColumnIds = ["itemCode", "itemName", "quantity", "itemPrice", "netAmount"] as const;
+export const DefaultVisibleSalesOrderColumnIds = DefaultVisibleSalesQuotationColumnIds;
 
 export const SalesOrderStatusFilterOptions = [
   { label: "All statuses", value: "all" },

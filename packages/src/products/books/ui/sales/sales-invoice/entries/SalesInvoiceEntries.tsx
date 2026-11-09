@@ -2,9 +2,11 @@ import type { SalesInvoiceAccountEntry, SalesInvoiceLineItem } from "@gr8books/f
 import { SalesInvoiceAccountEntryTable } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/entries/SalesInvoiceAccountEntryTable";
 import type { SalesInvoiceEntriesTab } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/entries/SalesInvoiceEntryTabs";
 import { SalesInvoiceItemEntryTable } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/entries/SalesInvoiceItemEntryTable";
+import type { SalesDiscountDisplay } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDiscountDisplayToggle";
 
 type SalesInvoiceEntriesProps = {
   accountRows: SalesInvoiceAccountEntry[];
+  discountDisplay?: SalesDiscountDisplay;
   entryView: SalesInvoiceEntriesTab;
   isReadonly: boolean;
   partyName?: string;
@@ -16,6 +18,7 @@ type SalesInvoiceEntriesProps = {
 
 export function SalesInvoiceEntries({
   accountRows,
+  discountDisplay = "entries",
   entryView,
   isReadonly,
   partyName = "",
@@ -37,5 +40,5 @@ export function SalesInvoiceEntries({
     );
   }
 
-  return <SalesInvoiceItemEntryTable isReadonly={isReadonly} rows={rows} title="Invoice Items" onRowsChange={onRowsChange} />;
+  return <SalesInvoiceItemEntryTable discountDisplay={discountDisplay} isReadonly={isReadonly} rows={rows} title="Invoice Items" onRowsChange={onRowsChange} />;
 }

@@ -1,4 +1,3 @@
-import { SalesQuotationCurrencyOptions } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import type {
   SalesQuotationFieldUpdater,
   SalesQuotationFormValues,
@@ -14,8 +13,6 @@ import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/ad
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 
 const SalesQuotationShortInputClassName = `${SalesQuotationFieldClassName} w-full sm:w-40 sm:max-w-full`;
-const SalesQuotationPairedFieldClassName =
-  "grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)_max-content_10rem] sm:items-center sm:gap-2";
 
 type SalesQuotationDetailsFieldsProps = {
   isReadonly: boolean;
@@ -58,23 +55,7 @@ export function SalesQuotationDetailsFields({
           value={values.partyAddress}
           onChange={(value) => onUpdateField("partyAddress", value)}
         />
-        <div className={SalesQuotationPairedFieldClassName}>
-          <label htmlFor="sales-quotation-currency" className="text-sm font-semibold text-darknavy">
-            Currency
-          </label>
-          <select
-            id="sales-quotation-currency"
-            disabled={isReadonly}
-            value={values.currency}
-            onChange={(event) => onUpdateField("currency", event.target.value)}
-            className={`${SalesQuotationFieldClassName} w-full`}
-          >
-            {SalesQuotationCurrencyOptions.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
+        <div className="grid min-w-0 gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center sm:gap-2">
           <label htmlFor="sales-quotation-exchange-rate" className="whitespace-nowrap text-sm font-semibold text-darknavy">
             Exchange Rate
           </label>

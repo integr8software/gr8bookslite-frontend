@@ -28,6 +28,8 @@ import {
 } from "@gr8books/frontend/products/books/services/inventory/delivery-receipt/DeliveryReceiptApi";
 import { DeliveryReceiptQueryKeys } from "@gr8books/frontend/products/books/services/inventory/delivery-receipt/DeliveryReceiptQueryKeys";
 import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
+import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
+import { getRemainingSalesOrderQuantities } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptFulfillmentData";
 import { DeliveryReceiptStatusFilters } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -44,7 +46,7 @@ import type {
 	DeliveryReceiptRecord,
 	DeliveryReceiptStatus,
 } from "@gr8books/frontend/products/books/types/inventory/delivery-receipt/DeliveryReceiptTypes";
-import { validateDeliveryReceiptForm } from "@gr8books/frontend/products/books/validations/inventory/delivery-receipt/DeliveryReceiptValidation";
+import { validateDeliveryReceiptForm, validateDeliveryReceiptRemainingQuantities } from "@gr8books/frontend/products/books/validations/inventory/delivery-receipt/DeliveryReceiptValidation";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 
 type DeliveryReceiptStoreState = {
@@ -52,6 +54,7 @@ type DeliveryReceiptStoreState = {
 	isFetching: boolean;
 	lastSyncedAt: number;
 	receipts: DeliveryReceiptRecord[];
+	receiptsAreFetching: boolean;
 	addReceipt: (values: DeliveryReceiptFormValues, branchUnitId: number) => Promise<DeliveryReceiptRecord>;
 	updateReceipt: (record: DeliveryReceiptRecord, branchUnitId: number) => Promise<DeliveryReceiptRecord>;
 	updateReceiptStatus: (
@@ -113,6 +116,7 @@ export function useDeliveryReceiptStore<TSelected = DeliveryReceiptStoreState>(
 			isFetching: receiptsQuery.isFetching,
 			lastSyncedAt: receiptsQuery.dataUpdatedAt,
 			receipts: receiptsQuery.data ?? [],
+			receiptsAreFetching: receiptsQuery.isFetching,
 			addReceipt: (values, branchUnitId) => createMutation.mutateAsync({ values, branchUnitId }),
 			updateReceipt: (record, branchUnitId) => updateMutation.mutateAsync({ record, branchUnitId }),
 			updateReceiptStatus,
@@ -129,6 +133,7 @@ export function useDeliveryReceiptActionForm(
 	onSaved?: (record: DeliveryReceiptRecord) => void,
 ) {
 	const receiptStore = useDeliveryReceiptStore();
+	const salesOrders = useSalesOrderStore((state) => state.orders);
 	const items = useItemManagementStore((state) => state.items);
 	const lastAutomaticAccountingAmountRef = useRef<number | null>(null);
 	const transactionNumberState = useTransactionNumberSetupStore();
@@ -270,6 +275,12 @@ export function useDeliveryReceiptActionForm(
 				toast.error("Select an available sales order to copy.");
 				return;
 			}
+			const remainingQuantities = getRemainingSalesOrderQuantities(salesOrder, receiptStore.receipts, loadedRecord?.id);
+			const remainingItems = salesOrder.items.filter((item) => remainingQuantities[item.id] > 0);
+			if (remainingItems.length === 0) {
+				toast.error(`Sales order ${salesOrder.transNo} has no remaining items to deliver.`);
+				return;
+			}
 			setValues((current) => ({
 				...current,
 				address: salesOrder.partyAddress || current.address,
@@ -286,13 +297,13 @@ export function useDeliveryReceiptActionForm(
 				soDate: salesOrder.prDate || current.soDate,
 				vceCode: salesOrder.partyCode || current.vceCode,
 				vceName: salesOrder.partyName || current.vceName,
-				lineEntries: salesOrder.items.map((item) => createBlankDeliveryReceiptLineEntry({
+				lineEntries: remainingItems.map((item) => createBlankDeliveryReceiptLineEntry({
 					itemId: item.itemId,
 					itemCode: item.itemCode,
 					barcode: item.barcode,
 					name: item.itemName,
 					description: item.itemName,
-					quantity: String(item.quantity),
+					quantity: String(remainingQuantities[item.id]),
 					sourceSalesOrderEntryId: item.id,
 					salesOrderQuantity: String(item.quantity),
 					warehouse: current.branch,
@@ -307,7 +318,7 @@ export function useDeliveryReceiptActionForm(
 		}
 
 		toast.error("Select an approved Sales Order to copy to this Delivery Receipt.");
-	}, []);
+	}, [loadedRecord?.id, receiptStore.receipts]);
 
 	async function submitReceipt() {
 		if (isSubmittingRef.current) return;
@@ -321,6 +332,15 @@ export function useDeliveryReceiptActionForm(
 		if (!validation.isValid) {
 			toast.error(validation.message ?? "Review the delivery receipt details.");
 			return;
+		}
+		const sourceOrder = salesOrders.find((order) => order.transNo === values.soNo);
+		if (sourceOrder) {
+			const remaining = getRemainingSalesOrderQuantities(sourceOrder, receiptStore.receipts, loadedRecord?.id);
+			const fulfillmentValidation = validateDeliveryReceiptRemainingQuantities(values, remaining);
+			if (!fulfillmentValidation.isValid) {
+				toast.error(fulfillmentValidation.message ?? "Review the remaining Sales Order quantities.");
+				return;
+			}
 		}
 
 		isSubmittingRef.current = true;
@@ -353,6 +373,7 @@ export function useDeliveryReceiptActionForm(
 		isLoading,
 		isTransactionNumberReadonly,
 		receipts: receiptStore.receipts,
+		receiptsAreFetching: receiptStore.receiptsAreFetching,
 		submitReceipt,
 		updateField,
 		updateAccountingEntries,

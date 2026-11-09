@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { FileText } from "lucide-react";
@@ -24,7 +24,8 @@ import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
 import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import { formatSalesQuotationMoney, getSalesQuotationTotals } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
+import { formatSalesQuotationCurrency, getSalesQuotationTotals } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
+import { formatParenthesizedAmount } from "@gr8books/frontend/shared/utils/money.util";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 
@@ -212,6 +213,9 @@ function SalesQuotationActionPageInner() {
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
           isCwtRateFromParty={page.isCwtRateFromParty}
+          cwtEnabled={page.cwtEnabled}
+          onCwtEnabledChange={page.setCwtEnabled}
+          currency={page.values.currency}
           rows={page.effectiveItems}
           onRowsChange={page.updateItems}
         />
@@ -221,14 +225,12 @@ function SalesQuotationActionPageInner() {
         customizationKey="sales-quotation:visible-totals"
         title="Sales Quotation Totals"
         rows={[
-          { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
-          { label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) },
-          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
-          { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
-          { label: "CWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) },
+          { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount) },
+          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount) },
+          { label: "VAT", value: formatSummaryMoney(totals.vatAmount) },
         ]}
         totalLabel="Total SQ Amount"
-        totalValue={formatSummaryMoney(totals.netAmount, page.values.currency)}
+        totalValue={formatSummaryMoney(totals.netAmount)}
       />
 
       <SalesDocumentSupportSections
@@ -278,8 +280,7 @@ function getSalesQuotationTitle(mode: string, transNo?: string) {
   return `${SalesQuotationActionPageCopy.view.title} ${transNo ?? ""}`;
 }
 
-function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
+function formatSummaryMoney(amount: number, isDeduction = false) {
   if (amount === 0) return "";
-  const formatted = formatSalesQuotationMoney(amount, currency);
-  return isDeduction ? `− ${formatted}` : formatted;
+  return formatParenthesizedAmount(amount, formatSalesQuotationCurrency, isDeduction);
 }

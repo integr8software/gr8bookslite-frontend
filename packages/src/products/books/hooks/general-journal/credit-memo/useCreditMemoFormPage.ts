@@ -45,6 +45,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/general-journal/credit-memo/CreditMemoTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { isActiveStatus } from "@gr8books/frontend/shared/utils/status.util";
+import { getMemoDefaultAccount } from "@gr8books/frontend/products/books/data/financial-maintenance/credit-debit-maintenance/CreditDebitDefaultAccount";
 import { validateCreditMemoForm } from "@gr8books/frontend/products/books/validations/general-journal/credit-memo/CreditMemoValidation";
 
 export function useCreditMemoFormPage() {
@@ -250,9 +251,17 @@ export function useCreditMemoFormPage() {
       return;
     }
 
+    const account: { accountCode?: string; accountTitle?: string } = field === "creditMemoType" && mode === "add"
+      ? getMemoDefaultAccount("Credit", String(value), memoTypesQuery.data?.records)
+      : {};
     setValues((current) => ({
       ...current,
       [field]: value,
+      accountingEntries: account.accountTitle && field === "creditMemoType"
+        ? current.accountingEntries.map((entry, index) => index === 0 && !entry.accountCode && !entry.accountTitle
+          ? { ...entry, ...account }
+          : entry)
+        : current.accountingEntries,
     }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
@@ -298,6 +307,7 @@ export function useCreditMemoFormPage() {
         ...current.accountingEntries,
         ...Array.from({ length: count }, (_, index) =>
           createCreditMemoAccountingEntry(current.accountingEntries.length + index + 1, {
+            ...(mode === "add" ? getMemoDefaultAccount("Credit", current.creditMemoType, memoTypesQuery.data?.records) : {}),
             partyCode: current.partyCode,
             partyName: current.partyName,
             particulars: current.remarks,
@@ -348,6 +358,7 @@ export function useCreditMemoFormPage() {
         insertIndex,
         0,
         createCreditMemoAccountingEntry(insertIndex + 1, {
+          ...(mode === "add" ? getMemoDefaultAccount("Credit", current.creditMemoType, memoTypesQuery.data?.records) : {}),
           partyCode: current.partyCode,
           partyName: current.partyName,
           particulars: current.remarks,

@@ -11,6 +11,7 @@ export function CashDisbursementTotalsSection({
   title,
   totalAmount,
   totalLabel = "Total Amount",
+  showCurrencySymbol = true,
 }: {
   children?: ReactNode;
   currency: string;
@@ -19,8 +20,14 @@ export function CashDisbursementTotalsSection({
   title: string;
   totalAmount: number | string;
   totalLabel?: string;
+  showCurrencySymbol?: boolean;
 }) {
-  const format = (amount: number | string) => `${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
+  const format = (amount: number | string) => {
+    const value = parseMoneyNumberInput(amount);
+    const formatted = formatAmount(Math.abs(value));
+    const withSign = value < 0 ? `(${formatted})` : formatted;
+    return showCurrencySymbol ? `${currency.trim() || "PHP"} ${withSign}` : withSign;
+  };
 
   return (
     <TransactionTotalsSummary

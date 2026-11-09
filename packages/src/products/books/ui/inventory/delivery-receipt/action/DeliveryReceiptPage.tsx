@@ -21,9 +21,11 @@ import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sale
 import { useSalesInvoiceStore } from "@gr8books/frontend/products/books/hooks/sales/sales-invoice/useSalesInvoice";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
-import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { formatParenthesizedAmount } from "@gr8books/frontend/shared/utils/money.util";
+import { formatSalesQuotationCurrency } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
+import { findSalesOrderLineForDelivery, getPostedDeliveryQuantities, getRemainingSalesOrderQuantities } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptFulfillmentData";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
@@ -32,9 +34,6 @@ import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/t
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { DeliveryReceiptFileAttachmentFields } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptFileAttachmentFields";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
-import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
-import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { GetAuthProfileAccess, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import {
   calculateDeliveryReceiptTotalQuantity,
   formatDeliveryReceiptQuantity,
@@ -46,16 +45,6 @@ export function DeliveryReceiptActionPage() {
   const router = useRouter();
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
-  const accessToken = useAppStore((state) => state.accessToken);
-  const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const isAuthSessionReady = useAppStore((state) => state.isAuthSessionReady);
-  const { data: authProfile } = useAuthProfileQuery({ accessToken, enabled: isAuthSessionReady });
-  const access = GetAuthProfileAccess(authProfile);
-  const branchAccess = access?.userModules?.byBranch?.find((branch) => String(branch.branchUnitId) === String(activeBranchId));
-  const canViewAccounting = Boolean(authProfile && (
-    ResolveAuthProfileEffectiveRole(authProfile) !== "USER" ||
-    (branchAccess?.companyRoleCode ?? access?.companyRoleCode)?.toUpperCase() === "ACCOUNTING"
-  ));
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const continueToSalesInvoiceRef = useRef(false);
@@ -103,9 +92,14 @@ export function DeliveryReceiptActionPage() {
     hasNoActiveUnits,
   } = useDeliveryReceiptPageLookups(receiptForm.values);
   const copySalesOrderRef = useRef(receiptForm.copyFromSources);
+  useEffect(() => {
+    copySalesOrderRef.current = receiptForm.copyFromSources;
+  }, [receiptForm.copyFromSources]);
   const copyFromRecords = useMemo<AppCopyFromRecord[]>(() => {
     const salesOrderRecords = salesOrders
       .filter((order) => order.status === "Approved")
+      .filter((order) => Object.values(getRemainingSalesOrderQuantities(order, receiptForm.receipts)).some((quantity) => quantity > 0))
+      .sort((first, second) => first.prDate.localeCompare(second.prDate))
       .map((order) => ({
         documentDate: order.prDate,
         id: `sales-order:${order.id}`,
@@ -114,7 +108,7 @@ export function DeliveryReceiptActionPage() {
         sourceNo: order.transNo,
       }));
     return salesOrderRecords;
-  }, [salesOrders]);
+  }, [receiptForm.receipts, salesOrders]);
   const referencedOrder = useMemo(
     () => salesOrders.find((order) => order.transNo === receiptForm.values.soNo),
     [receiptForm.values.soNo, salesOrders],
@@ -131,28 +125,7 @@ export function DeliveryReceiptActionPage() {
     [referencedOrder],
   );
   const previouslyDeliveredQuantityByLineId = useMemo(() => {
-    const totals: Record<string, number> = {};
-    const orderItems = referencedOrder?.items ?? [];
-    if (!referencedOrder || orderItems.length === 0) return totals;
-
-    for (const receipt of receiptForm.receipts) {
-      if (
-        receipt.id === recordId ||
-        !["Posted", "Approved", "Active", "Closed"].includes(String(receipt.status)) ||
-        (receipt.formValues?.soNo || receipt.referenceNo) !== referencedOrder.transNo
-      ) {
-        continue;
-      }
-
-      const usedFallbackLineIds = new Set<string>();
-      for (const line of receipt.formValues?.lineEntries ?? []) {
-        const orderLine = findSalesOrderLineForDelivery(line, orderItems, usedFallbackLineIds);
-        if (!orderLine) continue;
-        totals[orderLine.id] = (totals[orderLine.id] ?? 0) + parseMoneyNumberInput(line.quantity);
-      }
-    }
-
-    return totals;
+    return referencedOrder ? getPostedDeliveryQuantities(referencedOrder, receiptForm.receipts, recordId) : {};
   }, [receiptForm.receipts, recordId, referencedOrder]);
   const deliveryRows = useMemo(() => {
     if (!referencedOrder) return receiptForm.values.lineEntries;
@@ -190,6 +163,11 @@ export function DeliveryReceiptActionPage() {
 
     return { totalOrdered, totalRemaining };
   }, [deliveryRows, orderedQuantityByLineId, previouslyDeliveredQuantityByLineId]);
+  const deliveryCwt = useMemo(() => deliveryRows.reduce((total, line) => {
+    const source = referencedOrder?.items.find((item) => item.id === line.sourceSalesOrderEntryId);
+    const delivered = parseMoneyNumberInput(line.quantity);
+    return total + (source && source.quantity > 0 ? (source.ewtAmount * delivered) / source.quantity : 0);
+  }, 0), [deliveryRows, referencedOrder]);
   const approvalAuditActivity = useModuleApprovalAuditActivity("DR", "Delivery Receipt", recordId);
 
   function selectParty(partyCode: string) {
@@ -262,7 +240,7 @@ export function DeliveryReceiptActionPage() {
   }, []);
 
   useEffect(() => {
-    if (mode !== "add" || !sourceSalesOrderId || salesOrdersAreFetching || appliedSourceOrderRef.current === sourceSalesOrderId) return;
+    if (mode !== "add" || !sourceSalesOrderId || salesOrdersAreFetching || receiptForm.receiptsAreFetching || appliedSourceOrderRef.current === sourceSalesOrderId) return;
     const order = salesOrders.find((record) => record.id === sourceSalesOrderId);
     if (!order) {
       appliedSourceOrderRef.current = sourceSalesOrderId;
@@ -283,7 +261,7 @@ export function DeliveryReceiptActionPage() {
     }
     appliedSourceOrderRef.current = sourceSalesOrderId;
     copySalesOrderRef.current([`sales-order:${order.id}`], salesOrders);
-  }, [mode, salesOrders, salesOrdersAreFetching, sourceSalesOrderId]);
+  }, [mode, receiptForm.receiptsAreFetching, salesOrders, salesOrdersAreFetching, sourceSalesOrderId]);
 
   if (receiptForm.isRecordMissing) {
     return <DeliveryReceiptNotFound />;
@@ -420,26 +398,12 @@ export function DeliveryReceiptActionPage() {
           rows={[
             { label: "Total ordered qty", value: formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalOrdered) },
             { label: "Total quantity for delivery", value: formatDeliveryReceiptQuantity(calculateDeliveryReceiptTotalQuantity(receiptForm.values.lineEntries)) || "0.00" },
+            { label: "CWT", value: formatParenthesizedAmount(deliveryCwt, formatSalesQuotationCurrency, true) },
           ]}
           totalLabel="Total remaining qty"
           totalValue={formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalRemaining)}
         />
-        {canViewAccounting ? <TransactionSection number={5} title="Accounting Entries" collapsible flush>
-          <DeliveryReceiptEntrySection
-            entryView="accounting"
-            isReadonly={isReadonly}
-            accountingRows={receiptForm.values.accountingEntries}
-            rows={receiptForm.values.lineEntries}
-            onAccountingRowsChange={receiptForm.updateAccountingEntries}
-            onRowsChange={receiptForm.updateLineEntries}
-            partyOptions={partyOptions}
-            responsibilityCenterOptions={responsibilityCenterOptions}
-            uomOptions={uomOptions}
-            vatTypeOptions={vatTypeOptions}
-            atcCodeOptions={atcCodeOptions}
-          />
-        </TransactionSection> : null}
-        <TransactionSection number={6} title="Attachments, Approval & Audit" flush collapsible>
+        <TransactionSection number={5} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
@@ -491,28 +455,4 @@ function getModeFromPathname(pathname: string): DeliveryReceiptActionMode {
   }
 
   return "add";
-}
-
-function findSalesOrderLineForDelivery(
-  deliveryLine: { sourceSalesOrderEntryId?: string; itemCode: string; name: string; uom: string },
-  orderLines: SalesOrderRecord["items"],
-  usedFallbackLineIds: Set<string>,
-) {
-  const directMatch = orderLines.find((line) => line.id === deliveryLine.sourceSalesOrderEntryId);
-  if (directMatch) return directMatch;
-
-  const itemCode = deliveryLine.itemCode.trim().toLowerCase();
-  const itemName = deliveryLine.name.trim().toLowerCase();
-  const uom = deliveryLine.uom.trim().toLowerCase();
-  if (!itemCode && !itemName) return undefined;
-
-  const candidates = orderLines.filter((line) => {
-    if (usedFallbackLineIds.has(line.id)) return false;
-    const sameCode = itemCode && line.itemCode.trim().toLowerCase() === itemCode;
-    const sameName = itemName && line.itemName.trim().toLowerCase() === itemName;
-    return Boolean((sameCode || sameName) && (!uom || line.uom.trim().toLowerCase() === uom));
-  });
-  const match = candidates[0];
-  if (match) usedFallbackLineIds.add(match.id);
-  return match;
 }

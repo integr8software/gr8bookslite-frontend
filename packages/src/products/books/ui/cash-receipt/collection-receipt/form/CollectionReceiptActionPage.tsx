@@ -37,6 +37,7 @@ import { CollectionReceiptActionHeader } from "@gr8books/frontend/products/books
 import { CollectionReceiptDetailsForm } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptDetailsForm";
 import { CollectionReceiptEntries } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/entries/CollectionReceiptEntries";
 import { calculateCollectionReceiptTotals, CollectionReceiptCopySources, formatCollectionReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
+import { formatParenthesizedAmount } from "@gr8books/frontend/shared/utils/money.util";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { CollectionReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/overview/CollectionReceiptNotFound";
 import { openCollectionReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/reports/CollectionReceiptPdf";
@@ -138,7 +139,7 @@ function CollectionReceiptActionInner<TReceipt>({
     if (source) receiptForm.applyCopyFrom([source.id]);
     else toast.error("This Cash Advance has no refund available.");
   }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCopyRecords, receiptForm.applyCopyFrom]);
-  const receiptCurrency = useCollectionReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
+  useCollectionReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateCollectionReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
   const bankStore = useBankMasterfileStore();
@@ -155,10 +156,6 @@ function CollectionReceiptActionInner<TReceipt>({
   const resolvedSettlementAccount = isCashPayment
     ? defaultCashAccount?.accountCode ? defaultCashAccount : cashPostingAccount
     : isBankPayment ? selectedSettlementBank : undefined;
-  const settlementAccount = useMemo(() => ({
-    accountCode: resolvedSettlementAccount?.accountCode || receiptForm.values.settlementAccountCode || "",
-    accountTitle: resolvedSettlementAccount?.accountTitle || receiptForm.values.settlementAccountTitle || (isCashPayment ? "Cash on Hand" : isBankPayment ? "Cash in Bank" : ""),
-  }), [isBankPayment, isCashPayment, receiptForm.values.settlementAccountCode, receiptForm.values.settlementAccountTitle, resolvedSettlementAccount?.accountCode, resolvedSettlementAccount?.accountTitle]);
 
   useEffect(() => {
     if (!resolvedSettlementAccount?.accountCode) return;
@@ -275,7 +272,6 @@ function CollectionReceiptActionInner<TReceipt>({
           <TransactionSection number={1} title="Customer Information" collapsible>
             <CollectionReceiptDetailsForm
               section="customer"
-              currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
               partyOptions={partyOptions}
               paymentTypeOptions={paymentTypeOptions}
@@ -285,13 +281,11 @@ function CollectionReceiptActionInner<TReceipt>({
               onOpenBankDrawer={() => setIsBankDrawerOpen(true)}
               onOpenPaymentTypeDrawer={() => setIsPaymentTypeDrawerOpen(true)}
               onUpdateField={receiptForm.updateField}
-              onCurrencyChange={receiptCurrency.updateCurrency}
             />
           </TransactionSection>
           <TransactionSection number={2} title="Receipt Information" collapsible>
             <CollectionReceiptDetailsForm
               section="receipt"
-              currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
               partyOptions={partyOptions}
               paymentTypeOptions={paymentTypeOptions}
@@ -301,7 +295,6 @@ function CollectionReceiptActionInner<TReceipt>({
               onOpenBankDrawer={() => setIsBankDrawerOpen(true)}
               onOpenPaymentTypeDrawer={() => setIsPaymentTypeDrawerOpen(true)}
               onUpdateField={receiptForm.updateField}
-              onCurrencyChange={receiptCurrency.updateCurrency}
             />
           </TransactionSection>
         </div>
@@ -355,35 +348,17 @@ function CollectionReceiptActionInner<TReceipt>({
           number={5}
           title="Collection Receipt Totals"
           rows={[
-            { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt)}` },
-            { label: "Net of VAT", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat)}` },
-            { label: "Output VAT", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.vat)}` },
-            { label: "Less: Withholding Tax", value: `− ${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Subtotal (Gross Amount)", value: formatReceiptMoney(receiptTotals.grossReceipt, receiptForm.values.currency) },
+            { label: "Net of VAT", value: formatReceiptMoney(receiptTotals.grossReceipt - receiptTotals.vat, receiptForm.values.currency) },
+            { label: "Output VAT", value: formatReceiptMoney(receiptTotals.vat, receiptForm.values.currency) },
+            { label: "Less: CWT", value: formatReceiptMoney(receiptTotals.ewt, receiptForm.values.currency, true) },
           ]}
           totalLabel="Total Amount Received"
-          totalValue={`${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
+          totalValue={formatReceiptMoney(receiptTotals.grossReceipt - receiptTotals.ewt, receiptForm.values.currency)}
         />
-        <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
-          {receiptTotals.grossReceipt > 0 && receiptForm.values.paymentType && !settlementAccount.accountCode &&
-            !(isCashPayment && (cashAccountsQuery.isLoading || cashPostingAccountsQuery.isLoading)) ? (
-              <p role="alert" className="px-4 pt-3 text-sm text-amber-800">
-                {isBankPayment
-                  ? "Select a bank with an account code in Receipt Information."
-                  : "Set up an active Cash on Hand posting account for this company."}
-              </p>
-            ) : null}
-          <CollectionReceiptEntries
-            entryView="accounting"
-            isReadonly={isReadonly}
-            settlementAccount={settlementAccount}
-            rows={receiptForm.values.lineEntries}
-            onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-            onRowsChange={receiptForm.updateLineEntries}
-          />
-        </TransactionSection>
         <SalesDocumentSupportSections
           moduleCode="CR"
-          number={7}
+          number={6}
           moduleName={receiptLabel}
           apiPath="/cash-receipt/collection-receipt"
           recordId={recordId}
@@ -508,4 +483,8 @@ function createPaymentTypeOptions(records: PaymentTypeRecord[]): AppAdvancedDrop
         value: record.id,
       })),
   ];
+}
+
+function formatReceiptMoney(amount: number, currency: string, isDeduction = false) {
+  return formatParenthesizedAmount(amount, (absolute) => `${currency} ${formatCollectionReceiptAmount(absolute)}`, isDeduction);
 }

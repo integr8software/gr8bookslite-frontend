@@ -12,6 +12,7 @@ import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/t
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { useSalesOrderActionPage } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrderActionPage";
 import { useDeliveryReceiptStore } from "@gr8books/frontend/products/books/hooks/inventory/delivery-receipt/useDeliveryReceipt";
+import type { DeliveryReceiptRecord } from "@gr8books/frontend/products/books/types/inventory/delivery-receipt/DeliveryReceiptTypes";
 import { SalesOrderEntrySection } from "@gr8books/frontend/products/books/ui/sales/sales-order/entries/SalesOrderEntrySection";
 import { SalesOrderReportPreview } from "@gr8books/frontend/products/books/ui/sales/sales-order/reports/SalesOrderReportPreview";
 import { SalesOrderDetailsFields } from "@gr8books/frontend/products/books/ui/sales/sales-order/action/SalesOrderDetailsFields";
@@ -24,7 +25,8 @@ import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/part
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
 import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import { formatSalesQuotationMoney, getSalesQuotationTotals } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
+import { formatSalesQuotationCurrency, getSalesQuotationTotals } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
+import { formatParenthesizedAmount } from "@gr8books/frontend/shared/utils/money.util";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 
 export function SalesOrderActionPage() {
@@ -39,11 +41,9 @@ export function SalesOrderActionPage() {
     [discountMaintenanceRecords],
   );
   const [showPreview, setShowPreview] = useState(false);
-  const totals = getSalesQuotationTotals({ items: page.values.items });
+  const totals = getSalesQuotationTotals({ items: page.effectiveItems });
   const sourceQuotation = page.allQuotations.find((quotation) => quotation.transNo === page.values.referenceNo);
-  const linkedReceipt = receipts.find(
-    (receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === page.values.transNo,
-  );
+  const linkedReceipt = findEarliestLinkedDeliveryReceipt(receipts, page.values.transNo);
   const partyOptions = useMemo(() => {
     const options = parties
       .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
@@ -96,7 +96,7 @@ export function SalesOrderActionPage() {
     }
     const order = page.isReadonly ? page.existingOrder : await page.save(false);
     if (!order) return;
-    const linkedReceipt = receipts.find((receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === order.transNo);
+    const linkedReceipt = findEarliestLinkedDeliveryReceipt(receipts, order.transNo);
     const nextStepHref = linkedReceipt
       ? `${DeliveryReceiptHref}/view/${linkedReceipt.id}`
       : `${DeliveryReceiptHref}/add?sourceSalesOrderId=${encodeURIComponent(order.id)}`;
@@ -195,22 +195,24 @@ export function SalesOrderActionPage() {
           isReadonly={page.isReadonly}
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
-          rows={page.values.items}
-          onRowsChange={(items) => page.updateField("items", items)}
+          isCwtRateFromParty={page.isCwtRateFromParty}
+          cwtEnabled={page.cwtEnabled}
+          onCwtEnabledChange={page.setCwtEnabled}
+          currency={page.values.currency}
+          rows={page.effectiveItems}
+          onRowsChange={page.updateItems}
         />
       </TransactionSection>
       <TransactionTotalsSummary
         customizationKey="sales-order:visible-totals"
         title="Sales Order Totals"
         rows={[
-          { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
-          { label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) },
-          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
-          { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
-          { label: "EWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) },
+          { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount) },
+          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount) },
+          { label: "VAT", value: formatSummaryMoney(totals.vatAmount) },
         ]}
         totalLabel="Total SO Amount"
-        totalValue={formatSummaryMoney(totals.netAmount, page.values.currency)}
+        totalValue={formatSummaryMoney(totals.netAmount)}
       />
       <SalesDocumentSupportSections
         number={5}
@@ -230,12 +232,27 @@ export function SalesOrderActionPage() {
   );
 }
 
+function findEarliestLinkedDeliveryReceipt(
+  receipts: DeliveryReceiptRecord[],
+  salesOrderNo: string,
+) {
+  return receipts
+    .filter((receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === salesOrderNo)
+    .sort((first, second) => {
+      if (/^\d+$/.test(first.id) && /^\d+$/.test(second.id)) {
+        const firstId = BigInt(first.id);
+        const secondId = BigInt(second.id);
+        return firstId < secondId ? -1 : firstId > secondId ? 1 : 0;
+      }
+      return first.transactionNo.localeCompare(second.transactionNo, undefined, { numeric: true });
+    })[0];
+}
+
 function selectSellableItems({ items }: { items: ItemRecord[] }) {
   return items.filter((item) => item.status === "Active" && item.sellable);
 }
 
-function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
+function formatSummaryMoney(amount: number, isDeduction = false) {
   if (amount === 0) return "";
-  const formatted = formatSalesQuotationMoney(amount, currency);
-  return isDeduction ? `− ${formatted}` : formatted;
+  return formatParenthesizedAmount(amount, formatSalesQuotationCurrency, isDeduction);
 }

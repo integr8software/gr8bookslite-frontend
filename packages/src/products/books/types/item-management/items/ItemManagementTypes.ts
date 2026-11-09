@@ -45,6 +45,18 @@ export type ItemCategoryAccountingRequirements = {
   requiresExpenseAccount: boolean;
 };
 
+export type ItemCategoryAccountEntry = {
+  accountCode: string;
+  accountTitle: string;
+};
+
+export type ItemCategoryEffectiveAccountEntries = {
+  inventoryAccount: ItemCategoryAccountEntry | null;
+  salesAccount: ItemCategoryAccountEntry | null;
+  costOfSalesAccount: ItemCategoryAccountEntry | null;
+  expenseAccount: ItemCategoryAccountEntry | null;
+};
+
 export type ItemSetupRecord = {
   id: string;
   code: string;
@@ -53,6 +65,7 @@ export type ItemSetupRecord = {
   parentIds?: string[];
   accountingSetupMode?: ItemCategoryAccountingSetupMode;
   accountingSetup?: Partial<ItemCategoryAccountingSetup>;
+  effectiveAccountEntries?: ItemCategoryEffectiveAccountEntries;
   requiresInventoryAccount?: boolean;
   requiresSalesAccount?: boolean;
   requiresCostOfSalesAccount?: boolean;
@@ -183,6 +196,10 @@ export type ItemRecord = {
   uom: string;
   responsibilityCenter: string;
   costPrice: number;
+  wholesalePrice?: number;
+  wholesaleQuantity?: number;
+  promoPrice?: number;
+  discount?: number;
   sellingPrice: number;
   suggestedPrice?: number;
   taxTreatment: ItemTaxTreatment;
@@ -229,7 +246,10 @@ export type ItemFormValues = {
   uom: string;
   responsibilityCenter: string;
   costPrice: number;
-  sellingPrice: number;
+  wholesalePrice: number;
+  wholesaleQuantity: number;
+  promoPrice: number;
+  discount: number;
   suggestedPrice?: number;
   taxTreatment: ItemTaxTreatment;
   status: ItemStatus;
@@ -288,7 +308,7 @@ export type ItemsTableRowProps = {
   onStatusChange: (item: ItemRecord) => void;
 };
 
-export type ItemTableColumnKey = "code" | "skuCode" | "name" | "category" | "uom" | "costPrice" | "sellingPrice" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
+export type ItemTableColumnKey = "code" | "skuCode" | "name" | "category" | "uom" | "costPrice" | "wholesalePrice" | "wholesaleQuantity" | "promoPrice" | "discount" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
 
 export type ItemCategoryTableColumnKey =
   "name" | "parentName" | "accountingSetupStatus" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";

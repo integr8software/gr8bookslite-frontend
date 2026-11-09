@@ -9,6 +9,9 @@ export type ItemQuickEntryRow = {
   unitOfMeasurementId: string;
   brand: string;
   cost: number;
-  sellingPrice: number;
+  wholesalePrice: number;
+  wholesaleQuantity: number;
+  promoPrice: number;
+  discount: number;
   taxTreatment: string;
 };

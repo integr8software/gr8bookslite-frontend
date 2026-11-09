@@ -25,9 +25,10 @@ export async function createItemsQuickEntry(rows: ItemQuickEntryRow[], taxPercen
       items: rows.map((row) => ({
         code: row.code.trim(), name: row.name.trim(), itemType: row.itemType as QuickEntryItemDtoItemType,
         categoryId: row.categoryId, unitOfMeasurementId: row.unitOfMeasurementId,
-        brand: row.brand.trim(), cost: row.cost, sellingPrice: row.sellingPrice,
+        brand: row.brand.trim(), cost: row.cost, wholesalePrice: row.wholesalePrice,
+        wholesaleQuantity: row.wholesaleQuantity, promoPrice: row.promoPrice, discount: row.discount,
         suggestedPrice: calculateItemSuggestedPrice(row.cost, taxPercentages[row.taxTreatment] ?? 0),
-        taxTreatment: row.taxTreatment || null,
+        taxTreatment: row.taxTreatment,
       })),
   };
   return itemsControllerCreateQuickEntryV1(payload);
@@ -39,16 +40,6 @@ export async function fetchItems(): Promise<ItemRecord[]> {
 
 export async function createItem(item: ItemRecord, branchUnitId?: number): Promise<ItemRecord> {
   const created = await itemsControllerCreateV1(toPayload(item, branchUnitId));
-  if (item.costPrice || item.sellingPrice || item.suggestedPrice || item.taxTreatment) {
-    const pricing = await itemsControllerUpsertPricingV1(created.id, toPricingPayload(item));
-    return mapItem({
-      ...created,
-      costPrice: pricing.cost,
-      sellingPrice: pricing.sellingPrice,
-      suggestedPrice: pricing.suggestedPrice,
-      taxTreatment: pricing.taxTreatment,
-    });
-  }
   return mapItem(created);
 }
 
@@ -58,6 +49,10 @@ export async function saveItem(item: ItemRecord): Promise<ItemRecord> {
   return mapItem({
     ...updated,
     costPrice: pricing.cost,
+    wholesalePrice: pricing.wholesalePrice,
+    wholesaleQuantity: pricing.wholesaleQuantity,
+    promoPrice: pricing.promoPrice,
+    discount: pricing.discount,
     sellingPrice: pricing.sellingPrice,
     suggestedPrice: pricing.suggestedPrice,
     taxTreatment: pricing.taxTreatment,
@@ -80,6 +75,10 @@ export async function deactivateItem(id: string) {
 function toPricingPayload(item: ItemRecord): UpsertItemPricingDto {
   return {
     cost: item.costPrice,
+    wholesalePrice: item.wholesalePrice ?? 0,
+    wholesaleQuantity: item.wholesaleQuantity ?? 1,
+    promoPrice: item.promoPrice ?? 0,
+    discount: item.discount ?? 0,
     sellingPrice: item.sellingPrice,
     suggestedPrice: item.suggestedPrice,
     taxTreatment: item.taxTreatment || null,
@@ -100,6 +99,7 @@ function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfo
     description: item.description.trim(),
     tags: item.tags.map((tag) => tag.trim()),
     status: item.status === ItemActiveStatus ? "ACTIVE" : "INACTIVE",
+    pricing: toPricingPayload(item),
     ...(branchUnitId ? { branchUnitId } : {}),
   };
 }
@@ -120,6 +120,10 @@ function mapItem(item: ItemBasicInfoResponseDto): ItemRecord {
     tags: item.tags ?? [],
     status: item.status === "INACTIVE" ? ItemInactiveStatus : ItemActiveStatus,
     costPrice: item.costPrice ?? 0,
+    wholesalePrice: item.wholesalePrice ?? 0,
+    wholesaleQuantity: item.wholesaleQuantity ?? 1,
+    promoPrice: item.promoPrice ?? 0,
+    discount: item.discount ?? 0,
     sellingPrice: item.sellingPrice ?? 0,
     suggestedPrice: item.suggestedPrice ?? 0,
     taxTreatment: item.taxTreatment ?? "",
@@ -175,6 +179,15 @@ export async function importItems(
         unitOfMeasurementId: row.uom.trim(),
         description: row.description.trim(),
         status: row.status === "Active" ? "ACTIVE" : "INACTIVE",
+        pricing: {
+          cost: Number(row.cost),
+          wholesalePrice: Number(row.wholesalePrice),
+          wholesaleQuantity: Number(row.wholesaleQuantity),
+          promoPrice: Number(row.promoPrice),
+          discount: Number(row.discount),
+          suggestedPrice: 0,
+          taxTreatment: row.taxTreatment.trim(),
+        },
       })),
     },
   });

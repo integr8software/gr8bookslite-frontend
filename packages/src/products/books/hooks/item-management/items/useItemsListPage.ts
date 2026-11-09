@@ -41,11 +41,15 @@ export function useItemsListPage() {
     pageIndex: 0,
     pageSize: 10,
   });
-  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const newestFirstItems = useMemo(
+    () => [...items].sort((first, second) => second.id.localeCompare(first.id, undefined, { numeric: true })),
+    [items],
+  );
   const filteredItems = useMemo(() => {
     const normalizedQuery = normalizeLowercaseText(query);
 
-    return items.filter(
+    return newestFirstItems.filter(
       (item) =>
         (categoryFilter === AllItemCategoriesFilter || item.category === categoryFilter) &&
         (statusFilter === AllItemStatusesFilter || item.status === statusFilter) &&
@@ -64,7 +68,7 @@ export function useItemsListPage() {
             .toLowerCase()
             .includes(normalizedQuery)),
     );
-  }, [categoryFilter, items, query, statusFilter]);
+  }, [categoryFilter, newestFirstItems, query, statusFilter]);
   const categoryFilterOptions = useMemo(
     () =>
       Array.from(
@@ -167,11 +171,11 @@ function createItemColumn(
   header: string,
   className: string,
 ): ColumnDef<ItemRecord> {
-  if (key === "sellingPrice" || key === "costPrice") {
+  if (["costPrice", "wholesalePrice", "wholesaleQuantity", "promoPrice", "discount"].includes(key)) {
     return {
       id: key,
       header,
-      accessorFn: (item) => (key === "sellingPrice" ? item.sellingPrice : item.costPrice),
+      accessorFn: (item) => item[key] ?? 0,
       sortingFn: "alphanumeric",
       meta: { className },
     };

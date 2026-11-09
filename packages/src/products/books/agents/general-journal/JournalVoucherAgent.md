@@ -96,6 +96,7 @@ The live API is consumed through `JournalVoucherService.ts`. The backend owns nu
 ### Verified invariants
 
 - Keep `Inclusive`, `Gross Up`, and `None` as the WHT treatment contract. Normalize a blank copied treatment to `None` for save and display it as blank in the detail grid. A label change does not rename persisted `atc*` fields.
+- A JV linked to an Employee Advance CV or DV hides withholding and ATC columns from Transaction Details and its column settings. In add and edit, skip party withholding defaults and clear withholding fields before deriving amounts, accounting lines, and the save payload. VAT continues to use the normal JV rules. Read-only vouchers retain their historical accounting.
 - Keep the JV totals **Total** tied to source detail net disbursement. The CA settlement display reads the backend settlement balance. Preserve the posted accounting debit and credit values independently from both. See `packages/src/products/books/agents/cash-disbursement/cash-advance/settlement.md`.
 - Keep source selection, tax reconciliation, and JV-specific behavior in the JV module. The posted JV embeds the existing CA-owned settlement actions.
 

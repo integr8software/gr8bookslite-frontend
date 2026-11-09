@@ -4,9 +4,7 @@ Prepared for Integr8 Books on 5 November 2026. Checked against the current front
 
 ## 1. Scenarios and expected outcome
 
-Compare actual employee payments with the **posted release**, rather than merely the requested amount. The main scenarios below use zero VAT and zero withholding, so gross expenses equal the employee payment. With Inclusive EWT, compare gross less withholding against the release. With Gross Up, compare the entered net payment against the release.
-
-The withholding regression uses PHP 5,000 released, PHP 5,500 gross expenses, PHP 589.28 Input VAT and PHP 49.10 Inclusive EWT. Expect net liquidation PHP 5,450.90 and one reimbursement of PHP 450.90 to Due to Employees, with a matching cash/bank credit. Repeat through both CV and DV, including draft, approval and posting. Copy the liquidation JV, with Particulars matching its Remarks and reference `JV:<JVNo>`. A PHP 500.00 payment must be rejected. After PHP 450.90 is posted, both settlement and employee payable are zero. Gross Up with an actual net payment of PHP 5,500 instead produces PHP 500 reimbursement, with increased gross and withholding.
+Compare actual employee payments with the **posted release**. Cash Advance liquidation JVs suppress withholding, so gross expenses equal the employee payment. The main scenarios below use zero VAT.
 
 | Test ID | Scenario | Requested / released | Actual expenses | Money still to move | Expected outcome after JV posting |
 | --- | --- | ---: | ---: | --- | --- |
@@ -53,7 +51,7 @@ The names below are sample data. Select equivalent existing records where practi
 | Cash account / method | Existing test cash posting account / Cash | CV credits cash; AR debits cash |
 | Refund collection setup | Existing collection selection for employee advance returns | Where required by AR entry, maps to the employee advance account, not income |
 
-For each baseline JV expense row, use no VAT and **WHT Treatment = None**, with no ATC selected. Verify VAT Amount and WHT Amount are zero. If a selected supplier or expense type applies defaults, clear/override them using the supported controls. Run tax-specific tests separately.
+For each baseline JV expense row, use no VAT. Verify VAT Amount is zero and WHT Treatment, ATC, and WHT Amount are absent from both the grid and its column settings.
 
 ### Data to enter
 
@@ -88,7 +86,7 @@ Goal: release PHP 10,000.00, liquidate PHP 10,000.00, and finish with no refund 
 | 7 | Submit/approve/post the release CV according to its configured workflow. Record its number and inspect its posted accounting entries. | CV is Posted. Debit employee advance 10,000.00; credit cash 10,000.00. Debits equal credits. |
 | 8 | Refresh/reopen the CA and expand Release and Settlement Summary. | Requested and Approved = 10,000.00; Released = 10,000.00; Remaining to Release = 0.00; Liquidated = 0.00; Unliquidated = 10,000.00. |
 | 9 | Open General Journal > Journal Voucher > Add. Use Copy From to select the posted release CV. Alternatively, use its JV workflow link if available. | JV retains the CV-to-CA source relationship and copied advance-clearing information. |
-| 10 | In JV Transaction Details, use Add Entry three times for the actual expense rows. Select the sample supplier and the mapped transport/meals/supplies Account Name selections. Enter gross amounts 4,000.00 / 3,000.00 / 3,000.00, the case references and Particulars, no VAT, WHT Treatment None, and no ATC. Leave the copied CV source rows intact. | The three added expense rows total 10,000.00. Copied source amounts are not counted again as expenses. VAT/WHT are zero. |
+| 10 | In JV Transaction Details, use Add Entry three times for the actual expense rows. Select the sample supplier and the mapped transport/meals/supplies Account Name selections. Enter gross amounts 4,000.00 / 3,000.00 / 3,000.00, the case references and Particulars, and no VAT. Leave the copied CV source rows intact. | The three added expense rows total 10,000.00. Copied source amounts are not counted again as expenses. VAT and withholding are zero. |
 | 11 | Expand Journal Voucher Totals and Accounting Entries. Review the generated accounting; do not manually duplicate the advance-clearing line. | Total = 10,000.00. Expense debits = 10,000.00; employee advance credit = 10,000.00; no employee payable; balanced journal. |
 | 12 | Save the JV as draft. Refresh the CA before posting the JV. | Liquidated Amount is still 0.00. A draft JV does not settle the CA. |
 | 13 | Submit/approve/post the JV. Record its number and verify the posted journal. | JV is Posted with the expected accounting and source linkage. |
@@ -108,7 +106,7 @@ Goal: release PHP 10,000.00, liquidate PHP 12,500.00, and reimburse the employee
 | 3 | Add a Cash Voucher. Use Copy From > Cash Advance to copy this CA for 10,000.00. Verify the employee, reference, PHP/rate, date, Cash method, and cash credit account. | CV is linked as an advance release, with no unrelated source records. |
 | 4 | Save/submit and complete CV approval/posting. Inspect the posted journal and record the CV number. | Debit employee advance 10,000.00; credit cash 10,000.00. CA Released = 10,000.00 and Remaining to Release = 0.00. |
 | 5 | Add a Journal Voucher and Copy From the posted release CV. Keep the copied source relationship. | JV identifies the release that belongs to UAT Ben Santos's CA. |
-| 6 | Add three JV expense detail rows: transport 5,000.00; meals 4,000.00; supplies 3,500.00. Select the sample supplier, appropriate mapped expense selections, Particulars and evidence references. Set no VAT, WHT Treatment None, and no ATC. | Actual expense total = 12,500.00. Taxes = 0.00. |
+| 6 | Add three JV expense detail rows: transport 5,000.00; meals 4,000.00; supplies 3,500.00. Select the sample supplier, appropriate mapped expense selections, Particulars and evidence references. Set no VAT. | Actual expense total = 12,500.00. Taxes = 0.00. |
 | 7 | Review the generated Accounting Entries. Verify the employee payable account comes from UAT Ben Santos's configured account. | Expense debits = 12,500.00; employee advance credit = 10,000.00; employee payable credit = 2,500.00. No excess credit is forced into the advance account. |
 | 8 | Save the JV as draft and check the CA. Then submit/approve/post the JV, record its number, and inspect the posted journal. | Draft has no liquidation effect. After posting, the correct balanced journal is effective. |
 | 9 | Reopen the CA and posted JV; expand their totals/settlement sections. | Released = 10,000.00; Liquidated = 12,500.00; Unliquidated = 0.00; Additional Reimbursement = 2,500.00; Settlement Balance = 2,500.00; display Over Liquidated; settlement For Reimbursement. |
@@ -131,7 +129,7 @@ Goal: release PHP 10,000.00, liquidate PHP 8,000.00, and receive PHP 2,000.00 ba
 | 3 | Add a Cash Voucher. Use Copy From > Cash Advance to select this CA for 10,000.00. Verify employee, reference, date, currency/rate, Cash method, and cash credit account. | CV is linked as this CA's advance release. |
 | 4 | Submit/approve/post the release CV. Record its number and inspect the journal. | Debit employee advance 10,000.00; credit cash 10,000.00. CA Released = 10,000.00; Remaining to Release = 0.00. |
 | 5 | Add a Journal Voucher and Copy From this posted release CV. | JV preserves the correct CV-to-CA source relationship. |
-| 6 | Add three actual expense rows: transport 3,000.00; meals 2,500.00; supplies 2,500.00. Select the supplier and mapped expense Account Name selections. Enter the references/Particulars; use no VAT, WHT Treatment None, and no ATC. | Actual expenses total 8,000.00; taxes are 0.00. |
+| 6 | Add three actual expense rows: transport 3,000.00; meals 2,500.00; supplies 2,500.00. Select the supplier and mapped expense Account Name selections. Enter the references and Particulars and use no VAT. | Actual expenses total 8,000.00 and taxes are 0.00. |
 | 7 | Review Journal Voucher Totals and Accounting Entries. | Total = 8,000.00. Expense debits = 8,000.00; employee advance credit = 8,000.00. There is no employee payable and no cash-return entry in this JV. |
 | 8 | Save as draft, verify no liquidation effect, then submit/approve/post the JV. Record its number and inspect the posted journal. | Posted JV liquidates 8,000.00 and leaves an employee advance receivable of 2,000.00. |
 | 9 | Reopen the CA and posted JV and expand their totals/settlement sections. | Released = 10,000.00; Liquidated = 8,000.00; Refund Outstanding = 2,000.00; Settlement Balance = 2,000.00; display Under Liquidation; settlement For Refund. |
@@ -190,9 +188,9 @@ Use fresh copies of the relevant scenario so these checks do not alter the three
 3. For a partial-release case, request 10,000.00, post one release for 6,000.00, then another for 4,000.00. Create a correctly linked liquidation JV for each release. After only the first release/JV, final settlement must not be ready; after both, the combined amounts must reconcile. Use separate vouchers for the two release amounts.
 4. If testing cancellation of an unreleased remainder, use the authorized settlement operation in the test environment. Do not assume a button is present in the current CA page.
 
-### Separate VAT / withholding regression
+### Party withholding defaults during liquidation
 
-After the no-tax cases pass, repeat an exact-spend case using an existing purchase VAT/EWT setup. Record its configured rate, basis, and expected journal before entry. Verify Liquidated Amount follows supported gross expenses including VAT; withholding must not by itself produce a false employee refund. Compare the actual journal, tax liability, and CA summary together. Do not reuse the no-tax accounting totals for this test.
+Repeat with PHP 5,000 released and PHP 5,600 in expenses. Select a vendor with 12% Input VAT and an EWT default. Verify PHP 600 Input VAT, PHP 5,600 net payable, and no withholding credit. Save and reopen the draft, then post and verify PHP 5,000 cleared from Employee Advance and PHP 600 due to the employee. Repeat with both CV and DV as the release source. Open a standalone JV with the same vendor and verify that its withholding defaults still apply.
 
 ## 8. Closure and screen availability
 

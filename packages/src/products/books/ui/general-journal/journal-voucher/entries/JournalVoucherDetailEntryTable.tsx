@@ -21,6 +21,7 @@ type DetailColumnId = "partyName" | "transactionDetail" | "grossAmount" | "vatTy
 const columnIds: DetailColumnId[] = ["partyName", "transactionDetail", "grossAmount", "vatType", "vatPercent", "vatAmount", "netOfVat", "atcTreatment", "atc", "atcPercent", "atcAmount", "netPayableAmount", "particulars", "responsibilityCenter", "referenceNo"];
 const defaultVisibleColumns: DetailColumnId[] = ["partyName", "transactionDetail", "grossAmount", "vatType", "vatAmount", "atcTreatment", "atc", "atcAmount", "netPayableAmount", "particulars"];
 const protectedColumns = new Set<DetailColumnId>(["partyName", "transactionDetail", "grossAmount", "netPayableAmount"]);
+const withholdingColumns = new Set<DetailColumnId>(["atcTreatment", "atc", "atcPercent", "atcAmount"]);
 const labels: Record<DetailColumnId, string> = {
   partyName: "Party Name", transactionDetail: "Account Name", grossAmount: "Gross Amount",
   vatType: "VAT Type", vatPercent: "VAT %", vatAmount: "VAT Amount", netOfVat: "Net of VAT",
@@ -70,8 +71,10 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       name: `${code.officialAtcCode || code.taxCode} (${Number(code.taxRate)}%) | ${code.taxType.trim().toUpperCase()}`,
       value: code.sourceKey || code.id || code.taxCode,
     })), [taxCodes]);
-  const columns: ModuleDataEntryColumn<DetailRow>[] = preferences.columnOrder
-    .filter((id) => columnIds.includes(id) && preferences.visibleColumnIds.includes(id))
+  const availableColumns = preferences.columnOrder.filter((id) =>
+    columnIds.includes(id) && (!page.isCashAdvanceExpenseFlow || !withholdingColumns.has(id)));
+  const columns: ModuleDataEntryColumn<DetailRow>[] = availableColumns
+    .filter((id) => preferences.visibleColumnIds.includes(id))
     .map((id) => ({
       id,
       header: preferences.columnLabels[id],
@@ -164,7 +167,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       emptyRowLabel="row"
       error={page.errors.lines ?? page.errors.balance}
       columns={columns}
-      columnOptions={preferences.columnOrder.filter((id) => columnIds.includes(id)).map((id) => ({ id, label: preferences.columnLabels[id], width: preferences.columnWidths[id], widthMode: "fixed", isHideable: !protectedColumns.has(id), isVisible: preferences.visibleColumnIds.includes(id) }))}
+      columnOptions={availableColumns.map((id) => ({ id, label: preferences.columnLabels[id], width: preferences.columnWidths[id], widthMode: "fixed", isHideable: !protectedColumns.has(id), isVisible: preferences.visibleColumnIds.includes(id) }))}
       rows={rows}
       isReadonly={page.isReadonly}
       isRowReadonly={(row) => row.source !== "JV"}

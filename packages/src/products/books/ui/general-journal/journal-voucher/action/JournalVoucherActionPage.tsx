@@ -1,5 +1,4 @@
 "use client";
-import { useJournalVoucherPaymentSource } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherPaymentSource";
 import {
   JournalVoucherTotalsPreferencesStorageKey,
   JournalVoucherTotalsRowOptions,
@@ -10,7 +9,7 @@ import { useJournalVoucherSupportQueries } from "@gr8books/frontend/products/boo
 import { recordJournalVoucherView } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 
 import { Suspense, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -95,14 +94,9 @@ export function JournalVoucherActionPage() {
 function JournalVoucherActionInner() {
   const page = useJournalVoucherFormPage();
   const queryClient = useQueryClient();
-  const searchParams = useSearchParams();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const copiedSource = page.values.sourceDetails.find((detail) => detail.source === "CV" || detail.source === "DV");
-  const sourceKind = page.existingRecord?.cvId ? "CV" : page.existingRecord?.dvId ? "DV" : searchParams.get("sourceVoucherKind") || copiedSource?.source;
-  const sourceId = page.existingRecord ? page.existingRecord.cvId || page.existingRecord.dvId || "" : searchParams.get("sourceVoucherId") ?? "";
-  const sourceNo = page.existingRecord ? "" : searchParams.get("sourceVoucherNo") || copiedSource?.voucherNo || "";
-  const paymentSource = useJournalVoucherPaymentSource(activeCompanyId, activeBranchId, sourceKind, sourceId, sourceNo);
+  const { paymentSource } = page;
   const cashAdvanceSource = useCashAdvanceWorkflowSource(paymentSource.data?.referenceNo ?? "", "", page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined);
   const cashAdvanceId = cashAdvanceSource.data?.id;
   const cashAdvanceSettlement = useQuery({
@@ -239,7 +233,7 @@ function JournalVoucherActionInner() {
     <>
       <form onSubmit={page.handleSubmit} className="grid gap-5">
         <JournalVoucherActionHeader page={page} onPreview={() => setIsReportPreviewOpen(true)} />
-          {Boolean(sourceId || sourceNo) && (paymentSource.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading source voucher…</p> : paymentSource.isError ? <p role="alert" className="text-sm text-darknavy">Could not load the source voucher. <button type="button" className="underline" onClick={() => void paymentSource.refetch()}>Retry</button></p> : !paymentSource.data ? <p className="text-sm text-darknavy/60">No matching source voucher was found.</p> : null)}
+          {page.hasPaymentSource && (paymentSource.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading source voucher…</p> : paymentSource.isError ? <p role="alert" className="text-sm text-darknavy">Could not load the source voucher. <button type="button" className="underline" onClick={() => void paymentSource.refetch()}>Retry</button></p> : !paymentSource.data ? <p className="text-sm text-darknavy/60">No matching source voucher was found.</p> : null)}
         {cashAdvanceSource.data ? (
           <CashAdvanceWorkflowTracker
             currentStep="JV"

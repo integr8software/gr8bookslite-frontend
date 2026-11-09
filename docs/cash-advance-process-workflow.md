@@ -5,7 +5,7 @@
 **Reviewed against source:** 31 October 2026  
 **Status:** Working implementation document; current behavior and remaining proposals are labeled separately
 
-**Computation update, 9 November 2026:** Settlement now follows posted employee advance clearance plus employee payable, which is the actual net employee payment. Inclusive withholding reduces that payment and stays in the tax liability. Compare this net amount with the effective release to determine refund or reimbursement. The current source contract and PHP 5,500 gross / PHP 450.90 reimbursement example are documented in `gr8bookslite-backend/docs/modules/cash-disbursement/cash-advance/CASH_ADVANCE_DOCUMENTATION.md`. The older proposal sections below are historical context.
+**Journal Voucher update, 9 November 2026:** Cash Advance liquidation JVs hide WHT Treatment, ATC, and WHT Amount and skip party withholding defaults. Settlement follows the posted employee advance clearance and employee payable. Historical JVs that posted withholding retain their original journal entries. The current liquidation checks are in `docs/cash-advance-uat-test-scenarios.md`. The older proposal sections below are historical context.
 
 ## 1. Purpose and terms
 

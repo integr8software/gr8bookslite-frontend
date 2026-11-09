@@ -164,26 +164,34 @@ export function resolveJournalVoucherTaxCode(taxCodes: JournalVoucherLookupTax[]
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+export const JournalVoucherNoWithholding = { atcTreatment: "None", atc: "", atcPercent: 0, atcAmount: 0 } as const;
+
 export function normalizeJournalVoucherPartyTaxes(
   detail: JournalVoucherSourceDetail,
   taxCodes: JournalVoucherLookupTax[],
   party?: Pick<JournalVoucherLookupParty, "partyTypes" | "defaultPurchaseInputVatTaxSourceKey" | "defaultPurchaseEwtTaxSourceKey" | "defaultPurchaseFwtTaxSourceKey" | "defaultSalesOutputVatTaxSourceKey" | "defaultSalesCwtTaxSourceKey" | "defaultTaxTreatment">,
   applyDefaults = false,
+  allowWithholding = true,
 ) {
   const allowed = getJournalVoucherPartyTaxTypes(detail.maintenanceTypeSource, party);
   const purchase = allowed.vat.includes(JournalVoucherInputVatTaxType);
   const vatValue = applyDefaults ? purchase ? party?.defaultPurchaseInputVatTaxSourceKey : party?.defaultSalesOutputVatTaxSourceKey : detail.vatType;
-  const atcValue = applyDefaults ? purchase ? party?.defaultPurchaseEwtTaxSourceKey || party?.defaultPurchaseFwtTaxSourceKey : party?.defaultSalesCwtTaxSourceKey : detail.atc;
   const findSelected = (value: string | undefined, types: string[]) => resolveJournalVoucherTaxCode(
     taxCodes.filter(tax => tax.status?.trim().toUpperCase() !== "INACTIVE"), value, types,
   );
   const vat = findSelected(vatValue, allowed.vat);
+  const vatFields = {
+    vatType: vat ? vat.sourceKey || vat.id || vat.taxCode : "",
+    vatPercent: Number(vat?.taxRate ?? 0),
+  };
+  if (!allowWithholding) return { ...vatFields, ...JournalVoucherNoWithholding };
+
+  const atcValue = applyDefaults ? purchase ? party?.defaultPurchaseEwtTaxSourceKey || party?.defaultPurchaseFwtTaxSourceKey : party?.defaultSalesCwtTaxSourceKey : detail.atc;
   const atc = findSelected(atcValue, allowed.atc);
   const defaultTreatment = (purchase ? party?.defaultTaxTreatment : undefined) ?? "Inclusive";
 
   return {
-    vatType: vat ? vat.sourceKey || vat.id || vat.taxCode : "",
-    vatPercent: Number(vat?.taxRate ?? 0),
+    ...vatFields,
     atc: atc ? atc.sourceKey || atc.id || atc.taxCode : "",
     atcPercent: Number(atc?.taxRate ?? 0),
     ...(applyDefaults ? { atcTreatment: detail.partyName?.trim() ? defaultTreatment : "None" } : {}),
@@ -285,6 +293,15 @@ export function calculateJournalVoucherDetailAmounts(detail: JournalVoucherSourc
     atcAmount,
     netPayableAmount: payableAmount,
   };
+}
+
+export function removeJournalVoucherDetailWithholding(detail: JournalVoucherSourceDetail): JournalVoucherSourceDetail {
+  const next = { ...detail, ...JournalVoucherNoWithholding };
+  // Copied rows carry the source release amount. Recalculate only expenses with old withholding.
+  if (detail.source !== "JV" || (!detail.atcAmount && detail.atcTreatment !== "Gross Up")) return next;
+
+  const enteredAmount = Number((detail.atcTreatment === "Gross Up" ? detail.netPayableAmount : detail.grossAmount) ?? detail.grossAmount ?? 0);
+  return { ...next, ...calculateJournalVoucherDetailAmounts(next, enteredAmount) };
 }
 
 export function createJournalVoucherLine(lineNumber: number, overrides: Partial<JournalVoucherLine> = {}): JournalVoucherLine {

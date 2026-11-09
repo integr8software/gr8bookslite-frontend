@@ -99,7 +99,7 @@ Use the company's actual configured accounts; the account descriptions in this g
 2. Use **Copy From** to select the **posted release Cash Voucher** from Step 3. Preserve the copied CV-to-CA relationship and advance-clearing row.
 3. Enter the date and Remarks: **CA-INSUFF-01: liquidation of field visit expenses**. Verify PHP and rate 1.00.
 4. In **Transaction Details**, use **Add Entry** for the three actual expenses in Step 1: Transport **5,000.00**, Meals **4,000.00** and Supplies **3,500.00**. Select the test supplier in Party Name and the corresponding mapped expense selection in Account Name. Enter the receipt references and Particulars. Show Reference No through the column settings if hidden.
-5. Use the supported zero-VAT selection and **WHT Treatment = None**; leave EWT unselected and verify VAT Amount and WHT Amount are both **0.00**. Attach supporting receipts if the screen provides attachment controls; otherwise retain them with the test evidence.
+5. Use the supported zero-VAT selection and verify VAT Amount is **0.00**. Verify WHT Treatment, ATC, and WHT Amount are hidden even when the party has withholding defaults. Attach supporting receipts if the screen provides attachment controls and retain the receipts with the test evidence.
 6. Expand the JV totals and **Accounting Entries**. The expense total must be **12,500.00**. Verify the generated journal below; do not add another advance-clearing or employee payable row manually:
 
    | Account | Debit (PHP) | Credit (PHP) |
@@ -118,7 +118,7 @@ Use the company's actual configured accounts; the account descriptions in this g
 ## 5. Reimburse the employee PHP 2,500.00
 
 1. In the CA's **Release and Settlement Summary**, click **Reimburse through CV**. Alternatively, open **Cash Voucher → Add → Copy From → Cash Advance Reimbursement** and select this CA.
-2. Verify **UAT Ben Santos**, the liquidation JV reference `JV:<JVNo>` and View link, PHP/rate 1.00 and the remaining reimbursement **2,500.00**. Particulars must match the JV Remarks. Keep the reimbursement source link populated by Copy From. This zero-withholding example uses gross equal to net payment. With Inclusive EWT, reimbursement is based on gross less withholding, less the release.
+2. Verify **UAT Ben Santos**, the liquidation JV reference `JV:<JVNo>` and View link, PHP/rate 1.00 and the remaining reimbursement **2,500.00**. Particulars must match the JV Remarks. Keep the reimbursement source link populated by Copy From.
 3. Verify the debit account is the configured **employee payable account**. Select Cash and the configured cash credit account. Enter the date and Remarks: **CA-INSUFF-01: reimbursement of excess expenses**.
 4. Save as draft and record this second CV number. Refresh the CA: reimbursement outstanding remains **2,500.00**, Settled Amount remains **0.00** and the screen indicates a reimbursement voucher is in progress.
 5. Submit and complete the configured CV approval/posting process. Verify **Posted** status and the journal:

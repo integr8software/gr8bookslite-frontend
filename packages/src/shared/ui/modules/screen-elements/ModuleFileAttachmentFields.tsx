@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, type ChangeEvent } from "react";
-import { Download, FileText, Paperclip, Upload, X } from "lucide-react";
+import { useRef, useState, type ChangeEvent } from "react";
+import { Download, Eye, FileText, Paperclip, Upload, X } from "lucide-react";
 import type { ModuleFileAttachment } from "@gr8books/frontend/shared/types/module/ModuleFileAttachmentTypes";
+import { AttachmentPreviewDialog } from "@gr8books/frontend/shared/ui/modules/attachments/AttachmentPreviewDialog";
 
 type ModuleFileAttachmentFieldsProps = {
 	attachments: ModuleFileAttachment[];
@@ -24,6 +25,7 @@ export function ModuleFileAttachmentFields({
 	onAttachmentsChange,
 }: ModuleFileAttachmentFieldsProps) {
 	const fileInputRef = useRef<HTMLInputElement>(null);
+	const [selectedPreviewAttachment, setSelectedPreviewAttachment] = useState<ModuleFileAttachment | null>(null);
 
 	const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
 		const input = event.currentTarget;
@@ -49,6 +51,7 @@ export function ModuleFileAttachmentFields({
 	};
 
 	const handleRemoveAttachment = (attachmentId: string) => {
+		if (selectedPreviewAttachment?.id === attachmentId) setSelectedPreviewAttachment(null);
 		onAttachmentsChange(
 			attachments.filter((attachment) => attachment.id !== attachmentId),
 		);
@@ -105,9 +108,16 @@ export function ModuleFileAttachmentFields({
 										<FileText className="h-4 w-4" />
 									</span>
 									<div className="min-w-0">
-										<p className="truncate text-sm font-medium text-darknavy">
-											{attachment.name}
-										</p>
+										<button
+											type="button"
+											onClick={() => setSelectedPreviewAttachment(attachment)}
+											className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm text-left text-sm font-semibold text-skyblue hover:text-darknavy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue"
+											aria-label={`Preview ${attachment.name}`}
+											title="Click to preview"
+										>
+											<span className="truncate underline decoration-skyblue/60 underline-offset-2">{attachment.name}</span>
+											<Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+										</button>
 										<p className="text-xs text-darknavy/55">
 											{formatAttachmentSize(attachment.size)}
 											{attachment.type ? ` - ${attachment.type}` : ""}
@@ -147,6 +157,10 @@ export function ModuleFileAttachmentFields({
 					</p>
 				)}
 			</div>
+			<AttachmentPreviewDialog
+				attachment={selectedPreviewAttachment}
+				onClose={() => setSelectedPreviewAttachment(null)}
+			/>
 		</div>
 	);
 }

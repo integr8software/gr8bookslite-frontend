@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, FileText, X } from "lucide-react";
+import { dataUrlToBlob } from "@gr8books/frontend/shared/utils/file.util";
 export type PreviewableAttachment = {
   id: string;
   name: string;
@@ -116,11 +117,10 @@ export function AttachmentPreviewDialog({ attachment, onClose }: AttachmentPrevi
   return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }
 
-async function getAttachmentBlob(attachment: PreviewableAttachment) {
+function getAttachmentBlob(attachment: PreviewableAttachment) {
   if (attachment.file) return attachment.file;
   if (!attachment.dataUrl) throw new Error("File content is unavailable.");
-  const response = await fetch(attachment.dataUrl);
-  return response.blob();
+  return dataUrlToBlob(attachment.dataUrl);
 }
 
 function WordAttachmentPreview({ attachment }: { attachment: PreviewableAttachment }) {
@@ -135,7 +135,7 @@ function WordAttachmentPreview({ attachment }: { attachment: PreviewableAttachme
 
     async function renderDocument() {
       try {
-        const blob = await getAttachmentBlob(attachment);
+        const blob = getAttachmentBlob(attachment);
         const { renderAsync } = await import("docx-preview");
         const rendered = document.createElement("div");
         await renderAsync(blob, rendered, rendered, { renderAltChunks: false });
@@ -178,7 +178,7 @@ function ExcelAttachmentPreview({ attachment }: { attachment: PreviewableAttachm
 
     async function readWorkbook() {
       try {
-        const blob = await getAttachmentBlob(attachment);
+        const blob = getAttachmentBlob(attachment);
         const ExcelJS = (await import("exceljs")).default;
         const workbook = new ExcelJS.Workbook();
         await workbook.xlsx.load(await blob.arrayBuffer());

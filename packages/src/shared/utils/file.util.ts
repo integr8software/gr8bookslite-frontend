@@ -11,3 +11,16 @@ export function formatFileSize(bytes: number) {
 	const megabytes = kilobytes / 1024;
 	return `${megabytes.toFixed(megabytes >= 10 ? 0 : 1)} MB`;
 }
+
+export function dataUrlToBlob(dataUrl: string): Blob {
+	const separatorIndex = dataUrl.indexOf(",");
+	const header = dataUrl.slice(0, separatorIndex);
+	if (separatorIndex < 0 || !/^data:[^,]*;base64$/i.test(header)) {
+		throw new Error("Unsupported file data URL.");
+	}
+
+	const mimeType = /^data:([^;,]*)/i.exec(header)?.[1] || "application/octet-stream";
+	const binary = atob(dataUrl.slice(separatorIndex + 1));
+	const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+	return new Blob([bytes], { type: mimeType });
+}

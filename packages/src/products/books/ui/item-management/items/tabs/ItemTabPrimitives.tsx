@@ -75,8 +75,9 @@ export function ItemDecimalInput({
     <input
       name={name}
       type="number"
-      min={0}
-      step="any"
+      min={name === "wholesaleQuantity" ? 1 : 0}
+      max={name === "discount" ? 100 : undefined}
+      step={name === "wholesaleQuantity" ? 1 : "any"}
       inputMode="decimal"
       value={draftValue}
       onBlur={() => {

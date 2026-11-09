@@ -6,7 +6,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useAppStore } from '@gr8books/frontend/platform/hooks/app-shell/app/useAppStore';
 import { ItemTypeOptions, ItemsHref } from '@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants';
+import { ItemQuickEntryImportColumns } from '@gr8books/frontend/products/books/constants/item-management/items/ItemImportConstants';
 import { createItemQuickEntryRow, isItemQuickEntryRowPopulated } from '@gr8books/frontend/products/books/data/item-management/items/ItemQuickEntryData';
+import { downloadItemImportTemplate, readItemImportFile } from '@gr8books/frontend/products/books/data/item-management/items/ItemImportData';
 import { getItemTaxClassificationOptions } from '@gr8books/frontend/products/books/data/item-management/items/ItemTaxClassificationData';
 import { useItemManagementStore } from '@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement';
 import { useTransactionNumberSetupStore } from '@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup';
@@ -15,7 +17,7 @@ import { fetchItemCategoryOptions } from '@gr8books/frontend/products/books/serv
 import { createItemsQuickEntry, fetchItemReferenceOptions, itemSaveError } from '@gr8books/frontend/products/books/services/item-management/items/ItemManagementApi';
 import { ItemManagementQueryKeys } from '@gr8books/frontend/products/books/services/item-management/items/ItemManagementQueryKeys';
 import type { ItemQuickEntryRow } from '@gr8books/frontend/products/books/types/item-management/items/ItemQuickEntryTypes';
-import { validateItemQuickEntryRows } from '@gr8books/frontend/products/books/validations/item-management/items/ItemQuickEntryValidation';
+import { mapItemQuickEntryImportRows, validateItemQuickEntryRows } from '@gr8books/frontend/products/books/validations/item-management/items/ItemQuickEntryValidation';
 import { useTaxDefinitionOptions } from '@gr8books/frontend/shared/hooks/tax/useTaxDefinitionOptions';
 
 export function useItemsQuickEntryPage() {
@@ -39,6 +41,50 @@ export function useItemsQuickEntryPage() {
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+
+  async function importFile(file: File) {
+    if (isImporting || isSaving) return;
+    if (!categoryQuery.data || !referencesQuery.data) {
+      toast.error('Wait for item categories and units to load, then upload again.');
+      return;
+    }
+    setIsImporting(true);
+    try {
+      const imported = await readItemImportFile(file, ItemQuickEntryImportColumns);
+      if (!imported.length) throw new Error('The file has no item rows.');
+      const mapped = mapItemQuickEntryImportRows(imported, {
+        categories: categoryQuery.data.filter((category) => category.status === 'Active'),
+        units: referencesQuery.data.units,
+        taxes: taxOptions,
+      });
+      const filled = rows.filter(isItemQuickEntryRowPopulated);
+      if (filled.length + mapped.length > 50) throw new Error('Quick Entry supports up to 50 item rows.');
+      if (!autoCode) {
+        const seen = new Set([...items.map((item) => item.code), ...filled.map((row) => row.code)].map((code) => code.trim().toLowerCase()).filter(Boolean));
+        for (const [index, row] of mapped.entries()) {
+          const code = row.code.trim().toLowerCase();
+          if (code && seen.has(code)) throw new Error(`Row ${index + 2}: item code ${row.code} already exists or is repeated.`);
+          if (code) seen.add(code);
+        }
+      }
+      setRows([...filled, ...mapped]);
+      setErrors({});
+      toast.success(`${mapped.length} ${mapped.length === 1 ? 'row' : 'rows'} loaded. Review and save the items.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not read the item file.');
+    } finally {
+      setIsImporting(false);
+    }
+  }
+
+  async function downloadTemplate() {
+    try {
+      await downloadItemImportTemplate(ItemQuickEntryImportColumns, 'items-quick-entry-template.xlsx');
+    } catch {
+      toast.error('Could not download the item template.');
+    }
+  }
 
   function updateRow<TKey extends keyof ItemQuickEntryRow>(id: string, field: TKey, value: ItemQuickEntryRow[TKey]) {
     setRows((current) => current.map((row) => row.id === id ? { ...row, [field]: value } : row));
@@ -100,10 +146,10 @@ export function useItemsQuickEntryPage() {
   }
 
   return {
-    rows, errors, autoCode, itemCodePreviews, isSaving, categoryOptions: (categoryQuery.data ?? []).filter((category) => category.status === 'Active'),
+    rows, errors, autoCode, itemCodePreviews, isSaving, isImporting, categoryOptions: (categoryQuery.data ?? []).filter((category) => category.status === 'Active'),
     uomOptions: referencesQuery.data?.units ?? [], taxOptions, taxPercentages,
     addRows: (count = 1) => setRows((current) => [...current, ...Array.from({ length: Math.min(count, 50 - current.length) }, createItemQuickEntryRow)]),
     removeRow: (id: string) => { setRows((current) => current.filter((row) => row.id !== id)); setErrors((current) => { const next = { ...current }; delete next[id]; return next; }); },
-    updateRow, applyToAll, insertRow, saveAll,
+    updateRow, applyToAll, insertRow, saveAll, importFile, downloadTemplate,
   };
 }

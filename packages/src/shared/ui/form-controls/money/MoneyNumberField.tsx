@@ -19,12 +19,14 @@ export type MoneyNumberFieldProps = Omit<
 	"onChange" | "type" | "value"
 > & {
 	allowNegative?: boolean;
+	showZero?: boolean;
 	value: string;
 	onValueChange: (value: string) => void;
 };
 
 export function MoneyNumberField({
 	allowNegative = false,
+	showZero = false,
 	inputMode = "decimal",
 	onValueChange,
 	value,
@@ -33,7 +35,7 @@ export function MoneyNumberField({
 	const inputRef = useRef<HTMLInputElement>(null);
 	const nextSelectionRef = useRef<number | null>(null);
 	const [displayValue, setDisplayValue] = useState(() =>
-		formatMoneyNumberFieldValue(value, allowNegative),
+		formatMoneyNumberFieldValue(value, allowNegative, showZero),
 	);
 
 	useEffect(() => {
@@ -43,8 +45,8 @@ export function MoneyNumberField({
 			return;
 		}
 
-		setDisplayValue(formatMoneyNumberFieldValue(value, allowNegative));
-	}, [allowNegative, value]);
+		setDisplayValue(formatMoneyNumberFieldValue(value, allowNegative, showZero));
+	}, [allowNegative, showZero, value]);
 
 	useLayoutEffect(() => {
 		const input = inputRef.current;
@@ -71,7 +73,7 @@ export function MoneyNumberField({
 		);
 
 		nextSelectionRef.current = formattedBeforeCaret.length;
-		setDisplayValue(formatMoneyNumberFieldValue(formattedValue, allowNegative));
+		setDisplayValue(formatMoneyNumberFieldValue(formattedValue, allowNegative, showZero));
 		onValueChange(formattedValue);
 	}
 
@@ -79,9 +81,9 @@ export function MoneyNumberField({
 		const formattedValue = formatMoneyNumberDisplayValue(
 			event.target.value,
 			allowNegative,
-		);
+		) || (showZero ? "0.00" : "");
 
-		setDisplayValue(formatMoneyNumberFieldValue(formattedValue, allowNegative));
+		setDisplayValue(formatMoneyNumberFieldValue(formattedValue, allowNegative, showZero));
 		onValueChange(formattedValue);
 		props.onBlur?.(event);
 	}
@@ -100,11 +102,11 @@ export function MoneyNumberField({
 	);
 }
 
-function formatMoneyNumberFieldValue(value: string | number | null | undefined, allowNegative: boolean) {
+function formatMoneyNumberFieldValue(value: string | number | null | undefined, allowNegative: boolean, showZero: boolean) {
 	const normalizedValue = String(value ?? "").replace(/,/g, "").trim();
 	const numericValue = Number(normalizedValue);
 
-	if (normalizedValue && Number.isFinite(numericValue) && numericValue === 0) {
+	if (!showZero && normalizedValue && Number.isFinite(numericValue) && numericValue === 0) {
 		return "";
 	}
 

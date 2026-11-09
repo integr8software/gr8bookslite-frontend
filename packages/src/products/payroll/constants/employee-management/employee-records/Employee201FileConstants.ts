@@ -146,7 +146,6 @@ export const Employee201Sections: Employee201Section[] = [
       field("used", "Used"),
       field("balance", "Balance"),
       field("validUntil", "Valid Until"),
-      field("transactionId", "Transaction ID"),
     ],
   },
   {

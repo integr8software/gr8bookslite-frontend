@@ -13,12 +13,12 @@ import type {
 import { PayrollSetupStorageSchema } from "@gr8books/frontend/products/payroll/validations/payroll-setup/PayrollSetupValidation";
 
 export const DefaultPayrollSetup: PayrollSetupValues = {
-  branches: [{ id: "branch-main", name: "Main Office", code: "MAIN", location: "Makati City", status: "Active" }],
-  organizationGroups: [{ id: "organization-group-head-office", name: "Head Office", code: "HO", status: "Active" }],
+  branches: [{ id: "branch-main", name: "Main Office", location: "Makati City", status: "Active" }],
+  organizationGroups: [{ id: "organization-group-head-office", name: "Head Office", status: "Active" }],
   departments: [
-    { id: "department-hr", name: "Human Resources", code: "HR", status: "Active" },
-    { id: "department-finance", name: "Finance", code: "FIN", status: "Active" },
-    { id: "department-operations", name: "Operations", code: "OPS", status: "Active" },
+    { id: "department-hr", name: "Human Resources", status: "Active" },
+    { id: "department-finance", name: "Finance", status: "Active" },
+    { id: "department-operations", name: "Operations", status: "Active" },
   ],
   teams: [],
   positions: [],
@@ -27,13 +27,31 @@ export const DefaultPayrollSetup: PayrollSetupValues = {
   areas: [],
   divisions: [],
   payrollGroups: [
-    { id: "group-regular", name: "Regular Employees", code: "REG", frequency: "Semi-monthly", province: "", city: "", status: "Active" },
-    { id: "group-management", name: "Management", code: "MGT", frequency: "Monthly", province: "", city: "", status: "Active" },
+    { id: "group-regular", name: "Regular Employees", code: "REG", frequency: "Semi-monthly", status: "Active" },
+    { id: "group-management", name: "Management", code: "MGT", frequency: "Monthly", status: "Active" },
   ],
   policies: [],
-  periodTemplates: [],
+  periodTemplates: [
+    {
+      id: "cutoff-regular",
+      name: "Regular semi-monthly payroll",
+      groupCode: "REG",
+      firstCutoff: "1–15",
+      firstPayoutDay: "20",
+      secondCutoff: "16–end of month",
+      secondPayoutDay: "5 next month",
+    },
+    {
+      id: "cutoff-management",
+      name: "Management monthly payroll",
+      groupCode: "MGT",
+      firstCutoff: "1–end of month",
+      firstPayoutDay: "5 next month",
+      secondCutoff: "",
+      secondPayoutDay: "",
+    },
+  ],
   periods: [],
-  calendars: [],
   schedules: [
     {
       id: "schedule-regular",
@@ -70,21 +88,9 @@ export const DefaultPayrollSetup: PayrollSetupValues = {
     },
   ],
   ledgerTypes: [],
-  statutoryReferences: [],
-  banks: [
-    {
-      id: "bank-sample",
-      bank: "Sample Bank",
-      accountName: "Payroll Demo Company",
-      accountNumber: "•••• 1234",
-      purpose: "Salary disbursement",
-    },
-  ],
-  signatories: [{ id: "signatory-admin", name: "Albenjamin Santos", title: "Company Administrator", authority: "Payroll approval" }],
-  payrollFrequency: "Semi-monthly",
-  cutoffSchedule: "1–15 / 16–end of month",
-  firstPayDate: "",
 };
+
+const PayrollCalendarMockSeedKey = `${PayrollSetupStorageKey}.calendarSeeded`;
 
 export function getPayrollSetupCompletion(values: PayrollSetupValues) {
   const completed = PayrollSetupProgressKeys.filter((key) => hasMockEntries(values, key)).length;
@@ -92,9 +98,7 @@ export function getPayrollSetupCompletion(values: PayrollSetupValues) {
 }
 
 export function hasMockEntries(values: PayrollSetupValues, key: PayrollSetupListKey) {
-  return values[key].some((row) =>
-    key === "banks" ? Boolean(row.bank?.trim()) : key === "statutoryReferences" ? Boolean(row.code?.trim()) : Boolean(row.name?.trim()),
-  );
+  return values[key].some((row) => Boolean(row.name?.trim()));
 }
 
 export function getPayrollSetupTabCoverage(values: PayrollSetupValues): Record<PayrollSetupTab, boolean> {
@@ -108,16 +112,17 @@ export function createEmptyPayrollRow(key: PayrollSetupListKey): PayrollSetupRow
   return {
     id: `mock-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     ...Object.fromEntries((definition?.fields ?? []).map((field) => [field.key, ""])),
+    ...(key === "periods" ? { source: "off-cycle" } : {}),
   };
 }
 
-export function maskPayrollBankAccount(value: string) {
-  const digits = value.replace(/\D/g, "");
-  return digits ? `•••• ${digits.slice(-4)}` : "";
+export function isCalendarPayDateAdjustment(row: PayrollSetupRow): boolean {
+  return row.source === "calendar-adjustment" || (!row.source && Boolean(row.code?.startsWith("CAL-")));
 }
 
-function sanitizeBankAccounts(values: PayrollSetupValues): PayrollSetupValues {
-  return { ...values, banks: values.banks.map((row) => ({ ...row, accountNumber: maskPayrollBankAccount(row.accountNumber ?? "") })) };
+export function getPayrollCutoffDefaultName(group: PayrollSetupRow) {
+  const groupCode = group.code?.trim() ?? "";
+  return `${group.name?.trim() || groupCode} payroll cutoff`;
 }
 
 export function readPayrollSetup(): PayrollSetupValues {
@@ -125,7 +130,19 @@ export function readPayrollSetup(): PayrollSetupValues {
     const stored = window.localStorage.getItem(PayrollSetupStorageKey);
     if (!stored) return structuredClone(DefaultPayrollSetup);
     const parsed = PayrollSetupStorageSchema.safeParse({ ...DefaultPayrollSetup, ...JSON.parse(stored) });
-    return parsed.success ? sanitizeBankAccounts(parsed.data) : structuredClone(DefaultPayrollSetup);
+    if (!parsed.success) return structuredClone(DefaultPayrollSetup);
+    const values = withoutLegacyTemplateFields(parsed.data);
+    if (!window.localStorage.getItem(PayrollCalendarMockSeedKey)) {
+      if (values.periodTemplates.length === 0) {
+        const groupCodes = new Set(values.payrollGroups.map((group) => group.code?.trim().toLowerCase()));
+        values.periodTemplates = structuredClone(
+          DefaultPayrollSetup.periodTemplates.filter((template) => groupCodes.has(template.groupCode.toLowerCase())),
+        );
+        window.localStorage.setItem(PayrollSetupStorageKey, JSON.stringify(values));
+      }
+      window.localStorage.setItem(PayrollCalendarMockSeedKey, "1");
+    }
+    return values;
   } catch {
     return structuredClone(DefaultPayrollSetup);
   }
@@ -133,10 +150,18 @@ export function readPayrollSetup(): PayrollSetupValues {
 
 export function savePayrollSetup(values: PayrollSetupValues) {
   try {
-    const safeValues = sanitizeBankAccounts(values);
-    window.localStorage.setItem(PayrollSetupStorageKey, JSON.stringify(safeValues));
-    return safeValues;
+    const normalizedValues = withoutLegacyTemplateFields(values);
+    window.localStorage.setItem(PayrollSetupStorageKey, JSON.stringify(normalizedValues));
+    window.localStorage.setItem(PayrollCalendarMockSeedKey, "1");
+    return normalizedValues;
   } catch {
     return null;
   }
+}
+
+function withoutLegacyTemplateFields(values: PayrollSetupValues): PayrollSetupValues {
+  return {
+    ...values,
+    periodTemplates: values.periodTemplates.map(({ frequency: _frequency, code: _code, ...template }) => template),
+  };
 }

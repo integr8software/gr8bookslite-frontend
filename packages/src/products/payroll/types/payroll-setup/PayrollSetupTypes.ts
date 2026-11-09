@@ -1,5 +1,4 @@
-export type PayrollSetupTab =
-  "organization" | "policies" | "payroll" | "attendance" | "leave" | "holidays" | "ledgers" | "statutory" | "banking" | "signatories";
+export type PayrollSetupTab = "organization" | "policies" | "payroll" | "attendance" | "leave" | "holidays" | "ledgers";
 export type PayrollSetupListKey =
   | "branches"
   | "organizationGroups"
@@ -14,19 +13,11 @@ export type PayrollSetupListKey =
   | "policies"
   | "periodTemplates"
   | "periods"
-  | "calendars"
   | "schedules"
   | "weeklySchedules"
   | "leaveTypes"
   | "holidays"
-  | "ledgerTypes"
-  | "statutoryReferences"
-  | "banks"
-  | "signatories";
+  | "ledgerTypes";
 export type PayrollSetupRow = { id: string; [field: string]: string };
 
-export type PayrollSetupValues = Record<PayrollSetupListKey, PayrollSetupRow[]> & {
-  payrollFrequency: string;
-  cutoffSchedule: string;
-  firstPayDate: string;
-};
+export type PayrollSetupValues = Record<PayrollSetupListKey, PayrollSetupRow[]>;

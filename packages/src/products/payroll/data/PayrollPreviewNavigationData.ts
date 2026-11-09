@@ -13,7 +13,7 @@ import { PayrollSetupTabs } from "@gr8books/frontend/products/payroll/constants/
 
 const organizationTab = PayrollSetupTabs[0];
 const payrollTabs = PayrollSetupTabs.filter((tab) =>
-  ["policies", "payroll", "ledgers", "statutory", "banking", "signatories"].includes(tab.id),
+  ["policies", "payroll", "ledgers"].includes(tab.id),
 );
 const timekeepingTabs = PayrollSetupTabs.filter((tab) => ["attendance", "leave", "holidays"].includes(tab.id));
 const setupTabIcons: Record<string, string> = {
@@ -23,9 +23,6 @@ const setupTabIcons: Record<string, string> = {
   leave: "fileCheck",
   holidays: "calendar",
   ledgers: "journal",
-  statutory: "fileCheck",
-  banking: "bank",
-  signatories: "fileSignature",
 };
 
 export const PayrollPreviewNavigationSections: MainNavigationSection[] = [

@@ -4,23 +4,30 @@ import { useEffect, useState } from "react";
 import {
   DefaultPayrollSetup,
   createEmptyPayrollRow,
+  getPayrollCutoffDefaultName,
   getPayrollSetupCompletion,
-  maskPayrollBankAccount,
+  isCalendarPayDateAdjustment,
   readPayrollSetup,
   savePayrollSetup,
 } from "@gr8books/frontend/products/payroll/data/payroll-setup/PayrollSetupData";
-import type { PayrollSetupListKey, PayrollSetupTab, PayrollSetupValues } from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
+import type {
+  PayrollSetupListKey,
+  PayrollSetupTab,
+  PayrollSetupValues,
+} from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
+import type { PayrollCalendarPeriod } from "@gr8books/frontend/products/payroll/data/payroll-setup/PayrollCalendarData";
 import { validatePayrollSetupPreview } from "@gr8books/frontend/products/payroll/validations/payroll-setup/PayrollSetupValidation";
 
 type LedgerKind = "Income" | "Deduction" | "Adjustment";
 
 function nextLedgerCode(rows: PayrollSetupValues["ledgerTypes"], kind: LedgerKind) {
   const prefix = kind === "Income" ? "INC" : kind === "Deduction" ? "DED" : "ADJ";
-  const next = rows
-    .filter((row) => row.kind === kind)
-    .map((row) => Number.parseInt(String(row.code ?? "").replace(`${prefix}-`, ""), 10))
-    .filter(Number.isFinite)
-    .reduce((highest, value) => Math.max(highest, value), 0) + 1;
+  const next =
+    rows
+      .filter((row) => row.kind === kind)
+      .map((row) => Number.parseInt(String(row.code ?? "").replace(`${prefix}-`, ""), 10))
+      .filter(Number.isFinite)
+      .reduce((highest, value) => Math.max(highest, value), 0) + 1;
   return `${prefix}-${String(next).padStart(3, "0")}`;
 }
 
@@ -36,13 +43,6 @@ export function usePayrollSetupPage() {
     setValues(readPayrollSetup());
     setIsLoaded(true);
   }, []);
-
-  function updateCalendar(field: "payrollFrequency" | "cutoffSchedule" | "firstPayDate", value: string) {
-    setValues((current) => ({ ...current, [field]: value }));
-    setIsDirty(true);
-    setNotice("");
-    setFieldErrors({});
-  }
 
   function addRow(key: PayrollSetupListKey) {
     setValues((current) => ({ ...current, [key]: [...current[key], createEmptyPayrollRow(key)] }));
@@ -68,7 +68,10 @@ export function usePayrollSetupPage() {
         const rawKind = source.kind?.trim().toLowerCase();
         const kind: LedgerKind = rawKind === "deduction" ? "Deduction" : rawKind === "adjustment" ? "Adjustment" : "Income";
         const row = createEmptyPayrollRow("ledgerTypes");
-        const normalized = Object.fromEntries(Object.entries(source).map(([key, value]) => [key.trim(), value.trim()])) as Record<string, string>;
+        const normalized = Object.fromEntries(Object.entries(source).map(([key, value]) => [key.trim(), value.trim()])) as Record<
+          string,
+          string
+        >;
         const importedRow = { ...row, ...normalized, kind, code: nextLedgerCode(nextRows, kind) };
         nextRows = [...nextRows, importedRow];
         return [importedRow];
@@ -88,17 +91,63 @@ export function usePayrollSetupPage() {
   }
 
   function updateRow(key: PayrollSetupListKey, id: string, field: string, value: string) {
-    setValues((current) => ({ ...current, [key]: current[key].map((row) => (row.id === id ? { ...row, [field]: value } : row)) }));
+    setValues((current) => ({
+      ...current,
+      [key]: current[key].map((row) => {
+        if (row.id !== id) return row;
+        if (key !== "periodTemplates" || field !== "groupCode") return { ...row, [field]: value };
+        const group = current.payrollGroups.find((item) => item.code?.trim().toLowerCase() === value.trim().toLowerCase());
+        if (!group) return { ...row, groupCode: value };
+        const previousGroup = current.payrollGroups.find((item) => item.code?.trim().toLowerCase() === row.groupCode?.trim().toLowerCase());
+        const previousDefaultName = previousGroup ? getPayrollCutoffDefaultName(previousGroup) : null;
+        const nextDefaultName = getPayrollCutoffDefaultName(group);
+        return {
+          ...row,
+          groupCode: value,
+          name: !row.name?.trim() || row.name === previousDefaultName ? nextDefaultName : row.name,
+        };
+      }),
+    }));
     setIsDirty(true);
     setNotice("");
     setFieldErrors({});
   }
 
-  function maskBankAccount(id: string) {
-    setValues((current) => ({
-      ...current,
-      banks: current.banks.map((row) => (row.id === id ? { ...row, accountNumber: maskPayrollBankAccount(row.accountNumber ?? "") } : row)),
-    }));
+  function updateGeneratedPayDate(groupCode: string, period: PayrollCalendarPeriod, payDate: string) {
+    setValues((current) => {
+      const existing = current.periods.find(
+        (row) =>
+          isCalendarPayDateAdjustment(row) &&
+          row.groupCode === groupCode &&
+          row.dateFrom === period.dateFrom &&
+          row.dateTo === period.dateTo,
+      );
+      if (existing) {
+        return {
+          ...current,
+          periods: current.periods.map((row) => (row.id === existing.id ? { ...row, payDate } : row)),
+        };
+      }
+      const row = createEmptyPayrollRow("periods");
+      return {
+        ...current,
+        periods: [
+          ...current.periods,
+          {
+            ...row,
+            source: "calendar-adjustment",
+            name: `${period.cutoff} cutoff ${period.dateFrom}`,
+            groupCode,
+            dateFrom: period.dateFrom,
+            dateTo: period.dateTo,
+            payDate,
+          },
+        ],
+      };
+    });
+    setIsDirty(true);
+    setNotice("");
+    setFieldErrors({});
   }
 
   function save(tab: PayrollSetupTab) {
@@ -128,13 +177,12 @@ export function usePayrollSetupPage() {
     noticeTab,
     fieldErrors,
     completion: getPayrollSetupCompletion(values),
-    updateCalendar,
     addRow,
     addLedgerType,
     importLedgerTypes,
     removeRow,
     updateRow,
-    maskBankAccount,
+    updateGeneratedPayDate,
     save,
   };
 }

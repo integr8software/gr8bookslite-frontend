@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { PayFrequencyOptions } from "@gr8books/frontend/products/payroll/constants/payroll-setup/PayrollSetupConstants";
-import type { PayrollSetupListKey, PayrollSetupTab, PayrollSetupValues } from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
+import { generatePayrollCalendar } from "@gr8books/frontend/products/payroll/data/payroll-setup/PayrollCalendarData";
+import type {
+  PayrollSetupListKey,
+  PayrollSetupTab,
+  PayrollSetupValues,
+} from "@gr8books/frontend/products/payroll/types/payroll-setup/PayrollSetupTypes";
 
 const rows = z.array(z.object({ id: z.string() }).catchall(z.string()));
 
@@ -18,18 +23,11 @@ export const PayrollSetupStorageSchema = z.object({
   policies: rows,
   periodTemplates: rows,
   periods: rows,
-  calendars: rows,
   schedules: rows,
   weeklySchedules: rows,
   leaveTypes: rows,
   holidays: rows,
   ledgerTypes: rows,
-  statutoryReferences: rows,
-  banks: rows,
-  signatories: rows,
-  payrollFrequency: z.enum(PayFrequencyOptions),
-  cutoffSchedule: z.string(),
-  firstPayDate: z.string(),
 });
 
 const requiredCode = z.string().trim().min(1, "Enter a code before saving.");
@@ -39,13 +37,10 @@ const requiredGroup = z.string().trim().min(1, "Choose a payroll group.");
 const requiredShift = z.string().trim().min(1, "Choose a shift or REST DAY.");
 
 const PeriodTemplateSchema = z.object({
-  code: requiredCode,
   name: requiredName,
   groupCode: requiredGroup,
-  frequency: z.enum(PayFrequencyOptions, { error: "Choose a period type." }),
   firstCutoff: z.string().trim().min(1, "Enter the first cutoff window."),
   firstPayoutDay: z.string().trim().min(1, "Enter the first payout rule."),
-  effectiveYear: z.string().regex(/^\d{4}$/, "Enter a four-digit generation year."),
 });
 
 const LeaveTypeSchema = z.object({
@@ -97,7 +92,6 @@ const PolicySchema = z
   });
 
 const PeriodSchema = z.object({
-  code: requiredCode,
   name: requiredName,
   groupCode: requiredGroup,
   dateFrom: requiredDate,
@@ -105,15 +99,7 @@ const PeriodSchema = z.object({
   payDate: requiredDate,
 });
 
-const CalendarSchema = z.object({
-  code: requiredCode,
-  name: requiredName,
-  dateFrom: requiredDate,
-  dateTo: requiredDate,
-});
-
 const WeeklyScheduleSchema = z.object({
-  code: requiredCode,
   name: requiredName,
   groupCode: requiredGroup,
   monday: requiredShift,
@@ -131,40 +117,28 @@ const LedgerTypeSchema = z.object({
   kind: z.enum(["Income", "Deduction", "Adjustment"], { error: "Choose a ledger kind." }),
 });
 
-const StatutoryReferenceSchema = z.object({
-  code: requiredCode,
-  institution: z.enum(["SSS", "PhilHealth", "Pag-IBIG", "Withholding Tax"], { error: "Choose an institution." }),
-  effectiveDate: requiredDate,
-});
+const HolidaySchema = z
+  .object({
+    name: requiredName,
+    date: requiredDate,
+    type: z.enum(["Regular holiday", "Special non-working holiday", "Special working holiday"], { error: "Choose a holiday type." }),
+    scope: z.enum(["All company", "Selected groups", "Local"], { error: "Choose where this holiday applies." }),
+  })
+  .catchall(z.string())
+  .superRefine((holiday, context) => {
+    if (holiday.scope === "Local" && !holiday.province?.trim()) {
+      context.addIssue({ code: "custom", path: ["province"], message: "Enter the province or locality for this holiday." });
+    }
+    if (holiday.scope === "Selected groups" && !holiday.groupCode?.trim()) {
+      context.addIssue({ code: "custom", path: ["groupCode"], message: "Choose a payroll group for this holiday." });
+    }
+  });
 
-const HolidaySchema = z.object({
-  name: requiredName,
-  date: requiredDate,
-  type: z.enum(["Regular holiday", "Special non-working holiday", "Special working holiday"], { error: "Choose a holiday type." }),
-  scope: z.enum(["All company", "Selected groups", "Local"], { error: "Choose where this holiday applies." }),
-}).catchall(z.string()).superRefine((holiday, context) => {
-  if (holiday.scope === "Local" && !holiday.province?.trim()) {
-    context.addIssue({ code: "custom", path: ["province"], message: "Enter the province or locality for this holiday." });
-  }
-  if (holiday.scope === "Selected groups" && !holiday.groupCode?.trim()) {
-    context.addIssue({ code: "custom", path: ["groupCode"], message: "Choose a payroll group for this holiday." });
-  }
-});
-
-const OrganizationRowSchema = z.object({ name: requiredName, code: requiredCode });
-const PayrollGroupSchema = OrganizationRowSchema.extend({
+const NameOnlySchema = z.object({ name: requiredName });
+const CodeNameSchema = NameOnlySchema.extend({ code: requiredCode });
+const PayrollGroupSchema = CodeNameSchema.extend({
   frequency: z.enum(PayFrequencyOptions, { error: "Choose a pay frequency." }),
 });
-const BankAccountSchema = z.object({
-  bank: z.string().trim().min(1, "Enter the bank name."),
-  accountName: z.string().trim().min(1, "Enter the account name."),
-  accountNumber: z.string().refine((value) => value.replace(/\D/g, "").length >= 4, "Enter at least the final four account digits."),
-});
-const SignatorySchema = z.object({
-  name: requiredName,
-  authority: z.string().trim().min(1, "Enter what this person is authorized to sign or approve."),
-});
-
 function uniqueCodes(rows: { code: string }[], context: z.RefinementCtx) {
   const seen = new Set<string>();
   rows.forEach((row, index) => {
@@ -176,16 +150,23 @@ function uniqueCodes(rows: { code: string }[], context: z.RefinementCtx) {
   });
 }
 
+function uniqueNames(rows: { name: string }[], context: z.RefinementCtx) {
+  const seen = new Set<string>();
+  rows.forEach((row, index) => {
+    const name = row.name.trim().toLowerCase();
+    if (seen.has(name)) context.addIssue({ code: "custom", path: [index, "name"], message: `Duplicate name: ${row.name}` });
+    seen.add(name);
+  });
+}
+
 const PayrollSetupPreviewSaveSchema = PayrollSetupStorageSchema.extend({
   policies: z.array(PolicySchema),
-  periodTemplates: z.array(PeriodTemplateSchema).superRefine(uniqueCodes),
-  periods: z.array(PeriodSchema).superRefine(uniqueCodes),
-  calendars: z.array(CalendarSchema).superRefine(uniqueCodes),
-  weeklySchedules: z.array(WeeklyScheduleSchema).superRefine(uniqueCodes),
+  periodTemplates: z.array(PeriodTemplateSchema),
+  periods: z.array(PeriodSchema),
+  weeklySchedules: z.array(WeeklyScheduleSchema).superRefine(uniqueNames),
   leaveTypes: z.array(LeaveTypeSchema).superRefine(uniqueCodes),
   holidays: z.array(HolidaySchema),
   ledgerTypes: z.array(LedgerTypeSchema).superRefine(uniqueCodes),
-  statutoryReferences: z.array(StatutoryReferenceSchema).superRefine(uniqueCodes),
 }).superRefine((values, context) => {
   const groupCodes = new Set(values.payrollGroups.map((group) => group.code?.trim().toLowerCase()).filter(Boolean));
   const shiftCodes = new Set(values.schedules.map((shift) => shift.code?.trim().toLowerCase()).filter(Boolean));
@@ -201,6 +182,24 @@ const PayrollSetupPreviewSaveSchema = PayrollSetupStorageSchema.extend({
   values.periodTemplates.forEach((template, index) => {
     if (!groupCodes.has(template.groupCode.trim().toLowerCase())) {
       context.addIssue({ code: "custom", path: ["periodTemplates", index, "groupCode"], message: "Choose an existing payroll group." });
+    }
+    if (
+      values.periodTemplates
+        .slice(0, index)
+        .some((other) => other.groupCode.trim().toLowerCase() === template.groupCode.trim().toLowerCase())
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["periodTemplates", index, "groupCode"],
+        message: "This payroll group already has a cutoff schedule.",
+      });
+    }
+    const group = values.payrollGroups.find((row) => row.code?.trim().toLowerCase() === template.groupCode.trim().toLowerCase());
+    if (group?.frequency && template.firstCutoff && template.firstPayoutDay) {
+      const preview = generatePayrollCalendar({ ...template, frequency: group.frequency }, new Date().getFullYear());
+      if (preview.error) {
+        context.addIssue({ code: "custom", path: ["periodTemplates", index, "firstCutoff"], message: preview.error });
+      }
     }
   });
 
@@ -226,6 +225,9 @@ const PayrollSetupPreviewSaveSchema = PayrollSetupStorageSchema.extend({
   values.periods.forEach((period, index) => {
     if (period.dateTo < period.dateFrom) {
       context.addIssue({ code: "custom", path: ["periods", index, "dateTo"], message: "Period end must be on or after its start." });
+    }
+    if (period.payDate < period.dateTo) {
+      context.addIssue({ code: "custom", path: ["periods", index, "payDate"], message: "Pay date must be on or after the period end." });
     }
     values.periods.slice(0, index).forEach((other) => {
       if (
@@ -256,12 +258,6 @@ const PayrollSetupPreviewSaveSchema = PayrollSetupStorageSchema.extend({
     }
   });
 
-  values.calendars.forEach((calendar, index) => {
-    if (calendar.dateTo < calendar.dateFrom) {
-      context.addIssue({ code: "custom", path: ["calendars", index, "dateTo"], message: "Calendar end must be on or after its start." });
-    }
-  });
-
   values.schedules.forEach((shift, index) => {
     if (shift.start && shift.end && shift.end <= shift.start && shift.overnight !== "Yes") {
       context.addIssue({
@@ -276,33 +272,24 @@ const PayrollSetupPreviewSaveSchema = PayrollSetupStorageSchema.extend({
 export type PayrollSetupValidationResult = { message: string; fieldErrors: Record<string, string> };
 
 export function validatePayrollSetupPreview(values: PayrollSetupValues, tab: PayrollSetupTab): PayrollSetupValidationResult | null {
-  if (tab === "payroll" && (!values.cutoffSchedule.trim() || values.cutoffSchedule === "Custom schedule")) {
-    return {
-      message: "Choose a cut-off schedule or enter custom details before saving.",
-      fieldErrors: { "calendar.cutoffSchedule": "Choose a schedule or enter custom details." },
-    };
-  }
-
   const scopedValues: PayrollSetupValues = {
     ...values,
     policies: tab === "policies" ? values.policies : [],
     periodTemplates: tab === "payroll" ? values.periodTemplates : [],
     periods: tab === "payroll" ? values.periods : [],
-    calendars: tab === "attendance" ? values.calendars : [],
     schedules: tab === "attendance" ? values.schedules : [],
     weeklySchedules: tab === "attendance" ? values.weeklySchedules : [],
     leaveTypes: tab === "leave" ? values.leaveTypes : [],
     holidays: tab === "holidays" ? values.holidays : [],
     ledgerTypes: tab === "ledgers" ? values.ledgerTypes : [],
-    statutoryReferences: tab === "statutory" ? values.statutoryReferences : [],
   };
   const result = PayrollSetupPreviewSaveSchema.safeParse(scopedValues);
   const issues: Array<{ path: PropertyKey[]; message: string }> = result.success
     ? []
     : result.error.issues.map((issue) => ({ path: issue.path, message: issue.message }));
 
-  function validateRows(key: PayrollSetupListKey, schema: z.ZodType) {
-    const seenCodes = new Set<string>();
+  function validateRows(key: PayrollSetupListKey, schema: z.ZodType, uniqueField: "code" | "name" = "code") {
+    const seenValues = new Set<string>();
     values[key].forEach((row, index) => {
       const parsed = schema.safeParse(row);
       if (!parsed.success) {
@@ -310,22 +297,24 @@ export function validatePayrollSetupPreview(values: PayrollSetupValues, tab: Pay
           issues.push({ path: [key, index, ...error.path], message: error.message });
         }
       }
-      const code = row.code?.trim().toLowerCase();
-      if (code && seenCodes.has(code)) {
-        issues.push({ path: [key, index, "code"], message: `Code ${row.code} is already used in this section.` });
+      const uniqueValue = row[uniqueField]?.trim().toLowerCase();
+      if (uniqueValue && seenValues.has(uniqueValue)) {
+        issues.push({
+          path: [key, index, uniqueField],
+          message: `${uniqueField === "name" ? "Name" : "Code"} ${row[uniqueField]} is already used in this section.`,
+        });
       }
-      if (code) seenCodes.add(code);
+      if (uniqueValue) seenValues.add(uniqueValue);
     });
   }
 
   if (tab === "organization") {
-    for (const key of ["branches", "organizationGroups", "departments", "teams", "positions", "costCenters", "organizationLevels", "areas", "divisions"] as const) {
-      validateRows(key, OrganizationRowSchema);
+    for (const key of ["branches", "organizationGroups", "departments", "positions", "organizationLevels"] as const) {
+      validateRows(key, NameOnlySchema, "name");
     }
+    validateRows("costCenters", CodeNameSchema);
     validateRows("payrollGroups", PayrollGroupSchema);
   }
-  if (tab === "banking") validateRows("banks", BankAccountSchema);
-  if (tab === "signatories") validateRows("signatories", SignatorySchema);
   if (issues.length === 0) return null;
 
   const issue = issues[0];
@@ -343,15 +332,11 @@ export function validatePayrollSetupPreview(values: PayrollSetupValues, tab: Pay
     policies: "Payroll/timekeeping policy",
     periodTemplates: "Payroll cutoff",
     periods: "Payroll period",
-    calendars: "Work calendar",
     schedules: "Work shift",
     weeklySchedules: "Weekly schedule",
     leaveTypes: "Leave type",
     holidays: "Holiday",
     ledgerTypes: "Ledger type",
-    statutoryReferences: "Government reference",
-    banks: "Bank account",
-    signatories: "Signatory",
   };
   const section = sectionNames[String(issue.path[0])] ?? "Payroll setup";
   const entry = typeof issue.path[1] === "number" ? ` entry ${issue.path[1] + 1}` : "";

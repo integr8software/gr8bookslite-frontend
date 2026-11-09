@@ -171,16 +171,8 @@ export const Employee201PreviewFiles: Employee201File[] = [
         ),
       ],
       leaveCredits: [
-        record(
-          "leave-001",
-          { leaveCode: "VL", credit: "10", used: "0", balance: "10", validUntil: "2026-12-31", transactionId: "DEMO-LC-001" },
-          "2026-01-01",
-        ),
-        record(
-          "leave-002",
-          { leaveCode: "VL", credit: "0", used: "2", balance: "8", validUntil: "2026-12-31", transactionId: "DEMO-LC-002" },
-          "2026-02-01",
-        ),
+        record("leave-001", { leaveCode: "VL", credit: "10", used: "0", balance: "10", validUntil: "2026-12-31" }, "2026-01-01"),
+        record("leave-002", { leaveCode: "VL", credit: "0", used: "2", balance: "8", validUntil: "2026-12-31" }, "2026-02-01"),
       ],
       rfidMappings: [
         record(
@@ -268,13 +260,17 @@ export const Employee201PreviewFiles: Employee201File[] = [
       ],
       contacts: [
         record("contact-003", { kind: "Primary", type: "Email", value: "demo.santos@example.invalid" }, "2025-03-01"),
-        record("contact-004", {
-          kind: "Emergency",
-          type: "Mobile Phone",
-          value: "09170000004",
-          personToNotify: "Sample Santos",
-          relationship: "Spouse",
-        }, "2025-03-01"),
+        record(
+          "contact-004",
+          {
+            kind: "Emergency",
+            type: "Mobile Phone",
+            value: "09170000004",
+            personToNotify: "Sample Santos",
+            relationship: "Spouse",
+          },
+          "2025-03-01",
+        ),
       ],
       assignments: [
         record(

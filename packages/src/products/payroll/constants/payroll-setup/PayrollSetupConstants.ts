@@ -2,26 +2,24 @@ import type { PayrollSetupListKey, PayrollSetupTab } from "@gr8books/frontend/pr
 
 export const PayrollSetupStorageKey = "mock.companyPayrollSetup";
 export const PayFrequencyOptions = ["Monthly", "Semi-monthly", "Bi-weekly", "Weekly"] as const;
+export const PayrollDayOptions = Array.from({ length: 31 }, (_, index) => index + 1);
 export const CutoffOptions = ["1–15 / 16–end of month", "5–20 / 21–4", "Custom schedule"] as const;
 
 export const PayrollSetupTabs: { id: PayrollSetupTab; label: string }[] = [
   { id: "organization", label: "Organization" },
   { id: "policies", label: "Payroll & Timekeeping Rules" },
-  { id: "payroll", label: "Payroll Cutoff" },
+  { id: "payroll", label: "Payroll Calendar & Cutoffs" },
   { id: "attendance", label: "Schedules & Shifts" },
   { id: "leave", label: "Leave Types" },
   { id: "holidays", label: "Holidays" },
   { id: "ledgers", label: "Ledger Types" },
-  { id: "statutory", label: "Statutory References" },
-  { id: "banking", label: "Bank & Payments" },
-  { id: "signatories", label: "Signatories" },
 ];
 
 export type PayrollListField = {
   key: string;
   label: string;
   helper?: string;
-  type?: "date" | "month" | "time" | "number" | "account";
+  type?: "date" | "month" | "time" | "number";
   options?: readonly string[];
   optionsFrom?: "payrollGroups" | "shifts";
   section?: string;
@@ -77,7 +75,6 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     description: "Locations where employees work.",
     fields: [
       { key: "name", label: "Branch Name", required: true },
-      { key: "code", label: "Code", required: true },
       { key: "location", label: "Location" },
       { key: "status", label: "Status", options: ["Active", "Inactive"] },
     ],
@@ -88,7 +85,6 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     description: "Company groups used in employee assignments.",
     fields: [
       { key: "name", label: "Group Name", required: true },
-      { key: "code", label: "Code", required: true },
       { key: "status", label: "Status", options: ActiveStatusOptions },
     ],
   },
@@ -98,7 +94,6 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     description: "Core organizational departments.",
     fields: [
       { key: "name", label: "Department Name", required: true },
-      { key: "code", label: "Code", required: true },
       { key: "status", label: "Status", options: ["Active", "Inactive"] },
     ],
   },
@@ -118,7 +113,6 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     description: "Roles used in employee records.",
     fields: [
       { key: "name", label: "Position", required: true },
-      { key: "code", label: "Code", required: true },
       { key: "jobLevel", label: "Job Level" },
     ],
   },
@@ -134,12 +128,9 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
   ...(["organizationLevels", "areas", "divisions"] as const).map((key) => ({
     key,
     title: { organizationLevels: "Organization levels", areas: "Areas", divisions: "Divisions" }[key],
-    description: "Coded organization reference for employee assignment and payroll scope.",
+    description: "Organization level names available in employee assignments.",
     fields: [
-      { key: "code", label: "Code", required: true },
-      { key: "name", label: "Description", required: true },
-      { key: "parentCode", label: "Parent Code" },
-      { key: "groupCode", label: "Payroll Group", optionsFrom: "payrollGroups" as const },
+      { key: "name", label: "Level Name", required: true },
       { key: "status", label: "Status", options: ActiveStatusOptions },
     ],
   })),
@@ -150,9 +141,13 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
     fields: [
       { key: "name", label: "Group Name", required: true },
       { key: "code", label: "Group Code", required: true },
-      { key: "frequency", label: "Frequency", options: PayFrequencyOptions, required: true },
-      { key: "province", label: "Province" },
-      { key: "city", label: "City" },
+      {
+        key: "frequency",
+        label: "Pay Schedule",
+        helper: "How often employees in this group are paid.",
+        options: PayFrequencyOptions,
+        required: true,
+      },
       { key: "status", label: "Status", options: ["Active", "Inactive"] },
     ],
   },
@@ -165,49 +160,41 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
   {
     key: "periodTemplates",
     title: "Payroll cutoffs",
-    description: "Maintain payroll cutoff and payout rules for each payroll group.",
+    description: "Choose a payroll group first. Its frequency sets the cutoff fields, and a suggested name is filled automatically.",
     fields: [
-      { key: "code", label: "Template Code", required: true },
-      { key: "name", label: "Payroll Cutoff", required: true },
       { key: "groupCode", label: "Payroll Group", optionsFrom: "payrollGroups", required: true },
-      { key: "frequency", label: "Period Type", options: PayFrequencyOptions, required: true },
-      { key: "firstCutoff", label: "First Payroll Cutoff (start–end)", required: true },
-      { key: "firstPayoutDay", label: "First Payout Day", required: true },
+      { key: "name", label: "Payroll Cutoff Name", helper: "Suggested from the payroll group; you can rename it.", required: true },
+      {
+        key: "firstCutoff",
+        label: "First Payroll Cutoff (start–end)",
+        required: true,
+      },
+      {
+        key: "firstPayoutDay",
+        label: "First Payout Day",
+        required: true,
+      },
       { key: "secondCutoff", label: "Second Payroll Cutoff (start–end)" },
       { key: "secondPayoutDay", label: "Second Payout Day" },
     ],
   },
   {
     key: "periods",
-    title: "Payroll periods (draft preview)",
-    description: "Enter actual period dates for review. Posting and locking are not available in this mock.",
+    title: "Off-cycle payroll drafts",
+    description:
+      "Create a separate period for a payment outside the regular schedule. It does not change generated periods or calendar pay dates. Posting and locking are unavailable in this mock.",
     fields: [
-      { key: "code", label: "Period Code", required: true },
       { key: "name", label: "Period Name", required: true },
       { key: "groupCode", label: "Payroll Group", optionsFrom: "payrollGroups", required: true },
       { key: "dateFrom", label: "Date From", type: "date", required: true },
       { key: "dateTo", label: "Date to", type: "date", required: true },
-      { key: "cutoff", label: "Cutoff", options: ["First", "Second", "Special"] },
-      { key: "payrollMonth", label: "Payroll Month", type: "month" },
       { key: "payDate", label: "Pay Date", type: "date", required: true },
-    ],
-  },
-  {
-    key: "calendars",
-    title: "Work calendars",
-    description: "Calendar date range and Saturday-off policy only; no dates are generated yet.",
-    fields: [
-      { key: "name", label: "Calendar Name", required: true },
-      { key: "code", label: "Code", required: true },
-      { key: "dateFrom", label: "Date From", type: "date", required: true },
-      { key: "dateTo", label: "Date to", type: "date", required: true },
-      { key: "saturdayOff", label: "Saturday Off", options: YesNoOptions },
     ],
   },
   {
     key: "schedules",
     title: "Work schedules",
-    description: "Schedules employees can use for attendance and payroll computation.",
+    description: "Define shift times first. Use their shift codes in Weekly schedule groups below.",
     fields: [
       { key: "name", label: "Schedule Name" },
       { key: "code", label: "Shift Code" },
@@ -225,10 +212,9 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
   {
     key: "weeklySchedules",
     title: "Weekly schedule groups",
-    description: "Assign shift codes or REST DAY by weekday; employee assignments come later.",
+    description: "Choose a shift or REST DAY for each weekday, then assign the schedule group in the employee 201 File.",
     fields: [
       { key: "name", label: "Schedule Group Name", required: true },
-      { key: "code", label: "Group Code", required: true },
       { key: "groupCode", label: "Payroll Group", optionsFrom: "payrollGroups", required: true },
       ...(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const).map((day) => ({
         key: day.toLowerCase(),
@@ -236,14 +222,13 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
         optionsFrom: "shifts" as const,
         required: true,
       })),
-      { key: "expectedHours", label: "Expected Weekly Hours", type: "number" },
       { key: "status", label: "Status", options: ActiveStatusOptions },
     ],
   },
   {
     key: "leaveTypes",
     title: "Leave types",
-    description: "Company-approved leave codes; balances and payroll treatment need a later integration.",
+    description: "Define leave codes for employee 201 File leave credits. Balances and payroll treatment are not calculated in this mock.",
     fields: [
       { key: "code", label: "Leave Code", required: true },
       { key: "name", label: "Description", required: true },
@@ -254,11 +239,16 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
   {
     key: "holidays",
     title: "Holiday calendar",
-    description: "Dates used by pay-date and attendance rules.",
+    description: "Reference dates and scope only. This mock does not automatically adjust attendance or payroll pay dates.",
     fields: [
       { key: "name", label: "Holiday Name", required: true },
       { key: "date", label: "Date", type: "date", required: true },
-      { key: "type", label: "Type", options: ["Regular holiday", "Special non-working holiday", "Special working holiday"], required: true },
+      {
+        key: "type",
+        label: "Type",
+        options: ["Regular holiday", "Special non-working holiday", "Special working holiday"],
+        required: true,
+      },
       { key: "scope", label: "Scope", options: ["All company", "Selected groups", "Local"], required: true },
       { key: "recurring", label: "Repeats Yearly", options: ["No", "Yes"] },
       { key: "province", label: "Province / Locality" },
@@ -286,38 +276,6 @@ export const PayrollListDefinitions: PayrollListDefinition[] = [
       { key: "accountTitle", label: "Accounting Title" },
     ],
   },
-  {
-    key: "statutoryReferences",
-    title: "Government table references",
-    description: "Metadata only. Official rate rows and workbooks are not loaded in this frontend preview.",
-    fields: [
-      { key: "institution", label: "Institution", options: ["SSS", "PhilHealth", "Pag-IBIG", "Withholding Tax"], required: true },
-      { key: "code", label: "Version / Reference ID", required: true },
-      { key: "effectiveDate", label: "Effective From", type: "date", required: true },
-      { key: "name", label: "Official Source / Notes" },
-    ],
-  },
-  {
-    key: "banks",
-    title: "Bank & payments",
-    description: "Disbursement accounts for payroll payments. Only the final four account digits are saved in this mock.",
-    fields: [
-      { key: "bank", label: "Bank", required: true },
-      { key: "accountName", label: "Account Name", required: true },
-      { key: "accountNumber", label: "Account Number", type: "account", required: true, helper: "Only the final four digits are kept in this mock." },
-      { key: "purpose", label: "Purpose" },
-    ],
-  },
-  {
-    key: "signatories",
-    title: "Authorized signatories",
-    description: "People authorized for payroll approvals and government documents.",
-    fields: [
-      { key: "name", label: "Full Name", required: true },
-      { key: "title", label: "Title" },
-      { key: "authority", label: "Authority", required: true, helper: "For example, payroll approval or government documents." },
-    ],
-  },
 ];
 
 export const PayrollSetupProgressKeys: PayrollSetupListKey[] = [
@@ -328,37 +286,19 @@ export const PayrollSetupProgressKeys: PayrollSetupListKey[] = [
   "policies",
   "periodTemplates",
   "periods",
-  "calendars",
   "schedules",
   "weeklySchedules",
   "leaveTypes",
   "holidays",
   "ledgerTypes",
-  "statutoryReferences",
-  "banks",
-  "signatories",
 ];
 
 export const PayrollTabListKeys: Record<PayrollSetupTab, PayrollSetupListKey[]> = {
-  organization: [
-    "branches",
-    "organizationGroups",
-    "departments",
-    "teams",
-    "positions",
-    "costCenters",
-    "organizationLevels",
-    "areas",
-    "divisions",
-    "payrollGroups",
-  ],
+  organization: ["branches", "organizationGroups", "departments", "positions", "costCenters", "organizationLevels", "payrollGroups"],
   policies: ["policies"],
   payroll: ["periodTemplates", "periods"],
-  attendance: ["calendars", "schedules", "weeklySchedules"],
+  attendance: ["schedules", "weeklySchedules"],
   leave: ["leaveTypes"],
   holidays: ["holidays"],
   ledgers: ["ledgerTypes"],
-  statutory: ["statutoryReferences"],
-  banking: ["banks"],
-  signatories: ["signatories"],
 };

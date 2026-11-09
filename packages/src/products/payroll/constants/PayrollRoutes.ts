@@ -24,9 +24,6 @@ const PayrollSetupPaths: Record<PayrollSetupTab, string> = {
   leave: "/payroll/timekeeping-setup/leave-types",
   holidays: "/payroll/timekeeping-setup/holidays",
   ledgers: `${PayrollSetupHref}/ledger-types`,
-  statutory: `${PayrollSetupHref}/statutory-references`,
-  banking: `${PayrollSetupHref}/bank-payments`,
-  signatories: `${PayrollSetupHref}/signatories`,
 };
 
 export function getPayrollSetupTabHref(tab: PayrollSetupTab) {

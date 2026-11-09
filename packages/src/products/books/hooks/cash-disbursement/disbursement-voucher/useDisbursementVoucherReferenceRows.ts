@@ -9,6 +9,7 @@ import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services
 import { fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
 import type { DisbursementVoucherFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
+import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
 export function useDisbursementVoucherReferenceRows(values: DisbursementVoucherFormValues) {
   const companyId = useAppStore((state) => state.activeCompanyId);
@@ -54,6 +55,7 @@ export function useDisbursementVoucherReferenceRows(values: DisbursementVoucherF
     return {
       ...row,
       displayRefNo: reference.displayRefNo,
+      referenceDate: cashAdvance?.documentDate ? formatTransactionDisplayDate(cashAdvance.documentDate) : undefined,
       href: cashAdvance
         ? getCashAdvanceViewLink(cashAdvance.id)
         : replenishment ? getPettyCashReplenishmentViewLink(replenishment.id) : undefined,

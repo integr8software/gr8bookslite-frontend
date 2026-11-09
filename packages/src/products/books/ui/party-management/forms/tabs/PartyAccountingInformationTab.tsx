@@ -37,10 +37,12 @@ export function PartyAccountingInformationTab({
   onSelectLiquidationTerm,
   onSelectResponsibilityCenter,
   isDetailsDisabled,
+  isReadonly,
 }: PartyAccountingInformationTabProps) {
   return (
     <div className="grid gap-5">
       <AccountFields
+        isReadonly={isReadonly}
         accountOptions={accountOptions}
         canAddAccountTitle={canAddAccountTitle}
         canAddDisbursementType={canAddDisbursementType}
@@ -65,6 +67,7 @@ export function PartyAccountingInformationTab({
 }
 
 function AccountFields({
+  isReadonly,
   accountOptions,
   canAddAccountTitle,
   canAddDisbursementType,
@@ -186,7 +189,7 @@ function AccountFields({
               name: option,
               value: option,
             }))}
-            placeholder="Select Purchase Type"
+            placeholder={isReadonly ? "" : "Select Purchase Type"}
             removeSelectionOnSelectedOptionClick
             selectionMode="multiple"
             showSelectionIndicator={false}
@@ -200,13 +203,13 @@ function AccountFields({
       ) : null}
       {isEmployee ? (
         <Field
-          label="Default Employee Advance Disbursement Type"
+          label="Default Employee Advance Account"
           required
           error={errors.employeeAdvanceAccount}
         >
           <ChartAccountDropdown
             addAction={canAddDisbursementType && onAddDisbursementType
-              ? { disabled: isAccountingDisabled, label: "Add Disbursement Type", onClick: onAddDisbursementType }
+              ? { disabled: isAccountingDisabled, label: "Add Disbursement Type", onClick: () => onAddDisbursementType("employeeAdvanceAccount") }
               : undefined}
             accounts={accountOptions.employeeAdvanceAccount}
             disabled={isAccountingDisabled}
@@ -223,12 +226,9 @@ function AccountFields({
           error={errors.employeePayableAccount}
         >
           <ChartAccountDropdown
-            addAction={createAccountAddAction(
-              "employeePayableAccount",
-              canAddAccountTitle,
-              isAccountingDisabled,
-              onAddAccountTitle,
-            )}
+            addAction={canAddDisbursementType && onAddDisbursementType
+              ? { disabled: isAccountingDisabled, label: "Add Disbursement Type", onClick: () => onAddDisbursementType("employeePayableAccount") }
+              : undefined}
             accounts={accountOptions.employeePayableAccount}
             disabled={isAccountingDisabled}
             valueField="id"
@@ -253,7 +253,7 @@ function AccountFields({
           emptyMessage="No Active Terms Found."
           options={termOptions}
           preserveOptionOrder
-          placeholder="Select Terms"
+          placeholder={isReadonly ? "" : "Select Terms"}
           searchPlaceholder="Search Terms"
           value={values.termId}
           onChange={onSelectTerm}
@@ -275,7 +275,7 @@ function AccountFields({
             emptyMessage="No Active Terms Found."
             options={termOptions}
             preserveOptionOrder
-            placeholder="Select Terms"
+            placeholder={isReadonly ? "" : "Select Terms"}
             searchPlaceholder="Search Terms"
             value={values.liquidationTermId}
             onChange={onSelectLiquidationTerm}
@@ -300,7 +300,7 @@ function AccountFields({
           disabled={disabled}
           emptyMessage="No matching responsibility center found."
           options={responsibilityCenterOptions ?? []}
-          placeholder="Select Responsibility Center"
+          placeholder={isReadonly ? "" : "Select Responsibility Center"}
           searchPlaceholder="Search Responsibility Center"
           value={values.defaultResponsibilityCenterId}
           onChange={
@@ -321,7 +321,7 @@ function AccountFields({
             onValueChange={(value) => onUpdateField("cashAdvanceLimit", value)}
             readOnly={disabled}
             className={`${PartyManagementFieldClassName} text-right tabular-nums`}
-            placeholder="0.00"
+            placeholder={isReadonly ? "" : "0.00"}
           />
         </Field>
       ) : null}

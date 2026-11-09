@@ -1,4 +1,5 @@
 import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
+import { isCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 import { AccountingPartyFallbackValuePrefix } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { syncTaxDetailsAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -57,6 +58,8 @@ export function createDisbursementAccountingEntryColumns({
   onUpdateEntry,
   onUpdateEntryFields,
   partyOptions,
+  reimbursementJournalNo,
+  reimbursementRemarks,
   taxCodes,
   vatOptions,
   responsibilityCenterOptions,
@@ -204,8 +207,8 @@ export function createDisbursementAccountingEntryColumns({
         <ModuleDataEntryRemarksCell
           inputId={context.fieldId}
           inputName={context.fieldName}
-          value={entry.particulars ?? entry.remarks ?? ""}
-          isReadonly={isReadonly}
+          value={(isCashAdvanceReimbursementReference(entry.refId) ? reimbursementRemarks : undefined) ?? entry.particulars ?? entry.remarks ?? ""}
+          isReadonly={isReadonly || isCashAdvanceReimbursementReference(entry.refId)}
           dialogTitle="Particulars"
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}
@@ -314,7 +317,9 @@ export function createDisbursementAccountingEntryColumns({
       id: "refId",
       width: columnWidths.refId,
       widthClassName: "w-[10rem]",
-      renderCell: (entry, _rowIndex, context) => (
+      renderCell: (entry, _rowIndex, context) => isCashAdvanceReimbursementReference(entry.refId) ? (
+        <ModuleDataEntryReadonlyCell value={reimbursementJournalNo ? `JV:${reimbursementJournalNo}` : ""} />
+      ) : (
         <ModuleDataEntryInputCell
           id={context.fieldId}
           name={context.fieldName}
@@ -461,7 +466,7 @@ export function createDisbursementExpenseEntryColumns({
                   }
                 : undefined
             }
-            className={moduleDataEntryDropdownClassName}
+            className={`${moduleDataEntryDropdownClassName} ${isInvalid ? "[&_.app-advanced-dropdown-control]:bg-coralpink/10 [&_.app-advanced-dropdown-control]:ring-2 [&_.app-advanced-dropdown-control]:ring-inset [&_.app-advanced-dropdown-control]:ring-coralpink/50" : ""}`}
             placeholder=""
             searchPlaceholder="Search Disbursement Type"
             onOpen={onDisbursementTypeLookupOpen}

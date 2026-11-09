@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { CashVoucherAccountingTableColumnId } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import type { ModuleDataEntryClearAction, ModuleDataEntryColumn } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -8,11 +9,12 @@ import type {
   CashVoucherTaxDetails,
   CashVoucherFormErrors,
   CashVoucherPartyDropdownOption,
-  CashVoucherAccountingColumnId,
   CashVoucherDetailColumnId,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 
 export type VoucherDataEntryProps = {
+  reimbursementReference?: string;
+  isCashAdvanceFlow?: boolean;
   currency: string;
   canAddDisbursementType: boolean;
   canAddPartyName: boolean;
@@ -45,10 +47,11 @@ export type CashVoucherEntryUpdater = (entryId: string, field: keyof CashVoucher
 export type CashVoucherEntryFieldsUpdater = (entryId: string, updates: Partial<CashVoucherLineEntry>) => void;
 
 export type CashVoucherAccountingEntryColumnsParams = {
+  reimbursementReference?: string;
   canAddPartyName: boolean;
   chartAccounts: ModuleChartAccount[];
-  columnLabels: Record<CashVoucherAccountingColumnId, string>;
-  columnWidths: Record<CashVoucherAccountingColumnId, number>;
+  columnLabels: Record<CashVoucherAccountingTableColumnId, string>;
+  columnWidths: Record<CashVoucherAccountingTableColumnId, number>;
   ewtOptions?: AppAdvancedDropdownOption[];
   isReadonly: boolean;
   onAddPartyName: () => void;
@@ -63,7 +66,7 @@ export type CashVoucherAccountingEntryColumnsParams = {
 };
 
 export type CashVoucherExpenseEntryColumnsParams = {
-  accountingColumns: Record<CashVoucherAccountingColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
+  accountingColumns: Record<CashVoucherAccountingTableColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
   canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;
   ewtOptions: AppAdvancedDropdownOption[];
@@ -84,7 +87,8 @@ export type CashVoucherExpenseEntryColumnsParams = {
 };
 
 export type CashVoucherAccountingEntryTableProps = {
-  accountingColumns?: Record<CashVoucherAccountingColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
+  sectionNumber?: number;
+  accountingColumns?: Record<CashVoucherAccountingTableColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
   accountingRows: CashVoucherLineEntry[];
   errors: CashVoucherFormErrors;
   isReadonly: boolean;
@@ -101,7 +105,8 @@ export type CashVoucherAccountingEntryTableProps = {
 };
 
 export type CashVoucherDetailEntryTableProps = {
-  accountingColumns: Record<CashVoucherAccountingColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
+  isCashAdvanceFlow?: boolean;
+  accountingColumns: Record<CashVoucherAccountingTableColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
   canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;
   errors: CashVoucherFormErrors;

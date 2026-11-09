@@ -1,13 +1,14 @@
-import { getExpenseEntryColumnTotal } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
-import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
+import {
+  getExpenseEntryColumnTotal,
+  applyVoucherPartyToEntryUpdates,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
+
 import { useCallback, useMemo } from "react";
 import {
   CashVoucherAccountingColumnLabels,
   CashVoucherAccountingColumnWidths,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
-import {
-  applyVoucherPartyToEntryUpdates,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
+
 import { useCashVoucherEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherEntryLookups";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type { VoucherDataEntryProps } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
@@ -15,9 +16,13 @@ import type { CashVoucherLineEntry } from "@gr8books/frontend/products/books/typ
 import { CashVoucherAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/entries/CashVoucherAccountingEntryTable";
 import { createCashVoucherAccountingEntryColumns } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/entries/CashVoucherEntryColumns";
 import { CashVoucherDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/entries/CashVoucherDetailEntryTable";
+import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
+    reimbursementReference,
     canAddDisbursementType,
     canAddPartyName,
     canAddResponsibilityCenter,
@@ -25,6 +30,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
     currency,
     errors,
     isReadonly,
+    isCashAdvanceFlow,
     onAddEntries,
     onAddDisbursementType,
     onAddPartyName,
@@ -79,6 +85,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   const detailColumns = useMemo(
     () =>
       createCashVoucherAccountingEntryColumns({
+        reimbursementReference,
         canAddPartyName,
         chartAccounts,
         columnLabels: CashVoucherAccountingColumnLabels,
@@ -96,6 +103,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         vatOptions,
       }),
     [
+      reimbursementReference,
       canAddPartyName,
       chartAccounts,
       ewtOptions,
@@ -150,6 +158,8 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   return (
     <div className="grid gap-5">
       <CashVoucherDetailEntryTable
+        key={isCashAdvanceFlow ? "cash-advance" : "standard"}
+        isCashAdvanceFlow={isCashAdvanceFlow}
         accountingColumns={detailColumns}
         canAddDisbursementType={canAddDisbursementType}
         canAddResponsibilityCenter={canAddResponsibilityCenter}
@@ -175,20 +185,24 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         updateExpenseEntryFields={updateExpenseEntryFields}
         vatOptions={vatOptions}
     />
-      <CashDisbursementTotalsSection
+      {!isCashAdvanceFlow && <TransactionTotalsSummary
         number={5}
         title="Cash Voucher Totals"
-        currency={currency}
         rows={[
-          { label: "Subtotal (Gross Amount)", amount: getExpenseEntryColumnTotal(expenseRows, "amount") },
-          { label: "Net of VAT", amount: getExpenseEntryColumnTotal(expenseRows, "netAmount") },
-          { label: "Input VAT", amount: getExpenseEntryColumnTotal(expenseRows, "vatAmount") },
-          { label: "Less: Withholding Tax", amount: getExpenseEntryColumnTotal(expenseRows, "atcAmount"), deduction: true },
+          { label: "Subtotal (Gross Amount)", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "amount"), currency) },
+          { label: "Net of VAT", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "netAmount"), currency) },
+          { label: "Input VAT", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "vatAmount"), currency) },
+          {
+            label: "Less: Withholding Tax",
+            value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "atcAmount"), currency, true),
+          },
         ]}
         totalLabel="Amount for Disbursement"
-        totalAmount={getExpenseEntryColumnTotal(expenseRows, "disburseAmount")}
-      />
+        totalValue={formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "disburseAmount"), currency)}
+        className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
+      />}
       <CashVoucherAccountingEntryTable
+        sectionNumber={isCashAdvanceFlow ? 5 : 6}
         accountingColumns={accountingColumns}
         accountingRows={entries}
         errors={errors}
@@ -208,3 +222,6 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   );
 }
 
+function formatCashVoucherSummaryMoney(amount: number | string, currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
+}

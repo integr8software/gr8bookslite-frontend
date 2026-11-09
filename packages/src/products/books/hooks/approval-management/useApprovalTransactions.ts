@@ -36,6 +36,12 @@ import type {
   ApprovalTransactionRow,
 } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { canSetCashAdvanceApprovalAmount } from "@gr8books/frontend/products/books/data/approval-management/ApprovalTransactionData";
+import { useCashAdvanceRowApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceRowApproval";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { CashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherQueryKeys";
+import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
+import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 
 type ApprovalTransactionAction = "approve" | "disapprove";
 type ApprovalTransactionActionVariables = Parameters<typeof ApproveApprovalTransaction>[0];
@@ -63,6 +69,12 @@ export function useApprovalTransactions() {
   const [selectedApproverId, setSelectedApproverId] = useState(AllApproversFilter);
   const [previewTransaction, setPreviewTransaction] = useState<ApprovalTransactionRow | null>(null);
   const [actionDialog, setActionDialog] = useState<ApprovalTransactionActionDialogState | null>(null);
+  const eligibleForAmountApproval = Boolean(actionDialog?.action === "approve" && canSetCashAdvanceApprovalAmount(actionDialog.record.transaction));
+  const cashAdvanceApproval = useCashAdvanceRowApproval({
+    referenceId: actionDialog?.record.referenceId,
+    enabled: eligibleForAmountApproval,
+  });
+  const canSetApprovedAmount = eligibleForAmountApproval && cashAdvanceApproval.approvalAmountEnabled;
   const modulesQuery = useQuery({
     queryKey: ApprovalManagementQueryKeys.modules(activeCompanyId),
     queryFn: GetApprovalManagementModules,
@@ -165,6 +177,8 @@ export function useApprovalTransactions() {
     table,
     transactionsQuery,
     updateActionRemarks,
+    canSetApprovedAmount,
+    cashAdvanceApproval,
   };
 
   function useTransactionStatusMutation(
@@ -175,6 +189,16 @@ export function useApprovalTransactions() {
     return useMutation({
       mutationFn,
       onSuccess: async (updatedTransaction) => {
+        if (updatedTransaction.moduleScope === "CV" || updatedTransaction.moduleScope === "DV") {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: updatedTransaction.moduleScope === "CV" ? CashVoucherQueryKeys.all : DisbursementVoucherQueryKeys.all }),
+            queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId) }),
+            queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
+          ]);
+        }
+        if (updatedTransaction.moduleScope === "CA") {
+          await queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+        }
         queryClient.setQueryData<ApprovalTransactionApiRecord[]>(ApprovalManagementQueryKeys.transactions(activeCompanyId), (transactions = []) =>
           transactions.map((transaction) => (transaction.id === updatedTransaction.id ? updatedTransaction : transaction)),
         );
@@ -209,6 +233,7 @@ export function useApprovalTransactions() {
   }
 
   function openActionDialog(action: ApprovalTransactionAction, record: ApprovalTransactionRow) {
+    cashAdvanceApproval.reset();
     setActionDialog({ action, record, remarks: "" });
   }
 
@@ -229,9 +254,13 @@ export function useApprovalTransactions() {
       return;
     }
 
+    const hasApprovedAmount = canSetApprovedAmount;
+    if (eligibleForAmountApproval && (cashAdvanceApproval.error || cashAdvanceApproval.isLoading)) return;
+
     const payload = {
       data: {
         remarks: actionDialog.remarks.trim() || null,
+        ...(hasApprovedAmount ? { cashAdvanceRows: cashAdvanceApproval.cashAdvanceRows } : {}),
       },
       transactionId: actionDialog.record.id,
     };

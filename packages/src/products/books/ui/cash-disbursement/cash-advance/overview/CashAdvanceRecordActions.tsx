@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CashAdvanceApprovalTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceApprovalTable";
 import { Ban, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   CashAdvanceStatuses,
@@ -48,7 +49,7 @@ export function CashAdvanceRecordActions({
     enabled: hasApprovalSetup,
     referenceId: record.id,
     referenceNo: record.transNo,
-  });
+  }, undefined, dialogAction === "approve");
 
   const items: ModuleActionMenuItem[] = canEdit
     ? [{ type: "link", icon: Edit3, label: "Edit", href: getCashAdvanceEditLink(record.id) }]
@@ -149,6 +150,7 @@ export function CashAdvanceRecordActions({
       {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen
+          maxWidthClassName={dialogAction === "approve" ? "max-w-3xl" : undefined}
           title={dialogAction === "approve" ? record.transNo : statusDialogCopy.title}
           description={dialogAction === "approve" ? "Are you sure you want to approve this transaction?" : statusDialogCopy.description}
           confirmLabel={statusDialogCopy.confirmLabel}
@@ -156,7 +158,10 @@ export function CashAdvanceRecordActions({
           iconTone={dialogAction === "approve" ? "approve" : statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
-          isConfirmDisabled={dialogAction === "disapprove" && !reason.trim()}
+          isConfirmDisabled={
+            (dialogAction === "disapprove" && !reason.trim()) ||
+            (dialogAction === "approve" && Boolean(approval.error || approval.isLoading))
+          }
           isPending={approval.isPending}
           content={
             dialogAction === "disapprove" ? (
@@ -173,21 +178,34 @@ export function CashAdvanceRecordActions({
                 />
               </label>
             ) : dialogAction === "approve" ? (
-              <label className="block text-left">
-                <span className="text-sm font-semibold text-darknavy">Remarks</span>
-                <textarea
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  placeholder="Add remarks for this action"
-                  rows={3}
-                  className="mt-2 min-h-24 w-full rounded-md border border-darknavy/15 p-3 text-sm text-darknavy outline-none shadow-sm placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
-                />
-              </label>
+              <>
+                {approval.isLoading ? <p role="status" className="mb-3 text-sm">Loading approval settings...</p> : null}
+                {!approval.canSetApprovedAmount && approval.error ? <p role="alert" className="mb-3 text-sm text-coralpink">{approval.error}</p> : null}
+                {approval.canSetApprovedAmount ? (
+                  <CashAdvanceApprovalTable
+                    rows={approval.rows}
+                    rowApproval={approval.rowApproval}
+                    error={approval.error}
+                    isLoading={approval.isLoading}
+                  />
+                ) : null}
+                <label className="block text-left">
+                  <span className="text-sm font-semibold text-darknavy">Remarks</span>
+                  <textarea
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
+                    placeholder="Add remarks for this action"
+                    rows={3}
+                    className="mt-2 min-h-24 w-full rounded-md border border-darknavy/15 p-3 text-sm text-darknavy outline-none shadow-sm placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                  />
+                </label>
+              </>
             ) : undefined
           }
           onCancel={() => {
             setDialogAction(null);
             setReason("");
+            approval.resetApprovedAmount();
           }}
           onConfirm={async () => {
             if (dialogAction === "deleteDraft") {
@@ -209,6 +227,7 @@ export function CashAdvanceRecordActions({
             }
             setDialogAction(null);
             setReason("");
+            approval.resetApprovedAmount();
           }}
         />
       ) : null}

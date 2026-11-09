@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import {
   PettyCashReplenishmentAccountingColumnLabels,
   PettyCashReplenishmentAccountingColumnOrder,
@@ -33,7 +33,7 @@ export function PettyCashReplenishmentAccountingEntryTable({
     columnOrder,
     visibleColumnIds,
     columnWidths,
-    columnLabels: savedColumnLabels,
+    columnLabels,
     handleMoveColumn: moveColumn,
     handleToggleColumnVisibility: toggleColumnVisibility,
     handleUpdateColumnHeader: updateColumnHeader,
@@ -48,19 +48,6 @@ export function PettyCashReplenishmentAccountingEntryTable({
     defaultColumnLabels: PettyCashReplenishmentAccountingColumnLabels,
     protectedColumnIds: PettyCashReplenishmentProtectedAccountingColumnIds,
   });
-
-  const columnLabels = useMemo(() => ({
-    ...savedColumnLabels,
-    responsibilityCenter: savedColumnLabels.responsibilityCenter === "Responsibility Center Name"
-      ? PettyCashReplenishmentAccountingColumnLabels.responsibilityCenter
-      : savedColumnLabels.responsibilityCenter,
-  }), [savedColumnLabels]);
-
-  useEffect(() => {
-    if (savedColumnLabels.responsibilityCenter === "Responsibility Center Name") {
-      updateColumnHeader("responsibilityCenter", PettyCashReplenishmentAccountingColumnLabels.responsibilityCenter);
-    }
-  }, [savedColumnLabels.responsibilityCenter, updateColumnHeader]);
 
   const allColumns = useMemo(
     () =>
@@ -176,6 +163,8 @@ export function PettyCashReplenishmentAccountingEntryTable({
       onUpdateColumnHeader={handleUpdateColumnHeader}
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
+      summaryEndColumnId="credit"
+      summaryEndContent={<span className="text-sm font-semibold text-darknavy">Variance: {Math.abs(totalDebit - totalCredit).toFixed(2)}</span>}
       summaryCells={{ debit: totalDebit.toFixed(2), credit: totalCredit.toFixed(2) }}
     />
   );

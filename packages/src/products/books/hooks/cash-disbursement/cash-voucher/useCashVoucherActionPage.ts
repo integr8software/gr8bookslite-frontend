@@ -330,9 +330,9 @@ export function useCashVoucherActionPage() {
     enabled: activeCompanyId !== null && mode === CashVoucherFormModes.Add && Boolean(sourceCaNo) && !isReimbursementFlow,
   });
   const reimbursementCandidatesQuery = useQuery({
-    queryKey: CashAdvanceQueryKeys.settlementCandidates("REIMBURSEMENT", activeCompanyId, activeBranchId),
-    queryFn: () => fetchCashAdvanceSettlementCandidates("REIMBURSEMENT", activeBranchId),
-    enabled: activeCompanyId !== null && mode === CashVoucherFormModes.Add && Boolean(sourceCaNo) && isReimbursementFlow,
+    queryKey: CashAdvanceQueryKeys.settlementCandidates("REIMBURSEMENT", activeCompanyId, activeBranchId, "CV"),
+    queryFn: () => fetchCashAdvanceSettlementCandidates("REIMBURSEMENT", activeBranchId, "CV"),
+    enabled: activeCompanyId !== null && mode === CashVoucherFormModes.Add,
   });
   const reimbursementCandidates = useMemo(() => mode === CashVoucherFormModes.Add ? reimbursementCandidatesQuery.data ?? [] : [], [mode, reimbursementCandidatesQuery.data]);
   const cashAdvanceCopyFromCandidates = useMemo(
@@ -1162,7 +1162,7 @@ export function useCashVoucherActionPage() {
     if (isReadonly) return existingVoucher;
     if (isSubmittingRef.current) return undefined;
     if (existingVoucher?.status === CashVoucherStatuses.Posted && !isDirty) return existingVoucher;
-    const valuesForSubmit = requestCashVoucherSubmit(CashVoucherStatuses.ForApproval, false);
+    const valuesForSubmit = requestCashVoucherSubmit(hasApprovalSetup ? CashVoucherStatuses.ForApproval : CashVoucherStatuses.Posted, false);
     return valuesForSubmit ? confirmCashVoucherSubmit(valuesForSubmit, false) : undefined;
   }
 
@@ -1808,9 +1808,10 @@ export function useCashVoucherActionPage() {
     const advance = selected[0];
     const amount = advance.availableAmount;
     const refId = `CA-REIMBURSEMENT:${advance.id}`;
-    const particulars = `Reimbursement for Cash Advance ${advance.transactionNo}`;
+    const particulars = advance.remarks ?? "";
     const entry = createBlankCashVoucherLineEntry({
       copiedFrom: "Cash Advance", accountCode: advance.accountCode, accountName: advance.accountTitle,
+      disbursementTypeId: advance.disbursementTypeId, disbursementType: advance.disbursementTypeName,
       credit: 0, debit: amount, particulars, partyCode: advance.partyCode, partyName: advance.partyName,
       refId, remarks: particulars, status: BalancedEntryStatus,
       taxDetails: { ...createTaxDetails(amount, "0%"), amount, grossAmount: amount, refId }, taxRate: "0%", vatType: "",
@@ -1818,7 +1819,7 @@ export function useCashVoucherActionPage() {
     setValues((current) => ({
       ...current, ...mergeCopiedEntries(current, [entry]), currency: advance.currency,
       exchangeRate: String(advance.exchangeRate), partyCode: advance.partyCode, partyName: advance.partyName,
-      referenceModule: "Cash Advance Reimbursement", voucherReferenceNo: `CA:${advance.transactionNo}`,
+      referenceModule: "Cash Advance Reimbursement", voucherReferenceNo: `JV:${advance.journalVoucherNo}`,
       remarks: particulars,
     }));
     toast.success(`Copied reimbursement for ${advance.transactionNo}.`);

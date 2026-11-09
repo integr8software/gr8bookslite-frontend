@@ -66,7 +66,7 @@ export function mapPartyRecordToLookupParty(record: PartyInformationRecord): Acc
     classification: record.classification,
     contactNo: record.contactNo,
     contactPerson: record.contactPerson,
-    defaultPayableAccount: record.defaultPayableAccount || record.employeePayableAccount,
+    defaultPayableAccount: record.defaultPayableAccount,
     defaultPurchaseEwtTaxSourceKey: record.defaultPurchaseEwtTaxSourceKey,
     defaultPurchaseFwtTaxSourceKey: record.defaultPurchaseFwtTaxSourceKey,
     defaultPurchaseInputVatTaxSourceKey: record.defaultPurchaseInputVatTaxSourceKey,

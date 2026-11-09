@@ -4,6 +4,8 @@ import type {
   ExpenseEntryColumnId,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
 export const DisbursementVoucherLineEntriesField = "lineEntries";
+export const DisbursementVoucherCashAdvanceAmountColumnWidth = 180;
+export const DisbursementVoucherCashAdvanceDetailColumnIds: ExpenseEntryColumnId[] = ["partyName", "disbursementType", "amount", "particulars", "refId"];
 
 export const DisbursementAccountingAccountNameColumnId: DisbursementAccountingGridColumnId = "accountName";
 export const DisbursementAccountingDebitColumnId: DisbursementAccountingGridColumnId = "debit";
@@ -70,7 +72,7 @@ export const ProtectedDisbursementAccountingGridColumnIds = new Set<Disbursement
 
 export const DefaultDisbursementAccountingGridColumnLabels: Record<DisbursementAccountingGridColumnId, string> = {
   accountCode: "Account Code",
-  accountName: "Account Name",
+  accountName: "Account Title",
   credit: "Credit",
   debit: "Debit",
   particulars: "Particulars",
@@ -133,16 +135,11 @@ export const DefaultExpenseEntryColumnWidths: Record<ExpenseEntryColumnId, numbe
 };
 
 export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
-  "partyCode",
   "partyName",
   "accountCode",
-  DisbursementAccountingAccountNameColumnId,
-  DisbursementAccountingDebitColumnId,
-  DisbursementAccountingCreditColumnId,
-  "vatType",
-  "atcCode",
-  "responsibilityCenterCode",
-  "responsibilityCenter",
+  "accountName",
+  "debit",
+  "credit",
   "particulars",
   "refId",
 ];
@@ -150,13 +147,13 @@ export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = 
 export const DefaultVisibleDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
   "partyName",
   "accountCode",
-  DisbursementAccountingAccountNameColumnId,
-  DisbursementAccountingDebitColumnId,
-  DisbursementAccountingCreditColumnId,
+  "accountName",
+  "debit",
+  "credit",
   "particulars",
 ];
 
-export const ProtectedDisbursementEntryColumnIds = new Set<DisbursementEntryColumnId>([DisbursementAccountingAccountNameColumnId, DisbursementAccountingDebitColumnId, DisbursementAccountingCreditColumnId]);
+export const ProtectedDisbursementEntryColumnIds = new Set<DisbursementEntryColumnId>(["accountName", "debit", "credit"]);
 
 export const DisbursementEntryColumnLabels: Record<DisbursementEntryColumnId, string> = {
   accountCode: "Account Code",
@@ -198,6 +195,7 @@ export const AccountingPartyFallbackValuePrefix = "entry-party:";
 export const MultiCheckColumnIds = new Set<string>(["checkNo", "checkStatus", "checkDate"]);
 
 export const DisbursementVoucherDetailTablePreferencesStorageKey = "gr8books:disbursement-voucher:detail-table-preferences-v2";
-export const DisbursementVoucherAccountingTablePreferencesStorageKey = "gr8books:disbursement-voucher:accounting-table-preferences-v2";
+export const DisbursementVoucherCashAdvanceDetailTablePreferencesStorageKey = `${DisbursementVoucherDetailTablePreferencesStorageKey}:cash-advance`;
+export const DisbursementVoucherAccountingTablePreferencesStorageKey = "gr8books:disbursement-voucher:accounting-table-preferences";
 export const CashDisbursementAccountingGridSessionStorageKey = "cash-disbursement-accounting-grid";
 

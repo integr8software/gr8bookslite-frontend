@@ -8,6 +8,21 @@ export const JournalVoucherHref = "/books/general-journal/journal-voucher";
 
 export const JournalVoucherTablePaginationStorageKey = "general-journal.journal-voucher";
 
+export const JournalVoucherTotalsPreferencesStorageKey = "journal-voucher:visible-totals";
+
+export const JournalVoucherTotalsRowOptions = [
+  "Subtotal (Gross Amount)",
+  "Net of VAT",
+  "Input VAT",
+  "Output VAT",
+  "VAT Amount",
+  "Creditable Withholding Tax",
+  "Expanded Withholding Tax",
+  "Final Withholding Tax",
+  "Withholding Tax",
+  "Refund Outstanding",
+] as const;
+
 export const JournalVoucherTableColumns = [
   {
     key: "transactionNo",
@@ -126,11 +141,12 @@ export const JournalVoucherLineColumnIds = [
   "debit",
   "credit",
   "particulars",
+  "refNo",
 ] as const;
 
-export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit", "particulars"]);
+export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit"]);
 
-export const JournalVoucherLineDefaultVisibleColumnIds = [...JournalVoucherLineColumnIds];
+export const JournalVoucherLineDefaultVisibleColumnIds = JournalVoucherLineColumnIds.filter((columnId) => columnId !== "refNo");
 
 export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, string> = {
   accountCode: "Account Code",
@@ -139,6 +155,7 @@ export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, 
   partyName: "Party Name",
   debit: "Debit",
   credit: "Credit",
+  refNo: "Reference No",
 };
 
 export const JournalVoucherLineColumnWidths: Record<JournalVoucherLineColumnId, number> = {
@@ -146,6 +163,7 @@ export const JournalVoucherLineColumnWidths: Record<JournalVoucherLineColumnId, 
   accountTitle: 220,
   debit: 105,
   credit: 105,
+  refNo: 170,
   partyName: 220,
   particulars: 260,
 };

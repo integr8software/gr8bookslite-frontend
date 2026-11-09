@@ -1,4 +1,4 @@
-import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
+
 import { useMemo, useState } from "react";
 import {
   RevolvingFundReplenishmentCashAccountCode,
@@ -21,6 +21,8 @@ import type {
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { RevolvingFundReplenishmentDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentDetailEntryTable";
 import { RevolvingFundReplenishmentAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentAccountingEntryTable";
+import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 export function RevolvingFundReplenishmentEntrySection({
   canAddSupplierName,
@@ -286,18 +288,24 @@ export function RevolvingFundReplenishmentEntrySection({
         supplierOptions={supplierOptions}
         title="Revolving Fund for Replenishment"
     />
-      <CashDisbursementTotalsSection
+      <TransactionTotalsSummary
         number={4}
         title="Revolving Fund Replenishment Totals"
-        currency={page.values.currency}
         rows={[
-          { label: "Subtotal (Gross Amount)", amount: page.totals.totalAmount },
-          { label: "Net of VAT", amount: page.totals.netAmount },
-          { label: "Input VAT", amount: page.totals.vatAmount },
-          { label: "Less: Withholding Tax", amount: page.totals.ewtAmount, deduction: true },
+          {
+            label: "Subtotal (Gross Amount)",
+            value: formatRevolvingFundReplenishmentSummaryMoney(page.totals.totalAmount, page.values.currency),
+          },
+          { label: "Net of VAT", value: formatRevolvingFundReplenishmentSummaryMoney(page.totals.netAmount, page.values.currency) },
+          { label: "Input VAT", value: formatRevolvingFundReplenishmentSummaryMoney(page.totals.vatAmount, page.values.currency) },
+          {
+            label: "Less: Withholding Tax",
+            value: formatRevolvingFundReplenishmentSummaryMoney(page.totals.ewtAmount, page.values.currency, true),
+          },
         ]}
         totalLabel="Amount for Replenishment"
-        totalAmount={page.totals.disburseAmount}
+        totalValue={formatRevolvingFundReplenishmentSummaryMoney(page.totals.disburseAmount, page.values.currency)}
+        className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
       />
       <RevolvingFundReplenishmentAccountingEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
@@ -315,4 +323,8 @@ export function RevolvingFundReplenishmentEntrySection({
     />
     </div>
   );
+}
+
+function formatRevolvingFundReplenishmentSummaryMoney(amount: number | string, currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
 }

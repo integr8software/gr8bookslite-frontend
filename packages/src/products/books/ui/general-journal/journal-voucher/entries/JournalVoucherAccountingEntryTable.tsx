@@ -237,9 +237,8 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
 
   return (
     <ModuleDataEntry
-      rowNumberColumnWidth={48}
+      rowNumberColumnWidth={64}
       autoGrow
-      fitColumnsToContainer
       integratedHeader
       bordered
       collapsible
@@ -256,6 +255,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
           Variance: {formatJournalVoucherAmount(Math.abs(page.totals.variance))}
         </span>
       }
+      summaryEndColumnId="credit"
       getCellValue={(line, columnId) => (isJournalVoucherLineColumnId(columnId) ? getLineExportCell(line, columnId) : "")}
       isDraggable={false}
       isReadonly

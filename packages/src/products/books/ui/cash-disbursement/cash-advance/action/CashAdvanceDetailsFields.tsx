@@ -57,6 +57,7 @@ export function CashAdvanceDetailsFields({
   onUpdateField: <Key extends keyof CashAdvanceFormValues>(key: Key, value: CashAdvanceFormValues[Key]) => void;
   onSelectRequestor: (party: {
     partyName: string;
+    partyCode?: string;
     defaultPaymentTypeId?: string;
     defaultPaymentTypeName?: string;
     defaultBankAccountId?: string;
@@ -177,6 +178,7 @@ export function CashAdvanceDetailsFields({
                   const party = partyOptions.find((item) => item.partyName === option.value);
                   if (party) onSelectRequestor({
                     partyName: String(party.partyName),
+                    partyCode: String(party.partyCode ?? ""),
                     defaultPaymentTypeId: String(party.defaultPaymentTypeId ?? ""),
                     defaultPaymentTypeName: String(party.defaultPaymentTypeName ?? ""),
                     defaultBankAccountId: String(party.defaultBankAccountId ?? ""),

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { CashAdvanceApprovalAmountField } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceApprovalAmountField";
 import { useQuery } from "@tanstack/react-query";
 import { fetchCashAdvanceDisbursementTypeOptions, fetchCashAdvancePartyOptions } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
@@ -33,8 +34,11 @@ import {
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 
 export function CashAdvanceDetailEntryTable({
+  rowApproval,
   canAddDisbursementType,
   error,
+  itemError,
+  disbursementTypeError,
   employeeOptions,
   employeeEmptyMessage = "No Employee Name options found.",
   isReadonly,
@@ -85,6 +89,8 @@ export function CashAdvanceDetailEntryTable({
         originalItems,
         canAddDisbursementType,
         disbursementTypeEmptyMessage,
+        itemError,
+        disbursementTypeError,
         employeeOptions: detailEmployeeOptions,
         employeeEmptyMessage,
         disbursementTypeOptions,
@@ -97,13 +103,25 @@ export function CashAdvanceDetailEntryTable({
         responsibilityCenterOptions,
         rows,
       }),
-    [originalItems, canAddDisbursementType, detailEmployeeOptions, employeeEmptyMessage, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
+    [originalItems, canAddDisbursementType, detailEmployeeOptions, employeeEmptyMessage, disbursementTypeEmptyMessage, disbursementTypeOptions, itemError, disbursementTypeError, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
   );
   const columns = useMemo<ModuleDataEntryColumn<CashAdvanceItem>[]>(
     () =>
-      columnOrder
-        .filter((columnId) => visibleColumnIds.includes(columnId))
+      columnOrder.flatMap((columnId) => columnId === "amount" && rowApproval ? [columnId, "approvedAmount"] : [columnId])
+        .filter((columnId) => columnId === "approvedAmount" || visibleColumnIds.includes(columnId))
         .map((columnId) => {
+          if (columnId === "approvedAmount" && rowApproval) return {
+            id: "approvedAmount", header: "Approved Amount", width: 180, widthClassName: "w-44",
+            renderCell: (row: CashAdvanceItem) => <CashAdvanceApprovalAmountField
+              variant="cell"
+              employeeName={row.partyName}
+              value={rowApproval.amounts[row.id]}
+              error={rowApproval.errors[row.id]}
+              disabled={rowApproval.disabled}
+              readOnly={rowApproval.readOnly}
+              onChange={(value) => rowApproval.onChange(row.id, value)}
+            />,
+          };
           const column = allColumns[columnId];
           if (!column) return null;
 
@@ -114,7 +132,7 @@ export function CashAdvanceDetailEntryTable({
           };
         })
         .filter((column): column is NonNullable<typeof column> => Boolean(column)),
-    [allColumns, columnLabels, columnOrder, columnWidths, visibleColumnIds],
+    [allColumns, columnLabels, columnOrder, columnWidths, visibleColumnIds, rowApproval],
   );
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
@@ -147,7 +165,7 @@ export function CashAdvanceDetailEntryTable({
       canConfigureColumnsWhenReadonly
       isReadonly={isReadonly}
       rows={rows}
-      summaryCells={{ amount: formatCashAdvanceAmount(totalAmount) }}
+      summaryCells={{ amount: formatCashAdvanceAmount(totalAmount), ...(rowApproval ? { approvedAmount: formatCashAdvanceAmount(rows.reduce((sum, row) => sum + Math.round(Number(rowApproval.amounts[row.id] || 0) * 100), 0) / 100) } : {}) }}
       summaryRowHeader="Totals"
       title="List of Cash Advances"
       onAddRows={onAddRows}

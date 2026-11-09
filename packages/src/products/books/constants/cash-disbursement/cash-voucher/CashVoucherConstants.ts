@@ -26,6 +26,8 @@ export const CashVoucherTablePreferencesStorageKey = "gr8booksneo:cash-voucher:t
 export const CashVoucherTablePreferencesModuleKey = "cash-disbursement:cash-voucher";
 
 export const CashVoucherDetailTablePreferencesStorageKey = "gr8books:cash-voucher:detail-table-preferences";
+export const CashVoucherCashAdvanceDetailTablePreferencesStorageKey = `${CashVoucherDetailTablePreferencesStorageKey}:cash-advance`;
+export const CashVoucherCashAdvanceDetailColumnIds: CashVoucherDetailColumnId[] = ["partyName", "disbursementType", "amount", "particulars", "refId"];
 export const CashVoucherAccountingTablePreferencesStorageKey = "gr8books:cash-voucher:accounting-table-preferences";
 export const CashVoucherAccountingGridSessionStorageKey = "cash-disbursement-accounting-grid";
 
@@ -192,32 +194,29 @@ export const CashVoucherProtectedDetailColumnIds = new Set<CashVoucherDetailColu
 
 // Accounting entry table columns
 export const CashVoucherAccountingColumns = [
-  { id: "partyCode", label: "Party Code", width: 100, defaultVisible: false, protected: false },
   { id: "partyName", label: "Party Name", width: 220, defaultVisible: true, protected: false },
   { id: "accountCode", label: "Account Code", width: 160, defaultVisible: true, protected: false },
   { id: "accountName", label: "Account Title", width: 220, defaultVisible: true, protected: true },
   { id: "debit", label: "Debit", width: 105, defaultVisible: true, protected: true },
   { id: "credit", label: "Credit", width: 105, defaultVisible: true, protected: true },
-  { id: "vatType", label: "VAT Type", width: 160, defaultVisible: false, protected: false },
-  { id: "atcCode", label: "EWT Code", width: 135, defaultVisible: false, protected: false },
-  { id: "responsibilityCenterCode", label: "Responsibility Center Code", width: 200, defaultVisible: false, protected: false },
-  { id: "responsibilityCenter", label: "Responsibility Center", width: 190, defaultVisible: false, protected: false },
   { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: false },
   { id: "refId", label: "Reference No", width: 170, defaultVisible: false, protected: false },
 ] as const satisfies readonly CashVoucherEntryColumnConfig<CashVoucherAccountingColumnId>[];
 
+export type CashVoucherAccountingTableColumnId = (typeof CashVoucherAccountingColumns)[number]["id"];
+
 // Derived order, labels, widths, and visibility settings for accounting entries
-export const CashVoucherDefaultAccountingColumnIds: CashVoucherAccountingColumnId[] = CashVoucherAccountingColumns.map(({ id }) => id);
-export const CashVoucherDefaultVisibleAccountingColumnIds: CashVoucherAccountingColumnId[] = CashVoucherAccountingColumns.filter(
+export const CashVoucherDefaultAccountingColumnIds: CashVoucherAccountingTableColumnId[] = CashVoucherAccountingColumns.map(({ id }) => id);
+export const CashVoucherDefaultVisibleAccountingColumnIds: CashVoucherAccountingTableColumnId[] = CashVoucherAccountingColumns.filter(
   ({ defaultVisible }) => defaultVisible,
 ).map(({ id }) => id);
 export const CashVoucherAccountingColumnLabels = Object.fromEntries(
   CashVoucherAccountingColumns.map(({ id, label }) => [id, label]),
-) as Record<CashVoucherAccountingColumnId, string>;
+) as Record<CashVoucherAccountingTableColumnId, string>;
 export const CashVoucherAccountingColumnWidths = Object.fromEntries(
   CashVoucherAccountingColumns.map(({ id, width }) => [id, width]),
-) as Record<CashVoucherAccountingColumnId, number>;
-export const CashVoucherProtectedAccountingColumnIds = new Set<CashVoucherAccountingColumnId>(
+) as Record<CashVoucherAccountingTableColumnId, number>;
+export const CashVoucherProtectedAccountingColumnIds = new Set<CashVoucherAccountingTableColumnId>(
   CashVoucherAccountingColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
 );
 

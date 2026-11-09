@@ -66,7 +66,7 @@ export function PartyContactInformationTab({
             readOnly={isReadonly}
             disabled={isDetailsDisabled && !isReadonly}
             className={PartyManagementFieldClassName}
-            placeholder="Contact person"
+            placeholder={isReadonly ? "" : "Contact person"}
           />
         </Field>
         <Field label="Email Address" error={errors.email}>
@@ -78,7 +78,7 @@ export function PartyContactInformationTab({
             readOnly={isReadonly}
             disabled={isDetailsDisabled && !isReadonly}
             className={PartyManagementFieldClassName}
-            placeholder="name@example.com"
+            placeholder={isReadonly ? "" : "name@example.com"}
           />
         </Field>
         <Field label="Mobile Number" error={errors.contactNo}>
@@ -97,7 +97,7 @@ export function PartyContactInformationTab({
             disabled={isDetailsDisabled && !isReadonly}
             maxLength={16}
             className={PartyManagementFieldClassName}
-            placeholder={PhilippineContactNumberPlaceholder}
+            placeholder={isReadonly ? "" : PhilippineContactNumberPlaceholder}
           />
         </Field>
         <Field label="Landline" error={errors.landline}>
@@ -109,7 +109,7 @@ export function PartyContactInformationTab({
             readOnly={isReadonly}
             disabled={isDetailsDisabled && !isReadonly}
             className={PartyManagementFieldClassName}
-            placeholder="(02) 1231-1223"
+            placeholder={isReadonly ? "" : "(02) 1231-1223"}
           />
         </Field>
       </div>
@@ -806,7 +806,7 @@ function SectionHeading({
             disabled={disabled}
             isSearchable={false}
             options={sameAsOptions}
-            placeholder="Same As Address"
+            placeholder={disabled ? "" : "Same As Address"}
             showSelectionIndicator={false}
             value={syncedSourceAddressId}
             onChange={(value) => {

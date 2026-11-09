@@ -32,6 +32,7 @@ export function AppDialog({
   confirmationLabel = "Confirmation",
   confirmationPhrase,
   content,
+  maxWidthClassName = "max-w-md",
   description,
   iconTone,
   isConfirmDisabled = false,
@@ -113,7 +114,7 @@ export function AppDialog({
         aria-modal="true"
         aria-labelledby="app-dialog-title"
         aria-describedby="app-dialog-description"
-        className="app-dialog-panel w-full max-w-md rounded-lg border border-darknavy/10 bg-white p-5 shadow-[0_28px_90px_rgba(33,39,56,0.24)]"
+        className={`app-dialog-panel w-full ${maxWidthClassName} rounded-lg border border-darknavy/10 bg-white p-5 shadow-[0_28px_90px_rgba(33,39,56,0.24)]`}
       >
         {resolvedIconTone ? <AppDialogStatusIcon animate={animateIcon} icon={statusIcon} tone={resolvedIconTone} /> : null}
         <h2 id="app-dialog-title" className="text-center text-base font-semibold text-darknavy">

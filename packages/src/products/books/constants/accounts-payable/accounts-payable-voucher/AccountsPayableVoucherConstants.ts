@@ -203,19 +203,15 @@ export const AccountsPayableVoucherExpenseColumnWidths: Record<AccountsPayableVo
   referenceNo: 180,
 };
 
-export const AccountsPayableVoucherAccountingColumnIds = [
+export const AccountsPayableVoucherAccountingColumnIds: readonly AccountsPayableVoucherAccountingColumnId[] = [
+  "partyName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
-  "partyCode",
-  "partyName",
   "particulars",
-  "vatType",
-  "atcCode",
-  "responsibilityCenter",
   "refNo",
-] as const;
+];
 
 export const AccountsPayableVoucherAccountingProtectedColumnIds = new Set<AccountsPayableVoucherAccountingColumnId>([
   "accountTitle",
@@ -224,6 +220,7 @@ export const AccountsPayableVoucherAccountingProtectedColumnIds = new Set<Accoun
 ]);
 
 export const AccountsPayableVoucherAccountingDefaultVisibleColumnIds = [
+  "partyName",
   "accountCode",
   "accountTitle",
   "debit",
@@ -247,10 +244,10 @@ export const AccountsPayableVoucherAccountingColumnLabels: Record<AccountsPayabl
 
 export const AccountsPayableVoucherAccountingColumnWidths: Record<AccountsPayableVoucherAccountingColumnId, number> = {
   accountCode: 160,
-  accountTitle: 260,
-  particulars: 320,
-  debit: 160,
-  credit: 160,
+  accountTitle: 220,
+  particulars: 260,
+  debit: 105,
+  credit: 105,
   vatType: 150,
   atcCode: 140,
   partyCode: 150,

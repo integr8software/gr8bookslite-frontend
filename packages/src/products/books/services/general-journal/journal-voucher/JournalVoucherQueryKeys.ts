@@ -20,8 +20,6 @@ export const JournalVoucherQueryKeys = {
     [...JournalVoucherQueryKeys.all(companyId, branchUnitId), "detail", recordId] as const,
   auditTrail: (companyId: number | null | undefined, branchUnitId: number | null | undefined, recordId?: string, includeAll = false) =>
     [...JournalVoucherQueryKeys.all(companyId, branchUnitId), "audit-trail", recordId, includeAll] as const,
-  numberSuggestion: (companyId?: number | null, branchUnitId?: number | null) =>
-    [...JournalVoucherQueryKeys.all(companyId, branchUnitId), "transaction-number"] as const,
   lookups: (companyId?: number | null, branchUnitId?: number | null) =>
     [...JournalVoucherQueryKeys.all(companyId, branchUnitId), "lookups"] as const,
   copyFromCandidates: (

@@ -358,7 +358,7 @@ export type PartyInformationDetailsFieldsProps = {
   canAddPaymentType?: boolean;
   onAddBank?: () => void;
   onAddAccountTitle?: (field: PartyAccountingAccountField) => void;
-  onAddDisbursementType?: () => void;
+  onAddDisbursementType?: (field?: "employeeAdvanceAccount" | "employeePayableAccount") => void;
   onAddTerm?: (field: "termId" | "liquidationTermId") => void;
   onAddResponsibilityCenter?: () => void;
   onAddPaymentType?: () => void;

@@ -7,6 +7,7 @@ import {
   CashVoucherAccountingColumnWidths,
   CashVoucherDefaultVisibleAccountingColumnIds,
   CashVoucherProtectedAccountingColumnIds,
+  type CashVoucherAccountingTableColumnId,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import {
   getCashVoucherEntryColumnText,
@@ -14,7 +15,6 @@ import {
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
 import { useDataEntryTablePreferences } from "@gr8books/frontend/shared/hooks/module/useDataEntryTablePreferences";
 import type { CashVoucherAccountingEntryTableProps } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
-import type { CashVoucherAccountingColumnId } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { ModuleDataEntry } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import type { ModuleDataEntryColumnOption } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
@@ -32,6 +32,7 @@ export function CashVoucherAccountingEntryTable({
   onInsertEntry,
   onMoveEntry,
   onRemoveEntry,
+  sectionNumber = 6,
   totalCredit,
   totalDebit,
   variance,
@@ -47,7 +48,7 @@ export function CashVoucherAccountingEntryTable({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
-  } = useDataEntryTablePreferences<CashVoucherAccountingColumnId>({
+  } = useDataEntryTablePreferences<CashVoucherAccountingTableColumnId>({
     storageKey: CashVoucherAccountingTablePreferencesStorageKey,
     defaultColumnOrder: CashVoucherDefaultAccountingColumnIds,
     defaultVisibleColumnIds: CashVoucherDefaultVisibleAccountingColumnIds,
@@ -66,7 +67,8 @@ export function CashVoucherAccountingEntryTable({
           if (!col) return null;
           return {
             ...col,
-            header: accountingColumnLabels[columnId] || col.header,
+            preserveWidth: false,
+            header: accountingColumnLabels[columnId],
             width: accountingColumnWidths[columnId] ?? col.width,
           };
         })
@@ -123,7 +125,7 @@ export function CashVoucherAccountingEntryTable({
   return (
     <ModuleDataEntry rowNumberColumnWidth={48} bordered
       isRowReadonly={isPaymentVoucherSourceLockedEntry}
-      sectionNumber={6}
+      sectionNumber={sectionNumber}
       integratedHeader
       collapsible
       collapseOnHeaderClick
@@ -142,6 +144,7 @@ export function CashVoucherAccountingEntryTable({
           Variance: {formatAmount(computedVariance)}
         </span>
       }
+      summaryEndColumnId="credit"
       columns={columns}
       columnOptions={columnOptions}
       rows={accountingRows}

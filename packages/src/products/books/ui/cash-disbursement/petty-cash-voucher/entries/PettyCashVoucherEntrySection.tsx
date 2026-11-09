@@ -1,4 +1,4 @@
-import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
+
 import { useMemo, useState } from "react";
 import {
   clearPettyCashVoucherItems,
@@ -11,6 +11,8 @@ import { usePettyCashVoucherEntryLookups } from "@gr8books/frontend/products/boo
 import type { PettyCashVoucherEntrySectionProps } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { PettyCashVoucherAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherAccountingEntryTable";
 import { PettyCashVoucherDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherDetailEntryTable";
+import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 export function PettyCashVoucherEntrySection({
   canAddDisbursementType,
@@ -118,18 +120,18 @@ export function PettyCashVoucherEntrySection({
         onResponsibilityCenterSearchChange={setResponsibilityCenterSearch}
         onTaxLookupOpen={handleTaxLookupOpen}
       />
-      <CashDisbursementTotalsSection
+      <TransactionTotalsSummary
         number={5}
         title="Petty Cash Voucher Totals"
-        currency={page.values.currency}
         rows={[
-          { label: "Subtotal (Gross Amount)", amount: page.totals.grossAmount },
-          { label: "Net of VAT", amount: page.totals.netAmount },
-          { label: "Input VAT", amount: page.totals.vatAmount },
-          { label: "Less: Withholding Tax", amount: page.totals.atcAmount, deduction: true },
+          { label: "Subtotal (Gross Amount)", value: formatPettyCashVoucherSummaryMoney(page.totals.grossAmount, page.values.currency) },
+          { label: "Net of VAT", value: formatPettyCashVoucherSummaryMoney(page.totals.netAmount, page.values.currency) },
+          { label: "Input VAT", value: formatPettyCashVoucherSummaryMoney(page.totals.vatAmount, page.values.currency) },
+          { label: "Less: Withholding Tax", value: formatPettyCashVoucherSummaryMoney(page.totals.atcAmount, page.values.currency, true) },
         ]}
         totalLabel="Amount for Disbursement"
-        totalAmount={page.totals.disburseAmount}
+        totalValue={formatPettyCashVoucherSummaryMoney(page.totals.disburseAmount, page.values.currency)}
+        className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
       />
       <PettyCashVoucherAccountingEntryTable
         rows={accountingRows}
@@ -139,4 +141,8 @@ export function PettyCashVoucherEntrySection({
       />
     </div>
   );
+}
+
+function formatPettyCashVoucherSummaryMoney(amount: number | string, currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
 }

@@ -68,8 +68,8 @@ export function getAccountingPartyFallbackValue(partyName: string) {
   return normalizedPartyName ? `${CashVoucherAccountingPartyFallbackValuePrefix}${normalizedPartyName}` : "";
 }
 
-export function isCashVoucherEntryColumnId(columnId: string): columnId is CashVoucherAccountingColumnId {
-  return CashVoucherDefaultAccountingColumnIds.includes(columnId as CashVoucherAccountingColumnId);
+export function isCashVoucherEntryColumnId(columnId: string): columnId is (typeof CashVoucherDefaultAccountingColumnIds)[number] {
+  return CashVoucherDefaultAccountingColumnIds.includes(columnId as (typeof CashVoucherDefaultAccountingColumnIds)[number]);
 }
 
 export function isExpenseEntryColumnId(columnId: string): columnId is CashVoucherDetailColumnId {

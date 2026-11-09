@@ -123,9 +123,9 @@ export function buildPaymentVoucherCopyFromRecords({
       documentDate: candidate.documentDate,
       id: `${PaymentVoucherCopyPrefixes.CashAdvanceReimbursement}:${candidate.id}`,
       partyName: candidate.partyName,
-      remarks: `Reimbursement for ${candidate.transactionNo}`,
+      remarks: candidate.remarks ?? "",
       source: "Cash Advance Reimbursement",
-      sourceNo: candidate.transactionNo,
+      sourceNo: candidate.journalVoucherNo ?? candidate.transactionNo,
     })),
     ...journalVouchers.map((journalVoucher) => ({
       amount: formatPaymentVoucherCopyAmount(journalVoucher.availableAmount),

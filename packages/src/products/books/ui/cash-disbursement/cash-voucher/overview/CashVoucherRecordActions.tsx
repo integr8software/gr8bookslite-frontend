@@ -118,7 +118,7 @@ export function CashVoucherRecordActions({
 
   return (
     <>
-      <ModuleTableActions className="!justify-center">
+      <ModuleTableActions className="w-full !justify-center">
         <Link
           href={getCashVoucherViewLink(transactionId)}
           aria-label={`View cash voucher ${recordLabel}`}

@@ -50,6 +50,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   scrollContainerRef,
   summaryCells,
   summaryEndContent,
+  summaryEndColumnId,
   summaryRowHeader,
   onAddRows,
   onAutoColumnWidth,
@@ -649,22 +650,22 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
                 {summaryRowHeader}
               </td>
               {displayColumns.map((column, index) => {
-                const isLastColumn = index === displayColumns.length - 1;
+                const isEndContentColumn = summaryEndColumnId ? column.id === summaryEndColumnId : index === displayColumns.length - 1;
                 const cellSummary = summaryCells[column.id];
 
                 return (
                   <td
                     key={column.id}
-                    className={`border-t border-darknavy/10 px-3 py-3 text-right ${column.stickyLeft ? "sticky z-30 bg-offwhite" : ""}`}
+                    className={`border-t border-darknavy/10 px-3 py-3 text-right ${summaryEndColumnId === column.id ? "relative z-10" : ""} ${column.stickyLeft ? "sticky z-30 bg-offwhite" : ""}`}
                     style={{
                       ...createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth),
                       ...(column.stickyLeft ? { left: getStickyColumnLeftOffset(displayColumns, index, rowNumberColumnWidth), position: "sticky" as const } : {}),
                     }}
                   >
-                    {isLastColumn && summaryEndContent ? (
-                      <div className="flex items-center justify-end gap-3">
+                    {isEndContentColumn && summaryEndContent ? (
+                      <div className="relative flex items-center justify-end">
                         {cellSummary}
-                        <span className="whitespace-nowrap">{summaryEndContent}</span>
+                        <span className={summaryEndColumnId ? "absolute left-full ml-3 whitespace-nowrap text-left" : "ml-3 whitespace-nowrap"}>{summaryEndContent}</span>
                       </div>
                     ) : (
                       cellSummary ?? null

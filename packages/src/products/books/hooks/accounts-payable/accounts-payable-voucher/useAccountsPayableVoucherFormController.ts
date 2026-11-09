@@ -322,9 +322,9 @@ export function useAccountsPayableVoucherFormController() {
     }
   }
 
-  function handleCreateParty(record: PartyInformationRecord) {
-    const lookupParty = mapPartyRecordToLookupParty(record);
-    void partyOptionsQuery.refetch();
+  async function handleCreateParty(record: PartyInformationRecord) {
+    const result = await partyOptionsQuery.refetch();
+    const lookupParty = result.data?.find((party) => party.id === record.id) ?? mapPartyRecordToLookupParty(record);
 
     if (partyAddTarget === "header" || partyAddTarget === null) {
       selectParty(lookupParty);

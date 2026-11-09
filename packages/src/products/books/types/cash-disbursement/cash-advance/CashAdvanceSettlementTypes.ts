@@ -1,15 +1,20 @@
 export type SettlementPurpose = "ADVANCE_RELEASE" | "REIMBURSEMENT" | "REFUND";
+export type CashAdvanceRefundDocumentType = "AR" | "CR" | "OR";
 export type CashAdvanceLiquidationProgress = "Not Started" | "For Liquidation" | "Partially Liquidated" | "For Settlement" | "Fully Liquidated";
 export type CashAdvanceFinancialStatus = "Open" | "Liquidated" | "Closed" | "Cancelled" | "Reconciliation Required";
 export type SettlementSummary = {
+  approvalAmountEnabled?: boolean;
   id?: string;
   transactionNo?: string;
   documentDate?: string | null;
   currencyCode: string;
   allowMultipleRefundDestinations: boolean;
+  allowedRefundDocumentTypes: CashAdvanceRefundDocumentType[];
   refundDocumentType: "AR" | "CR" | "OR" | null;
   requestStatus: string;
   classificationWarning: string | null;
+  reimbursementWarning?: string | null;
+  reimbursementJournalId?: string;
   historicalWarning: string | null;
   releaseStatus: string;
   liquidationProgress: CashAdvanceLiquidationProgress;
@@ -27,6 +32,7 @@ export type SettlementSummary = {
     canCancel: boolean;
     canCreateCv: boolean;
     canCreateDv: boolean;
+    canCreateReimbursementCheck?: boolean;
     canCreateAr: boolean;
     canCreateCr: boolean;
     canCreateOr: boolean;
@@ -42,7 +48,7 @@ export type SettlementSummary = {
     | "reimbursementOutstanding"
     | "releaseCancelled",
     string
-  >;
+  > & { grossLiquidated?: string; liquidationWithholding?: string };
   documents: Array<{
     id: string;
     type: "CV" | "DV" | "AR" | "CR" | "OR";

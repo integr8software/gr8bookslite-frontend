@@ -8,6 +8,15 @@ routes, layouts, or server/client boundaries, check the relevant guide in
 
 <!-- END:nextjs-agent-rules -->
 
+# Engineering and Regression Policy
+
+- Before editing, read the relevant [frontend documentation](docs/) and the applicable agent guide under the owning [product](packages/src/products/), in `packages/src/products/<product>/agents/` when present. Trace the normal entry points, related modules, API and persistence contracts, permissions, business rules, and existing tests. Compare the code with documented requirements. Report conflicts before using either as a pattern.
+- Preserve approved behavior unless the current task explicitly changes it. Keep changes local to the owning module, reuse valid patterns, and check existing records and consumers before changing a contract. Avoid reviving removed features, deprecated fields, and rejected designs. Preserve intentional compatibility for existing data.
+- For a recurring defect, inspect the relevant history and follow the data to the first incorrect decision. Fix that decision and add or update the smallest automated regression that would fail under the old behavior. Propose a durable module rule when the same correction recurs.
+- Keep general frontend documentation in `docs/`. Record product-specific implementation guidance, verified decisions, relevant tests, and unresolved conflicts in the owning product's `agents/` directory. Keep backend module documentation in the backend checkout under `docs/modules/` and backend system guidance under `docs/`. Distinguish requirements, implemented behavior, and proposals. Escalate any business-rule change that the task has not authorized.
+- Write documentation references from the repository root, such as `docs/cash-advance-uat-test-scenarios.md`. Prefix references to another checkout with its repository name. Use inline code when a Markdown link would require parent-directory traversal.
+- Before marking work complete, verify the requested outcome and review staged and unstaged diffs and new files for unintended changes. Run applicable tests, lint, type checks, and the checks below when relevant. Report the checks actually run, failures, gaps, and remaining risks. Claim regression coverage only when an automated check asserts the expected behavior.
+
 # Project Structure
 
 Use a two-package pnpm workspace: the Next.js app at the repository root and

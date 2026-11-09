@@ -1,8 +1,10 @@
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import { TransactionOverviewColumnWidths } from "@gr8books/frontend/shared/constants/module/TransactionOverviewConstants";
+import type { CashAdvanceRefundDocumentType } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 import type { ColumnOrderState, VisibilityState } from "@tanstack/react-table";
 import type {
   CashAdvanceActionMode,
+  CashAdvanceAccountingColumnId,
   CashAdvanceDetailsTab,
   CashAdvanceSubmitConfirmationAction,
   CashAdvanceTab,
@@ -10,6 +12,11 @@ import type {
 import type { CashAdvanceStatus } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 
 export const CashAdvanceLink = getModuleRoute("CA");
+export const CashAdvanceRefundDocumentOptions = [
+  { value: "AR", label: "Acknowledgement Receipt (AR)" },
+  { value: "CR", label: "Collection Receipt (CR)" },
+  { value: "OR", label: "Official Receipt (OR)" },
+] as const satisfies ReadonlyArray<{ value: CashAdvanceRefundDocumentType; label: string }>;
 export const CashAdvanceAddLink = `${CashAdvanceLink}/add`;
 export const getCashAdvanceEditLink = (recordId: string) => `${CashAdvanceLink}/edit/${recordId}`;
 export const getCashAdvanceViewLink = (recordId: string) => `${CashAdvanceLink}/view/${recordId}`;
@@ -329,14 +336,37 @@ export const CashAdvanceDefaultItemColumnIds = CashAdvanceItemColumnOrder.filter
 
 export const CashAdvanceProtectedItemColumnIds = new Set(["partyName", "amount"]);
 
-export const CashAdvanceDefaultAccountingColumnIds = [
+export const CashAdvanceAccountingTablePreferencesStorageKey = "gr8books:cash-advance:accounting-table-preferences";
+
+export const CashAdvanceDefaultAccountingColumnIds: CashAdvanceAccountingColumnId[] = [
+  "partyName",
   "accountCode",
   "accountTitle",
-  "credit",
   "debit",
-  "partyCode",
-  "partyName",
-  "responsibilityCenterCode",
-  "responsibilityCenter",
+  "credit",
   "particulars",
-].filter((columnId) => columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter");
+];
+
+export const CashAdvanceAccountingColumnLabels: Record<CashAdvanceAccountingColumnId, string> = {
+  partyName: "Party Name",
+  accountCode: "Account Code",
+  accountTitle: "Account Title",
+  debit: "Debit",
+  credit: "Credit",
+  particulars: "Particulars",
+};
+
+export const CashAdvanceAccountingColumnWidths: Record<CashAdvanceAccountingColumnId, number> = {
+  partyName: 220,
+  accountCode: 160,
+  accountTitle: 220,
+  debit: 105,
+  credit: 105,
+  particulars: 260,
+};
+
+export const CashAdvanceProtectedAccountingColumnIds = new Set<CashAdvanceAccountingColumnId>([
+  "accountTitle",
+  "debit",
+  "credit",
+]);

@@ -29,7 +29,6 @@ import type {
   JournalVoucherControllerFindAllV1Params,
   JournalVoucherControllerFindCopyFromCandidatesV1Params,
   JournalVoucherControllerFindOneV1Params,
-  JournalVoucherControllerSuggestTransactionNumberV1Params,
   JournalVoucherCopyFromCandidatesResponseDto,
   UpdateJournalVoucherDto,
   UpdateJournalVoucherStatusDto
@@ -213,93 +212,6 @@ export const useJournalVoucherControllerCreateV1 = <TError = unknown,
       > => {
       return useMutation(getJournalVoucherControllerCreateV1MutationOptions(options), queryClient);
     }
-    /**
- * @summary Suggest a journal voucher transaction number
- */
-export const journalVoucherControllerSuggestTransactionNumberV1 = (
-    params?: JournalVoucherControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<void>(
-      {url: `/api/v1/general-journal/journal-voucher/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getJournalVoucherControllerSuggestTransactionNumberV1QueryKey = (params?: JournalVoucherControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/general-journal/journal-voucher/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getJournalVoucherControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: JournalVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getJournalVoucherControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>> = ({ signal }) => journalVoucherControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type JournalVoucherControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>>
-export type JournalVoucherControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useJournalVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  JournalVoucherControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useJournalVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: JournalVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useJournalVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: JournalVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Suggest a journal voucher transaction number
- */
-
-export function useJournalVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: JournalVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getJournalVoucherControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
 
 
 

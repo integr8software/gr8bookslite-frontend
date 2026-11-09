@@ -2,6 +2,8 @@ import { isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/b
 import { useMemo } from "react";
 import {
   CashVoucherDetailTablePreferencesStorageKey,
+  CashVoucherCashAdvanceDetailTablePreferencesStorageKey,
+  CashVoucherCashAdvanceDetailColumnIds,
   CashVoucherDefaultDetailColumnIds,
   CashVoucherDetailColumnWidths,
   CashVoucherDefaultVisibleDetailColumnIds,
@@ -30,6 +32,7 @@ export function CashVoucherDetailEntryTable({
   ewtOptions,
   disbursementAccounts,
   expenseRows,
+  isCashAdvanceFlow,
   isReadonly,
   lineErrors,
   title = "",
@@ -49,6 +52,7 @@ export function CashVoucherDetailEntryTable({
   updateExpenseEntryFields,
   vatOptions,
 }: CashVoucherDetailEntryTableProps) {
+  const defaultColumnLabels = useMemo(() => isCashAdvanceFlow ? { ...CashVoucherDetailColumnLabels, amount: "Amount" } : CashVoucherDetailColumnLabels, [isCashAdvanceFlow]);
   const {
     columnOrder: expenseColumnOrder,
     visibleColumnIds: visibleExpenseColumnIds,
@@ -61,11 +65,11 @@ export function CashVoucherDetailEntryTable({
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
   } = useDataEntryTablePreferences<CashVoucherDetailColumnId>({
-    storageKey: CashVoucherDetailTablePreferencesStorageKey,
+    storageKey: isCashAdvanceFlow ? CashVoucherCashAdvanceDetailTablePreferencesStorageKey : CashVoucherDetailTablePreferencesStorageKey,
     defaultColumnOrder: CashVoucherDefaultDetailColumnIds,
-    defaultVisibleColumnIds: CashVoucherDefaultVisibleDetailColumnIds,
+    defaultVisibleColumnIds: isCashAdvanceFlow ? CashVoucherCashAdvanceDetailColumnIds : CashVoucherDefaultVisibleDetailColumnIds,
     defaultColumnWidths: CashVoucherDetailColumnWidths,
-    defaultColumnLabels: CashVoucherDetailColumnLabels,
+    defaultColumnLabels: defaultColumnLabels,
     protectedColumnIds: CashVoucherProtectedDetailColumnIds,
   });
   const displayColumnLabels = useMemo(
@@ -76,6 +80,15 @@ export function CashVoucherDetailEntryTable({
   );
 
   const visibleExpenseColumnOrder = expenseColumnOrder.filter((columnId) => visibleExpenseColumnIds.includes(columnId));
+
+  const visibleLineErrors = useMemo(() => {
+    if (!isCashAdvanceFlow || isReadonly || !errors.lineEntries) return lineErrors;
+    return Object.fromEntries(expenseRows.map((entry) => [entry.id, {
+      ...lineErrors?.[entry.id],
+      ...(!entry.accountCode.trim() || !entry.accountName.trim() ? { accountCode: errors.lineEntries } : {}),
+      ...(entry.debit <= 0 && entry.credit <= 0 ? { amount: errors.lineEntries } : {}),
+    }]));
+  }, [errors.lineEntries, expenseRows, isCashAdvanceFlow, isReadonly, lineErrors]);
 
   const allExpenseColumns = useMemo(
     () =>
@@ -88,7 +101,7 @@ export function CashVoucherDetailEntryTable({
         expenseColumnLabels: displayColumnLabels,
         expenseColumnWidths,
         isReadonly,
-        lineErrors,
+        lineErrors: visibleLineErrors,
         onAddDisbursementType,
         onAddResponsibilityCenter,
         onDisbursementTypeLookupOpen,
@@ -108,7 +121,7 @@ export function CashVoucherDetailEntryTable({
       displayColumnLabels,
       expenseColumnWidths,
       isReadonly,
-      lineErrors,
+      visibleLineErrors,
       onAddDisbursementType,
       onAddResponsibilityCenter,
       onDisbursementTypeLookupOpen,

@@ -148,6 +148,7 @@ export function PettyCashVoucherAccountingEntryTable({
           Variance: {formatPettyCashVoucherAmount(variance)}
         </span>
       }
+      summaryEndColumnId="credit"
       columns={columns}
       columnOptions={columnOptions}
       rows={effectiveRows}
@@ -170,7 +171,6 @@ export function PettyCashVoucherAccountingEntryTable({
       summaryCells={{
         debit: formatPettyCashVoucherAmount(totalDebit),
         credit: formatPettyCashVoucherAmount(totalCredit),
-        particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatPettyCashVoucherAmount(variance)}`,
       }}
     />
   );

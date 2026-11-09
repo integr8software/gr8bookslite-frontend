@@ -1,6 +1,5 @@
 "use client";
 
-import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RequestForPaymentLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
@@ -32,6 +31,9 @@ import { RequestForPaymentEntrySection } from "@gr8books/frontend/products/books
 import { RequestForPaymentNotFound } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentNotFound";
 import { RequestForPaymentReportPreview } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/reports/RequestForPaymentReportPreview";
 import { openRequestForPaymentPdf } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/reports/RequestForPaymentPdf";
+import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentActionMode }) {
   const router = useRouter();
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
@@ -114,7 +116,14 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         />
         <ModuleReferenceTable rowNumberColumnWidth={48} collapsible rows={createRequestForPaymentReferenceRows(page.values.items)} number={3} matchDataEntrySizing />
         <RequestForPaymentEntrySection page={page} onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer} />
-        <CashDisbursementTotalsSection number={5} title="Request for Payment Totals" currency={page.values.currency} rows={[]} totalAmount={page.totals.totalAmount} />
+        <TransactionTotalsSummary
+          number={5}
+          title="Request for Payment Totals"
+          rows={[]}
+          totalValue={formatRequestForPaymentSummaryMoney(page.totals.totalAmount, page.values.currency)}
+          totalLabel="Total Amount"
+          className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
+        />
         <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Request for Payment"
             recordId={page.record?.id} isUnsaved={!page.record?.id}
@@ -198,4 +207,8 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
       />
     </>
   );
+}
+
+function formatRequestForPaymentSummaryMoney(amount: number | string, currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
 }

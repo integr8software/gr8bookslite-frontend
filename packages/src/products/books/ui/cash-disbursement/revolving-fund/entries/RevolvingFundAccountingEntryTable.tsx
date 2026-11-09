@@ -145,6 +145,7 @@ export function RevolvingFundAccountingEntryTable({
           Variance: {formatRevolvingFundAmount(variance)}
         </span>
       }
+      summaryEndColumnId="credit"
       columns={columns}
       columnOptions={columnOptions}
       rows={effectiveRows}
@@ -167,7 +168,6 @@ export function RevolvingFundAccountingEntryTable({
       summaryCells={{
         debit: formatRevolvingFundAmount(totalDebit),
         credit: formatRevolvingFundAmount(totalCredit),
-        particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatRevolvingFundAmount(variance)}`,
       }}
     />
   );

@@ -322,3 +322,5 @@ export type PettyCashVoucherRecord = {
 
 export type PettyCashVoucherFormErrors = Partial<Record<keyof PettyCashVoucherFormValues | "items", string>>;
 export type PettyCashVoucherUpdateStatusHandler = (record: PettyCashVoucherRecord, status: PettyCashVoucherStatus, reason?: string) => void;
+
+export type PettyCashVoucherWorkflowDocument = { id?: string; no?: string };

@@ -419,6 +419,15 @@ export function calculateCollectionReceiptTotalReceived(entry: CollectionReceipt
   );
 }
 
+/** Keep gross amount as the source for VAT, withholding, and journal entries. */
+export function calculateCollectionReceiptGrossReceiptFromTotalReceived(totalReceived: string, cwtPercent: string): string {
+  const received = Math.max(parseMoneyNumberInput(totalReceived), 0);
+  const withholdingRate = parseMoneyNumberInput(cwtPercent) / 100;
+  const gross = withholdingRate >= 1 ? received : Math.round((received / (1 - withholdingRate)) * 100) / 100;
+
+  return gross.toFixed(4);
+}
+
 export function roundCollectionReceiptAmount(amount: number) {
   return Math.round((amount + Number.EPSILON) * 100) / 100;
 }
@@ -592,4 +601,17 @@ function normalizeCollectionReceiptStatus(value: string): CollectionReceiptStatu
   const statuses: CollectionReceiptStatus[] = ["Cancelled", "Disapproved", "Draft", "For Approval", "Posted"];
 
   return statuses.includes(value as CollectionReceiptStatus) ? (value as CollectionReceiptStatus) : "Draft";
+}
+
+export function getCashAdvanceReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^CA:/i.test(reference))
+      ?.split(":")
+      .slice(1)
+      .join(":")
+      .trim() ?? ""
+  );
 }

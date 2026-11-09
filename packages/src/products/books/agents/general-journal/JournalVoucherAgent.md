@@ -11,10 +11,10 @@ Use this guide when working on the General Journal > Journal Voucher feature.
   React page components, table rows, form header, not-found state, and the Data Entry table.
 
 - `packages/src/products/books/hooks/general-journal/journal-voucher/`
-  React Query cache, list state, form state, line-entry behavior, totals, validation orchestration, and save/delete actions.
+  React Query cache, list state, form state, line-entry behavior, totals, validation orchestration, save, and status actions.
 
 - `packages/src/products/books/data/general-journal/journal-voucher/`
-  Mock records, default form values, line factories, record mappers, totals, and amount formatting.
+  Form defaults, line factories, record mappers, Copy From helpers, totals, and amount formatting.
 
 - `packages/src/products/books/constants/general-journal/journal-voucher/`
   Href, status/currency options, action copy, pagination key, and Data Entry column configuration.
@@ -26,17 +26,19 @@ Use this guide when working on the General Journal > Journal Voucher feature.
   Zod-backed form and line validation rules.
 
 - `packages/src/products/books/services/general-journal/journal-voucher/`
-  Query key factories and future API helpers.
+  Live API calls, payload and response mapping, and query key factories.
 
 ## Frontend Behavior
 
 The module has:
 
-- List page with search, view, edit, and delete actions.
+- List page with search, filters, totals, and status- and permission-dependent actions. View, edit, cancel, and restore use the supported status flow.
 - Add/edit/view pages under `/add`, `/edit/[recordId]`, and `/view/[recordId]`.
 - Header fields with remarks, currency type, and currency rate on the left.
 - Header fields with transaction number, document date, and status on the right.
 - A shared `ModuleDataEntry` accounting grid, matching the Data Entry surface used by Disbursement Voucher.
+- Source details and a separate accounting grid. The form hook derives expense and tax lines and applies CA liquidation logic when it detects a copied employee advance. Read-only accounting displays persisted journal lines.
+- Payment voucher Copy From, document references, approval and audit history, attachments with optional OCR, and preview/PDF. OCR maps extracted data into editable form values through `services/ocr/mappers/JournalVoucherOcrMapper.ts`. Posting still requires normal validation.
 
 ## Data Entry Rules
 
@@ -62,13 +64,14 @@ Current line columns:
 - Debit
 - Credit
 
-Required save rules:
+Required submission and posting rules:
 
 - At least two journal lines.
 - Each line needs account code and account title.
 - Each line must have either debit or credit, not both.
 - Debit and credit totals must balance.
 - Currency rate must be greater than zero.
+- Drafts may be incomplete. Server accounting validation checks posting amounts, line sides and sequence uniqueness, account references, and balancing. The frontend uses the same constraints for immediate feedback.
 
 ## Catalog Registration
 
@@ -76,23 +79,42 @@ The module uses stable permission/module code `JV`.
 
 Registration points already expected for the module:
 
-- Backend module identity: `gr8bookslite-backend/prisma/seeds/moduleCatalog.ts`
-- Backend system sidebar: `gr8bookslite-backend/prisma/seeds/moduleSystemCatalog.ts`
+- Backend module identity: `gr8bookslite-backend/prisma/core/seeds/moduleCatalog.ts`
+- Backend system sidebar: `gr8bookslite-backend/prisma/core/seeds/moduleSystemCatalog.ts`
 - Frontend module catalog and route map: `packages/src/products/books/data/navigation/ModuleCatalogData.ts`
-- Frontend sidebar catalog: `packages/src/products/books/data/navigation/ModuleCatalogData.ts`
 
 The backend owns module identity and permission metadata. The frontend owns the route:
 
 ```text
-/general-journal/journal-voucher
+/books/general-journal/journal-voucher
 ```
 
-## Future API Direction
+## Backend integration
 
-When replacing mock records, add API calls under:
+The live API is consumed through `JournalVoucherService.ts`. The backend owns numbering, approval-aware lifecycle, source reservation, authorization, and journal persistence. See `gr8bookslite-backend/docs/modules/general-journal/journal-voucher/JOURNAL_VOUCHER_DOCUMENTATION.md` for endpoints, schema, statuses, posting, and backend tests.
 
-```text
-packages/src/products/books/services/general-journal/journal-voucher/
-```
+### Verified invariants
 
-Keep backend posting rules authoritative. Frontend validation should remain a user-experience guard for balanced entries and required header fields.
+- Keep `Inclusive`, `Gross Up`, and `None` as the WHT treatment contract. Normalize a blank copied treatment to `None` for save and display it as blank in the detail grid. A label change does not rename persisted `atc*` fields.
+- Keep the JV totals **Total** tied to source detail net disbursement. The CA settlement display reads the backend settlement balance. Preserve the posted accounting debit and credit values independently from both. See `packages/src/products/books/agents/cash-disbursement/cash-advance/settlement.md`.
+- Keep source selection, tax reconciliation, and JV-specific behavior in the JV module. The posted JV embeds the existing CA-owned settlement actions.
+
+## Verification and open coverage
+
+- Browser coverage for the linked CA/JV settlement and live OCR inputs remains open. Keep backend posting rules authoritative and use frontend validation for early feedback.
+
+### Relational detail persistence
+
+The backend stores Transaction Details as JournalVoucherDetail child rows. Keep the sourceDetails API shape, stable editor id and optional database detailId separate. Send partyId and partyCode with a changed Party Name, clear them when removed, and retain date and responsibilityCenterId on round trips. Account Name still selects SERVICE, COLLECTION or DISBURSEMENT maintenance; it is not a PCV disbursement type. Tax and accounting computations are unchanged by the storage refactor.
+
+### Transaction number preview
+
+JV reads useTransactionNumberSetupStore and the generic setup/preview helpers in TransactionNumberSetupData, following Purchase Request. The purchasing numbering helpers re-export those same implementations. JV has no dedicated transaction-number API, client method or query hook. Auto mode displays the temporary preview and locks the add-form number field. Manual mode leaves it editable. Draft reset reapplies the current preview and successful writes invalidate the setup cache. Actual number allocation remains on the backend save/posting path.
+
+### Source-copy recovery and tax identities
+
+Opening Add JV with a CV/DV source starts a fresh form and disables autosave recovery for that source navigation. The source amount is fetched again and applied after form initialization. Ordinary Add/Edit draft recovery is preserved. A company, branch or source change resets workflow initialization and invalidates in-flight copies, so older responses cannot replace the newly selected voucher.
+
+VAT Type and ATC selections resolve stored IDs, source keys and unambiguous legacy codes to current dropdown option values. Saved selections remain visible while party options load or when a historical tax is unavailable. Do not infer a tax identity from a percentage or amount. Backend detail mapping uses the tax foreign-key identity before falling back to stored snapshots. Clearing Party Name still clears the tax defaults and WHT treatment.
+
+Regression verification can exercise the actual useModuleDraft hook with mocked storage and JV's draft policy, along with the existing tax data helpers, without restoring the removed JournalVoucherData.test.ts file. Live browser verification requires browser control enabled in Work settings.

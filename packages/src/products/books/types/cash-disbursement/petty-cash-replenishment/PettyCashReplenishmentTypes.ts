@@ -133,7 +133,7 @@ export type PettyCashReplenishmentAccountingEntry = {
   remarks?: string;
 };
 
-export type PettyCashReplenishmentAccountingColumnId = Exclude<keyof PettyCashReplenishmentAccountingEntry, "id" | "remarks" | "supplierCode" | "responsibilityCenterCode">;
+export type PettyCashReplenishmentAccountingColumnId = Exclude<keyof PettyCashReplenishmentAccountingEntry, "id" | "remarks" | "supplierCode" | "atcTreatment" | "responsibilityCenter" | "responsibilityCenterCode">;
 
 export type PettyCashReplenishmentDetailEntryColumnsParams = {
   columnLabels: Record<PettyCashReplenishmentEntryColumnId, string>;
@@ -251,3 +251,5 @@ export type PettyCashReplenishmentUpdateStatusHandler = (
   status: PettyCashReplenishmentStatus,
   reason?: string,
 ) => void;
+
+export type PettyCashReplenishmentWorkflowDocument = { id?: string; no?: string };

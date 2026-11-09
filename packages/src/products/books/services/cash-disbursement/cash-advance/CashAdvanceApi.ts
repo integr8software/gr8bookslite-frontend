@@ -50,6 +50,12 @@ export type CashAdvanceSettlementCandidate = {
   availableAmount: number;
   accountCode: string;
   accountTitle: string;
+  journalVoucherNo?: string;
+  journalVoucherId?: string;
+  remarks?: string | null;
+  employeePayableAmount?: number;
+  disbursementTypeId?: string;
+  disbursementTypeName?: string;
   purpose: "REFUND" | "REIMBURSEMENT";
 };
 
@@ -68,8 +74,8 @@ export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementC
     accountCode: candidate.accountCode,
     accountTitle: candidate.accountTitle,
     collectionType: "Cash Advance Refund",
-    particulars: `Return of unused Cash Advance ${candidate.transactionNo}`,
-    remarks: `Refund of Cash Advance ${candidate.transactionNo}`,
+    particulars: candidate.remarks?.trim() ? candidate.remarks : `Return of unused Cash Advance ${candidate.transactionNo}`,
+    remarks: candidate.remarks?.trim() ? candidate.remarks : `Refund of Cash Advance ${candidate.transactionNo}`,
     paymentType: "Cash",
     cashAdvanceRefundNo: candidate.transactionNo,
   };
@@ -78,7 +84,7 @@ export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementC
 export async function fetchCashAdvanceSettlementCandidates(
   purpose: CashAdvanceSettlementCandidate["purpose"],
   branchUnitId?: number | null,
-  documentType?: "AR" | "CR" | "OR",
+  documentType?: "AR" | "CR" | "OR" | "CV" | "DV",
 ): Promise<CashAdvanceSettlementCandidate[]> {
   const response = await ApiClient.get<{ records: CashAdvanceSettlementCandidate[] }>(
     "/cash-disbursement/cash-advance/settlement/candidates",
@@ -135,6 +141,7 @@ export async function fetchCashAdvancePartyOptions() {
       totalCashAdvance: String(party.totalCashAdvance ?? "0.00"),
       availableCashAdvance: String(party.availableCashAdvance ?? ""),
       employeeAdvanceDisbursementTypeId,
+      defaultResponsibilityCenterName: party.defaultResponsibilityCenterName ?? "",
       liquidationTermId: String(party.liquidationTermId ?? ""),
       liquidationTermName: String(party.liquidationTermName ?? ""),
       liquidationTermPeriod: Number(party.liquidationTermPeriod ?? 0),
@@ -280,7 +287,17 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     accountCode: values.accountCode,
     accountTitle: values.accountTitle,
     disbursementTypeId: values.disbursementTypeId || undefined,
-    accountingEntries: values.accountingEntries.map((entry) => withCashAdvanceRemarksFallback(entry, values.remarks)),
+    accountingEntries: values.accountingEntries.map((entry) => ({
+      id: entry.id,
+      accountCode: entry.accountCode,
+      accountTitle: entry.accountTitle,
+      debit: entry.debit,
+      credit: entry.credit,
+      partyCode: entry.partyCode,
+      partyName: entry.partyName,
+      particulars: withCashAdvanceRemarksFallback(entry, values.remarks).particulars,
+      responsibilityCenter: entry.responsibilityCenter,
+    })),
     branchUnitId: options?.branchUnitId,
     costCenter: values.costCenter,
     currency: values.currency,
@@ -290,7 +307,18 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     dateNeededAt: values.dateNeededAt || undefined,
     exchangeRate: values.exchangeRate,
     items: (values.items || []).filter((item) => item.partyCode.trim() || item.partyName.trim() || item.amount.trim())
-      .map((item) => withCashAdvanceRemarksFallback(item, values.remarks)),
+      .map((item) => ({
+        id: item.id,
+        partyCode: item.partyCode,
+        partyName: item.partyName,
+        disbursementTypeId: item.disbursementTypeId,
+        disbursementType: item.disbursementType,
+        cashAdvanceBalance: item.cashAdvanceBalance,
+        cashAdvanceLimit: item.cashAdvanceLimit,
+        particulars: withCashAdvanceRemarksFallback(item, values.remarks).particulars,
+        amount: item.amount,
+        responsibilityCenter: item.responsibilityCenter,
+      })),
     partyCode: values.partyCode,
     partyName: values.partyName,
     paymentMethod: values.paymentMethod,
@@ -322,6 +350,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
 
   return {
     id: String(record.id ?? ""),
+    approvalAmountEnabled: record.approvalAmountEnabled === true,
     transNo: String(record.transactionNo ?? record.transNo ?? ""),
     documentDate: String(record.documentDate ?? ""),
     liquidationDueDate: String(record.liquidationDueDate ?? formValues?.liquidationDueDate ?? ""),

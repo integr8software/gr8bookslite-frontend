@@ -134,7 +134,7 @@ export async function fetchPartyOptions(partyType: PartyType): Promise<ItemSuppl
 }
 
 export async function fetchCashAdvanceEmployeeOptions(): Promise<CashAdvanceEmployeeOption[]> {
-  const response = await partyMaintenanceControllerFindOptionsV1(EmployeeApiPartyType);
+  const response = await partyMaintenanceControllerFindOptionsV1(EmployeeApiPartyType, { detail: "complete" });
 
   return response.parties.map((party) => ({
     totalCashAdvance: party.totalCashAdvance,
@@ -142,6 +142,7 @@ export async function fetchCashAdvanceEmployeeOptions(): Promise<CashAdvanceEmpl
     cashAdvanceLimit: party.cashAdvanceLimit ?? "",
     partyCode: party.partyCodeNo,
     partyName: party.name,
+    defaultResponsibilityCenterName: party.defaultResponsibilityCenterName ?? "",
   }));
 }
 

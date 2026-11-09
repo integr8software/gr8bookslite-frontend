@@ -1,6 +1,7 @@
 "use client";
 
 import { ClipboardCheck } from "lucide-react";
+import { CashAdvanceApprovalTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceApprovalTable";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -75,6 +76,7 @@ export function ApprovalTransactions() {
       />
 
       <AppDialog
+        maxWidthClassName={transactions.canSetApprovedAmount ? "max-w-3xl" : undefined}
         cancelLabel="Cancel"
         confirmLabel={transactions.actionDialog?.action === "disapprove" ? "Disapprove" : "Approve"}
         description={
@@ -85,23 +87,36 @@ export function ApprovalTransactions() {
         iconTone={transactions.actionDialog?.action === "disapprove" ? "disapprove" : "approve"}
         isOpen={Boolean(transactions.actionDialog)}
         isPending={transactions.approveMutation.isPending || transactions.disapproveMutation.isPending}
+        isConfirmDisabled={Boolean(transactions.cashAdvanceApproval.error || transactions.cashAdvanceApproval.isLoading)}
         pendingLabel={transactions.actionDialog?.action === "disapprove" ? "Disapproving..." : "Approving..."}
         title={transactions.actionDialog?.record ? `${transactions.actionDialog.record.referenceNo}` : "Approval Transaction"}
         tone={transactions.actionDialog?.action === "disapprove" ? "danger" : "success"}
         content={
           transactions.actionDialog ? (
-            <label className="block text-left">
-              <span className="text-sm font-semibold text-darknavy">Remarks</span>
-              <AppLimitedTextarea
-                id="approval-transaction-action-remarks"
-                value={transactions.actionDialog.remarks}
-                rows={4}
-                placeholder="Add remarks for this action"
-                disabled={transactions.approveMutation.isPending || transactions.disapproveMutation.isPending}
-                className="mt-2 min-h-24 w-full resize-none rounded-md border border-darknavy/10 bg-white px-3 py-2 text-sm font-medium text-darknavy shadow-sm outline-none transition placeholder:text-darknavy/28 focus:border-skyblue focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-darknavy/5"
-                onChange={(event) => transactions.updateActionRemarks(event.target.value)}
-              />
-            </label>
+            <>
+              {transactions.canSetApprovedAmount ? (
+                <CashAdvanceApprovalTable
+                  rows={transactions.cashAdvanceApproval.rows}
+                  rowApproval={{ ...transactions.cashAdvanceApproval.rowApproval, disabled: transactions.approveMutation.isPending }}
+                  error={transactions.cashAdvanceApproval.error}
+                  isLoading={transactions.cashAdvanceApproval.isLoading}
+                />
+              ) : null}
+              {transactions.cashAdvanceApproval.isLoading ? <p role="status" className="mb-3 text-sm">Loading approval settings...</p> : null}
+              {!transactions.canSetApprovedAmount && transactions.cashAdvanceApproval.error ? <p role="alert" className="mb-3 text-sm text-coralpink">{transactions.cashAdvanceApproval.error}</p> : null}
+              <label className="block text-left">
+                <span className="text-sm font-semibold text-darknavy">Remarks</span>
+                <AppLimitedTextarea
+                  id="approval-transaction-action-remarks"
+                  value={transactions.actionDialog.remarks}
+                  rows={4}
+                  placeholder="Add remarks for this action"
+                  disabled={transactions.approveMutation.isPending || transactions.disapproveMutation.isPending}
+                  className="mt-2 min-h-24 w-full resize-none rounded-md border border-darknavy/10 bg-white px-3 py-2 text-sm font-medium text-darknavy shadow-sm outline-none transition placeholder:text-darknavy/28 focus:border-skyblue focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-darknavy/5"
+                  onChange={(event) => transactions.updateActionRemarks(event.target.value)}
+                />
+              </label>
+            </>
           ) : null
         }
         onCancel={transactions.cancelActionDialog}

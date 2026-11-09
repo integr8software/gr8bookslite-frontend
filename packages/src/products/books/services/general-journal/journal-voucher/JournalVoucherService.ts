@@ -62,14 +62,6 @@ export type JournalVoucherListData = {
   statistics: JournalVoucherStatistics;
 };
 
-export type JournalVoucherNumberSuggestion = {
-  branchUnitId: number;
-  inputMode: "AUTO" | "MANUAL";
-  moduleCode: string;
-  sequenceId: number;
-  transactionNo: string;
-};
-
 export type JournalVoucherCopyFromCandidate = JournalVoucherCopyFromCandidateDto;
 
 export type JournalVoucherCopyFromTarget =
@@ -225,14 +217,6 @@ export async function fetchJournalVoucher(id: string, branchUnitId?: number | nu
   });
 
   return mapApiJournalVoucher(response.data.voucher);
-}
-
-export async function fetchJournalVoucherNumberSuggestion(branchUnitId?: number | null): Promise<JournalVoucherNumberSuggestion> {
-  const response = await ApiClient.get<JournalVoucherNumberSuggestion>(`${JournalVoucherApiPath}/transaction-number`, {
-    params: cleanQueryParams({ branchUnitId }),
-  });
-
-  return response.data;
 }
 
 export async function fetchJournalVoucherLookups(): Promise<JournalVoucherLookups> {

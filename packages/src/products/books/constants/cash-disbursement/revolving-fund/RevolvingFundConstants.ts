@@ -23,7 +23,7 @@ export const RevolvingFundActionModes = {
 export const RevolvingFundStorageKey = "cash-disbursement-revolving-fund-records";
 export const RevolvingFundPaginationStorageKey = "cash-disbursement-revolving-fund-table";
 export const RevolvingFundDetailTablePreferencesStorageKey = "gr8books:revolving-fund:detail-table-preferences-v6";
-export const RevolvingFundAccountingTablePreferencesStorageKey = "gr8books:revolving-fund:accounting-table-preferences-v4";
+export const RevolvingFundAccountingTablePreferencesStorageKey = "gr8books:revolving-fund:accounting-table-preferences";
 export const RevolvingFundCopyFromSources = ["Revolving Fund"] as const;
 export const RevolvingFundColumnLabels = {
   transactionNo: "RF No.",
@@ -410,7 +410,6 @@ export const RevolvingFundProtectedAccountingColumnIds = new Set<RevolvingFundAc
   "accountTitle",
   "debit",
   "credit",
-  "particulars",
 ]);
 
 export function canEditRevolvingFund(status: RevolvingFundStatus) {

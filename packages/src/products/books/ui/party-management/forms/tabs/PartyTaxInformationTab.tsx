@@ -58,7 +58,7 @@ export function PartyTaxInformationTab({
         readOnly={isReadonly}
         disabled={isDetailsDisabled && !isReadonly}
         className={PartyManagementFieldClassName}
-        placeholder="123-456-789-00000"
+        placeholder={isReadonly ? "" : "123-456-789-00000"}
       />
     </Field>
   );
@@ -71,6 +71,7 @@ export function PartyTaxInformationTab({
           {isSingleTaxType ? tinField : null}
           <TaxDefaultField
             disabled={isDetailsDisabled}
+            isReadonly={isReadonly}
             error={errors.defaultPurchaseInputVatTaxSourceKey}
             field="defaultPurchaseInputVatTaxSourceKey"
             label={isSinglePartyType ? "Value Added Tax" : "Input VAT"}
@@ -87,7 +88,7 @@ export function PartyTaxInformationTab({
               disabled={isReadonly || isDetailsDisabled}
               isSearchable={false}
               options={PartyDefaultTaxTreatmentOptions.map((treatment) => ({ name: treatment, value: treatment }))}
-              placeholder="Select EWT Treatment"
+              placeholder={isReadonly ? "" : "Select EWT Treatment"}
               value={values.defaultTaxTreatment === "None" ? "" : values.defaultTaxTreatment}
               onChange={(nextValue) =>
                 onUpdateField(
@@ -99,6 +100,7 @@ export function PartyTaxInformationTab({
           </Field>
           <TaxDefaultField
             disabled={isDetailsDisabled}
+            isReadonly={isReadonly}
             error={errors.defaultPurchaseEwtTaxSourceKey}
             field="defaultPurchaseEwtTaxSourceKey"
             label={isSinglePartyType ? "Withholding Tax" : "Expanded Withholding Tax"}
@@ -114,6 +116,7 @@ export function PartyTaxInformationTab({
             <>
               <TaxDefaultField
                 disabled={isDetailsDisabled}
+            isReadonly={isReadonly}
                 error={errors.defaultPurchaseFwtTaxSourceKey}
                 field="defaultPurchaseFwtTaxSourceKey"
                 label="Final Withholding Tax"
@@ -127,6 +130,7 @@ export function PartyTaxInformationTab({
               />
               <TaxDefaultField
                 disabled={isDetailsDisabled}
+            isReadonly={isReadonly}
                 error={errors.defaultPurchaseWvatTaxSourceKey}
                 field="defaultPurchaseWvatTaxSourceKey"
                 label="VAT Withholding"
@@ -149,6 +153,7 @@ export function PartyTaxInformationTab({
           {isSingleTaxType ? tinField : null}
           <TaxDefaultField
             disabled={isDetailsDisabled}
+            isReadonly={isReadonly}
             error={errors.defaultSalesOutputVatTaxSourceKey}
             field="defaultSalesOutputVatTaxSourceKey"
             label={isSinglePartyType ? "Value Added Tax" : "Output VAT"}
@@ -162,6 +167,7 @@ export function PartyTaxInformationTab({
           />
           <TaxDefaultField
             disabled={isDetailsDisabled}
+            isReadonly={isReadonly}
             error={errors.defaultSalesCwtTaxSourceKey}
             field="defaultSalesCwtTaxSourceKey"
             label={isSinglePartyType ? "Withholding Tax" : "Creditable Withholding Tax"}
@@ -176,6 +182,7 @@ export function PartyTaxInformationTab({
           {showWithholdingDefaults ? (
             <TaxDefaultField
               disabled={isDetailsDisabled}
+            isReadonly={isReadonly}
               error={errors.defaultSalesWvatTaxSourceKey}
               field="defaultSalesWvatTaxSourceKey"
               label="VAT Withholding"
@@ -196,6 +203,7 @@ export function PartyTaxInformationTab({
 
 function TaxDefaultField({
   disabled,
+  isReadonly,
   error,
   field,
   label,
@@ -217,7 +225,7 @@ function TaxDefaultField({
         isSearchable={!isVatTaxField}
         optionViewToggle={!isVatTaxField}
         options={options}
-        placeholder={`Select ${label}`}
+        placeholder={isReadonly ? "" : `Select ${label}`}
         searchPlaceholder="Search tax name, code, rate, or description"
         value={value}
         onChange={(nextValue) =>

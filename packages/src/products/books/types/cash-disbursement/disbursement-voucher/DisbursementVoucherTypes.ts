@@ -7,6 +7,7 @@ import type { VoucherReportPreviewFormat } from "@gr8books/frontend/shared/types
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { useDisbursementVoucherPreviewTable } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 import type { useDisbursementVoucherActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherActionPage";
+import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 
 export type DisbursementVoucherStatus = "Open" | "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
 
@@ -446,3 +447,16 @@ export type DisbursementVoucherGeneratedAccountOptions = {
   inputVatAccount?: DisbursementVoucherGeneratedAccount | null;
   withholdingTaxAccount?: DisbursementVoucherGeneratedAccount | null;
 };
+
+export type DisbursementVoucherLinkedReferenceOptions = {
+  referenceText: string;
+  isReimbursement?: boolean;
+  sourceCashAdvanceNo?: string;
+  sourceDocument?: { type: "CV" | "DV" | "JV"; id?: string };
+  receiptType?: "OR" | "AR" | "CR";
+  receiptId?: string;
+  currentDocumentNo?: string;
+  rows: ModuleReferenceRow[];
+};
+
+export type DisbursementVoucherWorkflowDocument = { id?: string; no?: string };

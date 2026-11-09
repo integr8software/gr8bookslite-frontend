@@ -142,7 +142,7 @@ export type RevolvingFundReplenishmentAccountingEntry = {
   remarks?: string;
 };
 
-export type RevolvingFundReplenishmentAccountingColumnId = Exclude<keyof RevolvingFundReplenishmentAccountingEntry, "id" | "remarks">;
+export type RevolvingFundReplenishmentAccountingColumnId = Exclude<keyof RevolvingFundReplenishmentAccountingEntry, "id" | "remarks" | "atcTreatment" | "responsibilityCenter" | "responsibilityCenterCode">;
 
 export type RevolvingFundReplenishmentDetailEntryColumnsParams = {
   columnLabels: Record<RevolvingFundReplenishmentEntryColumnId, string>;
@@ -260,3 +260,5 @@ export type RevolvingFundReplenishmentUpdateStatusHandler = (
   status: RevolvingFundReplenishmentStatus,
   reason?: string,
 ) => void;
+
+export type RevolvingFundReplenishmentWorkflowDocument = { id?: string; no?: string };

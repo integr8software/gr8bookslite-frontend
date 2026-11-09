@@ -1,8 +1,6 @@
 "use client";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
-import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
-
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle, FileText, Printer, Save, Trash2 } from "lucide-react";
@@ -38,6 +36,9 @@ import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useCashAdvanceEmployeeOptions } from "@gr8books/frontend/products/books/hooks/party-management/useCashAdvanceEmployeeOptions";
+import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 type CountSheetFormProps = {
   initialValues?: CountSheetFormValues;
@@ -367,13 +368,18 @@ export function CountSheetForm({
         </div>
       </TransactionSection>
 
-      <CashDisbursementTotalsSection number={6} title="Count Sheet Totals" currency="PHP"
+      <TransactionTotalsSummary
+        number={6}
+        title="Count Sheet Totals"
         rows={[
-          { label: "Cash on Hand", amount: totalCashOnHand },
-          { label: "Checks on Hand", amount: totalChecksOnHand },
-          { label: "Outstanding Vouchers", amount: totalOutstandingPcvs, deduction: true },
+          { label: "Cash on Hand", value: formatCountSheetSummaryMoney(totalCashOnHand, "PHP") },
+          { label: "Checks on Hand", value: formatCountSheetSummaryMoney(totalChecksOnHand, "PHP") },
+          { label: "Outstanding Vouchers", value: formatCountSheetSummaryMoney(totalOutstandingPcvs, "PHP", true) },
         ]}
-        totalLabel="Actual Cash on Hand" totalAmount={actualPettyCashOnHand} />
+        totalLabel="Actual Cash on Hand"
+        totalValue={formatCountSheetSummaryMoney(actualPettyCashOnHand, "PHP")}
+        className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
+      />
       <TransactionSection number={7} title="Reconciliation & Remarks" collapsible flush>
       <CountSheetSummaryCard
         fundType={form.fundType}
@@ -449,4 +455,8 @@ export function CountSheetForm({
       </div>
     </div>
   );
+}
+
+function formatCountSheetSummaryMoney(amount: number | string, currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
 }

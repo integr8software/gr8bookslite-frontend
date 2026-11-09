@@ -16,6 +16,10 @@ import type {
   ApprovalTransactionRow,
 } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
 
+export function canSetCashAdvanceApprovalAmount(transaction?: ApprovalTransactionApiRecord) {
+  return Boolean(transaction?.moduleScope === "CA" && transaction.canUpdateStatus);
+}
+
 const ApprovalTransactionSourceRoutes: Record<string, string> = {
   APV: MODULE_ROUTE_MAP.APV,
   B: MODULE_ROUTE_MAP.B,

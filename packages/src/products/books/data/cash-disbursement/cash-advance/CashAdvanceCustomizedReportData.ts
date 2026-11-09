@@ -24,14 +24,13 @@ export function createCashAdvanceCustomizedReportData(
   const items = values.items.map((item, index) => ({
     lineNo: index + 1,
     expenseCategory: "",
-    particulars: item.particulars?.trim() || item.remarks?.trim() || values.remarks.trim(),
+    particulars: item.particulars?.trim() || values.remarks.trim(),
     dateNeeded: "",
     amount: formatCurrency(Number(item.amount.replace(/,/g, "")) || 0, currency),
-    remarks: item.particulars?.trim() || item.remarks?.trim() || values.remarks.trim(),
   }));
 
   while (items.length < 5) {
-    items.push({ lineNo: items.length + 1, expenseCategory: "", particulars: "", dateNeeded: "", amount: "", remarks: "" });
+    items.push({ lineNo: items.length + 1, expenseCategory: "", particulars: "", dateNeeded: "", amount: "" });
   }
 
   return {

@@ -1,4 +1,6 @@
 "use client";
+
+import { TransactionNumberSetupQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberSetupQueryKeys";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { WorkspaceAuditLogQueryKeys } from "@gr8books/frontend/platform/services/workspace/audit-logs/WorkspaceAuditLogQueryKeys";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
@@ -12,7 +14,6 @@ import {
   createJournalVoucher,
   fetchJournalVoucher,
   fetchJournalVoucherLookups,
-  fetchJournalVoucherNumberSuggestion,
   fetchJournalVouchers,
   type JournalVoucherPermissions,
   updateJournalVoucher,
@@ -86,6 +87,7 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
         queryKey: JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId),
       }),
       queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: TransactionNumberSetupQueryKeys.setups() }),
       queryClient.invalidateQueries({ queryKey: WorkspaceAuditLogQueryKeys.records() }),
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) }),
     ]),
@@ -167,17 +169,6 @@ export function useJournalVoucherDetail(recordId?: string) {
       : JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId),
     queryFn: () => fetchJournalVoucher(recordId as string, activeBranchId),
     enabled: activeCompanyId !== null && Boolean(recordId),
-  });
-}
-
-export function useJournalVoucherNumberSuggestion(enabled = true) {
-  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const activeBranchId = useAppStore((state) => state.activeBranchId);
-
-  return useQuery({
-    queryKey: JournalVoucherQueryKeys.numberSuggestion(activeCompanyId, activeBranchId),
-    queryFn: () => fetchJournalVoucherNumberSuggestion(activeBranchId),
-    enabled: enabled && activeCompanyId !== null,
   });
 }
 

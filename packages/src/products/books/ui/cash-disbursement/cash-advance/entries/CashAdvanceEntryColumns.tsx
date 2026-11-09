@@ -17,6 +17,8 @@ import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui
 export function createCashAdvanceItemColumns({
   canAddDisbursementType,
   disbursementTypeEmptyMessage,
+  itemError,
+  disbursementTypeError,
   disbursementTypeOptions,
   employeeOptions,
   employeeEmptyMessage = "No Employee Name options found.",
@@ -30,6 +32,8 @@ export function createCashAdvanceItemColumns({
   originalItems = [],
 }: CashAdvanceItemColumnsParams): Record<string, ModuleDataEntryColumn<CashAdvanceItem>> {
   const partySelectOptions = createPartyOptions("name", employeeOptions);
+  const duplicateEmployeeCodes = new Set(rows.filter((row) => row.partyCode.trim()).map((row) => row.partyCode.trim()).filter((code, _index, codes) => codes.indexOf(code) !== codes.lastIndexOf(code)));
+  const hasAmountLine = rows.some((row) => parseMoneyNumberInput(row.amount) > 0);
 
   return {
     partyName: {
@@ -54,6 +58,8 @@ export function createCashAdvanceItemColumns({
             placeholder=""
             searchPlaceholder="Search Employee Name"
             value={row.partyCode}
+            isInvalid={!isReadonly && Boolean(itemError && duplicateEmployeeCodes.has(row.partyCode.trim()))}
+            title={itemError && duplicateEmployeeCodes.has(row.partyCode.trim()) ? itemError : undefined}
             addAction={!isReadonly ? { label: "Add Employee Name", onClick: () => onOpenItemPartyDrawer(row.id) } : undefined}
             onChange={(nextValue) => {
               const partyCode = String(nextValue);
@@ -63,6 +69,7 @@ export function createCashAdvanceItemColumns({
               const cashAdvanceLimit = employee?.cashAdvanceLimit ?? "";
               const defaultType = disbursementTypeOptions.find((option) => option.value === employee?.employeeAdvanceDisbursementTypeId);
               onUpdateEntry(row.id, { cashAdvanceBalance, cashAdvanceLimit, partyCode, partyName,
+                responsibilityCenter: employee?.defaultResponsibilityCenterName ?? "",
                 disbursementTypeId: defaultType?.value ?? "", disbursementType: defaultType?.name ?? "" });
             }}
           />
@@ -77,6 +84,8 @@ export function createCashAdvanceItemColumns({
       renderCell: (row, _index, context) => (
         <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} readOnly={isReadonly}
           options={disbursementTypeOptions} emptyMessage={disbursementTypeEmptyMessage} value={row.disbursementTypeId ?? ""}
+          isInvalid={!isReadonly && Boolean(disbursementTypeError && !row.disbursementTypeId)}
+          title={disbursementTypeError && !row.disbursementTypeId ? disbursementTypeError : undefined}
           placeholder={isReadonly ? "" : "Select Disbursement Type"} searchPlaceholder="Search Disbursement Type"
           addAction={!isReadonly && canAddDisbursementType
             ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) }
@@ -122,7 +131,8 @@ export function createCashAdvanceItemColumns({
             value={row.amount}
             placeholder=""
             isWarning={isExceeded}
-            title={warningMessage}
+            isInvalid={!isReadonly && Boolean(itemError && !hasAmountLine && rowAmount <= 0)}
+            title={warningMessage ?? (itemError && !hasAmountLine && rowAmount <= 0 ? itemError : undefined)}
             onChange={(value) => onUpdateEntry(row.id, { amount: value })}
           />
         );
@@ -221,10 +231,10 @@ export function createCashAdvanceItemColumns({
           inputName={context.fieldName}
           isReadonly={isReadonly}
           dialogTitle="Particulars"
-          value={row.particulars ?? row.remarks ?? ""}
+          value={row.particulars ?? ""}
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}
-          onChange={(value) => onUpdateEntry(row.id, { particulars: value, remarks: value })}
+          onChange={(value) => onUpdateEntry(row.id, { particulars: value })}
         />
       ),
     },
@@ -385,10 +395,10 @@ export function createCashAdvanceAccountingColumns({
           inputName={context.fieldName}
           isReadonly={isReadonly}
           dialogTitle="Particulars"
-          value={row.particulars ?? row.remarks ?? ""}
+          value={row.particulars ?? ""}
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}
-          onChange={(value) => onUpdateEntry(row.id, { particulars: value, remarks: value })}
+          onChange={(value) => onUpdateEntry(row.id, { particulars: value })}
         />
       ),
     },

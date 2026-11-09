@@ -1,4 +1,4 @@
-import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
+
 import { useMemo, useState } from "react";
 import {
   PettyCashReplenishmentCashAccountCode,
@@ -21,6 +21,8 @@ import type {
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { PettyCashReplenishmentDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentDetailEntryTable";
 import { PettyCashReplenishmentAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentAccountingEntryTable";
+import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 export function PettyCashReplenishmentEntrySection({
   canAddSupplierName,
@@ -286,18 +288,18 @@ export function PettyCashReplenishmentEntrySection({
         supplierOptions={supplierOptions}
         title="Petty Cash Vouchers for Replenishment"
     />
-      <CashDisbursementTotalsSection
+      <TransactionTotalsSummary
         number={4}
         title="Petty Cash Replenishment Totals"
-        currency={page.values.currency}
         rows={[
-          { label: "Subtotal (Gross Amount)", amount: page.totals.totalAmount },
-          { label: "Net of VAT", amount: page.totals.netAmount },
-          { label: "Input VAT", amount: page.totals.vatAmount },
-          { label: "Less: Withholding Tax", amount: page.totals.atcAmount, deduction: true },
+          { label: "Subtotal (Gross Amount)", value: formatPettyCashReplenishmentSummaryMoney(page.totals.totalAmount, page.values.currency) },
+          { label: "Net of VAT", value: formatPettyCashReplenishmentSummaryMoney(page.totals.netAmount, page.values.currency) },
+          { label: "Input VAT", value: formatPettyCashReplenishmentSummaryMoney(page.totals.vatAmount, page.values.currency) },
+          { label: "Less: Withholding Tax", value: formatPettyCashReplenishmentSummaryMoney(page.totals.atcAmount, page.values.currency, true) },
         ]}
         totalLabel="Amount for Replenishment"
-        totalAmount={page.totals.disburseAmount}
+        totalValue={formatPettyCashReplenishmentSummaryMoney(page.totals.disburseAmount, page.values.currency)}
+        className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
       />
       <PettyCashReplenishmentAccountingEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
@@ -315,4 +317,8 @@ export function PettyCashReplenishmentEntrySection({
     />
     </div>
   );
+}
+
+function formatPettyCashReplenishmentSummaryMoney(amount: number | string, currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
 }

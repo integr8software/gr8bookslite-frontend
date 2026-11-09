@@ -19,6 +19,7 @@ export function TransactionTotalsSummary({
   customizationKey,
   defaultCollapsed = false,
   number,
+  rowOptions,
   rows,
   title,
   totalLabel,
@@ -29,6 +30,7 @@ export function TransactionTotalsSummary({
   customizationKey?: string;
   defaultCollapsed?: boolean;
   number?: number | string;
+  rowOptions?: readonly string[];
   rows: TransactionTotalsSummaryRow[];
   title: string;
   totalLabel: string;
@@ -36,7 +38,7 @@ export function TransactionTotalsSummary({
 }) {
   const [settings, setSettings] = useState<TotalsSettings | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  const rowIds = rows.map((row) => row.label);
+  const rowIds = [...new Set([...(rowOptions ?? []), ...rows.map((row) => row.label)])];
   const orderedIds = [...new Set([...(settings?.order ?? []).filter((id) => rowIds.includes(id)), ...rowIds])];
   const visibleIds = settings?.visible ?? rowIds;
 

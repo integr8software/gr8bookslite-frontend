@@ -1,6 +1,7 @@
 import type { PurchaseRequestStatus } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
 
 export const PurchaseRequestHref = "/books/purchasing/purchase-request";
+export const PurchaseRequestAttachmentMaxFileSizeBytes = 10 * 1024 * 1024;
 
 export const PurchaseRequestWorkflowQueryParams = {
   apvId: "workflowApvId",

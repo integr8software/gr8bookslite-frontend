@@ -70,7 +70,7 @@ export function SalesQuotationPrintPreview({ record, showControls = true }: { re
                   <PreviewTh>ItemName</PreviewTh>
                   <PreviewTh>UOM</PreviewTh>
                   <PreviewTh align="right">Qty</PreviewTh>
-                  <PreviewTh align="right">Item Price</PreviewTh>
+                  <PreviewTh align="right">Unit Price</PreviewTh>
                   <PreviewTh align="right" edge="right">
                     Amount
                   </PreviewTh>

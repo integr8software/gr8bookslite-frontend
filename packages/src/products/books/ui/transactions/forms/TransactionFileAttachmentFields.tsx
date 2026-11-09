@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   CheckCircle,
   Download,
+  Eye,
   FileText,
   Loader2,
   Paperclip,
@@ -22,6 +23,8 @@ import { joinClasses, moduleAccentClassNames } from "@gr8books/frontend/shared/u
 import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
 import { extractOcrDocumentApi } from "@gr8books/frontend/products/books/services/ocr/OcrApi";
 import { OcrReviewDialog } from "@gr8books/frontend/products/books/ui/transactions/dialogs/OcrReviewDialog";
+import { AttachmentPreviewDialog } from "@gr8books/frontend/shared/ui/modules/attachments/AttachmentPreviewDialog";
+import { isTransactionAttachmentWithinSizeLimit } from "@gr8books/frontend/products/books/validations/transaction-setup/TransactionAttachmentValidation";
 import toast from "react-hot-toast";
 
 type TransactionFileAttachmentFieldsProps<TAttachment extends TransactionAttachment = TransactionAttachment> = {
@@ -33,6 +36,7 @@ type TransactionFileAttachmentFieldsProps<TAttachment extends TransactionAttachm
   compact?: boolean;
   preserveDataUrl?: boolean;
   enableOcr?: boolean;
+  maxFileSizeBytes?: number;
   moduleCode?: string;
   onAttachmentsChange: (attachments: TAttachment[]) => void;
   onOcrApply?: (attachments: TAttachment[]) => void;
@@ -53,12 +57,14 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   compact = false,
   preserveDataUrl = false,
   enableOcr = false,
+  maxFileSizeBytes,
   moduleCode = "",
   onAttachmentsChange,
   onOcrApply,
 }: TransactionFileAttachmentFieldsProps<TAttachment>) {
   const [uploadPurpose, setUploadPurpose] = useState<TransactionAttachmentPurpose>(enableOcr ? PURPOSE_OCR : PURPOSE_SUPPORTING);
   const [selectedReviewAttachment, setSelectedReviewAttachment] = useState<TransactionAttachment | null>(null);
+  const [selectedPreviewAttachment, setSelectedPreviewAttachment] = useState<TransactionAttachment | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -130,9 +136,24 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
       return;
     }
 
+    const maxFileSizeLabel = maxFileSizeBytes === undefined ? "" : formatFileSize(maxFileSizeBytes);
+    const oversizedFiles = maxFileSizeBytes === undefined
+      ? []
+      : files.filter((file) => !isTransactionAttachmentWithinSizeLimit(file, maxFileSizeBytes));
+    const sizeAcceptedFiles = maxFileSizeBytes === undefined
+      ? files
+      : files.filter((file) => isTransactionAttachmentWithinSizeLimit(file, maxFileSizeBytes));
+
+    if (oversizedFiles.length > 0) {
+      toast.error(
+        `${oversizedFiles.map((file) => file.name).join(", ")} exceeds the ${maxFileSizeLabel} per-file limit and was not attached.`,
+        { duration: 6000 },
+      );
+    }
+
     const isOcrUpload = enableOcr && uploadPurpose === PURPOSE_OCR;
-    const acceptedFiles = isOcrUpload ? files.filter(isSupportedOcrFile) : files;
-    const unsupportedFiles = isOcrUpload ? files.filter((file) => !isSupportedOcrFile(file)) : [];
+    const acceptedFiles = isOcrUpload ? sizeAcceptedFiles.filter(isSupportedOcrFile) : sizeAcceptedFiles;
+    const unsupportedFiles = isOcrUpload ? sizeAcceptedFiles.filter((file) => !isSupportedOcrFile(file)) : [];
 
     if (unsupportedFiles.length > 0) {
       const unsupportedNames = unsupportedFiles.map((file) => file.name).join(", ");
@@ -232,6 +253,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   }
 
   function handleRemoveAttachment(attachmentId: string) {
+    if (selectedPreviewAttachment?.id === attachmentId) setSelectedPreviewAttachment(null);
     const remaining = attachmentsRef.current.filter((attachment) => attachment.id !== attachmentId);
     updateAttachments(remaining);
     // If an OCR doc was removed, re-evaluate OCR mapping
@@ -333,6 +355,9 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
                 : "Drop or choose one or more supporting documents."}
           </span>
         </button>
+        {maxFileSizeBytes !== undefined ? (
+          <p className="text-xs text-darknavy/60">Maximum {formatFileSize(maxFileSizeBytes)} per file.</p>
+        ) : null}
         <input
           ref={fileInputRef}
           id={inputId}
@@ -390,7 +415,16 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="truncate text-sm font-medium text-darknavy">{attachment.name}</p>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPreviewAttachment(attachmentsRef.current.find((current) => current.id === attachment.id) ?? attachment)}
+                            className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm text-left text-sm font-semibold text-skyblue hover:text-darknavy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue"
+                            aria-label={`Preview ${attachment.name}`}
+                            title="Click to preview"
+                          >
+                            <span className="truncate underline decoration-skyblue/60 underline-offset-2">{attachment.name}</span>
+                            <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          </button>
                           {/* Purpose Badge */}
                           <span
                             className={joinClasses(
@@ -512,6 +546,10 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
         attachment={selectedReviewAttachment}
         isOpen={Boolean(selectedReviewAttachment)}
         onClose={() => setSelectedReviewAttachment(null)}
+      />
+      <AttachmentPreviewDialog
+        attachment={selectedPreviewAttachment}
+        onClose={() => setSelectedPreviewAttachment(null)}
       />
     </section>
   );

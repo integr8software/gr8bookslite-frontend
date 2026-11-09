@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import {
   calculateReceivingReportTotals,
@@ -48,6 +48,7 @@ export function useReceivingReportActionPage() {
       ? null
       : (getInitialReceivingReports().find((record) => record.id === recordId) ?? null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
+  const attachmentFilesRef = useRef(new Map<string, File>());
   const [loadedRecord, setLoadedRecord] = useState<ReceivingReportRecord | null>(initialRecord);
   const [values, setValues] = useState<ReceivingReportFormValues>(() =>
     initialRecord
@@ -231,22 +232,21 @@ export function useReceivingReportActionPage() {
 
     if (files.length === 0) return;
 
+    const nextAttachments = files.map((file) => {
+      const id = `rr-attachment-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      attachmentFilesRef.current.set(id, file);
+      return { id, name: file.name, size: file.size };
+    });
     setValues((current) => ({
       ...current,
-      attachments: [
-        ...current.attachments,
-        ...files.map((file) => ({
-          id: `rr-attachment-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          name: file.name,
-          size: file.size,
-        })),
-      ],
+      attachments: [...current.attachments, ...nextAttachments],
     }));
     toast.success("Attachment added.");
     event.target.value = "";
   }
 
   function removeAttachment(attachmentId: string) {
+    attachmentFilesRef.current.delete(attachmentId);
     setValues((current) => ({
       ...current,
       attachments: current.attachments.filter((attachment) => attachment.id !== attachmentId),
@@ -309,6 +309,7 @@ export function useReceivingReportActionPage() {
     errors,
     generatePdf,
     handleAttachmentChange,
+    getAttachmentFile: (attachmentId: string) => attachmentFilesRef.current.get(attachmentId),
     handleInputChange,
     handleSubmit,
     isMissingRecord,

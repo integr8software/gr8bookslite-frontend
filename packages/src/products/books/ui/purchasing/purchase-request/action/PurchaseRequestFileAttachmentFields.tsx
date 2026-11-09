@@ -1,4 +1,5 @@
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
+import { PurchaseRequestAttachmentMaxFileSizeBytes } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
 export type PurchaseRequestFileAttachmentFieldsProps = {
@@ -29,6 +30,7 @@ export function PurchaseRequestFileAttachmentFields({
       compact={compact}
       uploadTitle={uploadTitle}
       enableOcr={true}
+      maxFileSizeBytes={PurchaseRequestAttachmentMaxFileSizeBytes}
       moduleCode="PR"
       onAttachmentsChange={onAttachmentsChange}
       onOcrApply={onOcrApply}

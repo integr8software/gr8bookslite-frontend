@@ -5,6 +5,7 @@ import type {
 	WorkspaceCompanyType,
 	WorkspaceUserStatus,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
+import { OnboardingNonIndividualTypeOptions } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
 
 export const WorkspaceCompaniesHref = "/workspace/company-management";
 
@@ -44,12 +45,7 @@ export const WorkspaceUserStatusOptions = [
 
 export const WorkspaceCompanyTypeOptions = [
 	"Individual",
-	"Corporation",
-	"Partnership",
-	"Association",
-	"Non Stock",
-	"Non Profit Organization",
-	"Others",
+	...OnboardingNonIndividualTypeOptions,
 ] as const satisfies readonly WorkspaceCompanyType[];
 
 export const WorkspaceCompanyPlanOptions = [

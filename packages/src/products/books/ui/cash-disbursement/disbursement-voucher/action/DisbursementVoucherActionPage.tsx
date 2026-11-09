@@ -31,7 +31,8 @@ import { DisbursementVoucherReportPreview } from "@gr8books/frontend/products/bo
 import { AppSkeleton, AppSkeletonCard } from "@gr8books/frontend/shared/ui/feedback/AppSkeleton";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
-import { ModuleReferenceTable, type ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import { CashAdvanceLinkedReferenceTable as ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceLinkedReferenceTable";
+import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 import { getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
@@ -51,6 +52,9 @@ import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@gr8books
 import { CashAdvanceWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { useCashAdvanceWorkflowJournal } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
+import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import toast from "react-hot-toast";
 
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
@@ -94,12 +98,13 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   const router = useRouter();
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
   const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
-  const cashAdvanceSource = useCashAdvanceWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceCaNo);
+  const cashAdvanceSource = useCashAdvanceWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceCaNo, { type: "DV", id: voucherAction.existingVoucher?.id });
   const resolvedReferenceRows = useDisbursementVoucherReferenceRows(voucherAction.values);
-  const linkedJournal = useCashAdvanceWorkflowJournal("DV", voucherAction.existingVoucher?.voucherNo ?? "");
+  const linkedJournal = useCashAdvanceWorkflowJournal("DV", voucherAction.existingVoucher?.id ?? "");
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("DV");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
-  const isCashAdvanceFlow = Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
+  const isCashAdvanceFlow = voucherAction.values.referenceModule !== "Cash Advance Reimbursement" && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
   const apvRecords = useAccountsPayableVoucherStore((state) => state.records);
   const purchaseOrders = usePurchaseOrderStore((state) => state.orders);
   const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
@@ -227,6 +232,20 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       onView: () => router.push(`${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`),
     });
   }
+  async function handleCreateJournal() {
+    const savedVoucher = voucherAction.isReadonly
+      ? voucherAction.existingVoucher
+      : await voucherAction.saveForWorkflow(DisbursementVoucherStatuses.Posted);
+    if (!savedVoucher) return;
+    if (savedVoucher.status !== DisbursementVoucherStatuses.Posted) {
+      toast.error("The Disbursement Voucher must be posted before continuing to JV.");
+      router.push(getDisbursementVoucherViewLink(savedVoucher.id));
+      return;
+    }
+    const query = new URLSearchParams({ sourceVoucherKind: "DV", sourceVoucherId: savedVoucher.id, sourceVoucherNo: savedVoucher.voucherNo });
+    router.push(`${JournalVoucherHref}/add?${query}`);
+  }
+
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === "DV") return;
     if (step.code === AccountsPayableVoucherModuleCode && !step.href) return;
@@ -292,7 +311,9 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           cashAdvance={cashAdvanceSource.data ?? { no: voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo) }}
           payment={{ id: voucherAction.existingVoucher?.id, no: voucherAction.values.voucherNo, kind: "DV" }}
           journalVoucher={linkedJournal.data ?? undefined}
-          canCreateJournal={voucherAction.existingVoucher?.status === "Posted" && !linkedJournal.isLoading && !linkedJournal.data}
+          canCreateJournal={!voucherAction.isSubmitting && !linkedJournal.isLoading && !linkedJournal.isError && !linkedJournal.data &&
+            (voucherAction.existingVoucher?.status === "Posted" || (!voucherAction.isReadonly && !hasApprovalSetup))}
+          onCreateJournal={() => void handleCreateJournal()}
         />
       ) : hasPurchaseWorkflowSource ? (
       <ModuleTransactionTracker
@@ -382,7 +403,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onPaymentTypeChange={voucherAction.handlePaymentTypeChange}
         onUpdateField={voucherAction.updateField}
       />
-      <ModuleReferenceTable rowNumberColumnWidth={48} rows={referenceRows} number={3} collapsible matchDataEntrySizing />
+      <ModuleReferenceTable sourceDocument={{ type: "DV", id: voucherAction.existingVoucher?.id }} referenceText={voucherAction.values.voucherReferenceNo} currentDocumentNo={voucherAction.values.voucherNo} rowNumberColumnWidth={48} rows={referenceRows} number={3} collapsible matchDataEntrySizing />
       <DisbursementVoucherEntrySection
         currency={voucherAction.values.currency}
         bankAccount={voucherAction.selectedBankAccount}

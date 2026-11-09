@@ -34,10 +34,16 @@ import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/ap
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
+import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
 
 export function useRequestForPaymentActionPage(options: { mode: RequestForPaymentActionMode; onSaved?: () => void }) {
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const accessToken = useAppStore((state) => state.accessToken);
+  const authProfileQuery = useAuthProfileQuery({ accessToken });
   const transactionCurrency = useTransactionCurrency();
+  const paymentTypeStore = usePaymentTypeStore();
   const queryClient = useQueryClient();
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
   const params = useParams<{ recordId?: string }>();
@@ -68,6 +74,17 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setValues,
     values,
   });
+
+  const activeParty = authProfileQuery.data?.activeCompanyId === activeCompanyId ? authProfileQuery.data?.activeParty : null;
+  useEffect(() => {
+    if (mode !== "add" || !activeParty?.partyCode || !activeParty.partyName) return;
+    const applyDefault = (current: RequestForPaymentFormValues) =>
+      current.partyCode || current.partyName
+        ? current
+        : { ...current, partyCode: activeParty.partyCode, partyName: activeParty.partyName };
+    setValues(applyDefault);
+    setInitialValues(applyDefault);
+  }, [mode, activeParty?.partyCode, activeParty?.partyName]);
 
   const totals = useMemo(() => calculateRequestForPaymentTotals(values.items), [values.items]);
 
@@ -155,7 +172,8 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   }
 
   function validate(targetStatus?: RequestForPaymentStatus) {
-    const nextErrors = validateRequestForPaymentForm(values);
+    const paymentClassification = paymentTypeStore.paymentTypes.find((type) => type.id === values.paymentTypeId)?.type;
+    const nextErrors = validateRequestForPaymentForm(values, paymentClassification);
     if (targetStatus === RequestForPaymentStatuses.draft) {
       delete nextErrors.items;
       delete nextErrors.dateNeeded;

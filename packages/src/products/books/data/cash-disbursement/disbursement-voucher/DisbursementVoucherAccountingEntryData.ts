@@ -97,7 +97,7 @@ export function normalizeDisbursementLineEntryFields(entry: DisbursementLineEntr
 }
 
 export function syncDisbursementLineEntryTaxDetails(entry: DisbursementLineEntry): DisbursementLineEntry {
-  const amount = parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount) || parseMoneyNumberInput(entry.debit) || parseMoneyNumberInput(entry.credit);
+  const amount = parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount) || parseMoneyNumberInput(entry.debit) || parseMoneyNumberInput(entry.credit);
   const taxDetails = syncTaxDetailsAmount(
     {
       ...entry.taxDetails,
@@ -350,8 +350,8 @@ export function createAutomaticAccountingEntries(
 
     generatedEntries.push({
       ...createBlankDisbursementLineEntry(),
-      partyCode: options.partyCode ?? expenseEntriesWithAmount[0]?.partyCode ?? "",
-      partyName: options.partyName ?? expenseEntriesWithAmount[0]?.partyName ?? "",
+      partyCode: options.partyCode?.trim() || expenseEntriesWithAmount[0]?.partyCode || "",
+      partyName: options.partyName?.trim() || expenseEntriesWithAmount[0]?.partyName || "",
       refId: expenseEntriesWithAmount[0]?.refId ?? "",
       responsibilityCenter: expenseEntriesWithAmount[0]?.responsibilityCenter ?? "",
       accountCode,

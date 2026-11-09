@@ -5,6 +5,7 @@ import {
 	MasterSubscriberManagementActiveBranchStatus,
 	MasterSubscriberManagementBranchTypeOptions,
 	MasterSubscriberManagementCompanySections,
+	MasterSubscriberManagementIndustryOptions,
 	MasterSubscriberManagementSubscriptionPlanOptions,
 	MasterSubscriberManagementUserStatusOptions,
 	type MasterSubscriberManagementSubscriptionBillingCycle,
@@ -21,7 +22,6 @@ import {
 	FormatOnboardingReportDateLabel,
 	GetSyncedReportEndDate,
 	GetSyncedReportStartDate,
-	OnboardingNonIndividualTypeOptions,
 } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import {
@@ -108,13 +108,13 @@ export function getCompanyEditIndustryValues(
 	}
 
 	return {
-		industry: "Others",
+		industry: "Other",
 		industryOther: company.industryOther ?? industry,
 	};
 }
 
 export function isCompanyIndustryOption(value: string): value is CompanyIndustryOption {
-	return OnboardingNonIndividualTypeOptions.includes(
+	return MasterSubscriberManagementIndustryOptions.includes(
 		value as CompanyIndustryOption,
 	);
 }
@@ -126,8 +126,8 @@ export function formatCompanyTaxpayerType(
 }
 
 export function formatCompanyIndustry(company: MasterSubscriberManagementCompanyRecord) {
-	if (company.industry === "Others") {
-		return company.industryOther || "Others";
+	if (company.industry === "Other") {
+		return company.industryOther || "Other";
 	}
 
 	return company.industry;
@@ -287,8 +287,8 @@ export function slugifyName(value: string) {
 }
 
 export function createBranchTin(companyTin: string, branchIndex: number) {
-	const digits = companyTin.replace(/\D/g, "").padEnd(12, "0").slice(0, 9);
-	const branchSuffix = String(branchIndex).padStart(3, "0");
+	const digits = companyTin.replace(/\D/g, "").padEnd(9, "0").slice(0, 9);
+	const branchSuffix = String(branchIndex).padStart(5, "0");
 
 	return FormatTinNumber(`${digits}${branchSuffix}`);
 }

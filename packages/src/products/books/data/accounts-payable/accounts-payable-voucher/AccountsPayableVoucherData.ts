@@ -56,7 +56,7 @@ export function createAccountsPayableVoucherExpenseLine(
     vatPercent: 0,
     vatAmount: 0,
     atc: "",
-    atcTreatment: "None",
+    atcTreatment: overrides.atc ? "Inclusive" : "None",
     atcPercent: 0,
     atcAmount: 0,
     totalAmountDue: 0,

@@ -14,8 +14,9 @@ import {
   applyPartyDefaultAccountingAccounts,
   clearAddressRolesForPartyTypes,
   createPartyInformationRecord,
+  getPartyDefaultTaxTreatment,
+  getPartyTypesFromSelection,
   getPartyDisplayName,
-  isKnownPartyType,
   normalizePartyTypesForClassification,
 } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
@@ -238,8 +239,7 @@ function AppPartyDialogContent({
       return;
     }
 
-    const selectedValues = Array.isArray(value) ? value : [value];
-    const nextPartyTypes = selectedValues.filter(isKnownPartyType);
+    const nextPartyTypes = getPartyTypesFromSelection(Array.isArray(value) ? value[0] ?? "" : value);
 
     setValues((current) => {
       const accountingAccounts = applyPartyDefaultAccountingAccounts(current, nextPartyTypes, partyAccountOptions.defaultAccounts);
@@ -247,6 +247,7 @@ function AppPartyDialogContent({
       return {
         ...current,
         partyTypes: nextPartyTypes,
+        defaultTaxTreatment: getPartyDefaultTaxTreatment(current.partyTypes, nextPartyTypes, current.defaultTaxTreatment),
         nationality: nextPartyTypes.includes(MemberPartyType) && !current.nationality ? PartyDefaultNationality : current.nationality,
         addresses: clearAddressRolesForPartyTypes(current.addresses, nextPartyTypes, current.classification),
         defaultReceivableAccount: accountingAccounts.defaultReceivableAccount,
@@ -392,6 +393,7 @@ function AppPartyDialogContent({
         ...current,
         classification,
         partyTypes: nextPartyTypes,
+        defaultTaxTreatment: getPartyDefaultTaxTreatment(current.partyTypes, nextPartyTypes, current.defaultTaxTreatment),
         partyName: "",
         tradeName: "",
         firstName: "",
@@ -420,6 +422,13 @@ function AppPartyDialogContent({
       };
     });
     setErrors((current) => ({ ...current, partyTypes: undefined }));
+  }
+
+  function selectLiquidationTerm(value: string | string[]) {
+    const liquidationTermId = getSingleSelectedValue(value);
+    const term = termDropdown.terms.find((item) => item.id === liquidationTermId);
+    setValues((current) => ({ ...current, liquidationTermId, liquidationTermName: term?.name ?? "" }));
+    setErrors((current) => ({ ...current, liquidationTermId: undefined }));
   }
 
   function selectTerm(value: string | string[]) {
@@ -530,7 +539,8 @@ function AppPartyDialogContent({
               onSelectBarangay={selectBarangay}
               onSelectCityMunicipality={selectCityMunicipality}
               onSelectProvince={selectProvince}
-              onSelectTerm={selectTerm}
+              onSelectLiquidationTerm={selectLiquidationTerm}
+          onSelectTerm={selectTerm}
               onUpdateField={updateField}
             />
           </div>
@@ -575,6 +585,7 @@ function createDialogInitialValues(
     nationality: partyType === MemberPartyType ? PartyDefaultNationality : "",
     partyCodeNo: createNextPartyCode(records),
     partyTypes: [partyType],
+    defaultTaxTreatment: getPartyDefaultTaxTreatment([], [partyType], PartyInformationInitialFormValues.defaultTaxTreatment),
   };
 }
 

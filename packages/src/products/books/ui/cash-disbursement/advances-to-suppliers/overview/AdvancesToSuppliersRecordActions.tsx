@@ -52,7 +52,7 @@ export function AdvancesToSuppliersRecordActions({
     : null;
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit advances to suppliers", href: getAdvancesToSuppliersEditLink(record.id) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getAdvancesToSuppliersEditLink(record.id) }]
     : [];
 
   if (canApproveAdvancesToSuppliers(record.status) && approval.canDecide) {

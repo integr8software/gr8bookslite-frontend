@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { createBlankSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import { recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
+import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
+import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { SalesInvoiceLineItem } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import {
   ModuleDataEntry,
@@ -22,6 +24,7 @@ type SalesInvoiceItemEntryTableProps = {
 };
 
 export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, title }: SalesInvoiceItemEntryTableProps) {
+  const sellableItems = useItemManagementStore(selectSellableItems);
   const [visibleColumnIds, setVisibleColumnIds] = useState(() => new Set(SalesInvoiceDefaultItemColumnIds));
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesInvoiceLineItem>) => {
@@ -29,7 +32,10 @@ export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, tit
     },
     [onRowsChange, rows],
   );
-  const columns = useMemo(() => createSalesInvoiceItemColumns(isReadonly, updateEntry), [isReadonly, updateEntry]);
+  const columns = useMemo(
+    () => createSalesInvoiceItemColumns(isReadonly, updateEntry, sellableItems),
+    [isReadonly, sellableItems, updateEntry],
+  );
   const columnOptions = useMemo(() => createSalesInvoiceColumnOptions(columns, columns.map((column) => column.id)).map((option) => ({ ...option, isVisible: visibleColumnIds.has(option.id) })), [columns, visibleColumnIds]);
   const summary = useMemo(() => calculateSalesInvoiceItemEntrySummary(rows), [rows]);
 
@@ -69,6 +75,10 @@ export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, tit
       />
     </div>
   );
+}
+
+function selectSellableItems({ items }: { items: ItemRecord[] }) {
+  return items.filter((item) => item.status === "Active" && item.sellable);
 }
 
 function clearRows(action: ModuleDataEntryClearAction, rows: SalesInvoiceLineItem[], onRowsChange: (rows: SalesInvoiceLineItem[]) => void) {
@@ -144,4 +154,4 @@ const EntryExportOptions = [
   { id: "pdf", label: "PDF", onSelect: () => undefined },
 ] satisfies ModuleDataEntryExportOption[];
 
-const SalesInvoiceDefaultItemColumnIds = ["itemCode", "name", "uom", "quantity", "price", "discount", "vatAmount", "lineTotal"];
+const SalesInvoiceDefaultItemColumnIds = ["itemCode", "name", "uom", "quantity", "price", "discount", "vatAmount", "ewtType", "ewtAmount", "lineTotal"];

@@ -8,6 +8,7 @@ import {
   formatJournalVoucherReportExchangeRate,
   getJournalVoucherEntryParticulars,
   getJournalVoucherEntryPartyLabel,
+  getJournalVoucherReportParticulars,
   getJournalVoucherReportTotals,
 } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherReportData";
 import type {
@@ -42,7 +43,8 @@ function createJournalVoucherPdfDefinition(values: JournalVoucherFormValues): TD
             [createTitleAndDateRow(values)],
             [createVoucherStatusRow(values)],
             [createCurrencyRow(values)],
-            [createRemarksRow(values)],
+            [createPurposeRow(values)],
+            [createParticularsRow(values)],
             [createJournalEntriesTable(values)],
             [createApprovalTable(values)],
           ],
@@ -161,9 +163,16 @@ function createTwoColumnInfoRow(leftText: PdfText, rightText: PdfText): TableCel
   };
 }
 
-function createRemarksRow(values: JournalVoucherFormValues): TableCell {
+function createPurposeRow(values: JournalVoucherFormValues): TableCell {
   return {
-    text: [{ text: "REMARKS: ", bold: true }, values.remarks || "-"],
+    text: [{ text: "FOR: ", bold: true }, values.remarks.trim() || "-"],
+    margin: [3, 3, 3, 3],
+  };
+}
+
+function createParticularsRow(values: JournalVoucherFormValues): TableCell {
+  return {
+    text: [{ text: "PARTICULARS: ", bold: true }, getJournalVoucherReportParticulars(values)],
     margin: [3, 3, 3, 3],
   };
 }

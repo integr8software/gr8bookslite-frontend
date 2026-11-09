@@ -25,18 +25,17 @@ export function UserListTable({
 	const userList = useUserListTable({ users, userRoles });
 
 	return (
-		<div
-			className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm"
-			data-spotlight-id="users-table"
-		>
+		<div className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="users-table">
 			<ModuleTable
 				variant="embedded"
+				density="compact"
+				paginationDensity="compact"
 				emptyDescription="Try adjusting your filters or search query."
 				emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
 				emptyTitle="No users found"
 				isLoading={isLoading}
 				lastSyncedAt={lastSyncedAt}
-				minWidthClassName="min-w-[40rem] sm:min-w-[44rem] lg:min-w-[50rem]"
+				minWidthClassName="min-w-[54rem]"
 				paginationStorageKey={UserListTablePaginationStorageKey}
 				table={userList.table}
 				tableTitle="Branch users"

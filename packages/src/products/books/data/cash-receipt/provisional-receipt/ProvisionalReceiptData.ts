@@ -506,7 +506,7 @@ export function createProvisionalReceiptAccountingRows(
   return rows.flatMap((row) => {
     const grossReceipt = parseMoneyNumberInput(row.grossReceipt);
 
-    if (grossReceipt <= 0) {
+    if (!row.collectionType.trim() && grossReceipt <= 0) {
       return [];
     }
 

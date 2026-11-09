@@ -11,18 +11,18 @@ import {
 import { getPartyEntityTypeOption } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { DefaultPhilippineContactNumber } from "@gr8books/frontend/shared/data/contact/ContactData";
 import { isAtcCodeLike } from "@gr8books/frontend/shared/data/tax/AtcCode";
+import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
 import type { PartyInformationFormErrors, PartyInformationFormValues } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 
 const PhilippineContactNumberPattern = /^\+63 \d{3} \d{3} \d{4}$/;
-export const PhilippineTinPattern = /^\d{3}-\d{3}-\d{3}-\d{3}$/;
-export const PartyInformationInvalidTinMessage = "Enter a valid TIN in the format 000-000-000-000.";
+export const PartyInformationInvalidTinMessage = TinInvalidMessage;
 
 export function validateTin(value?: string | null): string | undefined {
   const trimmed = value?.trim() ?? "";
   if (!trimmed) {
     return undefined;
   }
-  return PhilippineTinPattern.test(trimmed) ? undefined : PartyInformationInvalidTinMessage;
+  return isValidTin(trimmed) ? undefined : PartyInformationInvalidTinMessage;
 }
 
 export const PartyInformationRequiredFieldsToastMessage = "Please fill up the required party fields.";
@@ -99,7 +99,9 @@ export const PartyInformationFormSchema = z
         },
       ),
     termId: z.string().trim(),
+    liquidationTermId: z.string().trim(),
     termName: z.string().trim(),
+    liquidationTermName: z.string().trim(),
     defaultResponsibilityCenterId: z.string().trim(),
     defaultResponsibilityCenterName: z.string().trim(),
     defaultPaymentTypeId: z.string().trim(),
@@ -110,11 +112,11 @@ export const PartyInformationFormSchema = z
     tin: z
       .string()
       .trim()
-      .refine((value) => !value || PhilippineTinPattern.test(value), {
+      .refine((value) => !value || isValidTin(value), {
         message: PartyInformationInvalidTinMessage,
       }),
     atcCode: z.string().trim(),
-    defaultTaxTreatment: z.enum(["Top Up", "Inclusive", "None"]),
+    defaultTaxTreatment: z.enum(["Gross Up", "Inclusive", "None"]),
     defaultPurchaseInputVatTaxSourceKey: z.string().trim(),
     defaultPurchaseEwtTaxSourceKey: z.string().trim(),
     defaultPurchaseFwtTaxSourceKey: z.string().trim(),
@@ -160,6 +162,23 @@ export const PartyInformationFormSchema = z
           code: z.ZodIssueCode.custom,
           message: "Last name is required.",
           path: ["lastName"],
+        });
+      }
+    }
+
+    if (values.partyTypes.includes("Employee")) {
+      if (!values.employeeAdvanceAccount.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Default Employee Advance Disbursement Type is required.",
+          path: ["employeeAdvanceAccount"],
+        });
+      }
+      if (!values.employeePayableAccount.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Default Employee Payable Account is required.",
+          path: ["employeePayableAccount"],
         });
       }
     }
@@ -323,6 +342,12 @@ export function validatePartyInformationForm(values: PartyInformationFormValues)
       errors.employeePayableAccount = issue.message;
     } else if (field === "cashAdvanceLimit" && !errors.cashAdvanceLimit) {
       errors.cashAdvanceLimit = issue.message;
+    } else if (field === "defaultBank" && !errors.defaultBank) {
+      errors.defaultBank = issue.message;
+    } else if (field === "defaultBankAccountNo" && !errors.defaultBankAccountNo) {
+      errors.defaultBankAccountNo = issue.message;
+    } else if (field === "liquidationTermId" && !errors.liquidationTermId) {
+      errors.liquidationTermId = issue.message;
     } else if (field === "termId" && !errors.termId) {
       errors.termId = issue.message;
     }

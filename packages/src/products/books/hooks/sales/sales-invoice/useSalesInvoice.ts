@@ -18,9 +18,12 @@ import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sale
 import { getSalesQuotationItemDiscountAmount } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import {
   createBlankSalesInvoiceLineItem,
+  createSalesInvoiceAccountingEntries,
   createSalesInvoiceFormValues,
   createSalesInvoiceFormValuesFromRecord,
+  resolveSalesInvoiceAccountEntries,
 } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import { calculateSalesInvoiceTotals, recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
@@ -124,6 +127,7 @@ export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(selecto
 export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId?: string, onSaved?: (record: SalesInvoiceRecord) => void) {
   const deliveryReceiptStore = useDeliveryReceiptStore();
   const salesOrderStore = useSalesOrderStore();
+  const postingAccountsQuery = usePostingAccountLookup();
   const transactionNumberState = useTransactionNumberSetupStore();
   const branchUnitId = useAppStore((state) => state.activeBranchId);
   const salesInvoiceNumberSetup = useMemo(
@@ -131,7 +135,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
     [branchUnitId, transactionNumberState.setups],
   );
   const temporaryTransactionNumberPreview = getNextPurchaseTransactionNumberPreview(salesInvoiceNumberSetup);
-  const isTransactionNumberReadonly = mode === "add" && salesInvoiceNumberSetup?.inputMode === "Auto";
+  const isTransactionNumberReadonly = mode !== "add" || salesInvoiceNumberSetup?.inputMode === "Auto";
   const lastAppliedTemporaryNumberRef = useRef(temporaryTransactionNumberPreview);
   const initialRecord = null;
   const [loadedRecord, setLoadedRecord] = useState<SalesInvoiceRecord | null>(initialRecord);
@@ -141,6 +145,15 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
       ? createSalesInvoiceFormValuesFromRecord(initialRecord)
       : createSalesInvoiceFormValues(temporaryTransactionNumberPreview),
   );
+  useEffect(() => {
+    if (!postingAccountsQuery.data) return;
+    setValues((current) => {
+      const accountEntries = resolveSalesInvoiceAccountEntries(current.accountEntries, postingAccountsQuery.data);
+      return accountEntries.some((entry, index) => entry !== current.accountEntries[index])
+        ? { ...current, accountEntries }
+        : current;
+    });
+  }, [postingAccountsQuery.data, values.accountEntries]);
   useEffect(() => {
     if (mode === "add" || !recordId) return;
     let cancelled = false;
@@ -185,6 +198,15 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
       setValues((current) => ({ ...current, invoiceNo: String(value), transNo: String(value) }));
       return;
     }
+    if (key === "lineItems") {
+      const lineItems = value as SalesInvoiceFormValues["lineItems"];
+      setValues((current) => ({
+        ...current,
+        lineItems,
+        accountEntries: createSalesInvoiceAccountingEntries(lineItems, current.accountEntries),
+      }));
+      return;
+    }
     setValues((current) => ({ ...current, [key]: value }));
   }
 
@@ -218,70 +240,78 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
     const salesOrderNos = receiptValues.map((receipt) => receipt.soNo).filter(Boolean);
     const purchaseOrderNos = receiptValues.map((receipt) => receipt.poNo).filter(Boolean);
 
-    setValues((current) => ({
-      ...current,
-      address: firstReceipt.address || current.address,
-      billToCode: firstReceipt.billToCode || firstReceipt.vceCode || current.billToCode,
-      billToName: firstReceipt.billToName || firstReceipt.vceName || current.billToName,
-      branch: firstReceipt.branch || current.branch,
-      contactNo: firstReceipt.contactNo || current.contactNo,
-      currency: firstReceipt.currency || current.currency,
-      drNo: joinUniqueValues(deliveryReceiptNos) || current.drNo,
-      dueDate: firstReceipt.dueDate || current.dueDate,
-      exchangeRate: firstReceipt.exchangeRate || current.exchangeRate,
-      poNo: joinUniqueValues(purchaseOrderNos) || current.poNo,
-      projectRef: firstReceipt.projectRef || current.projectRef,
-      referenceNo: joinUniqueValues(deliveryReceiptNos) || firstReceipt.soNo || firstReceipt.poNo || current.referenceNo,
-      remarks: firstReceipt.remarks || current.remarks,
-      soDate: firstReceipt.soDate || current.soDate,
-      soNo: joinUniqueValues(salesOrderNos) || current.soNo,
-      terms: firstReceipt.terms || current.terms,
-      vceCode: firstReceipt.vceCode || current.vceCode,
-      vceName: firstReceipt.vceName || current.vceName,
-      lineItems:
-        receiptLines.length > 0
-          ? receiptLines.map(({ lineEntry, receiptNo, soNo }) => {
-              const sourceItem = salesOrderStore.orders
-                .find((order) => order.transNo === soNo)
-                ?.items.find(
-                  (item) =>
-                    item.id === lineEntry.sourceSalesOrderEntryId ||
-                    (item.itemCode === lineEntry.itemCode && item.itemName === lineEntry.name),
-                );
-              const quantity = parseMoneyNumberInput(lineEntry.quantity);
-              const sourceQuantity = sourceItem?.quantity ?? 0;
-              const sourceGross = sourceQuantity * (sourceItem?.itemPrice ?? 0);
-              const deliveredGross = quantity * (sourceItem?.itemPrice ?? 0);
-              const sourceDiscount = sourceItem ? getSalesQuotationItemDiscountAmount(sourceItem) : 0;
-              const proratedDiscount = sourceGross > 0 ? (sourceDiscount * deliveredGross) / sourceGross : 0;
-              const ewtRate = sourceItem?.ewtRate ?? 0;
-
-              return recalculateSalesInvoiceLineItem(
-                createBlankSalesInvoiceLineItem({
-                  barcode: lineEntry.barcode,
-                  discount: proratedDiscount.toFixed(2),
-                  ewtType: ewtRate.toFixed(2),
-                  itemCode: lineEntry.itemCode,
-                  name: lineEntry.name || lineEntry.description,
-                  price: sourceItem ? sourceItem.itemPrice.toFixed(4) : "0.0000",
-                  quantity: lineEntry.quantity,
-                  refNo: receiptNo,
-                  resCenter: lineEntry.responsibilityCenter,
-                  totalSales: deliveredGross.toFixed(2),
-                  uom: lineEntry.uom,
-                  vatInc: sourceItem?.vatInclusive ?? "False",
-                  vatType: sourceItem?.vatType ?? "",
-                  vatable: sourceItem?.vatable ?? "False",
-                  withEwt: ewtRate > 0 ? "True" : "False",
-                }),
+    setValues((current) => {
+      const lineItems = receiptLines.length > 0
+        ? receiptLines.map(({ lineEntry, receiptNo, soNo }) => {
+            const sourceItem = salesOrderStore.orders
+              .find((order) => order.transNo === soNo)
+              ?.items.find(
+                (item) =>
+                  item.id === lineEntry.sourceSalesOrderEntryId ||
+                  (item.itemCode === lineEntry.itemCode && item.itemName === lineEntry.name),
               );
-            })
-          : current.lineItems,
-    }));
+            const quantity = parseMoneyNumberInput(lineEntry.quantity);
+            const sourceQuantity = sourceItem?.quantity ?? 0;
+            const sourceGross = sourceQuantity * (sourceItem?.itemPrice ?? 0);
+            const deliveredGross = quantity * (sourceItem?.itemPrice ?? 0);
+            const sourceDiscount = sourceItem ? getSalesQuotationItemDiscountAmount(sourceItem) : 0;
+            const proratedDiscount = sourceGross > 0 ? (sourceDiscount * deliveredGross) / sourceGross : 0;
+            const ewtRate = sourceItem?.ewtRate ?? 0;
+
+            return recalculateSalesInvoiceLineItem(
+              createBlankSalesInvoiceLineItem({
+                barcode: lineEntry.barcode,
+                discount: proratedDiscount.toFixed(2),
+                ewtType: ewtRate.toFixed(2),
+                itemCode: lineEntry.itemCode,
+                name: lineEntry.name || lineEntry.description,
+                price: sourceItem ? sourceItem.itemPrice.toFixed(4) : "0.0000",
+                quantity: lineEntry.quantity,
+                refNo: receiptNo,
+                resCenter: lineEntry.responsibilityCenter,
+                totalSales: deliveredGross.toFixed(2),
+                uom: lineEntry.uom,
+                vatInc: sourceItem?.vatInclusive ?? "False",
+                vatType: sourceItem?.vatType ?? "",
+                vatable: sourceItem?.vatable ?? "False",
+                withEwt: ewtRate > 0 ? "True" : "False",
+              }),
+            );
+          })
+        : current.lineItems;
+
+      return {
+        ...current,
+        address: firstReceipt.address || current.address,
+        billToCode: firstReceipt.billToCode || firstReceipt.vceCode || current.billToCode,
+        billToName: firstReceipt.billToName || firstReceipt.vceName || current.billToName,
+        branch: firstReceipt.branch || current.branch,
+        contactNo: firstReceipt.contactNo || current.contactNo,
+        currency: firstReceipt.currency || current.currency,
+        drNo: joinUniqueValues(deliveryReceiptNos) || current.drNo,
+        dueDate: firstReceipt.dueDate || current.dueDate,
+        exchangeRate: firstReceipt.exchangeRate || current.exchangeRate,
+        poNo: joinUniqueValues(purchaseOrderNos) || current.poNo,
+        projectRef: firstReceipt.projectRef || current.projectRef,
+        referenceNo: joinUniqueValues(deliveryReceiptNos) || firstReceipt.soNo || firstReceipt.poNo || current.referenceNo,
+        remarks: firstReceipt.remarks || current.remarks,
+        soDate: firstReceipt.soDate || current.soDate,
+        soNo: joinUniqueValues(salesOrderNos) || current.soNo,
+        terms: firstReceipt.terms || current.terms,
+        vceCode: firstReceipt.vceCode || current.vceCode,
+        vceName: firstReceipt.vceName || current.vceName,
+        lineItems,
+        accountEntries: createSalesInvoiceAccountingEntries(lineItems, current.accountEntries),
+      };
+    });
     toast.success("Delivery receipt details copied. Review item prices and taxes before saving.");
   }
 
   async function saveInvoice(asDraft = false) {
+    if (mode === "edit" && (!recordId || !loadedRecord)) {
+      toast.error("Wait for the sales invoice to load before saving.");
+      return;
+    }
     const lineItems = values.lineItems.map(recalculateSalesInvoiceLineItem);
     const totals = calculateSalesInvoiceTotals(lineItems);
     const valuesToSave: SalesInvoiceFormValues = {
@@ -296,6 +326,18 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
       vatAmount: totals.vatAmount.toFixed(2),
     };
     if (!asDraft) {
+      const accountingTotals = valuesToSave.accountEntries.reduce(
+        (summary, entry) => ({
+          debit: summary.debit + parseMoneyNumberInput(entry.debit),
+          credit: summary.credit + parseMoneyNumberInput(entry.credit),
+        }),
+        { debit: 0, credit: 0 },
+      );
+      if (Number((accountingTotals.debit - accountingTotals.credit).toFixed(2)) !== 0) {
+        toast.error("Balance the accounting entries before submitting the sales invoice.");
+        return;
+      }
+
       const validation = validateSalesInvoiceForm(valuesToSave);
       if (!validation.isValid) {
         toast.error(validation.message ?? "Review the sales invoice details.");

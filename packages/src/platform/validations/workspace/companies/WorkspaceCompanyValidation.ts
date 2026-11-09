@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
 import {
 	AppMaxFileUploadSizeBytes,
 	AppMaxFileUploadSizeLabel,
@@ -107,10 +108,7 @@ const TinSchema = z
 	.string()
 	.trim()
 	.min(1, "TIN is required.")
-	.refine((value) => {
-		const digits = getDigitsOnly(value);
-		return digits.length === 9 || digits.length === 12;
-	}, "Enter a valid TIN in the format XXX-XXX-XXX or XXX-XXX-XXX-XXX.");
+	.refine(isValidTin, TinInvalidMessage);
 
 const WebsiteSchema = z
 	.string()
@@ -223,7 +221,7 @@ const WorkspaceCompanySchema = BaseWorkspaceCompanySchema.superRefine(
 			}
 
 			if (
-				values.nonIndividualType === "Others" &&
+				values.nonIndividualType === "Other" &&
 				values.nonIndividualTypeOther.length < 2
 			) {
 				ctx.addIssue({

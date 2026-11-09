@@ -8,6 +8,7 @@ import {
   PartyImportTemplateHeaders,
   PartyDefaultNationality,
   PartyTypeOptions,
+  PartyVendorCustomerType,
 } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import { isAtcCodeLike, normalizeAtcCode } from "@gr8books/frontend/shared/data/tax/AtcCode";
 import { DefaultPhilippineContactNumber } from "@gr8books/frontend/shared/data/contact/ContactData";
@@ -39,6 +40,8 @@ import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTa
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
+import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
+import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
 
 export const PartyAtcCodeSource = {
   label: "BIR Form 2307, January 2018 ENCS - Schedules of Alphanumeric Tax Codes",
@@ -102,7 +105,9 @@ export const PartyInformationInitialFormValues: PartyInformationFormValues = {
   employeePayableAccount: "",
   cashAdvanceLimit: "",
   termId: "",
+  liquidationTermId: "",
   termName: "",
+  liquidationTermName: "",
   defaultResponsibilityCenterId: "",
   defaultResponsibilityCenterName: "",
   defaultPaymentTypeId: "",
@@ -119,6 +124,17 @@ export const PartyInformationInitialFormValues: PartyInformationFormValues = {
   contactNo: "",
   landline: "",
 };
+
+export function getPartyDefaultTaxTreatment(
+  currentPartyTypes: readonly PartyType[],
+  nextPartyTypes: readonly PartyType[],
+  currentTreatment: PartyInformationFormValues["defaultTaxTreatment"],
+) {
+  if (!nextPartyTypes.includes("Vendor")) return "None";
+  return !currentPartyTypes.includes("Vendor") && currentTreatment === "None"
+    ? "Inclusive"
+    : currentTreatment;
+}
 
 export function createPartyInformationFormValues(
   record: PartyInformationRecord,
@@ -169,7 +185,9 @@ export function createPartyInformationFormValues(
     employeePayableAccount: accountingAccounts.employeePayableAccount,
     cashAdvanceLimit: record.cashAdvanceLimit ?? "",
     termId: record.termId ?? "",
+    liquidationTermId: record.liquidationTermId ?? "",
     termName: record.termName ?? "",
+    liquidationTermName: record.liquidationTermName ?? "",
     defaultResponsibilityCenterId: record.defaultResponsibilityCenterId ?? "",
     defaultResponsibilityCenterName: record.defaultResponsibilityCenterName ?? "",
     defaultPaymentTypeId: record.defaultPaymentTypeId ?? "",
@@ -177,7 +195,7 @@ export function createPartyInformationFormValues(
     defaultBankAccountId: record.defaultBankAccountId ?? "",
     defaultBank: record.defaultBank ?? "",
     defaultBankAccountNo: record.defaultBankAccountNo ?? "",
-    tin: record.tin,
+    tin: FormatTinNumber(record.tin),
     atcCode: record.atcCode ? normalizeAtcCode(record.atcCode) : "",
     defaultTaxTreatment: record.defaultTaxTreatment,
     defaultPurchaseInputVatTaxSourceKey: record.defaultPurchaseInputVatTaxSourceKey ?? "",
@@ -265,7 +283,9 @@ export function createPartySubmitPayload(values: PartyInformationFormValues) {
       : "",
     cashAdvanceLimit: partyTypes.includes("Employee") ? values.cashAdvanceLimit.trim() : "",
     termId: values.termId,
+    liquidationTermId: values.liquidationTermId,
     termName: values.termName,
+    liquidationTermName: values.liquidationTermName,
     defaultResponsibilityCenterId: values.defaultResponsibilityCenterId || null,
     defaultResponsibilityCenterName: values.defaultResponsibilityCenterName || null,
     defaultPaymentTypeId: values.defaultPaymentTypeId || null,
@@ -363,7 +383,9 @@ export function createPartyInformationRecordFromTableRecord(
     nationality: record.nationality,
     memberRegistrationDate: record.memberRegistrationDate,
     termId: record.termId,
+    liquidationTermId: record.liquidationTermId,
     termName: record.termName,
+    liquidationTermName: record.liquidationTermName,
     defaultResponsibilityCenterId: record.defaultResponsibilityCenterId,
     defaultResponsibilityCenterName: record.defaultResponsibilityCenterName,
     defaultPaymentTypeId: record.defaultPaymentTypeId,
@@ -392,6 +414,18 @@ export function getPartyDisplayName(record: PartyInformationRecord) {
 
 export function isKnownPartyType(value: string): value is PartyType {
   return PartyTypeOptions.includes(value as PartyType);
+}
+
+export function getPartyTypesFromSelection(value: string): PartyType[] {
+  if (value === PartyVendorCustomerType) return ["Vendor", "Customer"];
+  return isKnownPartyType(value) ? [value] : [];
+}
+
+export function getPartyTypeSelectionValue(partyTypes: readonly PartyType[]): string {
+  if (partyTypes.length === 2 && partyTypes.includes("Vendor") && partyTypes.includes("Customer")) {
+    return PartyVendorCustomerType;
+  }
+  return partyTypes.length === 1 ? partyTypes[0] : partyTypes.join(", ");
 }
 
 export function isKnownPartyEntityType(value: string): value is PartyEntityType {
@@ -492,7 +526,9 @@ export function createBlankPartyImportRow(rowNumber: number): PartyImportPreview
       employeePayableAccount: "",
       cashAdvanceLimit: "",
       termId: "",
+      liquidationTermId: "",
       termName: "",
+      liquidationTermName: "",
       tin: "",
       atcCode: "",
       defaultTaxTreatment: "None",
@@ -594,13 +630,14 @@ export function normalizeImportedPartyCellValue(field: PartyImportColumnId, valu
   return value;
 }
 
-export async function downloadPartyImportTemplate() {
+export async function downloadPartyImportTemplate(fields?: PartyImportColumnId[]) {
+  const headers = fields ? fields.map((field) => PartyImportTemplateHeaders[PartyImportDefaultColumnIndexes[field] ?? 0]) : PartyImportTemplateHeaders;
   try {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
     const worksheet = workbook.addWorksheet("Parties");
 
-    worksheet.addRow(PartyImportTemplateHeaders);
+    worksheet.addRow(headers);
     for (let rowNumber = 2; rowNumber <= 101; rowNumber += 1) {
       worksheet.getCell(`B${rowNumber}`).dataValidation = {
         allowBlank: false,
@@ -609,7 +646,7 @@ export async function downloadPartyImportTemplate() {
         type: "list",
       };
     }
-    worksheet.columns = PartyImportTemplateHeaders.map((header) => ({
+    worksheet.columns = headers.map((header) => ({
       width: Math.max(14, header.length + 4),
     }));
 
@@ -623,7 +660,7 @@ export async function downloadPartyImportTemplate() {
     );
   } catch {
     downloadBlob(
-      new Blob([createPartyImportTemplateCsv()], {
+      new Blob([createPartyImportTemplateCsv(headers)], {
         type: "text/csv;charset=utf-8",
       }),
       "party-management-import-template.csv",
@@ -631,8 +668,8 @@ export async function downloadPartyImportTemplate() {
   }
 }
 
-function createPartyImportTemplateCsv() {
-  return [PartyImportTemplateHeaders]
+function createPartyImportTemplateCsv(headers = PartyImportTemplateHeaders) {
+  return [headers]
     .map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","))
     .join("\n");
 }
@@ -679,7 +716,7 @@ async function readPartyImportXlsxRows(buffer: ArrayBuffer) {
   return rows;
 }
 
-export function parsePartyImportText(text: string, startRowNumber = 1): PartyImportPreviewRow[] {
+export function parsePartyImportText(text: string, startRowNumber = 1, fields?: PartyImportColumnId[]): PartyImportPreviewRow[] {
   const rows = parsePartyImportTabularRows(text).filter((row) =>
     row.some((cell) => cell.trim() !== ""),
   );
@@ -689,7 +726,7 @@ export function parsePartyImportText(text: string, startRowNumber = 1): PartyImp
   }
 
   const headerIndexes = getPartyImportHeaderIndexes(rows[0]);
-  const indexes = headerIndexes ?? PartyImportDefaultColumnIndexes;
+  const indexes = headerIndexes ?? (fields ? Object.fromEntries(fields.map((field, index) => [field, index])) : PartyImportDefaultColumnIndexes);
   const dataRows = headerIndexes ? rows.slice(1) : rows;
   const importBatchId = Date.now();
 
@@ -764,10 +801,12 @@ function createPartyImportPreviewRow(
       ? getImportedPartyValue(row, indexes.cashAdvanceLimit).replaceAll(",", "").trim()
       : "",
     termId: "",
+    liquidationTermId: "",
     termName: getImportedPartyValue(row, indexes.termName),
+    liquidationTermName: "",
     tin: formatImportedTin(getImportedPartyValue(row, indexes.tin)),
     atcCode: normalizeAtcCode(getImportedPartyValue(row, indexes.atcCode)),
-    defaultTaxTreatment: "None",
+    defaultTaxTreatment: normalizedPartyTypes.includes("Vendor") ? "Inclusive" : "None",
     ...PartyDefaultTaxSourceKeys,
     contactPerson: getImportedPartyValue(row, indexes.contactPerson),
     email: getImportedPartyValue(row, indexes.email),
@@ -979,8 +1018,8 @@ export function validatePartyImportRows(
     if (row.party.atcCode && !isAtcCodeLike(row.party.atcCode)) {
       cellErrors.atcCode = ["Enter a valid BIR ATC code."];
     }
-    if (row.party.tin && !/^\d{3}-\d{3}-\d{3}-\d{3}$/.test(row.party.tin)) {
-      cellErrors.tin = ["TIN must use the format 000-000-000-000."];
+    if (row.party.tin && !isValidTin(row.party.tin)) {
+      cellErrors.tin = [TinInvalidMessage];
     }
     if (row.party.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.party.email)) {
       cellErrors.email = ["Enter a valid email address."];
@@ -1240,7 +1279,9 @@ export function createPartyImportRecord(
     cashAdvanceLimit: partyTypes.includes("Employee") ? (party.cashAdvanceLimit ?? "").trim() : "",
     tin: party.tin.trim(),
     termId: party.termId,
+    liquidationTermId: party.liquidationTermId,
     termName: party.termName.trim(),
+    liquidationTermName: party.liquidationTermName.trim(),
     atcCode: party.atcCode ? normalizeAtcCode(party.atcCode) : "",
     defaultTaxTreatment: party.defaultTaxTreatment,
     defaultPurchaseInputVatTaxSourceKey: party.defaultPurchaseInputVatTaxSourceKey,
@@ -1363,7 +1404,9 @@ function normalizePartyRecordValues(
       ? accountingAccounts.employeePayableAccount
       : "",
     termId: values.termId,
+    liquidationTermId: values.liquidationTermId,
     termName: values.termName,
+    liquidationTermName: values.liquidationTermName,
     defaultResponsibilityCenterId: values.defaultResponsibilityCenterId,
     defaultResponsibilityCenterName: values.defaultResponsibilityCenterName,
     defaultPaymentTypeId: values.defaultPaymentTypeId,
@@ -1682,10 +1725,7 @@ function normalizeImportedDateValue(value: string) {
 }
 
 function formatImportedTin(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 12);
-  const groups = digits.match(/.{1,3}/g) ?? [];
-
-  return groups.join("-");
+  return FormatTinNumber(value);
 }
 
 function getImportPartyDisplayName(

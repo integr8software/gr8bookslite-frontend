@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { Ban, Clock3, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   PettyCashVoucherStatuses,
   getPettyCashVoucherEditLink,
@@ -11,6 +11,7 @@ import {
   canDeleteDraftPettyCashVoucher,
   canDisapprovePettyCashVoucher,
   canReturnToDraftPettyCashVoucher,
+  canUncancelPettyCashVoucher,
   canUndoApprovalPettyCashVoucher,
   canUndoDisapprovalPettyCashVoucher,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
@@ -40,7 +41,7 @@ export function PettyCashVoucherRecordActions({
   record: PettyCashVoucherRecord;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+    "submitApproval" | "approve" | "disapprove" | "returnDraft" | "uncancel" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
   >(null);
   const [reason, setReason] = useState("");
   const canEdit = canEditPettyCashVoucher(record.status);
@@ -55,8 +56,17 @@ export function PettyCashVoucherRecordActions({
     : null;
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit petty cash voucher", href: getPettyCashVoucherEditLink(record.id) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getPettyCashVoucherEditLink(record.id) }]
     : [];
+
+  if (record.status === PettyCashVoucherStatuses.Draft && hasApprovalSetup) {
+    items.push({
+      type: "button",
+      icon: Clock3,
+      label: "Submit",
+      onSelect: () => setDialogAction("submitApproval"),
+    });
+  }
 
   if (canApprovePettyCashVoucher(record.status) && approval.canDecide) {
     items.push({
@@ -80,13 +90,17 @@ export function PettyCashVoucherRecordActions({
     });
   }
 
-  if (canReturnToDraftPettyCashVoucher(record.status) && Boolean(hasApprovalSetup)) {
+  if (canReturnToDraftPettyCashVoucher(record.status, hasApprovalSetup)) {
     items.push({
       type: "button",
       icon: Undo2,
       label: "Return to Draft",
       onSelect: () => setDialogAction("returnDraft"),
     });
+  }
+
+  if (canUncancelPettyCashVoucher(record.status, hasApprovalSetup)) {
+    items.push({ type: "button", icon: Undo2, label: "Uncancel", onSelect: () => setDialogAction("uncancel") });
   }
 
   if (canUndoApprovalPettyCashVoucher(record.status) && Boolean(hasApprovalSetup)) {
@@ -190,12 +204,16 @@ export function PettyCashVoucherRecordActions({
           onConfirm={async () => {
             if (dialogAction === "deleteDraft") {
               onDeleteRecord?.(record);
+            } else if (dialogAction === "submitApproval") {
+              onUpdateStatus(record, PettyCashVoucherStatuses.ForApproval);
             } else if (dialogAction === "approve") {
               if (!(await approval.decide("approve", reason))) return;
             } else if (dialogAction === "disapprove") {
               if (!(await approval.decide("disapprove", reason))) return;
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, PettyCashVoucherStatuses.Draft);
+            } else if (dialogAction === "uncancel") {
+              onUpdateStatus(record, PettyCashVoucherStatuses.Saved);
             } else if (dialogAction === "undoApproval") {
               onUpdateStatus(record, PettyCashVoucherStatuses.ForApproval);
             } else if (dialogAction === "undoDisapproval") {

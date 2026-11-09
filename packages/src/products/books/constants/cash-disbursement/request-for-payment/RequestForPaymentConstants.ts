@@ -21,14 +21,13 @@ export const RequestForPaymentCopyFromSources = [
 ] as const;
 
 export const RequestForPaymentColumnLabels = {
-  transactionNo: "RFP No.",
+  transactionNo: "Request No.",
   documentDate: "Document Date",
   dateNeeded: "Date Needed",
   partyName: "Payee Name",
   currency: "Currency",
   exchangeRate: "Exchange Rate",
   paymentTypeName: "Payment Method",
-  responsibilityCenterName: "Responsibility Center",
   amount: "Total Amount",
   remarks: "Remarks",
   createdBy: "Created By",
@@ -129,9 +128,9 @@ export const RequestForPaymentItemColumnLabels: Record<RequestForPaymentItemColu
   responsibilityCenterCode: "RC Code",
   responsibilityCenterName: "Responsibility Center",
   amount: "Gross Amount",
-  atcTreatment: "ATC Treatment",
-  atcPercent: "ATC %",
-  atcAmount: "ATC Amount",
+  atcTreatment: "EWT Treatment",
+  atcPercent: "EWT %",
+  atcAmount: "EWT Amount",
   grossAmount: "Calculated Gross Amount",
   totalAmount: "Total Amount",
 };
@@ -144,9 +143,9 @@ export const RequestForPaymentItemColumnWidths: Record<RequestForPaymentItemColu
   responsibilityCenterCode: 150,
   responsibilityCenterName: 200,
   amount: 180,
-  atcTreatment: 145,
+  atcTreatment: 120,
   atcPercent: 110,
-  atcAmount: 140,
+  atcAmount: 165,
   grossAmount: 140,
   totalAmount: 150,
 };
@@ -183,12 +182,6 @@ export const RequestForPaymentProjectOptions: AppAdvancedDropdownOption[] = [
   { label: "PRJ-001", name: "Main Office Operations", value: "PRJ-001" },
   { label: "PRJ-002", name: "Branch Expansion", value: "PRJ-002" },
   { label: "PRJ-003", name: "IT Infrastructure Upgrade", value: "PRJ-003" },
-];
-
-export const RequestForPaymentBankOptions: AppAdvancedDropdownOption[] = [
-  { label: "BDO-001", name: "BDO Unibank - 001150002717", value: "BDO-001" },
-  { label: "BPI-002", name: "BPI Checking - 2390119283", value: "BPI-002" },
-  { label: "MBTC-003", name: "Metrobank - 6520991823", value: "MBTC-003" },
 ];
 
 export function canEditRequestForPayment(status: RequestForPaymentStatus) {

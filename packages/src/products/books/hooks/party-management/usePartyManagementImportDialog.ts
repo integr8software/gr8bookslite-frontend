@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
   PartyImportBatchSize,
+  PartyImportBasicFieldOrder,
   PartyImportDefaultColumnWidths,
   PartyImportFieldOrder,
   PartyImportPreviewPageSize,
@@ -52,6 +53,8 @@ export function usePartyManagementImportDialog({
   onClose,
   onImportParties,
 }: Pick<PartyManagementImportDialogProps, "existingParties" | "onClose" | "onImportParties">) {
+  const [uploaderMode, setUploaderMode] = useState<"basic" | "detailed">("basic");
+  const fieldOrder = uploaderMode === "basic" ? PartyImportBasicFieldOrder : PartyImportFieldOrder;
   const partyAccountOptions = usePartyManagementAccountOptions();
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -86,7 +89,7 @@ export function usePartyManagementImportDialog({
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / PartyImportPreviewPageSize));
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice((safePreviewPage - 1) * PartyImportPreviewPageSize, safePreviewPage * PartyImportPreviewPageSize);
-  const importTableWidth = PartyImportSelectionColumnWidth + PartyImportFieldOrder.reduce((total, field) => total + columnWidths[field], 0);
+  const importTableWidth = PartyImportSelectionColumnWidth + fieldOrder.reduce((total, field) => total + columnWidths[field], 0);
 
   function updateColumnWidth(field: PartyImportColumnId, width: number) {
     setColumnWidths((current) => ({ ...current, [field]: width }));
@@ -113,7 +116,7 @@ export function usePartyManagementImportDialog({
       let nextRowCount = 0;
 
       if (append) {
-        const parsedRows = parsePartyImportText(text, getNextPartyImportRowNumber(previewRows));
+        const parsedRows = parsePartyImportText(text, getNextPartyImportRowNumber(previewRows), fieldOrder);
         const filteredRows = removeDuplicatePartyImportRows(parsedRows, previewRows);
         const uniqueRows = filteredRows.rows;
         const nextRows = renumberPartyImportRows([...previewRows, ...uniqueRows]);
@@ -131,7 +134,7 @@ export function usePartyManagementImportDialog({
         setSelectedRowIds(new Set());
         setPreviewPage(Math.max(1, Math.ceil(nextRows.length / PartyImportPreviewPageSize)));
       } else {
-        const parsedRows = parsePartyImportText(text);
+        const parsedRows = parsePartyImportText(text, 1, fieldOrder);
         const filteredRows = removeDuplicatePartyImportRows(parsedRows, []);
         const uniqueRows = filteredRows.rows;
         const nextRows = renumberPartyImportRows(uniqueRows);
@@ -290,7 +293,7 @@ export function usePartyManagementImportDialog({
       return next;
     });
 
-    const startColumnIndex = PartyImportFieldOrder.indexOf(field);
+    const startColumnIndex = fieldOrder.indexOf(field);
     const isSingleCellPaste = pastedRows.length === 1 && pastedRows[0]?.length === 1;
 
     if (isSingleCellPaste) {
@@ -316,7 +319,7 @@ export function usePartyManagementImportDialog({
         let nextRow = targetRow;
 
         pastedRow.forEach((cellValue, cellIndex) => {
-          const targetField = PartyImportFieldOrder[startColumnIndex + cellIndex];
+          const targetField = fieldOrder[startColumnIndex + cellIndex];
 
           if (!targetField) {
             return;
@@ -447,6 +450,9 @@ export function usePartyManagementImportDialog({
 
   return {
     addBlankRow,
+    uploaderMode,
+    setUploaderMode,
+    fieldOrder,
     canImport,
     canImportAllRows,
     canImportAllValid,

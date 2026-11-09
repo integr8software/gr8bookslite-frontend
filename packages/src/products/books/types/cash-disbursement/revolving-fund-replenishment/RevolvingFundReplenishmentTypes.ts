@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
+import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { useRevolvingFundReplenishmentActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentActionPage";
 import type { useRevolvingFundReplenishmentOverviewPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentOverviewPage";
@@ -19,6 +20,7 @@ export type RevolvingFundReplenishmentConfirmationAction =
   | "undoApprove"
   | "undoDisapprove"
   | "returnDraft"
+  | "uncancel"
   | "cancel"
   | "deleteDraft";
 export type RevolvingFundReplenishmentActionPageState = ReturnType<typeof useRevolvingFundReplenishmentActionPage>;
@@ -69,6 +71,7 @@ export type RevolvingFundReplenishmentVoucherDetail = {
   vatPercent?: string | number;
   vatAmount?: string | number;
   ewtCode?: string;
+  atcTreatment?: AtcTreatment;
   ewtPercent?: string | number;
   ewtAmount?: string | number;
   disburseAmount?: string | number;
@@ -101,6 +104,7 @@ export type RevolvingFundReplenishmentEntry = {
   vatPercent?: string;
   vatAmount?: string;
   ewtCode?: string;
+  atcTreatment?: AtcTreatment;
   ewtPercent?: string;
   ewtAmount?: string;
   disburseAmount?: string;
@@ -116,6 +120,7 @@ export type RevolvingFundReplenishmentEntryColumnId =
   | "revolvingFundDate"
   | "employeeCode"
   | "employee"
+  | "particulars"
   | "grossAmount"
   | "responsibilityCenterCode"
   | "responsibilityCenter";
@@ -129,6 +134,7 @@ export type RevolvingFundReplenishmentAccountingEntry = {
   particulars: string;
   accountCode: string;
   accountTitle: string;
+  atcTreatment?: AtcTreatment;
   debit: string;
   credit: string;
   responsibilityCenterCode: string;

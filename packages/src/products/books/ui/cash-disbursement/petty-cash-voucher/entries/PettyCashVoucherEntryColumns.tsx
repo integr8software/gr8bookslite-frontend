@@ -4,6 +4,7 @@ import {
   PettyCashVoucherCashAccountCode,
   PettyCashVoucherCashAccountTitle,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
+import { PettyCashVoucherEwtTreatmentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type {
   PettyCashVoucherAccountingColumnId,
   PettyCashVoucherAccountingEntry,
@@ -19,7 +20,6 @@ import { ModuleDataEntryMoneyCell } from "@gr8books/frontend/products/books/ui/e
 import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
 import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
-import { AtcTreatmentOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 export function createPettyCashVoucherItemColumns({
   canAddDisbursementType,
@@ -261,12 +261,14 @@ export function createPettyCashVoucherItemColumns({
           name={context.fieldName}
           value={row.atcCode}
           readOnly={isReadonly}
+          disabled={!row.atcTreatment || row.atcTreatment === "None"}
           options={ewtOptions}
           optionViewToggle
           placeholder=""
           searchPlaceholder="Search EWT name, code, rate, or description"
           onOpen={onTaxLookupOpen}
-          onChange={(value) =>
+          onChange={(value) => {
+            if (!row.atcTreatment || row.atcTreatment === "None") return;
             updateItem(row.id, {
               atcCode: value,
               atcTaxId:
@@ -283,24 +285,29 @@ export function createPettyCashVoucherItemColumns({
                   );
                 })?.id ?? "",
               ...calculatePettyCashVoucherItemTaxFields(row.amount, row.vatType, value, taxCodes),
-            })
-          }
+            });
+          }}
         />
       ),
     },
     atcPercent: calculatedMoney("atcPercent"),
     atcTreatment: {
-      ...dropdown("atcTreatment", AtcTreatmentOptions),
+      ...dropdown("atcTreatment", PettyCashVoucherEwtTreatmentOptions),
       renderCell: (row, _index, context) => (
         <ModuleDataEntryDropdownCell
           id={context.fieldId}
           name={context.fieldName}
-          value={row.atcTreatment ?? "None"}
+          value={row.atcTreatment === "None" ? "" : row.atcTreatment ?? ""}
           readOnly={isReadonly}
-          options={AtcTreatmentOptions}
+          options={PettyCashVoucherEwtTreatmentOptions}
+          isSearchable={false}
+          menuMinWidth={140}
           placeholder=""
-          searchPlaceholder="Search EWT treatment"
-          onChange={(value) => updateItem(row.id, { atcTreatment: value as PettyCashVoucherItem["atcTreatment"] })}
+          onChange={(value) =>
+            updateItem(row.id, value === "Inclusive" || value === "Gross Up"
+              ? { atcTreatment: value }
+              : { atcTreatment: "None", atcCode: "", atcTaxId: "" })
+          }
         />
       ),
     },

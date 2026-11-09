@@ -198,7 +198,7 @@ export function RevolvingFundDetailEntryTable({
 
   return (
     <ModuleDataEntry rowNumberColumnWidth={48} bordered
-      sectionNumber={3}
+      sectionNumber={4}
       integratedHeader
       collapsible
       collapseOnHeaderClick

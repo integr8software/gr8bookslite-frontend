@@ -1,20 +1,32 @@
 "use client";
 import { useJournalVoucherPaymentSource } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherPaymentSource";
+import { buildJournalVoucherApprovalTimeline, buildJournalVoucherAuditTimeline } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { useJournalVoucherSupportQueries } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherSupportQueries";
+import { recordJournalVoucherView } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 
 import { useCashAdvanceWorkflowSource } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
+import { CashAdvanceSettlementActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceReleaseSection";
+import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { MultiCurrencyCatalog } from "@gr8books/frontend/products/books/data/system-administration/multi-currency-setup/MultiCurrencySetupData";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useJournalVoucherLookups } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucher";
 import { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
-import { useTransactionAuditTrail } from "@gr8books/frontend/shared/hooks/audit-logs/useTransactionAuditTrail";
+import { GetApprovalTransactionHistory } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
+import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
+import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
+import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
+import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import {
   applyJournalVoucherLinePartyTaxDefaults,
@@ -29,9 +41,13 @@ import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/part
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
+import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
+import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
-import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
+import { CashAdvanceLinkedReferenceTable as ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceLinkedReferenceTable";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import {
   TransactionField,
@@ -47,47 +63,101 @@ export function JournalVoucherActionPage() {
 
 function JournalVoucherActionInner() {
   const page = useJournalVoucherFormPage();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const copiedSource = page.values.sourceDetails.find((detail) => detail.source === "CV" || detail.source === "DV");
-  const sourceKind = searchParams.get("sourceVoucherKind") || copiedSource?.source;
-  const sourceId = searchParams.get("sourceVoucherId") ?? "";
-  const sourceNo = searchParams.get("sourceVoucherNo") || copiedSource?.voucherNo || "";
+  const sourceKind = page.existingRecord?.cvId ? "CV" : page.existingRecord?.dvId ? "DV" : searchParams.get("sourceVoucherKind") || copiedSource?.source;
+  const sourceId = page.existingRecord ? page.existingRecord.cvId || page.existingRecord.dvId || "" : searchParams.get("sourceVoucherId") ?? "";
+  const sourceNo = page.existingRecord ? "" : searchParams.get("sourceVoucherNo") || copiedSource?.voucherNo || "";
   const paymentSource = useJournalVoucherPaymentSource(activeCompanyId, activeBranchId, sourceKind, sourceId, sourceNo);
-  const cashAdvanceSource = useCashAdvanceWorkflowSource(paymentSource.data?.referenceNo ?? "");
+  const cashAdvanceSource = useCashAdvanceWorkflowSource(paymentSource.data?.referenceNo ?? "", "", page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined);
+  const cashAdvanceId = cashAdvanceSource.data?.id;
+  const cashAdvanceSettlement = useQuery({
+    queryKey: CashAdvanceQueryKeys.settlement(cashAdvanceId ?? ""),
+    queryFn: cashAdvanceId ? () => fetchCashAdvanceSettlement(cashAdvanceId) : skipToken,
+    enabled: Boolean(cashAdvanceSource.data?.id && page.isReadonly && page.values.status === "Posted"),
+    refetchOnMount: "always",
+  });
   const partyStore = usePartyManagementStore();
+  const responsibilityCenterStore = useResponsibilityCenterStore();
+  const disbursementTypeStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const journalVoucherLookups = useJournalVoucherLookups();
-  const [partyAddLineId, setPartyAddLineId] = useState<string | null>(null);
+  const showRemarks = useModuleFieldVisibility(["Remarks"]);
+  const [partyAddTarget, setPartyAddTarget] = useState<{ kind: "detail" | "line"; id: string } | null>(null);
+  const [responsibilityCenterAddTarget, setResponsibilityCenterAddTarget] = useState<{ kind: "detail" | "line"; id: string } | null>(null);
+  const [disbursementTypeAddTarget, setDisbursementTypeAddTarget] = useState<string | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [currencyRateInput, setCurrencyRateInput] = useState(() => formatExchangeRateDisplay(page.values.currencyRate));
   const isCurrencyRateFocusedRef = useRef(false);
   const currencyOptions = useMemo(() => createJournalVoucherCurrencyDropdownOptions(), []);
   const taxCodes = useMemo(() => journalVoucherLookups.data?.taxCodes ?? [], [journalVoucherLookups.data?.taxCodes]);
-  const audit = useTransactionAuditTrail("Journal Voucher", page.existingRecord?.id);
+  const detailPartyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const names = new Map<string, AppAdvancedDropdownOption>();
+    for (const party of journalVoucherLookups.data?.parties ?? []) {
+      if (party.name) names.set(party.name.toLowerCase(), { name: party.name, label: party.partyCodeNo, value: party.name });
+    }
+    for (const party of partyStore.records) {
+      const name = getPartyDisplayName(party);
+      if (name) names.set(name.toLowerCase(), { name, label: party.partyCodeNo, value: name });
+    }
+    for (const detail of page.values.sourceDetails) {
+      if (detail.partyName && !names.has(detail.partyName.toLowerCase())) names.set(detail.partyName.toLowerCase(), { name: detail.partyName, value: detail.partyName });
+    }
+    return Array.from(names.values());
+  }, [journalVoucherLookups.data?.parties, partyStore.records, page.values.sourceDetails]);
+  const detailResponsibilityCenterOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const names = new Map<string, AppAdvancedDropdownOption>();
+    for (const center of responsibilityCenterStore.centers) {
+      if (center.status === "Active") names.set(center.name.toLowerCase(), { name: center.name, label: center.code, value: center.name });
+    }
+    for (const detail of page.values.sourceDetails) {
+      if (detail.responsibilityCenter && !names.has(detail.responsibilityCenter.toLowerCase())) names.set(detail.responsibilityCenter.toLowerCase(), { name: detail.responsibilityCenter, value: detail.responsibilityCenter });
+    }
+    return Array.from(names.values());
+  }, [responsibilityCenterStore.centers, page.values.sourceDetails]);
+  const { approvalTransactionsQuery, auditTrailQuery } = useJournalVoucherSupportQueries({
+    activeCompanyId,
+    activeBranchId,
+    voucherId: page.existingRecord?.id,
+    enabled: page.mode !== "add",
+  });
+  const approvalHistoryQuery = useQuery({
+    queryKey: ApprovalManagementQueryKeys.transactionHistory("JV", page.existingRecord?.id),
+    queryFn: () => GetApprovalTransactionHistory({ moduleId: "JV", referenceId: String(page.existingRecord?.id) }),
+    enabled: Boolean(page.existingRecord?.id),
+  });
+  const approvalTransaction = approvalTransactionsQuery.data?.find((item) =>
+    item.moduleScope === "JV" && (item.referenceId === page.existingRecord?.id || item.referenceNo === page.values.transactionNo),
+  );
+  const currentApprover = approvalTransaction?.approvers.find((approver) => approver.userId === approvalTransaction.currentApproverId);
   const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Journal Voucher")}&dateRange=all`;
+  const auditTrail = useMemo(() => buildJournalVoucherAuditTimeline({
+    events: auditTrailQuery.data?.events ?? [],
+    isLoading: auditTrailQuery.isLoading,
+    isError: auditTrailQuery.isError,
+    hasRecord: Boolean(page.existingRecord?.id),
+  }), [auditTrailQuery.data, auditTrailQuery.isError, auditTrailQuery.isLoading, page.existingRecord?.id]);
+  const recordedViewRef = useRef<string | null>(null);
+  useEffect(() => {
+    const voucherId = page.existingRecord?.id;
+    if (!voucherId || page.mode === "add" || activeCompanyId === null) return;
+    const viewKey = `${activeCompanyId}:${voucherId}:${page.mode}`;
+    if (recordedViewRef.current === viewKey) return;
+    recordedViewRef.current = viewKey;
+    void recordJournalVoucherView(voucherId, page.mode === "edit" ? "edit" : "view")
+      .then(() => queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.auditTrail(activeCompanyId, activeBranchId, voucherId) }))
+      .catch(() => { recordedViewRef.current = null; });
+  }, [activeCompanyId, activeBranchId, page.existingRecord?.id, page.mode, queryClient]);
   const status = page.existingRecord ? page.values.status : "Open";
-  const approvalHistory = [
-    {
-      label: "Voucher created",
-      detail: "Journal voucher was created.",
-      completed: Boolean(page.existingRecord),
-      active: !page.existingRecord,
-    },
-    {
-      label: status === "Draft" || status === "Open" ? "Submit for approval" : "Submitted for approval",
-      detail: status === "Draft" || status === "Open" ? "Waiting for submission." : "Voucher entered the approval workflow.",
-      completed: status !== "Draft" && status !== "Open",
-      active: status === "Draft" && Boolean(page.existingRecord),
-    },
-    {
-      label: status === "Posted" ? "Approved" : status === "Disapproved" ? "Disapproved" : status === "Cancelled" ? "Cancelled" : "Approval routing",
-      detail: status === "For Approval" ? "Waiting for an approver to be assigned." : `Current transaction status: ${status}.`,
-      completed: status === "Posted",
-      rejected: status === "Disapproved",
-      active: status === "For Approval",
-    },
-  ];
+  const approvalHistory = buildJournalVoucherApprovalTimeline({
+    record: page.existingRecord,
+    transaction: approvalTransaction,
+    events: approvalHistoryQuery.data,
+    isLoading: approvalHistoryQuery.isLoading,
+    isError: approvalHistoryQuery.isError,
+  });
   const referenceRows = Array.from(
     new Map(
       page.values.sourceDetails.filter((detail) => detail.source === "CV" || detail.source === "DV").map((detail) => [
@@ -96,14 +166,6 @@ function JournalVoucherActionInner() {
       ]),
     ).values(),
   );
-  const detailTotals = page.values.sourceDetails.reduce((total, detail) => ({
-    gross: total.gross + Number(detail.grossAmount ?? 0),
-    netOfVat: total.netOfVat + Number(detail.netOfVat ?? 0),
-    vat: total.vat + Number(detail.vatAmount ?? 0),
-    atc: total.atc + Number(detail.atcAmount ?? 0),
-    netDisbursement: total.netDisbursement + Number(detail.netPayableAmount ?? 0),
-  }), { gross: 0, netOfVat: 0, vat: 0, atc: 0, netDisbursement: 0 });
-
   useEffect(() => {
     if (!isCurrencyRateFocusedRef.current) {
       setCurrencyRateInput(formatExchangeRateDisplay(page.values.currencyRate));
@@ -123,13 +185,30 @@ function JournalVoucherActionInner() {
   }
 
   function handleCreateParty(record: PartyInformationRecord) {
-    if (partyAddLineId) {
-      page.updateLine(partyAddLineId, "partyCode", record.partyCodeNo);
-      page.updateLine(partyAddLineId, "partyName", getPartyDisplayName(record));
-      applyJournalVoucherLinePartyTaxDefaults(page, partyAddLineId, record, taxCodes);
+    if (partyAddTarget?.kind === "line") {
+      page.updateLine(partyAddTarget.id, "partyCode", record.partyCodeNo);
+      page.updateLine(partyAddTarget.id, "partyName", getPartyDisplayName(record));
+      applyJournalVoucherLinePartyTaxDefaults(page, partyAddTarget.id, record, taxCodes);
+    } else if (partyAddTarget?.kind === "detail") {
+      page.updateDetail(partyAddTarget.id, { partyName: getPartyDisplayName(record) }, record);
     }
 
-    setPartyAddLineId(null);
+    setPartyAddTarget(null);
+  }
+
+  function handleCreateDisbursementType(record?: DisbursementType) {
+    void queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.maintenanceTypes(activeCompanyId) });
+    if (record && disbursementTypeAddTarget) {
+      const account = record.generatedAccounts.find((item) => item.role === "EXPENSE") ?? record.generatedAccounts[0];
+      page.updateDetail(disbursementTypeAddTarget, {
+        maintenanceTypeId: record.id,
+        maintenanceTypeSource: "DISBURSEMENT",
+        maintenanceTypeName: record.disbursementTypeName,
+        accountCode: account?.accountCode ?? "",
+        accountTitle: account?.accountTitle ?? "",
+      });
+    }
+    setDisbursementTypeAddTarget(null);
   }
 
   return (
@@ -180,23 +259,25 @@ function JournalVoucherActionInner() {
                   onFocus={() => {
                     isCurrencyRateFocusedRef.current = true;
                   }}
-                  placeholder="0.00"
+                  placeholder={page.isReadonly ? "" : "0.00"}
                   readOnly={page.isReadonly}
                   type="text"
                   value={currencyRateInput}
                 />
               </TransactionField>
-              <TransactionField compact controlId="journal-voucher-remarks" label="Remarks" error={page.errors.remarks} className="@min-[700px]:col-span-2">
+              {showRemarks ? <TransactionField compact controlId="journal-voucher-remarks" label="Remarks" error={page.errors.remarks} className="@min-[700px]:col-span-2">
                 <AppLimitedTextarea
                   id="journal-voucher-remarks"
-                  className="min-h-20 w-full resize-y"
+                  className="min-h-24 w-full resize-y"
                   readOnly={page.isReadonly}
                   name="remarks"
                   value={page.values.remarks}
                   onChange={page.handleInputChange}
-                  placeholder="Optional Remarks"
+                  showCounter
+                  counterMode="remaining"
+                  counterPosition="below"
                 />
-              </TransactionField>
+              </TransactionField> : null}
             </div>
           </TransactionSection>
 
@@ -226,36 +307,69 @@ function JournalVoucherActionInner() {
           </TransactionSection>
         </div>
 
-        <ModuleReferenceTable rowNumberColumnWidth={48} collapsible rows={referenceRows} number={3} matchDataEntrySizing />
-        <JournalVoucherDetailEntryTable details={page.values.sourceDetails} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} page={page} />
+        <ModuleReferenceTable
+          emptyState={referenceRows.length === 0 ? <p role="status">No linked references for this Journal Voucher.</p> : undefined}
+          sourceDocument={page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined}
+          referenceText={paymentSource.data?.referenceNo ?? ""}
+          currentDocumentNo={page.values.transactionNo}
+          rowNumberColumnWidth={48}
+          collapsible
+          rows={referenceRows}
+          number={3}
+          matchDataEntrySizing
+        />
+        <JournalVoucherDetailEntryTable details={page.values.sourceDetails} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} partyOptions={detailPartyOptions} responsibilityCenterOptions={detailResponsibilityCenterOptions} onAddPartyName={partyStore.permissions.canCreate ? (id) => setPartyAddTarget({ kind: "detail", id }) : undefined} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "detail", id }) : undefined} onAddDisbursementType={disbursementTypeStore.permissions.canCreate ? setDisbursementTypeAddTarget : undefined} page={page} />
         <CashDisbursementTotalsSection
           number={5}
           title="Journal Voucher Totals"
           currency={page.values.currencyType}
           rows={[
-            { label: "Gross Amount", amount: detailTotals.gross },
-            { label: "Net of VAT", amount: detailTotals.netOfVat },
-            { label: "VAT", amount: detailTotals.vat },
-            { label: "Withholding Tax (ATC)", amount: detailTotals.atc, deduction: true },
+            ...(page.detailTotals.grossAmount !== 0 ? [{ label: "Subtotal (Gross Amount)", amount: page.detailTotals.grossAmount }] : []),
+            ...(page.detailTotals.taxRows.some((row) => row.label === "Input VAT" || row.label === "Output VAT")
+              ? [{ label: "Net of VAT", amount: page.detailTotals.netOfVat }] : []),
+            ...page.detailTotals.taxRows,
+            ...(page.isReadonly && page.values.status === "Posted" && cashAdvanceSource.data?.id &&
+              cashAdvanceSettlement.isSuccess && Number(cashAdvanceSettlement.data.amounts.advanceOutstanding) > 0
+              ? [{ label: "Refund Outstanding", amount: cashAdvanceSettlement.data.amounts.advanceOutstanding }] : []),
           ]}
-          totalLabel="Total Amount"
-          totalAmount={detailTotals.netDisbursement}
-        />
-        <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={setPartyAddLineId} page={page} />
+          totalLabel="Total"
+          totalAmount={page.detailTotals.netDisbursement}
+        >
+          {page.isReadonly && page.values.status === "Posted" && cashAdvanceSource.data?.id ? (
+            cashAdvanceSettlement.isLoading ? <p role="status" className="mt-2 text-right text-xs">Loading Cash Advance settlement…</p>
+              : cashAdvanceSettlement.isError ? <p role="alert" className="mt-2 text-right text-xs">Could not load Cash Advance settlement. <button type="button" className="underline" onClick={() => void cashAdvanceSettlement.refetch()}>Retry</button></p>
+              : <CashAdvanceSettlementActions currency={page.values.currencyType} summary={cashAdvanceSettlement.data} transactionNo={cashAdvanceSource.data.no} />
+          ) : null}
+        </CashDisbursementTotalsSection>
+        <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} />
 
         <TransactionSection number={7} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
             isUnsaved={!page.existingRecord}
-            currentApprover={status === "For Approval" ? "Pending approver" : "-"}
-            approvalLevel="Level 1"
+            currentApprover={currentApprover?.name ?? "-"}
+            approvalLevel={currentApprover ? `Level ${currentApprover.sequence}` : "-"}
             remarks={page.values.remarks}
             approvalHistory={approvalHistory}
-            auditTrail={page.existingRecord ? audit.timeline : [{ label: "Not saved", detail: "Audit events will appear after this voucher is saved.", active: true }]}
-            auditTrailTotalCount={audit.total}
+            auditTrail={auditTrail}
+            auditTrailTotalCount={auditTrailQuery.data?.total}
             auditTrailHref={auditTrailHref}
-            attachments={<p className="text-sm text-darknavy/60">Attachments are not available for Journal Vouchers.</p>}
+            attachments={
+              <TransactionFileAttachmentFields
+                attachments={page.values.attachments}
+                compact
+                enableOcr
+                preserveDataUrl
+                inputId="journal-voucher-file-attachments"
+                inputName="journalVoucherAttachments"
+                isReadonly={page.isReadonly}
+                moduleCode="JV"
+                uploadTitle="Attach Journal Voucher Files"
+                onAttachmentsChange={page.updateAttachments}
+                onOcrApply={page.applyOcrAttachments}
+              />
+            }
           />
         </TransactionSection>
       </form>
@@ -273,19 +387,38 @@ function JournalVoucherActionInner() {
         title="Cancel journal voucher?"
         description={`This will change ${page.existingRecord?.transactionNo ?? "the selected journal voucher"} status to Cancelled.`}
         confirmLabel="Cancel Journal Voucher"
+        iconTone="cancel"
         tone="danger"
         onCancel={() => page.setIsCancelDialogOpen(false)}
         onConfirm={page.handleConfirmCancelVoucher}
       />
 
       <PartyManagementDrawer
-        isOpen={!page.isReadonly && partyAddLineId !== null}
+        isOpen={!page.isReadonly && partyAddTarget !== null}
         isPending={partyStore.isMutating}
         records={partyStore.records}
-        title="Add Party Name"
+        title="Add Party"
         onAddRecord={partyStore.addRecord}
-        onClose={() => setPartyAddLineId(null)}
+        onClose={() => setPartyAddTarget(null)}
         onCreateParty={handleCreateParty}
+      />
+      <ResponsibilityCenterDrawer
+        isOpen={!page.isReadonly && responsibilityCenterAddTarget !== null}
+        mode="add"
+        onClose={() => setResponsibilityCenterAddTarget(null)}
+        onSaved={(center) => {
+          if (responsibilityCenterAddTarget?.kind === "detail") page.updateDetail(responsibilityCenterAddTarget.id, { responsibilityCenter: center.name });
+          if (responsibilityCenterAddTarget?.kind === "line") page.updateLine(responsibilityCenterAddTarget.id, "responsibilityCenter", center.name);
+          setResponsibilityCenterAddTarget(null);
+        }}
+      />
+      <DisbursementTypeDrawer
+        isOpen={!page.isReadonly && disbursementTypeAddTarget !== null}
+        kind="disbursement"
+        mode="add"
+        permissions={disbursementTypeStore.permissions}
+        onClose={() => setDisbursementTypeAddTarget(null)}
+        onSaved={handleCreateDisbursementType}
       />
     </>
   );

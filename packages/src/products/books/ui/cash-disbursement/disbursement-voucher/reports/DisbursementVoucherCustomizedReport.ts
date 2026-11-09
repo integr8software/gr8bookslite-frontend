@@ -28,6 +28,7 @@ export type DisbursementVoucherReportContext = {
   companyContactNumber?: string | null;
   companyWebsite?: string | null;
   companyLogoUrl?: string | null;
+  purchaseRequestReferenceNo?: string | null;
 };
 
 export function getStoredDisbursementVoucherLayout(): CustomizeReportLayout {
@@ -96,27 +97,35 @@ export function createDisbursementVoucherCustomizeReportData(values: Disbursemen
     companyName: context.companyName || "",
     companyAddress: context.companyAddress || "",
     companyTin: context.companyTin || "",
+    companyTinLine: context.companyTin ? `TIN: ${context.companyTin}` : "",
+    companyContactNumber: context.companyContactNumber || "",
     companyContactLine: [context.companyContactNumber, context.companyWebsite].filter(Boolean).join("  |  "),
     companyWebsite: context.companyWebsite || "",
     companyTagline: "",
     logoImageUrl: context.companyLogoUrl || "",
     reportTitle: "DISBURSEMENT VOUCHER",
-    documentSubtitle: values.disbursementType || "",
+    documentSubtitle: values.disbursementType || "Payment details and accounting entries for this voucher.",
     documentNo: values.voucherNo || "",
     documentDate: reportDate(values.voucherDate),
     checkDmNo: checkNo,
     checkDmDate: reportDate(values.paymentDetails.checkDate),
+    checkDmDetails: [checkNo, reportDate(values.paymentDetails.checkDate)].filter(Boolean).join(" / "),
     status: values.status || "",
     partyName: values.partyName || "",
     referenceModule: values.referenceModule || "",
     refNo: values.voucherReferenceNo || "",
+    purchaseRequestReferenceNo: context.purchaseRequestReferenceNo || getPurchaseRequestReference(values.voucherReferenceNo),
     invoiceReferenceNo: values.invoiceReferenceNo || "",
     paymentType: values.paymentMethod || "",
     paymentFrom: bank || values.paymentDetails.bankAccountName || "",
     currencyDetails: [values.currency, values.exchangeRate ? `Rate ${values.exchangeRate}` : ""].filter(Boolean).join(" / "),
     projectAndCostCenter: [values.projectName, values.costCenter].filter(Boolean).join(" / "),
+    projectAndCostCenterLine: [values.projectName, values.costCenter].filter(Boolean).length
+      ? `Project / Center: ${[values.projectName, values.costCenter].filter(Boolean).join(" / ")}`
+      : "",
     totalDebit: formatCurrency(totalDebit),
     totalCredit: formatCurrency(totalCredit),
+    tableTotalLabel: "TOTAL",
     balanceStatus: variance < 0.005 ? "BALANCED" : "UNBALANCED",
     variance: `Variance: ${formatCurrency(variance)}`,
     amountInWords,
@@ -155,6 +164,15 @@ export function createDisbursementVoucherCustomizeReportData(values: Disbursemen
     };
   }
   return data;
+}
+
+function getPurchaseRequestReference(referenceNumbers: string) {
+  return referenceNumbers
+    .split(/[;,]/)
+    .map((reference) => reference.trim())
+    .find((reference) => reference.toUpperCase().startsWith("PR:"))
+    ?.slice(3)
+    .trim() || "";
 }
 
 function escapeHtml(value: unknown) {

@@ -176,6 +176,7 @@ const SidebarItemIcons: Record<string, LucideIcon> = {
   "maintenance-warehouse": Warehouse,
   "system-administration-form-signatory": FileSignature,
   "system-administration-field-management": ListTree,
+  "system-administration-module-settings": Settings,
   "maintenance-item": Package,
   "maintenance-item-sub-category": Tags,
   "maintenance-party-management": Users,

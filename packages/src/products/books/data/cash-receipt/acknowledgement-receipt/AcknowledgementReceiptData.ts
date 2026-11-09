@@ -119,6 +119,7 @@ export function applyCopyFromRecordToAcknowledgementReceiptForm(
     currency: record.currency || currentValues.currency,
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
+    cashAdvanceRefundNo: record.cashAdvanceRefundNo,
     remarks: record.remarks || `Copied from ${record.source} ${record.sourceNo}`,
     lineEntries,
   };
@@ -242,6 +243,7 @@ export function createAcknowledgementReceiptFormValues(): AcknowledgementReceipt
     receiptNo: "",
     receiptDate: new Date().toLocaleDateString("en-CA"),
     referenceNo: "",
+    cashAdvanceRefundNo: "",
     customerName: "",
     partyCode: "",
     paymentType: "",
@@ -511,7 +513,7 @@ export function createAcknowledgementReceiptAccountingRows(
   return rows.flatMap((row) => {
     const grossReceipt = parseMoneyNumberInput(row.grossReceipt);
 
-    if (grossReceipt <= 0) {
+    if (!row.collectionType.trim() && grossReceipt <= 0) {
       return [];
     }
 

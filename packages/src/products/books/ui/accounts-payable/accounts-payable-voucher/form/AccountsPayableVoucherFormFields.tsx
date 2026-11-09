@@ -54,6 +54,7 @@ export function AccountsPayableVoucherTextareaField({
   maxLength,
   name,
   onChange,
+  placeholder,
   value,
 }: AccountsPayableVoucherTextareaFieldProps) {
   const controlId = `accounts-payable-voucher-${name}`;
@@ -67,6 +68,7 @@ export function AccountsPayableVoucherTextareaField({
         maxLength={maxLength}
         name={name}
         onChange={onChange}
+        placeholder={placeholder}
         value={value}
       />
     </AccountsPayableVoucherFieldShell>

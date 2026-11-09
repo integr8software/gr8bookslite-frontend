@@ -18,6 +18,7 @@ import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/
 import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
 import { SalesInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
+import { useSalesInvoiceStore } from "@gr8books/frontend/products/books/hooks/sales/sales-invoice/useSalesInvoice";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
@@ -31,6 +32,9 @@ import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/t
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { DeliveryReceiptFileAttachmentFields } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptFileAttachmentFields";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { GetAuthProfileAccess, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import {
   calculateDeliveryReceiptTotalQuantity,
   formatDeliveryReceiptQuantity,
@@ -42,17 +46,33 @@ export function DeliveryReceiptActionPage() {
   const router = useRouter();
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
+  const accessToken = useAppStore((state) => state.accessToken);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const isAuthSessionReady = useAppStore((state) => state.isAuthSessionReady);
+  const { data: authProfile } = useAuthProfileQuery({ accessToken, enabled: isAuthSessionReady });
+  const access = GetAuthProfileAccess(authProfile);
+  const branchAccess = access?.userModules?.byBranch?.find((branch) => String(branch.branchUnitId) === String(activeBranchId));
+  const canViewAccounting = Boolean(authProfile && (
+    ResolveAuthProfileEffectiveRole(authProfile) !== "USER" ||
+    (branchAccess?.companyRoleCode ?? access?.companyRoleCode)?.toUpperCase() === "ACCOUNTING"
+  ));
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const continueToSalesInvoiceRef = useRef(false);
   const { isFetching: salesOrdersAreFetching, orders: salesOrders } = useSalesOrderStore();
+  const { invoices: salesInvoices, isLoading: salesInvoicesAreLoading } = useSalesInvoiceStore();
   const { requests: salesQuotations } = useSalesQuotationStore();
   const [sourceSalesOrderId, setSourceSalesOrderId] = useState<string | null>(null);
   const appliedSourceOrderRef = useRef<string | null>(null);
   const receiptForm = useDeliveryReceiptActionForm(mode, recordId, (savedReceipt) => {
     if (continueToSalesInvoiceRef.current) {
       continueToSalesInvoiceRef.current = false;
-      const nextStepHref = getSalesInvoiceHrefFromReceipt(savedReceipt.id);
+      const linkedInvoice = salesInvoices.find((invoice) =>
+        splitReferenceNumbers(invoice.formValues?.drNo ?? "").includes(savedReceipt.transactionNo),
+      );
+      const nextStepHref = linkedInvoice
+        ? `${SalesInvoiceHref}/view/${linkedInvoice.id}`
+        : getSalesInvoiceHrefFromReceipt(savedReceipt.id);
       if (savedReceipt.status === "Posted") {
         router.push(nextStepHref);
       } else {
@@ -102,6 +122,9 @@ export function DeliveryReceiptActionPage() {
   const referencedQuotation = useMemo(
     () => salesQuotations.find((quotation) => quotation.transNo === referencedOrder?.referenceNo),
     [referencedOrder?.referenceNo, salesQuotations],
+  );
+  const linkedInvoice = salesInvoices.find((invoice) =>
+    splitReferenceNumbers(invoice.formValues?.drNo ?? "").includes(receiptForm.values.transactionNo),
   );
   const orderedQuantityByLineId = useMemo(
     () => Object.fromEntries((referencedOrder?.items ?? []).map((item) => [item.id, item.quantity])),
@@ -159,19 +182,14 @@ export function DeliveryReceiptActionPage() {
     }
 
     const totalOrdered = Object.values(orderedQuantityByLineId).reduce((total, quantity) => total + quantity, 0);
-    const totalPreviouslyDelivered = Object.values(previouslyDeliveredQuantityByLineId).reduce(
-      (total, quantity) => total + quantity,
-      0,
-    );
-    const totalDeliveredToDate = totalPreviouslyDelivered + calculateDeliveryReceiptTotalQuantity(receiptForm.values.lineEntries);
     const totalRemaining = Object.entries(orderedQuantityByLineId).reduce(
       (total, [lineId, ordered]) =>
         total + Math.max(ordered - (previouslyDeliveredQuantityByLineId[lineId] ?? 0) - (currentDeliveredByLineId.get(lineId) ?? 0), 0),
       0,
     );
 
-    return { totalDeliveredToDate, totalOrdered, totalRemaining };
-  }, [deliveryRows, orderedQuantityByLineId, previouslyDeliveredQuantityByLineId, receiptForm.values.lineEntries]);
+    return { totalOrdered, totalRemaining };
+  }, [deliveryRows, orderedQuantityByLineId, previouslyDeliveredQuantityByLineId]);
   const approvalAuditActivity = useModuleApprovalAuditActivity("DR", "Delivery Receipt", recordId);
 
   function selectParty(partyCode: string) {
@@ -213,7 +231,10 @@ export function DeliveryReceiptActionPage() {
     }
 
     if (mode === "view" && recordId) {
-      const nextStepHref = getSalesInvoiceHrefFromReceipt(recordId);
+      if (salesInvoicesAreLoading) return;
+      const nextStepHref = linkedInvoice
+        ? `${SalesInvoiceHref}/view/${linkedInvoice.id}`
+        : getSalesInvoiceHrefFromReceipt(recordId);
       if (receiptForm.values.status === "Posted") {
         router.push(nextStepHref);
       } else {
@@ -229,6 +250,7 @@ export function DeliveryReceiptActionPage() {
       return;
     }
 
+    if (salesInvoicesAreLoading) return;
     continueToSalesInvoiceRef.current = true;
     await receiptForm.submitReceipt();
     // Validation or persistence failures don't invoke the save callback.
@@ -302,7 +324,12 @@ export function DeliveryReceiptActionPage() {
               documentNo: receiptForm.values.transactionNo,
               href: recordId ? `${DeliveryReceiptHref}/view/${recordId}` : undefined,
             },
-            { code: "SI", label: "Sales Invoice", href: SalesInvoiceHref },
+            {
+              code: "SI",
+              label: "Sales Invoice",
+              documentNo: linkedInvoice?.invoiceNo,
+              href: linkedInvoice ? `${SalesInvoiceHref}/view/${linkedInvoice.id}` : SalesInvoiceHref,
+            },
             { code: "CR", label: "Collection Receipt" },
           ]}
         />
@@ -381,6 +408,7 @@ export function DeliveryReceiptActionPage() {
             responsibilityCenterOptions={responsibilityCenterOptions}
             uomOptions={uomOptions}
             warehouseOptions={warehouseOptions}
+            defaultWarehouse={receiptForm.values.branch}
             orderedQuantityByLineId={orderedQuantityByLineId}
             previouslyDeliveredQuantityByLineId={previouslyDeliveredQuantityByLineId}
             vatTypeOptions={vatTypeOptions}
@@ -391,12 +419,12 @@ export function DeliveryReceiptActionPage() {
           title="Delivery Receipt Totals"
           rows={[
             { label: "Total ordered qty", value: formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalOrdered) },
-            { label: "Total delivered to date", value: formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalDeliveredToDate) },
+            { label: "Total quantity for delivery", value: formatDeliveryReceiptQuantity(calculateDeliveryReceiptTotalQuantity(receiptForm.values.lineEntries)) || "0.00" },
           ]}
           totalLabel="Total remaining qty"
           totalValue={formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalRemaining)}
         />
-        <TransactionSection number={5} title="Accounting Entries" collapsible flush>
+        {canViewAccounting ? <TransactionSection number={5} title="Accounting Entries" collapsible flush>
           <DeliveryReceiptEntrySection
             entryView="accounting"
             isReadonly={isReadonly}
@@ -410,7 +438,7 @@ export function DeliveryReceiptActionPage() {
             vatTypeOptions={vatTypeOptions}
             atcCodeOptions={atcCodeOptions}
           />
-        </TransactionSection>
+        </TransactionSection> : null}
         <TransactionSection number={6} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
             compact
@@ -447,6 +475,10 @@ export function DeliveryReceiptActionPage() {
 function getSalesInvoiceHrefFromReceipt(receiptId: string) {
   const query = new URLSearchParams({ sourceDeliveryReceiptId: receiptId });
   return `${SalesInvoiceHref}/add?${query.toString()}`;
+}
+
+function splitReferenceNumbers(value: string) {
+  return value.split(/[,;]/).map((referenceNo) => referenceNo.trim()).filter(Boolean);
 }
 
 function getModeFromPathname(pathname: string): DeliveryReceiptActionMode {

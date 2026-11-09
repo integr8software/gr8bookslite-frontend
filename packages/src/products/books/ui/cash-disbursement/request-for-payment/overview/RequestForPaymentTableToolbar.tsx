@@ -28,7 +28,7 @@ export function RequestForPaymentTableToolbar({
             label="Search payment requests"
             value={page.query}
             onChange={page.setQuery}
-            placeholder="Search by RFP No., Payee, or Method"
+            placeholder="Search by Request No., Payee, or Method"
           />
         </div>
         <DateRangePicker label="Document Date" value={page.dateRange} onChange={page.setDateRange} />

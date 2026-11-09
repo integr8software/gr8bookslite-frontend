@@ -1,4 +1,6 @@
 export const JournalVoucherQueryKeys = {
+  paymentSourceUsage: (companyId?: number | null, branchUnitId?: number | null) =>
+    [...JournalVoucherQueryKeys.all(companyId, branchUnitId), "payment-source-usage"] as const,
   journalSource: (
     activeCompanyId: number | null,
     activeBranchId: number | null,
@@ -16,6 +18,8 @@ export const JournalVoucherQueryKeys = {
     [...JournalVoucherQueryKeys.lists(companyId, branchUnitId), { limit: 500 }] as const,
   detail: (companyId: number | null | undefined, branchUnitId: number | null | undefined, recordId: string) =>
     [...JournalVoucherQueryKeys.all(companyId, branchUnitId), "detail", recordId] as const,
+  auditTrail: (companyId: number | null | undefined, branchUnitId: number | null | undefined, recordId?: string, includeAll = false) =>
+    [...JournalVoucherQueryKeys.all(companyId, branchUnitId), "audit-trail", recordId, includeAll] as const,
   numberSuggestion: (companyId?: number | null, branchUnitId?: number | null) =>
     [...JournalVoucherQueryKeys.all(companyId, branchUnitId), "transaction-number"] as const,
   lookups: (companyId?: number | null, branchUnitId?: number | null) =>

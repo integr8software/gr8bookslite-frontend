@@ -5,19 +5,19 @@ import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { fetchJournalVouchers } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 
-export function useCashAdvanceWorkflowJournal(paymentKind: "CV" | "DV", voucherNo: string) {
+export function useCashAdvanceWorkflowJournal(paymentKind: "CV" | "DV", voucherId: string) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
 
   return useQuery({
-    queryKey: JournalVoucherQueryKeys.journalForPayment(activeCompanyId, activeBranchId, paymentKind, voucherNo),
-    enabled: activeCompanyId !== null && activeBranchId !== null && Boolean(voucherNo),
+    queryKey: JournalVoucherQueryKeys.journalForPayment(activeCompanyId, activeBranchId, paymentKind, voucherId),
+    enabled: activeCompanyId !== null && activeBranchId !== null && Boolean(voucherId),
     refetchOnMount: "always",
     queryFn: async () => {
       const response = await fetchJournalVouchers({
         branchUnitId: activeBranchId,
         sourceVoucherKind: paymentKind,
-        sourceVoucherNo: voucherNo,
+        sourceVoucherId: voucherId,
         limit: 20,
       });
       const record = response.records.find((candidate) => candidate.status !== "Cancelled");

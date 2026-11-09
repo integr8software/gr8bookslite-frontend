@@ -36,6 +36,7 @@ import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/trans
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { useCollectionReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 
 export function SalesInvoiceFormPage() {
@@ -49,10 +50,14 @@ export function SalesInvoiceFormPage() {
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const continueToCollectionReceiptRef = useRef(false);
+  const { receipts: collectionReceipts, isLoading: collectionReceiptsAreLoading } = useCollectionReceiptStore();
   const invoiceForm = useSalesInvoiceActionForm(mode, recordId, (savedInvoice) => {
     if (continueToCollectionReceiptRef.current) {
       continueToCollectionReceiptRef.current = false;
-      const nextStepHref = getCollectionReceiptHref(savedInvoice.id, savedInvoice.invoiceNo);
+      const linkedReceipt = collectionReceipts.find((receipt) => receipt.referenceNo === savedInvoice.invoiceNo);
+      const nextStepHref = linkedReceipt
+        ? `${CollectionReceiptHref}/view/${linkedReceipt.id}`
+        : getCollectionReceiptHref(savedInvoice.id, savedInvoice.invoiceNo);
       if (savedInvoice.status === "Posted") {
         router.push(nextStepHref);
       } else {
@@ -196,6 +201,12 @@ export function SalesInvoiceFormPage() {
   const linkedSalesOrder = invoiceForm.salesOrders.find((order) =>
     splitReferenceNumbers(invoiceForm.values.soNo || linkedDeliveryReceipt?.formValues?.soNo || "").includes(order.transNo),
   );
+  const linkedSalesQuotation = salesQuotations.find((quotation) =>
+    splitReferenceNumbers(linkedSalesOrder?.referenceNo ?? "").includes(quotation.transNo),
+  );
+  const linkedCollectionReceipt = collectionReceipts.find(
+    (receipt) => receipt.referenceNo === invoiceForm.values.transNo,
+  );
 
   useEffect(() => {
     if (
@@ -258,7 +269,10 @@ export function SalesInvoiceFormPage() {
     }
 
     if (isReadonly && recordId) {
-      const nextStepHref = getCollectionReceiptHref(recordId, invoiceForm.values.transNo);
+      if (collectionReceiptsAreLoading) return;
+      const nextStepHref = linkedCollectionReceipt
+        ? `${CollectionReceiptHref}/view/${linkedCollectionReceipt.id}`
+        : getCollectionReceiptHref(recordId, invoiceForm.values.transNo);
       if (invoiceForm.values.status === "Posted") {
         router.push(nextStepHref);
       } else {
@@ -274,6 +288,7 @@ export function SalesInvoiceFormPage() {
       return;
     }
 
+    if (collectionReceiptsAreLoading) return;
     continueToCollectionReceiptRef.current = true;
     await invoiceForm.submitInvoice();
     continueToCollectionReceiptRef.current = false;
@@ -300,7 +315,7 @@ export function SalesInvoiceFormPage() {
               code: "SQ",
               label: "Sales Quotation",
               documentNo: linkedSalesOrder?.referenceNo || undefined,
-              href: SalesQuotationHref,
+              href: linkedSalesQuotation ? `${SalesQuotationHref}/view/${linkedSalesQuotation.id}` : SalesQuotationHref,
             },
             {
               code: "SO",
@@ -323,7 +338,10 @@ export function SalesInvoiceFormPage() {
             {
               code: "CR",
               label: "Collection Receipt",
-              href: recordId ? getCollectionReceiptHref(recordId, invoiceForm.values.transNo) : CollectionReceiptHref,
+              documentNo: linkedCollectionReceipt?.receiptNo,
+              href: linkedCollectionReceipt
+                ? `${CollectionReceiptHref}/view/${linkedCollectionReceipt.id}`
+                : recordId ? getCollectionReceiptHref(recordId, invoiceForm.values.transNo) : CollectionReceiptHref,
             },
           ]}
         />
@@ -381,9 +399,7 @@ export function SalesInvoiceFormPage() {
             { label: "Discount", value: formatSummaryMoney(totals.discount, invoiceForm.values.currency, true) },
             { label: "Net before VAT", value: formatSummaryMoney(totals.netOfVatAmount, invoiceForm.values.currency) },
             { label: "VAT", value: formatSummaryMoney(totals.vatAmount, invoiceForm.values.currency) },
-            ...(totals.ewtAmount > 0
-              ? [{ label: "EWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) }]
-              : []),
+            { label: "EWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) },
           ]}
           totalLabel="Total Amount"
           totalValue={formatSummaryMoney(totals.netAmount, invoiceForm.values.currency)}

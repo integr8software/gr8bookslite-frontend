@@ -1,4 +1,4 @@
-import { isPettyCashReplenishmentCopiedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 import { useMemo } from "react";
 import {
   DefaultExpenseEntryColumnOrder,
@@ -202,7 +202,7 @@ export function DisbursementVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry bordered
-      isRowReadonly={isPettyCashReplenishmentCopiedEntry}
+      isRowReadonly={isPaymentVoucherSourceLockedEntry}
       sectionNumber={4}
       integratedHeader
       collapsible

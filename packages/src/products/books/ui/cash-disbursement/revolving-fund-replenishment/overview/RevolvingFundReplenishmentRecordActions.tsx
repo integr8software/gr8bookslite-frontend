@@ -10,6 +10,7 @@ import {
   canDisapproveRevolvingFundReplenishment,
   canEditRevolvingFundReplenishment,
   canReturnToDraftRevolvingFundReplenishment,
+  canUncancelRevolvingFundReplenishment,
   canUndoApprovalRevolvingFundReplenishment,
   canUndoDisapprovalRevolvingFundReplenishment,
   getRevolvingFundReplenishmentEditLink,
@@ -38,7 +39,7 @@ export function RevolvingFundReplenishmentRecordActions({
   record: RevolvingFundReplenishmentRecord;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+    "approve" | "disapprove" | "returnDraft" | "uncancel" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
   >(null);
   const [reason, setReason] = useState("");
   const canEdit = canEditRevolvingFundReplenishment(record.status);
@@ -53,7 +54,7 @@ export function RevolvingFundReplenishmentRecordActions({
     : null;
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit revolving fund replenishment", href: getRevolvingFundReplenishmentEditLink(record.id) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getRevolvingFundReplenishmentEditLink(record.id) }]
     : [];
 
   if (canApproveRevolvingFundReplenishment(record.status) && approval.canDecide) {
@@ -78,13 +79,17 @@ export function RevolvingFundReplenishmentRecordActions({
     });
   }
 
-  if (canReturnToDraftRevolvingFundReplenishment(record.status) && Boolean(hasApprovalSetup)) {
+  if (canReturnToDraftRevolvingFundReplenishment(record.status, hasApprovalSetup)) {
     items.push({
       type: "button",
       icon: Undo2,
       label: "Return to Draft",
       onSelect: () => setDialogAction("returnDraft"),
     });
+  }
+
+  if (canUncancelRevolvingFundReplenishment(record.status, hasApprovalSetup)) {
+    items.push({ type: "button", icon: Undo2, label: "Uncancel", onSelect: () => setDialogAction("uncancel") });
   }
 
   if (canUndoApprovalRevolvingFundReplenishment(record.status) && Boolean(hasApprovalSetup)) {
@@ -194,6 +199,8 @@ export function RevolvingFundReplenishmentRecordActions({
               if (!(await approval.decide("disapprove", reason))) return;
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, RevolvingFundReplenishmentStatuses.Draft);
+            } else if (dialogAction === "uncancel") {
+              onUpdateStatus(record, RevolvingFundReplenishmentStatuses.Saved);
             } else if (dialogAction === "undoApproval") {
               onUpdateStatus(record, RevolvingFundReplenishmentStatuses.ForApproval);
             } else if (dialogAction === "undoDisapproval") {

@@ -40,10 +40,11 @@ export function SalesInvoiceAccountEntryTable({
   );
   const totals = useMemo(() => calculateSalesInvoiceAccountEntryTotals(rows), [rows]);
   const accountLookupQuery = usePostingAccountLookup();
+  const postingAccounts = accountLookupQuery.data;
   const accounts = useMemo(() => {
     const options = new Map<string, { accountCode: string; accountTitle: string }>();
 
-    (accountLookupQuery.data ?? []).forEach((account) => {
+    (postingAccounts ?? []).forEach((account) => {
       options.set(account.accountCode, { accountCode: account.accountCode, accountTitle: account.accountTitle });
     });
     rows.forEach((row) => {
@@ -54,12 +55,13 @@ export function SalesInvoiceAccountEntryTable({
     });
 
     return [...options.values()];
-  }, [accountLookupQuery.data, rows]);
+  }, [postingAccounts, rows]);
   const columns = useMemo(
     () => createSalesInvoiceAccountColumns(isReadonly, updateEntry, accounts, partyName, particulars),
     [accounts, isReadonly, partyName, particulars, updateEntry],
   );
   const columnOptions = useMemo(() => createSalesInvoiceColumnOptions(columns), [columns]);
+  const difference = Number((totals.debit - totals.credit).toFixed(2));
 
   return (
     <>
@@ -77,13 +79,6 @@ export function SalesInvoiceAccountEntryTable({
         description=""
         emptyRowLabel="account"
         exportOptions={EntryExportOptions}
-        footerDetails={
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm font-semibold text-darknavy">
-            <span>Debit: {formatSalesInvoiceEntryAmount(totals.debit) || "0.00"}</span>
-            <span>Credit: {formatSalesInvoiceEntryAmount(totals.credit) || "0.00"}</span>
-            <span>Variance: {formatSalesInvoiceEntryAmount(Math.abs(totals.debit - totals.credit)) || "0.00"}</span>
-          </div>
-        }
         isDraggable
         isReadonly={isReadonly}
         rowNumberColumnWidth={64}
@@ -91,6 +86,7 @@ export function SalesInvoiceAccountEntryTable({
         summaryCells={{
           credit: formatSalesInvoiceEntryAmount(totals.credit) || "0.00",
           debit: formatSalesInvoiceEntryAmount(totals.debit) || "0.00",
+          particulars: difference === 0 ? "Balanced" : `Difference: ${difference.toFixed(2)}`,
         }}
         summaryRowHeader="Totals"
         title={title}

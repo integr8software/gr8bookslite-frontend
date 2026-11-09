@@ -4,7 +4,9 @@ import type { useRevolvingFundActionPage } from "@gr8books/frontend/products/boo
 import type { useRevolvingFundOverviewPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundOverviewPage";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
+import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
+import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 
 export type RevolvingFundStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 export type RevolvingFundFormStatus = "Open" | RevolvingFundStatus;
@@ -20,11 +22,19 @@ export type RevolvingFundConfirmationAction =
   | "undoApprove"
   | "undoDisapprove"
   | "returnDraft"
+  | "uncancel"
   | "cancel"
   | "deleteDraft";
 export type RevolvingFundActionPageState = ReturnType<typeof useRevolvingFundActionPage>;
 
 export type RevolvingFundActionHeaderProps = {
+  canDecideApproval?: boolean;
+  copyFromRecords?: AppCopyFromRecord[];
+  isCopyFromApplying?: boolean;
+  isCopyFromLoading?: boolean;
+  onCopyFrom?: (recordIds: string[]) => Promise<unknown> | void;
+  onCopyFromRefresh?: () => Promise<unknown> | void;
+  onCopyFromOpen?: () => Promise<unknown> | void;
   confirmation: RevolvingFundConfirmationAction | null;
   hasApprovalSetup: boolean;
   isApprovalActionPending?: boolean;
@@ -147,6 +157,7 @@ export type RevolvingFundEntryTab = "items" | "accounting";
 
 export type RevolvingFundItem = {
   id: string;
+  copyFromReference?: string;
   disbursementType: string;
   disbursementTypeId?: string;
   partyId?: string;
@@ -162,6 +173,7 @@ export type RevolvingFundItem = {
   vatAmount: string;
   vatTypeId?: string;
   ewtCode: string;
+  atcTreatment?: AtcTreatment;
   ewtTaxId?: string;
   ewtPercent: string;
   ewtAmount: string;
@@ -175,7 +187,7 @@ export type RevolvingFundItem = {
 
 export type RevolvingFundItemColumnId = Exclude<
   keyof RevolvingFundItem,
-  "id" | "partyId" | "disbursementTypeId" | "grossAmount" | "accountCode" | "accountTitle" | "vatTypeId" | "ewtTaxId"
+  "id" | "copyFromReference" | "partyId" | "disbursementTypeId" | "grossAmount" | "accountCode" | "accountTitle" | "vatTypeId" | "ewtTaxId"
 >;
 
 export type RevolvingFundFormValues = {

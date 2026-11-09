@@ -10,15 +10,24 @@ import {
   JournalVoucherOutputVatTaxType,
   JournalVoucherEwtTaxType,
   JournalVoucherCwtTaxType,
+  JournalVoucherFwtTaxType,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { JournalVoucherCopyFromSource } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import {
   createJournalVoucherFormValues,
+  isJournalVoucherPaymentSourceAvailable,
+  getJournalVoucherPaymentSourceBalance,
   createJournalVoucherFromForm,
   createJournalVoucherDetail,
+  calculateJournalVoucherDetailAmounts,
+  normalizeJournalVoucherPartyTaxes,
+  getJournalVoucherPartyTaxTypes,
   createJournalVoucherLine,
   getJournalVoucherTotals,
+  getJournalVoucherDetailTotals,
+  getJournalVoucherCopiedResponsibilityCenter,
+  resolveJournalVoucherCopiedDisbursementType,
   isJournalVoucherGeneratedTaxLine,
+  syncJournalVoucherInheritedParticulars,
   JournalVoucherGeneratedCwtLineIdPrefix,
   JournalVoucherGeneratedEwtLineIdPrefix,
   JournalVoucherGeneratedInputVatLineIdPrefix,
@@ -36,9 +45,9 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@gr8books/frontend/shared/hooks/module/useModuleDraftChanges";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
-import { fetchCashVoucherById, fetchCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
-import { fetchDisbursementVoucherById, fetchDisbursementVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
-import { fetchJournalVoucherMaintenanceTypes } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import { fetchCashVoucherById, fetchCashVoucherList, isGeneratedCashVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
+import { fetchDisbursementVoucherById, fetchDisbursementVoucherList, isGeneratedDisbursementVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
+import { fetchJournalVoucherMaintenanceTypes, fetchJournalVoucherPaymentSourceUsage } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import { FetchMultiCurrencyRates } from "@gr8books/frontend/products/books/services/system-administration/multi-currency-setup/MultiCurrencySetupService";
 import type {
   JournalVoucherActionMode,
@@ -51,19 +60,28 @@ import type {
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import { validateJournalVoucherForm } from "@gr8books/frontend/products/books/validations/general-journal/journal-voucher/JournalVoucherValidation";
 import { useQuery } from "@tanstack/react-query";
+import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
+import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { reconcileJournalVoucherAdvance } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { applyJournalVoucherOcr } from "@gr8books/frontend/products/books/services/ocr/mappers/JournalVoucherOcrMapper";
 
 const JournalVoucherAddMode = "add";
 
 export function useJournalVoucherFormPage() {
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("JV");
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
   const sourceVoucherKind = searchParams.get("sourceVoucherKind");
   const sourceVoucherId = searchParams.get("sourceVoucherId") ?? "";
+  const workflowSourceKey = sourceVoucherId && (sourceVoucherKind === "CV" || sourceVoucherKind === "DV")
+    ? `${sourceVoucherKind}:${sourceVoucherId}` : "";
   const records = useJournalVoucherStore((state) => state.records);
   const addRecord = useJournalVoucherStore((state) => state.addRecord);
   const updateRecord = useJournalVoucherStore((state) => state.updateRecord);
@@ -74,6 +92,7 @@ export function useJournalVoucherFormPage() {
   const mode = getActionMode(pathname);
   const detailQuery = useJournalVoucherDetail(params.recordId);
   const lookupsQuery = useJournalVoucherLookups();
+  const partyStore = usePartyManagementStore();
   const numberSuggestionQuery = useJournalVoucherNumberSuggestion(mode === JournalVoucherAddMode);
   const isTransactionNumberReadonly =
     mode === JournalVoucherAddMode && (numberSuggestionQuery.isLoading || numberSuggestionQuery.data?.inputMode === "AUTO");
@@ -83,8 +102,9 @@ export function useJournalVoucherFormPage() {
     () => ({
       accounts: lookupsQuery.data?.accounts ?? [],
       taxCodes: lookupsQuery.data?.taxCodes ?? [],
+      parties: partyStore.records,
     }),
-    [lookupsQuery.data?.accounts, lookupsQuery.data?.taxCodes],
+    [lookupsQuery.data?.accounts, lookupsQuery.data?.taxCodes, partyStore.records],
   );
   const [values, setValues] = useState<JournalVoucherFormValues>(() => createJournalVoucherFormValues(existingRecord));
   const [initialValues, setInitialValues] = useState<JournalVoucherFormValues>(values);
@@ -98,11 +118,22 @@ export function useJournalVoucherFormPage() {
   const hasAppliedNumberSuggestionRef = useRef(false);
   const hydratedRecordIdRef = useRef<string | null>(null);
   const autoCopiedVoucherRef = useRef<string | null>(null);
+  const copyingPaymentVoucherRef = useRef(false);
   const displayValues = useMemo(
     () => syncJournalVoucherWithGeneratedTaxLines(values, taxAccountingContext),
     [taxAccountingContext, values],
   );
   const totals = useMemo(() => getJournalVoucherTotals(displayValues.lines), [displayValues.lines]);
+  const detailTotals = useMemo(
+    () => {
+      const advanceLine = getJournalVoucherAdvanceClearingLine(displayValues, getJournalVoucherAccountingSourceLines(displayValues));
+      const details = advanceLine
+        ? displayValues.sourceDetails.filter((detail) => detail.source === "JV")
+        : displayValues.sourceDetails;
+      return getJournalVoucherDetailTotals(details, taxAccountingContext.taxCodes);
+    },
+    [displayValues, taxAccountingContext.taxCodes],
+  );
   const cashVoucherCopyFromQuery = useQuery({
     queryKey: JournalVoucherQueryKeys.paymentVoucherCopyFromCandidates("cash-voucher", activeCompanyId, activeBranchId),
     queryFn: async () => {
@@ -115,6 +146,11 @@ export function useJournalVoucherFormPage() {
       );
       return [...firstPage.data, ...remainingPages.flatMap((page) => page.data)];
     },
+    enabled: activeCompanyId !== null && activeBranchId !== null && !isReadonly,
+  });
+  const paymentSourceUsageQuery = useQuery({
+    queryKey: JournalVoucherQueryKeys.paymentSourceUsage(activeCompanyId, activeBranchId),
+    queryFn: () => fetchJournalVoucherPaymentSourceUsage(activeBranchId),
     enabled: activeCompanyId !== null && activeBranchId !== null && !isReadonly,
   });
   const disbursementVoucherCopyFromQuery = useQuery({
@@ -136,12 +172,18 @@ export function useJournalVoucherFormPage() {
     queryFn: fetchJournalVoucherMaintenanceTypes,
     enabled: activeCompanyId !== null,
   });
+  const isCashAdvanceExpenseFlow = values.sourceDetails.some((detail) => {
+    const sources = detail.source === "CV" ? cashVoucherCopyFromQuery.data : detail.source === "DV" ? disbursementVoucherCopyFromQuery.data : [];
+    return sources?.some((voucher) => voucher.voucherNo === detail.voucherNo && voucher.referenceModule === "Employee Advance");
+  });
   const copyFromRecords = useMemo<AppCopyFromRecord[]>(() => {
+    if (!paymentSourceUsageQuery.isSuccess) return [];
     const hasCopiedSource = values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV");
     const cashVouchers =
       (cashVoucherCopyFromQuery.data ?? [])
+        .filter((voucher) => isJournalVoucherPaymentSourceAvailable("CV", voucher, paymentSourceUsageQuery.data, existingRecord?.id))
         .map((voucher) => ({
-          amount: String(voucher.amount),
+          amount: String(voucher.referenceModule === "Employee Advance" ? getJournalVoucherPaymentSourceBalance("CV", voucher, paymentSourceUsageQuery.data, existingRecord?.id) : voucher.amount),
           documentDate: voucher.voucherDate,
           id: `CV:${voucher.id}`,
           partyName: voucher.partyName,
@@ -153,8 +195,9 @@ export function useJournalVoucherFormPage() {
         }));
     const disbursementVouchers =
       (disbursementVoucherCopyFromQuery.data ?? [])
+        .filter((voucher) => isJournalVoucherPaymentSourceAvailable("DV", voucher, paymentSourceUsageQuery.data, existingRecord?.id))
         .map((voucher) => ({
-          amount: String(voucher.amount),
+          amount: String(voucher.referenceModule === "Employee Advance" ? getJournalVoucherPaymentSourceBalance("DV", voucher, paymentSourceUsageQuery.data, existingRecord?.id) : voucher.amount),
           documentDate: voucher.voucherDate,
           id: `DV:${voucher.id}`,
           partyName: voucher.partyName,
@@ -166,7 +209,7 @@ export function useJournalVoucherFormPage() {
         }));
 
     return [...cashVouchers, ...disbursementVouchers];
-  }, [cashVoucherCopyFromQuery.data, disbursementVoucherCopyFromQuery.data, values.sourceDetails]);
+  }, [cashVoucherCopyFromQuery.data, disbursementVoucherCopyFromQuery.data, paymentSourceUsageQuery.data, paymentSourceUsageQuery.isSuccess, existingRecord?.id, values.sourceDetails]);
 
   useEffect(() => {
     if (!detailQuery.data || hydratedRecordIdRef.current === detailQuery.data.id) {
@@ -200,14 +243,36 @@ export function useJournalVoucherFormPage() {
     enabled: !isReadonly && (mode === "add" || Boolean(existingRecord)),
     initialValues,
     isDirty: hasDiscardableChanges,
-    key: createModuleDraftKey({ mode, moduleId: "general-journal:journal-voucher", recordId: params.recordId }),
+    key: createModuleDraftKey({ mode, moduleId: mode === JournalVoucherAddMode && workflowSourceKey
+      ? `general-journal:journal-voucher:source:${workflowSourceKey}` : "general-journal:journal-voucher", recordId: params.recordId }),
     setValues,
     values,
   });
 
   useEffect(() => {
+    if (!workflowSourceKey || !lookupsQuery.isSuccess) return;
+    const source = sourceVoucherKind === "CV"
+      ? cashVoucherCopyFromQuery.data?.find((voucher) => voucher.id === sourceVoucherId)
+      : disbursementVoucherCopyFromQuery.data?.find((voucher) => voucher.id === sourceVoucherId);
+    if (!source) return;
+    const projectValues = [source.projectCode, source.projectName, source.costCenter];
+    const centers = lookupsQuery.data?.responsibilityCenters ?? [];
+    setValues((current) => {
+      if (!current.sourceDetails.some((detail) => detail.source === sourceVoucherKind && detail.voucherNo === source.voucherNo)) return current;
+      const lines = current.lines.map((line) => ({ ...line,
+        responsibilityCenter: getJournalVoucherCopiedResponsibilityCenter(line, projectValues, centers) }));
+      const sourceDetails = current.sourceDetails.map((detail) => ({ ...detail,
+        responsibilityCenter: getJournalVoucherCopiedResponsibilityCenter(detail, projectValues, centers) }));
+      return lines.some((line, index) => line.responsibilityCenter !== current.lines[index].responsibilityCenter) ||
+        sourceDetails.some((detail, index) => detail.responsibilityCenter !== current.sourceDetails[index].responsibilityCenter)
+        ? { ...current, lines, sourceDetails } : current;
+    });
+  }, [workflowSourceKey, sourceVoucherKind, sourceVoucherId, cashVoucherCopyFromQuery.data, disbursementVoucherCopyFromQuery.data,
+    lookupsQuery.isSuccess, lookupsQuery.data?.responsibilityCenters, values.sourceDetails]);
+
+  useEffect(() => {
     if (values.sourceDetails.length === 0) {
-      setValues((current) => current.sourceDetails.length ? current : { ...current, sourceDetails: [createJournalVoucherDetail()] });
+      setValues((current) => current.sourceDetails.length ? current : { ...current, sourceDetails: [createJournalVoucherDetail({ particulars: current.remarks })] });
     }
   }, [values.sourceDetails.length]);
 
@@ -238,6 +303,14 @@ export function useJournalVoucherFormPage() {
 
     setValues((current) => createHeaderUpdatedJournalVoucherValues(current, field, value));
     setErrors((current) => ({ ...current, [field]: undefined }));
+  }
+
+  function updateAttachments(attachments: TransactionAttachment[]) {
+    if (!isReadonly) setValues((current) => ({ ...current, attachments }));
+  }
+
+  function applyOcrAttachments(attachments: TransactionAttachment[]) {
+    if (!isReadonly) setValues((current) => applyJournalVoucherOcr(current, attachments));
   }
 
   async function updateCurrencyFromExchangeRates(currencyCode: string) {
@@ -353,24 +426,63 @@ export function useJournalVoucherFormPage() {
     if (isReadonly) return;
     setValues((current) => ({
       ...current,
-      sourceDetails: [...current.sourceDetails, ...Array.from({ length: count }, () => createJournalVoucherDetail())],
+      sourceDetails: [...current.sourceDetails, ...Array.from({ length: count }, () => createJournalVoucherDetail({
+        particulars: current.remarks,
+        atcTreatment: "None",
+      }))],
     }));
   }
 
-  function updateDetail(detailId: string, patch: Partial<JournalVoucherSourceDetail>) {
+  function getDetailParty(detail: JournalVoucherSourceDetail) {
+    const name = detail.partyName?.trim().toLowerCase();
+    if (!name) return undefined;
+    return partyStore.records.find((party) => getPartyDisplayName(party).trim().toLowerCase() === name)
+      ?? lookupsQuery.data?.parties.find((party) => party.name.trim().toLowerCase() === name);
+  }
+
+  function getDetailTaxTypes(detail: JournalVoucherSourceDetail) {
+    return getJournalVoucherPartyTaxTypes(detail.maintenanceTypeSource, getDetailParty(detail));
+  }
+
+  function updateDetail(detailId: string, patch: Partial<JournalVoucherSourceDetail>, partyOverride?: Parameters<typeof normalizeJournalVoucherPartyTaxes>[2]) {
     if (isReadonly) return;
-    setValues((current) => {
-      const sourceDetails = current.sourceDetails.map((detail) =>
-        detail.source === "JV" && detail.id === detailId ? { ...detail, ...patch } : detail,
-      );
-      const clearedAllAmounts = ("debit" in patch || "credit" in patch) &&
-        sourceDetails.every((detail) => detail.source !== "JV" || (Number(detail.debit) <= 0 && Number(detail.credit) <= 0));
-      return {
-        ...current,
-        sourceDetails,
-        lines: clearedAllAmounts ? [createJournalVoucherLine(1), createJournalVoucherLine(2)] : current.lines,
-      };
-    });
+    setValues((current) => ({
+      ...current,
+      sourceDetails: current.sourceDetails.map((detail) => {
+        if (detail.id !== detailId) return detail;
+        if (detail.source !== "JV") {
+          const next = {
+            ...detail,
+            ...(patch.particulars !== undefined ? { particulars: patch.particulars } : {}),
+          };
+          return patch.grossAmount !== undefined ? {
+            ...next,
+            ...calculateJournalVoucherDetailAmounts(next, patch.grossAmount),
+          } : next;
+        }
+        const accountChanged = "maintenanceTypeId" in patch || "maintenanceTypeSource" in patch || "accountCode" in patch;
+        const partyChanged = "partyName" in patch;
+        const patched = { ...detail, ...patch };
+        const party = partyOverride ?? getDetailParty(patched);
+        const directionChanged = getDetailTaxTypes(detail).vat[0] !== getJournalVoucherPartyTaxTypes(patched.maintenanceTypeSource, party).vat[0];
+        const next = accountChanged || partyChanged
+          ? { ...patched, ...normalizeJournalVoucherPartyTaxes(patched, taxAccountingContext.taxCodes, party, partyChanged || directionChanged) }
+          : patched;
+        const normalized = next.atcTreatment === "Inclusive" || next.atcTreatment === "Gross Up"
+          ? next
+          : { ...next, atcTreatment: "None", atc: "", atcPercent: 0, atcAmount: 0 };
+        if (!(accountChanged || partyChanged || "grossAmount" in patch || "vatType" in patch || "vatPercent" in patch || "atc" in patch || "atcPercent" in patch || "atcTreatment" in patch)) return normalized;
+        const enteredAmount = "grossAmount" in patch || (normalized.atcTreatment === "Gross Up" && detail.atcTreatment !== "Gross Up")
+          ? Number(normalized.grossAmount ?? 0)
+          : detail.atcTreatment === "Gross Up"
+            ? Number(detail.netPayableAmount ?? normalized.grossAmount ?? 0)
+            : Number(normalized.grossAmount ?? 0);
+        return {
+          ...normalized,
+          ...calculateJournalVoucherDetailAmounts(normalized, enteredAmount),
+        };
+      }),
+    }));
   }
 
   function removeDetail(detailId: string) {
@@ -379,7 +491,7 @@ export function useJournalVoucherFormPage() {
       const detail = current.sourceDetails.find((item) => item.id === detailId);
       if (detail?.source !== "JV") return current;
       const sourceDetails = current.sourceDetails.filter((item) => item.id !== detailId);
-      return { ...current, sourceDetails: sourceDetails.length ? sourceDetails : [createJournalVoucherDetail()] };
+      return { ...current, sourceDetails: sourceDetails.length ? sourceDetails : [createJournalVoucherDetail({ particulars: current.remarks })] };
     });
   }
 
@@ -389,7 +501,7 @@ export function useJournalVoucherFormPage() {
       const index = current.sourceDetails.findIndex((item) => item.id === detailId);
       if (index < 0 || current.sourceDetails[index].source !== "JV") return current;
       const sourceDetails = [...current.sourceDetails];
-      sourceDetails.splice(index + (position === "below" ? 1 : 0), 0, createJournalVoucherDetail());
+      sourceDetails.splice(index + (position === "below" ? 1 : 0), 0, createJournalVoucherDetail({ particulars: current.remarks }));
       return { ...current, sourceDetails };
     });
   }
@@ -406,7 +518,7 @@ export function useJournalVoucherFormPage() {
   }
 
   async function copyFromPaymentVouchers(recordIds: string[]) {
-    if (isReadonly) {
+    if (isReadonly || copyingPaymentVoucherRef.current) {
       return;
     }
 
@@ -415,8 +527,12 @@ export function useJournalVoucherFormPage() {
       return;
     }
     if (values.sourceDetails.some((detail) => detail.source === "JV" &&
-      (detail.maintenanceTypeId || detail.partyName || Number(detail.grossAmount) > 0 || Number(detail.debit) > 0 || Number(detail.credit) > 0))) {
+      (detail.maintenanceTypeId || detail.partyName || Number(detail.grossAmount) !== 0 || Number(detail.debit) > 0 || Number(detail.credit) > 0))) {
       toast.error("Clear manually entered Journal Voucher Details before copying a payment voucher.");
+      return;
+    }
+    if (values.lines.some((line) => !journalVoucherSourceLineIsBlank(line, values.remarks))) {
+      toast.error("Clear manually entered Accounting Entries before copying a payment voucher.");
       return;
     }
 
@@ -429,14 +545,25 @@ export function useJournalVoucherFormPage() {
       return;
     }
 
+    copyingPaymentVoucherRef.current = true;
     try {
+      // Refresh before applying so a selection from an old dialog cannot be reused.
+      const usages = await fetchJournalVoucherPaymentSourceUsage(activeBranchId);
+      if (cashVouchers.some((voucher) => !isJournalVoucherPaymentSourceAvailable("CV", voucher, usages, existingRecord?.id)) ||
+        disbursementVouchers.some((voucher) => !isJournalVoucherPaymentSourceAvailable("DV", voucher, usages, existingRecord?.id))) {
+        void paymentSourceUsageQuery.refetch();
+        toast.error("This payment voucher is already used by another Journal Voucher for Cash Advance liquidation.");
+        return;
+      }
       const [fullCashVouchers, fullDisbursementVouchers] = await Promise.all([
         Promise.all(cashVouchers.map((voucher) => fetchCashVoucherById(voucher.id))),
         Promise.all(disbursementVouchers.map((voucher) => fetchDisbursementVoucherById(voucher.id))),
       ]);
       const sourceRows = [
-        ...fullCashVouchers.map((voucher) => ({ prefix: "CV" as const, voucher })),
-        ...fullDisbursementVouchers.map((voucher) => ({ prefix: "DV" as const, voucher })),
+        ...fullCashVouchers.map((voucher) => ({ prefix: "CV" as const, voucher,
+          detailEntries: voucher.lineEntries.filter((entry) => !isGeneratedCashVoucherApiLine(entry)) })),
+        ...fullDisbursementVouchers.map((voucher) => ({ prefix: "DV" as const, voucher,
+          detailEntries: voucher.lineEntries.filter((entry) => !isGeneratedDisbursementVoucherApiLine(entry)) })),
       ];
       const existingSources = new Set(values.sourceDetails.map((detail) => `${detail.source}:${detail.voucherNo}`));
       if (sourceRows.some(({ prefix, voucher }) => existingSources.has(`${prefix}:${voucher.voucherNo}`))) {
@@ -463,17 +590,26 @@ export function useJournalVoucherFormPage() {
       }
       const sourceCurrency = sourceRows[0]?.voucher.currency;
       const sourceRate = Number(sourceRows[0]?.voucher.exchangeRate || 1);
-      const hasExistingEntries = values.lines.some((line) => line.accountCode.trim() !== "" || Number(line.debit || 0) > 0 || Number(line.credit || 0) > 0);
-      if (sourceRows.some(({ voucher }) => voucher.currency !== sourceCurrency || Math.abs(Number(voucher.exchangeRate || 1) - sourceRate) > 0.000001) ||
-        (hasExistingEntries && (values.currencyType !== sourceCurrency || Math.abs(values.currencyRate - sourceRate) > 0.000001))) {
+      if (sourceRows.some(({ voucher }) => voucher.currency !== sourceCurrency || Math.abs(Number(voucher.exchangeRate || 1) - sourceRate) > 0.000001)) {
         toast.error("Selected vouchers must use the JV's currency and exchange rate.");
         return;
       }
       const maintenanceTypes = maintenanceTypesQuery.data ?? [];
 
       setValues((current) => {
+        if (current.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV")) return current;
+        const sourceRemarks = sourceRows[0]?.voucher.remarks?.trim() || current.remarks;
         const copiedLines = sourceRows.flatMap(({ prefix, voucher }) => {
           const entries = voucher.journalEntries ?? [];
+          if (voucher.referenceModule === "Employee Advance") {
+            const advanceLines = entries.filter((entry) => Number(entry.debit) > 0);
+            const originalAmount = advanceLines.reduce((sum, entry) => sum + Number(entry.debit), 0);
+            const amount = getJournalVoucherPaymentSourceBalance(prefix, voucher, usages, existingRecord?.id);
+            return [
+              createJournalVoucherLine(1, { debit: amount, credit: 0, particulars: voucher.remarks ?? "", partyCode: voucher.partyCode, partyName: voucher.partyName, refNo: `${prefix}:${voucher.voucherNo}` }),
+              ...advanceLines.map((entry, index) => createJournalVoucherLine(index + 2, { accountCode: entry.accountCode, accountTitle: entry.accountTitle, debit: 0, credit: Math.round(amount * Number(entry.debit) / originalAmount * 100) / 100, particulars: entry.particulars ?? "", partyCode: entry.partyCode || voucher.partyCode, partyName: entry.partyName || voucher.partyName, refNo: `${prefix}:${voucher.voucherNo}` })),
+            ];
+          }
 
           const orderedEntries = [
             ...entries.filter((entry) => Number(entry.debit || 0) > 0),
@@ -486,11 +622,12 @@ export function useJournalVoucherFormPage() {
               accountTitle: entry.accountTitle,
               credit: entry.credit,
               debit: entry.debit,
-              particulars: entry.particulars || voucher.remarks,
+              particulars: entry.particulars?.trim() || voucher.remarks?.trim() || sourceRemarks,
               partyCode: entry.partyCode || voucher.partyCode,
               partyName: entry.partyName || voucher.partyName,
               refNo: entry.refNo || `${prefix}:${voucher.voucherNo}`,
-              responsibilityCenter: entry.responsibilityCenter ?? voucher.costCenter,
+              responsibilityCenter: getJournalVoucherCopiedResponsibilityCenter(entry,
+                [voucher.projectCode, voucher.projectName, voucher.costCenter], lookupsQuery.data?.responsibilityCenters ?? []),
               // The source's journal entries already include tax postings.
               // Keep their amounts without generating a second set of tax rows.
               vatType: "",
@@ -498,15 +635,14 @@ export function useJournalVoucherFormPage() {
             }),
           );
         });
-        const sourceDetails = sourceRows.flatMap(({ prefix, voucher }) =>
-          voucher.lineEntries.map((entry) => {
+        const sourceDetails = sourceRows.flatMap(({ prefix, voucher, detailEntries }) =>
+          detailEntries.map((entry) => {
             const disbursementTypeId = "disbursementTypeId" in entry ? entry.disbursementTypeId : undefined;
-            const maintenanceType =
-              maintenanceTypes.find((option) => option.source === "DISBURSEMENT" && disbursementTypeId && option.id === disbursementTypeId) ??
-              maintenanceTypes.find((option) =>
-                option.source === "DISBURSEMENT" && option.name.toLowerCase() === (entry.disbursementType ?? "").toLowerCase(),
-              ) ??
-              maintenanceTypes.find((option) => option.name.toLowerCase() === (entry.disbursementType ?? "").toLowerCase());
+            const maintenanceType = resolveJournalVoucherCopiedDisbursementType({
+              id: disbursementTypeId,
+              name: entry.disbursementType,
+              accountCode: entry.accountCode,
+            }, maintenanceTypes);
             const taxDetails = entry.taxDetails;
             const rawVatType = entry.vatType || taxDetails?.vatType || taxDetails?.vatCode || "";
             const rawAtc = entry.atcCode || taxDetails?.atcCode || "";
@@ -516,8 +652,9 @@ export function useJournalVoucherFormPage() {
             const atcTax = taxAccountingContext.taxCodes.find((tax) =>
               [tax.sourceKey, tax.taxCode, tax.taxAlias, tax.officialAtcCode, tax.atc].some((value) => value?.trim().toLowerCase() === rawAtc.trim().toLowerCase()),
             );
-            const grossAmount = Number(taxDetails?.grossAmount ?? Math.max(Number(entry.debit || 0), Number(entry.credit || 0)));
-            return {
+            const availableAmount = voucher.referenceModule === "Employee Advance" ? getJournalVoucherPaymentSourceBalance(prefix, voucher, usages, existingRecord?.id) : undefined;
+            const grossAmount = availableAmount ?? Number(taxDetails?.grossAmount ?? Math.max(Number(entry.debit || 0), Number(entry.credit || 0)));
+            return createJournalVoucherDetail({
               source: prefix,
               voucherNo: voucher.voucherNo,
               maintenanceTypeId: maintenanceType?.id ?? "",
@@ -525,40 +662,46 @@ export function useJournalVoucherFormPage() {
               maintenanceTypeName: maintenanceType?.name ?? entry.disbursementType ?? "",
               accountCode: entry.accountCode,
               accountTitle: entry.accountName,
-              particulars: entry.particulars || voucher.remarks,
+              particulars: entry.particulars?.trim() || entry.remarks?.trim() || voucher.remarks?.trim() || sourceRemarks,
               grossAmount,
               partyName: entry.partyName || voucher.partyName,
               vatType: vatTax ? getJournalVoucherTaxOptionValue(vatTax) : rawVatType,
               vatPercent: Number(taxDetails?.vatPercent ?? vatTax?.taxRate ?? 0),
-              netOfVat: Number(taxDetails?.netAmount ?? grossAmount),
+              netOfVat: availableAmount ?? Number(taxDetails?.netAmount ?? grossAmount),
               vatAmount: Number(taxDetails?.vatAmount ?? 0),
-              atc: atcTax ? getJournalVoucherTaxOptionValue(atcTax) : rawAtc,
-              atcTreatment: taxDetails?.atcTreatment ?? "None",
-              atcPercent: Number(taxDetails?.atcPercent ?? atcTax?.taxRate ?? 0),
-              atcAmount: Number(taxDetails?.atcAmount ?? 0),
-              netPayableAmount: Number(taxDetails?.amount ?? grossAmount),
-              responsibilityCenter: entry.responsibilityCenter ?? voucher.costCenter,
-              referenceNo: entry.refId ?? "",
-              debit: Number(entry.debit || 0),
+              atc: taxDetails?.atcTreatment === "Inclusive" || taxDetails?.atcTreatment === "Gross Up" ? (atcTax ? getJournalVoucherTaxOptionValue(atcTax) : rawAtc) : "",
+              atcTreatment: taxDetails?.atcTreatment === "Inclusive" || taxDetails?.atcTreatment === "Gross Up" ? taxDetails.atcTreatment : "None",
+              atcPercent: taxDetails?.atcTreatment === "Inclusive" || taxDetails?.atcTreatment === "Gross Up" ? Number(taxDetails?.atcPercent ?? atcTax?.taxRate ?? 0) : 0,
+              atcAmount: taxDetails?.atcTreatment === "Inclusive" || taxDetails?.atcTreatment === "Gross Up" ? Number(taxDetails?.atcAmount ?? 0) : 0,
+              netPayableAmount: availableAmount ?? Number(taxDetails?.amount ?? grossAmount),
+              responsibilityCenter: getJournalVoucherCopiedResponsibilityCenter(entry,
+                [voucher.projectCode, voucher.projectName, voucher.costCenter], lookupsQuery.data?.responsibilityCenters ?? []),
+              referenceNo: `${prefix}:${voucher.voucherNo}`,
+              debit: availableAmount ?? Number(entry.debit || 0),
               credit: Number(entry.credit || 0),
-            };
+            });
           }),
         );
         const nextValues = {
           ...current,
-          currencyType: hasExistingEntries ? current.currencyType : sourceCurrency ?? current.currencyType,
-          currencyRate: hasExistingEntries ? current.currencyRate : sourceRate,
-          lines: renumberJournalVoucherLines([...current.lines.filter((line) => !journalVoucherSourceLineIsBlank(line, current.remarks)), ...copiedLines]),
-          sourceDetails: [...current.sourceDetails.filter((detail) => detail.source !== "JV" || detail.maintenanceTypeName || detail.partyName || Number(detail.grossAmount)), ...sourceDetails],
-          remarks: sourceRows[0]?.voucher.remarks || current.remarks || `Copied from ${JournalVoucherCopyFromSource}`,
+          currencyType: sourceCurrency ?? current.currencyType,
+          currencyRate: sourceRate,
+          lines: renumberJournalVoucherLines(copiedLines),
+          sourceDetails,
+          remarks: sourceRemarks,
         };
 
-        return ensureJournalVoucherTrailingBlankSourceLineForGeneratedTaxes(nextValues, taxAccountingContext);
+        return ensureJournalVoucherTrailingBlankSourceLineForGeneratedTaxes(
+          nextValues,
+          taxAccountingContext,
+        );
       });
       setErrors({});
       toast.success("Voucher details copied to the JV.");
     } catch {
       toast.error("Unable to load the selected voucher details.");
+    } finally {
+      copyingPaymentVoucherRef.current = false;
     }
   }
 
@@ -566,15 +709,19 @@ export function useJournalVoucherFormPage() {
     if (mode !== JournalVoucherAddMode || !sourceVoucherId || (sourceVoucherKind !== "CV" && sourceVoucherKind !== "DV")) return;
     const sourceKey = `${sourceVoucherKind}:${sourceVoucherId}`;
     if (autoCopiedVoucherRef.current === sourceKey) return;
+    if (values.sourceDetails.some((detail) => detail.source === sourceVoucherKind)) {
+      autoCopiedVoucherRef.current = sourceKey;
+      return;
+    }
     const sourceQuery = sourceVoucherKind === "CV" ? cashVoucherCopyFromQuery : disbursementVoucherCopyFromQuery;
-    if (!sourceQuery.isSuccess || !maintenanceTypesQuery.isSuccess || !lookupsQuery.isSuccess) return;
+    if (!sourceQuery.isSuccess || !paymentSourceUsageQuery.isSuccess || !maintenanceTypesQuery.isSuccess || !lookupsQuery.isSuccess) return;
     autoCopiedVoucherRef.current = sourceKey;
-    if (!sourceQuery.data?.some((voucher) => voucher.id === sourceVoucherId)) {
+    if (!sourceQuery.data?.some((voucher) => voucher.id === sourceVoucherId && isJournalVoucherPaymentSourceAvailable(sourceVoucherKind, voucher, paymentSourceUsageQuery.data, existingRecord?.id))) {
       toast.error("This payment voucher is no longer available for Journal Voucher copying.");
       return;
     }
     void copyFromPaymentVouchers([sourceKey]);
-  }, [mode, sourceVoucherKind, sourceVoucherId, cashVoucherCopyFromQuery, disbursementVoucherCopyFromQuery, maintenanceTypesQuery.isSuccess, lookupsQuery.isSuccess]);
+  }, [mode, sourceVoucherKind, sourceVoucherId, cashVoucherCopyFromQuery, disbursementVoucherCopyFromQuery, paymentSourceUsageQuery, existingRecord?.id, maintenanceTypesQuery.isSuccess, lookupsQuery.isSuccess, values.sourceDetails]);
 
   function removeLine(lineId: string) {
     if (isReadonly) {
@@ -680,7 +827,7 @@ export function useJournalVoucherFormPage() {
         lines: renumberJournalVoucherLines(
           nextLines.length > 0 ? nextLines : [createJournalVoucherLine(1, { particulars: current.remarks })],
         ),
-        sourceDetails: action === "all" ? [createJournalVoucherDetail()] : current.sourceDetails,
+        sourceDetails: action === "all" ? [createJournalVoucherDetail({ particulars: current.remarks })] : current.sourceDetails,
       };
     });
     setErrors((current) => ({ ...current, balance: undefined, lines: undefined }));
@@ -775,17 +922,20 @@ export function useJournalVoucherFormPage() {
 
   return {
     addDetails,
+    isCashAdvanceExpenseFlow,
+    isCashAdvanceLiquidation: Boolean(getJournalVoucherAdvanceClearingLine(displayValues, getJournalVoucherAccountingSourceLines(displayValues))),
     addLines,
     clearLines,
     copyFromPaymentVouchers,
     copyFromRecords,
-    isCopyFromLoading: cashVoucherCopyFromQuery.isFetching || disbursementVoucherCopyFromQuery.isFetching,
-    refreshCopyFromRecords: () => Promise.all([cashVoucherCopyFromQuery.refetch(), disbursementVoucherCopyFromQuery.refetch()]),
+    isCopyFromLoading: cashVoucherCopyFromQuery.isFetching || disbursementVoucherCopyFromQuery.isFetching || paymentSourceUsageQuery.isFetching,
+    refreshCopyFromRecords: () => Promise.all([cashVoucherCopyFromQuery.refetch(), disbursementVoucherCopyFromQuery.refetch(), paymentSourceUsageQuery.refetch()]),
     maintenanceTypes: maintenanceTypesQuery.data ?? [],
     duplicateLine,
     duplicateDetail,
     errors,
     hasDiscardableChanges,
+    hasApprovalSetup,
     discardDraft,
     saveDraft: draft.saveDraft,
     saveVoucher,
@@ -793,6 +943,8 @@ export function useJournalVoucherFormPage() {
     handleConfirmCancelVoucher,
     handleInputChange,
     updateHeaderField,
+    updateAttachments,
+    applyOcrAttachments,
     handleSubmit,
     insertLine,
     insertDetail,
@@ -809,8 +961,10 @@ export function useJournalVoucherFormPage() {
     removeDetail,
     setIsCancelDialogOpen,
     totals,
+    detailTotals,
     updateLine,
     updateDetail,
+    getDetailTaxTypes,
     updateCurrencyType,
     updateCurrencyRate,
     values: displayValues,
@@ -820,6 +974,7 @@ export function useJournalVoucherFormPage() {
 type JournalVoucherTaxAccountingContext = {
   accounts: JournalVoucherLookupAccount[];
   taxCodes: JournalVoucherLookupTax[];
+  parties: Array<{ partyCodeNo: string; employeePayableAccount: string }>;
 };
 
 type JournalVoucherTaxAccountFallback = {
@@ -838,13 +993,8 @@ function syncJournalVoucherWithGeneratedTaxLines(
   values: JournalVoucherFormValues,
   taxAccountingContext: JournalVoucherTaxAccountingContext,
 ): JournalVoucherFormValues {
-  const sourceLines = getJournalVoucherDetailSourceLines(values);
-  if (taxAccountingContext.taxCodes.length === 0) {
-    return {
-      ...values,
-      lines: renumberJournalVoucherLines(sourceLines),
-    };
-  }
+  if (values.status === "Posted") return values;
+  const sourceLines = getJournalVoucherAccountingSourceLines(values);
 
   const nextLines: JournalVoucherLine[] = [];
 
@@ -856,49 +1006,93 @@ function syncJournalVoucherWithGeneratedTaxLines(
         line.id.startsWith(JournalVoucherGeneratedInputVatLineIdPrefix) || line.id.startsWith(JournalVoucherGeneratedOutputVatLineIdPrefix),
     );
 
-    nextLines.push(deductJournalVoucherVatAmountFromSourceLine(normalizedSourceLine, vatLine), ...generatedLines);
+    // Detail amounts are already net of VAT; only legacy accounting lines need the deduction.
+    const isDetailLine = values.sourceDetails.some((detail) => detail.source === "JV" && normalizedSourceLine.id === `jv-detail-line-${detail.id}`);
+    nextLines.push(isDetailLine ? normalizedSourceLine : deductJournalVoucherVatAmountFromSourceLine(normalizedSourceLine, vatLine), ...generatedLines);
   }
+
+  const advanceLine = getJournalVoucherAdvanceClearingLine(values, sourceLines);
+  const employee = advanceLine ? taxAccountingContext.parties.find((party) => party.partyCodeNo === advanceLine.partyCode) : undefined;
+  const payableAccount = taxAccountingContext.accounts.find((account) => account.id === employee?.employeePayableAccount);
+  const accountingLines = advanceLine
+    ? reconcileJournalVoucherAdvance(nextLines, advanceLine, payableAccount)
+    : nextLines;
 
   return {
     ...values,
-    lines: renumberJournalVoucherLines(nextLines.length > 0 ? nextLines : [createJournalVoucherLine(1, { particulars: values.remarks })]),
+    lines: renumberJournalVoucherLines(accountingLines.length > 0 ? accountingLines : [createJournalVoucherLine(1, { particulars: values.remarks })]),
   };
 }
 
-function getJournalVoucherDetailSourceLines(values: JournalVoucherFormValues): JournalVoucherLine[] {
-  if (values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV")) {
-    return getJournalVoucherTaxSourceLines(values.lines);
-  }
-
-  const hasManualAmounts = values.sourceDetails.some((detail) =>
-    detail.source === "JV" && (Number(detail.debit) > 0 || Number(detail.credit) > 0),
+function getJournalVoucherAdvanceClearingLine(values: JournalVoucherFormValues, sourceLines: JournalVoucherLine[]) {
+  const copiedDetails = values.sourceDetails.filter((detail) => detail.source === "CV" || detail.source === "DV");
+  const manualDetails = values.sourceDetails.filter((detail) => detail.source === "JV");
+  if (!copiedDetails.length || !manualDetails.some((detail) => Number(detail.grossAmount) !== 0) ||
+    manualDetails.some((detail) => detail.maintenanceTypeSource === "COLLECTION" || detail.maintenanceTypeSource === "SERVICE")) return undefined;
+  const manualLineIds = new Set(manualDetails.map((detail, index) => `jv-detail-line-${detail.id ?? index}`));
+  const copiedLines = sourceLines.filter((line) => !manualLineIds.has(line.id) && line.refNo.trim() && (line.accountCode || line.accountTitle));
+  // Employee-advance copying creates one credit to the original advance debit account.
+  // Ordinary copied vouchers retain both posting sides and must not receive this adjustment.
+  if (copiedLines.length !== 1) return undefined;
+  const line = copiedLines[0];
+  const advanceDetails = copiedDetails.filter((detail) =>
+    Number(detail.debit) > 0 && detail.accountCode === line.accountCode &&
+    line.refNo === `${detail.source}:${detail.voucherNo}`,
   );
-  if (!hasManualAmounts) {
-    return getJournalVoucherTaxSourceLines(values.lines);
-  }
+  // Use the original release amount so reopening or recalculating a draft never deducts withholding twice.
+  return Number(line.credit) >= 0 && Number(line.debit) === 0 && advanceDetails.length
+    ? { ...line, credit: advanceDetails.reduce((sum, detail) => sum + Number(detail.debit), 0) }
+    : undefined;
+}
 
-  const manualDetails = values.sourceDetails.filter((detail) =>
-    detail.source === "JV" &&
-    (detail.maintenanceTypeId || detail.accountCode || detail.partyName || Number(detail.grossAmount) > 0 || Number(detail.debit) > 0 || Number(detail.credit) > 0),
-  );
+function getJournalVoucherAccountingSourceLines(values: JournalVoucherFormValues): JournalVoucherLine[] {
+  const storedLines = getJournalVoucherTaxSourceLines(values.lines);
+  const manualDetails = values.sourceDetails.filter((detail) => detail.source === "JV" && (
+    detail.maintenanceTypeId || detail.accountCode || detail.partyName?.trim() || Number(detail.grossAmount) !== 0
+  ));
+  const hasCopiedDetails = values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV");
 
+  // Saved accounting lines receive database IDs, but manual JV details remain their source of truth.
   if (manualDetails.length === 0) {
-    return getJournalVoucherTaxSourceLines(values.lines);
+    const populatedLines = storedLines.filter((line) => !journalVoucherSourceLineIsBlank(line, values.remarks) &&
+      (!hasCopiedDetails || line.refNo.trim()));
+    return populatedLines.length ? populatedLines : [createJournalVoucherLine(1, { id: "jv-line-placeholder" })];
   }
 
-  return manualDetails.map((detail, index) => createJournalVoucherLine(index + 1, {
-    id: `jv-detail-line-${detail.id ?? index}`,
-    accountCode: detail.accountCode,
-    accountTitle: detail.accountTitle,
-    particulars: detail.particulars || values.remarks,
-    partyName: detail.partyName ?? "",
-    responsibilityCenter: detail.responsibilityCenter ?? "",
-    refNo: detail.referenceNo ?? "",
-    debit: Number(detail.debit || 0),
-    credit: Number(detail.credit || 0),
-    vatType: detail.vatType ?? "",
-    atcCode: detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Top Up" ? detail.atc ?? "" : "",
-  }));
+  const detailLines = manualDetails.map((detail, index) => {
+    const legacyDebit = Number(detail.debit || 0);
+    const legacyCredit = Number(detail.credit || 0);
+    const grossAmount = Number(detail.grossAmount || 0);
+    const netOfVat = Number(detail.netOfVat || 0);
+    const signedAmount = netOfVat !== 0 && (grossAmount === 0 || Math.sign(netOfVat) === Math.sign(grossAmount))
+      ? netOfVat
+      : grossAmount || Number(detail.netPayableAmount || 0);
+    const amount = Math.abs(signedAmount);
+    const isCredit = detail.maintenanceTypeSource === "COLLECTION" || detail.maintenanceTypeSource === "SERVICE";
+    const useLegacyAmounts = grossAmount === 0 && (legacyDebit > 0 || legacyCredit > 0);
+    const credit = grossAmount < 0 ? !isCredit : isCredit;
+
+    return createJournalVoucherLine(index + 1, {
+      id: `jv-detail-line-${detail.id ?? index}`,
+      accountCode: detail.accountCode,
+      accountTitle: detail.accountTitle,
+      particulars: detail.particulars || values.remarks,
+      partyName: detail.partyName ?? "",
+      responsibilityCenter: detail.responsibilityCenter ?? "",
+      refNo: detail.referenceNo ?? "",
+      debit: useLegacyAmounts ? legacyDebit : credit ? 0 : amount,
+      credit: useLegacyAmounts ? legacyCredit : credit ? amount : 0,
+      vatType: detail.vatType ?? "",
+      atcCode: detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Gross Up" ? detail.atc ?? "" : "",
+    });
+  });
+  if (!hasCopiedDetails) return detailLines;
+
+  // Keep the copied postings and rebuild only the lines owned by manual details.
+  const detailLineIds = new Set(manualDetails.map((detail, index) => `jv-detail-line-${detail.id ?? index}`));
+  const copiedLines = storedLines.filter((line) => !detailLineIds.has(line.id) &&
+    line.refNo.trim() && !journalVoucherSourceLineIsBlank(line, values.remarks) && (line.accountCode || line.accountTitle));
+  return [...copiedLines, ...detailLines];
 }
 
 function ensureJournalVoucherTrailingBlankSourceLineForGeneratedTaxes(
@@ -955,7 +1149,7 @@ function createJournalVoucherGeneratedTaxLines(
       values,
       sourceLine,
       sourceLine.atcCode,
-      [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType],
+      [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType],
       taxAccountingContext,
     ),
   ].filter((line): line is JournalVoucherLine => Boolean(line));
@@ -1002,7 +1196,13 @@ function createJournalVoucherGeneratedTaxLine(
 
   const taxRate = normalizeJournalVoucherTaxRate(taxCode.taxRate);
   const sourceAmount = getJournalVoucherLineAmount(sourceLine);
-  const taxAmount = roundJournalVoucherAccountingAmount((sourceAmount * taxRate) / 100);
+  const sourceDetail = values.sourceDetails.find((detail) =>
+    detail.source === "JV" && sourceLine.id === `jv-detail-line-${detail.id}`,
+  );
+  const detailTaxAmount = taxTypes.includes(JournalVoucherInputVatTaxType) ? sourceDetail?.vatAmount : sourceDetail?.atcAmount;
+  const taxAmount = roundJournalVoucherAccountingAmount(detailTaxAmount !== undefined
+    ? Math.abs(Number(detailTaxAmount))
+    : (sourceAmount * taxRate) / 100);
 
   if (taxAmount <= 0) {
     return null;
@@ -1010,7 +1210,11 @@ function createJournalVoucherGeneratedTaxLine(
 
   const config = getJournalVoucherGeneratedTaxLineConfig(taxCode);
   const account = getJournalVoucherTaxAccount(taxAccountingContext.accounts, config);
-  const amounts = getSignedJournalVoucherAccountingAmounts(taxAmount, config.side);
+  const isReversedDetail = values.sourceDetails.some((detail) =>
+    detail.source === "JV" && Number(detail.grossAmount) < 0 && sourceLine.id === `jv-detail-line-${detail.id}`,
+  );
+  const taxSide = isReversedDetail ? (config.side === "debit" ? "credit" : "debit") : config.side;
+  const amounts = getSignedJournalVoucherAccountingAmounts(taxAmount, taxSide);
 
   return createJournalVoucherLine(sourceLine.lineNumber + 1, {
     id: `${config.idPrefix}${sourceLine.id}`,
@@ -1076,6 +1280,16 @@ function getJournalVoucherGeneratedTaxLineConfig(taxCode: JournalVoucherLookupTa
         ],
         idPrefix: JournalVoucherGeneratedCwtLineIdPrefix,
         side: "debit",
+        type: "withholding",
+      };
+    case JournalVoucherFwtTaxType:
+      return {
+        accountCandidates: [
+          { accountCode: "", accountTitle: "Final Withholding Tax Payable" },
+          { accountCode: "", accountTitle: "Final Withholding Tax" },
+        ],
+        idPrefix: JournalVoucherGeneratedEwtLineIdPrefix,
+        side: "credit",
         type: "withholding",
       };
     default:
@@ -1206,7 +1420,7 @@ function findJournalVoucherTaxCode(taxCodes: JournalVoucherLookupTax[], taxValue
 
 function normalizeJournalVoucherSourceLineTaxValues(line: JournalVoucherLine, taxCodes: JournalVoucherLookupTax[]) {
   const vatTaxCode = findJournalVoucherTaxCode(taxCodes, line.vatType, [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType]);
-  const withholdingTaxCode = findJournalVoucherTaxCode(taxCodes, line.atcCode, [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType]);
+  const withholdingTaxCode = findJournalVoucherTaxCode(taxCodes, line.atcCode, [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType]);
 
   return {
     ...line,
@@ -1232,6 +1446,8 @@ function isJournalVoucherTaxAccountLine(line: JournalVoucherLine) {
     accountTitle === "output vat" ||
     accountTitle === "vat payable" ||
     accountTitle === "expanded withholding tax" ||
+    accountTitle === "final withholding tax payable" ||
+    accountTitle === "final withholding tax" ||
     accountTitle === "creditable withholding tax" ||
     accountTitle === "withholding tax receivable" ||
     accountTitle === "bir 2307 creditable withheld taxes"
@@ -1345,23 +1561,7 @@ function createHeaderUpdatedJournalVoucherValues<TKey extends keyof JournalVouch
     return nextValues;
   }
 
-  return syncInheritedLineParticulars(nextValues, current.remarks, String(value ?? ""));
-}
-
-function syncInheritedLineParticulars(values: JournalVoucherFormValues, previousRemarks: string, nextRemarks: string) {
-  return {
-    ...values,
-    lines: values.lines.map((line) =>
-      shouldLineParticularsFollowRemarks(line, previousRemarks) ? { ...line, particulars: nextRemarks } : line,
-    ),
-  };
-}
-
-function shouldLineParticularsFollowRemarks(line: JournalVoucherLine, previousRemarks: string) {
-  const particulars = line.particulars.trim();
-  const inheritedParticulars = previousRemarks.trim();
-
-  return particulars === "" || (inheritedParticulars !== "" && particulars === inheritedParticulars);
+  return syncJournalVoucherInheritedParticulars(nextValues, current.remarks, String(value ?? ""));
 }
 
 function shouldClearLine(line: JournalVoucherLine, action: Exclude<ModuleDataEntryClearAction, "all">) {

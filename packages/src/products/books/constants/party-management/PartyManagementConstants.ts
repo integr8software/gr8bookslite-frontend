@@ -63,9 +63,11 @@ export const PartyClassificationOptions = ["Individual", PartyNonIndividualClass
 
 export const PartyTypeOptions = ["Vendor", "Customer", "Employee", "Member"] as const satisfies readonly PartyType[];
 
+export const PartyVendorCustomerType = "Vendor/Customer";
+
 export const PartyPurchaseTypeOptions = ["Goods", "Services", "Assets"] as const satisfies readonly PartyPurchaseType[];
 
-export const PartyDefaultTaxTreatmentOptions = ["Inclusive", "Top Up"] as const satisfies readonly PartyDefaultTaxTreatment[];
+export const PartyDefaultTaxTreatmentOptions = ["Inclusive", "Gross Up"] as const satisfies readonly PartyDefaultTaxTreatment[];
 
 export const PartyEntityTypeOptions = [
   {
@@ -80,11 +82,18 @@ export const PartyEntityTypeOptions = [
     description: "A business owned by two or more partners",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 20,
+    sortOrder: 10,
   },
   {
     name: "Corporation",
-    description: "A registered stock or non-stock corporation",
+    description: "A registered corporation; choose Non Stock for a non-stock corporation",
+    classificationScope: PartyNonIndividualClassification,
+    showsGovernmentWithholdingDefaults: false,
+    sortOrder: 20,
+  },
+  {
+    name: "Non Stock",
+    description: "A non-stock corporation",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 30,
@@ -94,84 +103,84 @@ export const PartyEntityTypeOptions = [
     description: "A member-owned and member-managed organization",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 40,
+    sortOrder: 50,
   },
   {
     name: "Government Agency",
     description: "National government department, bureau, commission, or office",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: true,
-    sortOrder: 50,
+    sortOrder: 90,
   },
   {
     name: "Local Government Unit",
     description: "Province, city, municipality, or barangay",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: true,
-    sortOrder: 60,
+    sortOrder: 100,
   },
   {
     name: "Government-Owned or Controlled Corporation",
     description: "A corporation owned or controlled by the government",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: true,
-    sortOrder: 70,
+    sortOrder: 110,
   },
   {
     name: "NGO / Non-Government Organization",
     description: "A private organization established for social, humanitarian, or development purposes",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: true,
-    sortOrder: 80,
+    sortOrder: 70,
   },
   {
-    name: "Nonprofit Organization",
+    name: "Non Profit Organization",
     description: "An organization that does not distribute profits to owners or members",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 90,
+    sortOrder: 60,
   },
   {
     name: "Foundation",
     description: "A nonprofit entity commonly established for charitable or social programs",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 100,
+    sortOrder: 80,
   },
   {
     name: "Educational Institution",
     description: "School, college, university, or training institution",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 110,
+    sortOrder: 120,
   },
   {
     name: "Religious Organization",
     description: "Church, ministry, religious order, or faith-based institution",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 120,
+    sortOrder: 130,
   },
   {
     name: "Healthcare Institution",
     description: "Hospital, clinic, laboratory, or medical institution",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 130,
+    sortOrder: 140,
   },
   {
     name: "Foreign Company",
     description: "A vendor registered outside the Philippines",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 140,
+    sortOrder: 150,
   },
   {
     name: "International Organization",
     description: "Organizations such as development agencies or intergovernmental bodies",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 150,
+    sortOrder: 160,
   },
   {
     name: "Professional / Freelancer",
@@ -185,14 +194,14 @@ export const PartyEntityTypeOptions = [
     description: "A professional, trade, community, or membership-based organization",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 170,
+    sortOrder: 40,
   },
   {
     name: "Other",
     description: "Used when no standard classification applies",
     classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
-    sortOrder: 180,
+    sortOrder: 170,
   },
 ] as const satisfies readonly {
   name: PartyEntityType;
@@ -588,3 +597,5 @@ export const PartyImportPreviewPageSize = 20;
 export const PartyImportBatchSize = 25;
 export const PartyImportMinFileSizeBytes = 1;
 export const PartyImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
+
+export const PartyImportBasicFieldOrder: PartyImportColumnId[] = ["partyCodeNo", "classification", "partyEntityType", "partyTypes", "partyName", "tradeName", "tin", "contactPerson", "email", "contactNo"];

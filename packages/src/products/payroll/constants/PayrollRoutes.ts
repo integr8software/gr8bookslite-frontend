@@ -5,6 +5,16 @@ export const PayrollDashboardHref = "/payroll/dashboard";
 export const PayrollCompanyInformationHref = "/payroll/company-setup/company-information";
 export const PayrollSetupHref = "/payroll/payroll-setup";
 export const PayrollEmployeeRecordsHref = "/payroll/employee-management/employee-records";
+export const PayrollEmployeeListHref = "/payroll/employee-management/employees";
+export const PayrollEmployeeAddHref = `${PayrollEmployeeRecordsHref}/add`;
+
+export function getPayrollEmployeeEditHref(id: string) {
+  return `${PayrollEmployeeRecordsHref}/edit/${encodeURIComponent(id)}`;
+}
+
+export function getPayrollEmployeeViewHref(id: string) {
+  return `${PayrollEmployeeRecordsHref}/view/${encodeURIComponent(id)}`;
+}
 
 const PayrollSetupPaths: Record<PayrollSetupTab, string> = {
   organization: "/payroll/company-setup/organization",

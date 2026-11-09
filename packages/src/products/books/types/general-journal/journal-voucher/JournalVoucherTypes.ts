@@ -1,7 +1,25 @@
 import type { JournalVoucherLineColumnIds } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import type { Tax } from "@gr8books/frontend/shared/types/tax/TaxTypes";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 
 export type JournalVoucherStatus = "Draft" | "For Approval" | "Disapproved" | "Posted" | "Cancelled";
+
+export type JournalVoucherPaymentSourceUsage = {
+  id: string;
+  status: string;
+  availableAmount: number;
+  cvId: string | null;
+  dvId: string | null;
+  sources: Array<{ source: "CV" | "DV"; voucherNo: string }>;
+};
+
+export type JournalVoucherAuditEvent = {
+  id: string;
+  action: string;
+  actorName: string;
+  description: string;
+  createdAt: string;
+};
 
 export type JournalVoucherLine = {
   id: string;
@@ -56,9 +74,13 @@ export type JournalVoucherSourceDetail = {
 };
 
 export type JournalVoucherRecord = {
+  cvId?: string | null;
+  dvId?: string | null;
   branchUnitId?: number;
   id: string;
   transactionNo: string;
+  temporaryId?: string | null;
+  attachments?: TransactionAttachment[];
   documentDate: string;
   remarks: string;
   currencyType: string;
@@ -71,6 +93,14 @@ export type JournalVoucherRecord = {
   createdBy?: string | null;
   createdAt: string;
   updatedBy?: string | null;
+  submittedBy?: string | null;
+  submittedAt?: string | null;
+  postedBy?: string | null;
+  postedAt?: string | null;
+  disapprovedBy?: string | null;
+  disapprovedAt?: string | null;
+  cancelledBy?: string | null;
+  cancelledAt?: string | null;
   updatedAt: string;
 };
 
@@ -105,6 +135,8 @@ export type JournalVoucherLookupAccount = {
 };
 
 export type JournalVoucherLookupParty = {
+  defaultTaxTreatment?: string;
+  defaultPurchaseFwtTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultSalesCwtTaxSourceKey?: string;

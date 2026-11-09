@@ -12,7 +12,6 @@ import { RevolvingFundLink, RevolvingFundStatuses, getRevolvingFundViewLink } fr
 import { RevolvingFundReplenishmentAddLink, RevolvingFundReplenishmentStatuses, getRevolvingFundReplenishmentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 
 import { RevolvingFundWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/RevolvingFundWorkflowTracker";
-import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import {
@@ -22,6 +21,7 @@ import {
 import { createEwtOptions, createVatOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@gr8books/frontend/shared/hooks/tax/useAlphanumericTaxCodeOptions";
 import { useRevolvingFundActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundActionPage";
+import { useRevolvingFundCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundCopyFrom";
 import { useRevolvingFundConfirmation } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundConfirmation";
 import { useRevolvingFundApprovalActions } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundApprovalActions";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
@@ -55,6 +55,7 @@ import { useFormSignatories } from "@gr8books/frontend/shared/hooks/form-signato
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
+import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 
 export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMode }) {
   const router = useRouter();
@@ -82,6 +83,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const page = useRevolvingFundActionPage({ mode, onSaved: () => router.push(RevolvingFundLink) });
+  const copyFrom = useRevolvingFundCopyFrom(page);
   const relatedRfrQuery = useRelatedRevolvingFundReplenishment(page.record?.id, activeCompanyId, activeBranchId);
   const relatedRfr = relatedRfrQuery.data?.data.find((record) => record.status !== RevolvingFundReplenishmentStatuses.Cancelled);
   const approvalActions = useRevolvingFundApprovalActions();
@@ -152,6 +154,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   function handleCreateParty(record: PartyInformationRecord) {
     const responsibilityCenter = getRevolvingFundPartyResponsibilityCenter(record, responsibilityCenterStore.centers);
     page.updateField("partyCode", record.partyCodeNo);
+    page.updateField("partyId", record.id);
     page.updateField("partyName", getPartyDisplayName(record));
     if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
       page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
@@ -198,8 +201,14 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   return (
     <>
       <section className="grid gap-5">
-        <ModuleStickyActionHeader>
         <RevolvingFundActionHeader
+          canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
+          copyFromRecords={copyFrom.records}
+          isCopyFromApplying={copyFrom.isApplying}
+          isCopyFromLoading={copyFrom.isLoading}
+          onCopyFrom={copyFrom.apply}
+          onCopyFromOpen={copyFrom.refresh}
+          onCopyFromRefresh={copyFrom.refresh}
           confirmation={confirmation}
           hasApprovalSetup={hasApprovalSetup}
           isApprovalActionPending={approvalActions.isPending}
@@ -218,7 +227,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           canCreateReplenishment
           onStepClick={handleTrackerStepClick}
         />
-        </ModuleStickyActionHeader>
         <RevolvingFundDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}
           canAddProjectName={projectStore.permissions.canCreate}
@@ -228,6 +236,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
           onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
         />
+        <ModuleReferenceTable rowNumberColumnWidth={48} collapsible rows={[]} number={3} matchDataEntrySizing />
         <RevolvingFundEntrySection
           canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
           canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
@@ -237,7 +246,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}
           onOpenSupplierDrawer={handleOpenSupplierDrawer}
         />
-        <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
+        <TransactionSection collapsible number={7} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"

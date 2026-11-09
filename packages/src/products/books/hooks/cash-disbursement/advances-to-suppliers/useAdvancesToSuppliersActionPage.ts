@@ -35,7 +35,7 @@ import {
   buildCashDisbursementCopyRecordSet,
   findPaymentVoucherCopyCandidates,
   PaymentVoucherCopyPrefixes,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersCopyFromData";
 import { formatCopyReference, normalizeReference } from "@gr8books/frontend/shared/utils/reference.util";
 import type {
   AdvancesToSuppliersActionMode,

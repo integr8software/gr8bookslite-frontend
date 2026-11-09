@@ -81,7 +81,16 @@ export type ProjectMaintenanceFieldsProps = {
 };
 
 export type ProjectMaintenanceTableColumnKey =
-  "projectCode" | "projectName" | "projectBudget" | "address" | "description" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
+  | "projectCode"
+  | "projectName"
+  | "projectBudget"
+  | "address"
+  | "description"
+  | "status"
+  | "createdBy"
+  | "createdAt"
+  | "updatedBy"
+  | "updatedAt";
 
 export type ProjectMaintenancePermissions = {
   canView: boolean;
@@ -147,3 +156,7 @@ export type ProjectMaintenanceTableFiltersProps = {
   onRefresh: () => void;
   onStatusFilterChange: (value: ProjectMaintenanceStatusFilter) => void;
 };
+
+export type ProjectImportColumnId = Exclude<keyof ProjectMaintenanceFormValues, "projectCode">;
+export type ProjectImportMode = "all-rows" | "all-valid" | "selected-valid";
+export type ProjectImportRow = ProjectMaintenanceFormValues & { id: string };

@@ -4,17 +4,21 @@ import type {
   RequestForPaymentFormValues,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
+import type { PaymentTypeClassification } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 
 const schema = z.object({
   transactionNo: z.string().trim().min(1, "RFP No. is required."),
   documentDate: z.string().min(1, "Select an RFP Date."),
   dateNeeded: z.string().min(1, "Select Date Needed."),
-  partyCode: z.string().trim().min(1, "Select a Payee."),
-  partyName: z.string().trim().min(1, "Select a Payee."),
-  paymentTypeId: z.string().trim().min(1, "Select a Payment Method."),
+  partyCode: z.string().trim().min(1, "Select a Requestor."),
+  partyName: z.string().trim().min(1, "Select a Requestor."),
+  paymentTypeName: z.string().trim().min(1, "Select a Payment Method."),
 });
 
-export function validateRequestForPaymentForm(values: RequestForPaymentFormValues): RequestForPaymentFormErrors {
+export function validateRequestForPaymentForm(
+  values: RequestForPaymentFormValues,
+  paymentClassification?: PaymentTypeClassification,
+): RequestForPaymentFormErrors {
   const errors: RequestForPaymentFormErrors = {};
   const result = schema.safeParse(values);
 
@@ -26,6 +30,15 @@ export function validateRequestForPaymentForm(values: RequestForPaymentFormValue
 
   if (values.documentDate && values.dateNeeded && values.dateNeeded < values.documentDate) {
     errors.dateNeeded = "Date Needed cannot be earlier than Document Date.";
+  }
+
+  const isBankTransfer = paymentClassification === "Bank Transfer";
+  const isDigitalWallet = paymentClassification === "Digital Wallet";
+  if (isDigitalWallet && !values.bankAccountNo?.trim()) errors.bankId = "Select a Bank.";
+  if (isBankTransfer) {
+    if (!values.bankAccountNo?.trim()) errors.bankId = "Select a From Bank.";
+    if (!values.toBank?.trim()) errors.toBank = "Enter a To Bank.";
+    if (!values.toAccountNo?.trim()) errors.toAccountNo = "Enter an Account No.";
   }
 
   if (
@@ -41,9 +54,9 @@ export function validateRequestForPaymentForm(values: RequestForPaymentFormValue
     errors.items = "A copied amount cannot exceed its source line amount.";
   } else if (values.items.some((item) => {
     const rate = parseAmount(item.atcPercent ?? "0") ?? 0;
-    return rate < 0 || rate > 100 || (item.atcTreatment === "Top Up" && rate >= 100);
+    return rate < 0 || rate > 100 || (item.atcTreatment === "Gross Up" && rate >= 100);
   })) {
-    errors.items = "ATC % must be from 0 to 100, and below 100 for Top Up.";
+    errors.items = "EWT % must be from 0 to 100, and below 100 for Gross Up.";
   }
 
   return errors;

@@ -69,7 +69,7 @@ export function PettyCashVoucherDetailsFields({
                 value={page.values.partyCode}
                 options={partyOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Requestor Name"
+                placeholder={page.isReadonly ? "" : "Select Requestor Name"}
                 searchPlaceholder="Search Requestor Name"
                 emptyMessage={handlePartyLoading()}
                 addAction={handlePartyAddAction()}
@@ -85,7 +85,7 @@ export function PettyCashVoucherDetailsFields({
                 value={page.values.responsibilityCenterCode}
                 options={responsibilityCenterOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Responsibility Center"
+                placeholder={page.isReadonly ? "" : "Select Responsibility Center"}
                 searchPlaceholder="Search Responsibility Center"
                 emptyMessage={handleResponsibilityCenterLoading()}
                 addAction={handleResponsibilityCenterAddAction()}
@@ -101,7 +101,7 @@ export function PettyCashVoucherDetailsFields({
                 value={page.values.projectCode}
                 options={projectOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Project Name"
+                placeholder={page.isReadonly ? "" : "Select Project Name"}
                 searchPlaceholder="Search Project Name"
                 emptyMessage={handleProjectLoading()}
                 addAction={handleProjectAddAction()}
@@ -114,6 +114,7 @@ export function PettyCashVoucherDetailsFields({
           <div className="min-w-0 @min-[700px]:col-span-2">
             <TransactionField compact controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
               <AppLimitedTextarea
+                placeholder={page.isReadonly ? "" : "Enter remarks (optional)..."}
                 id="petty-cash-voucher-remarks"
                 name="remarks"
                 value={page.values.remarks}
@@ -136,7 +137,6 @@ export function PettyCashVoucherDetailsFields({
             label="PCV No."
             error={page.errors.transactionNo}
             onValueChange={(value) => page.updateField("transactionNo", value)}
-            placeholder="Auto Generated PCV Transaction Number"
           />
           <TransactionDateField compact
             value={page.values.documentDate}
@@ -155,7 +155,7 @@ export function PettyCashVoucherDetailsFields({
               isClearable={false}
               menuMinWidth={320}
               options={page.currencyOptions}
-              placeholder="Currency"
+              placeholder={page.isReadonly ? "" : "Currency"}
               searchPlaceholder="Search Currency"
               onChange={(value) => page.updateCurrency(String(value))}
             />
@@ -170,7 +170,7 @@ export function PettyCashVoucherDetailsFields({
               disabled={page.isExchangeRateLoading && !page.isReadonly}
               onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
               className={`${TransactionFieldClassName} transaction-exchange-rate text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
-              placeholder="0.00"
+              placeholder={page.isReadonly ? "" : "0.00"}
             />
           </TransactionField>
           <TransactionField compact controlId="pcv-status" label="Status">

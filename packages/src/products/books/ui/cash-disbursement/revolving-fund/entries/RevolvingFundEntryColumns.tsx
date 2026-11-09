@@ -18,7 +18,7 @@ import { ModuleDataEntryMoneyCell } from "@gr8books/frontend/products/books/ui/e
 import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
 import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
-import { findUniquePurchaseInputVatTaxId } from "@gr8books/frontend/shared/data/tax/TaxData";
+import { AtcTreatmentSelectionOptions, findUniquePurchaseInputVatTaxId } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 export function createRevolvingFundItemColumns({
   canAddDisbursementType,
@@ -76,7 +76,7 @@ export function createRevolvingFundItemColumns({
       <ModuleDataEntryMoneyCell
         id={context.fieldId}
         name={context.fieldName}
-        value={row[id]}
+        value={row[id] ?? ""}
         readOnly={isReadonly}
         placeholder=""
         isInvalid={hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0}
@@ -173,7 +173,7 @@ export function createRevolvingFundItemColumns({
     amount: money("amount", (row, value) =>
       updateItem(row.id, {
         amount: value,
-        ...calculateRevolvingFundItemTaxFields(value, row.vatType, row.ewtCode, taxCodes),
+        ...calculateRevolvingFundItemTaxFields(value, row.vatType, row.ewtCode, taxCodes, row.atcTreatment),
       }),
     ),
     supplierName: {
@@ -230,7 +230,7 @@ export function createRevolvingFundItemColumns({
             updateItem(row.id, {
               vatType: value,
               vatTypeId: findUniquePurchaseInputVatTaxId(taxCodes, value) ?? "",
-              ...calculateRevolvingFundItemTaxFields(row.amount, value, row.ewtCode, taxCodes),
+              ...calculateRevolvingFundItemTaxFields(row.amount, value, row.ewtCode, taxCodes, row.atcTreatment),
             })
           }
         />
@@ -240,6 +240,24 @@ export function createRevolvingFundItemColumns({
     netAmount: calculatedMoney("netAmount"),
     vatAmount: calculatedMoney("vatAmount"),
     date: text("date", "date"),
+    atcTreatment: {
+      ...dropdown("atcTreatment", AtcTreatmentSelectionOptions),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.atcTreatment === "None" ? "" : row.atcTreatment ?? ""}
+          readOnly={isReadonly}
+          options={AtcTreatmentSelectionOptions}
+          isSearchable={false}
+          menuMinWidth={140}
+          placeholder=""
+          onChange={(value) => updateItem(row.id, value === "Inclusive" || value === "Gross Up"
+            ? { atcTreatment: value }
+            : { atcTreatment: "None", ewtCode: "", ewtTaxId: "" })}
+        />
+      ),
+    },
     ewtCode: {
       ...dropdown("ewtCode", ewtOptions),
       renderCell: (row, _index, context) => (
@@ -248,12 +266,14 @@ export function createRevolvingFundItemColumns({
           name={context.fieldName}
           value={row.ewtCode}
           readOnly={isReadonly}
+          disabled={!row.atcTreatment || row.atcTreatment === "None"}
           options={ewtOptions}
           optionViewToggle
           placeholder=""
           searchPlaceholder="Search ATC name, code, rate, or description"
           onOpen={onTaxLookupOpen}
-          onChange={(value) =>
+          onChange={(value) => {
+            if (!row.atcTreatment || row.atcTreatment === "None") return;
             updateItem(row.id, {
               ewtCode: value,
               ewtTaxId: (() => {
@@ -261,9 +281,9 @@ export function createRevolvingFundItemColumns({
                   [tax.taxCode, tax.officialAtcCode, tax.atc].some((code) => code?.toUpperCase() === value.toUpperCase()));
                 return matches.length === 1 ? matches[0].id : "";
               })(),
-              ...calculateRevolvingFundItemTaxFields(row.amount, row.vatType, value, taxCodes),
-            })
-          }
+              ...calculateRevolvingFundItemTaxFields(row.amount, row.vatType, value, taxCodes, row.atcTreatment),
+            });
+          }}
         />
       ),
     },

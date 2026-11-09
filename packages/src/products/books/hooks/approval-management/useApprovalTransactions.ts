@@ -14,6 +14,7 @@ import { PurchaseOrderQueryKeys } from "@gr8books/frontend/products/books/servic
 import { PurchaseRequestQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-request/PurchaseRequestQueryKeys";
 import { BillingQueryKeys } from "@gr8books/frontend/products/books/services/sales/billing/BillingQueryKeys";
 import { SalesQuotationQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationQueryKeys";
+import { SalesOrderQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-order/SalesOrderQueryKeys";
 import { DeliveryReceiptQueryKeys } from "@gr8books/frontend/products/books/services/inventory/delivery-receipt/DeliveryReceiptQueryKeys";
 import { ApprovalManagementHref } from "@gr8books/frontend/products/books/constants/approval-management/ApprovalManagementConstants";
 import {
@@ -189,6 +190,9 @@ export function useApprovalTransactions() {
         }
         if (updatedTransaction.moduleScope === "SQ") {
           await queryClient.invalidateQueries({ queryKey: SalesQuotationQueryKeys.requests(activeCompanyId) });
+        }
+        if (updatedTransaction.moduleScope === "SO") {
+          await queryClient.invalidateQueries({ queryKey: SalesOrderQueryKeys.orders(activeCompanyId) });
         }
         if (updatedTransaction.moduleScope === "DR") {
           await queryClient.invalidateQueries({ queryKey: DeliveryReceiptQueryKeys.receipts(activeCompanyId) });

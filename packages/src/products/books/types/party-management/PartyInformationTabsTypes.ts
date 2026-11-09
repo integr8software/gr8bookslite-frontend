@@ -42,6 +42,7 @@ export type PartyTaxDefaultGroupProps = { children: ReactNode; title: string };
 export type PartyAccountingFieldsProps = {
   accountOptions: PartyAccountingAccountOptions;
   canAddAccountTitle?: boolean;
+  canAddDisbursementType?: boolean;
   canAddResponsibilityCenter?: boolean;
   canAddTerm?: boolean;
   disabled: boolean;
@@ -50,10 +51,12 @@ export type PartyAccountingFieldsProps = {
   termOptions: PartyInformationDetailsFieldsProps["termOptions"];
   values: PartyInformationFormValues;
   onAddAccountTitle?: PartyInformationDetailsFieldsProps["onAddAccountTitle"];
+  onAddDisbursementType?: PartyInformationDetailsFieldsProps["onAddDisbursementType"];
   onAddResponsibilityCenter?: PartyInformationDetailsFieldsProps["onAddResponsibilityCenter"];
   onAddTerm?: PartyInformationDetailsFieldsProps["onAddTerm"];
   onSelectResponsibilityCenter?: PartyInformationDetailsFieldsProps["onSelectResponsibilityCenter"];
   onSelectTerm: PartyInformationDetailsFieldsProps["onSelectTerm"];
+  onSelectLiquidationTerm: PartyInformationDetailsFieldsProps["onSelectLiquidationTerm"];
   onUpdateField: PartyInformationFieldUpdateHandler;
 };
 
@@ -125,11 +128,14 @@ export type PartyAccountingInformationTabProps = PartyTabCommonProps &
     | "termOptions"
     | "responsibilityCenterOptions"
     | "canAddAccountTitle"
+    | "canAddDisbursementType"
     | "canAddTerm"
     | "canAddResponsibilityCenter"
     | "onAddAccountTitle"
+    | "onAddDisbursementType"
     | "onAddTerm"
     | "onAddResponsibilityCenter"
     | "onSelectTerm"
+    | "onSelectLiquidationTerm"
     | "onSelectResponsibilityCenter"
   >;

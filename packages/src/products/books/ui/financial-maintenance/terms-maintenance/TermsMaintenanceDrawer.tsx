@@ -7,7 +7,7 @@ import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/Modul
 import { getModuleSavePendingLabel } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { TermsMaintenanceFields } from "@gr8books/frontend/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceFields";
 
-export function TermsMaintenanceDrawer({ initialValues, isOpen, mode, onClose, term }: TermsMaintenanceDrawerProps) {
+export function TermsMaintenanceDrawer({ initialValues, isOpen, mode, onClose, onSaved, term }: TermsMaintenanceDrawerProps) {
   const formKey = initialValues ? `${initialValues.name}-${initialValues.datemode}-${initialValues.period}-${initialValues.status}` : "new";
 
   return (
@@ -17,18 +17,22 @@ export function TermsMaintenanceDrawer({ initialValues, isOpen, mode, onClose, t
       isOpen={isOpen}
       mode={mode}
       onClose={onClose}
+      onSaved={onSaved}
       term={term}
     />
   );
 }
 
-function TermsMaintenanceDrawerPanel({ initialValues, isOpen, mode, onClose, term }: TermsMaintenanceDrawerProps) {
+function TermsMaintenanceDrawerPanel({ initialValues, isOpen, mode, onClose, onSaved, term }: TermsMaintenanceDrawerProps) {
   const page = useTermsMaintenanceFormPage({
     existingTerm: term,
     initialValues,
     isOpen,
     mode,
-    onSaved: onClose,
+    onSaved: (savedTerm) => {
+      onSaved?.(savedTerm);
+      onClose();
+    },
   });
   const copy = TermsMaintenanceActionCopy[mode];
 

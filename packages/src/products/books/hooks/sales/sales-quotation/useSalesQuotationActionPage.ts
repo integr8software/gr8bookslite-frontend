@@ -28,6 +28,8 @@ import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { recordSalesQuotationAuditLog } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationAuditLog";
 import { getPurchaseTransactionNumberSetup } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
+import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 
 const SalesQuotationAddMode = "add";
 
@@ -43,11 +45,17 @@ export function useSalesQuotationActionPage() {
   const mode = getSalesQuotationFormMode(pathname);
   const isReadonly = mode === "view";
   const existingRequest = requests.find((request) => request.id === params.recordId);
+  const initialEditValues = useMemo(
+    () => existingRequest ? createSalesQuotationFormValues(existingRequest) : undefined,
+    [existingRequest],
+  );
+  const parties = usePartyManagementStore((state) => state.records);
+  const cwtTaxGroups = useTaxDefaultAccountOptionGroups("sales-cwt");
   const salesQuotationNumberSetup = useMemo(
     () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "SQ", activeBranchId),
     [activeBranchId, transactionNumberSetup.setups],
   );
-  const isTransactionNumberReadonly = mode === SalesQuotationAddMode && salesQuotationNumberSetup?.inputMode === "Auto";
+  const isTransactionNumberReadonly = mode !== SalesQuotationAddMode || salesQuotationNumberSetup?.inputMode === "Auto";
   const temporaryTransactionNumberPreview = salesQuotationNumberSetup
     ? `${salesQuotationNumberSetup.prefix}TMP-${String(salesQuotationNumberSetup.temporaryCurrentNumber ?? salesQuotationNumberSetup.startingNumber).padStart(salesQuotationNumberSetup.padding, "0")}${salesQuotationNumberSetup.suffix}`
     : "";
@@ -66,6 +74,17 @@ export function useSalesQuotationActionPage() {
   const isSubmittingRef = useRef(false);
   const loadedRequestIdRef = useRef<string | null>(null);
   const [showPreview, setShowPreview] = useState(searchParams.get("preview") === "1");
+  const partyCwtSourceKey = parties.find((party) => party.partyCodeNo === values.partyCode)?.defaultSalesCwtTaxSourceKey;
+  const partyCwtRate = useMemo(() => {
+    if (!partyCwtSourceKey) return undefined;
+    const tax = cwtTaxGroups.data?.flatMap((group) => group.options).find((option) => option.sourceKey === partyCwtSourceKey && option.status === "ACTIVE");
+    const rate = Number(tax?.taxRate?.trim().replace(/%$/, ""));
+    return tax && Number.isFinite(rate) && rate >= 0 ? rate : undefined;
+  }, [cwtTaxGroups.data, partyCwtSourceKey]);
+  const effectiveItems = useMemo(
+    () => partyCwtRate === undefined ? values.items : values.items.map((item) => recalculateSalesQuotationItem({ ...item, ewtRate: partyCwtRate })),
+    [partyCwtRate, values.items],
+  );
 
   useEffect(() => {
     if (mode !== SalesQuotationAddMode || !temporaryTransactionNumberPreview) {
@@ -92,9 +111,10 @@ export function useSalesQuotationActionPage() {
     clearAssistantSalesQuotationPrefill();
   }, [assistantPrefill]);
 
-  const previewRecord = useMemo(() => createSalesQuotationRecord(values, params.recordId ?? "preview"), [params.recordId, values]);
+  const previewRecord = useMemo(() => createSalesQuotationRecord({ ...values, items: effectiveItems }, params.recordId ?? "preview"), [effectiveItems, params.recordId, values]);
   const draft = useModuleDraft({
-    enabled: !isReadonly,
+    enabled: !isReadonly && (mode === SalesQuotationAddMode || Boolean(initialEditValues)),
+    initialValues: initialEditValues,
     key: createModuleDraftKey({
       mode,
       moduleId: "sales:sales-quotation",
@@ -134,7 +154,13 @@ export function useSalesQuotationActionPage() {
       return;
     }
 
-    setValues((current) => ({ ...current, items }));
+    setValues((current) => ({
+      ...current,
+      items: partyCwtRate === undefined ? items : items.map((item) => recalculateSalesQuotationItem({
+        ...item,
+        ewtRate: current.items.find((original) => original.id === item.id)?.ewtRate ?? 0,
+      })),
+    }));
     setErrors((current) => ({ ...current, items: undefined }));
   }
 
@@ -174,6 +200,18 @@ export function useSalesQuotationActionPage() {
       return undefined;
     }
 
+    if (mode === "edit" && existingRequest && initialEditValues && JSON.stringify(values) === JSON.stringify(initialEditValues)) {
+      draft.clearDraft();
+      toast.success("No changes to save.");
+      if (navigateAfterSave) router.push(`${SalesQuotationHref}/view/${existingRequest.id}`);
+      return existingRequest;
+    }
+
+    if (partyCwtSourceKey && partyCwtRate === undefined) {
+      toast.error("The Party CWT tax is unavailable. Check the Party tax setup before saving.");
+      return undefined;
+    }
+
     const releaseSubmitLock = acquireModuleActionLock(`sales:sales-quotation:submit:${mode}:${params.recordId ?? values.transNo}`);
 
     if (!releaseSubmitLock) {
@@ -186,7 +224,7 @@ export function useSalesQuotationActionPage() {
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      toast.error("Please complete the required sales quotation fields.");
+      toast.error(Object.values(nextErrors).find((message) => typeof message === "string") ?? "Please complete the required sales quotation fields.");
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
@@ -199,7 +237,7 @@ export function useSalesQuotationActionPage() {
         throw new Error("Select an active branch before saving a Sales Quotation.");
       }
 
-      let nextRequest = createSalesQuotationRecord(values, params.recordId);
+      let nextRequest = createSalesQuotationRecord({ ...values, items: effectiveItems }, params.recordId);
 
       if (mode === "edit") {
         nextRequest = await updateRequest(nextRequest, branchUnitId);
@@ -237,10 +275,12 @@ export function useSalesQuotationActionPage() {
     addItem,
     errors,
     existingRequest,
+    effectiveItems,
     handleSubmit,
     isSubmitting,
     isReadonly,
     isTransactionNumberReadonly,
+    isCwtRateFromParty: partyCwtRate !== undefined,
     isLoading,
     mode,
     needsRecord: mode === "edit" || mode === "view",

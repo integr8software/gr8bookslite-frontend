@@ -53,7 +53,7 @@ export function RequestForPaymentRecordActions({
     : null;
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit payment request", href: getRequestForPaymentEditLink(record.id) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getRequestForPaymentEditLink(record.id) }]
     : [];
 
   if (canApproveRequestForPayment(record.status) && approval.canDecide) {

@@ -7,12 +7,14 @@ import type { CompanyInformationValues } from "@gr8books/frontend/products/payro
 import { CompanyInformationStorageSchema } from "@gr8books/frontend/products/payroll/validations/company-setup/company-information/CompanyInformationValidation";
 
 export const DefaultCompanyInformation: CompanyInformationValues = {
-  companyCode: "",
+  companyCode: "PAY-DEMO",
   companyStatus: "Active",
   registeredName: "Payroll Demo Company",
   tradeName: "",
   companyType: "",
+  companyTypeOther: "",
   employerSector: "",
+  employerSectorOther: "",
   vatRegistrationStatus: "",
   industry: "",
   registrationNumber: "",
@@ -62,7 +64,7 @@ export function getCompanyInformationCompletion(values: CompanyInformationValues
 }
 
 export function getRegisteredAddressPreview(values: CompanyInformationValues) {
-  return [
+  const addressParts = [
     values.houseLotBlock,
     values.houseUnit,
     values.street,
@@ -72,11 +74,11 @@ export function getRegisteredAddressPreview(values: CompanyInformationValues) {
     values.province,
     values.region,
     values.zip,
-    values.country,
   ]
     .map((part) => part.trim())
     .filter(Boolean)
-    .join(", ");
+  if (addressParts.length === 0) return "";
+  return [...addressParts, values.country.trim()].filter(Boolean).join(", ");
 }
 
 export function readCompanyInformation(): CompanyInformationValues {
@@ -87,6 +89,8 @@ export function readCompanyInformation(): CompanyInformationValues {
     if (!parsed.success) return { ...DefaultCompanyInformation };
     return {
       ...parsed.data,
+      companyCode: parsed.data.companyCode.trim() || DefaultCompanyInformation.companyCode,
+      payrollAccountStatus: parsed.data.payrollAccountStatus.trim() || DefaultCompanyInformation.payrollAccountStatus,
       logoDataUrl: /^data:image\/(png|jpeg|webp);base64,/.test(parsed.data.logoDataUrl) ? parsed.data.logoDataUrl : "",
     };
   } catch {

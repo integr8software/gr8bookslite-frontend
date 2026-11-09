@@ -7,7 +7,10 @@ export const moduleDataEntryDropdownClassName =
 export function ModuleDataEntryDropdownCell({
   addAction,
   className,
+  disabled = false,
+  emptyMessage,
   id,
+  isSearchable = true,
   isInvalid = false,
   isWarning = false,
   menuMinWidth,
@@ -25,7 +28,10 @@ export function ModuleDataEntryDropdownCell({
 }: {
   addAction?: { label: string; onClick: () => void };
   className?: string;
+  disabled?: boolean;
+  emptyMessage?: string;
   id: string;
+  isSearchable?: boolean;
   isInvalid?: boolean;
   isWarning?: boolean;
   menuMinWidth?: number;
@@ -51,9 +57,12 @@ export function ModuleDataEntryDropdownCell({
     <div title={title} className="w-full">
       <AppAdvancedDropdown
         id={id}
+        isSearchable={isSearchable}
         name={name}
         value={String(value ?? "")}
         ariaInvalid={isInvalid}
+        disabled={disabled}
+        emptyMessage={emptyMessage}
         readOnly={readOnly}
         options={options}
         optionViewToggle={optionViewToggle}

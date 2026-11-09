@@ -48,7 +48,7 @@ export function PurchaseRequestRecordActions({ request }: PurchaseRequestRecordA
           <ModuleActionMenu
             label={`More actions for purchase request ${request.transNo}`}
             items={[
-              { type: "link", label: "Edit request", href: `${PurchaseRequestHref}/edit/${request.id}`, icon: Edit3 },
+              { type: "link", label: "Edit", href: `${PurchaseRequestHref}/edit/${request.id}`, icon: Edit3 },
               { type: "link", label: "Preview request", href: `${PurchaseRequestHref}/view/${request.id}?preview=1`, icon: FileText },
             ]}
           />

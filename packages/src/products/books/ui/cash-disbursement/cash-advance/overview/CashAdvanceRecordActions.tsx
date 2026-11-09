@@ -12,6 +12,7 @@ import {
   canReturnToDraftCashAdvanceStatus,
   canUndoApprovalCashAdvanceStatus,
   canUndoDisapprovalCashAdvanceStatus,
+  canUncancelCashAdvanceStatus,
   getCashAdvanceEditLink,
   getCashAdvanceStatusDialogCopy,
   getCashAdvanceViewLink,
@@ -35,7 +36,7 @@ export function CashAdvanceRecordActions({
   onDeleteRecord?: (record: CashAdvanceRecord) => void;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "uncancel" | "deleteDraft" | null
   >(null);
   const [reason, setReason] = useState("");
   const status = record.status;
@@ -50,7 +51,7 @@ export function CashAdvanceRecordActions({
   });
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit cash advance", href: getCashAdvanceEditLink(record.id) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getCashAdvanceEditLink(record.id) }]
     : [];
 
   if (canApproveCashAdvanceStatus(status) && approval.canDecide) {
@@ -75,13 +76,17 @@ export function CashAdvanceRecordActions({
     });
   }
 
-  if (canReturnToDraftCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+  if (canReturnToDraftCashAdvanceStatus(status, hasApprovalSetup)) {
     items.push({
       type: "button",
       icon: Undo2,
       label: "Return to Draft",
       onSelect: () => setDialogAction("returnDraft"),
     });
+  }
+
+  if (canUncancelCashAdvanceStatus(status, hasApprovalSetup)) {
+    items.push({ type: "button", icon: Undo2, label: "Uncancel", onSelect: () => setDialogAction("uncancel") });
   }
 
   if (canUndoApprovalCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
@@ -199,6 +204,8 @@ export function CashAdvanceRecordActions({
               onUpdateStatus(record, CashAdvanceStatuses.ForApproval);
             } else if (dialogAction === "cancel") {
               onUpdateStatus(record, CashAdvanceStatuses.Cancelled);
+            } else if (dialogAction === "uncancel") {
+              onUpdateStatus(record, CashAdvanceStatuses.Saved);
             }
             setDialogAction(null);
             setReason("");

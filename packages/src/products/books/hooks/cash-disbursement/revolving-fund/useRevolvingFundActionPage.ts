@@ -12,6 +12,7 @@ import {
   createRevolvingFundFormValues,
   formatRevolvingFundAmount,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundData";
+import { applyRevolvingFundCopyDocuments, type RevolvingFundCopyDocument } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundCopyFromData";
 import type {
   RevolvingFundActionMode,
   RevolvingFundActionTab,
@@ -35,6 +36,7 @@ import {
 import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 
 export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionMode; onSaved?: () => void }) {
@@ -43,6 +45,8 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RF");
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const accessToken = useAppStore((state) => state.accessToken);
+  const authProfileQuery = useAuthProfileQuery({ accessToken });
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const { mode } = options;
@@ -107,6 +111,17 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     values,
   });
 
+  const activeParty = authProfileQuery.data?.activeCompanyId === activeCompanyId ? authProfileQuery.data?.activeParty : null;
+  useEffect(() => {
+    if (mode !== RevolvingFundActionModes.Add || !activeParty?.partyCode || !activeParty.partyName) return;
+    const applyDefault = (current: RevolvingFundFormValues) =>
+      current.partyCode || current.partyName
+        ? current
+        : { ...current, partyCode: activeParty.partyCode, partyName: activeParty.partyName };
+    setValues(applyDefault);
+    setInitialValues(applyDefault);
+  }, [mode, activeParty?.partyCode, activeParty?.partyName]);
+
   const totals = useMemo(() => calculateRevolvingFundTotals(values.items), [values.items]);
 
   useEffect(() => {
@@ -147,7 +162,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   }
 
   function calculateItem(item: RevolvingFundItem): RevolvingFundItem {
-    const taxFields = calculateRevolvingFundItemTaxFields(item.amount, item.vatType, item.ewtCode, taxCodes);
+    const taxFields = calculateRevolvingFundItemTaxFields(item.amount, item.vatType, item.ewtCode, taxCodes, item.atcTreatment);
     return { ...item, ...taxFields };
   }
 
@@ -168,6 +183,12 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
       }).items;
       return { ...current, items: itemError };
     });
+  }
+
+  function applyCopyDocuments(documents: RevolvingFundCopyDocument[]) {
+    if (isReadonly || mode !== RevolvingFundActionModes.Add) return;
+    setValues((current) => applyRevolvingFundCopyDocuments(current, documents, taxCodes));
+    setErrors({});
   }
 
   async function updateCurrency(currencyCode: string) {
@@ -331,6 +352,10 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
 
   async function resetAddValuesWithNextTransactionNo() {
     const nextValues = createRevolvingFundFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
+    if (activeParty?.partyCode && activeParty.partyName) {
+      nextValues.partyCode = activeParty.partyCode;
+      nextValues.partyName = activeParty.partyName;
+    }
 
     try {
       const nextNo = await fetchNextRevolvingFundNo(activeBranchId ?? undefined);
@@ -361,6 +386,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     activeTab,
     addItem,
     addItems,
+    applyCopyDocuments,
     closePreview: () => setIsPreviewOpen(false),
     currencyOptions: transactionCurrency.currencyOptions,
     discardDraft,

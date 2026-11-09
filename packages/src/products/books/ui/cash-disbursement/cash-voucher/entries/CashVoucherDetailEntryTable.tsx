@@ -1,4 +1,4 @@
-import { isPettyCashReplenishmentCopiedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 import { useMemo } from "react";
 import {
   CashVoucherDetailTablePreferencesStorageKey,
@@ -181,12 +181,13 @@ export function CashVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry rowNumberColumnWidth={48} bordered
-      isRowReadonly={isPettyCashReplenishmentCopiedEntry}
+      isRowReadonly={isPaymentVoucherSourceLockedEntry}
       sectionNumber={4}
       integratedHeader
       collapsible
       collapseOnHeaderClick
       autoGrow
+      fitColumnsToContainer
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="row"

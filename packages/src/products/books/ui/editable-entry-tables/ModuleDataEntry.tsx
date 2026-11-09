@@ -35,6 +35,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   error,
   exportOptions = [],
   footerDetails,
+  headerActions,
   summaryCells,
   summaryEndContent,
   summaryRowHeader,
@@ -56,6 +57,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   isRowReadonly,
   hideHeader = false,
   hideFooter = false,
+  hideRowActionMenu = false,
   isSquare = false,
   embedded = false,
   isRowNumberColumnFixed = true,
@@ -239,6 +241,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         fitColumnsToContainer={fitColumnsToContainer}
         isDraggable={isDraggable}
         isReadonly={isReadonly}
+        hideRowActionMenu={hideRowActionMenu}
         isRowReadonly={isRowReadonly}
         isRowNumberColumnFixed={isRowNumberColumnFixed || integratedHeader}
         rowNumberColumnWidth={rowNumberColumnWidth}
@@ -280,7 +283,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
     >
       {!hideHeader ? (
         <ModuleDataEntryHeader
-          actions={renderActions("header")}
+          actions={headerActions || shouldShowActions ? <>{headerActions}{renderActions("header")}</> : undefined}
           contentId={hasInlineCollapse ? contentId : undefined}
           description={description}
           entryCountLabel={entryCountLabel}

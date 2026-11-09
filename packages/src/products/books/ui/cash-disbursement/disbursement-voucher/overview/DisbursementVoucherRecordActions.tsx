@@ -79,7 +79,7 @@ export function DisbursementVoucherRecordActions({
         : null;
 
   const items: ModuleActionMenuItem[] = canEdit
-    ? [{ type: "link", icon: Edit3, label: "Edit disbursement voucher", href: getDisbursementVoucherEditLink(transactionId) }]
+    ? [{ type: "link", icon: Edit3, label: "Edit", href: getDisbursementVoucherEditLink(transactionId) }]
     : [];
 
   if (canApproveDisbursementVoucherStatus(status) && approval.canDecide) {

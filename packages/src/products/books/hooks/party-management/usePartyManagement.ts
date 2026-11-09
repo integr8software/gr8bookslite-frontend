@@ -28,6 +28,7 @@ import {
 } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import {
 	getPartyDisplayName,
+	getPartyTypeSelectionValue,
 } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import {
 	GetPartyManagementRecordsPage,
@@ -347,7 +348,7 @@ export function usePartyManagementTable(records: PartyInformationRecord[]) {
 					getPartyAddressByRole(record, "home"),
 				),
 				name: getPartyDisplayName(record),
-				partyTypesLabel: record.partyTypes.join(", "),
+				partyTypesLabel: getPartyTypeSelectionValue(record.partyTypes),
 				deliveryAddressLabel: formatPartyAddress(
 					getPartyAddressByRole(record, "delivery"),
 				),
@@ -490,7 +491,7 @@ function createPartyInformationTableRecord(
 		),
 		homeAddressLabel: formatPartyAddress(getPartyAddressByRole(record, "home")),
 		name: getPartyDisplayName(record),
-		partyTypesLabel: record.partyTypes.join(", "),
+		partyTypesLabel: getPartyTypeSelectionValue(record.partyTypes),
 		deliveryAddressLabel: formatPartyAddress(
 			getPartyAddressByRole(record, "delivery"),
 		),
@@ -581,7 +582,7 @@ function getSortablePartyManagementValue(
 		case "nationality":
 			return record.nationality ?? "";
 		case "partyTypesLabel":
-			return record.partyTypes.join(", ");
+			return getPartyTypeSelectionValue(record.partyTypes);
 		case "partyEntityType":
 			return record.partyEntityType;
 		case "partyCodeNo":

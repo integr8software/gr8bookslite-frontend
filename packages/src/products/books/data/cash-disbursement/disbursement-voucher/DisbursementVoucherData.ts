@@ -26,7 +26,7 @@ import { formatCurrency as formatCurrencyValue, roundCurrency } from "@gr8books/
 import { parseFlexibleDate } from "@gr8books/frontend/shared/utils/date.util";
 import { parseTaxPercent } from "@gr8books/frontend/shared/utils/percentage.util";
 import { isGeneratedAccountingEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
-import { isPaymentVoucherCopiedApvEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { isPaymentVoucherCopiedApvEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 
 export function createDisbursementVoucherPaymentTypeRecords(paymentTypes: PaymentTypeRecord[]) {
   return paymentTypes;
@@ -141,7 +141,7 @@ export function createDisbursementVoucherFormValues(
       partyName: voucher.partyName,
       amount: voucherGrossAmount.toFixed(2),
       taxRate: voucher.taxRate,
-      taxDetails: syncTaxDetailsAmount(voucher.taxDetails, voucher.taxDetails?.atcTreatment === "Top Up" ? voucher.taxDetails.amount : voucherGrossAmount, voucher.taxRate),
+      taxDetails: syncTaxDetailsAmount(voucher.taxDetails, voucher.taxDetails?.atcTreatment === "Gross Up" ? voucher.taxDetails.amount : voucherGrossAmount, voucher.taxRate),
       remarks: voucher.remarks,
       referenceModule: voucher.referenceModule ?? "",
       voucherReferenceNo: voucher.voucherReferenceNo,
@@ -432,11 +432,12 @@ export function applyPartyTaxDefaults(
       ...entry.taxDetails,
       atcCode,
       atcPercent,
+      atcTreatment: atcCode ? "Inclusive" : "None",
       vatCode,
       vatPercent,
       vatType: vatCode,
     },
-    parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount ?? entry.debit ?? entry.credit),
+    parseMoneyNumberInput(entry.taxDetails?.grossAmount ?? entry.debit ?? entry.credit),
     "0%",
   );
 

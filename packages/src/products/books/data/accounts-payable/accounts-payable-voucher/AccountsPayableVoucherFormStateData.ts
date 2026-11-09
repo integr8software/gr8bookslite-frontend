@@ -78,6 +78,13 @@ export function normalizeExpenseLineUpdate(
     ...(field === "amount" ? { enteredAmount: Number(value || 0) } : {}),
   };
 
+  if (field === "atcTreatment" && value === "None") {
+    nextLine.atc = "";
+    nextLine.atcPercent = 0;
+  } else if (field === "atc" && value && (!line.atcTreatment || line.atcTreatment === "None")) {
+    nextLine.atcTreatment = "Inclusive";
+  }
+
   if (field === "vatPercent") {
     const netAmount = Number(line.netAmount || 0);
     nextLine.amount = Math.round(netAmount * (1 + Number(value || 0) / 100) * 100) / 100;

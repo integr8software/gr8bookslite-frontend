@@ -23,6 +23,9 @@ export const RevolvingFundReplenishmentStandardDocumentPreset: CustomizeReportLa
     if (field.id === "pcr-date-label") return { ...field, value: "RFR Date", label: "RFR Date" };
     if (field.id === "documentDate") return { ...field, label: "RFR Date" };
     if (field.id === "reportTitle") return { ...field, value: "REVOLVING FUND REPLENISHMENT REPORT", label: "Report Title" };
+    if (field.id === "pcr-custodian-heading") return { ...field, value: "REQUESTOR INFORMATION", label: "REQUESTOR INFORMATION" };
+    if (field.id === "pcr-custodian-label") return { ...field, value: "Requestor Name", label: "Requestor Name" };
+    if (field.id === "custodianName") return { ...field, label: "Requestor Name" };
     return field;
   }),
   tableSetup: layout.tableSetup ? {

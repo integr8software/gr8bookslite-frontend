@@ -15,6 +15,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/count-sheet/CountSheetTypes";
 import {
   DefaultCountSheetFormValues,
+  CountSheetFundTypeOptions,
   CountSheetListLink,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/count-sheet/CountSheetConstants";
 import {
@@ -29,9 +30,14 @@ import { UnreimbursedPcvModal } from "../components/UnreimbursedPcvModal";
 import { CountSheetSummaryCard } from "../components/CountSheetSummaryCard";
 import { CountSheetPrintView } from "../components/CountSheetPrintView";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
-import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
-import { ModuleApprovalHistory } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
-import { TransactionDateInput } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
+import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
+import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
+import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { TransactionDateInput, TransactionField, TransactionFieldClassName } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
+import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
+import { useCashAdvanceEmployeeOptions } from "@gr8books/frontend/products/books/hooks/party-management/useCashAdvanceEmployeeOptions";
 
 type CountSheetFormProps = {
   initialValues?: CountSheetFormValues;
@@ -43,14 +49,25 @@ export function CountSheetForm({
   isEdit = false,
 }: CountSheetFormProps) {
   const router = useRouter();
+  const accessToken = useAppStore((state) => state.accessToken);
+  const currentUserName = useAuthProfileQuery({ accessToken }).data?.user.name.trim() ?? "";
+  const { employeeOptions } = useCashAdvanceEmployeeOptions("count-sheet");
   const [form, setForm] = useState<CountSheetFormValues>(
     initialValues || { ...DefaultCountSheetFormValues },
   );
+  const custodianOptions = Array.from(new Set([currentUserName, form.custodianName, ...employeeOptions.map((employee) => employee.partyName)].filter(Boolean)))
+    .map((name) => ({ name, value: name }));
   const [defaultBank, setDefaultBank] = useState<string | null>(null);
   const [isPcvModalOpen, setIsPcvModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [isManualNumbering, setIsManualNumbering] = useState(false);
+
+  useEffect(() => {
+    if (!isEdit && currentUserName) {
+      setForm((current) => current.custodianName.trim() ? current : { ...current, custodianName: currentUserName });
+    }
+  }, [currentUserName, isEdit]);
 
   // Initialize Default Bank and Suggest Sheet No
   useEffect(() => {
@@ -177,13 +194,18 @@ export function CountSheetForm({
   };
 
   return (
-    <div className="space-y-6 pb-16">
-      <ModuleStickyActionHeader>
+    <div className="grid gap-5 pb-16">
       <ModuleHeader
         variant="panel"
         titleAs="h1"
         title={isEdit ? `Edit Count Sheet | ${form.sheetNo}` : "Add Count Sheet"}
         description="Record physical count, checks on hand, and reconcile fund balance."
+        eyebrow={
+          <>
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Cash disbursement document
+          </>
+        }
         actionsClassName="items-center justify-end gap-2"
         actions={
           <>
@@ -203,181 +225,96 @@ export function CountSheetForm({
               <Printer className="h-4 w-4" aria-hidden="true" />
               Preview
             </button>
-            <button
-              type="button"
+            <ModuleActionButton
               disabled={isSubmitting}
-              onClick={() => handleSave("Draft")}
-              className={`${moduleHeaderActionClassNames.secondary} disabled:cursor-not-allowed disabled:opacity-45`}
-            >
-              <Save className="h-4 w-4" aria-hidden="true" />
-              Save Draft
-            </button>
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => handleSave("Submitted")}
-              className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-45`}
-            >
-              <CheckCircle className="h-4 w-4" aria-hidden="true" />
-              Submit Count Sheet
-            </button>
+              icon={CheckCircle}
+              label="Submit Count Sheet"
+              onAction={() => handleSave("Submitted")}
+              menuItems={[{ icon: Save, label: "Save Draft", onSelect: () => handleSave("Draft") }]}
+            />
           </>
         }
       />
-      </ModuleStickyActionHeader>
+      <div className="grid min-w-0 gap-5">
 
-      <div className="mx-auto max-w-7xl space-y-6">
-
-      {/* Header Fields Section */}
-      <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-2xs space-y-4">
-        <h2 className="text-xs font-bold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-2">
-          Count Sheet Header Information
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">Sheet Number</label>
-            <input
-              type="text"
-              value={form.sheetNo}
-              placeholder="Temporary sheet number"
-              readOnly={!isManualNumbering || (isEdit && form.status === "Submitted")}
-              onChange={(e) => setForm({ ...form, sheetNo: e.target.value })}
-              className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
-            />
+      <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+        <TransactionSection number={1} title="General Information" collapsible className="transaction-compact-fields @container min-w-0">
+          <div className="grid min-w-0 gap-2.5 @min-[700px]:grid-cols-2 [&>div]:grid-cols-1 @min-[700px]:[&>div]:grid-cols-[9rem_minmax(0,1fr)]">
+            <TransactionField compact label="Fund Type" isRequired>
+              <AppAdvancedDropdown
+                value={form.fundType}
+                options={CountSheetFundTypeOptions}
+                isClearable={false}
+                isSearchable={false}
+                onChange={(value) => {
+                  const fundType = String(value) as CountSheetFormValues["fundType"];
+                  setForm((previous) => ({ ...previous, fundType, pettyCashFundId: undefined,
+                    pettyCashFundName: fundType === "REVOLVING_FUND" ? "Revolving Fund" : "Petty Cash",
+                    fundCode: fundType === "REVOLVING_FUND" ? "RF-001" : "PCF-001", vouchers: [] }));
+                }}
+              />
+            </TransactionField>
+            <TransactionField compact label="Fund Code">
+              <input className={TransactionFieldClassName} value={form.fundCode} onChange={(event) => setForm({ ...form, fundCode: event.target.value })} />
+            </TransactionField>
+            <TransactionField compact label="Custodian Name">
+              <AppAdvancedDropdown
+                value={form.custodianName}
+                options={custodianOptions}
+                placeholder="Select custodian"
+                onChange={(value) => setForm((current) => ({ ...current, custodianName: String(value) }))}
+              />
+            </TransactionField>
+            <TransactionField compact label="Location">
+              <input className={TransactionFieldClassName} value={form.location} onChange={(event) => setForm({ ...form, location: event.target.value })} />
+            </TransactionField>
+            <TransactionField compact label="Counted By">
+              <input className={TransactionFieldClassName} value={form.countedBy} onChange={(event) => setForm({ ...form, countedBy: event.target.value })} />
+            </TransactionField>
           </div>
-
-          <div>
-            <label htmlFor="count-sheet-fund-type" className="block font-semibold text-slate-700 mb-1">Fund Type *</label>
-            <select
-              id="count-sheet-fund-type"
-              value={form.fundType}
-              onChange={(event) => {
-                const fundType = event.target.value as CountSheetFormValues["fundType"];
-                setForm((previous) => ({
-                  ...previous,
-                  fundType,
-                  pettyCashFundId: undefined,
-                  pettyCashFundName: fundType === "REVOLVING_FUND" ? "Revolving Fund - Main" : "Petty Cash Fund - Main",
-                  fundCode: fundType === "REVOLVING_FUND" ? "RF-001" : "PCF-001",
-                  vouchers: [],
-                }));
-              }}
-              className="w-full py-1.5 px-3 border border-slate-200 rounded font-medium text-slate-800"
-            >
-              <option value="PETTY_CASH">Petty Cash</option>
-              <option value="REVOLVING_FUND">Revolving Fund</option>
-            </select>
+        </TransactionSection>
+        <TransactionSection number={2} title="Count Information" collapsible className="transaction-compact-fields @container min-w-0">
+          <div className="grid min-w-0 gap-2.5 @min-[700px]:grid-cols-2 [&>div]:grid-cols-1 @min-[700px]:[&>div]:grid-cols-[8rem_minmax(0,1fr)]">
+            <TransactionField compact label="Sheet No.">
+              <input className={TransactionFieldClassName} value={form.sheetNo} placeholder={!isManualNumbering || (isEdit && form.status === "Submitted") ? "" : "Temporary sheet number"} readOnly={!isManualNumbering || (isEdit && form.status === "Submitted")} onChange={(event) => setForm({ ...form, sheetNo: event.target.value })} />
+            </TransactionField>
+            <TransactionField compact controlId="count-sheet-date" label="Count Date" isRequired>
+              <TransactionDateInput id="count-sheet-date" label="Count Date" value={form.countDate} onChange={(value) => setForm({ ...form, countDate: value })} className={TransactionFieldClassName} />
+            </TransactionField>
+            <TransactionField compact label="Count Time">
+              <input className={TransactionFieldClassName} value={form.countTime} placeholder="2:00 PM" onChange={(event) => setForm({ ...form, countTime: event.target.value })} />
+            </TransactionField>
+            <TransactionField compact label="Status">
+              <input className={TransactionFieldClassName} value={form.status} readOnly />
+            </TransactionField>
           </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">{form.fundType === "REVOLVING_FUND" ? "Revolving Fund" : "Petty Cash Fund"}</label>
-            <input
-              type="text"
-              value={form.pettyCashFundName}
-              placeholder={form.fundType === "REVOLVING_FUND" ? "Revolving Fund - Main" : "Petty Cash Fund - Main"}
-              onChange={(e) => setForm({ ...form, pettyCashFundName: e.target.value })}
-              className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">Fund Code</label>
-            <input
-              type="text"
-              value={form.fundCode}
-              placeholder="PCF-001"
-              onChange={(e) => setForm({ ...form, fundCode: e.target.value })}
-              className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">Custodian Name</label>
-            <input
-              type="text"
-              value={form.custodianName}
-              placeholder="e.g. Dandel Crusem"
-              onChange={(e) => setForm({ ...form, custodianName: e.target.value })}
-              className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="count-sheet-date" className="block font-semibold text-slate-700 mb-1">Date</label>
-            <TransactionDateInput
-              id="count-sheet-date"
-              label="Date"
-              value={form.countDate}
-              onChange={(value) => setForm({ ...form, countDate: value })}
-              className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">Time</label>
-            <input
-              type="text"
-              value={form.countTime}
-              placeholder="2:00 PM"
-              onChange={(e) => setForm({ ...form, countTime: e.target.value })}
-              className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">Location</label>
-            <input
-              type="text"
-              value={form.location}
-              placeholder="Head Office"
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
-              className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">Counted By</label>
-            <input
-              type="text"
-              value={form.countedBy}
-              placeholder="Accounting Department"
-              onChange={(e) => setForm({ ...form, countedBy: e.target.value })}
-              className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
-            />
-          </div>
-        </div>
+        </TransactionSection>
       </div>
 
-      {/* Side-by-side Tables: Section A & Section B */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-        <CashDenominationGrid
-          denominations={form.denominations}
-          onChange={handleDenominationsChange}
-        />
-        <ChecksOnHandGrid
-          checks={form.checks}
-          onChange={handleChecksChange}
-          defaultBank={defaultBank}
-        />
+      <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+        <TransactionSection number={3} title="Cash on Hand" collapsible flush className="min-w-0">
+          <CashDenominationGrid denominations={form.denominations} onChange={handleDenominationsChange} />
+        </TransactionSection>
+        <TransactionSection number={4} title="Checks on Hand" collapsible flush className="min-w-0">
+          <ChecksOnHandGrid checks={form.checks} onChange={handleChecksChange} defaultBank={defaultBank} />
+        </TransactionSection>
       </div>
 
-      {/* Section C: Outstanding PCVs (Not Yet Reimbursed) */}
-      <div className="bg-white rounded border border-slate-300 overflow-hidden shadow-sm">
-        <div className="bg-sky-100 text-slate-800 font-bold px-3 py-2 text-xs tracking-wider border-b border-slate-300 flex items-center justify-between">
-          <span>C. OUTSTANDING {form.fundType === "REVOLVING_FUND" ? "REVOLVING FUNDS (NOT YET REPLENISHED)" : "PETTY CASH VOUCHERS (NOT YET REIMBURSED)"}</span>
+      <TransactionSection number={5} title={form.fundType === "REVOLVING_FUND" ? "Outstanding Revolving Funds" : "Outstanding Petty Cash Vouchers"} collapsible flush
+        actions={
           <button
             type="button"
             onClick={() => setIsPcvModalOpen(true)}
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 bg-white hover:bg-blue-50 px-2.5 py-1 rounded border border-blue-200 shadow-2xs transition-colors"
+            className={moduleHeaderActionClassNames.secondary}
           >
-            <FileText className="w-3.5 h-3.5" />
+            <FileText className="h-4 w-4" aria-hidden="true" />
             Select Outstanding {form.fundType === "REVOLVING_FUND" ? "RFs" : "PCVs"}
           </button>
-        </div>
-
-        <table className="w-full text-xs">
+        }>
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[44rem] text-sm">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+            <tr className="bg-darknavy/10 border-b border-darknavy/20 text-darknavy font-semibold">
               <th className="py-2 px-3 text-left w-36 border-r border-slate-200">{form.fundType === "REVOLVING_FUND" ? "RF No." : "PCV No."}</th>
               <th className="py-2 px-3 text-center w-28 border-r border-slate-200">Date</th>
               <th className="py-2 px-3 text-left border-r border-slate-200">Payee / Particulars</th>
@@ -395,7 +332,7 @@ export function CountSheetForm({
             ) : (
               form.vouchers.map((v, i) => (
                 <tr key={i} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-1.5 px-3 border-r border-slate-200 font-semibold text-blue-900">{v.pcvNo}</td>
+                  <td className="py-1.5 px-3 border-r border-slate-200 font-semibold text-darknavy">{v.pcvNo}</td>
                   <td className="py-1.5 px-3 border-r border-slate-200 text-center text-slate-600">{formatTransactionDisplayDate(v.pcvDate) || "-"}</td>
                   <td className="py-1.5 px-3 border-r border-slate-200 text-slate-800">{v.payeeParticulars}</td>
                   <td className="py-1.5 px-3 text-right font-semibold text-slate-900">
@@ -416,27 +353,28 @@ export function CountSheetForm({
             )}
           </tbody>
           <tfoot>
-            <tr className="bg-sky-50/70 border-t-2 border-slate-300 font-bold text-slate-900">
+            <tr className="bg-offwhite/70 border-t border-darknavy/20 font-bold text-darknavy">
               <td colSpan={3} className="py-2.5 px-3 text-right">
                 Total Outstanding {form.fundType === "REVOLVING_FUND" ? "RFs" : "PCVs"}
               </td>
-              <td className="py-2.5 px-3 text-right text-blue-900 font-extrabold text-sm">
+              <td className="py-2.5 px-3 text-right text-darknavy font-extrabold text-sm">
                 ₱{totalOutstandingPcvs.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </td>
               <td></td>
             </tr>
           </tfoot>
         </table>
-      </div>
+        </div>
+      </TransactionSection>
 
-      {/* Sections D & E: Summary Reconciliation & Remarks */}
-      <CashDisbursementTotalsSection title="Count Sheet Totals" currency="PHP"
+      <CashDisbursementTotalsSection number={6} title="Count Sheet Totals" currency="PHP"
         rows={[
           { label: "Cash on Hand", amount: totalCashOnHand },
           { label: "Checks on Hand", amount: totalChecksOnHand },
           { label: "Outstanding Vouchers", amount: totalOutstandingPcvs, deduction: true },
         ]}
         totalLabel="Actual Cash on Hand" totalAmount={actualPettyCashOnHand} />
+      <TransactionSection number={7} title="Reconciliation & Remarks" collapsible flush>
       <CountSheetSummaryCard
         fundType={form.fundType}
         totalCashOnHand={totalCashOnHand}
@@ -453,72 +391,11 @@ export function CountSheetForm({
           setForm({ ...form, authorizedFundAmount: val, overShortAmount: overShort });
         }}
       />
+      </TransactionSection>
 
-      {/* Signatories Information */}
-      <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-2xs space-y-4">
-        <h2 className="text-xs font-bold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-2">
-          Signatories Information
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
-          <div className="space-y-2">
-            <h3 className="font-bold text-slate-800">Prepared by:</h3>
-            <input
-              type="text"
-              placeholder="Name"
-              value={form.preparedByName}
-              onChange={(e) => setForm({ ...form, preparedByName: e.target.value })}
-              className="w-full py-1 px-2.5 border border-slate-200 rounded font-medium"
-            />
-            <input
-              type="text"
-              placeholder="Position / Title"
-              value={form.preparedByTitle}
-              onChange={(e) => setForm({ ...form, preparedByTitle: e.target.value })}
-              className="w-full py-1 px-2.5 border border-slate-200 rounded text-slate-600"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="font-bold text-slate-800">Witnessed by:</h3>
-            <input
-              type="text"
-              placeholder="Name"
-              value={form.witnessedByName}
-              onChange={(e) => setForm({ ...form, witnessedByName: e.target.value })}
-              className="w-full py-1 px-2.5 border border-slate-200 rounded font-medium"
-            />
-            <input
-              type="text"
-              placeholder="Position / Title"
-              value={form.witnessedByTitle}
-              onChange={(e) => setForm({ ...form, witnessedByTitle: e.target.value })}
-              className="w-full py-1 px-2.5 border border-slate-200 rounded text-slate-600"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="font-bold text-slate-800">Approved by:</h3>
-            <input
-              type="text"
-              placeholder="Name"
-              value={form.approvedByName}
-              onChange={(e) => setForm({ ...form, approvedByName: e.target.value })}
-              className="w-full py-1 px-2.5 border border-slate-200 rounded font-medium"
-            />
-            <input
-              type="text"
-              placeholder="Position / Title"
-              value={form.approvedByTitle}
-              onChange={(e) => setForm({ ...form, approvedByTitle: e.target.value })}
-              className="w-full py-1 px-2.5 border border-slate-200 rounded text-slate-600"
-            />
-          </div>
-        </div>
-      </div>
-
-      <section className="rounded-lg border border-slate-300 bg-white p-4 shadow-sm">
-        <ModuleApprovalHistory isUnsaved={!form.id} verticalLayout />
-      </section>
+      <TransactionSection number={8} title="Approval & Audit" collapsible flush>
+        <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Count Sheet" recordId={form.id} isUnsaved={!form.id} showApprovalDetails={false} />
+      </TransactionSection>
 
       {/* Unreimbursed PCV Modal */}
       <UnreimbursedPcvModal

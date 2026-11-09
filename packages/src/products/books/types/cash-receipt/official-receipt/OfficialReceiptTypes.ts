@@ -11,6 +11,8 @@ export type OfficialReceiptStatus = "Cancelled" | "Disapproved" | "Draft" | "For
 
 export type OfficialReceiptRecord = {
   id: string;
+  temporaryId?: string | null;
+  transactionNo?: string;
   amount: number;
   createdBy?: string | null;
   createdAt?: string;
@@ -55,8 +57,10 @@ export type OfficialReceiptLineEntry = {
 
 export type OfficialReceiptFormValues = {
   receiptNo: string;
+  transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
+  cashAdvanceRefundNo?: string;
   customerName: string;
   partyCode: string;
   paymentType: string;
@@ -89,6 +93,7 @@ export type OfficialReceiptTotals = {
 };
 
 export type OfficialReceiptCopyFromRecord = AppCopyFromRecord & {
+  cashAdvanceRefundNo?: string;
   customerName?: string;
   partyCode?: string;
   paymentType?: string;

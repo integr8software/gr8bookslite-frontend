@@ -1,5 +1,5 @@
 "use client";
-import { AtcTreatmentOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
+import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 import {
   AccountsPayableVoucherExpenseColumnIds,
@@ -333,7 +333,7 @@ function renderExpenseCell(
         <LineAmountInput
           disabled={isReadonly}
           error={lineErrors.amount}
-          value={line.atcTreatment === "Top Up" ? line.enteredAmount ?? line.totalAmountDue : line.amount}
+          value={line.atcTreatment === "Gross Up" ? line.enteredAmount ?? line.totalAmountDue : line.amount}
           onChange={(value) => page.updateExpenseLine(line.id, "enteredAmount", value)}
         />
       );
@@ -384,6 +384,7 @@ function renderExpenseCell(
         <AppAdvancedDropdown
           value={line.atc}
           readOnly={isReadonly}
+          disabled={!line.atcTreatment || line.atcTreatment === "None"}
           options={lineEwtOptions}
           placeholder="Select EWT"
           searchPlaceholder="Search EWT code, rate, or description"
@@ -400,12 +401,14 @@ function renderExpenseCell(
     case "atcTreatment":
       return (
         <AppAdvancedDropdown
-          value={line.atcTreatment ?? "None"}
+          value={line.atcTreatment === "None" ? "" : line.atcTreatment ?? ""}
           readOnly={isReadonly}
-          options={AtcTreatmentOptions}
+          options={AtcTreatmentSelectionOptions}
+          isSearchable={false}
+          menuMinWidth={140}
           placeholder=""
           className={entryDropdownClassName()}
-          onChange={(value) => page.updateExpenseLine(line.id, "atcTreatment", String(value) as NonNullable<AccountsPayableVoucherExpenseLine["atcTreatment"]>)}
+          onChange={(value) => page.updateExpenseLine(line.id, "atcTreatment", String(value || "None"))}
         />
       );
     case "partyName":

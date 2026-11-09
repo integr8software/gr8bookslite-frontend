@@ -131,6 +131,7 @@ export function CashSalesInvoiceDetailsForm({
           </FieldShell>
           <FieldShell controlId="cash-sales-invoice-remarks" label="Remarks">
             <AppLimitedTextarea
+              placeholder="Enter remarks (optional)..."
               id="cash-sales-invoice-remarks"
               value={values.remarks}
               readOnly={isReadonly}

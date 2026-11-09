@@ -109,6 +109,7 @@ export function SalesOrderDetailsFields({
         </SalesQuotationFieldShell>
         <SalesQuotationFieldShell controlId="sales-order-remarks" label="Remarks">
           <AppLimitedTextarea
+            placeholder="Enter remarks (optional)..."
             id="sales-order-remarks"
             readOnly={isReadonly}
             value={values.remarks}

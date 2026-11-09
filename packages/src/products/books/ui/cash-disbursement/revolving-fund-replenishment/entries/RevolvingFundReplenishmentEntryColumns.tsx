@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { getRevolvingFundViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import type {
   RevolvingFundReplenishmentAccountingEntryColumnsParams,
@@ -128,6 +129,24 @@ export function createRevolvingFundReplenishmentLineColumns({
               amount: value,
             });
           }}
+        />
+      ),
+    },
+    particulars: {
+      header: columnLabels.particulars,
+      id: "particulars",
+      width: columnWidths.particulars,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly={page.isReadonly}
+          dialogTitle="Particulars"
+          placeholder=""
+          value={row.particulars ?? ""}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => page.updateEntry(row.id, { particulars: value })}
         />
       ),
     },
@@ -286,6 +305,13 @@ export function createRevolvingFundReplenishmentAccountingColumns({
       width: columnWidths.accountTitle,
       widthClassName: "w-auto",
       renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountTitle} />,
+    },
+    atcTreatment: {
+      header: columnLabels.atcTreatment,
+      id: "atcTreatment",
+      width: columnWidths.atcTreatment,
+      widthClassName: "w-auto",
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={AtcTreatmentSelectionOptions.find(({ value }) => value === row.atcTreatment)?.name ?? ""} />,
     },
     debit: {
       header: columnLabels.debit,

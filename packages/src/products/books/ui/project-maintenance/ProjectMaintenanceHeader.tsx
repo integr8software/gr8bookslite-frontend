@@ -1,4 +1,4 @@
-import { Folder, Plus } from "lucide-react";
+import { Folder, Plus, Upload } from "lucide-react";
 import {
   ProjectMaintenanceDescription,
   ProjectMaintenanceParentLabel,
@@ -9,9 +9,11 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/s
 
 export function ProjectMaintenanceHeader({
   onAdd,
+  onImport,
   permissions,
 }: {
   onAdd: () => void;
+  onImport: () => void;
   permissions: ProjectMaintenancePermissions;
 }) {
   return (
@@ -28,17 +30,25 @@ export function ProjectMaintenanceHeader({
         </>
       }
       actions={
-        permissions.canCreate ? (
-          <button
-            type="button"
-            onClick={onAdd}
-            data-spotlight-id="maintenance-create-record"
-            className={moduleHeaderActionClassNames.primary}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Project
-          </button>
-        ) : null
+        <>
+          {permissions.canCreate && permissions.canImport ? (
+            <button type="button" onClick={onImport} className={moduleHeaderActionClassNames.secondary}>
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Import
+            </button>
+          ) : null}
+          {permissions.canCreate ? (
+            <button
+              type="button"
+              onClick={onAdd}
+              data-spotlight-id="maintenance-create-record"
+              className={moduleHeaderActionClassNames.primary}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Project
+            </button>
+          ) : null}
+        </>
       }
     />
   );

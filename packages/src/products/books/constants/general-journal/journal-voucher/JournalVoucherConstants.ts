@@ -20,11 +20,6 @@ export const JournalVoucherTableColumns = [
     className: "w-[11rem]",
   },
   {
-    key: "remarks",
-    label: "Remarks",
-    className: "w-[22rem]",
-  },
-  {
     key: "currencyType",
     label: "Currency",
     className: "w-[8rem]",
@@ -33,6 +28,11 @@ export const JournalVoucherTableColumns = [
     key: "currencyRate",
     label: "Exchange Rate",
     className: "w-[10rem] text-right",
+  },
+  {
+    key: "remarks",
+    label: "Remarks",
+    className: "w-[22rem]",
   },
   {
     key: "createdBy",
@@ -57,7 +57,7 @@ export const JournalVoucherTableColumns = [
   {
     key: "status",
     label: "Status",
-    className: "w-[9rem]",
+    className: "w-[9rem] text-center",
   },
   {
     label: "Actions",
@@ -91,7 +91,7 @@ export function canEditJournalVoucherStatus(status: JournalVoucherStatus) {
 }
 
 export function canApproveJournalVoucherStatus(status: JournalVoucherStatus) {
-  return status === "For Approval" || status === "Posted";
+  return status === "For Approval";
 }
 
 export function canDisapproveJournalVoucherStatus(status: JournalVoucherStatus) {
@@ -126,45 +126,28 @@ export const JournalVoucherLineColumnIds = [
   "debit",
   "credit",
   "particulars",
-  "partyCode",
-  "vatType",
-  "atcCode",
-  "responsibilityCenter",
-  "refNo",
 ] as const;
 
-export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit"]);
+export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit", "particulars"]);
 
-export const JournalVoucherLineDefaultVisibleColumnIds = JournalVoucherLineColumnIds.filter(
-  (columnId) => ["partyName", "accountCode", "accountTitle", "debit", "credit", "particulars"].includes(columnId),
-);
+export const JournalVoucherLineDefaultVisibleColumnIds = [...JournalVoucherLineColumnIds];
 
 export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, string> = {
   accountCode: "Account Code",
   accountTitle: "Account Title",
   particulars: "Particulars",
-  partyCode: "Party Code",
   partyName: "Party Name",
-  responsibilityCenter: "Responsibility Center",
-  refNo: "Reference No",
-  vatType: "VAT Type",
-  atcCode: "EWT Code",
   debit: "Debit",
   credit: "Credit",
 };
 
 export const JournalVoucherLineColumnWidths: Record<JournalVoucherLineColumnId, number> = {
-  accountCode: 130,
+  accountCode: 160,
   accountTitle: 220,
-  debit: 130,
-  credit: 130,
-  partyCode: 130,
-  partyName: 180,
-  particulars: 240,
-  vatType: 160,
-  atcCode: 170,
-  responsibilityCenter: 180,
-  refNo: 130,
+  debit: 105,
+  credit: 105,
+  partyName: 220,
+  particulars: 260,
 };
 
 export const JournalVoucherBaseCurrencyCode = "PHP";
@@ -173,5 +156,6 @@ export const JournalVoucherInputVatTaxType = "INPUT VAT";
 export const JournalVoucherOutputVatTaxType = "OUTPUT VAT";
 export const JournalVoucherEwtTaxType = "EWT";
 export const JournalVoucherCwtTaxType = "CWT";
+export const JournalVoucherFwtTaxType = "FWT";
 
 export const JournalVoucherDefaultStatus = ["ACTIVE"] as const;

@@ -61,7 +61,7 @@ function AppTaxRateDialogEditor({
           vatCode: nextVatCode,
           vatPercent: nextVatPercent,
         },
-        current.taxDetails.atcTreatment === "Top Up" ? current.taxDetails.amount : current.taxDetails.grossAmount,
+        current.taxDetails.atcTreatment === "Gross Up" ? current.taxDetails.amount : current.taxDetails.grossAmount,
         nextTaxRate,
       );
 
@@ -81,7 +81,7 @@ function AppTaxRateDialogEditor({
           atcCode: nextEwtCode,
           atcPercent: nextEwtPercent,
         },
-        current.taxDetails.atcTreatment === "Top Up" ? current.taxDetails.amount : current.taxDetails.grossAmount,
+        current.taxDetails.atcTreatment === "Gross Up" ? current.taxDetails.amount : current.taxDetails.grossAmount,
         current.taxRate,
       );
 

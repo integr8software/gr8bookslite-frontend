@@ -8,6 +8,7 @@ import {
   formatJournalVoucherReportExchangeRate,
   getJournalVoucherEntryParticulars,
   getJournalVoucherEntryPartyLabel,
+  getJournalVoucherReportParticulars,
   getJournalVoucherReportTotals,
 } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherReportData";
 import type { JournalVoucherFormValues } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
@@ -110,7 +111,10 @@ function JournalVoucherReportDocument({ values }: { values: JournalVoucherFormVa
           <MetaCell label="Exchange Rate:" value={formatJournalVoucherReportExchangeRate(values.currencyRate)} />
         </div>
         <div className="border-t-2 border-black px-2 py-2">
-          <span className="font-bold">REMARKS:</span> <span>{values.remarks || "-"}</span>
+          <span className="font-bold">FOR:</span> <span>{values.remarks.trim() || "-"}</span>
+        </div>
+        <div className="border-t-2 border-black px-2 py-2">
+          <span className="font-bold">PARTICULARS:</span> <span>{getJournalVoucherReportParticulars(values)}</span>
         </div>
 
         <ReportSectionTitle>Accounting Entries</ReportSectionTitle>

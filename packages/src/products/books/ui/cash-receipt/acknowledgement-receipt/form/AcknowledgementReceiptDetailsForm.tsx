@@ -49,6 +49,7 @@ export function AcknowledgementReceiptDetailsForm({
     paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Bank Transfer" ||
     /transfer|instapay|pesonet|wire/i.test(values.paymentType);
   const isCheck = paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Check" ||
+    paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Debit Memo" ||
     isCheckPaymentType(values.paymentType);
   const hasPaymentFields = isCheck || isBankTransfer;
   const { banks, permissions } = useBankMasterfileStore();
@@ -107,7 +108,7 @@ export function AcknowledgementReceiptDetailsForm({
               onUpdateField("paymentType", selectedOption?.name ?? paymentId);
               onUpdateField("settlementAccountCode", "");
               onUpdateField("settlementAccountTitle", "");
-              if (selectedOption?.label !== "Bank Transfer" && selectedOption?.label !== "Check") {
+              if (selectedOption?.label !== "Bank Transfer" && selectedOption?.label !== "Check" && selectedOption?.label !== "Debit Memo") {
                 onUpdateField("fromBank", "");
                 onUpdateField("fromAccountNo", "");
                 onUpdateField("toBank", "");
@@ -143,6 +144,7 @@ export function AcknowledgementReceiptDetailsForm({
         </div>
         <FieldShell controlId="acknowledgement-receipt-remarks" label="Remarks">
           <AppLimitedTextarea
+            placeholder="Enter remarks (optional)..."
             id="acknowledgement-receipt-remarks"
             value={values.remarks}
             readOnly={isReadonly}
@@ -327,5 +329,5 @@ const FieldClassName =
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 read-only:bg-white read-only:text-darknavy disabled:bg-white disabled:text-darknavy";
 
 function isCheckPaymentType(paymentType: string) {
-  return paymentType.trim().toLowerCase().includes("check");
+  return /check|debit memo/i.test(paymentType.trim());
 }

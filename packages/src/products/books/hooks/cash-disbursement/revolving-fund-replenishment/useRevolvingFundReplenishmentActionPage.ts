@@ -42,13 +42,14 @@ import { RevolvingFundReplenishmentQueryKeys } from "@gr8books/frontend/products
 import { fetchRevolvingFundCopyFromCandidates } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import {
   buildCashDisbursementCopyRecordSet,
   findPaymentVoucherCopyCandidates,
   PaymentVoucherCopyPrefixes,
   validatePaymentVoucherCopySelection,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentCopyFromData";
 import { generateDocumentRangeRemarks } from "@gr8books/frontend/shared/utils/document-range.util";
 
 const ModuleScopeRfr = "RFR";
@@ -71,6 +72,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   }, [mode]);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const accessToken = useAppStore((state) => state.accessToken);
+  const authProfileQuery = useAuthProfileQuery({ accessToken });
   const isReadonly = mode === RevolvingFundReplenishmentActionModes.View;
 
   const recordQuery = useQuery({
@@ -134,6 +137,17 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     setValues,
     values,
   });
+
+  const activeParty = authProfileQuery.data?.activeCompanyId === activeCompanyId ? authProfileQuery.data?.activeParty : null;
+  useEffect(() => {
+    if (mode !== RevolvingFundReplenishmentActionModes.Add || !activeParty?.partyCode || !activeParty.partyName) return;
+    const applyDefault = (current: RevolvingFundReplenishmentFormValues) =>
+      current.partyCode || current.partyName
+        ? current
+        : { ...current, partyCode: activeParty.partyCode, partyName: activeParty.partyName };
+    setValues(applyDefault);
+    setInitialValues(applyDefault);
+  }, [mode, activeParty?.partyCode, activeParty?.partyName]);
 
   const totals = useMemo(() => calculateRevolvingFundReplenishmentTotals(values.entries), [values.entries]);
   const accountingEntries = useMemo(() => createRevolvingFundReplenishmentAccountingRows(values.entries), [values.entries]);
@@ -200,14 +214,14 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   function selectParty(
     code: string,
     name: string,
-    party?: { defaultResponsibilityCenterId?: string; defaultResponsibilityCenterName?: string; partyId?: string },
+    party?: { defaultResponsibilityCenterId?: string; defaultResponsibilityCenterName?: string; partyId?: string; id?: string },
   ) {
     if (isReadonly) return;
     const center = getRevolvingFundReplenishmentPartyResponsibilityCenter(party, responsibilityCentersQuery.data ?? []);
     setValues((current) => ({
       ...current,
       partyCode: code,
-      partyId: party?.partyId ?? current.partyId ?? "",
+      partyId: party?.partyId ?? party?.id ?? "",
       partyName: name,
       ...center,
     }));
@@ -356,7 +370,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   async function saveForWorkflow(status: RevolvingFundReplenishmentStatus) {
     if (isReadonly) return record;
     const submitValues = { ...values, status };
-    const validationErrors = validateRevolvingFundReplenishmentForm(submitValues);
+    const validationErrors = status === RevolvingFundReplenishmentStatuses.Draft ? {} : validateRevolvingFundReplenishmentForm(submitValues);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
       toast.error("Please Fill Up the Required Fields!");
@@ -407,6 +421,10 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
 
   async function resetAddValuesWithNextTransactionNo() {
     const nextValues = createRevolvingFundReplenishmentFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
+    if (activeParty?.partyCode && activeParty.partyName) {
+      nextValues.partyCode = activeParty.partyCode;
+      nextValues.partyName = activeParty.partyName;
+    }
 
     try {
       const nextNo = await fetchNextRevolvingFundReplenishmentNo(activeBranchId ?? undefined);
@@ -482,6 +500,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
           disburseAmount: String(detailCashReleased),
           ewtAmount: String(detail.ewtAmount ?? 0),
           ewtCode: detail.ewtCode || "",
+          atcTreatment: detail.atcTreatment ?? (detail.ewtCode ? "Inclusive" : "None"),
           ewtPercent: String(detail.ewtPercent ?? 0),
           netAmount: String(Number(detail.netAmount ?? detailGrossAmount)),
           particulars: detail.particulars || detail.remarks || (disbursementTypeName ? `Replenishment for ${disbursementTypeName}` : record.remarks || `Replenishment for ${record.transactionNo}`),
@@ -590,6 +609,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     save: submit,
     saveForWorkflow,
     saveDraft: draft.saveDraft,
+    sourceRfId,
+    sourceRfNo,
     selectParty,
     setActiveTab,
     setIsPreviewOpen,

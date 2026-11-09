@@ -10,7 +10,7 @@ import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/t
 type WorkflowDocument = { id?: string; no?: string };
 
 export function CashAdvanceWorkflowTracker({
-  currentStep, cashAdvance, payment, journalVoucher, canCreatePayment = false, canCreateJournal = false, onCreatePayment,
+  currentStep, cashAdvance, payment, journalVoucher, canCreatePayment = false, canCreateJournal = false, onCreatePayment, onCreateJournal,
 }: {
   currentStep: "CA" | "CV" | "DV" | "JV";
   cashAdvance?: WorkflowDocument;
@@ -19,6 +19,7 @@ export function CashAdvanceWorkflowTracker({
   canCreatePayment?: boolean;
   canCreateJournal?: boolean;
   onCreatePayment?: (kind: "CV" | "DV") => void;
+  onCreateJournal?: () => void;
 }) {
   const router = useRouter();
   const paymentKind = currentStep === "CV" || currentStep === "DV" ? currentStep : payment?.kind ?? "DV/CV";
@@ -34,8 +35,9 @@ export function CashAdvanceWorkflowTracker({
       <ModuleTransactionTracker
         label="Cash advance workflow"
         currentStep={currentStep}
-        onStepClick={canCreatePayment && onCreatePayment ? (step) => {
-          if ((step.code === "DV" || step.code === "CV") && !payment?.id) onCreatePayment(step.code);
+        onStepClick={(canCreatePayment && onCreatePayment) || (canCreateJournal && onCreateJournal) ? (step) => {
+          if (step.code === "JV" && canCreateJournal && onCreateJournal && !journalVoucher?.id) onCreateJournal();
+          else if ((step.code === "DV" || step.code === "CV") && canCreatePayment && onCreatePayment && !payment?.id) onCreatePayment(step.code);
           else if (step.href) router.push(step.href);
         } : undefined}
         steps={[
@@ -46,7 +48,7 @@ export function CashAdvanceWorkflowTracker({
           ] : [
             { code: paymentKind, label: paymentKind === "DV" ? "Disbursement Voucher" : "Cash Voucher", documentNo: payment?.no, href: currentStep !== paymentKind ? paymentHref : undefined },
           ]),
-          { code: "JV", label: "Journal Voucher", documentNo: journalVoucher?.no, href: currentStep !== "JV" && journalVoucher?.id ? `${JournalVoucherHref}/view/${journalVoucher.id}` : canCreateJournal && sourceVoucherQuery ? `${JournalVoucherHref}/add?${sourceVoucherQuery}` : undefined },
+          { code: "JV", label: "Journal Voucher", documentNo: journalVoucher?.no, href: currentStep !== "JV" && journalVoucher?.id ? `${JournalVoucherHref}/view/${journalVoucher.id}` : canCreateJournal && onCreateJournal ? `${JournalVoucherHref}/add` : canCreateJournal && sourceVoucherQuery ? `${JournalVoucherHref}/add?${sourceVoucherQuery}` : undefined },
         ]}
       />
   );

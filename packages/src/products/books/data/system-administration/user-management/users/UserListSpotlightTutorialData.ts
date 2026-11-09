@@ -33,7 +33,7 @@ export const UserListSpotlightTutorialSteps = [
     key: "table",
     title: "Review access assignments in one place",
     description:
-      "The table shows each user's role setup, current status, and last login so admins can verify access at a glance.",
+      "The table shows each user's email, assigned role, and current status so admins can verify access at a glance.",
     selectors: ["[data-spotlight-id='users-table']"],
   },
 ] satisfies readonly SpotlightTourStep[];

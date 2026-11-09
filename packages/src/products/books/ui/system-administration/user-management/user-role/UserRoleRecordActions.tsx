@@ -24,7 +24,7 @@ export function UserRoleRecordActions({
 	const nextStatus = getNextUserStatus(status);
 
 	return (
-		<ModuleTableActions>
+		<ModuleTableActions className="justify-center">
 			<ModuleTableActionLink
 				variant="view"
 				href={`${baseHref}/view/${id}`}

@@ -1,4 +1,4 @@
-name: Frontend Staging Deployment
+name: Deploy Frontend Staging
 
 on:
   push:

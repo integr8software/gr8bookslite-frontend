@@ -44,7 +44,7 @@ const nextConfig: NextConfig = {
     ];
   },
   poweredByHeader: false,
-  allowedDevOrigins: ["192.168.18.190"],
+  allowedDevOrigins: ["192.168.18.190", "192.168.8.163"],
   serverExternalPackages: [
     "@jsreport/jsreport-chrome-pdf",
     "@jsreport/jsreport-core",

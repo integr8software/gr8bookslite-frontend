@@ -176,6 +176,7 @@ export function DisbursementVoucherPaymentFields({
         <TransactionField compact label={isDebitMemo ? "Multi Debit Memo No." : "Multi Check No."}>
           <AppSwitch
             compact
+            variant="transactionField"
             readOnly={isReadonly}
             value={isMultiCheckNumber}
             falseOption={{ label: "No", value: false }}
@@ -231,7 +232,7 @@ function BankAccountDropdown({
       value={value}
       readOnly={isReadonly}
       options={options}
-      placeholder={DisbursementVoucherBankSelectPlaceholder}
+      placeholder={isReadonly ? "" : DisbursementVoucherBankSelectPlaceholder}
       searchPlaceholder={DisbursementVoucherBankSearchPlaceholder}
       onChange={(nextValue) => onChange(String(nextValue))}
     />

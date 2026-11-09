@@ -628,6 +628,7 @@ export function AppAdvancedDropdown({
 				id={controlId}
 				style={controlStyle}
 				role="combobox"
+				data-selection-mode={selectionMode}
 				aria-controls={listboxId}
 				aria-activedescendant={isOpen ? activeOptionId : undefined}
 				aria-describedby={resolvedAriaDescribedBy}
@@ -641,8 +642,8 @@ export function AppAdvancedDropdown({
 				onClick={handleControlClick}
 				onKeyDown={handleComboboxKeyDown}
 				className={joinClasses(
-					"app-advanced-dropdown-control app-disabled-control w-full rounded-lg border border-darknavy/10 text-sm outline-none transition",
-					isMultiple ? "min-h-11 px-2 py-1.5" : "h-11 px-3",
+					"app-advanced-dropdown-control app-disabled-control flex w-full items-center rounded-lg border border-darknavy/10 text-sm outline-none transition",
+					isMultiple ? "min-h-11 px-2 py-0" : "h-11 px-3",
 					disabled
 						? "pointer-events-none cursor-not-allowed bg-darknavy/[0.035] text-darknavy/35 shadow-none"
 						: readOnly
@@ -652,9 +653,9 @@ export function AppAdvancedDropdown({
 			>
 				<div
 					className={joinClasses(
-						"flex items-center gap-2",
+						"flex w-full items-center gap-2",
 						readOnly ? "pr-0" : canClearSelection ? "pr-10" : "pr-8",
-						isMultiple ? "min-h-7" : "h-full",
+						isMultiple ? "min-h-7" : "",
 					)}
 				>
 					<div
@@ -684,7 +685,7 @@ export function AppAdvancedDropdown({
 									centerContent={centerContent}
 								/>
 							)
-						) : (
+						) : readOnly ? null : (
 							<span
 								title={placeholder}
 								className={joinClasses(

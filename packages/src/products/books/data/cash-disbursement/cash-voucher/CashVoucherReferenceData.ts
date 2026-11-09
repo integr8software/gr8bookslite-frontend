@@ -1,5 +1,22 @@
 import type { CashVoucherFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 
+const ReferencePrefixes = new Set(["APV", "ATS", "CA", "JV", "PCR", "PCV", "PO", "RF", "RFR"]);
+
+export function parseCashDisbursementReference(moduleRefNo: string, sourceModule?: string) {
+  const separator = moduleRefNo.indexOf(":");
+  const prefix = separator > 0 ? moduleRefNo.slice(0, separator).toUpperCase() : "";
+  const recognizedPrefix = ReferencePrefixes.has(prefix);
+  const number = recognizedPrefix ? moduleRefNo.slice(separator + 1).trim() : moduleRefNo.trim();
+  const isCashAdvance = prefix === "CA" ||
+    (!recognizedPrefix && sourceModule === "Cash Advance" && /^CA-/i.test(number));
+
+  return {
+    displayRefNo: recognizedPrefix ? number : undefined,
+    cashAdvanceNumber: isCashAdvance ? number : undefined,
+    replenishmentNumber: prefix === "PCR" ? number : undefined,
+  };
+}
+
 const sourceNames: Record<string, string> = {
   APV: "Accounts Payable Voucher",
   ATS: "Advances to Suppliers",
@@ -7,10 +24,22 @@ const sourceNames: Record<string, string> = {
   JV: "Journal Voucher",
   PCR: "Petty Cash Replenishment",
   PCV: "Petty Cash Voucher",
+  PR: "Purchase Request",
   PO: "Purchase Order",
   RF: "Revolving Fund",
   RFR: "Revolving Fund Replenishment",
 };
+
+export function getCashVoucherPurchaseRequestReference(values: CashVoucherFormValues) {
+  const purchaseRequestReferences = values.voucherReferenceNo
+    .split(/[;,]/)
+    .map((reference) => reference.trim())
+    .filter((reference) => /^PR:/i.test(reference))
+    .map((reference) => reference.slice(reference.indexOf(":") + 1).trim())
+    .filter(Boolean);
+
+  return purchaseRequestReferences.join(", ") || values.voucherReferenceNo || "-";
+}
 
 export function createCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const references = new Set<string>();

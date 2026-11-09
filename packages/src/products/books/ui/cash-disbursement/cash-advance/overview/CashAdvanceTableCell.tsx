@@ -3,6 +3,7 @@ import { formatCashAdvanceAmount } from "@gr8books/frontend/products/books/data/
 import type { CashAdvanceRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { ModuleTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleTooltip";
 
 export function renderCashAdvanceTableCell(
   columnId: string,
@@ -24,8 +25,16 @@ export function renderCashAdvanceTableCell(
       return record.currency ?? record.formValues?.currency ?? "PHP";
     case "exchangeRate":
       return record.exchangeRate ?? record.formValues?.exchangeRate ?? "1.00";
-    case "remarks":
-      return <span className="line-clamp-2 text-sm text-darknavy/80">{record.remarks || ""}</span>;
+    case "remarks": {
+      const remarks = record.remarks.trim();
+      const content = <span className="line-clamp-3 whitespace-pre-line leading-5">{remarks || "-"}</span>;
+      return remarks ? (
+        <ModuleTooltip align="start" className="min-w-0 max-w-full" contentClassName="max-w-sm whitespace-pre-line"
+          position="top" title="Remarks" description={remarks}>
+          {content}
+        </ModuleTooltip>
+      ) : content;
+    }
     case "amount":
       return <span className="font-semibold text-darknavy">{formatCashAdvanceAmount(record.amount)}</span>;
     case "createdBy":
@@ -37,7 +46,12 @@ export function renderCashAdvanceTableCell(
     case "updatedAt":
       return formatTransactionDisplayDate(record.updatedAt);
     case "status":
-      return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.displayStatus ?? record.status} /></div>;
+      return <div className="flex w-full flex-col items-center gap-1 text-center">
+        <ModuleStatusBadge status={record.displayStatus ?? record.status} />
+        {record.liquidationProgress && record.liquidationProgress !== "Not Started" && <span className="text-xs text-slate-600">Liquidation: {record.liquidationProgress}</span>}
+        {record.settlementOutstanding && record.settlementStatus && record.settlementStatus !== "Settled" && record.settlementStatus !== "Not Ready" &&
+          <span className="text-xs text-slate-600">{record.settlementStatus}: {record.currency ?? "PHP"} {formatCashAdvanceAmount(Number(record.settlementOutstanding))}</span>}
+      </div>;
     case "actions":
       return renderActions();
     default:

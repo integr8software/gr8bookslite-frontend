@@ -6,6 +6,7 @@ export type PricingFeature = {
 
 export type PricingPlan = {
   code: string;
+  system?: "BOOKS" | "PAYROLL" | "CRM";
   platform?: "accounting" | "payroll" | "crm" | "suite";
   name: string;
   description?: string;

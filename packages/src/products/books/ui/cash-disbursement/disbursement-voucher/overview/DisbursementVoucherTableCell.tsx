@@ -23,7 +23,7 @@ export function renderDisbursementVoucherTableCell(
     case "partyCode":
       return row.voucher?.partyCode || "";
     case "paymentType":
-      return row.voucher?.disbursementType || row.transaction.disbursementType || row.voucher?.paymentMethod || row.transaction.paymentMethod;
+      return row.voucher?.paymentMethod || row.transaction.paymentMethod;
     case "remarks":
       return <span className="line-clamp-2 text-sm text-darknavy/80">{row.voucher?.remarks || row.transaction.purpose || ""}</span>;
     case "currency":

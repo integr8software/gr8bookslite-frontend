@@ -32,12 +32,7 @@ export function AppLimitedTextarea({
 }: AppLimitedTextareaProps) {
   const isReadOnly = textareaProps.readOnly;
   const shouldShowCounter = showCounter && !isReadOnly;
-  const resolvedPlaceholder =
-    placeholder !== undefined
-      ? placeholder
-      : isReadOnly
-        ? "No description"
-        : AppLimitedTextareaDefaultPlaceholder;
+  const resolvedPlaceholder = isReadOnly ? "" : placeholder ?? AppLimitedTextareaDefaultPlaceholder;
   const textareaValue = value == null ? "" : String(value);
   const remainingCharacters = Math.max(0, maxLength - textareaValue.length);
   const counterText =

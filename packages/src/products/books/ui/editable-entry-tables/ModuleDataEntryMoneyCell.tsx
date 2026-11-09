@@ -4,6 +4,7 @@ export const moduleDataEntryMoneyClassName =
   "h-8 min-w-0 w-full rounded-none border-0 bg-transparent px-1.5 text-right tabular-nums text-sm font-medium text-darknavy placeholder:text-darknavy/35 shadow-none transition focus:outline-none focus:bg-skyblue/10 focus:ring-2 focus:ring-inset focus:ring-skyblue/35 disabled:cursor-not-allowed disabled:bg-offwhite/45 disabled:text-darknavy/35 read-only:cursor-default read-only:focus:ring-0 read-only:bg-white read-only:text-darknavy";
 
 export function ModuleDataEntryMoneyCell({
+  allowNegative = false,
   className,
   id,
   isInvalid = false,
@@ -15,6 +16,7 @@ export function ModuleDataEntryMoneyCell({
   title,
   value,
 }: {
+  allowNegative?: boolean;
   className?: string;
   id: string;
   isInvalid?: boolean;
@@ -43,13 +45,14 @@ export function ModuleDataEntryMoneyCell({
         {name}
       </label>
       <MoneyNumberField
+        allowNegative={allowNegative}
         id={id}
         name={name}
         title={title}
         value={displayValue}
         aria-invalid={isInvalid || undefined}
         readOnly={readOnly}
-        placeholder={placeholder === "0.00" ? "" : placeholder}
+        placeholder={readOnly || placeholder === "0.00" ? "" : placeholder}
         onValueChange={onChange ?? (() => undefined)}
         className={`${moduleDataEntryMoneyClassName} ${statusClass} ${className ?? ""}`}
       />

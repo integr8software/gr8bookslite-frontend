@@ -11,6 +11,8 @@ export type CollectionReceiptStatus = "Cancelled" | "Disapproved" | "Draft" | "F
 
 export type CollectionReceiptRecord = {
   id: string;
+  temporaryId?: string | null;
+  transactionNo?: string;
   amount: number;
   createdBy?: string | null;
   createdAt?: string;
@@ -55,8 +57,10 @@ export type CollectionReceiptLineEntry = {
 
 export type CollectionReceiptFormValues = {
   receiptNo: string;
+  transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
+  cashAdvanceRefundNo?: string;
   customerName: string;
   partyCode: string;
   paymentType: string;
@@ -97,6 +101,7 @@ export type CollectionReceiptSourceReference = {
 };
 
 export type CollectionReceiptCopyFromRecord = AppCopyFromRecord & {
+  cashAdvanceRefundNo?: string;
   sourceRecordId?: string;
   sourceReferences?: CollectionReceiptSourceReference[];
   customerName?: string;

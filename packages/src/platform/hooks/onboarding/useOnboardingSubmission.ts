@@ -42,6 +42,7 @@ import {
 } from "@gr8books/frontend/platform/services/auth/AuthRedirects";
 import { GetAuthProfileCompanyId } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import { ApiClientError } from "@gr8books/frontend/shared/services/api/ApiClient";
+import type { SaveOnboardingCompanyDetailsDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
 const CompanyNameTakenMessage = "Company name is already taken.";
 
@@ -127,7 +128,7 @@ function GetOnboardingIdentityPayload(values: OnboardingValues) {
       firstName: values.firstName,
       middleName: values.middleName,
       companyName: "",
-      nonIndividualType: "",
+      nonIndividualType: undefined,
       nonIndividualTypeOther: "",
     };
   }
@@ -138,9 +139,9 @@ function GetOnboardingIdentityPayload(values: OnboardingValues) {
     firstName: "",
     middleName: "",
     companyName: values.companyName,
-    nonIndividualType: values.nonIndividualType,
+    nonIndividualType: values.nonIndividualType as SaveOnboardingCompanyDetailsDto["nonIndividualType"],
     nonIndividualTypeOther:
-      values.nonIndividualType === "Others"
+      values.nonIndividualType === "Other"
         ? values.nonIndividualTypeOther
         : "",
   };

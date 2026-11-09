@@ -1,6 +1,6 @@
 "use client";
 
-import { PettyCashReplenishmentActionModes } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
+import { PettyCashReplenishmentActionModes, PettyCashReplenishmentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,7 +48,7 @@ import {
   findPaymentVoucherCopyCandidates,
   PaymentVoucherCopyPrefixes,
   validatePaymentVoucherCopySelection,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentCopyFromData";
 import { generateDocumentRangeRemarks } from "@gr8books/frontend/shared/utils/document-range.util";
 
 export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashReplenishmentActionMode; onSaved?: () => void }) {
@@ -337,7 +337,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
   async function submit(status?: PettyCashReplenishmentStatus) {
     const nextValues = status ? { ...values, status } : values;
-    const nextErrors = nextValues.status === "Draft" ? {} : validatePettyCashReplenishmentForm(nextValues);
+    const nextErrors = nextValues.status === PettyCashReplenishmentStatuses.Draft ? {} : validatePettyCashReplenishmentForm(nextValues);
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
@@ -356,7 +356,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   async function saveForWorkflow(status: PettyCashReplenishmentStatus) {
     if (isReadonly) return record;
     const submitValues = { ...values, status };
-    const validationErrors = validatePettyCashReplenishmentForm(submitValues);
+    const validationErrors = status === PettyCashReplenishmentStatuses.Draft ? {} : validatePettyCashReplenishmentForm(submitValues);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
       toast.error("Please Fill Up the Required Fields!");
@@ -401,6 +401,10 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
   async function resetAddValuesWithNextTransactionNo() {
     const nextValues = createPettyCashReplenishmentFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
+    if (activeParty?.partyCode && activeParty.partyName) {
+      nextValues.partyCode = activeParty.partyCode;
+      nextValues.partyName = activeParty.partyName;
+    }
 
     try {
       const nextNo = await fetchNextPettyCashReplenishmentNo(activeBranchId ?? undefined);
@@ -588,6 +592,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     saveForWorkflow,
     selectParty,
     saveDraft: draft.saveDraft,
+    sourcePcvId,
+    sourcePcvNo,
     setIsPreviewOpen,
     submit,
     totals: {
@@ -605,7 +611,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     updateStatus: handleUpdateStatus,
     validate: (status?: PettyCashReplenishmentStatus) => {
       const nextValues = status ? { ...values, status } : values;
-      const errs = nextValues.status === "Draft" ? {} : validatePettyCashReplenishmentForm(nextValues);
+      const errs = nextValues.status === PettyCashReplenishmentStatuses.Draft ? {} : validatePettyCashReplenishmentForm(nextValues);
       setErrors(errs);
       return Object.keys(errs).length === 0;
     },

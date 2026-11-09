@@ -1,6 +1,6 @@
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
-export type AtcTreatment = "Inclusive" | "Top Up" | "None";
+export type AtcTreatment = "Inclusive" | "Gross Up" | "None";
 
 export type Tax = {
   id: string;

@@ -4,22 +4,22 @@ export const CompanyInformationStorageKey = "mock.companyInformation";
 export const CompanyInformationSavedEvent = "payroll:company-information-saved";
 
 export const CompanyInformationTabs: { id: CompanyInformationTab; label: string }[] = [
-  { id: "general", label: "Company profile" },
+  { id: "general", label: "Company Profile" },
   { id: "government", label: "Government IDs" },
-  { id: "address", label: "Address & contacts" },
 ];
 
 export type CompanyFieldDefinition = {
   key: CompanyTextField;
   label: string;
   required?: boolean;
+  helper?: string;
   type?: "email" | "tel" | "url";
   options?: readonly string[];
+  allowCustom?: boolean;
+  customKey?: CompanyTextField;
 };
 
 export const CompanyIdentityFields: CompanyFieldDefinition[] = [
-  { key: "companyCode", label: "Company Code", required: true },
-  { key: "companyStatus", label: "Company Status", required: true, options: ["Active", "Inactive", "Suspended"] },
   { key: "registeredName", label: "Registered Company Name", required: true },
   { key: "tradeName", label: "Trade Name / Business Name" },
   {
@@ -27,8 +27,10 @@ export const CompanyIdentityFields: CompanyFieldDefinition[] = [
     label: "Company Type",
     required: true,
     options: ["Corporation", "Partnership", "Cooperative", "Sole Proprietorship", "Government", "Nonprofit", "Other"],
+    allowCustom: true,
+    customKey: "companyTypeOther",
   },
-  { key: "employerSector", label: "Employer Sector", required: true, options: ["Private", "Government"] },
+  { key: "employerSector", label: "Employer Sector", required: true, options: ["Private", "Government", "Other"], allowCustom: true, customKey: "employerSectorOther" },
   { key: "vatRegistrationStatus", label: "VAT Registration Status", options: ["VAT Registered", "Non-VAT", "Exempt"] },
   {
     key: "industry",
@@ -36,15 +38,13 @@ export const CompanyIdentityFields: CompanyFieldDefinition[] = [
     required: true,
     options: ["Information Technology", "Professional Services", "Retail", "Manufacturing", "Education", "Healthcare"],
   },
-  { key: "registrationNumber", label: "SEC / CDA / DTI Registration Number", required: true },
+  { key: "registrationNumber", label: "SEC / CDA / DTI Registration Number" },
   { key: "authorizedRepresentative", label: "Authorized Representative" },
-  { key: "payrollAccountStatus", label: "Payroll Account Status", required: true, options: ["Active", "Inactive", "Pending"] },
 ];
 
 export const CompanyGovernmentFields: CompanyFieldDefinition[] = [
   { key: "tin", label: "Taxpayer Identification Number", required: true },
   { key: "birBranchCode", label: "BIR Branch Code" },
-  { key: "birRegisteredName", label: "BIR Registered Business Name" },
   { key: "revenueDistrictOffice", label: "Revenue District Office", required: true },
   { key: "taxClassification", label: "Tax Classification" },
   { key: "sssEmployerNumber", label: "SSS Employer Number", required: true },
@@ -101,7 +101,6 @@ export const CompanyCompletionFields = [
   "philhealthEmployerNumber",
   "pagibigEmployerId",
   "industry",
-  "companyStatus",
   "country",
   "city",
   "province",

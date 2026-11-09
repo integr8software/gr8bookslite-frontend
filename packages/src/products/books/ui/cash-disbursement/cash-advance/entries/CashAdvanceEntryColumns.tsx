@@ -15,26 +15,23 @@ import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui
 import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 
 export function createCashAdvanceItemColumns({
+  canAddDisbursementType,
+  disbursementTypeEmptyMessage,
+  disbursementTypeOptions,
   employeeOptions,
+  employeeEmptyMessage = "No Employee Name options found.",
   isReadonly,
   onOpenItemPartyDrawer,
+  onAddDisbursementType,
   onOpenItemResponsibilityCenterDrawer,
   onUpdateEntry,
   responsibilityCenterOptions,
   rows,
+  originalItems = [],
 }: CashAdvanceItemColumnsParams): Record<string, ModuleDataEntryColumn<CashAdvanceItem>> {
   const partySelectOptions = createPartyOptions("name", employeeOptions);
 
   return {
-    partyCode: {
-      header: "Employee Code",
-      id: "partyCode",
-      width: 125,
-      widthClassName: "w-[7.75rem]",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell id={context.fieldId} name={context.fieldName} readOnly value={row.partyCode} />
-      ),
-    },
     partyName: {
       header: "Employee Name",
       id: "partyName",
@@ -53,6 +50,7 @@ export function createCashAdvanceItemColumns({
             name={context.fieldName}
             readOnly={isReadonly}
             options={options}
+            emptyMessage={employeeEmptyMessage}
             placeholder=""
             searchPlaceholder="Search Employee Name"
             value={row.partyCode}
@@ -63,11 +61,31 @@ export function createCashAdvanceItemColumns({
               const partyName = employee?.partyName ?? "";
               const cashAdvanceBalance = employee?.cashAdvanceBalance ?? "";
               const cashAdvanceLimit = employee?.cashAdvanceLimit ?? "";
-              onUpdateEntry(row.id, { cashAdvanceBalance, cashAdvanceLimit, partyCode, partyName });
+              const defaultType = disbursementTypeOptions.find((option) => option.value === employee?.employeeAdvanceDisbursementTypeId);
+              onUpdateEntry(row.id, { cashAdvanceBalance, cashAdvanceLimit, partyCode, partyName,
+                disbursementTypeId: defaultType?.value ?? "", disbursementType: defaultType?.name ?? "" });
             }}
           />
         );
       },
+    },
+    disbursementTypeId: {
+      header: "Disbursement Type",
+      id: "disbursementTypeId",
+      width: 220,
+      widthClassName: "w-[13.75rem]",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} readOnly={isReadonly}
+          options={disbursementTypeOptions} emptyMessage={disbursementTypeEmptyMessage} value={row.disbursementTypeId ?? ""}
+          placeholder={isReadonly ? "" : "Select Disbursement Type"} searchPlaceholder="Search Disbursement Type"
+          addAction={!isReadonly && canAddDisbursementType
+            ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) }
+            : undefined}
+          onChange={(value) => {
+            const selected = disbursementTypeOptions.find((option) => option.value === value);
+            onUpdateEntry(row.id, { disbursementTypeId: value, disbursementType: selected?.name ?? "" });
+          }} />
+      ),
     },
     amount: {
       header: "Cash Advance Amount",
@@ -79,14 +97,19 @@ export function createCashAdvanceItemColumns({
         const effectiveBalance = row.cashAdvanceBalance?.trim() || employee?.cashAdvanceBalance?.trim() || "";
         const rowAmount = parseMoneyNumberInput(row.amount);
         const hasBalance = Boolean(effectiveBalance);
-        const balance = parseMoneyNumberInput(effectiveBalance);
+        const ownAmount = originalItems.filter((item) => item.partyCode === row.partyCode)
+          .reduce((sum, item) => sum + parseMoneyNumberInput(item.amount), 0);
+        const effectiveLimit = employee?.cashAdvanceLimit?.trim() || row.cashAdvanceLimit?.trim() || "";
+        const balance = employee?.totalCashAdvance !== undefined && effectiveLimit
+          ? Math.max(0, parseMoneyNumberInput(effectiveLimit) - Math.max(0, parseMoneyNumberInput(employee.totalCashAdvance) - ownAmount))
+          : parseMoneyNumberInput(effectiveBalance);
         const partyKey = row.partyCode.trim() || row.partyName.trim();
         const employeeTotal = partyKey
           ? rows
               .filter((r) => (r.partyCode.trim() || r.partyName.trim()) === partyKey)
               .reduce((sum, r) => sum + parseMoneyNumberInput(r.amount), 0)
           : rowAmount;
-        const isExceeded = hasBalance && rowAmount > 0 && (rowAmount > balance || employeeTotal > balance);
+        const isExceeded = !isReadonly && hasBalance && rowAmount > 0 && (rowAmount > balance || employeeTotal > balance);
         const warningMessage = isExceeded
           ? `Total Cash Advance Amount for ${row.partyName.trim() || "the employee"} cannot exceed the Available Cash Advance of ${formatCashAdvanceAmount(balance)}.`
           : undefined;
@@ -167,20 +190,6 @@ export function createCashAdvanceItemColumns({
           />
         );
       },
-    },
-    responsibilityCenterCode: {
-      header: "Responsibility Center Code",
-      id: "responsibilityCenterCode",
-      width: 155,
-      widthClassName: "w-[9.75rem]",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          readOnly
-          value={getResponsibilityCenterCode(row.responsibilityCenter, responsibilityCenterOptions)}
-        />
-      ),
     },
     responsibilityCenter: {
       header: "Responsibility Center",

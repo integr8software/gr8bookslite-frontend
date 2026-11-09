@@ -120,15 +120,16 @@ export function RevolvingFundEntrySection({
         onTaxLookupOpen={handleTaxLookupOpen}
     />
       <CashDisbursementTotalsSection
-        number={4}
+        number={5}
         title="Revolving Fund Totals"
         currency={page.values.currency}
         rows={[
-          { label: "Subtotal (Gross)", amount: page.totals.grossAmount },
+          { label: "Subtotal (Gross Amount)", amount: page.totals.grossAmount },
           { label: "Net of VAT", amount: page.totals.netAmount },
-          { label: "VAT", amount: page.totals.vatAmount },
-          { label: "EWT", amount: page.totals.ewtAmount, deduction: true },
+          { label: "Input VAT", amount: page.totals.vatAmount },
+          { label: "Less: Withholding Tax", amount: page.totals.ewtAmount, deduction: true },
         ]}
+        totalLabel="Amount for Disbursement"
         totalAmount={page.totals.disburseAmount}
       />
       <RevolvingFundAccountingEntryTable

@@ -160,13 +160,20 @@ export function createRevolvingFundReplenishmentFormValues(
 
 export function calculateRevolvingFundReplenishmentTotals(entries: RevolvingFundReplenishmentEntry[]) {
   return entries.reduce(
-    (totals, entry) => ({
-      totalAmount: totals.totalAmount + parseMoneyNumberInput(entry.amount),
-      netAmount: totals.netAmount + parseMoneyNumberInput(entry.netAmount),
-      vatAmount: totals.vatAmount + parseMoneyNumberInput(entry.vatAmount),
-      ewtAmount: totals.ewtAmount + parseMoneyNumberInput(entry.ewtAmount),
-      disburseAmount: totals.disburseAmount + parseMoneyNumberInput(entry.disburseAmount),
-    }),
+    (totals, entry) => {
+      const details = entry.voucherDetails?.length ? entry.voucherDetails : [entry];
+      for (const detail of details) {
+        const grossAmount = parseMoneyNumberInput(detail.amount ?? 0);
+        const vatAmount = parseMoneyNumberInput(detail.vatAmount ?? 0);
+        const ewtAmount = parseMoneyNumberInput(detail.ewtAmount ?? 0);
+        totals.totalAmount += grossAmount;
+        totals.netAmount += parseMoneyNumberInput(detail.netAmount ?? grossAmount - vatAmount);
+        totals.vatAmount += vatAmount;
+        totals.ewtAmount += ewtAmount;
+        totals.disburseAmount += parseMoneyNumberInput(detail.disburseAmount ?? grossAmount - ewtAmount);
+      }
+      return totals;
+    },
     { totalAmount: 0, netAmount: 0, vatAmount: 0, ewtAmount: 0, disburseAmount: 0 },
   );
 }
@@ -202,6 +209,8 @@ export function applyRevolvingFundToReplenishmentForm(
         disbursementType: item.disbursementType || item.disbursementType || item.type || "",
         disbursementTypeId: item.disbursementTypeId || "",
         ewtCode: item.ewtCode,
+        atcTreatment: item.atcTreatment ?? (item.ewtCode ? "Inclusive" : "None"),
+        ewtId: item.ewtTaxId || undefined,
         particulars: item.particulars || source.remarks,
         responsibilityCenterCode: item.responsibilityCenterCode || "",
         responsibilityCenterName: item.responsibilityCenterName || "",
@@ -209,6 +218,7 @@ export function applyRevolvingFundToReplenishmentForm(
         supplierPartyId: item.partyId,
         supplierName: item.supplierName,
         vatType: item.vatType,
+        vatTypeId: item.vatTypeId || undefined,
       }))
     : undefined;
 
@@ -525,6 +535,7 @@ export function createRevolvingFundReplenishmentAccountingRows(
           particulars: detailParticulars,
           accountCode: disbursementAccountCode,
           accountTitle: disbursementAccountTitle,
+          atcTreatment: detail.atcTreatment,
           debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
           credit: "0.00",
           responsibilityCenterCode: respCode,
@@ -626,6 +637,7 @@ export function createRevolvingFundReplenishmentAccountingRows(
       particulars: commonParticulars,
       accountCode: disbursementAccountCode,
       accountTitle: disbursementAccountTitle,
+      atcTreatment: entry.atcTreatment,
       debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
       credit: "0.00",
       responsibilityCenterCode: respCode,

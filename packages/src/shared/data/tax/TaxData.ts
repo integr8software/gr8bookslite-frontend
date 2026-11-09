@@ -9,8 +9,8 @@ export const PurchaseTaxTypeEwt = "EWT";
 export const PurchaseTaxTypeCwt = "CWT";
 
 export function FormatTinNumber(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 12);
-  const formattedGroups = [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6, 9), digits.slice(9, 12)].filter(Boolean);
+  const digits = value.replace(/\D/g, "").slice(0, 15);
+  const formattedGroups = [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6, 9), digits.slice(9, 15)].filter(Boolean);
 
   return formattedGroups.join("-");
 }
@@ -243,8 +243,7 @@ export function createEwtOptions(taxCodes: AlphanumericTaxCode[], transactionTyp
     const matchesTrans =
       !row.transactionType || transType === targetTrans || transType.includes("purchase") || transType.includes("disbursement");
     const taxType = (row.taxType || "").toUpperCase();
-    const isEwt =
-      ["EWT", "CWT", "FWT", "WVAT"].includes(taxType);
+    const isEwt = ["EWT", "CWT", "FWT", "WVAT"].includes(taxType);
     return matchesTrans && isEwt;
   });
 
@@ -280,8 +279,10 @@ export function findEwtTaxId(taxCodes: AlphanumericTaxCode[], code?: string | nu
 
   const matches = taxCodes.filter((tax) => {
     const taxType = tax.taxType.trim().toUpperCase();
-    return ["EWT", "CWT", "FWT", "WVAT"].includes(taxType) &&
-      [tax.taxCode, tax.officialAtcCode, tax.atc].some((value) => value?.toLowerCase() === normalizedCode);
+    return (
+      ["EWT", "CWT", "FWT", "WVAT"].includes(taxType) &&
+      [tax.taxCode, tax.officialAtcCode, tax.atc].some((value) => value?.toLowerCase() === normalizedCode)
+    );
   });
 
   const selectedMatch = sourceKey ? matches.find((tax) => tax.sourceKey === sourceKey) : undefined;
@@ -294,7 +295,9 @@ export function getEwtTaxSelection(taxCodes: AlphanumericTaxCode[], sourceKey: s
 
 export function getEwtTaxOptionValue(taxCodes: AlphanumericTaxCode[], atcId: string | number | undefined, atcCode?: string | null) {
   const taxId = atcId == null || atcId === "" ? findEwtTaxId(taxCodes, atcCode) : String(atcId);
-  return taxCodes.find((tax) => tax.id === taxId && ["EWT", "CWT", "FWT", "WVAT"].includes(tax.taxType.trim().toUpperCase()))?.sourceKey ?? "";
+  return (
+    taxCodes.find((tax) => tax.id === taxId && ["EWT", "CWT", "FWT", "WVAT"].includes(tax.taxType.trim().toUpperCase()))?.sourceKey ?? ""
+  );
 }
 
 export function createVatOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccountOption[]): AppAdvancedDropdownOption[] {
@@ -343,30 +346,41 @@ export function createVatTaxIdOptionsFromDefaultAccounts(taxOptions: TaxDefaultA
 }
 
 export function getVatTaxSelection(taxCodes: AlphanumericTaxCode[], sourceKey: string) {
-  return taxCodes.find((tax) => tax.sourceKey === sourceKey && tax.taxType.toUpperCase() === PurchaseTaxTypeInputVat && tax.transactionType === "Purchases");
+  return taxCodes.find(
+    (tax) => tax.sourceKey === sourceKey && tax.taxType.toUpperCase() === PurchaseTaxTypeInputVat && tax.transactionType === "Purchases",
+  );
 }
 
 export function findUniquePurchaseInputVatTaxId(taxCodes: AlphanumericTaxCode[], vatCode: string): string | undefined {
   const normalizedCode = vatCode.trim().toUpperCase();
   if (!normalizedCode) return undefined;
-  const matches = taxCodes.filter((tax) =>
-    tax.taxType.toUpperCase() === PurchaseTaxTypeInputVat &&
-    tax.transactionType === "Purchases" &&
-    tax.taxCode.trim().toUpperCase() === normalizedCode,
+  const matches = taxCodes.filter(
+    (tax) =>
+      tax.taxType.toUpperCase() === PurchaseTaxTypeInputVat &&
+      tax.transactionType === "Purchases" &&
+      tax.taxCode.trim().toUpperCase() === normalizedCode,
   );
   return matches.length === 1 ? matches[0].id : undefined;
 }
 
-export function resolvePurchaseInputVatTaxId(taxCodes: AlphanumericTaxCode[], vatTypeId: string | undefined, vatCode: string): number | undefined {
+export function resolvePurchaseInputVatTaxId(
+  taxCodes: AlphanumericTaxCode[],
+  vatTypeId: string | undefined,
+  vatCode: string,
+): number | undefined {
   if (vatTypeId) return Number(vatTypeId);
   const matchingId = findUniquePurchaseInputVatTaxId(taxCodes, vatCode);
   if (matchingId) return Number(matchingId);
   const normalizedCode = vatCode.trim().toUpperCase();
-  if (normalizedCode && taxCodes.filter((tax) =>
-    tax.taxType.toUpperCase() === PurchaseTaxTypeInputVat &&
-    tax.transactionType === "Purchases" &&
-    tax.taxCode.trim().toUpperCase() === normalizedCode,
-  ).length > 1) {
+  if (
+    normalizedCode &&
+    taxCodes.filter(
+      (tax) =>
+        tax.taxType.toUpperCase() === PurchaseTaxTypeInputVat &&
+        tax.transactionType === "Purchases" &&
+        tax.taxCode.trim().toUpperCase() === normalizedCode,
+    ).length > 1
+  ) {
     throw new Error(`VAT code ${vatCode} matches multiple tax records. Select the exact VAT Code in the detail row.`);
   }
   return undefined;
@@ -435,9 +449,13 @@ export function createEwtTaxIdOptionsFromDefaultAccounts(taxOptions: TaxDefaultA
 }
 export const AtcTreatmentOptions = [
   { label: "Inclusive", name: "Inclusive", value: "Inclusive" },
-  { label: "Top Up", name: "Top Up", value: "Top Up" },
+  { label: "Gross Up", name: "Gross Up", value: "Gross Up" },
   { label: "None", name: "None", value: "None" },
 ];
+export const AtcTreatmentSelectionOptions = AtcTreatmentOptions.filter(({ value }) => value !== "None").map(({ name, value }) => ({
+  name,
+  value,
+}));
 
 export function calculateAtcTreatmentAmounts(
   enteredAmount: number,
@@ -448,12 +466,12 @@ export function calculateAtcTreatmentAmounts(
   const rate = Math.max(0, atcPercent) / 100;
   const vatDivisor = vatPercent > 0 ? 1 + vatPercent / 100 : 1;
   const withholdingFraction = rate / vatDivisor;
-  let grossAmount = treatment === "Top Up" && withholdingFraction < 1
+  let grossAmount = treatment === "Gross Up" && withholdingFraction < 1
     ? enteredAmount / (1 - withholdingFraction)
     : enteredAmount;
   grossAmount = Math.round(grossAmount * 100) / 100;
   let atcAmount = treatment === "None" ? 0 : Math.round((grossAmount / vatDivisor) * rate * 100) / 100;
-  if (treatment === "Top Up") {
+  if (treatment === "Gross Up") {
     for (let attempt = 0; attempt < 4 && Math.round((grossAmount - atcAmount) * 100) !== Math.round(enteredAmount * 100); attempt += 1) {
       grossAmount = Math.round((enteredAmount + atcAmount) * 100) / 100;
       atcAmount = Math.round((grossAmount / vatDivisor) * rate * 100) / 100;

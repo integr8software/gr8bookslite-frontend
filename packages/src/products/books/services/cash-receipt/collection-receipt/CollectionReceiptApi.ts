@@ -161,7 +161,7 @@ export async function updateCollectionReceipt(
 ): Promise<CollectionReceiptRecord> {
   const response = await collectionReceiptControllerUpdateV1(
     record.id,
-    toApiCollectionReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId),
+    { ...toApiCollectionReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId), transactionNo: record.transactionNo ?? record.receiptNo },
   );
 
   return mapApiCollectionReceipt(response.receipt);
@@ -190,6 +190,8 @@ export function mapApiCollectionReceipt(receipt: CollectionReceiptResponseDto): 
     customerName: receipt.customerName,
     formValues,
     id: receipt.id,
+    temporaryId: receipt.temporaryId ?? null,
+    transactionNo: receipt.transactionNo,
     partyCode: receipt.customerCode,
     receiptDate: receipt.documentDate,
     receiptNo: receipt.receiptNo ?? receipt.transactionNo,
@@ -263,7 +265,7 @@ function createLineEntriesFromApi(receipt: CollectionReceiptResponseDto): Collec
   });
 }
 
-function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, branchUnitId?: number | null): CreateCollectionReceiptDto {
+function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, branchUnitId?: number | null): CreateCollectionReceiptDto & { cashAdvanceRefundNo?: string } {
   const syncedValues = syncCollectionReceiptCheckDetails(values);
   const currencyCode = values.currency.trim();
   const exchangeRate = toExchangeRate(values.exchangeRate);
@@ -319,8 +321,9 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
     receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (syncedValues.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
+    cashAdvanceRefundNo: syncedValues.cashAdvanceRefundNo || undefined,
     remarks: cleanOptional(syncedValues.remarks),
-    transactionNo: cleanOptional(syncedValues.receiptNo),
+    transactionNo: cleanOptional(syncedValues.transactionNo || syncedValues.receiptNo),
     vatAmount: roundCollectionReceiptAmount(totals.vat),
     wvatAmount: 0,
   };

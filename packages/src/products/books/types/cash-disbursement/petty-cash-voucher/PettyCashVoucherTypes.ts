@@ -32,6 +32,7 @@ export type PettyCashVoucherConfirmationAction =
   | "approve"
   | "disapprove"
   | "returnDraft"
+  | "uncancel"
   | "undoApproval"
   | "undoDisapproval"
   | "cancel"
@@ -49,6 +50,7 @@ export type PettyCashVoucherActionHandlersParams = {
   vatOptions: AppAdvancedDropdownOption[];
 };
 export type PettyCashVoucherActionHeaderProps = {
+  canDecideApproval?: boolean;
   copyFromRecords?: AppCopyFromRecord[];
   isCopyFromApplying?: boolean;
   isCopyFromLoading?: boolean;

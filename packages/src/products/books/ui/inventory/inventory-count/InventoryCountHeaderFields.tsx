@@ -35,7 +35,7 @@ export function InventoryCountHeaderFields({ isReadonly, onChange, values }: Inv
             options={InventoryCountCategoryOptions}
             onChange={onChange}
           />
-          <TextAreaRow label="Remarks" name="remarks" readOnly={isReadonly} value={values.remarks} onChange={onChange} />
+          <TextAreaRow label="Remarks" name="remarks" placeholder="Enter remarks (optional)..." readOnly={isReadonly} value={values.remarks} onChange={onChange} />
         </div>
 
         <div className="grid content-start gap-4">
@@ -133,12 +133,14 @@ function TextAreaRow({
   label,
   name,
   onChange,
+  placeholder,
   readOnly,
   value,
 }: {
   label: string;
   name: keyof InventoryCountValues;
   onChange: ChangeEventHandler<HTMLTextAreaElement>;
+  placeholder?: string;
   readOnly: boolean;
   value: string;
 }) {
@@ -151,6 +153,7 @@ function TextAreaRow({
         readOnly={readOnly}
         value={value}
         onChange={onChange}
+        placeholder={placeholder}
         rows={2}
         className={`${fieldClassName} min-h-16 resize-y py-2`}
       />

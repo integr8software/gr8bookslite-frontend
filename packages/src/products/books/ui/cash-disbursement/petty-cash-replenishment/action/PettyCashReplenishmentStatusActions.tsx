@@ -1,10 +1,9 @@
-import { Ban, MoreHorizontal, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, MoreHorizontal, Undo2 } from "lucide-react";
 import {
   PettyCashReplenishmentStatuses,
-  canApprovePettyCashReplenishment,
   canCancelPettyCashReplenishment,
-  canDisapprovePettyCashReplenishment,
   canReturnToDraftPettyCashReplenishment,
+  canUncancelPettyCashReplenishment,
   canUndoApprovalPettyCashReplenishment,
   canUndoDisapprovalPettyCashReplenishment,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
@@ -53,28 +52,7 @@ function createPettyCashReplenishmentStatusActionItems({
   const status = record?.status ?? PettyCashReplenishmentStatuses.Draft;
   const actions: ModuleActionMenuItem[] = [];
 
-  if (canApprovePettyCashReplenishment(status) && Boolean(hasApprovalSetup)) {
-    actions.push({
-      disabled: false,
-      icon: ThumbsUp,
-      label: "Approve",
-      onSelect: () => onRequestConfirmation("approve"),
-      type: "button",
-    });
-  }
-
-  if (canDisapprovePettyCashReplenishment(status) && Boolean(hasApprovalSetup)) {
-    actions.push({
-      disabled: false,
-      icon: ThumbsDown,
-      label: "Disapprove",
-      onSelect: () => onRequestConfirmation("disapprove"),
-      tone: "danger",
-      type: "button",
-    });
-  }
-
-  if (canReturnToDraftPettyCashReplenishment(status) && Boolean(hasApprovalSetup)) {
+  if (canReturnToDraftPettyCashReplenishment(status, hasApprovalSetup)) {
     actions.push({
       disabled: false,
       icon: Undo2,
@@ -82,6 +60,10 @@ function createPettyCashReplenishmentStatusActionItems({
       onSelect: () => onRequestConfirmation("returnDraft"),
       type: "button",
     });
+  }
+
+  if (canUncancelPettyCashReplenishment(status, hasApprovalSetup)) {
+    actions.push({ icon: Undo2, label: "Uncancel", onSelect: () => onRequestConfirmation("uncancel"), type: "button" });
   }
 
   if (canUndoApprovalPettyCashReplenishment(status) && Boolean(hasApprovalSetup)) {

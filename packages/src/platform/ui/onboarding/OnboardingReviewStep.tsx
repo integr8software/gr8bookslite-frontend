@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2, CalendarDays, Mail, MapPin, Phone, ReceiptText } from "lucide-react";
-import { FormatOnboardingReportDateLabel } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
+import { FormatOnboardingReportDateMonthDayLabel } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
 import type { OnboardingValues } from "@gr8books/frontend/platform/types/onboarding/OnboardingTypes";
 import { OnboardingActionRow } from "@gr8books/frontend/platform/ui/onboarding/OnboardingActionRow";
 
@@ -13,41 +13,22 @@ type OnboardingReviewStepProps = {
   handleFinish: () => void;
 };
 
-function DetailRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-6 border-b border-darknavy/10 py-4 last:border-b-0">
       <dt className="text-sm text-darknavy/45">{label}</dt>
-      <dd className="max-w-[65%] text-right text-sm font-semibold text-darknavy">
-        {value || "Not provided"}
-      </dd>
+      <dd className="max-w-[65%] text-right text-sm font-semibold text-darknavy">{value || "Not provided"}</dd>
     </div>
   );
 }
 
-function CompanyLogo({
-  previewUrl,
-  companyName,
-}: {
-  previewUrl: string;
-  companyName: string;
-}) {
+function CompanyLogo({ previewUrl, companyName }: { previewUrl: string; companyName: string }) {
   return (
     <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-white shadow-[0_10px_30px_rgba(33,39,56,0.14)] ring-1 ring-darknavy/10 sm:h-28 sm:w-28">
       {previewUrl ? (
         // User-uploaded preview URLs can be blob or backend-hosted values.
         // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={previewUrl}
-          alt={`${companyName || "Company"} logo`}
-          loading="lazy"
-          className="h-full w-full object-contain p-3"
-        />
+        <img src={previewUrl} alt={`${companyName || "Company"} logo`} loading="lazy" className="h-full w-full object-contain p-3" />
       ) : (
         <Building2 className="h-10 w-10 text-darknavy/25" aria-hidden="true" />
       )}
@@ -55,22 +36,12 @@ function CompanyLogo({
   );
 }
 
-export function OnboardingReviewStep({
-  values,
-  logoPreviewUrl,
-  isSubmitting,
-  handleBack,
-  handleFinish,
-}: OnboardingReviewStepProps) {
+export function OnboardingReviewStep({ values, logoPreviewUrl, isSubmitting, handleBack, handleFinish }: OnboardingReviewStepProps) {
   const isIndividual = values.taxpayerType === "individual";
-  const displayName = isIndividual
-    ? [values.firstName, values.middleName, values.lastName]
-        .filter(Boolean)
-        .join(" ")
-    : values.companyName;
+  const displayName = isIndividual ? [values.firstName, values.middleName, values.lastName].filter(Boolean).join(" ") : values.companyName;
   const organizationType = isIndividual
     ? "Individual"
-    : values.nonIndividualType === "Others"
+    : values.nonIndividualType === "Other"
       ? values.nonIndividualTypeOther
       : values.nonIndividualType;
 
@@ -84,9 +55,7 @@ export function OnboardingReviewStep({
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-800">
               {isIndividual ? "Individual workspace" : organizationType}
             </p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-darknavy">
-              {displayName || "Your company"}
-            </h2>
+            <h2 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-darknavy">{displayName || "Your company"}</h2>
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-darknavy/60">
               <span className="inline-flex items-center gap-2">
                 <Mail className="h-4 w-4 text-sky-700" />
@@ -113,16 +82,11 @@ export function OnboardingReviewStep({
             </div>
             <div>
               <h3 className="font-semibold text-darknavy">Registration details</h3>
-              <p className="mt-0.5 text-xs text-darknavy/45">
-                Tax and organization information
-              </p>
+              <p className="mt-0.5 text-xs text-darknavy/45">Tax and organization information</p>
             </div>
           </div>
           <dl className="mt-4">
-            <DetailRow
-              label="Taxpayer type"
-              value={isIndividual ? "Individual" : "Non-Individual"}
-            />
+            <DetailRow label="Taxpayer type" value={isIndividual ? "Individual" : "Non-Individual"} />
             <DetailRow label="Organization type" value={organizationType} />
             <DetailRow label="TIN" value={values.tin} />
             <DetailRow label="Country" value={values.countryCode} />
@@ -138,40 +102,24 @@ export function OnboardingReviewStep({
             </div>
             <div>
               <h3 className="font-semibold text-darknavy">Reporting period</h3>
-              <p className="mt-0.5 text-xs text-darknavy/45">
-                Your initial accounting year
-              </p>
+              <p className="mt-0.5 text-xs text-darknavy/45">Your initial accounting year</p>
             </div>
           </div>
           <dl className="mt-4">
-            <DetailRow
-              label="Report starts"
-              value={FormatOnboardingReportDateLabel(values.reportStartDate)}
-            />
-            <DetailRow
-              label="Report ends"
-              value={FormatOnboardingReportDateLabel(values.reportEndDate)}
-            />
+            <DetailRow label="Reporting Date" value={FormatOnboardingReportDateMonthDayLabel(values.reportStartDate)} />
             <DetailRow
               label="Period"
-              value={`${FormatOnboardingReportDateLabel(values.reportStartDate)} – ${FormatOnboardingReportDateLabel(values.reportEndDate)}`}
+              value={`${FormatOnboardingReportDateMonthDayLabel(values.reportStartDate)} – ${FormatOnboardingReportDateMonthDayLabel(values.reportEndDate)} (1 full year)`}
             />
           </dl>
         </section>
       </div>
 
       <div className="rounded-xl border border-citron/40 bg-citron/10 p-4 text-sm leading-6 text-darknavy/65">
-        Review these details before creating your workspace. You can still go
-        back and make changes.
+        Review these details before creating your workspace. You can still go back and make changes.
       </div>
 
-      <OnboardingActionRow
-        showBack
-        primaryLabel="Finish"
-        isPending={isSubmitting}
-        onPrimary={handleFinish}
-        onBack={handleBack}
-      />
+      <OnboardingActionRow showBack primaryLabel="Finish" isPending={isSubmitting} onPrimary={handleFinish} onBack={handleBack} />
     </div>
   );
 }

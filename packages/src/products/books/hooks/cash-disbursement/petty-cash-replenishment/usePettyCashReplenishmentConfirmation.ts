@@ -25,9 +25,7 @@ export function usePettyCashReplenishmentConfirmation({ approvalActions, approva
     if (action === "draft") return page.save(PettyCashReplenishmentStatuses.Draft);
 
     if (action === "approve" || action === "disapprove") {
-      if (approvalTransaction?.canUpdateStatus) {
-        return approvalActions.decide(action, approvalTransaction.id, remarks);
-      }
+      return approvalTransaction?.canUpdateStatus ? approvalActions.decide(action, approvalTransaction.id, remarks) : false;
     }
 
     const nextStatus = getConfirmationStatus(action);
@@ -39,10 +37,6 @@ export function usePettyCashReplenishmentConfirmation({ approvalActions, approva
 
 function getConfirmationStatus(action: PettyCashReplenishmentConfirmationAction): PettyCashReplenishmentStatus | null {
   switch (action) {
-    case "approve":
-      return PettyCashReplenishmentStatuses.Saved;
-    case "disapprove":
-      return PettyCashReplenishmentStatuses.Disapproved;
     case "undoApproval":
     case "undoDisapproval":
     case "undoApprove":
@@ -50,6 +44,8 @@ function getConfirmationStatus(action: PettyCashReplenishmentConfirmationAction)
       return PettyCashReplenishmentStatuses.ForApproval;
     case "returnDraft":
       return PettyCashReplenishmentStatuses.Draft;
+    case "uncancel":
+      return PettyCashReplenishmentStatuses.Saved;
     case "cancel":
       return PettyCashReplenishmentStatuses.Cancelled;
     default:

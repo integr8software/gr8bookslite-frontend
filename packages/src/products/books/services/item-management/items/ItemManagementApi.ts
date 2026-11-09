@@ -3,18 +3,35 @@ import { unitOfMeasurementControllerFindOptionsV1 } from "@gr8books/frontend/sha
 import axios from "axios";
 import {
   itemsControllerCreateV1,
+  itemsControllerCreateQuickEntryV1,
   itemsControllerFindAllV1,
   itemsControllerGetPricingV1,
   itemsControllerUpdateV1,
   itemsControllerUpsertPricingV1,
 } from "@gr8books/frontend/shared/generated/api/items/items";
-import type { CreateItemBasicInfoDto, ItemBasicInfoResponseDto, UpsertItemPricingDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type { CreateItemBasicInfoDto, CreateItemBasicInfoDtoItemType, CreateItemsQuickEntryDto, ItemBasicInfoResponseDto, QuickEntryItemDtoItemType, UpsertItemPricingDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { ItemInitialFormValues } from "@gr8books/frontend/products/books/data/item-management/items/ItemManagementData";
 import {
   ItemActiveStatus,
   ItemInactiveStatus,
 } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { ItemQuickEntryRow } from "@gr8books/frontend/products/books/types/item-management/items/ItemQuickEntryTypes";
+import { calculateItemSuggestedPrice } from "@gr8books/frontend/products/books/data/item-management/items/ItemQuickEntryData";
+
+export async function createItemsQuickEntry(rows: ItemQuickEntryRow[], taxPercentages: Record<string, number>, branchUnitId?: number | null) {
+  const payload: CreateItemsQuickEntryDto = {
+      ...(branchUnitId ? { branchUnitId } : {}),
+      items: rows.map((row) => ({
+        code: row.code.trim(), name: row.name.trim(), itemType: row.itemType as QuickEntryItemDtoItemType,
+        categoryId: row.categoryId, unitOfMeasurementId: row.unitOfMeasurementId,
+        brand: row.brand.trim(), cost: row.cost, sellingPrice: row.sellingPrice,
+        suggestedPrice: calculateItemSuggestedPrice(row.cost, taxPercentages[row.taxTreatment] ?? 0),
+        taxTreatment: row.taxTreatment || null,
+      })),
+  };
+  return itemsControllerCreateQuickEntryV1(payload);
+}
 
 export async function fetchItems(): Promise<ItemRecord[]> {
   return (await itemsControllerFindAllV1()).items.map(mapItem);
@@ -73,12 +90,16 @@ function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfo
   return {
     suppliers: item.suppliers.map((row) => ({ supplierId: row.supplier, supplierCode: row.supplierItemCode.trim(), leadTime: row.leadTime.trim(), cost: row.lastCost, isDefault: row.isDefault })),
     code: item.code.trim(), skuCode: item.skuCode.trim(), name: item.name.trim(),
+    itemType: item.itemType as CreateItemBasicInfoDtoItemType,
     barcode: item.barcode.trim(), categoryId: item.primaryCategory,
     unitOfMeasurementId: item.unitOfMeasurementId ?? item.uom,
     responsibilityCenterId: (item.responsibilityCenterId ?? item.responsibilityCenter) || null,
-    brand: item.brand.trim(), model: item.model.trim(),
-    externalReferenceCode: item.externalReferenceCode.trim(), description: item.description.trim(),
-    tags: item.tags.map((tag) => tag.trim()), status: item.status === ItemActiveStatus ? "ACTIVE" : "INACTIVE",
+    brand: item.brand.trim(),
+    model: item.model.trim(),
+    externalReferenceCode: item.externalReferenceCode.trim(),
+    description: item.description.trim(),
+    tags: item.tags.map((tag) => tag.trim()),
+    status: item.status === ItemActiveStatus ? "ACTIVE" : "INACTIVE",
     ...(branchUnitId ? { branchUnitId } : {}),
   };
 }
@@ -86,18 +107,32 @@ function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfo
 function mapItem(item: ItemBasicInfoResponseDto): ItemRecord {
   return {
     ...ItemInitialFormValues, id: item.id, code: item.code, skuCode: item.skuCode ?? "", name: item.name,
+    itemType: item.itemType ?? "",
     barcode: item.barcode ?? "", primaryCategory: item.categoryId, category: item.categoryName,
     categories: [item.categoryName], uom: item.unitOfMeasurementSymbol,
     unitOfMeasurementId: item.unitOfMeasurementId,
-    responsibilityCenter: item.responsibilityCenterName, responsibilityCenterId: item.responsibilityCenterId ?? "",
-    brand: item.brand ?? "", model: item.model ?? "", externalReferenceCode: item.externalReferenceCode ?? "",
-    description: item.description ?? "", tags: item.tags ?? [], status: item.status === "INACTIVE" ? ItemInactiveStatus : ItemActiveStatus,
+    responsibilityCenter: item.responsibilityCenterName,
+    responsibilityCenterId: item.responsibilityCenterId ?? "",
+    brand: item.brand ?? "",
+    model: item.model ?? "",
+    externalReferenceCode: item.externalReferenceCode ?? "",
+    description: item.description ?? "",
+    tags: item.tags ?? [],
+    status: item.status === "INACTIVE" ? ItemInactiveStatus : ItemActiveStatus,
     costPrice: item.costPrice ?? 0,
     sellingPrice: item.sellingPrice ?? 0,
     suggestedPrice: item.suggestedPrice ?? 0,
     taxTreatment: item.taxTreatment ?? "",
     supplier: item.suppliers?.find((row) => row.isDefault)?.supplierName ?? "",
-    suppliers: (item.suppliers ?? []).map((row) => ({ id: row.id, supplier: row.supplierId, supplierName: row.supplierName, supplierItemCode: row.supplierCode ?? "", leadTime: row.leadTime ?? "", lastCost: row.cost, isDefault: row.isDefault })),
+    suppliers: (item.suppliers ?? []).map((row) => ({
+      id: row.id,
+      supplier: row.supplierId,
+      supplierName: row.supplierName,
+      supplierItemCode: row.supplierCode ?? "",
+      leadTime: row.leadTime ?? "",
+      lastCost: row.cost,
+      isDefault: row.isDefault,
+    })),
   };
 }
 
@@ -116,4 +151,31 @@ export async function fetchItemReferenceOptions() {
     centers: centers.responsibilityCenters.map((center) => ({ name: center.name, value: center.id, description: center.code })),
     units: units.units.map((unit) => ({ name: unit.name, value: unit.id, description: unit.symbol })),
   };
+}
+
+export async function importItems(
+  rows: import("@gr8books/frontend/products/books/types/item-management/items/ItemImportTypes").ItemImportRow[],
+  branchUnitId?: number,
+) {
+  const { OrvalApiClient } = await import("@gr8books/frontend/shared/services/api/OrvalApiClient");
+  return OrvalApiClient<{
+    items: ItemBasicInfoResponseDto[];
+    importedCount: number;
+    failure: { row: number; message: string } | null;
+  }>({
+    url: "/maintenance/items/import",
+    method: "POST",
+    data: {
+      branchUnitId,
+      items: rows.map((row) => ({
+        code: row.code.trim(),
+        name: row.name.trim(),
+        itemType: row.itemType,
+        categoryId: row.primaryCategory.trim(),
+        unitOfMeasurementId: row.uom.trim(),
+        description: row.description.trim(),
+        status: row.status === "Active" ? "ACTIVE" : "INACTIVE",
+      })),
+    },
+  });
 }

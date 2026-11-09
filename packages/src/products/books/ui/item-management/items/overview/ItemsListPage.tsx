@@ -25,9 +25,11 @@ import {
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { ItemsTable } from "@gr8books/frontend/products/books/ui/item-management/items/overview/ItemsTable";
 
+import { ItemImportDialog } from "@gr8books/frontend/products/books/ui/item-management/items/ItemImportDialog";
 type ItemsView = "master" | "basic";
 
 export function ItemsListPage() {
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const page = useItemsListPage();
   const [activeView, setActiveView] = useState<ItemsView>("master");
   const hasActiveFilters = page.query.trim().length > 0 || page.categoryFilter !== "All" || page.statusFilter !== ItemActiveStatus;
@@ -46,10 +48,15 @@ export function ItemsListPage() {
           </>
         }
         actions={
-          <Link href={`${ItemsHref}/add${activeView === "basic" ? "?type=basic" : ""}`} className={moduleHeaderActionClassNames.primary}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Item
-          </Link>
+          <>
+            <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => setIsImportOpen(true)}>
+              Import Items
+            </button>
+            <Link href={`${ItemsHref}/add${activeView === "basic" ? "?type=basic" : ""}`} className={moduleHeaderActionClassNames.primary}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Item
+            </Link>
+          </>
         }
       />
 
@@ -159,6 +166,7 @@ export function ItemsListPage() {
         />
       </>
 
+      <ItemImportDialog isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} items={page.items} canImport={!page.isLoading} />
       <AppDialog
         isOpen={Boolean(page.pendingStatusItem)}
         isPending={page.isMutating}

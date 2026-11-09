@@ -43,7 +43,7 @@ export function CashVoucherDetailsFields({
               value={values.partyCode}
               options={partyOptions}
               readOnly={isReadonly}
-              placeholder="Select Party Name"
+              placeholder={isReadonly ? "" : "Select Party Name"}
               searchPlaceholder="Search Party Name"
               emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
               onOpen={handlePartyLookupOpen}
@@ -70,7 +70,7 @@ export function CashVoucherDetailsFields({
               value={values.projectName}
               options={projectOptions}
               readOnly={isReadonly}
-              placeholder="Select Project Name"
+              placeholder={isReadonly ? "" : "Select Project Name"}
               searchPlaceholder="Search Project Name"
               emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
               onOpen={handleProjectLookupOpen}
@@ -98,7 +98,7 @@ export function CashVoucherDetailsFields({
               readOnly={isReadonly}
               onChange={(event) => onUpdateField("remarks", event.target.value)}
               className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
-              placeholder="Optional Remarks"
+              placeholder={isReadonly ? "" : "Enter remarks (optional)..."}
             />
           </TransactionField>
         </div>
@@ -113,7 +113,6 @@ export function CashVoucherDetailsFields({
             label="CV No."
             error={errors.voucherNo}
             onValueChange={(value) => onUpdateField("voucherNo", value)}
-            placeholder="Auto Generated CV Transaction Number"
           />
           <TransactionDateField compact
             value={values.voucherDate}
@@ -132,7 +131,7 @@ export function CashVoucherDetailsFields({
               isClearable={false}
               menuMinWidth={320}
               options={currencyOptions}
-              placeholder="Currency"
+              placeholder={isReadonly ? "" : "Currency"}
               searchPlaceholder="Search Currency"
               onChange={(value) => onCurrencyChange(String(value))}
             />
@@ -156,7 +155,7 @@ export function CashVoucherDetailsFields({
                 setExchangeRateInput(null);
               }}
               className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
-              placeholder="0.00"
+              placeholder={isReadonly ? "" : "0.00"}
             />
           </TransactionField>
           <TransactionTextField compact
@@ -164,7 +163,6 @@ export function CashVoucherDetailsFields({
             isReadonly
             label="Status"
             error={errors.status}
-            placeholder="Open"
             onValueChange={() => undefined}
           />
         </div>

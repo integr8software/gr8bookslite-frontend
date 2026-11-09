@@ -1,4 +1,8 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchCashAdvanceDisbursementTypeOptions, fetchCashAdvancePartyOptions } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import {
   CashAdvanceDetailTablePreferencesStorageKey,
   CashAdvanceDefaultItemColumnIds,
@@ -29,15 +33,34 @@ import {
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 
 export function CashAdvanceDetailEntryTable({
+  canAddDisbursementType,
+  error,
   employeeOptions,
+  employeeEmptyMessage = "No Employee Name options found.",
   isReadonly,
   onAddRows,
+  onAddDisbursementType,
   onOpenPartyDrawer,
   onOpenResponsibilityCenterDrawer,
   onRowsChange,
+  originalItems,
   responsibilityCenterOptions,
   rows,
 }: CashAdvanceDetailEntryTableProps) {
+  const partyQuery = useQuery({ queryKey: PartyManagementQueryKeys.cashAdvancePartyOptions(), queryFn: fetchCashAdvancePartyOptions });
+  const disbursementQuery = useQuery({ queryKey: CashAdvanceQueryKeys.disbursementTypeOptions(), queryFn: fetchCashAdvanceDisbursementTypeOptions });
+  const disbursementTypeEmptyMessage = disbursementQuery.isLoading
+    ? "Loading Disbursement Type options..."
+    : disbursementQuery.isError
+      ? "Unable to load Disbursement Type options."
+      : "No Disbursement Type options found.";
+  const disbursementTypeOptions = useMemo(() => (disbursementQuery.data ?? []).map((option) => ({
+    label: option.disbursementTypeName, name: option.disbursementTypeName, value: option.disbursementTypeId,
+  })), [disbursementQuery.data]);
+  const detailEmployeeOptions = useMemo(() => employeeOptions.map((employee) => ({
+    ...employee,
+    employeeAdvanceDisbursementTypeId: partyQuery.data?.find((party) => party.partyCode === employee.partyCode)?.employeeAdvanceDisbursementTypeId,
+  })), [employeeOptions, partyQuery.data]);
   const {
     columnOrder,
     visibleColumnIds,
@@ -59,16 +82,22 @@ export function CashAdvanceDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createCashAdvanceItemColumns({
-        employeeOptions,
+        originalItems,
+        canAddDisbursementType,
+        disbursementTypeEmptyMessage,
+        employeeOptions: detailEmployeeOptions,
+        employeeEmptyMessage,
+        disbursementTypeOptions,
         isReadonly,
         onOpenItemPartyDrawer: onOpenPartyDrawer,
+        onAddDisbursementType,
         onOpenItemResponsibilityCenterDrawer: onOpenResponsibilityCenterDrawer,
         onUpdateEntry: (rowId, updates) =>
           onRowsChange(replaceCashAdvanceRow(rows, rowId, updates)),
         responsibilityCenterOptions,
         rows,
       }),
-    [employeeOptions, isReadonly, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
+    [originalItems, canAddDisbursementType, detailEmployeeOptions, employeeEmptyMessage, disbursementTypeEmptyMessage, disbursementTypeOptions, isReadonly, onAddDisbursementType, onOpenPartyDrawer, onOpenResponsibilityCenterDrawer, onRowsChange, responsibilityCenterOptions, rows],
   );
   const columns = useMemo<ModuleDataEntryColumn<CashAdvanceItem>[]>(
     () =>
@@ -102,17 +131,19 @@ export function CashAdvanceDetailEntryTable({
   const totalAmount = useMemo(() => calculateCashAdvanceTotal(rows), [rows]);
 
   return (
+    <>
+      {rows.length === 0 ? (
+        <p role="status" className="text-sm text-darknavy/60">
+          {isReadonly ? "No Cash Advance entries found." : "No Cash Advance entries yet. Use Add Entry to get started."}
+        </p>
+      ) : null}
     <ModuleDataEntry rowNumberColumnWidth={48} bordered autoGrow integratedHeader collapsible collapseOnHeaderClick
+      error={error}
       addButtonLabel="Add Entry"
-      sectionNumber={3}
+      sectionNumber={4}
       columns={columns}
       columnOptions={columnOptions}
       emptyRowLabel="row"
-      footerDetails={
-        <span className="text-sm font-semibold text-darknavy">
-          Total Amount: {formatCashAdvanceAmount(totalAmount)}
-        </span>
-      }
       canConfigureColumnsWhenReadonly
       isReadonly={isReadonly}
       rows={rows}
@@ -158,6 +189,7 @@ export function CashAdvanceDetailEntryTable({
       onUpdateColumnHeader={handleUpdateColumnHeader}
       onUpdateColumnWidth={handleUpdateColumnWidth}
     />
+    </>
   );
 }
 

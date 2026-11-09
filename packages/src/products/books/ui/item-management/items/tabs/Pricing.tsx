@@ -35,7 +35,7 @@ export function Pricing({
   return (
     <div className="grid gap-5">
       <ItemTabPanel title="Pricing and Tax" contentClassName="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <ItemTabField label="Default Cost" error={errors.costPrice}>
+        <ItemTabField label="Standard Cost" error={errors.costPrice} required>
           <div className="w-full">
             <ItemDecimalInput
               name="costPrice"
@@ -45,25 +45,47 @@ export function Pricing({
             />
           </div>
         </ItemTabField>
-        <ItemTabField label="Suggested Written Price">
+        <ItemTabField label="Wholesale Price" error={errors.wholesalePrice} required>
+          <ItemDecimalInput
+            name="wholesalePrice"
+            value={values.wholesalePrice}
+            readOnly={isReadonly}
+            onValueChange={(value) => onFieldChange("wholesalePrice", value)}
+          />
+        </ItemTabField>
+        <ItemTabField label="Wholesale QTY" error={errors.wholesaleQuantity} required>
+          <ItemDecimalInput
+            name="wholesaleQuantity"
+            value={values.wholesaleQuantity}
+            readOnly={isReadonly}
+            onValueChange={(value) => onFieldChange("wholesaleQuantity", value)}
+          />
+        </ItemTabField>
+        <ItemTabField label="Promo Price" error={errors.promoPrice} required>
+          <ItemDecimalInput
+            name="promoPrice"
+            value={values.promoPrice}
+            readOnly={isReadonly}
+            onValueChange={(value) => onFieldChange("promoPrice", value)}
+          />
+        </ItemTabField>
+        <ItemTabField label="Discount (%)" error={errors.discount} required>
+          <ItemDecimalInput
+            name="discount"
+            value={values.discount}
+            readOnly={isReadonly}
+            onValueChange={(value) => onFieldChange("discount", value)}
+          />
+        </ItemTabField>
+        <ItemTabField label="Suggested Retail Price">
           <div className="flex min-h-11 w-full items-center rounded-md border border-darknavy/10 bg-offwhite/55 px-3 text-sm font-semibold text-darknavy">
             {formatCurrency(suggestedSellingPrice)}
           </div>
         </ItemTabField>
-        <ItemTabField label="Selling Price" error={errors.sellingPrice}>
-          <div className="w-full">
-            <ItemDecimalInput
-              name="sellingPrice"
-              value={values.sellingPrice}
-              readOnly={isReadonly}
-              onValueChange={(value) => onFieldChange("sellingPrice", value)}
-            />
-          </div>
-        </ItemTabField>
-        <ItemTabField label="Tax Classification" error={errors.taxTreatment}>
+        <ItemTabField label="VAT Type" error={errors.taxTreatment} required>
           <AppAdvancedDropdown
             options={taxTreatmentOptions.map((option) => ({ name: option.label, value: option.value }))}
-            placeholder={taxTreatmentOptions.length > 0 ? "Select tax classification" : "No active tax classifications"}
+            placeholder={taxTreatmentOptions.length > 0 ? "Select VAT type" : "No active VAT types"}
             readOnly={isReadonly}
             value={values.taxTreatment}
             onChange={(value) => onFieldChange("taxTreatment", String(value))}

@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 export type ModuleDataEntryColumn<TRow> = {
   header: string;
   id: string;
+  isRequired?: boolean;
   isRemovable?: boolean;
   preserveWidth?: boolean;
   stickyLeft?: boolean;

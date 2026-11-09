@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Info } from "lucide-react";
 import { ItemTypeOptions, ItemsHref } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import type { ItemFormErrors, ItemFormValues } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { ItemCategoryEffectiveAccountEntries } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
@@ -12,6 +13,7 @@ import { ItemTabField, ItemTabPanel, activeStatusOption, inactiveStatusOption, i
 
 export type BasicInformationProps = {
   categoryOptions: AppAdvancedDropdownOption[];
+  defaultAccountEntries?: ItemCategoryEffectiveAccountEntries;
   errors: ItemFormErrors;
   isReadonly: boolean;
   isItemCodeReadonly: boolean;
@@ -27,6 +29,7 @@ export type BasicInformationProps = {
 
 export function BasicInformation({
   categoryOptions,
+  defaultAccountEntries,
   errors,
   isReadonly,
   isItemCodeReadonly,
@@ -108,7 +111,27 @@ export function BasicInformation({
           onChange={(value) => onFieldChange("primaryCategory", String(value))}
         />
       </ItemTabField>
-      <ItemTabField label="Unit of Measurement" error={errors.uom} required>
+      {defaultAccountEntries ? (
+        <ItemTabField label="Default Account Entry" wide>
+          <dl className="grid gap-3 rounded-md border border-darknavy/10 bg-offwhite/40 p-3 sm:grid-cols-2">
+            {([
+              ["Inventory Account", defaultAccountEntries.inventoryAccount],
+              ["Sales Account", defaultAccountEntries.salesAccount],
+              ["Cost of Sales Account", defaultAccountEntries.costOfSalesAccount],
+              ["Expense Account", defaultAccountEntries.expenseAccount],
+            ] as const).map(([label, account]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-xs font-medium text-darknavy/60">{label}</dt>
+                <dd className="truncate text-sm font-semibold text-darknavy">
+                  {account ? `${account.accountCode} · ${account.accountTitle}` : "Not configured"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <span className="mt-1 block text-xs text-darknavy/50">Inherited from the selected item category.</span>
+        </ItemTabField>
+      ) : null}
+      <ItemTabField label="Unit of Measure" error={errors.uom} required>
         <AppAdvancedDropdown
           options={uomOptions}
           readOnly={isReadonly}

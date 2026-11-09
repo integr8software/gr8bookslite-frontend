@@ -9,9 +9,15 @@ export function parseItemImportRows(rows: string[][], columns = ItemImportColumn
   const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
   const header = nonempty[0].map(normalize);
   const hasHeader = header.includes("itemname") || header.includes("name");
-  const mappedColumns = hasHeader ? ItemImportColumns : columns;
+  const mappedColumns = columns;
+  const headerAliases: Partial<Record<keyof ItemFormValues, string[]>> = {
+    code: ["itemcode"],
+    primaryCategory: ["category", "primarycategory", "categoryid"],
+    uom: ["uom", "unitofmeasure", "unitofmeasurementid"],
+    taxTreatment: ["vattype", "taxclassification", "taxtreatment"],
+  };
   const indexes = mappedColumns.map((column, index) =>
-    hasHeader ? header.findIndex((value) => value === normalize(column.id) || value === normalize(column.label)) : index,
+    hasHeader ? header.findIndex((value) => value === normalize(column.id) || value === normalize(column.label) || headerAliases[column.id]?.includes(value)) : index,
   );
   return (hasHeader ? nonempty.slice(1) : nonempty).map((row) => {
     const values = {
@@ -20,6 +26,13 @@ export function parseItemImportRows(rows: string[][], columns = ItemImportColumn
       itemType: "",
       uom: "",
       primaryCategory: "",
+      brand: "",
+      cost: "",
+      wholesalePrice: "",
+      wholesaleQuantity: "",
+      promoPrice: "",
+      discount: "",
+      taxTreatment: "",
       description: "",
       status: "Active",
       ...Object.fromEntries(mappedColumns.map((column, index) => [column.id, (row[indexes[index]] ?? "").trim()])),
@@ -57,26 +70,24 @@ export async function readItemImportFile(file: File, columns = ItemImportColumns
   return parseItemImportRows(parseClipboardRows((await file.text()).replace(/^\uFEFF/, "")), columns);
 }
 
-export async function downloadItemImportTemplate(columns = ItemImportColumns) {
+export async function downloadItemImportTemplate(columns = ItemImportColumns, fileName = "items-import-template.xlsx") {
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.default.Workbook();
   const sheet = workbook.addWorksheet("Items");
   sheet.addRow(columns.map((column) => column.label));
   sheet.columns = columns.map(() => ({ width: 24 }));
   sheet.getRow(1).font = { bold: true };
-  for (let index = 2; index <= 101; index++) {
-    sheet.getCell(index, columns.findIndex((column) => column.id === "status") + 1).dataValidation = {
-      type: "list",
-      allowBlank: true,
-      formulae: ['"Active,Inactive"'],
-      showErrorMessage: true,
+  const statusColumn = columns.findIndex((column) => column.id === "status") + 1;
+  if (statusColumn > 0) for (let index = 2; index <= 101; index++) {
+    sheet.getCell(index, statusColumn).dataValidation = {
+      type: "list", allowBlank: true, formulae: ['"Active,Inactive"'], showErrorMessage: true,
     };
   }
   const buffer = await workbook.xlsx.writeBuffer();
   const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "items-import-template.xlsx";
+  link.download = fileName;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

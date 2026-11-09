@@ -2423,6 +2423,10 @@ export interface ItemBasicInfoResponseDto {
   unitOfMeasurementSymbol: string;
   responsibilityCenterName: string;
   costPrice?: number;
+  wholesalePrice?: number;
+  wholesaleQuantity?: number;
+  promoPrice?: number;
+  discount?: number;
   sellingPrice?: number;
   suggestedPrice?: number;
   /** @nullable */
@@ -2461,6 +2465,10 @@ export interface ItemBasicInfoOptionResponseDto {
   tags: string[];
   status: ItemBasicInfoOptionResponseDtoStatus;
   costPrice?: number;
+  wholesalePrice?: number;
+  wholesaleQuantity?: number;
+  promoPrice?: number;
+  discount?: number;
   sellingPrice?: number;
   suggestedPrice?: number;
   /** @nullable */
@@ -2511,6 +2519,7 @@ export const CreateItemBasicInfoDtoStatus = {
 } as const;
 
 export interface CreateItemBasicInfoDto {
+  pricing?: UpsertItemPricingDto;
   /**
      * Active branch used to resolve automatic item numbering.
      * @minimum 1
@@ -2584,14 +2593,17 @@ export interface QuickEntryItemDto {
   /** @minimum 0 */
   cost: number;
   /** @minimum 0 */
-  suggestedPrice: number;
+  wholesalePrice: number;
+  /** @minimum 1 */
+  wholesaleQuantity: number;
   /** @minimum 0 */
-  sellingPrice: number;
-  /**
-     * @maxLength 100
-     * @nullable
-     */
-  taxTreatment?: string | null;
+  promoPrice: number;
+  /** @minimum 0 @maximum 100 */
+  discount: number;
+  /** @minimum 0 */
+  suggestedPrice: number;
+  /** @maxLength 100 */
+  taxTreatment: string;
 }
 
 export interface CreateItemsQuickEntryDto {
@@ -2667,6 +2679,10 @@ export interface ItemPricingResponseDto {
   id: string;
   itemId: string;
   cost: number;
+  wholesalePrice?: number;
+  wholesaleQuantity?: number;
+  promoPrice?: number;
+  discount?: number;
   sellingPrice: number;
   suggestedPrice: number;
   /** @nullable */
@@ -2678,6 +2694,14 @@ export interface ItemPricingResponseDto {
 export interface UpsertItemPricingDto {
   /** @minimum 0 */
   cost?: number;
+  /** @minimum 0 */
+  wholesalePrice?: number;
+  /** @minimum 1 */
+  wholesaleQuantity?: number;
+  /** @minimum 0 */
+  promoPrice?: number;
+  /** @minimum 0 @maximum 100 */
+  discount?: number;
   /** @minimum 0 */
   sellingPrice?: number;
   /** @minimum 0 */
@@ -3938,7 +3962,20 @@ export interface ItemCategoryOptionResponseDto {
   parentId: string | null;
   behaviors: string[];
   allowSubCategory: boolean;
+  effectiveAccountEntries: ItemCategoryEffectiveAccountEntriesResponseDto;
   status: ItemCategoryOptionResponseDtoStatus;
+}
+
+export interface ItemCategoryAccountEntryResponseDto {
+  accountCode: string;
+  accountTitle: string;
+}
+
+export interface ItemCategoryEffectiveAccountEntriesResponseDto {
+  inventoryAccount: ItemCategoryAccountEntryResponseDto | null;
+  salesAccount: ItemCategoryAccountEntryResponseDto | null;
+  costOfSalesAccount: ItemCategoryAccountEntryResponseDto | null;
+  expenseAccount: ItemCategoryAccountEntryResponseDto | null;
 }
 
 export interface ItemCategoryOptionsResponseDto {

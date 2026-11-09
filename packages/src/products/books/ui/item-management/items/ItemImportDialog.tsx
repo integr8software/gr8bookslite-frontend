@@ -160,7 +160,7 @@ export function ItemImportDialog({
                       onResize={(width) => uploader.setColumnWidths((current) => ({ ...current, [column.id]: width }))}
                     >
                       {column.label}
-                      {["name", "primaryCategory", "uom"].includes(column.id) ? " *" : ""}
+                      {(["name", "itemType", "primaryCategory", "uom", "cost", "wholesalePrice", "wholesaleQuantity", "promoPrice", "discount", "taxTreatment"].includes(column.id) || (column.id === "code" && !uploader.autoCode)) ? " *" : ""}
                     </ModuleImportResizableColumnHeader>
                   ))}
                 </tr>

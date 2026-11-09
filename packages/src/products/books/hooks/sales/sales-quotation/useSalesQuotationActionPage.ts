@@ -69,6 +69,8 @@ export function useSalesQuotationActionPage() {
 
     return applyAssistantSalesQuotationPrefill(initialValues, assistantPrefill);
   });
+  const [cwtEnabled, setCwtEnabledState] = useState(() => Boolean(existingRequest?.items.some((item) => Number(item.ewtRate) > 0)));
+  const cwtVisibilityChangedRef = useRef(false);
   const [errors, setErrors] = useState<SalesQuotationFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -82,9 +84,19 @@ export function useSalesQuotationActionPage() {
     return tax && Number.isFinite(rate) && rate >= 0 ? rate : undefined;
   }, [cwtTaxGroups.data, partyCwtSourceKey]);
   const effectiveItems = useMemo(
-    () => partyCwtRate === undefined ? values.items : values.items.map((item) => recalculateSalesQuotationItem({ ...item, ewtRate: partyCwtRate })),
-    [partyCwtRate, values.items],
+    () => !cwtEnabled
+      ? values.items.map((item) => recalculateSalesQuotationItem({ ...item, ewtRate: 0, ewtAmount: 0 }))
+      : partyCwtRate === undefined
+        ? values.items
+        : values.items.map((item) => recalculateSalesQuotationItem({ ...item, ewtRate: partyCwtRate })),
+    [cwtEnabled, partyCwtRate, values.items],
   );
+
+  useEffect(() => {
+    if (!cwtVisibilityChangedRef.current && values.items.some((item) => Number(item.ewtRate) > 0)) {
+      setCwtEnabledState(true);
+    }
+  }, [values.items]);
 
   useEffect(() => {
     if (mode !== SalesQuotationAddMode || !temporaryTransactionNumberPreview) {
@@ -101,6 +113,9 @@ export function useSalesQuotationActionPage() {
 
     loadedRequestIdRef.current = existingRequest.id;
     setValues(createSalesQuotationFormValues(existingRequest));
+    if (!cwtVisibilityChangedRef.current) {
+      setCwtEnabledState(existingRequest.items.some((item) => Number(item.ewtRate) > 0));
+    }
   }, [existingRequest, mode]);
 
   useEffect(() => {
@@ -156,12 +171,24 @@ export function useSalesQuotationActionPage() {
 
     setValues((current) => ({
       ...current,
-      items: partyCwtRate === undefined ? items : items.map((item) => recalculateSalesQuotationItem({
+      items: !cwtEnabled || partyCwtRate === undefined ? items : items.map((item) => recalculateSalesQuotationItem({
         ...item,
         ewtRate: current.items.find((original) => original.id === item.id)?.ewtRate ?? 0,
       })),
     }));
     setErrors((current) => ({ ...current, items: undefined }));
+  }
+
+  function setCwtEnabled(enabled: boolean) {
+    if (isReadonly) return;
+    cwtVisibilityChangedRef.current = true;
+    setCwtEnabledState(enabled);
+    if (!enabled) {
+      setValues((current) => ({
+        ...current,
+        items: current.items.map((item) => recalculateSalesQuotationItem({ ...item, ewtRate: 0, ewtAmount: 0 })),
+      }));
+    }
   }
 
   function addItem() {
@@ -200,14 +227,14 @@ export function useSalesQuotationActionPage() {
       return undefined;
     }
 
-    if (mode === "edit" && existingRequest && initialEditValues && JSON.stringify(values) === JSON.stringify(initialEditValues)) {
+    if (mode === "edit" && existingRequest && initialEditValues && JSON.stringify({ ...values, items: effectiveItems }) === JSON.stringify(initialEditValues)) {
       draft.clearDraft();
       toast.success("No changes to save.");
       if (navigateAfterSave) router.push(`${SalesQuotationHref}/view/${existingRequest.id}`);
       return existingRequest;
     }
 
-    if (partyCwtSourceKey && partyCwtRate === undefined) {
+    if (cwtEnabled && partyCwtSourceKey && partyCwtRate === undefined) {
       toast.error("The Party CWT tax is unavailable. Check the Party tax setup before saving.");
       return undefined;
     }
@@ -273,6 +300,7 @@ export function useSalesQuotationActionPage() {
 
   return {
     addItem,
+    cwtEnabled,
     errors,
     existingRequest,
     effectiveItems,
@@ -280,12 +308,13 @@ export function useSalesQuotationActionPage() {
     isSubmitting,
     isReadonly,
     isTransactionNumberReadonly,
-    isCwtRateFromParty: partyCwtRate !== undefined,
+    isCwtRateFromParty: cwtEnabled && partyCwtRate !== undefined,
     isLoading,
     mode,
     needsRecord: mode === "edit" || mode === "view",
     previewRecord,
     removeItem,
+    setCwtEnabled,
     setShowPreview,
     showPreview,
     updateField,

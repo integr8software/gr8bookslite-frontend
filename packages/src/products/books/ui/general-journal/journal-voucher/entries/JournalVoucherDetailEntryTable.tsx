@@ -12,7 +12,7 @@ import { useDataEntryTablePreferences } from "@gr8books/frontend/shared/hooks/mo
 import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
-import { JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 type DetailRow = JournalVoucherSourceDetail & { id: string; transactionDetail: string };
@@ -63,7 +63,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       value: code.sourceKey || code.id || code.taxCode,
     })), [taxCodes]);
   const atcOptions = useMemo<(AppAdvancedDropdownOption & { taxType: string })[]>(() => taxCodes
-    .filter((code) => [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, "FWT"].includes(code.taxType.trim().toUpperCase()) && code.status?.trim().toUpperCase() !== "INACTIVE")
+    .filter((code) => [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType].includes(code.taxType.trim().toUpperCase()) && code.status?.trim().toUpperCase() !== "INACTIVE")
     .map((code) => ({
       taxType: code.taxType.trim().toUpperCase(),
       description: code.taxDescription.replace(/^[A-Z]{1,3}\s?\d{0,3}(?:\.\d+)?\s*\|\s*/, "").trim() || code.taxDescription,
@@ -104,7 +104,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
             }} />
           );
           if (id === "vatType" || id === "atc") {
-            const types = id === "vatType" ? [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType] : [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, "FWT"];
+            const types = id === "vatType" ? [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType] : [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType];
             const selected = resolveJournalVoucherTaxCode(taxCodes, row[id], types);
             const value = selected ? selected.sourceKey || selected.id || selected.taxCode : String(row[id] ?? "");
             const options = id === "vatType" ? vatOptions.filter(option => page.getDetailTaxTypes(row).vat.includes(option.taxType)) : atcOptions.filter(option => page.getDetailTaxTypes(row).atc.includes(option.taxType));
@@ -129,7 +129,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
         }
         const value = row[id];
         const tax = id === "vatType" || id === "atc"
-          ? resolveJournalVoucherTaxCode(taxCodes, String(value ?? ""), id === "vatType" ? [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType] : [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, "FWT"])
+          ? resolveJournalVoucherTaxCode(taxCodes, String(value ?? ""), id === "vatType" ? [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType] : [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType])
           : undefined;
         const display = id === "referenceNo" ? (row.source === "JV" ? "" : `${row.source}:${row.voucherNo}`) : amountColumns.has(id)
           ? formatJournalVoucherAmount(Number(value ?? 0))

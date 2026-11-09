@@ -52,6 +52,7 @@ import {
   PettyCashReplenishmentAddLink,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 
+import { ModuleScopePcr } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalAudit";
 import { PurchaseOrderHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
 import { PurchaseRequestHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
 import { useRouter } from "next/navigation";
@@ -184,7 +185,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     );
     const linkedReference = resolvedReferenceRows.find((row) => row.moduleRefNo.trim().toLowerCase() === reference.toLowerCase());
     const workflowPcr = pettyCashSource.data?.pcr;
-    const pcrHref = sourcePrefix.toUpperCase() === "PCR"
+    const pcrHref = sourcePrefix.toUpperCase() === ModuleScopePcr
       ? linkedReference?.href ?? (workflowPcr?.no.trim().toLowerCase() === moduleRefNo.toLowerCase()
         ? getPettyCashReplenishmentViewLink(workflowPcr.id)
         : undefined)
@@ -646,7 +647,7 @@ function PettyCashWorkflowTracker({
   onStepClick,
   onCreatePayment,
 }: {
-  currentStep: "PCV" | "PCR" | "DV" | "CV";
+  currentStep: "PCV" | typeof ModuleScopePcr | "DV" | "CV";
   pcv?: DisbursementVoucherWorkflowDocument;
   pcr?: DisbursementVoucherWorkflowDocument;
   canCreateReplenishment?: boolean;
@@ -694,11 +695,11 @@ function PettyCashWorkflowTracker({
           href: currentStep !== "PCV" && pcv?.id ? getPettyCashVoucherViewLink(pcv.id) : undefined,
         },
         {
-          code: "PCR",
+          code: ModuleScopePcr,
           label: "Petty Cash Replenishment",
           documentNo: pcr?.no,
           href:
-            currentStep !== "PCR" && pcr?.id
+            currentStep !== ModuleScopePcr && pcr?.id
               ? getPettyCashReplenishmentViewLink(pcr.id)
               : canCreateReplenishment
                 ? (pcrAddHref ?? PettyCashReplenishmentAddLink)

@@ -38,6 +38,7 @@ import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/t
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useFormSignatories } from "@gr8books/frontend/shared/hooks/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
+import { ModuleScopePcv } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/usePettyCashVoucherApprovalAudit";
 import { ModuleScopePcr, usePettyCashReplenishmentApprovalAudit } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalAudit";
 
 import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
@@ -128,7 +129,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
       router.push(step.href);
       return;
     }
-    if (step.code !== "PCV" || page.isSubmitting) return;
+    if (step.code !== ModuleScopePcv || page.isSubmitting) return;
     if (!sourcePettyCashVoucherId) {
       toast.error("Copy from a Petty Cash Voucher before navigating to its source.");
       return;
@@ -157,7 +158,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     if (savedPcr.status === PettyCashReplenishmentStatuses.ForApproval) {
       if (!page.record) router.replace(getPettyCashReplenishmentViewLink(savedPcr.id));
       showApprovalRequiredToast({
-        moduleCode: "PCR",
+        moduleCode: ModuleScopePcr,
         moduleLabel: "Petty Cash Replenishment",
         documentNo: savedPcr.transactionNo,
         referenceId: savedPcr.id,
@@ -221,7 +222,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           onApprovalRemarksChange={setApprovalRemarks}
         />
         <PettyCashWorkflowTracker
-          currentStep="PCR"
+          currentStep={ModuleScopePcr}
           pcv={sourcePettyCashVoucherId ? { id: sourcePettyCashVoucherId, no: sourcePettyCashVoucherNo } : undefined}
           pcr={{ id: page.record?.id, no: page.values.transactionNo }}
           payment={linkedPayment}
@@ -347,7 +348,7 @@ function PettyCashWorkflowTracker({
   onStepClick,
   onCreatePayment,
 }: {
-  currentStep: "PCV" | "PCR" | "DV" | "CV";
+  currentStep: typeof ModuleScopePcv | typeof ModuleScopePcr | "DV" | "CV";
   pcv?: PettyCashReplenishmentWorkflowDocument;
   pcr?: PettyCashReplenishmentWorkflowDocument;
   canCreateReplenishment?: boolean;
@@ -389,17 +390,17 @@ function PettyCashWorkflowTracker({
       }
       steps={[
         {
-          code: "PCV",
+          code: ModuleScopePcv,
           label: "Petty Cash Voucher",
           documentNo: pcv?.no,
-          href: currentStep !== "PCV" && pcv?.id ? getPettyCashVoucherViewLink(pcv.id) : undefined,
+          href: currentStep !== ModuleScopePcv && pcv?.id ? getPettyCashVoucherViewLink(pcv.id) : undefined,
         },
         {
-          code: "PCR",
+          code: ModuleScopePcr,
           label: "Petty Cash Replenishment",
           documentNo: pcr?.no,
           href:
-            currentStep !== "PCR" && pcr?.id
+            currentStep !== ModuleScopePcr && pcr?.id
               ? getPettyCashReplenishmentViewLink(pcr.id)
               : canCreateReplenishment
                 ? (pcrAddHref ?? PettyCashReplenishmentAddLink)

@@ -11,7 +11,7 @@ import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { RevolvingFundLink, RevolvingFundStatuses, getRevolvingFundViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
-import { RevolvingFundReplenishmentAddLink, RevolvingFundReplenishmentStatuses, getRevolvingFundReplenishmentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+import { ModuleScopeRfr, RevolvingFundReplenishmentAddLink, RevolvingFundReplenishmentStatuses, getRevolvingFundReplenishmentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
@@ -122,7 +122,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories("RF");
   async function handleTrackerStepClick(step: { code: string }) {
-    if (step.code !== "RFR" || page.isSubmitting) return;
+    if (step.code !== ModuleScopeRfr || page.isSubmitting) return;
     const savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
     if (!savedRf) return;
     const query = new URLSearchParams({ sourceRfId: savedRf.id, sourceRfNo: savedRf.transactionNo });
@@ -411,7 +411,7 @@ function RevolvingFundWorkflowTracker({
   onStepClick,
   onCreatePayment,
 }: {
-  currentStep: "RF" | "RFR" | "DV" | "CV";
+  currentStep: "RF" | typeof ModuleScopeRfr | "DV" | "CV";
   rf?: RevolvingFundWorkflowDocument;
   rfr?: RevolvingFundWorkflowDocument;
   payment?: RevolvingFundWorkflowDocument & { kind: "CV" | "DV" };
@@ -458,11 +458,11 @@ function RevolvingFundWorkflowTracker({
           href: currentStep !== "RF" && rf?.id ? getRevolvingFundViewLink(rf.id) : undefined,
         },
         {
-          code: "RFR",
+          code: ModuleScopeRfr,
           label: "Revolving Fund Replenishment",
           documentNo: rfr?.no,
           href:
-            currentStep !== "RFR" && rfr?.id
+            currentStep !== ModuleScopeRfr && rfr?.id
               ? getRevolvingFundReplenishmentViewLink(rfr.id)
               : canCreateReplenishment
                 ? replenishmentAddHref

@@ -4,8 +4,8 @@ import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { fetchCashAdvanceSettlementCandidates, mapCashAdvanceRefundCopyRecord } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
@@ -15,8 +15,9 @@ import {
   useOfficialReceiptCurrency,
   useOfficialReceiptActionForm,
   useOfficialReceiptJournalVoucherCopyFrom,
+  type OfficialReceiptModuleConfig,
 } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceipt";
-import type { OfficialReceiptModuleConfig } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceipt";
+
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
@@ -26,6 +27,7 @@ import { useCashVoucherDefaultAccounts } from "@gr8books/frontend/products/books
 import type {
   OfficialReceiptActionMode,
   OfficialReceiptCopyFromRecord,
+  OfficialReceiptLinkedReferenceOptions,
 } from "@gr8books/frontend/products/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
 import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
@@ -44,8 +46,11 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
-import { CashAdvanceLinkedReferenceTable as ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceLinkedReferenceTable";
+
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
+
+import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import { useOfficialReceiptLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceiptWorkflowSources";
 
 type OfficialReceiptActionPageProps<
   TReceipt = Parameters<typeof useOfficialReceiptActionForm>[3] extends OfficialReceiptModuleConfig<infer TConfigReceipt>
@@ -226,7 +231,7 @@ function OfficialReceiptActionInner<TReceipt>({
             />
           </TransactionSection>
         </div>
-        <ModuleReferenceTable referenceText="" sourceCashAdvanceNo={receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : "")} receiptType="OR" receiptId={recordId} currentDocumentNo={receiptForm.values.receiptNo}
+        <OfficialReceiptLinkedReferenceTable referenceText="" sourceCashAdvanceNo={receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : "")} receiptType="OR" receiptId={recordId} currentDocumentNo={receiptForm.values.receiptNo}
           number={3}
           collapsible
           rows={
@@ -394,4 +399,52 @@ function createPaymentTypeOptions(records: PaymentTypeRecord[]): AppAdvancedDrop
         value: record.id,
       })),
   ];
+}
+
+function OfficialReceiptLinkedReferenceTable({
+  referenceText,
+  sourceCashAdvanceNo,
+  sourceDocument,
+  receiptType,
+  receiptId,
+  currentDocumentNo,
+  rows,
+  emptyMessage = "No linked Cash Advance references.",
+  emptyState,
+  ...props
+}: ComponentProps<typeof ModuleReferenceTable> & Omit<OfficialReceiptLinkedReferenceOptions, "rows">) {
+  const { mergedRows, isLoading, isError, hasLinkedRows, retry } = useOfficialReceiptLinkedReferences({
+    referenceText,
+    sourceCashAdvanceNo,
+    sourceDocument,
+    receiptType,
+    receiptId,
+    currentDocumentNo,
+    rows,
+  });
+  return (
+    <>
+      {isLoading ? (
+        <p role="status" className="text-sm">
+          Loading Cash Advance references...
+        </p>
+      ) : null}
+      {isError ? (
+        <p role="alert" className="text-sm">
+          Could not load Cash Advance references.{" "}
+          <button type="button" className="underline" onClick={retry}>
+            Retry
+          </button>
+        </p>
+      ) : null}
+      {(!isLoading && !isError) || mergedRows.length > 0 ? (
+        <ModuleReferenceTable
+          {...props}
+          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          rows={mergedRows}
+          showAmount={hasLinkedRows || props.showAmount}
+        />
+      ) : null}
+    </>
+  );
 }

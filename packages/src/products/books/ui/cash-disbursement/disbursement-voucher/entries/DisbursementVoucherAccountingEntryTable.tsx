@@ -35,6 +35,7 @@ export function DisbursementVoucherAccountingEntryTable({
   onInsertEntry,
   onMoveEntry,
   onRemoveEntry,
+  sectionNumber = 6,
   totalCredit = 0,
   totalDebit = 0,
   variance = 0,
@@ -59,9 +60,7 @@ export function DisbursementVoucherAccountingEntryTable({
     protectedColumnIds: ProtectedDisbursementEntryColumnIds,
   });
 
-  const visibleAccountingColumnOrder = accountingColumnOrder.filter((columnId) =>
-    !MultiCheckColumnIds.has(columnId) && visibleAccountingColumnIds.includes(columnId),
-  );
+  const visibleAccountingColumnOrder = accountingColumnOrder.filter((columnId) => visibleAccountingColumnIds.includes(columnId) && !MultiCheckColumnIds.has(columnId));
 
   const columns = useMemo(
     () =>
@@ -71,7 +70,8 @@ export function DisbursementVoucherAccountingEntryTable({
           if (!col) return null;
           return {
             ...col,
-            header: accountingColumnLabels[columnId] || col.header,
+            preserveWidth: false,
+            header: accountingColumnLabels[columnId],
             stickyLeft: index < 2,
             width: accountingColumnWidths[columnId] ?? col.width,
           };
@@ -140,7 +140,7 @@ export function DisbursementVoucherAccountingEntryTable({
   return (
     <ModuleDataEntry rowNumberColumnWidth={48} bordered
       isRowReadonly={isPaymentVoucherSourceLockedEntry}
-      sectionNumber={6}
+      sectionNumber={sectionNumber}
       integratedHeader
       collapsible
       collapseOnHeaderClick
@@ -161,6 +161,7 @@ export function DisbursementVoucherAccountingEntryTable({
           Variance: {formatAmount(computedVariance)}
         </span>
       }
+      summaryEndColumnId="credit"
       columns={columns}
       columnOptions={columnOptions}
       rows={orderedAccountingRows}

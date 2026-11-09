@@ -36,6 +36,12 @@
   :root[data-app-theme="midnight-dark"] .books-ui table :is(th, td) :is(input, select, textarea) {
     -webkit-text-fill-color: var(--foreground) !important;
   }
+
+  [data-module-data-entry-table] th [data-required-indicator],
+  .books-ui table th [data-required-indicator],
+  :root[data-app-theme="midnight-dark"] .books-ui table th [data-required-indicator] {
+    color: #dc2626 !important;
+  }
 }
 
 .sales-invoice-entry .module-data-entry-compact button:has(> svg.lucide-plus),

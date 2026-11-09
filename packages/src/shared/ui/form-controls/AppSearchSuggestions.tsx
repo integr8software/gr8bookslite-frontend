@@ -216,7 +216,7 @@ export function AppSearchSuggestions<TItem>({
 						activeItem ? `${listboxId}-${getKey(activeItem)}` : undefined
 					}
 					className={joinClasses(
-						"min-w-0 flex-1 bg-transparent text-darknavy outline-none placeholder:text-darknavy/35",
+						"h-full! min-h-0! min-w-0 flex-1 border-0! bg-transparent! p-0! text-darknavy shadow-none! outline-none placeholder:text-darknavy/35",
 						compact ? "text-sm font-normal" : "text-base font-semibold",
 					)}
 				/>

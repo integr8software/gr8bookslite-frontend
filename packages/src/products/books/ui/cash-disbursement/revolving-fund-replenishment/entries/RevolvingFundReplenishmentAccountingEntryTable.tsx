@@ -163,6 +163,8 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
       onUpdateColumnHeader={handleUpdateColumnHeader}
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
+      summaryEndColumnId="credit"
+      summaryEndContent={<span className="text-sm font-semibold text-darknavy">Variance: {Math.abs(totalDebit - totalCredit).toFixed(2)}</span>}
       summaryCells={{ debit: totalDebit.toFixed(2), credit: totalCredit.toFixed(2) }}
     />
   );

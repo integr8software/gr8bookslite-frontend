@@ -258,3 +258,5 @@ export type RevolvingFundRecord = {
 
 export type RevolvingFundFormErrors = Partial<Record<keyof RevolvingFundFormValues | "items", string>>;
 export type RevolvingFundUpdateStatusHandler = (record: RevolvingFundRecord, status: RevolvingFundStatus, reason?: string) => void;
+
+export type RevolvingFundWorkflowDocument = { id?: string; no?: string };

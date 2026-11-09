@@ -1,13 +1,14 @@
-import { getExpenseEntryColumnTotal } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
-import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
+import {
+  getExpenseEntryColumnTotal,
+  applyVoucherPartyToEntryUpdates,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
+
 import { useCallback, useMemo } from "react";
 import {
   DefaultDisbursementEntryColumnWidths,
   DisbursementEntryColumnLabels,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
-import {
-  applyVoucherPartyToEntryUpdates,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
+
 import { useDisbursementVoucherEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherEntryLookups";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type {
@@ -17,6 +18,9 @@ import type { DisbursementLineEntry } from "@gr8books/frontend/products/books/ty
 import { DisbursementVoucherAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherAccountingEntryTable";
 import { createDisbursementAccountingEntryColumns } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryColumns";
 import { DisbursementVoucherDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherDetailEntryTable";
+import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
@@ -30,6 +34,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     errors,
     isMultiCheckNumber,
     isReadonly,
+    isCashAdvanceFlow,
     onAddEntries,
     onAddDisbursementType,
     onAddPartyName,
@@ -46,6 +51,8 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     partyName,
     paymentMethod,
     paymentTypeRecord,
+    reimbursementJournalNo,
+    reimbursementRemarks,
     responsibilityCenterOptions: liveResponsibilityCenterOptions,
     totalCredit,
     totalDebit,
@@ -114,6 +121,8 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
       onUpdateEntry,
       onUpdateEntryFields,
       partyOptions,
+      reimbursementJournalNo,
+      reimbursementRemarks,
       responsibilityCenterOptions,
       taxCodes,
       vatOptions,
@@ -136,6 +145,8 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     onUpdateEntry,
     onUpdateEntryFields,
     partyOptions,
+    reimbursementJournalNo,
+    reimbursementRemarks,
     responsibilityCenterOptions,
     taxCodes,
     vatOptions,
@@ -144,6 +155,8 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   return (
     <div className="grid gap-5">
       <DisbursementVoucherDetailEntryTable
+        key={isCashAdvanceFlow ? "cash-advance" : "standard"}
+        isCashAdvanceFlow={isCashAdvanceFlow}
         accountingColumns={detailColumns}
         canAddDisbursementType={canAddDisbursementType}
         canAddResponsibilityCenter={canAddResponsibilityCenter}
@@ -171,20 +184,27 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         updateExpenseEntryFields={updateExpenseEntryFields}
         vatOptions={vatOptions}
       />
-      <CashDisbursementTotalsSection
+      {!isCashAdvanceFlow && <TransactionTotalsSummary
         number={5}
         title="Disbursement Voucher Totals"
-        currency={currency}
         rows={[
-          { label: "Subtotal (Gross Amount)", amount: getExpenseEntryColumnTotal(expenseRows, "amount") },
-          { label: "Net of VAT", amount: getExpenseEntryColumnTotal(expenseRows, "netAmount") },
-          { label: "Input VAT", amount: getExpenseEntryColumnTotal(expenseRows, "vatAmount") },
-          { label: "Less: Withholding Tax", amount: getExpenseEntryColumnTotal(expenseRows, "atcAmount"), deduction: true },
+          {
+            label: "Subtotal (Gross Amount)",
+            value: formatDisbursementVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "amount"), currency),
+          },
+          { label: "Net of VAT", value: formatDisbursementVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "netAmount"), currency) },
+          { label: "Input VAT", value: formatDisbursementVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "vatAmount"), currency) },
+          {
+            label: "Less: Withholding Tax",
+            value: formatDisbursementVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "atcAmount"), currency, true),
+          },
         ]}
         totalLabel="Amount for Disbursement"
-        totalAmount={getExpenseEntryColumnTotal(expenseRows, "disburseAmount")}
-      />
+        totalValue={formatDisbursementVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "disburseAmount"), currency)}
+        className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
+      />}
       <DisbursementVoucherAccountingEntryTable
+        sectionNumber={isCashAdvanceFlow ? 5 : 6}
         accountingColumns={accountingColumns}
         accountingRows={entries}
         errors={errors}
@@ -202,4 +222,8 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
       />
     </div>
   );
+}
+
+function formatDisbursementVoucherSummaryMoney(amount: number | string, currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
 }

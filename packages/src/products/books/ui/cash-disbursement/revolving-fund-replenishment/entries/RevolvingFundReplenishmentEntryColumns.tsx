@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { getRevolvingFundViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import type {
   RevolvingFundReplenishmentAccountingEntryColumnsParams,
@@ -201,15 +200,10 @@ export function createRevolvingFundReplenishmentLineColumns({
 }
 
 export function createRevolvingFundReplenishmentAccountingColumns({
-  canAddResponsibilityCenter,
   columnLabels,
   columnWidths,
   isReadonly = false,
-  onOpenResponsibilityCenterDrawer,
-  onResponsibilityCenterLookupOpen,
-  onResponsibilityCenterSearchChange,
   onUpdateEntry,
-  responsibilityCenterOptions = [],
 }: RevolvingFundReplenishmentAccountingEntryColumnsParams): Record<
   RevolvingFundReplenishmentAccountingColumnId,
   ModuleDataEntryColumn<RevolvingFundReplenishmentAccountingEntry>
@@ -306,13 +300,6 @@ export function createRevolvingFundReplenishmentAccountingColumns({
       widthClassName: "w-auto",
       renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountTitle} />,
     },
-    atcTreatment: {
-      header: columnLabels.atcTreatment,
-      id: "atcTreatment",
-      width: columnWidths.atcTreatment,
-      widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={AtcTreatmentSelectionOptions.find(({ value }) => value === row.atcTreatment)?.name ?? ""} />,
-    },
     debit: {
       header: columnLabels.debit,
       id: "debit",
@@ -326,57 +313,6 @@ export function createRevolvingFundReplenishmentAccountingColumns({
       width: columnWidths.credit,
       widthClassName: "w-auto",
       renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.credit} />,
-    },
-    responsibilityCenterCode: {
-      header: columnLabels.responsibilityCenterCode,
-      id: "responsibilityCenterCode",
-      width: columnWidths.responsibilityCenterCode,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.responsibilityCenterCode ?? ""}
-          readOnly={isReadonly}
-          placeholder=""
-          onChange={(value) => onUpdateEntry?.(row.id, { responsibilityCenterCode: value })}
-        />
-      ),
-    },
-    responsibilityCenter: {
-      header: columnLabels.responsibilityCenter,
-      id: "responsibilityCenter",
-      width: columnWidths.responsibilityCenter,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryDropdownCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.responsibilityCenterCode || row.responsibilityCenter || ""}
-          readOnly={isReadonly}
-          options={responsibilityCenterOptions}
-          placeholder=""
-          searchPlaceholder="Search Responsibility Center"
-          addAction={
-            !isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer
-              ? { label: "Add Responsibility Center", onClick: () => onOpenResponsibilityCenterDrawer(row.id) }
-              : undefined
-          }
-          onOpen={onResponsibilityCenterLookupOpen}
-          onSearchChange={onResponsibilityCenterSearchChange}
-          onChange={(value) => {
-            const selectedCenter = responsibilityCenterOptions.find(
-              (option) => option.value === value || option.label === value || option.name === value,
-            );
-            const code = String(selectedCenter?.label ?? selectedCenter?.value ?? value);
-            const name = selectedCenter?.name ?? selectedCenter?.description ?? String(value);
-            onUpdateEntry?.(row.id, {
-              responsibilityCenterCode: code,
-              responsibilityCenter: name,
-            });
-          }}
-        />
-      ),
     },
   };
 }

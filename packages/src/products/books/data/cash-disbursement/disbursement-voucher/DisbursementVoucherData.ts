@@ -1014,3 +1014,38 @@ function createDisbursementTaxDetails({
     amount: roundCurrency(sign * Math.max(absoluteAmount - Math.abs(atcAmount), 0)),
   };
 }
+
+export function getPettyCashReplenishmentReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^PCR:/i.test(reference))
+      ?.slice(4)
+      .trim() ?? ""
+  );
+}
+
+export function getRevolvingFundReplenishmentReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^RFR:/i.test(reference))
+      ?.slice(4)
+      .trim() ?? ""
+  );
+}
+
+export function getCashAdvanceReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^CA:/i.test(reference))
+      ?.split(":")
+      .slice(1)
+      .join(":")
+      .trim() ?? ""
+  );
+}

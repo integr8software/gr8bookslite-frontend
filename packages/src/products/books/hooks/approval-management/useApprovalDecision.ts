@@ -12,6 +12,9 @@ import {
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import { ApprovedStatus } from "@gr8books/frontend/products/books/constants/approval-management/ApprovalTransactionConstants";
 import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
+import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import type { CashAdvanceRowApproval } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 
 export type ApprovalDecisionReference = {
   enabled?: boolean;
@@ -30,6 +33,7 @@ export function useApprovalDecision({
   queryKey: QueryKey;
 }) {
   const companyId = useAppStore((state) => state.activeCompanyId);
+  const branchId = useAppStore((state) => state.activeBranchId);
   const queryClient = useQueryClient();
   const [isPending, setIsPending] = useState(false);
   const transactionsQuery = useQuery({
@@ -44,12 +48,12 @@ export function useApprovalDecision({
       (item.referenceId === referenceId || item.referenceNo === referenceNo),
   );
 
-  async function decide(action: "approve" | "disapprove", remarks: string) {
+  async function decide(action: "approve" | "disapprove", remarks: string, cashAdvanceRows?: CashAdvanceRowApproval[]) {
     if (!transaction?.canUpdateStatus) return false;
 
     setIsPending(true);
     try {
-      const payload = { transactionId: transaction.id, data: { remarks: remarks.trim() || null } };
+      const payload = { transactionId: transaction.id, data: { remarks: remarks.trim() || null, ...(action === "approve" && cashAdvanceRows !== undefined ? { cashAdvanceRows } : {}) } };
       const updatedTransaction = action === "approve"
         ? await ApproveApprovalTransaction(payload)
         : await DisapproveApprovalTransaction(payload);
@@ -61,6 +65,10 @@ export function useApprovalDecision({
         queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(companyId) }),
         queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory(moduleScope, referenceId) }),
         queryClient.invalidateQueries({ queryKey }),
+        ...(moduleScope === "CV" || moduleScope === "DV" ? [
+          queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.all(companyId, branchId) }),
+          queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
+        ] : []),
       ]);
       toast.success(
         action === "approve" && updatedTransaction.status !== ApprovedStatus
@@ -76,5 +84,5 @@ export function useApprovalDecision({
     }
   }
 
-  return { canDecide: Boolean(enabled && transaction?.canUpdateStatus), decide, isPending };
+  return { canDecide: Boolean(enabled && transaction?.canUpdateStatus), decide, isPending, transaction };
 }

@@ -2423,6 +2423,10 @@ export interface ItemBasicInfoResponseDto {
   unitOfMeasurementSymbol: string;
   responsibilityCenterName: string;
   costPrice?: number;
+  wholesalePrice?: number;
+  wholesaleQuantity?: number;
+  promoPrice?: number;
+  discount?: number;
   sellingPrice?: number;
   suggestedPrice?: number;
   /** @nullable */
@@ -2461,6 +2465,10 @@ export interface ItemBasicInfoOptionResponseDto {
   tags: string[];
   status: ItemBasicInfoOptionResponseDtoStatus;
   costPrice?: number;
+  wholesalePrice?: number;
+  wholesaleQuantity?: number;
+  promoPrice?: number;
+  discount?: number;
   sellingPrice?: number;
   suggestedPrice?: number;
   /** @nullable */
@@ -2511,6 +2519,7 @@ export const CreateItemBasicInfoDtoStatus = {
 } as const;
 
 export interface CreateItemBasicInfoDto {
+  pricing?: UpsertItemPricingDto;
   /**
      * Active branch used to resolve automatic item numbering.
      * @minimum 1
@@ -2584,14 +2593,17 @@ export interface QuickEntryItemDto {
   /** @minimum 0 */
   cost: number;
   /** @minimum 0 */
-  suggestedPrice: number;
+  wholesalePrice: number;
+  /** @minimum 1 */
+  wholesaleQuantity: number;
   /** @minimum 0 */
-  sellingPrice: number;
-  /**
-     * @maxLength 100
-     * @nullable
-     */
-  taxTreatment?: string | null;
+  promoPrice: number;
+  /** @minimum 0 @maximum 100 */
+  discount: number;
+  /** @minimum 0 */
+  suggestedPrice: number;
+  /** @maxLength 100 */
+  taxTreatment: string;
 }
 
 export interface CreateItemsQuickEntryDto {
@@ -2667,6 +2679,10 @@ export interface ItemPricingResponseDto {
   id: string;
   itemId: string;
   cost: number;
+  wholesalePrice?: number;
+  wholesaleQuantity?: number;
+  promoPrice?: number;
+  discount?: number;
   sellingPrice: number;
   suggestedPrice: number;
   /** @nullable */
@@ -2678,6 +2694,14 @@ export interface ItemPricingResponseDto {
 export interface UpsertItemPricingDto {
   /** @minimum 0 */
   cost?: number;
+  /** @minimum 0 */
+  wholesalePrice?: number;
+  /** @minimum 1 */
+  wholesaleQuantity?: number;
+  /** @minimum 0 */
+  promoPrice?: number;
+  /** @minimum 0 @maximum 100 */
+  discount?: number;
   /** @minimum 0 */
   sellingPrice?: number;
   /** @minimum 0 */
@@ -3938,7 +3962,20 @@ export interface ItemCategoryOptionResponseDto {
   parentId: string | null;
   behaviors: string[];
   allowSubCategory: boolean;
+  effectiveAccountEntries: ItemCategoryEffectiveAccountEntriesResponseDto;
   status: ItemCategoryOptionResponseDtoStatus;
+}
+
+export interface ItemCategoryAccountEntryResponseDto {
+  accountCode: string;
+  accountTitle: string;
+}
+
+export interface ItemCategoryEffectiveAccountEntriesResponseDto {
+  inventoryAccount: ItemCategoryAccountEntryResponseDto | null;
+  salesAccount: ItemCategoryAccountEntryResponseDto | null;
+  costOfSalesAccount: ItemCategoryAccountEntryResponseDto | null;
+  expenseAccount: ItemCategoryAccountEntryResponseDto | null;
 }
 
 export interface ItemCategoryOptionsResponseDto {
@@ -4733,7 +4770,9 @@ export interface PartyResponseDto {
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
   purchaseType: string[];
+  /** Employee advance Disbursement Type ID. */
   employeeAdvanceAccount: string;
+  /** Employee payable Disbursement Type ID, linked to a posting account. */
   employeePayableAccount: string;
   cashAdvanceLimit: string;
   accountingAccounts: PartyAccountingAccountsResponseDto;
@@ -4810,7 +4849,9 @@ export interface PartyAccountingAccountIdsResponseDto {
   customerAdvanceAccount: string;
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
+  /** Default employee advance Disbursement Type ID. */
   employeeAdvanceAccount: string;
+  /** Default employee payable Disbursement Type ID, linked to a posting account. */
   employeePayableAccount: string;
 }
 
@@ -4957,7 +4998,9 @@ export interface PartyOptionResponseDto {
   customerAdvanceAccount?: string;
   defaultPayableAccount?: string;
   vendorAdvanceAccount?: string;
+  /** Employee advance Disbursement Type ID. */
   employeeAdvanceAccount?: string;
+  /** Employee payable Disbursement Type ID, linked to a posting account. */
   employeePayableAccount?: string;
   accountingAccounts?: PartyAccountingAccountsResponseDto;
   termId?: string;
@@ -5212,11 +5255,13 @@ export interface CreatePartyDto {
   /** @nullable */
   purchaseType?: CreatePartyDtoPurchaseTypeItem[] | null;
   /**
+     * Employee advance Disbursement Type ID.
      * @maxLength 80
      * @nullable
      */
   employeeAdvanceAccount?: string | null;
   /**
+     * Employee payable Disbursement Type ID, linked to a posting account.
      * @maxLength 80
      * @nullable
      */
@@ -5498,11 +5543,13 @@ export interface UpdatePartyDto {
   /** @nullable */
   purchaseType?: UpdatePartyDtoPurchaseTypeItem[] | null;
   /**
+     * Employee advance Disbursement Type ID.
      * @maxLength 80
      * @nullable
      */
   employeeAdvanceAccount?: string | null;
   /**
+     * Employee payable Disbursement Type ID, linked to a posting account.
      * @maxLength 80
      * @nullable
      */
@@ -8249,6 +8296,7 @@ export const CashAdvanceSettingsResponseDtoDueOffsetUnit = {
 } as const;
 
 export interface CashAdvanceSettingsResponseDto {
+  allowedRefundDocumentTypes: ('AR' | 'CR' | 'OR')[];
   dueOffset: number;
   dueOffsetUnit: CashAdvanceSettingsResponseDtoDueOffsetUnit;
   defaultLiquidationDueDays: number;
@@ -8275,6 +8323,8 @@ export const SaveCashAdvanceSettingsDtoDueOffsetUnit = {
 } as const;
 
 export interface SaveCashAdvanceSettingsDto {
+  /** Allowed receipt modules for unused Cash Advance returns. Select at least one. */
+  allowedRefundDocumentTypes?: ('AR' | 'CR' | 'OR')[];
   /**
      * Branch override; omit for the company default.
      * @minimum 1
@@ -14977,7 +15027,6 @@ export interface CashAdvanceItemDto {
   cashAdvanceLimit?: string;
   cashAdvanceBalance?: string;
   particulars?: string;
-  remarks?: string;
   responsibilityCenter?: string;
   /** Responsibility center ID */
   responsibilityCenterId?: string;
@@ -14994,7 +15043,6 @@ export interface CashAdvanceAccountingEntryDto {
   partyName?: string;
   particulars?: string;
   responsibilityCenter?: string;
-  remarks?: string;
 }
 
 export type CreateCashAdvanceDtoStatus = typeof CreateCashAdvanceDtoStatus[keyof typeof CreateCashAdvanceDtoStatus];
@@ -24042,88 +24090,6 @@ export type JournalVoucherControllerFindAllV1SortDirection = typeof JournalVouch
 
 
 export const JournalVoucherControllerFindAllV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type JournalVoucherControllerSuggestTransactionNumberV1Params = {
-/**
- * Originating voucher foreign key.
- * @pattern ^[1-9]\d*$
- */
-sourceVoucherId?: string;
-/**
- * Filter by the originating Cash Voucher or Disbursement Voucher kind.
- */
-sourceVoucherKind?: JournalVoucherControllerSuggestTransactionNumberV1SourceVoucherKind;
-/**
- * Filter by the originating voucher number.
- * @maxLength 120
- */
-sourceVoucherNo?: string;
-/**
- * @maxLength 120
- */
-search?: string;
-/**
- * @minimum 1
- */
-branchUnitId?: number;
-status?: JournalVoucherControllerSuggestTransactionNumberV1Status;
-documentDateFrom?: string;
-documentDateTo?: string;
-amountFrom?: number;
-amountTo?: number;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 500
- */
-limit?: number;
-sortBy?: JournalVoucherControllerSuggestTransactionNumberV1SortBy;
-sortDirection?: JournalVoucherControllerSuggestTransactionNumberV1SortDirection;
-};
-
-export type JournalVoucherControllerSuggestTransactionNumberV1SourceVoucherKind = typeof JournalVoucherControllerSuggestTransactionNumberV1SourceVoucherKind[keyof typeof JournalVoucherControllerSuggestTransactionNumberV1SourceVoucherKind];
-
-
-export const JournalVoucherControllerSuggestTransactionNumberV1SourceVoucherKind = {
-  CV: 'CV',
-  DV: 'DV',
-} as const;
-
-export type JournalVoucherControllerSuggestTransactionNumberV1Status = typeof JournalVoucherControllerSuggestTransactionNumberV1Status[keyof typeof JournalVoucherControllerSuggestTransactionNumberV1Status];
-
-
-export const JournalVoucherControllerSuggestTransactionNumberV1Status = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export type JournalVoucherControllerSuggestTransactionNumberV1SortBy = typeof JournalVoucherControllerSuggestTransactionNumberV1SortBy[keyof typeof JournalVoucherControllerSuggestTransactionNumberV1SortBy];
-
-
-export const JournalVoucherControllerSuggestTransactionNumberV1SortBy = {
-  transactionNo: 'transactionNo',
-  documentDate: 'documentDate',
-  totalDebit: 'totalDebit',
-  totalCredit: 'totalCredit',
-  currencyCode: 'currencyCode',
-  status: 'status',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-} as const;
-
-export type JournalVoucherControllerSuggestTransactionNumberV1SortDirection = typeof JournalVoucherControllerSuggestTransactionNumberV1SortDirection[keyof typeof JournalVoucherControllerSuggestTransactionNumberV1SortDirection];
-
-
-export const JournalVoucherControllerSuggestTransactionNumberV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;

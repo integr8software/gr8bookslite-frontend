@@ -40,6 +40,8 @@ import { validateItemImportRows } from "@gr8books/frontend/products/books/valida
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { getItemTaxClassificationOptions } from "@gr8books/frontend/products/books/data/item-management/items/ItemTaxClassificationData";
+import { useTaxDefinitionOptions } from "@gr8books/frontend/shared/hooks/tax/useTaxDefinitionOptions";
 
 export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) {
   const queryClient = useQueryClient();
@@ -47,6 +49,8 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
   const branchId = useAppStore((state) => state.activeBranchId);
   const companyId = useAppStore((state) => state.activeCompanyId);
   const numbering = useTransactionNumberSetupStore();
+  const taxDefinitions = useTaxDefinitionOptions();
+  const taxOptions = useMemo(() => getItemTaxClassificationOptions(taxDefinitions.taxes), [taxDefinitions.taxes]);
   const references = useQuery({
     queryKey: ItemManagementQueryKeys.importReferences(companyId),
     queryFn: async () => ({ ...(await fetchItemReferenceOptions()), categories: await fetchItemCategoryOptions() }),
@@ -65,9 +69,10 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
   const [importMode, setImportMode] = useState<ItemImportMode>("all-rows");
   const busy = useRef(false);
   const columns = uploaderMode === "basic" ? ItemImportBasicColumns : ItemImportColumns;
+  const autoCode = Boolean(getNextItemCodePreview(getItemNumberSetup(numbering.setups, branchId)));
   const errors = useMemo(
     () =>
-      validateItemImportRows(rows, existing, Boolean(getNextItemCodePreview(getItemNumberSetup(numbering.setups, branchId)))).map(
+      validateItemImportRows(rows, existing, autoCode, new Set(taxOptions.map((tax) => tax.value))).map(
         (errors, index) => {
           const row = rows[index];
           if (!references.data) errors.primaryCategory = "Category and UOM references are unavailable. Try reopening the uploader.";
@@ -79,7 +84,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
           return errors;
         },
       ),
-    [rows, existing, numbering.setups, branchId, references.data],
+    [rows, existing, autoCode, references.data, taxOptions],
   );
   const validCount = errors.filter((value) => Object.keys(value).length === 0).length;
   const selectedValidCount = rows.filter((row, index) => selectedRowIds.has(row.id) && !Object.keys(errors[index]).length).length;
@@ -133,7 +138,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
   }
   function addBlankRow() {
     if (busy.current) return;
-    append([{ code: "", name: "", itemType: "", uom: "", primaryCategory: "", description: "", status: ItemDefaultStatus }]);
+    append([{ code: "", name: "", itemType: "", uom: "", primaryCategory: "", cost: "0", wholesalePrice: "0", wholesaleQuantity: "1", promoPrice: "0", discount: "0", taxTreatment: "", description: "", status: ItemDefaultStatus }]);
     setPage(Math.ceil((rows.length + 1) / ItemImportPageSize));
   }
   function toggleSelected(id: string, checked: boolean) {
@@ -182,6 +187,12 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
             itemType: "",
             uom: "",
             primaryCategory: "",
+            cost: "0",
+            wholesalePrice: "0",
+            wholesaleQuantity: "1",
+            promoPrice: "0",
+            discount: "0",
+            taxTreatment: "",
             description: "",
             status: ItemDefaultStatus,
           }),
@@ -275,6 +286,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
     setColumnWidths,
     importTableWidth,
     uploaderMode,
+    autoCode,
     setUploaderMode,
     selectedRowIds,
     isSelectionMenuOpen,

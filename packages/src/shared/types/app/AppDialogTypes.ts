@@ -28,6 +28,7 @@ export type AppDialogProps = {
   confirmationLabel?: string;
   confirmationPhrase?: string;
   content?: ReactNode;
+  maxWidthClassName?: string;
   description: string;
   iconTone?: AppDialogIconTone | false;
   isConfirmDisabled?: boolean;

@@ -411,6 +411,15 @@ export function calculateProvisionalReceiptTotalReceived(entry: ProvisionalRecei
   return Math.max(parseMoneyNumberInput(entry.grossReceipt) - calculateProvisionalReceiptCwtAmount(entry), 0);
 }
 
+/** Keep gross amount as the source for VAT, withholding, and journal entries. */
+export function calculateProvisionalReceiptGrossReceiptFromTotalReceived(totalReceived: string, cwtPercent: string): string {
+  const received = Math.max(parseMoneyNumberInput(totalReceived), 0);
+  const withholdingRate = parseMoneyNumberInput(cwtPercent) / 100;
+  const gross = withholdingRate >= 1 ? received : Math.round((received / (1 - withholdingRate)) * 100) / 100;
+
+  return gross.toFixed(4);
+}
+
 function roundProvisionalReceiptAmount(amount: number) {
   return Math.round((amount + Number.EPSILON) * 100) / 100;
 }

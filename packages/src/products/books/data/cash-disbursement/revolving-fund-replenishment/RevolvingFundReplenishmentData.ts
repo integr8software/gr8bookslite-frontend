@@ -8,13 +8,13 @@ import type {
   RevolvingFundReplenishmentFormValues,
   RevolvingFundReplenishmentRecord,
   RevolvingFundReplenishmentStatus,
+  RevolvingFundReplenishmentAccountingEntry,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import { roundCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 
-import type { RevolvingFundReplenishmentAccountingEntry } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { ResponsibilityCenterLookupOption } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 
@@ -400,7 +400,6 @@ export function calculateRevolvingFundReplenishmentEntryTaxFields(
 
 export const calculateRevolvingFundReplenishmentItemTaxFields = calculateRevolvingFundReplenishmentEntryTaxFields;
 
-
 function getRevolvingFundReplenishmentSourceTotals(record: RevolvingFundRecord) {
   if (!record.formValues) {
     return {
@@ -743,4 +742,15 @@ function getTaxDefaultAccount(options: AppAdvancedDropdownOption[], selectedCode
     accountCode: String(option?.defaultAccountCode ?? option?.accountCode ?? ""),
     accountTitle: String(option?.defaultAccountTitle ?? option?.accountTitle ?? ""),
   };
+}
+
+export function getRevolvingFundReplenishmentReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^RFR:/i.test(reference))
+      ?.slice(4)
+      .trim() ?? ""
+  );
 }

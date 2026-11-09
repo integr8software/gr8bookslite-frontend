@@ -8,13 +8,13 @@ import type {
   PettyCashReplenishmentFormValues,
   PettyCashReplenishmentRecord,
   PettyCashReplenishmentStatus,
+  PettyCashReplenishmentAccountingEntry,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import { roundCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 
-import type { PettyCashReplenishmentAccountingEntry } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { ResponsibilityCenterLookupOption } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 
@@ -403,7 +403,6 @@ export function calculatePettyCashReplenishmentEntryTaxFields(
 
 export const calculatePettyCashReplenishmentItemTaxFields = calculatePettyCashReplenishmentEntryTaxFields;
 
-
 function getPettyCashReplenishmentSourceTotals(record: PettyCashVoucherRecord) {
   if (!record.formValues) {
     return {
@@ -743,4 +742,15 @@ function getTaxDefaultAccount(options: AppAdvancedDropdownOption[], selectedCode
     accountCode: String(option?.defaultAccountCode ?? option?.accountCode ?? ""),
     accountTitle: String(option?.defaultAccountTitle ?? option?.accountTitle ?? ""),
   };
+}
+
+export function getPettyCashReplenishmentReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^PCR:/i.test(reference))
+      ?.slice(4)
+      .trim() ?? ""
+  );
 }

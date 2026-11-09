@@ -1,7 +1,5 @@
 "use client";
 
-import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
-
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdvancesToSuppliersLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
@@ -25,6 +23,9 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
+import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppliersActionMode }) {
   const router = useRouter();
@@ -74,8 +75,14 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
             onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
             onOpenDisbursementTypeDrawer={() => setIsDisbursementTypeDrawerOpen(true)}
         />
-        <CashDisbursementTotalsSection number={5} title="Advances to Suppliers Totals" currency={page.values.currency}
-          rows={[{ label: "Basis Amount", amount: page.values.totalPoAmount }]} totalAmount={page.values.advancePaymentAmount} />
+        <TransactionTotalsSummary
+          number={5}
+          title="Advances to Suppliers Totals"
+          rows={[{ label: "Basis Amount", value: formatAdvancesToSuppliersSummaryMoney(page.values.totalPoAmount, page.values.currency) }]}
+          totalValue={formatAdvancesToSuppliersSummaryMoney(page.values.advancePaymentAmount, page.values.currency)}
+          totalLabel="Total Amount"
+          className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
+        />
         <AdvancesToSuppliersApprovalAuditSection page={page} />
       </section>
       <PartyManagementDrawer
@@ -123,4 +130,8 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
       />
     </>
   );
+}
+
+function formatAdvancesToSuppliersSummaryMoney(amount: number | string, currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
 }

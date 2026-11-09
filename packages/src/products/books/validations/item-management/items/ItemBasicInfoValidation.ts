@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ItemStatusOptions } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
-import type { ItemFormErrors, ItemFormValues } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { ItemFormErrors, ItemFormValues, ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 
 const referenceId = z.string().regex(/^[1-9][0-9]*$/, "Select a valid record.");
 export const ItemBasicInfoValidationSchema = z.object({
@@ -28,18 +28,34 @@ export const ItemBasicInfoValidationSchema = z.object({
     "Remove duplicate tags.",
   ),
   status: z.enum(ItemStatusOptions),
-  costPrice: z.number().nonnegative("Cost must not be negative.").optional(),
-  sellingPrice: z.number().nonnegative("Selling price must not be negative.").optional(),
-  discount: z.number().min(0).max(100).optional(),
-  taxTreatment: z.string().trim().max(100).optional(),
+  costPrice: z.number().nonnegative("Standard cost must not be negative."),
+  wholesalePrice: z.number().nonnegative("Wholesale price must not be negative."),
+  wholesaleQuantity: z.number().int().min(1, "Wholesale quantity must be at least 1."),
+  promoPrice: z.number().nonnegative("Promo price must not be negative."),
+  discount: z.number().min(0).max(100, "Discount cannot exceed 100%"),
+  taxTreatment: z.string().trim().min(1, "Select a VAT type.").max(100),
 });
 
-export function validateItemBasicInfo(values: ItemFormValues): ItemFormErrors {
+export function validateItemBasicInfo(
+  values: ItemFormValues,
+  options: { items?: ItemRecord[]; excludedItemId?: string } = {},
+): ItemFormErrors {
   const result = ItemBasicInfoValidationSchema.safeParse(values);
-  if (result.success) return {};
-  return result.error.issues.reduce<ItemFormErrors>((errors, issue) => {
-    const field = issue.path[0] as keyof ItemFormErrors;
-    errors[field] ??= issue.message;
-    return errors;
-  }, {});
+  const errors: ItemFormErrors = result.success
+    ? {}
+    : result.error.issues.reduce<ItemFormErrors>((nextErrors, issue) => {
+        const field = issue.path[0] as keyof ItemFormErrors;
+        nextErrors[field] ??= issue.message;
+        return nextErrors;
+      }, {});
+  const normalizedCode = values.code.trim().toLowerCase();
+  if (
+    normalizedCode &&
+    (options.items ?? []).some(
+      (item) => item.id !== options.excludedItemId && item.code.trim().toLowerCase() === normalizedCode,
+    )
+  ) {
+    errors.code = "An item with this code already exists.";
+  }
+  return errors;
 }

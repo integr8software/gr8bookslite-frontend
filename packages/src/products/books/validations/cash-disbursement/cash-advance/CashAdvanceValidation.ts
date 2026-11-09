@@ -4,7 +4,27 @@ import { CashAdvanceStatuses } from "@gr8books/frontend/products/books/constants
 import type {
   CashAdvanceFormErrors,
   CashAdvanceFormValues,
+  CashAdvanceItem,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
+
+export function validateCashAdvanceApprovedAmount(value: string, requested: string): string | undefined {
+  const result = z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, "Enter a valid Approved Amount with up to two decimal places.")
+    .refine((amount) => Number(amount) >= 0, "Approved Amount cannot be negative.")
+    .refine((amount) => Number(amount) <= parseMoneyNumberInput(requested), "Approved Amount cannot exceed the Requested Amount.")
+    .safeParse(value.replaceAll(",", "").trim());
+  return result.success ? undefined : result.error.issues[0].message;
+}
+
+export function validateCashAdvanceRowApprovals(rows: CashAdvanceItem[], amounts: Record<string, string>) {
+  const errors = Object.fromEntries(rows.map((row) => {
+    const error = validateCashAdvanceApprovedAmount(amounts[row.id] ?? "", row.amount);
+    return [row.id, error ? `${row.partyName}: ${error}` : undefined];
+  }));
+  const total = rows.reduce((sum, row) => sum + Math.round(parseMoneyNumberInput(amounts[row.id]) * 100), 0);
+  const error = rows.length === 0 ? "Cash Advance employee rows are not available."
+    : Object.values(errors).find(Boolean) ?? (total > 0 ? undefined : "Total Approved Amount must be greater than zero. Disapprove the request if no amount is authorized.");
+  return { errors, error };
+}
 
 const CashAdvanceDraftSchema = z.object({
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),

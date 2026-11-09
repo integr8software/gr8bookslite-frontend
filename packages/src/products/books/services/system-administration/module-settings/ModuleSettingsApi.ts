@@ -7,16 +7,22 @@ import type {
   ModuleSettingsResponseDto,
   SaveCashAdvanceSettingsDto,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 
-export type CashAdvanceSettings = CashAdvanceSettingsResponseDto;
+export type CashAdvanceSettings = CashAdvanceSettingsResponseDto & { approvalAmountEnabled: boolean };
 
-export type ModuleSettingsData = ModuleSettingsResponseDto;
+export type ModuleSettingsData = Omit<ModuleSettingsResponseDto, "cashAdvance"> & { cashAdvance: CashAdvanceSettings };
 
 export async function fetchModuleSettings(branchUnitId?: number | null): Promise<ModuleSettingsData> {
-  return moduleSettingsControllerListV1(branchUnitId ? { branchUnitId } : undefined);
+  const result = await moduleSettingsControllerListV1(branchUnitId ? { branchUnitId } : undefined) as ModuleSettingsData;
+  return { ...result, cashAdvance: {
+    ...result.cashAdvance,
+    approvalAmountEnabled: result.cashAdvance.approvalAmountEnabled ?? false,
+    allowedRefundDocumentTypes: result.cashAdvance.allowedRefundDocumentTypes ?? CashAdvanceRefundDocumentOptions.map((option) => option.value),
+  } };
 }
 
 export async function saveCashAdvanceSettings(settings: CashAdvanceSettings, branchUnitId?: number | null): Promise<CashAdvanceSettings> {
   const payload: SaveCashAdvanceSettingsDto = { ...settings, ...(branchUnitId ? { branchUnitId } : {}) };
-  return (await moduleSettingsControllerSaveCashAdvanceV1(payload)).cashAdvance;
+  return (await moduleSettingsControllerSaveCashAdvanceV1(payload)).cashAdvance as CashAdvanceSettings;
 }

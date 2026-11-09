@@ -170,7 +170,7 @@ export const PartyInformationFormSchema = z
       if (!values.employeeAdvanceAccount.trim()) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Default Employee Advance Disbursement Type is required.",
+          message: "Default Employee Advance Account is required.",
           path: ["employeeAdvanceAccount"],
         });
       }

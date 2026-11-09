@@ -23,7 +23,7 @@ export const PettyCashReplenishmentStorageKey = "cash-disbursement-petty-cash-re
 export const PettyCashReplenishmentPaginationStorageKey = "cash-disbursement-petty-cash-replenishment-table";
 export const PettyCashReplenishmentDetailTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:detail-table-preferences-v3";
 export const PettyCashReplenishmentAccountingTablePreferencesStorageKey =
-  "gr8books:petty-cash-replenishment:accounting-table-preferences-v2";
+  "gr8books:petty-cash-replenishment:accounting-table-preferences";
 export const PettyCashReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
@@ -330,51 +330,45 @@ export const PettyCashReplenishmentProtectedEntryColumnIds = new Set<PettyCashRe
 ]);
 
 export const PettyCashReplenishmentAccountingColumnOrder: PettyCashReplenishmentAccountingColumnId[] = [
-  "pettyCashNo",
   "supplierName",
-  "particulars",
   "accountCode",
   "accountTitle",
-  "atcTreatment",
   "debit",
   "credit",
-  "responsibilityCenter",
-  "date",
+  "particulars",
+  "pettyCashNo",
 ];
 
 export const PettyCashReplenishmentDefaultVisibleAccountingColumnIds: PettyCashReplenishmentAccountingColumnId[] = [
-  ...PettyCashReplenishmentAccountingColumnOrder.filter(
-    (columnId) => columnId !== "date" && columnId !== "responsibilityCenter",
-  ),
+  "supplierName",
+  "accountCode",
+  "accountTitle",
+  "debit",
+  "credit",
+  "particulars",
 ];
 
 export const PettyCashReplenishmentAccountingColumnLabels: Record<PettyCashReplenishmentAccountingColumnId, string> = {
-  pettyCashNo: "PCV No.",
+  pettyCashNo: "Reference No",
   date: "PCV Date",
   supplierName: "Supplier/Payee Name",
   particulars: "Particulars",
   accountCode: "Account Code",
   accountTitle: "Account Title",
-  atcTreatment: "EWT Treatment",
   debit: "Debit",
   credit: "Credit",
-  responsibilityCenter: "Responsibility Center",
 };
 export const PettyCashReplenishmentAccountingColumnWidths: Record<PettyCashReplenishmentAccountingColumnId, number> = {
   pettyCashNo: 130,
   date: 110,
-  supplierName: 160,
-  particulars: 170,
-  accountCode: 120,
-  accountTitle: 170,
-  atcTreatment: 120,
-  debit: 110,
-  credit: 110,
-  responsibilityCenter: 160,
+  supplierName: 220,
+  particulars: 260,
+  accountCode: 160,
+  accountTitle: 220,
+  debit: 105,
+  credit: 105,
 };
 export const PettyCashReplenishmentProtectedAccountingColumnIds = new Set<PettyCashReplenishmentAccountingColumnId>([
-  "pettyCashNo",
-  "supplierName",
   "accountTitle",
   "debit",
   "credit",

@@ -12,14 +12,23 @@ import type {
   PettyCashVoucherResponsibilityCenterSource,
   PettyCashVoucherStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
-import { calculateAtcTreatmentAmounts } from "@gr8books/frontend/shared/data/tax/TaxData";
+import {
+  calculateAtcTreatmentAmounts,
+  getEwtPercentFromCode,
+  getVatPercentFromRate,
+  getVatRateFromCode,
+} from "@gr8books/frontend/shared/data/tax/TaxData";
 import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
-import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@gr8books/frontend/shared/data/tax/TaxData";
-import { resolvePartyDefaultEwtCode, resolvePartyDefaultVatType } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
-import type { PartyTaxDefaults } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
+
+import {
+  resolvePartyDefaultEwtCode,
+  resolvePartyDefaultVatType,
+  type PartyTaxDefaults,
+} from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
+
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
@@ -825,4 +834,15 @@ export function getPettyCashVoucherStatusDialogCopy(
 
 export function canEditPettyCashVoucher(status: PettyCashVoucherStatus) {
   return EditablePettyCashVoucherStatuses.includes(status);
+}
+
+export function getPettyCashReplenishmentReference(referenceText: string) {
+  return (
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^PCR:/i.test(reference))
+      ?.slice(4)
+      .trim() ?? ""
+  );
 }

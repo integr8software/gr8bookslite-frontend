@@ -28,6 +28,7 @@ export type PartyInformationStatusFieldProps = {
 
 export type PartyTaxDefaultFieldProps = {
   disabled: boolean;
+  isReadonly: boolean;
   error?: string;
   field: PartyTaxDefaultClassificationKey;
   label: string;
@@ -40,6 +41,7 @@ export type PartyTaxDefaultFieldProps = {
 export type PartyTaxDefaultGroupProps = { children: ReactNode; title: string };
 
 export type PartyAccountingFieldsProps = {
+  isReadonly: boolean;
   accountOptions: PartyAccountingAccountOptions;
   canAddAccountTitle?: boolean;
   canAddDisbursementType?: boolean;
@@ -124,6 +126,7 @@ export type PartyTaxInformationTabProps = PartyTabCommonProps &
 export type PartyAccountingInformationTabProps = PartyTabCommonProps &
   Pick<
     ReturnType<typeof usePartyInformationTabs>,
+    | "isReadonly"
     | "accountOptions"
     | "termOptions"
     | "responsibilityCenterOptions"

@@ -61,7 +61,7 @@ export function ItemImportPreviewTableRow({
             <fieldset disabled={disabled} aria-label={`Row ${rowNumber} ${column.label}`}>
               {column.id === "status" || column.id === "itemType" ? (
                 <ModuleImportEditableSelect
-                  value={row[column.id]}
+                  value={row[column.id] ?? ""}
                   options={column.id === "status" ? ItemStatusOptions : ItemTypeOptions}
                   errors={errors[column.id] ? [errors[column.id]!] : undefined}
                   onChange={(value) => onUpdate(row.id, column.id, value)}
@@ -69,7 +69,7 @@ export function ItemImportPreviewTableRow({
                 />
               ) : (
                 <ModuleImportEditableCell
-                  value={row[column.id]}
+                  value={row[column.id] ?? ""}
                   errors={errors[column.id] ? [errors[column.id]!] : undefined}
                   onChange={(value) => onUpdate(row.id, column.id, value)}
                   onPaste={(text) => onPaste(row.id, column.id, text)}

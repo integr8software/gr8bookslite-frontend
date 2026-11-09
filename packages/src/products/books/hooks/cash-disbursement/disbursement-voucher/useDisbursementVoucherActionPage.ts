@@ -32,6 +32,7 @@ import {
   normalizeDisbursementLineEntryFields,
   shouldSyncDisbursementEntryParty,
   syncDisbursementLineEntryTaxDetails,
+  syncDisbursementReimbursementParticulars,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import {
   BalancedEntryStatus,
@@ -163,6 +164,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
   const sourceRfrNo = searchParams.get("sourceRfrNo") ?? "";
   const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
+  const sourceJvId = searchParams.get("sourceJvId") ?? "";
   const isReimbursementFlow = searchParams.get("settlement") === "reimbursement";
   const sourceApvNo = searchParams.get("sourceApvNo") ?? "";
   const sourceApvQuery = useAccountsPayableVoucherRecord(sourceApvId || undefined);
@@ -327,8 +329,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     enabled: activeCompanyId !== null && mode === DisbursementVoucherActionModes.Add && Boolean(sourceCaNo) && !isReimbursementFlow,
   });
   const reimbursementCandidatesQuery = useQuery({
-    queryKey: CashAdvanceQueryKeys.settlementCandidates("REIMBURSEMENT", activeCompanyId, activeBranchId),
-    queryFn: () => fetchCashAdvanceSettlementCandidates("REIMBURSEMENT", activeBranchId),
+    queryKey: CashAdvanceQueryKeys.settlementCandidates("REIMBURSEMENT", activeCompanyId, activeBranchId, "DV"),
+    queryFn: () => fetchCashAdvanceSettlementCandidates("REIMBURSEMENT", activeBranchId, "DV"),
     enabled: activeCompanyId !== null && mode === DisbursementVoucherActionModes.Add && Boolean(sourceCaNo) && isReimbursementFlow,
   });
   const reimbursementCandidates = useMemo(() => mode === DisbursementVoucherActionModes.Add ? reimbursementCandidatesQuery.data ?? [] : [], [mode, reimbursementCandidatesQuery.data]);
@@ -619,13 +621,15 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         },
         preparedBy: existingVoucher.preparedBy || "",
         status: existingVoucher.status || "Draft",
-        lineEntries: mappedEntries.length > 0 ? mappedEntries : createInitialDisbursementVoucherFormValues({ mode }).lineEntries,
+        lineEntries: mappedEntries.length > 0
+          ? (isReadonly ? mappedEntries : syncDisbursementReimbursementParticulars(mappedEntries, existingVoucher.remarks ?? ""))
+          : createInitialDisbursementVoucherFormValues({ mode }).lineEntries,
         attachments: existingVoucher.attachments || [],
       };
       setValues(nextValues);
       setInitialValues(nextValues);
     });
-  }, [existingVoucher, mode, routeTransaction]);
+  }, [existingVoucher, isReadonly, mode, routeTransaction]);
 
   useEffect(() => {
     if (!existingVoucher || mode === DisbursementVoucherActionModes.Add || partyOptions.length === 0 || taxCodes.length === 0) {
@@ -724,7 +728,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
       return {
         ...nextValues,
-        lineEntries: createAutomaticAccountingEntries(editableEntries, {
+        lineEntries: createAutomaticAccountingEntries(syncDisbursementReimbursementParticulars(editableEntries, nextRemarks), {
           bankAccount,
           blankRemarksEntryIds: Array.from(blankRemarksEntryIdsRef.current),
           generatedRemarksOverrides: generatedRemarksOverridesRef.current,
@@ -1345,6 +1349,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       : {};
     const entryErrors = shouldValidate ? validateDisbursementVoucherEntries(valuesForSubmit) : {};
     const nextErrors = { ...detailsErrors, ...entryErrors };
+    if (shouldValidate && valuesForSubmit.referenceModule === "Cash Advance Reimbursement" &&
+      valuesForSubmit.voucherReferenceNo.startsWith("JV:") &&
+      (selectedPaymentTypeRecord?.type !== "Check" || selectedPaymentTypeRecord.status !== "Active")) {
+      nextErrors.paymentMethod = "Select an active Check payment method.";
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -1391,7 +1400,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         amount: valuesToSubmit.amount,
         remarks: valuesToSubmit.remarks,
         status: valuesToSubmit.status,
-        details: valuesToSubmit.lineEntries,
+        details: syncDisbursementReimbursementParticulars(valuesToSubmit.lineEntries, valuesToSubmit.remarks),
       };
 
       if (mode === DisbursementVoucherActionModes.Edit && existingVoucher) {
@@ -1770,12 +1779,14 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   }, [mode, sourceCaNo, isReimbursementFlow, workflowCashAdvanceCandidatesQuery.isSuccess, cashAdvanceCopyFromCandidates, handleCopyFrom]);
 
   useEffect(() => {
-    if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceCaNo || !reimbursementCandidatesQuery.isSuccess) return;
+    if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceCaNo ||
+      !reimbursementCandidatesQuery.isSuccess || paymentTypeStore.isLoading) return;
     autoCopiedCaNoRef.current = sourceCaNo;
-    const source = reimbursementCandidates.find((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase());
-    if (!source) { toast.error("This Cash Advance has no reimbursement available."); return; }
+    const source = reimbursementCandidates.find((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase() &&
+      (!sourceJvId || candidate.journalVoucherId === sourceJvId));
+    if (!source) { toast.error("No reimbursement is available from this liquidation Journal Voucher."); return; }
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.CashAdvanceReimbursement}:${source.id}`]);
-  }, [mode, sourceCaNo, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess, reimbursementCandidates, handleCopyFrom]);
+  }, [mode, sourceCaNo, sourceJvId, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess, reimbursementCandidates, paymentTypeStore.isLoading, handleCopyFrom]);
 
   useEffect(() => {
     if (mode !== DisbursementVoucherActionModes.Add || !sourcePcrId || autoCopiedPcrIdRef.current === sourcePcrId || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
@@ -2275,26 +2286,34 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       return;
     }
     const advance = selected[0];
+    if (!advance.journalVoucherNo || advance.employeePayableAmount === undefined) {
+      toast.error("Copy a posted Cash Advance liquidation Journal Voucher for reimbursement.");
+      return;
+    }
     const amount = advance.availableAmount;
+    const remarks = advance.remarks ?? "";
     const refId = `CA-REIMBURSEMENT:${advance.id}`;
-    const particulars = `Reimbursement for Cash Advance ${advance.transactionNo}`;
     const entry = createBlankDisbursementLineEntry({
-      copiedFrom: "Cash Advance", accountCode: advance.accountCode, accountName: advance.accountTitle,
-      credit: 0, debit: amount, particulars, partyCode: advance.partyCode, partyName: advance.partyName,
-      refId, remarks: particulars, status: BalancedEntryStatus,
-      taxDetails: { ...createTaxDetails(amount, "0%"), amount, grossAmount: amount, refId }, taxRate: "0%", vatType: "",
+      accountCode: advance.accountCode, accountName: advance.accountTitle,
+      disbursementTypeId: advance.disbursementTypeId, disbursementType: advance.disbursementTypeName,
+      debit: amount, particulars: remarks, partyCode: advance.partyCode, partyName: advance.partyName,
+      refId, remarks, status: BalancedEntryStatus,
+      taxDetails: { ...createTaxDetails(amount, "0%"), refId },
     });
     setValues((current) => {
-      const lineEntries = createAutomaticEntriesForPayment([entry], { paymentMethod: current.paymentMethod });
+      const checkPaymentTypes = paymentTypeRecords.filter((record) => record.type === "Check" && record.status === "Active");
+      const checkPaymentType = checkPaymentTypes.find((record) => record.paymentType === current.paymentMethod) ?? checkPaymentTypes[0];
+      const paymentMethod = checkPaymentType?.paymentType ?? "";
+      const lineEntries = createAutomaticEntriesForPayment([entry], { paymentMethod });
       return {
         ...current, amount: amount.toFixed(2), currency: advance.currency, exchangeRate: String(advance.exchangeRate),
         lineEntries, partyCode: advance.partyCode, partyName: advance.partyName,
-        paymentDetails: { ...current.paymentDetails, payee: advance.partyName },
-        referenceModule: "Cash Advance Reimbursement", voucherReferenceNo: `CA:${advance.transactionNo}`,
-        remarks: particulars, taxDetails: createTaxDetails(amount, "0%"), taxRate: "0%",
+        paymentMethod, paymentDetails: { ...current.paymentDetails, payee: advance.partyName },
+        referenceModule: "Cash Advance Reimbursement", voucherReferenceNo: `JV:${advance.journalVoucherNo}`,
+        remarks, taxDetails: createTaxDetails(amount, "0%"), taxRate: "0%",
       };
     });
-    toast.success(`Copied reimbursement for ${advance.transactionNo}.`);
+    toast.success(`Copied ${advance.journalVoucherNo} for reimbursement.`);
   }
 
   function copyFromAdvancesToSuppliers(selectedAtsRecords: AdvanceToSupplierCopyFromCandidate[]) {

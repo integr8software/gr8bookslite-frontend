@@ -231,6 +231,7 @@ export function AccountsPayableVoucherAccountingTable({
   return (
     <>
       <ModuleDataEntry
+        rowNumberColumnWidth={48}
         isSquare
         isRowNumberColumnFixed
         columns={columns}
@@ -242,9 +243,10 @@ export function AccountsPayableVoucherAccountingTable({
         canConfigureColumnsWhenReadonly
         summaryEndContent={
           <span className="text-sm font-semibold text-darknavy">
-            Difference: {formatAccountsPayableVoucherAmount(Math.abs(page.accountingTotals.variance))}
+            Variance: {formatAccountsPayableVoucherAmount(Math.abs(page.accountingTotals.variance))}
           </span>
         }
+        summaryEndColumnId="credit"
         isDraggable
         isReadonly={isReadonly}
         rows={page.values.accountingEntries}

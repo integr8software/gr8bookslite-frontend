@@ -1,4 +1,4 @@
-import { CashDisbursementTotalsSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
+
 import { useMemo, useState } from "react";
 import {
   clearRevolvingFundItems,
@@ -11,6 +11,8 @@ import { useRevolvingFundEntryLookups } from "@gr8books/frontend/products/books/
 import type { RevolvingFundEntrySectionProps } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import { RevolvingFundAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundAccountingEntryTable";
 import { RevolvingFundDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundDetailEntryTable";
+import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 export function RevolvingFundEntrySection({
   canAddDisbursementType,
@@ -119,18 +121,18 @@ export function RevolvingFundEntrySection({
         onResponsibilityCenterSearchChange={setResponsibilityCenterSearch}
         onTaxLookupOpen={handleTaxLookupOpen}
     />
-      <CashDisbursementTotalsSection
+      <TransactionTotalsSummary
         number={5}
         title="Revolving Fund Totals"
-        currency={page.values.currency}
         rows={[
-          { label: "Subtotal (Gross Amount)", amount: page.totals.grossAmount },
-          { label: "Net of VAT", amount: page.totals.netAmount },
-          { label: "Input VAT", amount: page.totals.vatAmount },
-          { label: "Less: Withholding Tax", amount: page.totals.ewtAmount, deduction: true },
+          { label: "Subtotal (Gross Amount)", value: formatRevolvingFundSummaryMoney(page.totals.grossAmount, page.values.currency) },
+          { label: "Net of VAT", value: formatRevolvingFundSummaryMoney(page.totals.netAmount, page.values.currency) },
+          { label: "Input VAT", value: formatRevolvingFundSummaryMoney(page.totals.vatAmount, page.values.currency) },
+          { label: "Less: Withholding Tax", value: formatRevolvingFundSummaryMoney(page.totals.ewtAmount, page.values.currency, true) },
         ]}
         totalLabel="Amount for Disbursement"
-        totalAmount={page.totals.disburseAmount}
+        totalValue={formatRevolvingFundSummaryMoney(page.totals.disburseAmount, page.values.currency)}
+        className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
       />
       <RevolvingFundAccountingEntryTable
         rows={accountingRows}
@@ -141,4 +143,8 @@ export function RevolvingFundEntrySection({
     />
     </div>
   );
+}
+
+function formatRevolvingFundSummaryMoney(amount: number | string, currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
 }

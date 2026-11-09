@@ -54,6 +54,16 @@ export function PartyInformationActionHeader({
 			}
 			actions={
 				<>
+				{nextStatus && onStatusChange ? (
+					<button
+						type="button"
+						onClick={onStatusChange}
+						className={nextStatus === "Inactive" ? moduleHeaderActionClassNames.danger : moduleHeaderActionClassNames.secondary}
+					>
+						<StatusIcon className="h-4 w-4" aria-hidden="true" />
+						{statusLabel}
+					</button>
+				) : null}
 					{mode === "view" ? (
 						<Link
 							href={PartyManagementHref}
@@ -71,20 +81,6 @@ export function PartyInformationActionHeader({
 							<Edit3 className="h-4 w-4" aria-hidden="true" />
 							Edit
 						</Link>
-					) : null}
-					{nextStatus && onStatusChange ? (
-						<button
-							type="button"
-							onClick={onStatusChange}
-							className={
-								nextStatus === "Inactive"
-									? moduleHeaderActionClassNames.danger
-									: moduleHeaderActionClassNames.secondary
-							}
-						>
-							<StatusIcon className="h-4 w-4" aria-hidden="true" />
-							{statusLabel}
-						</button>
 					) : null}
 					{mode !== "view" && onBack ? (
 						<button

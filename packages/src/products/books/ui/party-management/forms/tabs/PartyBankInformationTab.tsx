@@ -46,7 +46,7 @@ export function PartyBankInformationTab({
             disabled={isDetailsDisabled}
             emptyMessage="No matching payment type found."
             options={paymentTypeOptions ?? []}
-            placeholder="Select Payment Type"
+            placeholder={isReadonly ? "" : "Select Payment Type"}
             searchPlaceholder="Search Payment Type"
             value={values.defaultPaymentTypeId}
             onChange={
@@ -69,7 +69,7 @@ export function PartyBankInformationTab({
             disabled={isDetailsDisabled}
             emptyMessage={bankMasterfile.isLoading ? "Loading banks..." : "No active banks found in Bank Masterfile."}
             options={bankOptions}
-            placeholder="Select Bank Account"
+            placeholder={isReadonly ? "" : "Select Bank Account"}
             readOnly={isReadonly}
             searchPlaceholder="Search Bank Account"
             value={values.defaultBankAccountId}
@@ -87,7 +87,7 @@ export function PartyBankInformationTab({
             disabled={isDetailsDisabled && !isReadonly}
             maxLength={255}
             className={PartyManagementFieldClassName}
-            placeholder="Enter Party Bank"
+            placeholder={isReadonly ? "" : "Enter Party Bank"}
           />
         </Field>
         <Field label="Default Party Bank Account No." error={errors.defaultBankAccountNo}>
@@ -99,7 +99,7 @@ export function PartyBankInformationTab({
             disabled={isDetailsDisabled && !isReadonly}
             maxLength={120}
             className={PartyManagementFieldClassName}
-            placeholder="Enter Party Bank Account Number"
+            placeholder={isReadonly ? "" : "Enter Party Bank Account Number"}
           />
         </Field>
       </div>

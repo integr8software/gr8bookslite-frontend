@@ -14,6 +14,7 @@ import type {
   ApprovalStageRecord,
 } from "@gr8books/frontend/products/books/types/approval-management/ApprovalManagementTypes";
 import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
+import type { CashAdvanceRowApproval } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 
 type ApprovalManagementModulesResponse = {
   modules: Array<ApprovalManagementModuleOption & { id: number }>;
@@ -127,7 +128,7 @@ export async function ApproveApprovalTransaction({
   data,
   transactionId,
 }: {
-  data: ApprovalManagementControllerApproveTransactionV1MutationBody;
+  data: ApprovalManagementControllerApproveTransactionV1MutationBody & { cashAdvanceRows?: CashAdvanceRowApproval[] };
   transactionId: string;
 }) {
   return approvalManagementControllerApproveTransactionV1(encodeURIComponent(transactionId), data) as Promise<ApprovalTransactionApiRecord>;

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { ArrowLeft, Check, Package, Save } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ArrowLeft, Check, Download, Package, Save, Upload } from 'lucide-react';
 import { ItemTypeOptions, ItemsHref } from '@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants';
 import { useItemsQuickEntryPage } from '@gr8books/frontend/products/books/hooks/item-management/items/useItemsQuickEntryPage';
 import { ItemsQuickEntryTable } from '@gr8books/frontend/products/books/ui/item-management/items/quick-entry/ItemsQuickEntryTable';
@@ -14,6 +14,7 @@ type ApplyField = 'itemType' | 'categoryId' | 'unitOfMeasurementId' | 'taxTreatm
 
 export function ItemsQuickEntryPage() {
   const page = useItemsQuickEntryPage();
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const [applyField, setApplyField] = useState<ApplyField>('itemType');
   const [applyValue, setApplyValue] = useState('');
   const applyOptions = applyField === 'itemType'
@@ -34,8 +35,22 @@ export function ItemsQuickEntryPage() {
         eyebrow={<><Package className="h-3.5 w-3.5" aria-hidden="true" />Item management</>}
         actionsClassName="ml-auto mr-4 justify-end sm:mr-5"
         actions={<>
+          <input
+            ref={uploadInputRef}
+            type="file"
+            accept=".xlsx,.csv,.tsv,.txt"
+            className="sr-only"
+            aria-label="Upload item rows"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (file) void page.importFile(file);
+              event.currentTarget.value = '';
+            }}
+          />
+          <button type="button" disabled={page.isImporting} onClick={() => void page.downloadTemplate()} className={`${moduleHeaderActionClassNames.secondary} whitespace-nowrap`}><Download className="h-4 w-4" aria-hidden="true" />Download Template</button>
+          <button type="button" disabled={page.isImporting || page.isSaving} onClick={() => uploadInputRef.current?.click()} className={`${moduleHeaderActionClassNames.secondary} whitespace-nowrap`}><Upload className="h-4 w-4" aria-hidden="true" />{page.isImporting ? 'Loading…' : 'Upload Items'}</button>
           <Link href={ItemsHref} className={`${moduleHeaderActionClassNames.secondary} whitespace-nowrap`}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to Items</Link>
-          <button type="button" disabled={page.isSaving} onClick={page.saveAll} className={`${moduleHeaderActionClassNames.primary} whitespace-nowrap`}><Save className="h-4 w-4" aria-hidden="true" />{page.isSaving ? 'Saving…' : 'Save All Items'}</button>
+          <button type="button" disabled={page.isSaving || page.isImporting} onClick={page.saveAll} className={`${moduleHeaderActionClassNames.primary} whitespace-nowrap`}><Save className="h-4 w-4" aria-hidden="true" />{page.isSaving ? 'Saving…' : 'Save All Items'}</button>
         </>}
       />
 
@@ -51,8 +66,8 @@ export function ItemsQuickEntryPage() {
             options={[
               { name: 'Item Type', value: 'itemType' },
               { name: 'Category', value: 'categoryId' },
-              { name: 'Unit of Measurement', value: 'unitOfMeasurementId' },
-              { name: 'Tax Classification', value: 'taxTreatment' },
+              { name: 'Unit of Measure', value: 'unitOfMeasurementId' },
+              { name: 'VAT Type', value: 'taxTreatment' },
             ]}
             value={applyField}
             onChange={(value) => { setApplyField(String(value) as ApplyField); setApplyValue(''); }}

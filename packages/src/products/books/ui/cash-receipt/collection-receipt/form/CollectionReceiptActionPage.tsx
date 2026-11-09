@@ -4,15 +4,19 @@ import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { fetchCashAdvanceSettlementCandidates, mapCashAdvanceRefundCopyRecord } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
-import { useCollectionReceiptActionForm, useCollectionReceiptCurrency } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
+import {
+  useCollectionReceiptActionForm,
+  useCollectionReceiptCurrency,
+  type CollectionReceiptModuleConfig,
+} from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
 import { useCollectionReceiptCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptCopyFrom";
-import type { CollectionReceiptModuleConfig } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
+
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { BillingHref } from "@gr8books/frontend/products/books/constants/sales/billing/BillingConstants";
 import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
@@ -29,6 +33,7 @@ import type {
   CollectionReceiptActionMode,
   CollectionReceiptCopyFromRecord,
   CollectionReceiptSourceReference,
+  CollectionReceiptLinkedReferenceOptions,
 } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
@@ -47,10 +52,13 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
-import { CashAdvanceLinkedReferenceTable as ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/shared/CashAdvanceLinkedReferenceTable";
+
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
+
+import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import { useCollectionReceiptLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptWorkflowSources";
 
 type CollectionReceiptActionPageProps<
   TReceipt = Parameters<typeof useCollectionReceiptActionForm>[3] extends CollectionReceiptModuleConfig<infer TConfigReceipt>
@@ -305,7 +313,7 @@ function CollectionReceiptActionInner<TReceipt>({
             />
           </TransactionSection>
         </div>
-        <ModuleReferenceTable referenceText="" sourceCashAdvanceNo={receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : "")} receiptType="CR" receiptId={recordId} currentDocumentNo={receiptForm.values.receiptNo}
+        <CollectionReceiptLinkedReferenceTable referenceText="" sourceCashAdvanceNo={receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : "")} receiptType="CR" receiptId={recordId} currentDocumentNo={receiptForm.values.receiptNo}
           number={3}
           collapsible
           rows={
@@ -508,4 +516,52 @@ function createPaymentTypeOptions(records: PaymentTypeRecord[]): AppAdvancedDrop
         value: record.id,
       })),
   ];
+}
+
+function CollectionReceiptLinkedReferenceTable({
+  referenceText,
+  sourceCashAdvanceNo,
+  sourceDocument,
+  receiptType,
+  receiptId,
+  currentDocumentNo,
+  rows,
+  emptyMessage = "No linked Cash Advance references.",
+  emptyState,
+  ...props
+}: ComponentProps<typeof ModuleReferenceTable> & Omit<CollectionReceiptLinkedReferenceOptions, "rows">) {
+  const { mergedRows, isLoading, isError, hasLinkedRows, retry } = useCollectionReceiptLinkedReferences({
+    referenceText,
+    sourceCashAdvanceNo,
+    sourceDocument,
+    receiptType,
+    receiptId,
+    currentDocumentNo,
+    rows,
+  });
+  return (
+    <>
+      {isLoading ? (
+        <p role="status" className="text-sm">
+          Loading Cash Advance references...
+        </p>
+      ) : null}
+      {isError ? (
+        <p role="alert" className="text-sm">
+          Could not load Cash Advance references.{" "}
+          <button type="button" className="underline" onClick={retry}>
+            Retry
+          </button>
+        </p>
+      ) : null}
+      {(!isLoading && !isError) || mergedRows.length > 0 ? (
+        <ModuleReferenceTable
+          {...props}
+          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          rows={mergedRows}
+          showAmount={hasLinkedRows || props.showAmount}
+        />
+      ) : null}
+    </>
+  );
 }

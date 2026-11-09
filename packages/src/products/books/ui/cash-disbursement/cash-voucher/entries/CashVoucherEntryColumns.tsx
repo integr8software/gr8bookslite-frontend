@@ -1,5 +1,7 @@
 import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
+import { isCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 import { CashVoucherAccountingPartyFallbackValuePrefix } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import type { CashVoucherAccountingTableColumnId } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { syncTaxDetailsAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherData";
 import {
@@ -7,16 +9,12 @@ import {
   getPartyDefaultVatCode,
   getPartyDefaultVatTaxId,
 } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
-import {
-  isGeneratedEwtEntry,
-  isGeneratedVatEntry,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
 import { isPaymentVoucherCopiedApvEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 import type {
   CashVoucherAccountingEntryColumnsParams,
   CashVoucherExpenseEntryColumnsParams,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
-import type { CashVoucherAccountingColumnId, CashVoucherLineEntry, CashVoucherDetailColumnId } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
+import type { CashVoucherLineEntry, CashVoucherDetailColumnId } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
 import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
@@ -40,22 +38,19 @@ import {
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 export function createCashVoucherAccountingEntryColumns({
+  reimbursementReference,
   canAddPartyName,
   chartAccounts,
   columnLabels,
   columnWidths,
-  ewtOptions,
   isReadonly,
   onAddPartyName,
   onAccountTitleLookupOpen,
-  onTaxLookupOpen,
   onUpdateEntry,
   onUpdateEntryFields,
   partyOptions,
   taxCodes,
-  vatOptions,
-  responsibilityCenterOptions,
-}: CashVoucherAccountingEntryColumnsParams): Record<CashVoucherAccountingColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>> {
+}: CashVoucherAccountingEntryColumnsParams): Record<CashVoucherAccountingTableColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>> {
   return {
     accountCode: {
       header: columnLabels.accountCode,
@@ -131,16 +126,6 @@ export function createCashVoucherAccountingEntryColumns({
           textareaId={`${context.fieldId}-dialog`}
           onChange={(value) => onUpdateEntry(entry.id, "particulars", value)}
         />
-      ),
-    },
-    partyCode: {
-      header: columnLabels.partyCode,
-      id: "partyCode",
-      preserveWidth: true,
-      width: columnWidths.partyCode,
-      widthClassName: "w-[10rem]",
-      renderCell: (entry, _rowIndex, context) => (
-        <ModuleDataEntryInputCell id={context.fieldId} name={context.fieldName} value={entry.partyCode ?? ""} readOnly />
       ),
     },
     partyName: {
@@ -224,7 +209,9 @@ export function createCashVoucherAccountingEntryColumns({
       id: "refId",
       width: columnWidths.refId,
       widthClassName: "w-[10rem]",
-      renderCell: (entry, _rowIndex, context) => (
+      renderCell: (entry, _rowIndex, context) => isCashAdvanceReimbursementReference(entry.refId) ? (
+        <ModuleDataEntryReadonlyCell value={reimbursementReference ?? ""} />
+      ) : (
         <ModuleDataEntryInputCell
           id={context.fieldId}
           name={context.fieldName}
@@ -232,83 +219,6 @@ export function createCashVoucherAccountingEntryColumns({
           placeholder=""
           onChange={(value) => onUpdateEntry(entry.id, "refId", value)}
           readOnly={isReadonly || isPaymentVoucherSourceLockedEntry(entry)}
-        />
-      ),
-    },
-    responsibilityCenterCode: {
-      header: columnLabels.responsibilityCenterCode,
-      id: "responsibilityCenterCode",
-      preserveWidth: true,
-      width: columnWidths.responsibilityCenterCode,
-      widthClassName: "w-[11rem]",
-      renderCell: (entry) => {
-        const selectedCenter = responsibilityCenterOptions.find(
-          (option) => option.name === entry.responsibilityCenter || option.value === entry.responsibilityCenter || option.label === entry.responsibilityCenter,
-        );
-        return <ModuleDataEntryReadonlyCell value={selectedCenter?.label ?? entry.responsibilityCenter ?? ""} />;
-      },
-    },
-    responsibilityCenter: {
-      header: columnLabels.responsibilityCenter,
-      id: "responsibilityCenter",
-      preserveWidth: true,
-      width: columnWidths.responsibilityCenter,
-      widthClassName: "w-[15rem]",
-      renderCell: (entry) => <ModuleDataEntryReadonlyCell value={entry.responsibilityCenter ?? ""} />,
-    },
-    vatType: {
-      header: columnLabels.vatType,
-      id: "vatType",
-      preserveWidth: true,
-      width: columnWidths.vatType,
-      widthClassName: "w-[18rem]",
-      renderCell: (entry) => (
-        <AppAdvancedDropdown
-          className={moduleDataEntryDropdownClassName}
-          isClearable
-          menuMinWidth={360}
-          options={vatOptions ?? []}
-          placeholder=""
-          searchPlaceholder="Search VAT Type"
-          readOnly={isReadonly || isPaymentVoucherSourceLockedEntry(entry)}
-          value={isGeneratedVatEntry(entry) ? getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.vatType ?? entry.taxDetails?.vatCode ?? "") : ""}
-          onOpen={onTaxLookupOpen}
-          onChange={(value) => {
-            const selectedTax = getVatTaxSelection(taxCodes, String(value ?? ""));
-            const vatCode = selectedTax?.taxCode ?? "";
-            onUpdateEntryFields(entry.id, {
-              taxDetails: { ...entry.taxDetails, vatCode, vatType: vatCode },
-              vatType: vatCode,
-              vatTypeId: selectedTax?.id,
-            });
-          }}
-        />
-      ),
-    },
-    atcCode: {
-      header: columnLabels.atcCode,
-      id: "atcCode",
-      preserveWidth: true,
-      width: columnWidths.atcCode,
-      widthClassName: "w-[12rem]",
-      renderCell: (entry) => (
-        <AppAdvancedDropdown
-          className={moduleDataEntryDropdownClassName}
-          isClearable
-          optionViewToggle
-          options={ewtOptions ?? []}
-          placeholder=""
-          searchPlaceholder="Search tax name, code, rate, or description"
-          readOnly={isReadonly || isPaymentVoucherSourceLockedEntry(entry)}
-          value={isGeneratedEwtEntry(entry) ? getEwtTaxOptionValue(taxCodes, entry.atcId, entry.atcCode ?? entry.taxDetails?.atcCode ?? "") : ""}
-          onOpen={onTaxLookupOpen}
-          onChange={(value) => {
-            const selectedTax = getEwtTaxSelection(taxCodes, String(value ?? ""));
-            onUpdateEntryFields(entry.id, {
-              atcCode: selectedTax?.officialAtcCode || selectedTax?.atc || selectedTax?.taxCode || "",
-              atcId: selectedTax?.id,
-            });
-          }}
         />
       ),
     },
@@ -337,11 +247,14 @@ export function createCashVoucherExpenseEntryColumns({
 }: CashVoucherExpenseEntryColumnsParams): Record<CashVoucherDetailColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>> {
   return {
     partyCode: {
-      ...accountingColumns.partyCode,
       header: expenseColumnLabels.partyCode,
       id: "partyCode",
       preserveWidth: true,
       width: expenseColumnWidths.partyCode,
+      widthClassName: "w-[10rem]",
+      renderCell: (entry, _rowIndex, context) => (
+        <ModuleDataEntryInputCell id={context.fieldId} name={context.fieldName} value={entry.partyCode ?? ""} readOnly />
+      ),
     },
     partyName: {
       ...accountingColumns.partyName,
@@ -377,7 +290,7 @@ export function createCashVoucherExpenseEntryColumns({
                   }
                 : undefined
             }
-            className={moduleDataEntryDropdownClassName}
+            className={`${moduleDataEntryDropdownClassName} ${isInvalid ? "[&_.app-advanced-dropdown-control]:bg-coralpink/10 [&_.app-advanced-dropdown-control]:ring-2 [&_.app-advanced-dropdown-control]:ring-inset [&_.app-advanced-dropdown-control]:ring-coralpink/50" : ""}`}
             placeholder=""
             searchPlaceholder="Search Disbursement Type"
             onOpen={onDisbursementTypeLookupOpen}

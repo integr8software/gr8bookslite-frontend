@@ -45,6 +45,7 @@ export async function fetchItemCategoryOptions(): Promise<ItemSetupRecord[]> {
     parentIds: category.parentId ? [category.parentId] : [],
     behaviors: normalizeItemCategoryBehaviors(category.behaviors),
     accountingSetupMode: "inherit",
+    effectiveAccountEntries: category.effectiveAccountEntries,
     allowSubCategory: category.allowSubCategory,
     status: mapStatusFromApi(category.status),
   }));

@@ -49,7 +49,7 @@ export function ItemPriceListsTable({
               const price =
                 values.priceListPrices.find(
                   (priceListPrice) => priceListPrice.priceListId === priceList.id,
-                )?.price ?? values.sellingPrice;
+                )?.price ?? (values.promoPrice > 0 ? values.promoPrice : values.wholesalePrice);
               const discount = values.priceListPrices.find((assignment) => assignment.priceListId === priceList.id)?.discount ?? 0;
               const netPrice = price * (1 - discount / 100);
 

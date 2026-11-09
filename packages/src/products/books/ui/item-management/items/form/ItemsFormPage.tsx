@@ -54,6 +54,7 @@ export function ItemsFormPage() {
 
   const itemFieldsProps = {
     categoryOptions: page.categoryOptions,
+    defaultAccountEntries: page.defaultAccountEntries,
     errors: page.errors,
     isReadonly: page.isReadonly,
     isItemCodeReadonly: page.isItemCodeReadonly,
@@ -106,7 +107,7 @@ export function ItemsFormPage() {
       label: "Variations",
     },
     {
-      badge: countErrors(page.errors, ["costPrice", "sellingPrice", "taxTreatment", "priceListPrices"]),
+      badge: countErrors(page.errors, ["costPrice", "wholesalePrice", "wholesaleQuantity", "promoPrice", "discount", "taxTreatment", "priceListPrices"]),
       content: (
         <div className="grid gap-5">
           <Pricing {...itemFieldsProps} priceLists={page.priceLists} onUpdatePrice={page.updatePriceListPrice} onUpdateDiscount={page.updatePriceListDiscount} />

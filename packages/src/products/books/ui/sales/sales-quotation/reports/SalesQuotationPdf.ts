@@ -175,7 +175,7 @@ function createItemsTable(record: SalesQuotationRecord): TableCell {
 			headerCell("ItemName"),
 			headerCell("UOM"),
 			headerCell("Qty", "right"),
-			headerCell("Item Price", "right"),
+			headerCell("Unit Price", "right"),
 			headerCell("Amount", "right"),
 		],
 		...record.items.map((item) => createItemRow(item)),

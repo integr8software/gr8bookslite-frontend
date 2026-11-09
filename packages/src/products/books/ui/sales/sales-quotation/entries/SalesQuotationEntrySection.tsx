@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createSalesQuotationId,
   emptySalesQuotationItem,
   formatSalesQuotationCurrency,
+  getSalesQuotationItemGrossAmount,
   getSalesQuotationTotals,
   recalculateSalesQuotationItem,
 } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
@@ -21,9 +22,11 @@ type SalesQuotationEntrySectionProps = {
   error?: string;
   isReadonly: boolean;
   isCwtRateFromParty: boolean;
+  cwtEnabled: boolean;
   itemOptions: ItemRecord[];
   discountOptions: Discount[];
   rows: SalesQuotationItem[];
+  onCwtEnabledChange: (enabled: boolean) => void;
   onRowsChange: (rows: SalesQuotationItem[]) => void;
 };
 
@@ -35,7 +38,9 @@ const DefaultVisibleSalesQuotationColumnIds = [
   "itemPrice",
   "grossAmount",
   "vatAmount",
-  "ewtRate",
+  "grossWithVatAmount",
+  "discountMaintenanceId",
+  "discountValue",
   "netAmount",
 ];
 
@@ -47,7 +52,9 @@ const DefaultSalesQuotationColumnWidths: Record<string, number> = {
   itemPrice: 100,
   grossAmount: 120,
   vatAmount: 100,
-  ewtRate: 110,
+  grossWithVatAmount: 120,
+  discountMaintenanceId: 180,
+  discountValue: 140,
   netAmount: 110,
 };
 
@@ -55,21 +62,40 @@ export function SalesQuotationEntrySection({
   error,
   isReadonly,
   isCwtRateFromParty,
+  cwtEnabled,
   itemOptions,
   discountOptions,
+  onCwtEnabledChange,
   onRowsChange,
   rows,
 }: SalesQuotationEntrySectionProps) {
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(DefaultVisibleSalesQuotationColumnIds);
+  useEffect(() => {
+    setVisibleColumnIds((current) => cwtEnabled
+      ? [...new Set([...current, "ewtRate", "ewtAmount"])]
+      : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"));
+  }, [cwtEnabled]);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesQuotationItem>) => {
-      onRowsChange(rows.map((row) => (row.id === rowId ? recalculateSalesQuotationItem({ ...row, ...updates }) : row)));
+      onRowsChange(rows.map((row) => {
+        if (row.id !== rowId) return row;
+        const nextRow = { ...row, ...updates };
+        const discount = discountOptions.find((option) => option.id === nextRow.discountMaintenanceId);
+        return recalculateSalesQuotationItem(discount
+          ? {
+              ...nextRow,
+              discountValueType: discount.discountType,
+              discountPercent: discount.discountType === "Percentage" ? discount.amount : 0,
+              discountAmount: discount.discountType === "Fixed" ? discount.amount : 0,
+            }
+          : nextRow);
+      }));
     },
-    [onRowsChange, rows],
+    [discountOptions, onRowsChange, rows],
   );
   const totals = useMemo(() => getSalesQuotationTotals({ items: rows }), [rows]);
   const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(
-    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty),
+    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, true),
     [discountOptions, isCwtRateFromParty, isReadonly, itemOptions, updateEntry],
   );
   const visibleColumns = useMemo(
@@ -150,6 +176,19 @@ export function SalesQuotationEntrySection({
     onRowsChange(nextRows.length > 0 ? nextRows : [createBlankSalesQuotationItem()]);
   }
 
+  function toggleColumnVisibility(columnId: string, isVisible: boolean) {
+    if (columnId === "ewtRate" || columnId === "ewtAmount") {
+      onCwtEnabledChange(isVisible);
+      setVisibleColumnIds((current) => isVisible
+        ? [...new Set([...current, "ewtRate", "ewtAmount"])]
+        : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"));
+      return;
+    }
+    setVisibleColumnIds((current) => isVisible
+      ? (current.includes(columnId) ? current : [...current, columnId])
+      : current.filter((id) => id !== columnId));
+  }
+
   return (
     <div className="sales-quotation-entry">
       <ModuleDataEntry
@@ -169,6 +208,7 @@ export function SalesQuotationEntrySection({
         summaryCells={{
           grossAmount: formatSummaryAmount(totals.grossAmount),
           vatAmount: formatSummaryAmount(totals.vatAmount),
+          grossWithVatAmount: formatSummaryAmount(rows.reduce((total, item) => total + getSalesQuotationItemGrossAmount(item), 0)),
           ewtAmount: formatSummaryAmount(totals.ewtAmount),
           discountAmount: formatSummaryAmount(totals.discountAmount),
           netOfVatAmount: formatSummaryAmount(totals.netOfVatAmount),
@@ -185,12 +225,11 @@ export function SalesQuotationEntrySection({
         onInsertRow={insertRow}
         onMoveRow={moveRow}
         onRemoveRow={removeRow}
-        onResetColumns={() => setVisibleColumnIds(DefaultVisibleSalesQuotationColumnIds)}
-        onToggleColumnVisibility={(columnId, isVisible) =>
-          setVisibleColumnIds((current) => {
-            return isVisible ? (current.includes(columnId) ? current : [...current, columnId]) : current.filter((id) => id !== columnId);
-          })
-        }
+        onResetColumns={() => {
+          onCwtEnabledChange(false);
+          setVisibleColumnIds(DefaultVisibleSalesQuotationColumnIds);
+        }}
+        onToggleColumnVisibility={toggleColumnVisibility}
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
       />

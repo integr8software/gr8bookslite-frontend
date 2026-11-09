@@ -9,6 +9,7 @@ export type JournalVoucherPaymentSourceUsage = {
   id: string;
   status: string;
   availableAmount: number;
+  cashAdvanceNo?: string;
   cvId: string | null;
   dvId: string | null;
   sources: Array<{ source: "CV" | "DV"; voucherNo: string }>;

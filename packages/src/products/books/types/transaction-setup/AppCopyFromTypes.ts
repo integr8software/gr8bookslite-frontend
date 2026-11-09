@@ -1,5 +1,6 @@
 export type AppCopyFromRecord = {
   amount?: string;
+  currency?: string;
   grossAmount?: string | number;
   ewtAmount?: string | number;
   cashReleased?: string | number;
@@ -11,4 +12,10 @@ export type AppCopyFromRecord = {
   sourceNo: string;
   disabled?: boolean;
   disabledReason?: string;
+};
+
+export type AppCopyFromColumnLabels = {
+  amount?: string;
+  documentDate?: string;
+  sourceNo?: string;
 };

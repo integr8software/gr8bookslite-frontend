@@ -5,11 +5,12 @@ import { createPortal } from "react-dom";
 import { getCoreRowModel, getPaginationRowModel, useReactTable, type ColumnDef, type PaginationState } from "@tanstack/react-table";
 import { LoaderCircle, RefreshCw, Search } from "lucide-react";
 import toast from "react-hot-toast";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { ModuleResizableDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleResizableDialog";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
-import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
+import type { AppCopyFromColumnLabels, AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import {
   TransactionCopyFromFilters,
   type TransactionCopyFromFiltersValue,
@@ -18,6 +19,7 @@ import {
 const CopyFromPageSizeOptions = [5, 10, 15, 20, 25, 50];
 
 export function TransactionCopyFromDialog({
+  columnLabels,
   density = "default",
   activePartyDisplayName,
   activeSource,
@@ -44,6 +46,7 @@ export function TransactionCopyFromDialog({
   onToggleBatch,
   onToggleRecord,
 }: {
+  columnLabels?: AppCopyFromColumnLabels;
   density?: "default" | "compact";
   activePartyDisplayName?: string;
   activeSource: string;
@@ -72,6 +75,7 @@ export function TransactionCopyFromDialog({
 }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState(() => new Date());
+  const amountLabel = columnLabels?.amount ?? (displayMode === "petty-cash-voucher" ? "Gross Amount" : "Amount");
   const columns = useMemo<ColumnDef<AppCopyFromRecord>[]>(
     () => [
       {
@@ -138,12 +142,12 @@ export function TransactionCopyFromDialog({
       },
       {
         accessorKey: "sourceNo",
-        header: displayMode === "petty-cash-voucher" ? "PCV No." : "Transaction No",
+        header: columnLabels?.sourceNo ?? (displayMode === "petty-cash-voucher" ? "PCV No." : "Transaction No"),
         size: 150,
       },
       {
         accessorKey: "documentDate",
-        header: displayMode === "petty-cash-voucher" ? "PCV Date" : "Transaction Date",
+        header: columnLabels?.documentDate ?? (displayMode === "petty-cash-voucher" ? "PCV Date" : "Transaction Date"),
         size: 190,
       },
       {
@@ -153,7 +157,7 @@ export function TransactionCopyFromDialog({
       },
       {
         accessorKey: "amount",
-        header: displayMode === "petty-cash-voucher" ? "Gross Amount" : "Amount",
+        header: amountLabel,
         size: 160,
         meta: { className: "text-right tabular-nums [&>div]:justify-end" },
       },
@@ -164,7 +168,7 @@ export function TransactionCopyFromDialog({
         meta: { className: "text-right [&>div]:justify-end" },
       },
     ],
-    [disabledIds, displayMode, onToggleBatch, onToggleRecord, selectedIds, selectionMode],
+    [amountLabel, columnLabels, disabledIds, displayMode, onToggleBatch, onToggleRecord, selectedIds, selectionMode],
   );
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table is the shared table engine for module dialogs.
   const table = useReactTable({
@@ -323,7 +327,9 @@ export function TransactionCopyFromDialog({
               </td>
               <td>{formatCopyFromDate(original.documentDate)}</td>
               <td>{formatCopyFromText(original.partyName)}</td>
-              <td className="text-right font-semibold tabular-nums text-darknavy">{formatCopyFromTableAmount(displayMode === "petty-cash-voucher" ? original.grossAmount : original.amount)}</td>
+              <td className="text-right font-semibold tabular-nums text-darknavy">
+                {formatCopyFromTableAmount(displayMode === "petty-cash-voucher" ? original.grossAmount : original.amount, original.currency)}
+              </td>
               <td className="max-w-md text-darknavy/65">
                 <span className="line-clamp-2">{formatCopyFromText(original.remarks)}</span>
               </td>
@@ -333,7 +339,7 @@ export function TransactionCopyFromDialog({
         rootClassName="flex min-h-0 flex-1 flex-col rounded-none border-0 shadow-none"
         scrollContainerClassName="min-h-0 flex-1 overflow-auto"
         table={table}
-        toolbar={<TransactionCopyFromFilters amountLabel={displayMode === "petty-cash-voucher" ? "Gross Amount Range" : "Amount Range"} isRefreshing={isRefreshing} value={filters} onChange={onFiltersChange} onRefresh={onRefresh ? refreshRecords : undefined} />}
+        toolbar={<TransactionCopyFromFilters amountLabel={`${amountLabel} Range`} isRefreshing={isRefreshing} value={filters} onChange={onFiltersChange} onRefresh={onRefresh ? refreshRecords : undefined} />}
         variant="embedded"
       />
     </ModuleResizableDialog>,
@@ -413,10 +419,10 @@ function formatCopyFromText(value: string | undefined) {
   return value?.trim() ?? "";
 }
 
-function formatCopyFromTableAmount(value: number | string | undefined) {
+function formatCopyFromTableAmount(value: number | string | undefined, currency?: string) {
   if (value === undefined || (typeof value === "string" && value.trim() === "")) {
     return "";
   }
 
-  return formatCopyFromAmount(value);
+  return currency ? `${currency} ${formatAmount(parseCopyFromAmount(value))}` : formatCopyFromAmount(value);
 }

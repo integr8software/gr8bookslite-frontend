@@ -83,11 +83,13 @@ export function JournalVoucherActionHeader({
           {!page.isReadonly && page.mode !== "view" ? (
             <>
               <TransactionCopyFromDropdown
+                columnLabels={{ sourceNo: "Cash Advance No.", documentDate: "Release Date", amount: "Unliquidated Released Amount" }}
                 density="compact"
                 isLoading={page.isCopyFromLoading}
                 records={page.copyFromRecords}
                 selectionMode="single"
                 sources={JournalVoucherCopySources}
+                targetLabel="Journal Voucher"
                 onApply={page.copyFromPaymentVouchers}
                 onRefresh={page.refreshCopyFromRecords}
               />

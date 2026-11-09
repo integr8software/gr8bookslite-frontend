@@ -20,4 +20,6 @@ The backend owns request approval, numbering, persistence, release eligibility, 
 
 Preserve the distinction between the displayed transaction number and the stable record ID. For amount approval and Copy From, carry the backend detail ID. Employee-facing validation identifies Party Name. Draft saves, approved amounts, and closure should refresh the relevant request, employee availability, and settlement queries.
 
+When Cash Advance opens a new Disbursement Voucher, apply payment defaults after the bank, payment type, and voucher lookups finish loading. For a single-check payment, use the copied bank's check series and the voucher's existing used-number check. Preserve an entered check number for the same bank.
+
 The CA form has attachment state. Verify the backend contract before treating an attachment as persisted.

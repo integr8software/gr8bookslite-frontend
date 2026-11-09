@@ -177,8 +177,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const autoCopiedPcrIdRef = useRef<string | null>(null);
   const autoCopiedRfrIdRef = useRef<string | null>(null);
   const autoCopiedCaNoRef = useRef<string | null>(null);
-  const transactions = useDisbursementVoucherStore((state) => state.transactions);
-  const vouchers = useDisbursementVoucherStore((state) => state.vouchers);
+  const { transactions, vouchers, isLoading: isVoucherListLoading } = useDisbursementVoucherStore();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const routeTransactionId =
@@ -1768,7 +1767,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   }, [copyFromRecords, handleCopyFrom, mode, sourceApvId]);
 
   useEffect(() => {
-    if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || isReimbursementFlow || autoCopiedCaNoRef.current === sourceCaNo || !workflowCashAdvanceCandidatesQuery.isSuccess) return;
+    if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || isReimbursementFlow || autoCopiedCaNoRef.current === sourceCaNo ||
+      !workflowCashAdvanceCandidatesQuery.isSuccess || bankMasterfileStore.isLoading || paymentTypeStore.isLoading || isVoucherListLoading) return;
     autoCopiedCaNoRef.current = sourceCaNo;
     const sources = cashAdvanceCopyFromCandidates.filter((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase());
     if (!sources.length) {
@@ -1776,7 +1776,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       return;
     }
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.CashAdvance}:${sources[0].transactionNo}`]);
-  }, [mode, sourceCaNo, isReimbursementFlow, workflowCashAdvanceCandidatesQuery.isSuccess, cashAdvanceCopyFromCandidates, handleCopyFrom]);
+  }, [mode, sourceCaNo, isReimbursementFlow, workflowCashAdvanceCandidatesQuery.isSuccess, bankMasterfileStore.isLoading,
+    paymentTypeStore.isLoading, isVoucherListLoading, cashAdvanceCopyFromCandidates, handleCopyFrom]);
 
   useEffect(() => {
     if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceCaNo ||
@@ -2237,8 +2238,14 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         : "";
       const paymentMethod = copiedPaymentMethod || current.paymentMethod;
       const fromBankAccount = bankAccounts.find((account) => account.id === firstAdvance.fromBankId) ?? null;
+      const paymentType = paymentTypeRecords.find((record) => record.paymentType === paymentMethod);
+      const checkNo = fromBankAccount && isCheckPaymentType(paymentMethod, paymentType) && !current.paymentDetails.isMultiCheckNumber
+        ? (current.paymentDetails.bankAccountCode === fromBankAccount.accountCode ? current.paymentDetails.checkNo : "") ||
+          createCheckNumberFromBank(fromBankAccount, getUsedCheckNumbersForBank(vouchers, fromBankAccount.accountCode))
+        : current.paymentDetails.checkNo;
       const automaticEntries = createAutomaticEntriesForPayment(mergedEntries, { paymentMethod, bankAccount: fromBankAccount });
       const nextAmount = getDisbursementVoucherCopiedDisburseAmount(mergedEntries);
+      const nextPartyName = current.partyName || firstAdvance.partyName || "";
 
       return {
         ...current,
@@ -2248,9 +2255,12 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         exchangeRate: String(firstAdvance.exchangeRate || current.exchangeRate || "1.00"),
         lineEntries: automaticEntries,
         partyCode: current.partyCode || firstAdvance.partyCode || "",
-        partyName: current.partyName || firstAdvance.partyName || "",
+        partyName: nextPartyName,
         paymentMethod,
-        paymentDetails: { ...current.paymentDetails,
+        paymentDetails: {
+          ...current.paymentDetails,
+          checkNo,
+          payee: current.paymentDetails.payee || nextPartyName,
           ...(fromBankAccount ? {
             bankAccountCode: fromBankAccount.accountCode, bankAccountName: fromBankAccount.accountName,
             bankAccountNo: fromBankAccount.accountNo, bankAccountTitle: fromBankAccount.accountTitle,

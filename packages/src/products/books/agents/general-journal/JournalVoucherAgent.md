@@ -38,7 +38,8 @@ The module has:
 - Header fields with transaction number, document date, and status on the right.
 - A shared `ModuleDataEntry` accounting grid, matching the Data Entry surface used by Disbursement Voucher.
 - Source details and a separate accounting grid. The form hook derives expense and tax lines and applies CA liquidation logic when it detects a copied employee advance. Read-only accounting displays persisted journal lines.
-- Payment voucher Copy From, document references, approval and audit history, attachments with optional OCR, and preview/PDF. OCR maps extracted data into editable form values through `services/ocr/mappers/JournalVoucherOcrMapper.ts`. Posting still requires normal validation.
+- **Copy From → Cash Advance Disbursement** lists Cash Advance numbers with positive unliquidated released amounts from eligible posted CV or DV releases. Each row identifies its release voucher and retains the release link when copied. A pending JV reservation removes the release from the picker for other JVs.
+- Document references, approval and audit history, attachments with optional OCR, and preview/PDF. OCR maps extracted data into editable form values through `services/ocr/mappers/JournalVoucherOcrMapper.ts`. Posting still requires normal validation.
 
 ## Data Entry Rules
 

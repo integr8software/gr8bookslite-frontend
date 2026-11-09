@@ -38,6 +38,7 @@ import {
   renumberJournalVoucherLines,
   updateJournalVoucherFromForm,
 } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { buildCashAdvanceDisbursementCopyFromRecords } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import {
   useJournalVoucherDetail,
   useJournalVoucherLookups,
@@ -63,7 +64,6 @@ import type {
   JournalVoucherMaintenanceType,
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
-import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import { validateJournalVoucherForm } from "@gr8books/frontend/products/books/validations/general-journal/journal-voucher/JournalVoucherValidation";
@@ -208,39 +208,13 @@ export function useJournalVoucherFormPage() {
     },
     [displayValues, taxAccountingContext.taxCodes],
   );
-  const copyFromRecords = useMemo<AppCopyFromRecord[]>(() => {
+  const copyFromRecords = useMemo(() => {
     if (!paymentSourceUsageQuery.isSuccess) return [];
     const hasCopiedSource = values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV");
-    const cashVouchers =
-      (cashVoucherCopyFromQuery.data ?? [])
-        .filter((voucher) => isJournalVoucherPaymentSourceAvailable("CV", voucher, paymentSourceUsageQuery.data, existingRecord?.id))
-        .map((voucher) => ({
-          amount: String(voucher.referenceModule === "Employee Advance" ? getJournalVoucherPaymentSourceBalance("CV", voucher, paymentSourceUsageQuery.data, existingRecord?.id) : voucher.amount),
-          documentDate: voucher.voucherDate,
-          id: `CV:${voucher.id}`,
-          partyName: voucher.partyName,
-          remarks: voucher.remarks,
-          source: "Cash Voucher",
-          sourceNo: voucher.voucherNo,
-          disabled: hasCopiedSource,
-          disabledReason: hasCopiedSource ? "Only one transaction can be copied to a journal voucher" : undefined,
-        }));
-    const disbursementVouchers =
-      (disbursementVoucherCopyFromQuery.data ?? [])
-        .filter((voucher) => isJournalVoucherPaymentSourceAvailable("DV", voucher, paymentSourceUsageQuery.data, existingRecord?.id))
-        .map((voucher) => ({
-          amount: String(voucher.referenceModule === "Employee Advance" ? getJournalVoucherPaymentSourceBalance("DV", voucher, paymentSourceUsageQuery.data, existingRecord?.id) : voucher.amount),
-          documentDate: voucher.voucherDate,
-          id: `DV:${voucher.id}`,
-          partyName: voucher.partyName,
-          remarks: voucher.remarks,
-          source: "Disbursement Voucher",
-          sourceNo: voucher.voucherNo,
-          disabled: hasCopiedSource,
-          disabledReason: hasCopiedSource ? "Only one transaction can be copied to a journal voucher" : undefined,
-        }));
-
-    return [...cashVouchers, ...disbursementVouchers];
+    return [
+      ...buildCashAdvanceDisbursementCopyFromRecords("CV", cashVoucherCopyFromQuery.data ?? [], paymentSourceUsageQuery.data, hasCopiedSource, existingRecord?.id),
+      ...buildCashAdvanceDisbursementCopyFromRecords("DV", disbursementVoucherCopyFromQuery.data ?? [], paymentSourceUsageQuery.data, hasCopiedSource, existingRecord?.id),
+    ];
   }, [cashVoucherCopyFromQuery.data, disbursementVoucherCopyFromQuery.data, paymentSourceUsageQuery.data, paymentSourceUsageQuery.isSuccess, existingRecord?.id, values.sourceDetails]);
 
   useEffect(() => {
@@ -724,6 +698,9 @@ export function useJournalVoucherFormPage() {
             });
           }),
         );
+        if (sourceRows[0]?.voucher.referenceModule === "Employee Advance") {
+          sourceDetails.push(createJournalVoucherDetail({ particulars: sourceRemarks, ...JournalVoucherNoWithholding }));
+        }
         const nextValues = {
           ...current,
           currencyType: sourceCurrency ?? current.currencyType,

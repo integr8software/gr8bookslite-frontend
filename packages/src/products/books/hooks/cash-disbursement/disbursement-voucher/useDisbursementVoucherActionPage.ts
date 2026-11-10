@@ -2218,6 +2218,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       return createBlankDisbursementLineEntry({
         copiedFrom: "Cash Advance",
         cashAdvanceDetailId: advance.id,
+        disbursementTypeId: advance.details[0]?.disbursementTypeId || "",
+        disbursementType: advance.details[0]?.disbursementType || "",
         accountCode: advance.details[0]?.accountCode || "1130-CA",
         accountName: advance.details[0]?.accountTitle || "Employee Advance",
         credit: 0,

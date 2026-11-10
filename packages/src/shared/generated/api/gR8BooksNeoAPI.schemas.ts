@@ -9523,6 +9523,10 @@ export interface CashAdvanceCopyFromCandidateDetailDto {
   accountCode?: string | null;
   /** @nullable */
   accountTitle?: string | null;
+  /** @nullable */
+  disbursementTypeId?: string | null;
+  /** @nullable */
+  disbursementType?: string | null;
   amount: number;
   grossAmount: number;
   consumptionAmount: number;

@@ -1,5 +1,13 @@
 # Cash Advance
 
+Reviewed against source on **10 November 2026**.
+
+[Architecture](architecture.md) · [Database](database.md) · [API](api.md) · [Business rules](business-rules.md) · [Workflows](workflows.md) · [Statuses](statuses.md) · [Permissions](permissions.md) · [Accounting](accounting.md) · [Configuration](configuration.md) · [Testing](testing.md) · [Decisions](decisions.md) · [Known issues](known-issues.md) · [Settlement regressions](settlement.md)
+
+The actual business procedure is `packages/src/products/books/agents/cash-disbursement/processes/cash-advance/process.md`. The cross-module system flow is `packages/src/products/books/agents/cash-disbursement/processes/cash-advance/workflows.md`. [Module workflow](workflows.md) describes CA request and settlement events/state. Existing verified corrections below are preserved.
+
+JV detail storage is relational; see [database](database.md). Historical liquidation-batch terminology and the single-employee settlement restriction remain documented in [known issues](known-issues.md).
+
 Cash Advance (`CA`) records an employee funding request. Approval authorizes a release. Cash and ledger movement come from linked payment, liquidation, and settlement documents. See [Settlement and regression checks](settlement.md) for the display contract and UI verification.
 
 ## Frontend and integrations
@@ -34,4 +42,4 @@ When Cash Advance opens a new Disbursement Voucher, apply payment defaults after
 
 The CA form has attachment state. Verify the backend contract before treating an attachment as persisted.
 
-AR/CR/OR Cash Advance refund copies use the source detail's Disbursement Type name as Collection Type, with the historical Cash Advance Refund label as fallback for older candidates. All four receipt forms (AR, CR, OR, PR) opt in to the receipt Collection Type lookup, which includes Collection Types, Sale of Service records, and Disbursement Types with their posting accounts. PR remains outside the supported Cash Advance refund destinations. Frontend regression coverage is in `packages/src/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi.test.ts`; live browser and database verification remains separate.
+AR/CR/OR Cash Advance refund copies use the source detail's Disbursement Type name as Collection Type, with the historical Cash Advance Refund label as fallback for older candidates. All four receipt forms (AR, CR, OR, PR) opt in to the receipt Collection Type lookup, which includes Collection Types, Sale of Service records, and Disbursement Types with their posting accounts. PR remains outside the supported Cash Advance refund destinations. Earlier documentation cited `packages/src/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi.test.ts`, but that file is absent in this checkout at the 10 November 2026 review; current frontend automated coverage for this behavior is unverified. Live browser and database verification remains separate.

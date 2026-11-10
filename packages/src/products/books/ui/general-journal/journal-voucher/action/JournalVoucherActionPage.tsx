@@ -204,6 +204,14 @@ function JournalVoucherActionInner() {
     page.isCashAdvanceExpenseFlow && page.isCashAdvanceLiquidation &&
     hasEnteredExpense && page.detailTotals.netDisbursement > 0 && estimatedRefundAmount > 0;
   const postedRefund = isPostedLiquidation && refundSummary?.outcome === "For Refund" && Number(refundSummary.amounts.advanceOutstanding) > 0;
+  const isCashAdvanceProcess = page.isCashAdvanceExpenseFlow || page.isCashAdvanceLiquidation || Boolean(cashAdvanceId);
+  const showCashAdvanceSettlement = isCashAdvanceProcess && isPostedLiquidation && Boolean(cashAdvanceId) && (
+    cashAdvanceSettlement.isLoading || cashAdvanceSettlement.isError ||
+    (refundSummary?.outcome === "For Refund" && Number(refundSummary.amounts.advanceOutstanding) > 0) ||
+    (refundSummary?.outcome === "For Reimbursement" && Number(refundSummary.amounts.reimbursementOutstanding) > 0) ||
+    Boolean(refundSummary?.classificationWarning || refundSummary?.historicalWarning)
+  );
+  const hasTotalsSection = !isCashAdvanceProcess || showCashAdvanceSettlement;
   const pendingRefund = refundSummary?.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const showRefundChoices = (previewRefund || postedRefund) && !pendingRefund && !refundSummary?.classificationWarning;
   const canStartRefund = postedRefund && showRefundChoices;
@@ -390,7 +398,32 @@ function JournalVoucherActionInner() {
           matchDataEntrySizing
         />
         <JournalVoucherDetailEntryTable details={page.values.sourceDetails} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} partyOptions={detailPartyOptions} responsibilityCenterOptions={detailResponsibilityCenterOptions} onAddPartyName={partyStore.permissions.canCreate ? (id) => setPartyAddTarget({ kind: "detail", id }) : undefined} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "detail", id }) : undefined} onAddDisbursementType={disbursementTypeStore.permissions.canCreate ? setDisbursementTypeAddTarget : undefined} page={page} />
-        <TransactionTotalsSummary
+        {showCashAdvanceSettlement ? (
+          <TransactionSection number={5} title="Cash Advance Settlement" flush collapsible>
+            <div className="bg-offwhite/45 px-4 py-4">
+              {cashAdvanceSettlement.isLoading ? (
+                <p role="status" className="text-right text-xs">
+                  Loading Cash Advance settlement…
+                </p>
+              ) : cashAdvanceSettlement.isError ? (
+                <p role="alert" className="text-right text-xs">
+                  Could not load Cash Advance settlement.{" "}
+                  <button type="button" className="underline" onClick={() => void cashAdvanceSettlement.refetch()}>
+                    Retry
+                  </button>
+                </p>
+              ) : (
+                <CashAdvanceSettlementActions
+                  currency={page.values.currencyType}
+                  summary={cashAdvanceSettlement.data}
+                  transactionNo={cashAdvanceSource.data?.no}
+                  journalVoucherId={page.existingRecord?.id}
+                />
+              )}
+            </div>
+          </TransactionSection>
+        ) : null}
+        {!isCashAdvanceProcess ? <TransactionTotalsSummary
           customizationKey={JournalVoucherTotalsPreferencesStorageKey}
           defaultCollapsed
           number={5}
@@ -402,13 +435,6 @@ function JournalVoucherActionInner() {
               ? [{ label: "Net of VAT", amount: page.detailTotals.netOfVat }]
               : []),
             ...page.detailTotals.taxRows,
-            ...(page.isReadonly &&
-            page.values.status === "Posted" &&
-            cashAdvanceSource.data?.id &&
-            cashAdvanceSettlement.isSuccess &&
-            Number(cashAdvanceSettlement.data.amounts.advanceOutstanding) > 0
-              ? [{ label: "Refund Outstanding", amount: cashAdvanceSettlement.data.amounts.advanceOutstanding }]
-              : []),
           ].map((row) => ({
             label: row.label,
             value: formatJournalVoucherSummaryMoney(row.amount, page.values.currencyType, "deduction" in row && Boolean(row.deduction)),
@@ -416,32 +442,10 @@ function JournalVoucherActionInner() {
           totalLabel="Total"
           totalValue={formatJournalVoucherSummaryMoney(page.detailTotals.netDisbursement, page.values.currencyType)}
           className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
-        >
-          {page.isReadonly && page.values.status === "Posted" && cashAdvanceSource.data?.id ? (
-            cashAdvanceSettlement.isLoading ? (
-              <p role="status" className="mt-2 text-right text-xs">
-                Loading Cash Advance settlement…
-              </p>
-            ) : cashAdvanceSettlement.isError ? (
-              <p role="alert" className="mt-2 text-right text-xs">
-                Could not load Cash Advance settlement.{" "}
-                <button type="button" className="underline" onClick={() => void cashAdvanceSettlement.refetch()}>
-                  Retry
-                </button>
-              </p>
-            ) : (
-              <CashAdvanceSettlementActions
-                currency={page.values.currencyType}
-                summary={cashAdvanceSettlement.data}
-                transactionNo={cashAdvanceSource.data.no}
-                journalVoucherId={page.existingRecord?.id}
-              />
-            )
-          ) : null}
-        </TransactionTotalsSummary>
-        <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} />
+        /> : null}
+        <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} sectionNumber={hasTotalsSection ? 6 : 5} />
 
-        <TransactionSection number={7} title="Attachments, Approval & Audit" flush collapsible>
+        <TransactionSection number={hasTotalsSection ? 7 : 6} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"

@@ -32,9 +32,23 @@ export function getApprovalNotifications(
   });
 }
 
-export function getEmptyNotificationText(tab: MainNotificationTab) {
-  if (tab === "all") return "Notifications will appear here.";
-  return tab === "unread"
-    ? "Unread notifications will appear here."
-    : "Read notifications will appear here.";
+export function getEmptyNotificationContent(tab: MainNotificationTab) {
+  if (tab === "all") {
+    return {
+      title: "No notifications yet",
+      description: "When you receive an update, you'll see it here.",
+    };
+  }
+
+  if (tab === "unread") {
+    return {
+      title: "You're all caught up",
+      description: "You have no unread notifications.",
+    };
+  }
+
+  return {
+    title: "No read notifications",
+    description: "Notifications you mark as read will appear here.",
+  };
 }

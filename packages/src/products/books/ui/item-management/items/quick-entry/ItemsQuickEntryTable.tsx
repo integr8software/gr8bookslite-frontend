@@ -4,6 +4,7 @@ import { ItemTypeOptions } from '@gr8books/frontend/products/books/constants/ite
 import { calculateItemSuggestedPrice } from '@gr8books/frontend/products/books/data/item-management/items/ItemQuickEntryData';
 import type { useItemsQuickEntryPage } from '@gr8books/frontend/products/books/hooks/item-management/items/useItemsQuickEntryPage';
 import type { ItemQuickEntryRow } from '@gr8books/frontend/products/books/types/item-management/items/ItemQuickEntryTypes';
+import type { ItemCategoryAccountEntry } from '@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes';
 import { ModuleDataEntry, type ModuleDataEntryColumn } from '@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry';
 import { ModuleDataEntryDropdownCell } from '@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryDropdownCell';
 import { ModuleDataEntryInputCell, moduleDataEntryInputClassName } from '@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryInputCell';
@@ -16,8 +17,8 @@ import { parseMoneyNumberInput } from '@gr8books/frontend/shared/utils/money.uti
 type QuickEntryPage = ReturnType<typeof useItemsQuickEntryPage>;
 
 export function ItemsQuickEntryTable({ page, applyControls }: { page: QuickEntryPage; applyControls: ReactNode }) {
-  const costOfSalesAccountByCategoryId = new Map(
-    page.categoryOptions.map((category) => [category.id, category.effectiveAccountEntries?.costOfSalesAccount]),
+  const accountEntriesByCategoryId = new Map(
+    page.categoryOptions.map((category) => [category.id, category.effectiveAccountEntries]),
   );
   const columns: ModuleDataEntryColumn<ItemQuickEntryRow>[] = [
     {
@@ -37,12 +38,20 @@ export function ItemsQuickEntryTable({ page, applyControls }: { page: QuickEntry
       renderCell: (row, _index, context) => <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={row.categoryId} options={page.categoryOptions.map((category) => ({ name: category.name, value: category.id }))} placeholder="Select category" onChange={(value) => page.updateRow(row.id, 'categoryId', value)} />,
     },
     {
-      id: 'costOfSalesAccountCode', header: 'Account Code', width: 150, widthClassName: 'min-w-38',
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.categoryId ? costOfSalesAccountByCategoryId.get(row.categoryId)?.accountCode ?? 'Not configured' : ''} />,
+      id: 'salesAccount', header: 'Sales Account', width: 260, widthClassName: 'min-w-65',
+      renderCell: (row) => {
+        const account = accountEntriesByCategoryId.get(row.categoryId)?.salesAccount;
+        const value = row.categoryId ? formatCategoryAccount(account) : '';
+        return <ModuleDataEntryReadonlyCell value={value} title={value} />;
+      },
     },
     {
-      id: 'costOfSalesAccountName', header: 'Account Name', width: 260, widthClassName: 'min-w-65',
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.categoryId ? costOfSalesAccountByCategoryId.get(row.categoryId)?.accountTitle ?? 'Not configured' : ''} title={costOfSalesAccountByCategoryId.get(row.categoryId)?.accountTitle} />,
+      id: 'inventoryAccount', header: 'Inventory Account', width: 260, widthClassName: 'min-w-65',
+      renderCell: (row) => {
+        const account = accountEntriesByCategoryId.get(row.categoryId)?.inventoryAccount;
+        const value = row.categoryId ? formatCategoryAccount(account) : '';
+        return <ModuleDataEntryReadonlyCell value={value} title={value} />;
+      },
     },
     {
       id: 'unitOfMeasurementId', header: 'Unit of Measure', isRequired: true, width: 165, widthClassName: 'min-w-40',
@@ -113,6 +122,10 @@ export function ItemsQuickEntryTable({ page, applyControls }: { page: QuickEntry
     onMoveRow={() => undefined}
     onRemoveRow={page.removeRow}
   />;
+}
+
+function formatCategoryAccount(account: ItemCategoryAccountEntry | null | undefined) {
+  return account ? `${account.accountTitle} (${account.accountCode})` : 'Not configured';
 }
 
 function QuickEntryMoneyCell({ id, name, value, onChange }: { id: string; name: string; value: number; onChange: (value: number) => void }) {

@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   RecurringScheduleItem,
   RecurringTransactionTemplate,
   RecurringTransactionsStatistics,
@@ -331,41 +331,53 @@ export function generateUpcomingSchedules(
   startDateStr: string,
   frequency: string,
   dayOfMonth: number,
+  repeatEvery = 1,
+  endDateStr?: string,
+  moveWeekends = false,
+  fromDate = new Date(),
 ): RecurringScheduleItem[] {
-  const baseDate = new Date(startDateStr || "2025-10-01");
-  const validAmount = isNaN(amount) || amount <= 0 ? 120000 : amount;
+  const parts = startDateStr.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((part) => !Number.isInteger(part))) return [];
+  const [year, month, day] = parts;
+  const baseDate = new Date(Date.UTC(year, month - 1, day));
+  if (baseDate.toISOString().slice(0, 10) !== startDateStr) return [];
+  const endDate = endDateStr ? new Date(`${endDateStr}T00:00:00Z`) : null;
+  const today = new Date(Date.UTC(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate()));
+  const interval = Math.max(1, Math.trunc(repeatEvery) || 1);
   const results: RecurringScheduleItem[] = [];
 
-  for (let i = 0; i < 3; i++) {
-    const runDate = new Date(baseDate);
-    if (frequency === "Weekly") {
-      runDate.setDate(runDate.getDate() + i * 7);
-    } else if (frequency === "Bi-weekly") {
-      runDate.setDate(runDate.getDate() + i * 14);
-    } else if (frequency === "Quarterly") {
-      runDate.setMonth(runDate.getMonth() + i * 3);
-    } else if (frequency === "Annually") {
-      runDate.setFullYear(runDate.getFullYear() + i);
+  for (let i = 0; i < 10000 && results.length < 3; i++) {
+    let runDate: Date;
+    if (frequency === "Daily" || frequency === "Weekly" || frequency === "Bi-weekly") {
+      const days = frequency === "Daily" ? 1 : frequency === "Weekly" ? 7 : 14;
+      runDate = new Date(baseDate);
+      runDate.setUTCDate(runDate.getUTCDate() + i * interval * days);
     } else {
-      // Monthly
-      runDate.setMonth(runDate.getMonth() + i);
-      if (dayOfMonth && dayOfMonth >= 1 && dayOfMonth <= 31) {
-        runDate.setDate(Math.min(dayOfMonth, 28));
-      }
+      const months = frequency === "Quarterly" ? 3 : frequency === "Semi-Annually" ? 6 : frequency === "Annually" ? 12 : 1;
+      const first = new Date(Date.UTC(year, month - 1 + i * interval * months, 1));
+      const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+      runDate = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(dayOfMonth, lastDay)));
+      if (runDate < baseDate) continue;
     }
+    if (endDate && runDate > endDate) break;
+    const scheduledDate = new Date(runDate);
+    if (moveWeekends) while (runDate.getUTCDay() === 0 || runDate.getUTCDay() === 6) runDate.setUTCDate(runDate.getUTCDate() + 1);
+    if (endDate && runDate > endDate) break;
+    if (runDate < today) continue;
 
-    const formatted = runDate.toLocaleDateString("en-US", {
+    const formatDate = (date: Date) => date.toLocaleDateString("en-US", {
       month: "short",
       day: "2-digit",
       year: "numeric",
+      timeZone: "UTC",
     });
 
     results.push({
       id: `preview-sch-${i + 1}`,
       runNumber: i + 1,
-      runDate: formatted,
-      transactionDate: formatted,
-      amount: validAmount,
+      runDate: formatDate(scheduledDate),
+      transactionDate: formatDate(runDate),
+      amount: Number.isFinite(amount) ? amount : 0,
       status: "Scheduled",
     });
   }
@@ -375,27 +387,27 @@ export function generateUpcomingSchedules(
 
 export const BlankNewTemplate: RecurringTransactionTemplate = {
   id: "",
-  templateName: "Monthly Office Rent",
+  templateName: "",
   transactionType: "Accounts Payable Voucher",
   typeCode: "APV",
-  party: "Prime Land Corp.",
-  projectCostCenter: "BLDG001 - Main Office Building",
+  party: "",
+  projectCostCenter: "",
   frequency: "Monthly",
   frequencyDetail: "Monthly (Day 1)",
   repeatEvery: 1,
   dayOfMonth: 1,
-  startDate: "2025-10-01",
-  endDate: "2026-12-31",
-  noEndDate: false,
-  nextRunDate: "Oct 01, 2025",
+  startDate: "",
+  endDate: "",
+  noEndDate: true,
+  nextRunDate: "No upcoming run",
   generationMode: "Generate for Approval",
-  amount: 120000.0,
+  amount: 0,
   currency: "PHP",
   exchangeRate: 1.0,
   responsibilityCenter: "Admin - General & Support",
-  referenceDescription: "Monthly office rental expense - Main Office",
+  referenceDescription: "",
   defaultAccount: "6100 - Rent Expense",
-  remarks: "Auto-generated from recurring template.",
+  remarks: "",
   status: "Draft",
   isActive: true,
   skipWeekendsHolidays: true,
@@ -410,48 +422,12 @@ export const BlankNewTemplate: RecurringTransactionTemplate = {
       accountCode: "6100-00 - Rental Expense",
       accountTitle: "Rental Expense",
       quantity: 1,
-      unitPrice: 120000.0,
-      amount: 120000.0,
-      vatType: "VAT Exempt",
-      ewtCode: "Not Applicable",
-      responsibilityCenter: "Admin - General & Support",
-    },
-    {
-      id: "line-2",
-      accountCode: "6290-00 - Association Dues",
-      accountTitle: "Association Dues",
-      quantity: 1,
-      unitPrice: 2500.0,
-      amount: 2500.0,
+      unitPrice: 0,
+      amount: 0,
       vatType: "VAT Exempt",
       ewtCode: "Not Applicable",
       responsibilityCenter: "Admin - General & Support",
     },
   ],
-  upcomingSchedules: [
-    {
-      id: "sch-prev-1",
-      runNumber: 1,
-      runDate: "Oct 01, 2025",
-      transactionDate: "Oct 01, 2025",
-      amount: 120000.0,
-      status: "Scheduled",
-    },
-    {
-      id: "sch-prev-2",
-      runNumber: 2,
-      runDate: "Nov 01, 2025",
-      transactionDate: "Nov 01, 2025",
-      amount: 120000.0,
-      status: "Scheduled",
-    },
-    {
-      id: "sch-prev-3",
-      runNumber: 3,
-      runDate: "Dec 01, 2025",
-      transactionDate: "Dec 01, 2025",
-      amount: 120000.0,
-      status: "Scheduled",
-    },
-  ],
+  upcomingSchedules: [],
 };

@@ -212,7 +212,9 @@ function SalesQuotationActionPageInner() {
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
           isCwtRateFromParty={page.isCwtRateFromParty}
+          cwtEnabled={page.cwtEnabled}
           rows={page.effectiveItems}
+          onCwtEnabledChange={page.setCwtEnabled}
           onRowsChange={page.updateItems}
         />
       </TransactionSection>
@@ -222,10 +224,9 @@ function SalesQuotationActionPageInner() {
         title="Sales Quotation Totals"
         rows={[
           { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
-          { label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) },
-          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
+          ...(totals.discountAmount > 0 ? [{ label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) }] : []),
           { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
-          { label: "CWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) },
+          ...(totals.ewtAmount > 0 ? [{ label: "CWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) }] : []),
         ]}
         totalLabel="Total SQ Amount"
         totalValue={formatSummaryMoney(totals.netAmount, page.values.currency)}

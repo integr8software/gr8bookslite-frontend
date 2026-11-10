@@ -58,6 +58,7 @@ export function ReceivingReportActionPage() {
             attachments={page.values.attachments}
             isReadonly={page.isReadonly}
             onAddAttachments={page.handleAttachmentChange}
+            getAttachmentFile={page.getAttachmentFile}
             onRemoveAttachment={page.removeAttachment}
           />
         )}

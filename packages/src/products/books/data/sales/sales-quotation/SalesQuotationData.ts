@@ -153,6 +153,10 @@ export function getSalesQuotationItemVatAmount(item: SalesQuotationItem) {
   return roundSalesQuotationMoney(isVatInclusive ? grossAfterDiscount - grossAfterDiscount / 1.12 : grossAfterDiscount * 0.12);
 }
 
+export function getSalesQuotationItemGrossAmount(item: SalesQuotationItem) {
+  return getSalesQuotationItemGrossOfVat(item) + (item.vatInclusive === "True" ? 0 : getSalesQuotationItemVatAmount(item));
+}
+
 export function getSalesQuotationItemNetAmount(item: SalesQuotationItem) {
   const grossAfterDiscount = Math.max(0, getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item));
   const isVatInclusive = item.vatInclusive === "True";

@@ -134,6 +134,8 @@ export function ProvisionalReceiptActionPage<TReceipt>({
               section="customer"
               currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
+              isAddMode={mode === "add"}
+              isTransactionNumberReadonly={receiptForm.isTransactionNumberReadonly}
               partyOptions={partyOptions}
               paymentTypeOptions={paymentTypeOptions}
               receiptCodeLabel={receiptCodeLabel}
@@ -150,6 +152,8 @@ export function ProvisionalReceiptActionPage<TReceipt>({
               section="receipt"
               currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
+              isAddMode={mode === "add"}
+              isTransactionNumberReadonly={receiptForm.isTransactionNumberReadonly}
               partyOptions={partyOptions}
               paymentTypeOptions={paymentTypeOptions}
               receiptCodeLabel={receiptCodeLabel}
@@ -191,6 +195,7 @@ export function ProvisionalReceiptActionPage<TReceipt>({
           />
         </TransactionSection>
         <TransactionTotalsSummary
+          customizationKey="provisional-receipt:visible-totals"
           className="[&_dt]:text-black [&_dd]:text-black"
           number={5}
           title="Provisional Receipt Totals"

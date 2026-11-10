@@ -34,6 +34,7 @@ export function TransactionCopyFromDropdown({
   sources,
   onApply,
   onOpen,
+  onSourceOpen,
   onRefresh,
 }: {
   columnLabels?: AppCopyFromColumnLabels;
@@ -52,6 +53,7 @@ export function TransactionCopyFromDropdown({
   sources: string[];
   onApply: (recordIds: string[]) => Promise<unknown> | void;
   onOpen?: () => Promise<unknown> | void;
+  onSourceOpen?: (source: string) => Promise<unknown> | void;
   onRefresh?: () => Promise<unknown> | void;
 }) {
   const availableSources = useMemo(() => sources.filter((source) => source.trim() !== ""), [sources]);
@@ -170,6 +172,7 @@ export function TransactionCopyFromDropdown({
 
   function openSource(source: string) {
     setActiveSource(source);
+    void onSourceOpen?.(source);
     setSelectedIds([]);
     setFilters(EmptyCopyFromFilters);
     setPagination((current) => ({ ...current, pageIndex: 0 }));
@@ -329,7 +332,7 @@ export function TransactionCopyFromDropdown({
         displayMode={displayMode}
         targetLabel={targetLabel}
         onApply={applySelection}
-        onRefresh={onRefresh}
+        onRefresh={onRefresh ?? (onSourceOpen ? () => onSourceOpen(activeSource) : undefined)}
         onClearSelection={() => setSelectedIds([])}
         onClose={closeDialog}
         onFiltersChange={updateFilters}

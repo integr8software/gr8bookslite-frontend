@@ -829,6 +829,18 @@ select.app-select-control:not(:disabled) {
   .transaction-form-columns > .col-span-full {
     --transaction-form-label-width: min(42%, 10rem);
   }
+
+  .transaction-form-panel .receipt-currency-row {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  }
+
+  .transaction-form-panel .receipt-currency-field {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+
+  .transaction-form-panel .receipt-header-field {
+    grid-template-columns: 5rem minmax(0, 1fr);
+  }
 }
 
 .transaction-compact-fields:is(.delivery-receipt-form-fields, .sales-invoice-form-fields) label {

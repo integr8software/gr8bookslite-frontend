@@ -16,6 +16,8 @@ type AcknowledgementReceiptDetailsFormProps = {
   section: "customer" | "receipt";
   currencyOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
+  isAddMode: boolean;
+  isTransactionNumberReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   paymentTypeOptions: AppAdvancedDropdownOption[];
   receiptCodeLabel?: string;
@@ -31,6 +33,8 @@ export function AcknowledgementReceiptDetailsForm({
   section,
   currencyOptions,
   isReadonly,
+  isAddMode,
+  isTransactionNumberReadonly,
   onOpenPartyDrawer,
   onOpenBankDrawer,
   onOpenPaymentTypeDrawer,
@@ -117,8 +121,8 @@ export function AcknowledgementReceiptDetailsForm({
             }}
           />
         </FieldShell>
-        <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
-          <FieldShell controlId="acknowledgement-receipt-currency" label="Currency" isRequired>
+        <div className="transaction-form-columns grid min-w-0 content-start gap-2.5 receipt-currency-row">
+          <FieldShell controlId="acknowledgement-receipt-currency" label="Currency" className="receipt-currency-field" isRequired>
             <AppAdvancedDropdown
               id="acknowledgement-receipt-currency"
               className="w-full min-w-0"
@@ -271,16 +275,19 @@ export function AcknowledgementReceiptDetailsForm({
         ) : null}
 
         <div className={hasPaymentFields ? "grid min-w-0 content-start gap-2.5" : "contents"}>
-          <FieldShell controlId="acknowledgement-receipt-transaction-no" label={`${receiptCodeLabel} No.`} isRequired>
-            <input
-              id="acknowledgement-receipt-transaction-no"
-              value={values.receiptNo}
-              readOnly={isReadonly}
-              onChange={(event) => onUpdateField("receiptNo", event.target.value)}
-              className={FieldClassName}
-            />
+          <FieldShell controlId="acknowledgement-receipt-transaction-no" label={`${receiptCodeLabel} No.`} className={!hasPaymentFields ? "receipt-header-field" : undefined} isRequired>
+            {isReadonly || isTransactionNumberReadonly ? (
+              <output id="acknowledgement-receipt-transaction-no" className={`${FieldClassName} flex items-center`} style={ReadOnlyFieldStyle}>{values.receiptNo}</output>
+            ) : (
+              <input
+                id="acknowledgement-receipt-transaction-no"
+                value={values.receiptNo}
+                onChange={(event) => onUpdateField("receiptNo", event.target.value)}
+                className={FieldClassName}
+              />
+            )}
           </FieldShell>
-          <FieldShell controlId="acknowledgement-receipt-document-date" label={`${receiptCodeLabel} Date`} isRequired>
+          <FieldShell controlId="acknowledgement-receipt-document-date" label={`${receiptCodeLabel} Date`} className={!hasPaymentFields ? "receipt-header-field" : undefined} isRequired>
             <TransactionDateInput
               id="acknowledgement-receipt-document-date"
               label={`${receiptCodeLabel} Date`}
@@ -290,8 +297,8 @@ export function AcknowledgementReceiptDetailsForm({
               className={FieldClassName}
             />
           </FieldShell>
-          <FieldShell controlId="acknowledgement-receipt-status" label="Status">
-            <input id="acknowledgement-receipt-status" value={values.status} readOnly className={FieldClassName} />
+          <FieldShell controlId="acknowledgement-receipt-status" label="Status" className={!hasPaymentFields ? "receipt-header-field" : undefined}>
+            <output id="acknowledgement-receipt-status" className={`${FieldClassName} flex items-center`} style={ReadOnlyFieldStyle}>{isAddMode ? "Open" : values.status}</output>
           </FieldShell>
         </div>
       </div>
@@ -301,12 +308,14 @@ export function AcknowledgementReceiptDetailsForm({
 
 function FieldShell({
   children,
+  className,
   compact = false,
   controlId,
   isRequired = false,
   label,
 }: {
   children: ReactNode;
+  className?: string;
   compact?: boolean;
   controlId: string;
   isRequired?: boolean;
@@ -315,7 +324,7 @@ function FieldShell({
   return (
     <div
       data-transaction-field=""
-      className={`grid min-w-0 gap-2 ${compact ? "[--transaction-form-label-width:max-content]" : ""}`}
+      className={`grid min-w-0 gap-2 ${compact ? "[--transaction-form-label-width:max-content]" : ""} ${className ?? ""}`}
     >
       <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
         {label}
@@ -328,6 +337,7 @@ function FieldShell({
 
 const FieldClassName =
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 read-only:bg-white read-only:text-darknavy disabled:bg-white disabled:text-darknavy";
+const ReadOnlyFieldStyle = { height: "2rem", borderRadius: 0, borderColor: "var(--input-border)", fontSize: "0.9375rem" } as const;
 
 function isCheckPaymentType(paymentType: string) {
   return /check|debit memo/i.test(paymentType.trim());

@@ -102,13 +102,10 @@ export function OfficialReceiptEntries({
             maintenance.onAddResponsibilityCenter,
           )
         : createOfficialReceiptAccountingColumns(
-            true,
-            rowHandlers.updateEntry,
             accountingColumnOrder,
             visibleAccountingColumnIds,
             accountingColumnLabels,
             accountingColumnWidths,
-            lookup.partyOptions,
           ),
     [
       accountingColumnLabels,

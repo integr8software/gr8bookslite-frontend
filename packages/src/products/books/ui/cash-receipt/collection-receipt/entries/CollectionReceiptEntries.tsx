@@ -104,13 +104,10 @@ export function CollectionReceiptEntries({
             maintenance.onAddResponsibilityCenter,
           ).map((column) => ({ ...column, preserveWidth: resizedCollectionColumnIds.has(column.id) }))
         : createCollectionReceiptAccountingColumns(
-            true,
-            rowHandlers.updateEntry,
             accountingColumnOrder,
             visibleAccountingColumnIds,
             accountingColumnLabels,
             accountingColumnWidths,
-            lookup.partyOptions,
           ).map((column) => ({ ...column, preserveWidth: resizedAccountingColumnIds.has(column.id) })),
     [
       accountingColumnLabels,
@@ -153,15 +150,6 @@ export function CollectionReceiptEntries({
       columnOptions={columnOptions.filter((option) => option.id !== "partyCode" && (isMultiCheckNumber || (option.id !== "checkNo" && option.id !== "checkDate")))}
       description=""
       emptyRowLabel="row"
-      exportOptions={
-        entryView === CollectionReceiptCollectionEntryView
-          ? [
-              { id: "csv", label: "CSV", onSelect: () => undefined },
-              { id: "excel", label: "Excel", onSelect: () => undefined },
-              { id: "pdf", label: "PDF", onSelect: () => undefined },
-            ]
-          : []
-      }
       isDraggable
       isReadonly={entryView === CollectionReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -186,7 +174,6 @@ export function CollectionReceiptEntries({
       onAddRows={rowHandlers.addRows}
       onClearRows={rowHandlers.clearRows}
       onDuplicateRow={rowHandlers.duplicateRow}
-      onImport={entryView === CollectionReceiptCollectionEntryView ? () => undefined : undefined}
       onInsertRow={rowHandlers.insertRow}
       onMoveRow={rowHandlers.moveRow}
       onRemoveRow={rowHandlers.removeRow}

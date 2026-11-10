@@ -20,6 +20,8 @@ type CollectionReceiptActionHeaderProps = {
   baseHref: string;
   copyFromRecords?: CollectionReceiptCopyFromRecord[];
   copyFromSources?: string[];
+  isCopyFromLoading?: boolean;
+  onCopyFromSourceOpen?: (source: string) => Promise<void> | void;
   mode: CollectionReceiptActionMode;
   hasDiscardableChanges: boolean;
   isSubmitting: boolean;
@@ -38,6 +40,8 @@ export function CollectionReceiptActionHeader({
   baseHref,
   copyFromRecords = CollectionReceiptCopyFromRecords,
   copyFromSources = CollectionReceiptCopySources,
+  isCopyFromLoading = false,
+  onCopyFromSourceOpen,
   mode,
   hasDiscardableChanges,
   isSubmitting,
@@ -86,7 +90,7 @@ export function CollectionReceiptActionHeader({
               </Link>
               <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={baseHref} mode={mode} onDiscard={onDiscard} />
               <ReportPreviewAction onPreview={onPreview} />
-              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
+              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} isLoading={isCopyFromLoading} onApply={onCopyFrom} onSourceOpen={onCopyFromSourceOpen} />
               <ModuleActionButton
                 disabled={isSubmitting}
                 label={mode === "edit" ? "Update" : "Save"}

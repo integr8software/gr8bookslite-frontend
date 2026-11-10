@@ -19,6 +19,8 @@ type AcknowledgementReceiptActionHeaderProps = {
   baseHref: string;
   copyFromRecords?: AcknowledgementReceiptCopyFromRecord[];
   copyFromSources?: string[];
+  isCopyFromLoading?: boolean;
+  onCopyFromSourceOpen?: (source: string) => Promise<void> | void;
   mode: AcknowledgementReceiptActionMode;
   hasDiscardableChanges: boolean;
   isSubmitting: boolean;
@@ -37,6 +39,8 @@ export function AcknowledgementReceiptActionHeader({
   baseHref,
   copyFromRecords = AcknowledgementReceiptCopyFromRecords,
   copyFromSources = AcknowledgementReceiptCopySources,
+  isCopyFromLoading = false,
+  onCopyFromSourceOpen,
   mode,
   hasDiscardableChanges,
   isSubmitting,
@@ -85,7 +89,7 @@ export function AcknowledgementReceiptActionHeader({
           ) : null}
           {mode === "view" ? null : (
             <>
-              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
+              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} isLoading={isCopyFromLoading} onApply={onCopyFrom} onSourceOpen={onCopyFromSourceOpen} />
               <ModuleActionButton
                 disabled={isSubmitting}
                 label={mode === "edit" ? "Update" : "Save"}

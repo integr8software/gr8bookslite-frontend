@@ -710,6 +710,6 @@ function formatReleaseReference(release: { kind: "CV" | "DV"; no: string }) {
   return release.no.trim().toUpperCase().startsWith(release.kind) ? release.no : `${release.kind} ${release.no}`;
 }
 
-function formatJournalVoucherSummaryMoney(amount: number | string, currency: string, deduction = false) {
-  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
+function formatJournalVoucherSummaryMoney(amount: number | string, _currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${formatAmount(parseMoneyNumberInput(amount))}`;
 }

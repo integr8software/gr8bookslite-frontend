@@ -40,7 +40,7 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
   const refunded = Number(summary?.amounts.refunded ?? 0);
   const reimbursed = Number(summary?.amounts.reimbursed ?? 0);
   const settlementBalance = Number(summary?.amounts.advanceOutstanding ?? 0) + Number(summary?.amounts.reimbursementOutstanding ?? 0);
-  const format = (amount: number) => `${displayCurrency} ${formatAmount(amount)}`;
+  const format = (amount: number) => formatAmount(amount);
   const groups = [
     {
       title: "Request & Release",
@@ -138,8 +138,8 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
   );
 }
 
-export function CashAdvanceSettlementActions({ currency, summary, transactionNo, journalVoucherId }: { currency: string; summary?: SettlementSummary; transactionNo?: string; journalVoucherId?: string }) {
-  const amount = (value: string) => `${currency} ${formatCashAdvanceAmount(Number(value))}`;
+export function CashAdvanceSettlementActions({ summary, transactionNo, journalVoucherId }: { currency: string; summary?: SettlementSummary; transactionNo?: string; journalVoucherId?: string }) {
+  const amount = (value: string) => formatCashAdvanceAmount(Number(value));
   const pendingRefund = summary?.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const pendingReimbursement = summary?.documents.some((document) => document.purpose === "REIMBURSEMENT" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const refundQuery = transactionNo ? new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" }) : null;

@@ -142,6 +142,7 @@ export function AcknowledgementReceiptEntries({
     <>
     <ModuleDataEntry
       rowNumberColumnWidth={64}
+      fitColumnsToContainer
       isSquare={entryView === AcknowledgementReceiptAccountingEntryView}
       columns={columns}
       columnResetLabel="Default"
@@ -157,11 +158,6 @@ export function AcknowledgementReceiptEntries({
             ]
           : []
       }
-      summaryEndContent={entryView === AcknowledgementReceiptAccountingEntryView ? (
-        <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
-          Variance: {formatAcknowledgementReceiptAmount(variance)}
-        </span>
-      ) : undefined}
       isDraggable
       isReadonly={entryView === AcknowledgementReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -171,7 +167,7 @@ export function AcknowledgementReceiptEntries({
           ? {
               credit: formatAcknowledgementReceiptAmount(totals.credit),
               debit: formatAcknowledgementReceiptAmount(totals.debit),
-              particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatAcknowledgementReceiptAmount(variance)}`,
+              partyName: <span className={joinClasses("block text-left", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>Variance: {formatAcknowledgementReceiptAmount(variance)}</span>,
             }
           : {
               grossReceipt: formatAcknowledgementReceiptAmount(totals.grossReceipt),

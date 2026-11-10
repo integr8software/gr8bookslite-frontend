@@ -304,9 +304,9 @@ function JournalVoucherActionInner() {
           </p>
         ) : null}
 
-        <div className="grid min-w-0 gap-3 xl:grid-cols-2">
-          <TransactionSection number={1} title="General Information" className="transaction-compact-fields @container min-w-0" collapsible>
-            <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
+        <div className="transaction-form-panels grid min-w-0 gap-3">
+          <TransactionSection number={1} title="General Information" className="transaction-form-panel transaction-compact-fields" collapsible>
+            <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
               <TransactionField compact controlId="journal-voucher-currencyType" label="Currency" error={page.errors.currencyType} isRequired>
                 <AppAdvancedDropdown
                   id="journal-voucher-currencyType"
@@ -344,7 +344,7 @@ function JournalVoucherActionInner() {
                   value={currencyRateInput}
                 />
               </TransactionField>
-              {showRemarks ? <TransactionField compact controlId="journal-voucher-remarks" label="Remarks" error={page.errors.remarks} className="@min-[700px]:col-span-2">
+              {showRemarks ? <TransactionField compact controlId="journal-voucher-remarks" label="Remarks" error={page.errors.remarks} className="col-span-full">
                 <AppLimitedTextarea
                   id="journal-voucher-remarks"
                   className="min-h-24 w-full resize-y"
@@ -360,8 +360,8 @@ function JournalVoucherActionInner() {
             </div>
           </TransactionSection>
 
-          <TransactionSection number={2} title="Voucher Information" className="transaction-compact-fields @container min-w-0" collapsible>
-            <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
+          <TransactionSection number={2} title="Voucher Information" className="transaction-form-panel transaction-compact-fields" collapsible>
+            <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
               <TransactionTextField compact
                 label="JV No."
                 name="transactionNo"

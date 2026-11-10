@@ -142,6 +142,7 @@ export function OfficialReceiptEntries({
     <>
     <ModuleDataEntry
       rowNumberColumnWidth={64}
+      fitColumnsToContainer
       isSquare={entryView === OfficialReceiptAccountingEntryView}
       columns={columns}
       columnResetLabel="Default"
@@ -157,11 +158,6 @@ export function OfficialReceiptEntries({
             ]
           : []
       }
-      summaryEndContent={entryView === OfficialReceiptAccountingEntryView ? (
-        <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
-          Variance: {formatOfficialReceiptAmount(variance)}
-        </span>
-      ) : undefined}
       isDraggable
       isReadonly={entryView === OfficialReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -171,7 +167,7 @@ export function OfficialReceiptEntries({
           ? {
               credit: formatOfficialReceiptAmount(totals.credit),
               debit: formatOfficialReceiptAmount(totals.debit),
-              particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatOfficialReceiptAmount(variance)}`,
+              partyName: <span className={joinClasses("block text-left", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>Variance: {formatOfficialReceiptAmount(variance)}</span>,
             }
           : {
               grossReceipt: formatOfficialReceiptAmount(totals.grossReceipt),

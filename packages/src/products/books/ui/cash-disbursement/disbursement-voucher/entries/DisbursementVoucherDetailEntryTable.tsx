@@ -10,6 +10,7 @@ import {
   DisbursementVoucherCashAdvanceDetailTablePreferencesStorageKey,
   ExpenseEntryColumnLabels,
   MultiCheckColumnIds,
+  DisbursementVoucherFrozenDetailColumnIds,
   ProtectedExpenseEntryColumnIds,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
 import {
@@ -70,7 +71,7 @@ export function DisbursementVoucherDetailEntryTable({
   }, [isDebitMemo, isCashAdvanceFlow]);
 
   const {
-    columnOrder: expenseColumnOrder,
+    columnOrder: savedExpenseColumnOrder,
     visibleColumnIds: visibleExpenseColumnIds,
     columnWidths: expenseColumnWidths,
     columnLabels: expenseColumnLabels,
@@ -93,6 +94,14 @@ export function DisbursementVoucherDetailEntryTable({
       ? { ...expenseColumnLabels, disbursementType: "Disbursement Type" }
       : expenseColumnLabels,
     [expenseColumnLabels],
+  );
+
+  const expenseColumnOrder = useMemo(
+    () => [
+      ...savedExpenseColumnOrder.filter((id) => DisbursementVoucherFrozenDetailColumnIds.has(id)),
+      ...savedExpenseColumnOrder.filter((id) => !DisbursementVoucherFrozenDetailColumnIds.has(id)),
+    ],
+    [savedExpenseColumnOrder],
   );
 
   const hasMultiCheckNumberColumn = Boolean(isMultiCheckNumber);
@@ -156,13 +165,13 @@ export function DisbursementVoucherDetailEntryTable({
   const expenseColumns = useMemo(
     () =>
       visibleExpenseColumnOrder
-        .map((columnId, index) => {
+        .map((columnId) => {
           const col = allExpenseColumns[columnId];
           if (!col) return null;
           return {
             ...col,
             header: displayColumnLabels[columnId] || col.header,
-            stickyLeft: index < 2,
+            stickyLeft: DisbursementVoucherFrozenDetailColumnIds.has(columnId),
             width: isCashAdvanceFlow && columnId === "amount"
               ? Math.max(expenseColumnWidths[columnId] ?? col.width, DisbursementVoucherCashAdvanceAmountColumnWidth)
               : expenseColumnWidths[columnId] ?? col.width,
@@ -189,7 +198,11 @@ export function DisbursementVoucherDetailEntryTable({
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
-    if (isExpenseEntryColumnId(fromId) && isExpenseEntryColumnId(toId)) {
+    if (
+      isExpenseEntryColumnId(fromId) &&
+      isExpenseEntryColumnId(toId) &&
+      DisbursementVoucherFrozenDetailColumnIds.has(fromId) === DisbursementVoucherFrozenDetailColumnIds.has(toId)
+    ) {
       moveColumn(fromId, toId);
     }
   }

@@ -205,7 +205,7 @@ function OfficialReceiptActionInner<TReceipt>({
               : "Could not load Journal Voucher Copy From records."}
           </div>
         ) : null}
-        <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
+        <div className="transaction-form-panels grid min-w-0 items-stretch gap-4">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <OfficialReceiptDetailsForm
               section="customer"
@@ -272,13 +272,13 @@ function OfficialReceiptActionInner<TReceipt>({
           number={5}
           title="Official Receipt Totals"
           rows={[
-            { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.grossReceipt)}` },
-            { label: "Net of VAT", value: `${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat)}` },
-            { label: "Output VAT", value: `${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.vat)}` },
-            { label: "Less: Withholding Tax", value: `− ${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Subtotal (Gross Amount)", value: formatOfficialReceiptAmount(receiptTotals.grossReceipt) },
+            { label: "Net of VAT", value: formatOfficialReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
+            { label: "Output VAT", value: formatOfficialReceiptAmount(receiptTotals.vat) },
+            { label: "Less: Withholding Tax", value: `− ${formatOfficialReceiptAmount(receiptTotals.ewt)}` },
           ]}
           totalLabel="Total Amount Received"
-          totalValue={`${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
+          totalValue={formatOfficialReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
         />
         <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
           <OfficialReceiptEntries

@@ -291,7 +291,7 @@ function CollectionReceiptActionInner<TReceipt>({
             },
           ]}
         />
-        <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        <div className="transaction-form-panels grid min-w-0 gap-4">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <CollectionReceiptDetailsForm
               section="customer"
@@ -375,13 +375,13 @@ function CollectionReceiptActionInner<TReceipt>({
           number={5}
           title="Collection Receipt Totals"
           rows={[
-            { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt)}` },
-            { label: "Net of VAT", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat)}` },
-            { label: "Output VAT", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.vat)}` },
-            { label: "Less: Withholding Tax", value: `− ${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Subtotal (Gross Amount)", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt) },
+            { label: "Net of VAT", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
+            { label: "Output VAT", value: formatCollectionReceiptAmount(receiptTotals.vat) },
+            { label: "Less: Withholding Tax", value: `− ${formatCollectionReceiptAmount(receiptTotals.ewt)}` },
           ]}
           totalLabel="Total Amount Received"
-          totalValue={`${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
+          totalValue={formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
         />
         <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
           {receiptTotals.grossReceipt > 0 && receiptForm.values.paymentType && !settlementAccount.accountCode &&

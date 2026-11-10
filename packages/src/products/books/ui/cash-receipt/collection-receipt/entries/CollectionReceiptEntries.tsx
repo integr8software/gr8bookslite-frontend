@@ -162,11 +162,6 @@ export function CollectionReceiptEntries({
             ]
           : []
       }
-      summaryEndContent={entryView === CollectionReceiptAccountingEntryView ? (
-        <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
-          Variance: {formatCollectionReceiptAmount(variance)}
-        </span>
-      ) : undefined}
       isDraggable
       isReadonly={entryView === CollectionReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -176,7 +171,7 @@ export function CollectionReceiptEntries({
           ? {
               credit: formatCollectionReceiptAmount(totals.credit),
               debit: formatCollectionReceiptAmount(totals.debit),
-              particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatCollectionReceiptAmount(variance)}`,
+              partyName: <span className={joinClasses("block text-left", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>Variance: {formatCollectionReceiptAmount(variance)}</span>,
             }
           : {
               grossReceipt: formatCollectionReceiptAmount(totals.grossReceipt),

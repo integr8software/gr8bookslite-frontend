@@ -64,15 +64,15 @@ export function DisbursementVoucherDetailsFields({
   );
 
   return (
-    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+    <div className="transaction-form-panels grid min-w-0 gap-4">
       <TransactionSection
         number={1}
         title="Supplier & Payment Information"
         collapsible
-        className="transaction-compact-fields transaction-square-compact-fields"
+        className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields"
       >
-        <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2.5 xl:grid-cols-2">
-          <TransactionField compact className="xl:col-span-2" label="Party Name" error={errors.partyName} isRequired>
+        <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
+          <TransactionField compact className="col-span-full" label="Party Name" error={errors.partyName} isRequired>
             <AppLookupDropdown
               value={values.partyCode}
               options={partyOptions}
@@ -98,7 +98,7 @@ export function DisbursementVoucherDetailsFields({
               }}
             />
           </TransactionField>
-          <TransactionField compact label="Project Name">
+          <TransactionField compact className="col-span-full" label="Project Name">
             <AppLookupDropdown
               value={values.projectName}
               options={projectOptions}
@@ -124,7 +124,7 @@ export function DisbursementVoucherDetailsFields({
               }}
             />
           </TransactionField>
-          <TransactionField compact label="Payment Method" error={errors.paymentMethod} isRequired>
+          <TransactionField compact className="col-span-full" label="Payment Method" error={errors.paymentMethod} isRequired>
             <AppLookupDropdown
               value={values.paymentMethod}
               options={paymentTypeOptions}
@@ -144,7 +144,12 @@ export function DisbursementVoucherDetailsFields({
               onChange={(paymentType) => onPaymentTypeChange(paymentType)}
             />
           </TransactionField>
-          <TransactionField compact label="Currency" error={errors.currency}>
+          <TransactionField
+            compact
+            className="@min-[36rem]/transaction-form:[--transaction-form-label-width:10rem]"
+            label="Currency"
+            error={errors.currency}
+          >
             <AppAdvancedDropdown
               id="disbursement-voucher-currency"
               className="w-full min-w-0"
@@ -180,7 +185,7 @@ export function DisbursementVoucherDetailsFields({
               placeholder={isReadonly ? "" : "0.00"}
             />
           </TransactionField>
-          <div className="xl:col-span-2">
+          <div className="col-span-full">
             <TransactionField compact label="Remarks" error={errors.remarks}>
               <AppLimitedTextarea
                 value={values.remarks}
@@ -198,10 +203,10 @@ export function DisbursementVoucherDetailsFields({
         number={2}
         title="Voucher Information"
         collapsible
-        className="transaction-compact-fields transaction-square-compact-fields @container min-w-0"
+        className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields"
       >
         {bankInformation ?? (
-          <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2.5 md:grid-cols-2">
+          <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
             <div className="[&_input]:!bg-darknavy/[0.025]">
               <TransactionTextField
                 compact

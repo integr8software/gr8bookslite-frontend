@@ -794,6 +794,47 @@ select.app-select-control:not(:disabled) {
   font-size: 0.9375rem !important;
 }
 
+.transaction-form-panels {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+}
+
+.transaction-form-panel {
+  container: transaction-form / inline-size;
+}
+
+.transaction-form-columns,
+.transaction-form-panel [data-transaction-field] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.transaction-form-panel [data-transaction-field] > :is(label, span) {
+  overflow-wrap: anywhere;
+  padding-top: 0;
+}
+
+@container transaction-form (min-width: 22rem) {
+  .transaction-form-panel [data-transaction-field] {
+    grid-template-columns: var(--transaction-form-label-width, min(42%, 10rem)) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .transaction-form-panel [data-transaction-field] > :is(label, span) {
+    padding-top: 0.5rem;
+  }
+}
+
+/* Pair fields only when the panel can fit two usable label and control rows. */
+@container transaction-form (min-width: 36rem) {
+  .transaction-form-columns {
+    --transaction-form-label-width: min(39%, 8.5rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .transaction-form-columns > .col-span-full {
+    --transaction-form-label-width: min(42%, 10rem);
+  }
+}
+
 .transaction-compact-fields:is(.delivery-receipt-form-fields, .sales-invoice-form-fields) label {
   padding-top: 0.25rem !important;
   line-height: 1.25rem;

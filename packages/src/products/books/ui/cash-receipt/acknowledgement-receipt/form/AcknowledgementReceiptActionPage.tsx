@@ -203,7 +203,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
               : "Could not load Journal Voucher Copy From records."}
           </div>
         ) : null}
-        <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
+        <div className="transaction-form-panels grid min-w-0 items-stretch gap-4">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <AcknowledgementReceiptDetailsForm
               section="customer"
@@ -270,13 +270,13 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           number={5}
           title="Acknowledgement Receipt Totals"
           rows={[
-            { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt)}` },
-            { label: "Net of VAT", value: `${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat)}` },
-            { label: "Output VAT", value: `${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.vat)}` },
-            { label: "Less: Withholding Tax", value: `− ${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Subtotal (Gross Amount)", value: formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt) },
+            { label: "Net of VAT", value: formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
+            { label: "Output VAT", value: formatAcknowledgementReceiptAmount(receiptTotals.vat) },
+            { label: "Less: Withholding Tax", value: `− ${formatAcknowledgementReceiptAmount(receiptTotals.ewt)}` },
           ]}
           totalLabel="Total Amount Received"
-          totalValue={`${receiptForm.values.currency} ${formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
+          totalValue={formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
         />
         <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
           <AcknowledgementReceiptEntries

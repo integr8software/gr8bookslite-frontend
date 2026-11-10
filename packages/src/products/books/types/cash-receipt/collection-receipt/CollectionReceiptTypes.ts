@@ -1,4 +1,12 @@
-import type { createCollectionReceipt, fetchCollectionReceipt, fetchCollectionReceipts, mapApiCollectionReceipt, updateCollectionReceipt, updateCollectionReceiptStatus } from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
+import type {
+  createCollectionReceipt,
+  fetchCollectionReceipt,
+  fetchCollectionReceipts,
+  mapApiCollectionReceipt,
+  updateCollectionReceipt,
+  updateCollectionReceiptStatus,
+  CollectionReceiptListData,
+} from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
@@ -142,17 +150,14 @@ export type CollectionReceiptLinkedReferenceOptions = {
   rows: ModuleReferenceRow[];
 };
 
-
-export type CollectionReceiptListResponse<TReceipt> = {
-  receipts: TReceipt[];
-};
-
 export type CollectionReceiptListQuery = Parameters<typeof fetchCollectionReceipts>[0];
 
 export type CollectionReceiptApi<TReceipt = Parameters<typeof mapApiCollectionReceipt>[0]> = {
   createReceipt: typeof createCollectionReceipt;
   fetchReceipt: typeof fetchCollectionReceipt;
-  fetchReceipts: (query?: CollectionReceiptListQuery) => Promise<CollectionReceiptListResponse<TReceipt>>;
+  fetchReceipts: (query?: CollectionReceiptListQuery) => Promise<{
+    [Field in keyof Pick<CollectionReceiptListData, "receipts">]: TReceipt[];
+  }>;
   mapApiReceipt: (receipt: TReceipt) => CollectionReceiptRecord;
   updateReceipt: typeof updateCollectionReceipt;
   updateReceiptStatus: typeof updateCollectionReceiptStatus;

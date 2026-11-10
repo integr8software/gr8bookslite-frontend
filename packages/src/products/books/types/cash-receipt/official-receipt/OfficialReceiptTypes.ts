@@ -1,4 +1,12 @@
-import type { createOfficialReceipt, fetchOfficialReceipt, fetchOfficialReceipts, mapApiOfficialReceipt, updateOfficialReceipt, updateOfficialReceiptStatus } from "@gr8books/frontend/products/books/services/cash-receipt/official-receipt/OfficialReceiptApi";
+import type {
+  createOfficialReceipt,
+  fetchOfficialReceipt,
+  fetchOfficialReceipts,
+  mapApiOfficialReceipt,
+  updateOfficialReceipt,
+  updateOfficialReceiptStatus,
+  OfficialReceiptListData,
+} from "@gr8books/frontend/products/books/services/cash-receipt/official-receipt/OfficialReceiptApi";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
@@ -132,17 +140,14 @@ export type OfficialReceiptLinkedReferenceOptions = {
   rows: ModuleReferenceRow[];
 };
 
-
-export type OfficialReceiptListResponse<TReceipt> = {
-  receipts: TReceipt[];
-};
-
 export type OfficialReceiptListQuery = Parameters<typeof fetchOfficialReceipts>[0];
 
 export type OfficialReceiptApi<TReceipt = Parameters<typeof mapApiOfficialReceipt>[0]> = {
   createReceipt: typeof createOfficialReceipt;
   fetchReceipt: typeof fetchOfficialReceipt;
-  fetchReceipts: (query?: OfficialReceiptListQuery) => Promise<OfficialReceiptListResponse<TReceipt>>;
+  fetchReceipts: (query?: OfficialReceiptListQuery) => Promise<{
+    [Field in keyof Pick<OfficialReceiptListData, "receipts">]: TReceipt[];
+  }>;
   mapApiReceipt: (receipt: TReceipt) => OfficialReceiptRecord;
   updateReceipt: typeof updateOfficialReceipt;
   updateReceiptStatus: typeof updateOfficialReceiptStatus;

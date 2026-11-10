@@ -67,19 +67,26 @@ export function PurchaseRequestSupplierFields({
     <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
       <TransactionSection number={1} title="Supplier Information" collapsible>
       <div className="transaction-compact-fields purchase-request-compact-fields grid min-w-0 gap-2.5">
-        <PurchaseRequestFieldShell controlId="purchase-request-vce-name" label="Party Name" isRequired>
-          <AppLookupDropdown
-            id="purchase-request-vce-name"
-            className={PurchaseRequestDropdownClassName}
-            value={values.vceCode}
-            readOnly={sourceReadOnly}
-            options={partyOptions}
-            placeholder="Select Party Name"
-            searchPlaceholder="Search Party Name"
-            showSelectedDetails
-            addAction={!sourceReadOnly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
-            onChange={onSelectParty}
-          />
+        <PurchaseRequestFieldShell controlId="purchase-request-vce-name" label="Suggested Supplier">
+          <div className="grid gap-1.5">
+            <AppLookupDropdown
+              id="purchase-request-vce-name"
+              className={PurchaseRequestDropdownClassName}
+              value={values.vceCode}
+              readOnly={sourceReadOnly}
+              options={partyOptions}
+              placeholder="Select a vendor (optional)"
+              searchPlaceholder="Search vendors"
+              showSelectedDetails
+              addAction={!sourceReadOnly ? { label: "Add Vendor", onClick: onOpenPartyDrawer } : undefined}
+              onChange={onSelectParty}
+            />
+            <p className="text-xs text-darknavy/60">
+              {values.vceName && !values.vceCode
+                ? `Supplier suggestion: ${values.vceName}. Select a matching vendor to link it, or leave it as a suggestion.`
+                : "Optional. Select a vendor if known; you can choose one later when preparing the PO."}
+            </p>
+          </div>
         </PurchaseRequestFieldShell>
         <PurchaseRequestFieldShell controlId="purchase-request-project-name" label="Project Name">
           <AppLookupDropdown
@@ -121,7 +128,7 @@ export function PurchaseRequestSupplierFields({
             <MoneyNumberField
               id="purchase-request-exchange-rate"
               value={String(values.exchangeRate ?? "")}
-              readOnly={isReadonly}
+              readOnly
               onValueChange={(value) => onUpdateField("exchangeRate", Number(value) || 0)}
               className={`${PurchaseRequestFieldClassName} text-right tabular-nums`}
             />

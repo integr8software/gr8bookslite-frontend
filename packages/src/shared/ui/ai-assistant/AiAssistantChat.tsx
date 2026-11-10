@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { DndContext, PointerSensor, useDraggable, useSensor, useSensors } from "@dnd-kit/core";
 import Image from "next/image";
-import { Loader2, SendHorizontal, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Loader2, SendHorizontal, Volume2, VolumeX, X } from "lucide-react";
 import {
   AiAssistantInputPlaceholder,
   AiAssistantLauncherDragClickThresholdPx,
@@ -23,18 +23,50 @@ import { AiAssistantVoiceControl } from "@gr8books/frontend/shared/ui/ai-assista
 
 export function AiAssistantChat() {
   const {
+    canGoBack,
     closeChat,
+    goBack,
+    isGuidedLookupActive,
+    guidedLookupChoices,
+    guidedLookupSearchText,
+    guidedLookupSearchPlaceholder,
+    guidedLookupLoading,
+    guidedLookupError,
+    guidedLookupNoMatches,
+    guidedLookupCompanyUnavailable,
+    guidedLookupKind,
+    setGuidedLookupSearchText,
     input,
+    inputPlaceholder,
     inputRef,
+    isItemPickerActive,
     isOpen,
     isSending,
+    itemPickerChoices,
+    itemSearchError,
+    itemSearchCompanyUnavailable,
+    itemSearchLoading,
+    itemSearchMatchCount,
+    itemSearchText,
+    isSourcePickerActive,
+    sourcePickerChoices,
+    sourcePickerCompanyUnavailable,
+    sourcePickerError,
+    sourcePickerLoading,
+    sourcePickerNoMatches,
+    sourcePickerSearchPlaceholder,
+    sourcePickerSearchText,
+    setSourcePickerSearchText,
     messages,
     messagesContainerRef,
     openChat,
     saveMessagesScroll,
+    selectSuggestedChoice,
+    setItemSearchText,
     setInput,
     submitMessage,
     submitMessageText,
+    suggestedChoices,
   } = useAiAssistantChat();
   const speech = useAiAssistantSpeech({
     isSending,
@@ -50,6 +82,17 @@ export function AiAssistantChat() {
       },
     }),
   );
+  const guidedLookupLabels = {
+    party: { singular: "Party", plural: "Parties", group: "Party choices", search: "name or code" },
+    vendor: { singular: "Vendor", plural: "Vendors", group: "Vendor choices", search: "name or code" },
+    project: { singular: "Project", plural: "Projects", group: "Project choices", search: "name or code" },
+    payment_method: { singular: "Payment Method", plural: "Payment Methods", group: "Payment Method choices", search: "method name" },
+  }[guidedLookupKind] ?? {
+    singular: "Project",
+    plural: "Projects",
+    group: "Project choices",
+    search: "name or code",
+  };
 
   if (!isOpen) {
     return (
@@ -129,6 +172,139 @@ export function AiAssistantChat() {
                 </p>
               </div>
             ))}
+            {isSourcePickerActive ? (
+              <div className="space-y-2 px-1">
+                <input
+                  type="search"
+                  value={sourcePickerSearchText}
+                  onChange={(event) => setSourcePickerSearchText(event.target.value)}
+                  placeholder={sourcePickerSearchPlaceholder}
+                  aria-label="Search source vouchers"
+                  className="app-theme-field min-h-9 w-full rounded-md border px-3 text-xs outline-none transition focus:border-skyblue focus:ring-2 focus:ring-skyblue/20"
+                />
+                <p className="text-[11px] text-[color-mix(in_srgb,var(--foreground)_58%,transparent)]" aria-live="polite">
+                  {sourcePickerLoading
+                    ? "Loading source documents…"
+                    : sourcePickerCompanyUnavailable
+                      ? "Select a company to browse source documents."
+                      : sourcePickerError
+                        ? "Could not load source documents. You can start a blank voucher instead."
+                        : sourcePickerNoMatches
+                          ? "No matching source documents. Search by number or supplier, or start a blank voucher."
+                          : "Showing up to 3 matching source documents. Search to narrow the list."}
+                </p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Source document choices">
+                  {[...sourcePickerChoices, ...suggestedChoices].slice(0, 4).map((choice) => (
+                    <button
+                      key={`${choice.value}-${choice.label}`}
+                      type="button"
+                      onClick={() => selectSuggestedChoice(choice)}
+                      disabled={isSending}
+                      className="max-w-full rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {choice.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : isGuidedLookupActive ? (
+              <div className="space-y-2 px-1">
+                <input
+                  type="search"
+                  value={guidedLookupSearchText}
+                  onChange={(event) => setGuidedLookupSearchText(event.target.value)}
+                  placeholder={guidedLookupSearchPlaceholder}
+                  aria-label={`Search ${guidedLookupLabels.plural}`}
+                  className="app-theme-field min-h-9 w-full rounded-md border px-3 text-xs outline-none transition focus:border-skyblue focus:ring-2 focus:ring-skyblue/20"
+                />
+                <p className="text-[11px] text-[color-mix(in_srgb,var(--foreground)_58%,transparent)]" aria-live="polite">
+                  {guidedLookupLoading
+                    ? `Loading active ${guidedLookupLabels.plural}…`
+                    : guidedLookupCompanyUnavailable
+                      ? "Select a company to browse choices."
+                      : guidedLookupError
+                        ? `Could not load ${guidedLookupLabels.plural}. You can still use the available chat choices.`
+                        : guidedLookupNoMatches
+                          ? `No matching active ${guidedLookupLabels.plural}. Search by ${guidedLookupLabels.search} to narrow the list.`
+                          : `Showing matching active ${guidedLookupLabels.plural}. Search by ${guidedLookupLabels.search} to narrow the list.`}
+                </p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={guidedLookupLabels.group}>
+                  {[...guidedLookupChoices, ...suggestedChoices].slice(0, 4).map((choice) => (
+                    <button
+                      key={`${choice.value}-${choice.label}`}
+                      type="button"
+                      onClick={() => selectSuggestedChoice(choice)}
+                      disabled={isSending}
+                      className="max-w-full rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {choice.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : isItemPickerActive ? (
+              <div className="space-y-2 px-1">
+                <input
+                  type="search"
+                  value={itemSearchText}
+                  onChange={(event) => setItemSearchText(event.target.value)}
+                  placeholder="Search items by name, code, or barcode"
+                  aria-label="Search purchasable items"
+                  className="app-theme-field min-h-9 w-full rounded-md border px-3 text-xs outline-none transition focus:border-skyblue focus:ring-2 focus:ring-skyblue/20"
+                />
+                <p className="text-[11px] text-[color-mix(in_srgb,var(--foreground)_58%,transparent)]" aria-live="polite">
+                  {itemSearchLoading
+                    ? "Loading your purchasable items…"
+                    : itemSearchCompanyUnavailable
+                      ? "Select a company to browse items, or type your own item."
+                    : itemSearchError
+                      ? "Could not load the item catalog. You can still type your own item."
+                      : itemSearchMatchCount > 0
+                        ? `Showing up to 3 of ${itemSearchMatchCount} matching items. Search to narrow the list.`
+                        : "No matching catalog items. You can still type your own item."}
+                </p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Purchase item choices">
+                  {itemPickerChoices.slice(0, 4).map((choice) => (
+                    <button
+                      key={`${choice.value}-${choice.label}`}
+                      type="button"
+                      onClick={() => selectSuggestedChoice(choice)}
+                      disabled={isSending}
+                      className="max-w-full rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {choice.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : suggestedChoices.length > 0 ? (
+              <div className="flex flex-wrap gap-2 pl-1" role="group" aria-label="Suggested replies">
+                {suggestedChoices.slice(0, 4).map((choice) => (
+                  <button
+                    key={`${choice.value}-${choice.label}`}
+                    type="button"
+                    onClick={() => selectSuggestedChoice(choice)}
+                    disabled={isSending}
+                    className="max-w-full rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {choice.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {canGoBack ? (
+              <div className="pl-1">
+                <button
+                  type="button"
+                  onClick={goBack}
+                  disabled={isSending}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-[color-mix(in_srgb,var(--foreground)_72%,transparent)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Go back
+                </button>
+              </div>
+            ) : null}
             {isSending ? (
               <div className="flex justify-start">
                 <p className="inline-flex items-center gap-2 rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_10%,var(--background))] px-3 py-2 text-sm text-[color-mix(in_srgb,var(--foreground)_70%,transparent)]">
@@ -167,7 +343,7 @@ export function AiAssistantChat() {
                 ref={inputRef}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
-                placeholder={AiAssistantInputPlaceholder}
+                placeholder={inputPlaceholder ?? AiAssistantInputPlaceholder}
                 className="app-theme-field min-h-10 min-w-0 flex-1 rounded-md border px-3 text-sm outline-none transition focus:border-skyblue focus:ring-2 focus:ring-skyblue/20"
               />
               <AiAssistantVoiceControl isSending={isSending} speech={speech} />

@@ -3,16 +3,20 @@ import {
   AiAssistantChatOpenStorageKey,
   AiAssistantChatStorageVersion,
   AiAssistantChatStorageVersionKey,
+  AiAssistantDisbursementVoucherPrefillStorageKey,
   AiAssistantLauncherCorner,
   AiAssistantLauncherPositionStorageKey,
   AiAssistantMaxStoredMessages,
+  AiAssistantPurchaseOrderPrefillStorageKey,
   AiAssistantPurchaseRequestPrefillStorageKey,
   AiAssistantTermsMaintenancePendingActionStorageKey,
   AiAssistantWelcomeMessage,
 } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import type {
   AiAssistantChatMessage,
+  AiAssistantDisbursementVoucherPrefill,
   AiAssistantLauncherCorner as AiAssistantLauncherCornerType,
+  AiAssistantPurchaseOrderPrefill,
   AiAssistantPurchaseRequestPrefill,
   AiAssistantTermsMaintenanceAction,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
@@ -106,6 +110,22 @@ export function SaveAiAssistantPurchaseRequestPrefill(prefill: AiAssistantPurcha
   window.localStorage.setItem(AiAssistantPurchaseRequestPrefillStorageKey, JSON.stringify(prefill ?? {}));
 }
 
+export function SaveAiAssistantPurchaseOrderPrefill(prefill: AiAssistantPurchaseOrderPrefill | undefined) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(AiAssistantPurchaseOrderPrefillStorageKey, JSON.stringify(prefill ?? {}));
+}
+
+export function SaveAiAssistantDisbursementVoucherPrefill(prefill: AiAssistantDisbursementVoucherPrefill | undefined) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(AiAssistantDisbursementVoucherPrefillStorageKey, JSON.stringify(prefill ?? {}));
+}
+
 export function SaveAiAssistantTermsMaintenancePendingAction(action: AiAssistantTermsMaintenanceAction) {
   if (typeof window === "undefined") {
     return;
@@ -151,6 +171,8 @@ export function ClearAiAssistantStorage() {
   window.localStorage.removeItem(AiAssistantChatOpenStorageKey);
   window.localStorage.removeItem(AiAssistantChatStorageVersionKey);
   window.localStorage.removeItem(AiAssistantPurchaseRequestPrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantPurchaseOrderPrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantDisbursementVoucherPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantTermsMaintenancePendingActionStorageKey);
 }
 

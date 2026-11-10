@@ -33,3 +33,5 @@ Hide CA list and View page status actions when the record's `hasActiveVoucherUsa
 When Cash Advance opens a new Disbursement Voucher, apply payment defaults after the bank, payment type, and voucher lookups finish loading. For a single-check payment, use the copied bank's check series and the voucher's existing used-number check. Preserve an entered check number for the same bank.
 
 The CA form has attachment state. Verify the backend contract before treating an attachment as persisted.
+
+AR/CR/OR Cash Advance refund copies use the source detail's Disbursement Type name as Collection Type, with the historical Cash Advance Refund label as fallback for older candidates. All four receipt forms (AR, CR, OR, PR) opt in to the receipt Collection Type lookup, which includes Collection Types, Sale of Service records, and Disbursement Types with their posting accounts. PR remains outside the supported Cash Advance refund destinations. Frontend regression coverage is in `packages/src/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi.test.ts`; live browser and database verification remains separate.

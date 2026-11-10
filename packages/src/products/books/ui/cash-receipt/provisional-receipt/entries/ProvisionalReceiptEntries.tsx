@@ -265,7 +265,7 @@ function useProvisionalReceiptEntryMaintenance(
 
 function useProvisionalReceiptEntryLookups() {
   const partyStore = usePartyManagementStore();
-  const collectionTypesQuery = useCollectionTypeLookup();
+  const collectionTypesQuery = useCollectionTypeLookup({ includeReceiptTypes: true });
   const outputVatQuery = useTaxDefaultAccountOptionGroups("output-sales");
   const cwtCodesQuery = useAlphanumericTaxCodes({ taxType: "CWT" });
   const centersQuery = useQuery({

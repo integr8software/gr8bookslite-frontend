@@ -73,7 +73,7 @@ export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementC
     exchangeRate: String(candidate.exchangeRate),
     accountCode: candidate.accountCode,
     accountTitle: candidate.accountTitle,
-    collectionType: "Cash Advance Refund",
+    collectionType: candidate.disbursementTypeName?.trim() || "Cash Advance Refund",
     particulars: candidate.remarks?.trim() ? candidate.remarks : `Return of unused Cash Advance ${candidate.transactionNo}`,
     remarks: candidate.remarks?.trim() ? candidate.remarks : `Refund of Cash Advance ${candidate.transactionNo}`,
     paymentType: "Cash",

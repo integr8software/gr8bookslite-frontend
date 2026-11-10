@@ -20,6 +20,7 @@ export const AccountsPayableVoucherQueryKeys = {
     branchUnitId?: number | null,
     partyCode?: string | null,
     partyName?: string | null,
+    search?: string | null,
   ) =>
     [
       ...AccountsPayableVoucherQueryKeys.all(companyId, branchUnitId),
@@ -27,5 +28,6 @@ export const AccountsPayableVoucherQueryKeys = {
       target,
       partyCode?.trim() || "all-parties",
       partyName?.trim() || "all-party-names",
+      ...(search?.trim() ? ["search", search.trim()] : []),
     ] as const,
 };

@@ -20,15 +20,20 @@ import {
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { DispatchAiAssistantAction } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantActionDispatcher";
 import { SendAiAssistantMessage } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantApi";
-import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { DisbursementVoucherAddLink, DisbursementVoucherCopyFromTarget } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { AccountsPayableVoucherHref } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { PurchaseOrderHref, PurchaseOrderTypeOptions } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
 import { PurchaseRequestHref, PurchaseRequestTypeOptions } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
+import { ItemActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { PaymentTypeStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/payment-type/PaymentTypeConstants";
+import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
+import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
 import { fetchPartyLookupOptions, fetchVendorLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
 import { fetchPaymentTypes } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeApi";
 import { PaymentTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeQueryKeys";
 import { fetchAccountsPayableVoucherCopyFromCandidates } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
+import { AccountsPayableVoucherQueryKeys } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherQueryKeys";
 import type { AccountsPayableVoucherCopyFromCandidate } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
 import { ItemManagementQueryKeys } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementQueryKeys";
 import { fetchItems } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementApi";
@@ -54,36 +59,46 @@ const QuickStartChoices: AiAssistantSuggestedChoice[] = [
   { label: "Open Disbursement Voucher", value: "Open Disbursement Voucher" },
 ];
 
+const GuidedDocuments = {
+  PurchaseRequest: "purchase_request",
+  PurchaseOrder: "purchase_order",
+  AccountsPayableVoucher: "accounts_payable_voucher",
+  DisbursementVoucher: "disbursement_voucher",
+} as const;
+
 const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
-  { label: "Purchase Request", value: "prepare_purchase_request", document: "purchase_request" },
-  { label: "Purchase Order", value: "prepare_purchase_order", document: "purchase_order" },
-  { label: "Accounts Payable Voucher", value: "prepare_accounts_payable_voucher", document: "accounts_payable_voucher" },
-  { label: "Disbursement Voucher", value: "prepare_disbursement_voucher", document: "disbursement_voucher" },
+  { label: "Purchase Request", value: "prepare_purchase_request", document: GuidedDocuments.PurchaseRequest },
+  { label: "Purchase Order", value: "prepare_purchase_order", document: GuidedDocuments.PurchaseOrder },
+  { label: "Accounts Payable Voucher", value: "prepare_accounts_payable_voucher", document: GuidedDocuments.AccountsPayableVoucher },
+  { label: "Disbursement Voucher", value: "prepare_disbursement_voucher", document: GuidedDocuments.DisbursementVoucher },
 ];
 
-type GuidedDocument = "purchase_request" | "purchase_order" | "accounts_payable_voucher" | "disbursement_voucher";
-type GuidedStep =
-  | "purchase_type"
-  | "item_description"
-  | "item_description_custom"
-  | "quantity"
-  | "uom"
-  | "cost"
-  | "item_review"
-  | "supplier"
-  | "supplier_custom"
-  | "po_supplier"
-  | "project"
-  | "department"
-  | "purchase_request_confirm"
-  | "purchase_order_confirm"
-  | "apv_source_choice"
-  | "select_purchase_order"
-  | "dv_source_choice"
-  | "select_apv"
-  | "dv_payee"
-  | "dv_payment_method"
-  | "disbursement_voucher_confirm";
+const GuidedSteps = {
+  PurchaseType: "purchase_type",
+  ItemDescription: "item_description",
+  ItemDescriptionCustom: "item_description_custom",
+  Quantity: "quantity",
+  Uom: "uom",
+  Cost: "cost",
+  ItemReview: "item_review",
+  Supplier: "supplier",
+  SupplierCustom: "supplier_custom",
+  PurchaseOrderSupplier: "po_supplier",
+  Project: "project",
+  Department: "department",
+  PurchaseRequestConfirm: "purchase_request_confirm",
+  PurchaseOrderConfirm: "purchase_order_confirm",
+  ApvSourceChoice: "apv_source_choice",
+  SelectPurchaseOrder: "select_purchase_order",
+  DvSourceChoice: "dv_source_choice",
+  SelectApv: "select_apv",
+  DvPayee: "dv_payee",
+  DvPaymentMethod: "dv_payment_method",
+  DisbursementVoucherConfirm: "disbursement_voucher_confirm",
+} as const;
+
+type GuidedDocument = (typeof GuidedDocuments)[keyof typeof GuidedDocuments];
+type GuidedStep = (typeof GuidedSteps)[keyof typeof GuidedSteps];
 
 type GuidedFlow = {
   document: GuidedDocument;
@@ -137,15 +152,15 @@ export function useAiAssistantChat() {
   const [sourceSearchText, setSourceSearchText] = useState("");
   const [guidedLookupSearchText, setGuidedLookupSearchText] = useState("");
   const isItemPickerActive =
-    (guidedFlow?.document === "purchase_request" || guidedFlow?.document === "purchase_order") &&
-    guidedFlow.step === "item_description" &&
+    (guidedFlow?.document === GuidedDocuments.PurchaseRequest || guidedFlow?.document === GuidedDocuments.PurchaseOrder) &&
+    guidedFlow.step === GuidedSteps.ItemDescription &&
     guidedFlow.purchaseType !== "Services";
-  const isPurchaseOrderSourcePickerActive = guidedFlow?.step === "select_purchase_order";
-  const isApvSourcePickerActive = guidedFlow?.step === "select_apv";
-  const isPartyPickerActive = guidedFlow?.step === "supplier" || guidedFlow?.step === "po_supplier";
-  const isProjectPickerActive = guidedFlow?.step === "project";
-  const isDvPartyPickerActive = guidedFlow?.document === "disbursement_voucher" && guidedFlow.step === "dv_payee";
-  const isPaymentMethodPickerActive = guidedFlow?.document === "disbursement_voucher" && guidedFlow.step === "dv_payment_method";
+  const isPurchaseOrderSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectPurchaseOrder;
+  const isApvSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectApv;
+  const isPartyPickerActive = guidedFlow?.step === GuidedSteps.Supplier || guidedFlow?.step === GuidedSteps.PurchaseOrderSupplier;
+  const isProjectPickerActive = guidedFlow?.step === GuidedSteps.Project;
+  const isDvPartyPickerActive = guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvPayee;
+  const isPaymentMethodPickerActive = guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvPaymentMethod;
   const purchasableItemsQuery = useQuery({
     queryKey: ItemManagementQueryKeys.items(activeCompanyId),
     queryFn: fetchItems,
@@ -161,11 +176,18 @@ export function useAiAssistantChat() {
     retry: false,
   });
   const sourceApvCandidatesQuery = useQuery({
-    queryKey: ["ai-assistant", "apv-copy-candidates", activeCompanyId, activeBranchId, sourceSearchText.trim()],
+    queryKey: AccountsPayableVoucherQueryKeys.copyFromCandidates(
+      DisbursementVoucherCopyFromTarget,
+      activeCompanyId,
+      activeBranchId,
+      undefined,
+      undefined,
+      sourceSearchText.trim(),
+    ),
     queryFn: () => fetchAccountsPayableVoucherCopyFromCandidates({
       branchUnitId: activeBranchId,
       search: sourceSearchText.trim() || undefined,
-      target: "disbursement-voucher",
+      target: DisbursementVoucherCopyFromTarget,
     }),
     enabled: isApvSourcePickerActive && activeCompanyId !== null,
     staleTime: 30_000,
@@ -204,8 +226,8 @@ export function useAiAssistantChat() {
     retry: false,
   });
   const paymentTypesQuery = useQuery({
-    queryKey: [...PaymentTypeQueryKeys.paymentTypes({ status: "Active" }), activeCompanyId],
-    queryFn: async () => (await fetchPaymentTypes({ status: "Active" })).paymentTypes,
+    queryKey: [...PaymentTypeQueryKeys.paymentTypes({ status: PaymentTypeStatuses.Active }), activeCompanyId],
+    queryFn: async () => (await fetchPaymentTypes({ status: PaymentTypeStatuses.Active })).paymentTypes,
     enabled: isPaymentMethodPickerActive && activeCompanyId !== null,
     staleTime: 60_000,
     retry: false,
@@ -221,7 +243,7 @@ export function useAiAssistantChat() {
     const search = itemSearchText.trim().toLocaleLowerCase();
 
     return (purchasableItemsQuery.data ?? [])
-      .filter((item) => item.status === "Active" && item.purchasable && !item.service)
+      .filter((item) => item.status === ItemActiveStatus && item.purchasable && !item.service)
       .filter((item) => {
         if (!search) {
           return true;
@@ -270,7 +292,7 @@ export function useAiAssistantChat() {
 
     if (isDvPartyPickerActive) {
       return (dvPartyLookupQuery.data ?? [])
-        .filter((party) => party.status === "Active")
+        .filter((party) => party.status === PartyInformationActiveStatus)
         .filter((party) => !search || [party.partyName, party.partyCode, party.name, party.value]
           .some((value) => String(value ?? "").toLocaleLowerCase().includes(search)))
         .slice(0, 4)
@@ -294,9 +316,9 @@ export function useAiAssistantChat() {
     }
 
     if (isPartyPickerActive) {
-      const limit = guidedFlow?.step === "supplier" ? 2 : 4;
+      const limit = guidedFlow?.step === GuidedSteps.Supplier ? 2 : 4;
       return (vendorLookupQuery.data ?? [])
-        .filter((party) => party.status === "Active")
+        .filter((party) => party.status === PartyInformationActiveStatus)
         .filter((party) => !party.partyTypes?.length || party.partyTypes.some((type) => type.trim().toUpperCase() === "VENDOR"))
         .filter((party) => !search || [party.partyName, party.partyCode, party.name, party.value]
           .some((value) => String(value ?? "").toLocaleLowerCase().includes(search)))
@@ -306,7 +328,7 @@ export function useAiAssistantChat() {
 
     if (isProjectPickerActive) {
       return (projectLookupQuery.data ?? [])
-        .filter((project) => project.status === "Active")
+        .filter((project) => project.status === ProjectMaintenanceStatuses.Active)
         .filter((project) => !search || [project.projectName, project.projectCode, project.name]
           .some((value) => value.toLocaleLowerCase().includes(search)))
         .slice(0, 3)
@@ -529,20 +551,20 @@ export function useAiAssistantChat() {
     setGuidedFlow(previousFlow);
     setSuggestedChoices(getGuidedQuestion(previousFlow).choices);
     setGuidedLookupSearchText("");
-    if (previousFlow.step === "item_description") {
+    if (previousFlow.step === GuidedSteps.ItemDescription) {
       setItemSearchText("");
     }
-    if (previousFlow.step === "select_purchase_order" || previousFlow.step === "select_apv") {
+    if (previousFlow.step === GuidedSteps.SelectPurchaseOrder || previousFlow.step === GuidedSteps.SelectApv) {
       setSourceSearchText("");
     }
   }
 
   function startGuidedSession(document: GuidedDocument, userLabel: string) {
-    const nextFlow: GuidedFlow = document === "purchase_request" || document === "purchase_order"
-      ? { document, step: "purchase_type" }
-      : document === "accounts_payable_voucher"
-        ? { document, step: "apv_source_choice" }
-        : { document, step: "dv_source_choice" };
+    const nextFlow: GuidedFlow = document === GuidedDocuments.PurchaseRequest || document === GuidedDocuments.PurchaseOrder
+      ? { document, step: GuidedSteps.PurchaseType }
+      : document === GuidedDocuments.AccountsPayableVoucher
+        ? { document, step: GuidedSteps.ApvSourceChoice }
+        : { document, step: GuidedSteps.DvSourceChoice };
     const assistantMessage = getGuidedQuestion(nextFlow);
 
     setInput("");
@@ -594,12 +616,12 @@ export function useAiAssistantChat() {
     const matchingParty = selectedParty ?? matchingGuidedChoice?.party;
     const matchingProject = selectedProject ?? matchingGuidedChoice?.project;
 
-    if (activeFlow.document === "purchase_request" || activeFlow.document === "purchase_order") {
+    if (activeFlow.document === GuidedDocuments.PurchaseRequest || activeFlow.document === GuidedDocuments.PurchaseOrder) {
       handlePurchaseRequestGuidedResponse(activeFlow, value, normalized, selectedItem, matchingParty, matchingProject, appendAssistant);
       return;
     }
 
-    if (activeFlow.document === "accounts_payable_voucher") {
+    if (activeFlow.document === GuidedDocuments.AccountsPayableVoucher) {
       handleAccountsPayableVoucherGuidedResponse(activeFlow, normalized, matchingSource, appendAssistant);
       return;
     }
@@ -617,20 +639,20 @@ export function useAiAssistantChat() {
     appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
   ) {
     let nextFlow: GuidedFlow = { ...flow };
-    const purchaseTypes = flow.document === "purchase_order" ? PurchaseOrderTypeOptions : PurchaseRequestTypeOptions;
+    const purchaseTypes = flow.document === GuidedDocuments.PurchaseOrder ? PurchaseOrderTypeOptions : PurchaseRequestTypeOptions;
 
     switch (flow.step) {
-      case "purchase_type":
+      case GuidedSteps.PurchaseType:
         if (!purchaseTypes.some((purchaseType) => purchaseType.toLowerCase() === normalized)) {
-          appendAssistant(`Choose the ${flow.document === "purchase_order" ? "Purchase Order" : "Purchase Request"} type to continue.`, toChoices(purchaseTypes));
+          appendAssistant(`Choose the ${flow.document === GuidedDocuments.PurchaseOrder ? "Purchase Order" : "Purchase Request"} type to continue.`, toChoices(purchaseTypes));
           return;
         }
-        nextFlow = { ...flow, purchaseType: purchaseTypes.find((purchaseType) => purchaseType.toLowerCase() === normalized), step: "item_description" };
+        nextFlow = { ...flow, purchaseType: purchaseTypes.find((purchaseType) => purchaseType.toLowerCase() === normalized), step: GuidedSteps.ItemDescription };
         break;
-      case "item_description":
+      case GuidedSteps.ItemDescription:
         if (normalized === "__enter_item__") {
           setItemSearchText("");
-          setGuidedFlow({ ...flow, step: "item_description_custom" });
+          setGuidedFlow({ ...flow, step: GuidedSteps.ItemDescriptionCustom });
           appendAssistant("Type the item or service you want to request.");
           return;
         }
@@ -647,19 +669,19 @@ export function useAiAssistantChat() {
               barcode: selectedItem.barcode,
               uom: selectedItem.uom || undefined,
               cost: Number(selectedItem.cost) || 0,
-              step: "quantity",
+              step: GuidedSteps.Quantity,
             }
-          : { ...flow, description: value.trim(), step: "quantity" };
+          : { ...flow, description: value.trim(), step: GuidedSteps.Quantity };
         setItemSearchText("");
         break;
-      case "item_description_custom":
+      case GuidedSteps.ItemDescriptionCustom:
         if (!value.trim()) {
           appendAssistant("Please enter an item or service description.");
           return;
         }
-        nextFlow = { ...flow, description: value.trim(), step: "quantity" };
+        nextFlow = { ...flow, description: value.trim(), step: GuidedSteps.Quantity };
         break;
-      case "quantity": {
+      case GuidedSteps.Quantity: {
         if (normalized === "enter another quantity") {
           appendAssistant("Type the quantity you need.");
           return;
@@ -669,10 +691,10 @@ export function useAiAssistantChat() {
           appendAssistant("Enter a quantity greater than zero.", toChoices(["1", "5", "10", "Enter another quantity"]));
           return;
         }
-        nextFlow = { ...flow, quantity, step: flow.itemId ? "item_review" : "uom" };
+        nextFlow = { ...flow, quantity, step: flow.itemId ? GuidedSteps.ItemReview : GuidedSteps.Uom };
         break;
       }
-      case "uom":
+      case GuidedSteps.Uom:
         if (normalized === "other") {
           appendAssistant("Type the unit of measure.");
           return;
@@ -681,11 +703,11 @@ export function useAiAssistantChat() {
           appendAssistant("Choose or enter a unit of measure.", toChoices(["PC", "BOX", "KG", "Other"]));
           return;
         }
-        nextFlow = { ...flow, uom: value.trim().toUpperCase(), step: "cost" };
+        nextFlow = { ...flow, uom: value.trim().toUpperCase(), step: GuidedSteps.Cost };
         break;
-      case "cost": {
+      case GuidedSteps.Cost: {
         if (normalized === "__skip__" || normalized === "skip" || normalized === "skip price") {
-          nextFlow = { ...flow, cost: 0, step: "item_review" };
+          nextFlow = { ...flow, cost: 0, step: GuidedSteps.ItemReview };
           break;
         }
         if (normalized === "__enter__") {
@@ -701,10 +723,10 @@ export function useAiAssistantChat() {
           ]);
           return;
         }
-        nextFlow = { ...flow, cost, step: "item_review" };
+        nextFlow = { ...flow, cost, step: GuidedSteps.ItemReview };
         break;
       }
-      case "item_review": {
+      case GuidedSteps.ItemReview: {
         if (normalized === "__add_item__") {
           nextFlow = {
             ...flow,
@@ -716,7 +738,7 @@ export function useAiAssistantChat() {
             quantity: undefined,
             uom: undefined,
             cost: undefined,
-            step: "item_description",
+            step: GuidedSteps.ItemDescription,
           };
           setItemSearchText("");
           break;
@@ -725,7 +747,7 @@ export function useAiAssistantChat() {
           nextFlow = {
             ...flow,
             items: [...(flow.items ?? []), createGuidedPurchaseRequestItem(flow)],
-            step: flow.document === "purchase_order" ? "po_supplier" : "supplier",
+            step: flow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderSupplier : GuidedSteps.Supplier,
           };
           setGuidedLookupSearchText("");
           break;
@@ -733,13 +755,13 @@ export function useAiAssistantChat() {
         appendAssistant("Choose whether to add another item or continue.", getGuidedQuestion(flow).choices);
         return;
       }
-      case "supplier":
+      case GuidedSteps.Supplier:
         if (normalized === "__type_supplier__") {
-          nextFlow = { ...flow, step: "supplier_custom" };
+          nextFlow = { ...flow, step: GuidedSteps.SupplierCustom };
           break;
         }
         if (normalized === "__skip_supplier__" || normalized === "__skip__" || normalized === "skip" || normalized === "skip supplier") {
-          nextFlow = { ...flow, supplierId: undefined, supplierCode: undefined, supplierName: "", step: "project" };
+          nextFlow = { ...flow, supplierId: undefined, supplierCode: undefined, supplierName: "", step: GuidedSteps.Project };
           setGuidedLookupSearchText("");
           break;
         }
@@ -749,7 +771,7 @@ export function useAiAssistantChat() {
             supplierId: selectedParty.id,
             supplierCode: selectedParty.code,
             supplierName: selectedParty.name,
-            step: "project",
+            step: GuidedSteps.Project,
           };
           setGuidedLookupSearchText("");
           break;
@@ -763,19 +785,19 @@ export function useAiAssistantChat() {
           supplierName: value.trim(),
           supplierId: undefined,
           supplierCode: undefined,
-          step: "project",
+          step: GuidedSteps.Project,
         };
         setGuidedLookupSearchText("");
         break;
-      case "supplier_custom":
+      case GuidedSteps.SupplierCustom:
         if (!value.trim()) {
           appendAssistant("Type a supplier name to keep as a suggestion.");
           return;
         }
-        nextFlow = { ...flow, supplierId: undefined, supplierCode: undefined, supplierName: value.trim(), step: "project" };
+        nextFlow = { ...flow, supplierId: undefined, supplierCode: undefined, supplierName: value.trim(), step: GuidedSteps.Project };
         setGuidedLookupSearchText("");
         break;
-      case "po_supplier":
+      case GuidedSteps.PurchaseOrderSupplier:
         if (!selectedParty) {
           appendAssistant("Choose an active Vendor to continue.", getGuidedQuestion(flow).choices);
           return;
@@ -785,18 +807,18 @@ export function useAiAssistantChat() {
           supplierId: selectedParty.id,
           supplierCode: selectedParty.code,
           supplierName: selectedParty.name,
-          step: "project",
+          step: GuidedSteps.Project,
         };
         setGuidedLookupSearchText("");
         break;
-      case "project":
+      case GuidedSteps.Project:
         if (normalized === "__skip_project__" || normalized === "skip project" || normalized === "skip") {
           nextFlow = {
             ...flow,
             projectId: undefined,
             projectCode: undefined,
             projectName: "",
-            step: flow.document === "purchase_order" ? "purchase_order_confirm" : "department",
+            step: flow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderConfirm : GuidedSteps.Department,
           };
           setGuidedLookupSearchText("");
           break;
@@ -810,11 +832,11 @@ export function useAiAssistantChat() {
           projectId: selectedProject.id,
           projectCode: selectedProject.code,
           projectName: selectedProject.name,
-          step: flow.document === "purchase_order" ? "purchase_order_confirm" : "department",
+          step: flow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderConfirm : GuidedSteps.Department,
         };
         setGuidedLookupSearchText("");
         break;
-      case "department":
+      case GuidedSteps.Department:
         if (normalized === "__enter__") {
           appendAssistant("Type the department, or choose Skip department.", [
             { label: "Skip department", value: "__skip__" },
@@ -824,16 +846,16 @@ export function useAiAssistantChat() {
         nextFlow = {
           ...flow,
           department: normalized === "__skip__" || normalized === "skip" || normalized === "skip department" ? "" : value.trim(),
-          step: "purchase_request_confirm",
+          step: GuidedSteps.PurchaseRequestConfirm,
         };
         break;
-      case "purchase_request_confirm":
+      case GuidedSteps.PurchaseRequestConfirm:
         if (normalized === "__prepare__") {
           preparePurchaseRequestDraft(flow, appendAssistant);
           return;
         }
         if (normalized === "__restart__") {
-          startGuidedSession("purchase_request", "Start a new Purchase Request");
+          startGuidedSession(GuidedDocuments.PurchaseRequest, "Start a new Purchase Request");
           return;
         }
         if (normalized !== "__cancel__") {
@@ -843,13 +865,13 @@ export function useAiAssistantChat() {
         setGuidedFlow(null);
         appendAssistant("Canceled. You can start another draft or ask me a question.", QuickStartChoices);
         return;
-      case "purchase_order_confirm":
+      case GuidedSteps.PurchaseOrderConfirm:
         if (normalized === "__prepare__") {
           preparePurchaseOrderDraft(flow, appendAssistant);
           return;
         }
         if (normalized === "__restart__") {
-          startGuidedSession("purchase_order", "Start a new Purchase Order");
+          startGuidedSession(GuidedDocuments.PurchaseOrder, "Start a new Purchase Order");
           return;
         }
         if (normalized !== "__cancel__") {
@@ -874,10 +896,10 @@ export function useAiAssistantChat() {
     source: GuidedSourceRecord | undefined,
     appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
   ) {
-    if (flow.step === "apv_source_choice") {
+    if (flow.step === GuidedSteps.ApvSourceChoice) {
       if (normalized === "__choose_po__") {
         setSourceSearchText("");
-        const nextFlow = { ...flow, step: "select_purchase_order" as const };
+        const nextFlow = { ...flow, step: GuidedSteps.SelectPurchaseOrder };
         setGuidedFlow(nextFlow);
         const nextPrompt = getGuidedQuestion(nextFlow);
         appendAssistant(nextPrompt.message, nextPrompt.choices);
@@ -894,7 +916,7 @@ export function useAiAssistantChat() {
       return;
     }
 
-    if (flow.step === "select_purchase_order") {
+    if (flow.step === GuidedSteps.SelectPurchaseOrder) {
       if (normalized === "__blank_apv__") {
         setGuidedFlow(null);
         appendAssistant("I opened a new Accounts Payable Voucher. Complete the supplier and expense details before saving.");
@@ -902,7 +924,7 @@ export function useAiAssistantChat() {
         router.push(`${AccountsPayableVoucherHref}/add`);
         return;
       }
-      if (source?.kind !== "purchase_order") {
+      if (source?.kind !== GuidedDocuments.PurchaseOrder) {
         appendAssistant("Choose a closed Purchase Order from the results, or start a blank Accounts Payable Voucher.", getGuidedQuestion(flow).choices);
         return;
       }
@@ -925,26 +947,26 @@ export function useAiAssistantChat() {
     let nextFlow: GuidedFlow = { ...flow };
 
     switch (flow.step) {
-      case "dv_source_choice":
+      case GuidedSteps.DvSourceChoice:
         if (normalized === "__choose_apv__") {
-          nextFlow = { ...flow, step: "select_apv" };
+          nextFlow = { ...flow, step: GuidedSteps.SelectApv };
           setSourceSearchText("");
           break;
         }
         if (normalized === "__blank_dv__") {
           setGuidedLookupSearchText("");
-          nextFlow = { ...flow, step: "dv_payee" };
+          nextFlow = { ...flow, step: GuidedSteps.DvPayee };
           break;
         }
         appendAssistant("Choose an APV to copy from, or start a blank Disbursement Voucher.", getGuidedQuestion(flow).choices);
         return;
-      case "select_apv": {
+      case GuidedSteps.SelectApv: {
         if (normalized === "__blank_dv__") {
           setGuidedLookupSearchText("");
-          nextFlow = { ...flow, step: "dv_payee" };
+          nextFlow = { ...flow, step: GuidedSteps.DvPayee };
           break;
         }
-        if (source?.kind !== "accounts_payable_voucher") {
+        if (source?.kind !== GuidedDocuments.AccountsPayableVoucher) {
           appendAssistant("Choose an Accounts Payable Voucher from the results, or start a blank Disbursement Voucher.", getGuidedQuestion(flow).choices);
           return;
         }
@@ -956,7 +978,7 @@ export function useAiAssistantChat() {
         router.push(`${DisbursementVoucherAddLink}?sourceApvId=${encodeURIComponent(source.id)}&sourceApvNo=${encodeURIComponent(source.transactionNo)}`);
         return;
       }
-      case "dv_payee": {
+      case GuidedSteps.DvPayee: {
         const party = selectedParty ?? guidedLookupChoices.find((choice) =>
           [choice.value, choice.label, choice.party?.code, choice.party?.name]
             .some((candidate) => candidate?.trim().toLocaleLowerCase() === normalized),
@@ -973,14 +995,14 @@ export function useAiAssistantChat() {
           partyName: party.name,
           defaultPaymentTypeId: party.defaultPaymentTypeId,
           defaultPaymentTypeName: party.defaultPaymentTypeName,
-          step: "dv_payment_method",
+          step: GuidedSteps.DvPaymentMethod,
         };
         break;
       }
-      case "dv_payment_method": {
+      case GuidedSteps.DvPaymentMethod: {
         if (normalized === "__skip_payment_method__") {
           setGuidedLookupSearchText("");
-          nextFlow = { ...flow, paymentMethod: undefined, step: "disbursement_voucher_confirm" };
+          nextFlow = { ...flow, paymentMethod: undefined, step: GuidedSteps.DisbursementVoucherConfirm };
           break;
         }
         const selectedPaymentType = (paymentTypesQuery.data ?? []).find((paymentType) =>
@@ -992,16 +1014,16 @@ export function useAiAssistantChat() {
           return;
         }
         setGuidedLookupSearchText("");
-        nextFlow = { ...flow, paymentMethod: selectedPaymentType.paymentType, step: "disbursement_voucher_confirm" };
+        nextFlow = { ...flow, paymentMethod: selectedPaymentType.paymentType, step: GuidedSteps.DisbursementVoucherConfirm };
         break;
       }
-      case "disbursement_voucher_confirm":
+      case GuidedSteps.DisbursementVoucherConfirm:
         if (normalized === "__prepare__") {
           prepareDisbursementVoucherDraft(flow, appendAssistant);
           return;
         }
         if (normalized === "__restart__") {
-          startGuidedSession("disbursement_voucher", "Start a new Disbursement Voucher");
+          startGuidedSession(GuidedDocuments.DisbursementVoucher, "Start a new Disbursement Voucher");
           return;
         }
         if (normalized !== "__cancel__") {
@@ -1090,7 +1112,7 @@ export function useAiAssistantChat() {
       : isPaymentMethodPickerActive
         ? "Choose a Payment Method above..."
         : isPartyPickerActive
-      ? guidedFlow?.step === "supplier"
+      ? guidedFlow?.step === GuidedSteps.Supplier
         ? "Or type a supplier suggestion..."
         : "Choose an active Vendor above..."
       : isProjectPickerActive
@@ -1117,7 +1139,7 @@ export function useAiAssistantChat() {
         ? "payment_method"
         : isPartyPickerActive
           ? "vendor"
-          : "project",
+          : GuidedSteps.Project,
     setGuidedLookupSearchText,
     isItemPickerActive,
     itemPickerChoices,
@@ -1156,37 +1178,37 @@ export function useAiAssistantChat() {
 
 function getGuidedQuestion(flow: GuidedFlow) {
   switch (flow.step) {
-    case "purchase_type":
+    case GuidedSteps.PurchaseType:
       return {
-        message: `What kind of ${flow.document === "purchase_order" ? "Purchase Order" : "Purchase Request"} should I prepare?`,
-        choices: toChoices(flow.document === "purchase_order" ? PurchaseOrderTypeOptions : PurchaseRequestTypeOptions),
+        message: `What kind of ${flow.document === GuidedDocuments.PurchaseOrder ? "Purchase Order" : "Purchase Request"} should I prepare?`,
+        choices: toChoices(flow.document === GuidedDocuments.PurchaseOrder ? PurchaseOrderTypeOptions : PurchaseRequestTypeOptions),
       };
-    case "item_description":
+    case GuidedSteps.ItemDescription:
       return {
         message: flow.purchaseType === "Services"
           ? flow.items?.length
-            ? `What other service should I add to this ${flow.document === "purchase_order" ? "Purchase Order" : "Purchase Request"}? Type its description; you can select the service record in the form.`
-            : `What service should I add to this ${flow.document === "purchase_order" ? "Purchase Order" : "Purchase Request"}? Type its description; you can select the service record in the form.`
+            ? `What other service should I add to this ${flow.document === GuidedDocuments.PurchaseOrder ? "Purchase Order" : "Purchase Request"}? Type its description; you can select the service record in the form.`
+            : `What service should I add to this ${flow.document === GuidedDocuments.PurchaseOrder ? "Purchase Order" : "Purchase Request"}? Type its description; you can select the service record in the form.`
           : flow.items?.length
             ? `What is the next item you want to add? Search the catalog or type your own.`
             : `What item should I add? Search your active purchasable items or type one yourself.`,
         choices: [],
       };
-    case "item_description_custom":
+    case GuidedSteps.ItemDescriptionCustom:
       return {
         message: flow.items?.length ? "Type the next item or service you want to request." : "Type the item or service you want to request.",
         choices: [],
       };
-    case "quantity":
+    case GuidedSteps.Quantity:
       return {
         message: flow.itemId
           ? "How many do you need? I’ll use the item’s saved unit and cost as starting values."
           : "How many do you need?",
         choices: toChoices(["1", "5", "10", "Enter another quantity"]),
       };
-    case "uom":
+    case GuidedSteps.Uom:
       return { message: "What unit of measure should I use?", choices: toChoices(["PC", "BOX", "KG", "Other"]) };
-    case "cost":
+    case GuidedSteps.Cost:
       return {
         message: "What is the unit price? You can skip it and fill it in on the form.",
         choices: [
@@ -1194,7 +1216,7 @@ function getGuidedQuestion(flow: GuidedFlow) {
           { label: "Enter price", value: "__enter__" },
         ],
       };
-    case "item_review": {
+    case GuidedSteps.ItemReview: {
       const currentItem = createGuidedPurchaseRequestItem(flow);
       const itemLabel = flow.purchaseType === "Services" ? "service" : "item";
       return {
@@ -1205,7 +1227,7 @@ function getGuidedQuestion(flow: GuidedFlow) {
         ],
       };
     }
-    case "supplier":
+    case GuidedSteps.Supplier:
       return {
         message: "Choose a Vendor for this Purchase Request, type a supplier suggestion, or skip it. You can search by name or code.",
         choices: [
@@ -1213,16 +1235,16 @@ function getGuidedQuestion(flow: GuidedFlow) {
           { label: "Skip supplier", value: "__skip_supplier__" },
         ],
       };
-    case "supplier_custom":
+    case GuidedSteps.SupplierCustom:
       return { message: "Type the supplier name you want to keep as a suggestion.", choices: [] };
-    case "po_supplier":
+    case GuidedSteps.PurchaseOrderSupplier:
       return { message: "Choose an active Vendor for the Purchase Order. Search by name or code.", choices: [] };
-    case "project":
+    case GuidedSteps.Project:
       return {
         message: "Choose a Project for this document, or skip it. Search by project name or code.",
         choices: [{ label: "Skip project", value: "__skip_project__" }],
       };
-    case "department":
+    case GuidedSteps.Department:
       return {
         message: "Do you want to add a department now?",
         choices: [
@@ -1230,7 +1252,7 @@ function getGuidedQuestion(flow: GuidedFlow) {
           { label: "Skip department", value: "__skip__" },
         ],
       };
-    case "purchase_request_confirm": {
+    case GuidedSteps.PurchaseRequestConfirm: {
       const supplierSummary = flow.supplierName
         ? flow.supplierId
           ? ` and Vendor ${flow.supplierName}`
@@ -1241,13 +1263,13 @@ function getGuidedQuestion(flow: GuidedFlow) {
         choices: getConfirmChoices(),
       };
     }
-    case "purchase_order_confirm": {
+    case GuidedSteps.PurchaseOrderConfirm: {
       return {
         message: `Ready to prepare a Purchase Order with ${formatPurchaseRequestItems(flow.items ?? [])}${flow.supplierName ? ` for Vendor ${flow.supplierName}` : ""}${flow.projectName ? ` for project ${formatProjectName(flow.projectName, flow.projectCode)}` : ""}?`,
         choices: getConfirmChoices(),
       };
     }
-    case "apv_source_choice":
+    case GuidedSteps.ApvSourceChoice:
       return {
         message: "Choose a closed Purchase Order to prefill the APV with its supplier, expense lines, amounts, currency, terms, and references. Or start a blank Accounts Payable Voucher.",
         choices: [
@@ -1255,12 +1277,12 @@ function getGuidedQuestion(flow: GuidedFlow) {
           { label: "Start blank APV", value: "__blank_apv__" },
         ],
       };
-    case "select_purchase_order":
+    case GuidedSteps.SelectPurchaseOrder:
       return {
         message: "Choose a closed Purchase Order. I’ll carry its supplier, expense lines, amounts, currency, terms, and references into the APV. Search by PO number or supplier.",
         choices: [{ label: "Start blank APV", value: "__blank_apv__" }],
       };
-    case "dv_source_choice":
+    case GuidedSteps.DvSourceChoice:
       return {
         message: "Would you like to prepare the DV from an Accounts Payable Voucher, or start a blank Disbursement Voucher?",
         choices: [
@@ -1268,24 +1290,24 @@ function getGuidedQuestion(flow: GuidedFlow) {
           { label: "Start blank DV", value: "__blank_dv__" },
         ],
       };
-    case "select_apv":
+    case GuidedSteps.SelectApv:
       return {
         message: "Choose an APV with a remaining payable balance, or search by voucher number or supplier.",
         choices: [{ label: "Start blank DV", value: "__blank_dv__" }],
       };
-    case "dv_payee":
+    case GuidedSteps.DvPayee:
       return {
         message: "Choose an active Party for this Disbursement Voucher. I’ll use the selected Party as the payee and suggest its saved Payment Method when available. Search by name or code.",
         choices: [],
       };
-    case "dv_payment_method":
+    case GuidedSteps.DvPaymentMethod:
       return {
         message: flow.defaultPaymentTypeName
           ? `Choose a Payment Method for ${flow.partyName}. The Party’s saved default, ${flow.defaultPaymentTypeName}, will be suggested first when it is active for DVs.`
           : `Choose a Payment Method for ${flow.partyName}. Search active DV payment methods, or finish this choice in the form.`,
         choices: [{ label: "Choose later in the form", value: "__skip_payment_method__" }],
       };
-    case "disbursement_voucher_confirm":
+    case GuidedSteps.DisbursementVoucherConfirm:
       return {
         message: `I’ll prepare a Disbursement Voucher for ${flow.partyName ?? ""}${flow.paymentMethod ? ` using ${flow.paymentMethod}` : ""}. Should I prepare the voucher form?`,
         choices: getConfirmChoices(),
@@ -1295,11 +1317,11 @@ function getGuidedQuestion(flow: GuidedFlow) {
 
 function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
   switch (flow.step) {
-    case "purchase_type":
-    case "apv_source_choice":
-    case "dv_source_choice":
+    case GuidedSteps.PurchaseType:
+    case GuidedSteps.ApvSourceChoice:
+    case GuidedSteps.DvSourceChoice:
       return null;
-    case "item_description":
+    case GuidedSteps.ItemDescription:
       if (flow.items?.length && !flow.description) {
         const previousItem = flow.items[flow.items.length - 1];
         return {
@@ -1312,13 +1334,13 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
           quantity: previousItem.quantity,
           uom: previousItem.uom,
           cost: previousItem.cost,
-          step: "item_review",
+          step: GuidedSteps.ItemReview,
         };
       }
-      return { ...flow, step: "purchase_type" };
-    case "item_description_custom":
-      return { ...flow, step: "item_description" };
-    case "quantity":
+      return { ...flow, step: GuidedSteps.PurchaseType };
+    case GuidedSteps.ItemDescriptionCustom:
+      return { ...flow, step: GuidedSteps.ItemDescription };
+    case GuidedSteps.Quantity:
       return {
         ...flow,
         description: undefined,
@@ -1328,38 +1350,38 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
         quantity: undefined,
         uom: undefined,
         cost: undefined,
-        step: "item_description",
+        step: GuidedSteps.ItemDescription,
       };
-    case "uom":
-      return { ...flow, step: "quantity" };
-    case "cost":
-      return { ...flow, step: "uom" };
-    case "item_review":
-      return { ...flow, step: "cost" };
-    case "supplier":
-      return { ...flow, items: flow.items?.slice(0, -1), step: "item_review" };
-    case "supplier_custom":
-      return { ...flow, step: "supplier" };
-    case "po_supplier":
-      return { ...flow, items: flow.items?.slice(0, -1), step: "item_review" };
-    case "project":
-      return { ...flow, step: flow.document === "purchase_order" ? "po_supplier" : "supplier" };
-    case "department":
-      return { ...flow, step: "project" };
-    case "purchase_request_confirm":
-      return { ...flow, step: "department" };
-    case "purchase_order_confirm":
-      return { ...flow, step: "project" };
-    case "select_purchase_order":
-      return { ...flow, step: "apv_source_choice" };
-    case "select_apv":
-      return { ...flow, step: "dv_source_choice" };
-    case "dv_payee":
-      return { ...flow, step: "dv_source_choice" };
-    case "dv_payment_method":
-      return { ...flow, step: "dv_payee" };
-    case "disbursement_voucher_confirm":
-      return { ...flow, step: "dv_payment_method" };
+    case GuidedSteps.Uom:
+      return { ...flow, step: GuidedSteps.Quantity };
+    case GuidedSteps.Cost:
+      return { ...flow, step: GuidedSteps.Uom };
+    case GuidedSteps.ItemReview:
+      return { ...flow, step: GuidedSteps.Cost };
+    case GuidedSteps.Supplier:
+      return { ...flow, items: flow.items?.slice(0, -1), step: GuidedSteps.ItemReview };
+    case GuidedSteps.SupplierCustom:
+      return { ...flow, step: GuidedSteps.Supplier };
+    case GuidedSteps.PurchaseOrderSupplier:
+      return { ...flow, items: flow.items?.slice(0, -1), step: GuidedSteps.ItemReview };
+    case GuidedSteps.Project:
+      return { ...flow, step: flow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderSupplier : GuidedSteps.Supplier };
+    case GuidedSteps.Department:
+      return { ...flow, step: GuidedSteps.Project };
+    case GuidedSteps.PurchaseRequestConfirm:
+      return { ...flow, step: GuidedSteps.Department };
+    case GuidedSteps.PurchaseOrderConfirm:
+      return { ...flow, step: GuidedSteps.Project };
+    case GuidedSteps.SelectPurchaseOrder:
+      return { ...flow, step: GuidedSteps.ApvSourceChoice };
+    case GuidedSteps.SelectApv:
+      return { ...flow, step: GuidedSteps.DvSourceChoice };
+    case GuidedSteps.DvPayee:
+      return { ...flow, step: GuidedSteps.DvSourceChoice };
+    case GuidedSteps.DvPaymentMethod:
+      return { ...flow, step: GuidedSteps.DvPayee };
+    case GuidedSteps.DisbursementVoucherConfirm:
+      return { ...flow, step: GuidedSteps.DvPaymentMethod };
   }
 }
 
@@ -1427,7 +1449,7 @@ function createPaymentMethodChoice(paymentType: PaymentTypeRecord, isDefault: bo
 }
 
 function isDisbursementVoucherPaymentType(paymentType: PaymentTypeRecord) {
-  return paymentType.status === "Active" &&
+  return paymentType.status === PaymentTypeStatuses.Active &&
     (paymentType.type === "Bank Transfer" || paymentType.type === "Check" || paymentType.type === "Debit Memo");
 }
 
@@ -1459,7 +1481,7 @@ function createPurchaseOrderSourceChoice(order: PurchaseOrderRecord): AiAssistan
     record: {
       id: order.id,
       transactionNo: order.transNo,
-      kind: "purchase_order",
+      kind: GuidedDocuments.PurchaseOrder,
     },
   };
 }
@@ -1477,7 +1499,7 @@ function createApvSourceChoice(candidate: AccountsPayableVoucherCopyFromCandidat
     record: {
       id: candidate.id,
       transactionNo: candidate.transactionNo,
-      kind: "accounts_payable_voucher",
+      kind: GuidedDocuments.AccountsPayableVoucher,
     },
   };
 }

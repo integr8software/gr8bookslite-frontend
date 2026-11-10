@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { PurchaseOrderHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
+import { AiAssistantPurchaseOrderPrefillStorageKey } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import {
   getCanvassFormTotal,
   getSelectedSupplierCost,
@@ -51,6 +52,7 @@ import type {
   PurchaseOrderItem,
   PurchaseOrderRecord,
 } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
+import type { AiAssistantPurchaseOrderPrefill } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import type { CanvassFormItem, CanvassFormRecord } from "@gr8books/frontend/products/books/types/purchasing/canvass-form/CanvassFormTypes";
 import type { PurchaseRequestItem, PurchaseRequestRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
@@ -113,6 +115,7 @@ export function usePurchaseOrderFormPage() {
   const [showPreview, setShowPreview] = useState(searchParams.get("preview") === "1");
   const sourcePurchaseRequestId = searchParams.get("sourcePurchaseRequestId") ?? "";
   const autoCopiedPurchaseRequestIdRef = useRef<string | null>(null);
+  const assistantPurchaseOrderPrefillAppliedRef = useRef(false);
   const serviceOptionsQuery = useQuery({
     queryKey: ServicesMaintenanceQueryKeys.options(companyId),
     queryFn: () => fetchServicesMaintenanceOptions("Purchases"),
@@ -220,6 +223,23 @@ export function usePurchaseOrderFormPage() {
   }, [mode]);
 
   useEffect(() => {
+    if (
+      mode !== PurchaseOrderAddMode ||
+      searchParams.get("assistant") !== "1" ||
+      assistantPurchaseOrderPrefillAppliedRef.current
+    ) {
+      return;
+    }
+
+    assistantPurchaseOrderPrefillAppliedRef.current = true;
+    const prefill = loadAssistantPurchaseOrderPrefill();
+    if (prefill) {
+      setValues((current) => applyAssistantPurchaseOrderPrefill(current, prefill));
+    }
+    clearAssistantPurchaseOrderPrefill();
+  }, [mode, searchParams]);
+
+  useEffect(() => {
     if (existingOrder && (mode === "edit" || mode === "view")) {
       setValues(createPurchaseOrderFormValues(existingOrder));
     }
@@ -325,6 +345,26 @@ export function usePurchaseOrderFormPage() {
     setValues((current) => ({ ...current, accountingEntries }));
   }
 
+  function findVendorParty(partyCode: string, partyName: string) {
+    const normalizedCode = partyCode.trim().toLowerCase();
+    const normalizedName = partyName.trim().toLowerCase();
+
+    return partyRecords.find((party) => {
+      if (
+        party.status !== "Active" ||
+        !party.partyTypes.some((partyType) => partyType.trim().toUpperCase() === "VENDOR")
+      ) {
+        return false;
+      }
+
+      return Boolean(
+        (normalizedCode && party.partyCodeNo.trim().toLowerCase() === normalizedCode) ||
+          (normalizedName && [party.partyName, party.tradeName, getPartyDisplayName(party)]
+            .some((name) => name.trim().toLowerCase() === normalizedName)),
+      );
+    });
+  }
+
   function copyFromSourceRecords(recordIds: string[]) {
     if (isReadonly) return;
 
@@ -337,7 +377,12 @@ export function usePurchaseOrderFormPage() {
     }
 
     // Validate: all selected PRs must be from the same party
-    const prPartyNames = [...new Set(selectedPurchaseRequests.map((record) => record.vceName.trim().toLowerCase()).filter(Boolean))];
+    const prPartyNames = [...new Set(selectedPurchaseRequests
+      .map((record) => {
+        const vendor = findVendorParty(record.vceCode, record.vceName);
+        return vendor ? getPartyDisplayName(vendor).trim().toLowerCase() : "";
+      })
+      .filter(Boolean))];
     const canvassPartyNames = [...new Set(selectedCanvassForms.map((record) => getCanvassSelectedSupplierName(record).trim().toLowerCase()).filter(Boolean))];
     const allSourcePartyNames = [...new Set([...prPartyNames, ...canvassPartyNames])];
 
@@ -375,19 +420,13 @@ export function usePurchaseOrderFormPage() {
       ?? selectedPurchaseRequests.find((record) => record.projectCode || record.projectName);
     const firstCanvassForm = newCanvassForms[0] ?? selectedCanvassForms[0];
 
-    const sourceVceCode = firstPurchaseRequest?.vceCode || "";
-    const sourceVceName =
-      firstPurchaseRequest?.vceName || getCanvassSelectedSupplierName(firstCanvassForm) || "";
-
-    const matchedParty = partyRecords.find(
-      (p) =>
-        (sourceVceCode && p.partyCodeNo.trim().toLowerCase() === sourceVceCode.trim().toLowerCase()) ||
-        (sourceVceName && (
-          p.partyName.trim().toLowerCase() === sourceVceName.trim().toLowerCase() ||
-          p.tradeName.trim().toLowerCase() === sourceVceName.trim().toLowerCase() ||
-          getPartyDisplayName(p).trim().toLowerCase() === sourceVceName.trim().toLowerCase()
-        )),
-    );
+    const sourcePartyCode = firstPurchaseRequest?.vceCode.trim() ?? "";
+    const sourcePartyName = firstPurchaseRequest?.vceName.trim() || getCanvassSelectedSupplierName(firstCanvassForm);
+    const matchedParty = findVendorParty(sourcePartyCode, sourcePartyName);
+    const sourceVceCode = matchedParty?.partyCodeNo || "";
+    const sourceVceName = firstPurchaseRequest
+      ? (matchedParty ? getPartyDisplayName(matchedParty) : "")
+      : (matchedParty ? getPartyDisplayName(matchedParty) : getCanvassSelectedSupplierName(firstCanvassForm));
 
     let copiedTerms = firstCanvassForm?.termsOfPayment || matchedParty?.termName || "";
     let copiedTermId = matchedParty?.termId || "";
@@ -663,6 +702,55 @@ function getCanvassSelectedSupplierName(record: CanvassFormRecord | undefined) {
     record.items.find((item) => item.supplierName1.trim())?.supplierName1 ??
     ""
   );
+}
+
+function loadAssistantPurchaseOrderPrefill(): AiAssistantPurchaseOrderPrefill | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const stored = window.localStorage.getItem(AiAssistantPurchaseOrderPrefillStorageKey);
+    return stored ? (JSON.parse(stored) as AiAssistantPurchaseOrderPrefill) : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearAssistantPurchaseOrderPrefill() {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(AiAssistantPurchaseOrderPrefillStorageKey);
+  }
+}
+
+function applyAssistantPurchaseOrderPrefill(
+  values: PurchaseOrderFormValues,
+  prefill: AiAssistantPurchaseOrderPrefill,
+): PurchaseOrderFormValues {
+  const items = (prefill.items ?? [])
+    .filter((item) => item.description?.trim())
+    .map((item) => createBlankPurchaseOrderItem({
+      itemId: item.itemId,
+      itemCode: item.itemCode ?? "",
+      barcode: item.barcode ?? "",
+      itemName: item.description ?? "",
+      quantity: Number(item.quantity) || 1,
+      uom: item.uom || "PC",
+      cost: Number(item.cost) || 0,
+    }));
+
+  return {
+    ...values,
+    purchaseType: prefill.purchaseType || values.purchaseType,
+    remarks: prefill.remarks || values.remarks,
+    partyId: prefill.partyId || values.partyId,
+    vceCode: prefill.partyCode || values.vceCode,
+    vceName: prefill.partyName || values.vceName,
+    projectResponsibilityCenterId: prefill.projectId || values.projectResponsibilityCenterId,
+    projectCode: prefill.projectCode || values.projectCode,
+    projectName: prefill.projectName || values.projectName,
+    items: items.length > 0 ? items : values.items,
+  };
 }
 
 function purchaseOrderItemHasData(item: PurchaseOrderItem) {

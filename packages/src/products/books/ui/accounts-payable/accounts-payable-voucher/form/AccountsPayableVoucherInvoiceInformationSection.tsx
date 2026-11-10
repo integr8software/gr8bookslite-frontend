@@ -137,13 +137,11 @@ export function AccountsPayableVoucherInvoiceInformationSection({
         >
           <input
             id="accounts-payable-voucher-exchange-rate"
-            className={AccountsPayableVoucherFieldClassName}
-            disabled={page.isReadonly || page.isExchangeRateLoading}
-            min="0"
-            name="exchangeRate"
-            onChange={page.handleInputChange}
-            step="0.000001"
-            type="number"
+            className={AccountsPayableVoucherReadOnlyFieldClassName}
+            disabled={page.isExchangeRateLoading}
+            inputMode="decimal"
+            readOnly
+            type="text"
             value={String(page.values.exchangeRate)}
           />
         </AccountsPayableVoucherFieldShell>

@@ -76,7 +76,7 @@ const PurchaseOrderFormSchema = z
     termsOfPayment: z.string(),
     transNo: requiredText("Enter a transaction number."),
     vatAmount: z.coerce.number().min(0),
-    vceCode: z.string(),
+    vceCode: requiredText("Select a Vendor."),
     vceName: requiredText("Enter a Party name."),
   })
   .superRefine((values, context) => {

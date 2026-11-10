@@ -13,7 +13,7 @@ import {
   TransactionDateField,
   TransactionTextField,
 } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
-import { formatExchangeRateDisplay, formatExchangeRateInput } from "@gr8books/frontend/shared/utils/number.util";
+import { formatExchangeRateDisplay } from "@gr8books/frontend/shared/utils/number.util";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 
 export function DisbursementVoucherDetailsFields({
@@ -37,7 +37,6 @@ export function DisbursementVoucherDetailsFields({
   values,
 }: DisbursementVoucherDetailsFormProps) {
   const [partySearch, setPartySearch] = useState("");
-  const [exchangeRateInput, setExchangeRateInput] = useState<string | null>(null);
   const debouncedPartySearch = useDebounce(partySearch, 500);
   const {
     handlePartyLookupOpen,
@@ -168,21 +167,10 @@ export function DisbursementVoucherDetailsFields({
               id="disbursement-voucher-exchange-rate"
               type="text"
               inputMode="decimal"
-              value={isReadonly ? formatExchangeRateDisplay(values.exchangeRate) : exchangeRateInput ?? formatExchangeRateDisplay(values.exchangeRate)}
-              readOnly={isReadonly}
-              disabled={isReadonly || isExchangeRateLoading}
-              onChange={(event) => {
-                const value = formatExchangeRateInput(event.target.value);
-                setExchangeRateInput(value);
-                onUpdateField("exchangeRate", value);
-              }}
-              onFocus={() => setExchangeRateInput(formatExchangeRateDisplay(values.exchangeRate))}
-              onBlur={() => {
-                onUpdateField("exchangeRate", formatExchangeRateDisplay(exchangeRateInput ?? values.exchangeRate));
-                setExchangeRateInput(null);
-              }}
-              className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder !bg-darknavy/[0.025]" : ""}`}
-              placeholder={isReadonly ? "" : "0.00"}
+              value={formatExchangeRateDisplay(values.exchangeRate)}
+              readOnly
+              disabled={isExchangeRateLoading}
+              className={`${TransactionFieldClassName} text-right tabular-nums transaction-readonly-placeholder !bg-darknavy/[0.025]`}
             />
           </TransactionField>
           <div className="col-span-full">

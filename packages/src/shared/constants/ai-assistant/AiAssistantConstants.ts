@@ -1,6 +1,10 @@
 export const AiAssistantPurchaseRequestPrefillStorageKey = "gr8books.aiAssistant.purchaseRequestPrefill";
 export const AiAssistantTransactionPrefillStorageKey = "gr8books.aiAssistant.transactionPrefill";
 
+export const AiAssistantPurchaseOrderPrefillStorageKey = "gr8books.aiAssistant.purchaseOrderPrefill";
+
+export const AiAssistantDisbursementVoucherPrefillStorageKey = "gr8books.aiAssistant.disbursementVoucherPrefill";
+
 export const AiAssistantSalesQuotationPrefillStorageKey = "gr8books.aiAssistant.salesQuotationPrefill";
 
 export const AiAssistantTermsMaintenancePendingActionStorageKey = "gr8books.aiAssistant.TermsMaintenancePendingAction";
@@ -26,7 +30,7 @@ export const AiAssistantName = "Neo AI";
 export const AiAssistantSubtitle = "Guide, explain, open modules";
 
 export const AiAssistantWelcomeMessage =
-  "Hi, I'm Neo AI. I can explain Gr8Books Neo modules and open the right page for you. How can I help?";
+  "Hi, I'm Neo AI. I can guide you through a Purchase Request, Purchase Order, Accounts Payable Voucher, or Disbursement Voucher, explain modules, and open the right page. How can I help?";
 
 export const AiAssistantInputPlaceholder = "Ask: Open Charts of Accounts";
 

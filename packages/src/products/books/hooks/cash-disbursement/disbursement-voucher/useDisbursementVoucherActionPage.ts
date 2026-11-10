@@ -76,11 +76,13 @@ import type {
 import type { ChartAccount } from "@gr8books/frontend/products/books/types/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
 import type { BankMasterfile } from "@gr8books/frontend/products/books/types/financial-maintenance/bank-masterfile/BankMasterfileTypes";
 import { mergeUniqueTextValues } from "@gr8books/frontend/shared/utils/string.util";
+import { AiAssistantDisbursementVoucherPrefillStorageKey } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import type { GeneratedAccountingAccount } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
 import type { TaxDefaultAccountOption } from "@gr8books/frontend/shared/types/tax/TaxTypes";
+import type { AiAssistantDisbursementVoucherPrefill } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
@@ -200,12 +202,19 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const routeVoucher = recordQuery.data ?? listVoucher;
   const returnLink = createVoucherActionReturnLink(searchParams.get("from"), routeTransactionId);
   const transactionCurrency = useTransactionCurrency();
+  const assistantPrefill =
+    mode === DisbursementVoucherActionModes.Add && searchParams.get("assistant") === "1"
+      ? loadAssistantDisbursementVoucherPrefill()
+      : null;
   const [values, setValues] = useState<DisbursementVoucherFormValues>(() =>
-    createInitialDisbursementVoucherFormValues({
-      mode,
-      transaction: routeTransaction,
-      voucher: routeVoucher,
-    }),
+    applyAssistantDisbursementVoucherPrefill(
+      createInitialDisbursementVoucherFormValues({
+        mode,
+        transaction: routeTransaction,
+        voucher: routeVoucher,
+      }),
+      assistantPrefill,
+    ),
   );
   const [errors, setErrors] = useState<DisbursementVoucherFormErrors>({});
   const [pendingSubmitValues, setPendingSubmitValues] = useState<DisbursementVoucherFormValues | null>(null);
@@ -489,10 +498,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:disbursement-voucher", recordId: params.recordId }),
-    restoreOnMount: mode !== DisbursementVoucherActionModes.Add || !(
+    restoreOnMount: mode !== DisbursementVoucherActionModes.Add || (!assistantPrefill && !(
       sourceApvId || sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo ||
       sourcePurchaseOrderId || sourcePurchaseRequestId
-    ),
+    )),
     setValues,
     values,
   });
@@ -507,6 +516,14 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       // Keep the current add form while transaction-number setup is unavailable.
     }
   }, [activeBranchId]);
+
+  useEffect(() => {
+    if (!assistantPrefill) {
+      return;
+    }
+
+    clearAssistantDisbursementVoucherPrefill();
+  }, [assistantPrefill]);
 
   useEffect(() => {
     if (!existingVoucher || mode === DisbursementVoucherActionModes.Add) return;
@@ -2709,4 +2726,45 @@ function findReplenishmentDetailExpenseAccount(
 
 function getDisbursementVoucherCopiedDisburseAmount(entries: DisbursementLineEntry[]) {
   return getPaymentVoucherCopiedDisburseAmount(entries, isGeneratedAccountingEntry, roundHydratedDisbursementVoucherAmount);
+}
+
+function loadAssistantDisbursementVoucherPrefill(): AiAssistantDisbursementVoucherPrefill | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const stored = window.localStorage.getItem(AiAssistantDisbursementVoucherPrefillStorageKey);
+
+    return stored ? (JSON.parse(stored) as AiAssistantDisbursementVoucherPrefill) : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearAssistantDisbursementVoucherPrefill() {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(AiAssistantDisbursementVoucherPrefillStorageKey);
+  }
+}
+
+function applyAssistantDisbursementVoucherPrefill(
+  values: DisbursementVoucherFormValues,
+  prefill: AiAssistantDisbursementVoucherPrefill | null,
+): DisbursementVoucherFormValues {
+  if (!prefill) {
+    return values;
+  }
+
+  return {
+    ...values,
+    partyCode: prefill.partyCode?.trim() || values.partyCode,
+    partyName: prefill.partyName?.trim() || values.partyName,
+    paymentMethod: prefill.paymentMethod?.trim() || values.paymentMethod,
+    remarks: prefill.purpose?.trim() || values.remarks,
+    paymentDetails: {
+      ...values.paymentDetails,
+      payee: prefill.partyName?.trim() || values.paymentDetails.payee,
+    },
+  };
 }

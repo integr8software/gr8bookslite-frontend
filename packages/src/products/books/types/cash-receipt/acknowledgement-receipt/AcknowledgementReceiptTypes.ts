@@ -1,4 +1,12 @@
-import type { createAcknowledgementReceipt, fetchAcknowledgementReceipt, fetchAcknowledgementReceipts, mapApiAcknowledgementReceipt, updateAcknowledgementReceipt, updateAcknowledgementReceiptStatus } from "@gr8books/frontend/products/books/services/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptApi";
+import type {
+  createAcknowledgementReceipt,
+  fetchAcknowledgementReceipt,
+  fetchAcknowledgementReceipts,
+  mapApiAcknowledgementReceipt,
+  updateAcknowledgementReceipt,
+  updateAcknowledgementReceiptStatus,
+  AcknowledgementReceiptListData,
+} from "@gr8books/frontend/products/books/services/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptApi";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
@@ -133,17 +141,14 @@ export type AcknowledgementReceiptLinkedReferenceOptions = {
   rows: ModuleReferenceRow[];
 };
 
-
-export type AcknowledgementReceiptListResponse<TReceipt> = {
-  receipts: TReceipt[];
-};
-
 export type AcknowledgementReceiptListQuery = Parameters<typeof fetchAcknowledgementReceipts>[0];
 
 export type AcknowledgementReceiptApi<TReceipt = Parameters<typeof mapApiAcknowledgementReceipt>[0]> = {
   createReceipt: typeof createAcknowledgementReceipt;
   fetchReceipt: typeof fetchAcknowledgementReceipt;
-  fetchReceipts: (query?: AcknowledgementReceiptListQuery) => Promise<AcknowledgementReceiptListResponse<TReceipt>>;
+  fetchReceipts: (query?: AcknowledgementReceiptListQuery) => Promise<{
+    [Field in keyof Pick<AcknowledgementReceiptListData, "receipts">]: TReceipt[];
+  }>;
   mapApiReceipt: (receipt: TReceipt) => AcknowledgementReceiptRecord;
   updateReceipt: typeof updateAcknowledgementReceipt;
   updateReceiptStatus: typeof updateAcknowledgementReceiptStatus;

@@ -4,6 +4,7 @@ import {
 } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import {
   SaveAiAssistantPurchaseRequestPrefill,
+  SaveAiAssistantTransactionPrefill,
   SaveAiAssistantTermsMaintenancePendingAction,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
@@ -37,6 +38,17 @@ export function DispatchAiAssistantAction({
   if (action.type === "open_form") {
     if (action.target === "purchase_request" && action.prefill) {
       SaveAiAssistantPurchaseRequestPrefill(action.prefill);
+    }
+
+    if (action.target === "transaction") {
+      SaveAiAssistantTransactionPrefill(action.moduleCode, action.prefill);
+      const params = new URLSearchParams({ assistant: "1", assistantRequest: String(Date.now()) });
+      if (action.prefill?.sourceModuleCode && action.prefill.sourceReferenceNo) {
+        params.set("assistantSourceCode", action.prefill.sourceModuleCode);
+        params.set("assistantSourceNo", action.prefill.sourceReferenceNo);
+      }
+      startNavigation(`${getModuleRoute(action.moduleCode)}/add?${params}`, navigate);
+      return;
     }
 
     startNavigation(action.route, navigate);

@@ -96,7 +96,7 @@ Use the company's actual configured accounts; the account descriptions in this g
 ## 4. Liquidate PHP 12,500.00 through Journal Voucher
 
 1. Open **Books → General Journal → Journal Voucher → Add**.
-2. Use **Copy From → Cash Advance Disbursement** to select the CA and its **posted release Cash Voucher** from Step 3. Preserve the copied CV-to-CA relationship and advance-clearing row.
+2. Use **Copy From → Cash Advance Disbursement** to select the CA. The picker chooses an eligible posted release Cash Voucher from Step 3. Preserve the copied CV-to-CA relationship and advance-clearing row.
 3. Enter the date and Remarks: **CA-INSUFF-01: liquidation of field visit expenses**. Verify PHP and rate 1.00.
 4. In **Transaction Details**, use **Add Entry** for the three actual expenses in Step 1: Transport **5,000.00**, Meals **4,000.00** and Supplies **3,500.00**. Select the test supplier in Party Name and the corresponding mapped expense selection in Account Name. Enter the receipt references and Particulars. Show Reference No through the column settings if hidden.
 5. Use the supported zero-VAT selection and verify VAT Amount is **0.00**. Verify WHT Treatment, ATC, and WHT Amount are hidden even when the party has withholding defaults. Attach supporting receipts if the screen provides attachment controls and retain the receipts with the test evidence.

@@ -1,5 +1,7 @@
 "use client";
 
+import type { AcknowledgementReceiptModuleConfig } from "@gr8books/frontend/products/books/types/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptTypes";
+
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 
@@ -15,7 +17,6 @@ import {
   useAcknowledgementReceiptCurrency,
   useAcknowledgementReceiptActionForm,
   useAcknowledgementReceiptJournalVoucherCopyFrom,
-  type AcknowledgementReceiptModuleConfig,
 } from "@gr8books/frontend/products/books/hooks/cash-receipt/acknowledgement-receipt/useAcknowledgementReceipt";
 
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
@@ -83,7 +84,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? (searchParams.get("assistantSourceCode") === "CA" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const autoCopiedRefundRef = useRef("");
@@ -124,6 +125,10 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   );
   useEffect(() => {
     if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || autoCopiedRefundRef.current === sourceCaNo) return;
+    if (receiptForm.restoredLocalDraftRef.current || receiptForm.values.cashAdvanceRefundNo?.toLowerCase() === sourceCaNo.toLowerCase()) {
+      autoCopiedRefundRef.current = sourceCaNo;
+      return;
+    }
     autoCopiedRefundRef.current = sourceCaNo;
     const source = refundCopyRecords.find((record) => record.sourceNo.toLowerCase() === sourceCaNo.toLowerCase());
     if (!source) {
@@ -171,6 +176,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
       <section className="grid gap-5">
         <AcknowledgementReceiptActionHeader
           baseHref={baseHref}
+          hasDiscardableChanges={receiptForm.hasDiscardableChanges}
           copyFromRecords={copyFromRecordsWithJournalVoucher}
           copyFromSources={copyFromSourcesWithSettlement}
           mode={mode}
@@ -181,6 +187,8 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           onPreview={() => setIsReportPreviewOpen(true)}
           onSubmit={() => receiptForm.requestSubmit(false)}
           isSubmitting={receiptForm.isSubmitting}
+          onBack={receiptForm.saveLocalDraft}
+          onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
         {mode === "add" && sourceCaNo && refundCandidatesQuery.isSuccess && refundCandidatesQuery.data.length === 0 ? (

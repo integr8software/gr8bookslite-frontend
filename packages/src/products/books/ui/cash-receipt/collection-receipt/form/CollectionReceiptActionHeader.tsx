@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
+import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
 import {
   CollectionReceiptCopyFromRecords,
   CollectionReceiptCopySources,
@@ -20,11 +21,14 @@ type CollectionReceiptActionHeaderProps = {
   copyFromRecords?: CollectionReceiptCopyFromRecord[];
   copyFromSources?: string[];
   mode: CollectionReceiptActionMode;
+  hasDiscardableChanges: boolean;
   isSubmitting: boolean;
   recordId?: string;
   receiptLabel?: string;
   values: CollectionReceiptFormValues;
   onCopyFrom: (recordIds: string[]) => void;
+  onBack: () => void;
+  onDiscard: () => void;
   onPreview: () => void;
   onSubmit: () => void;
   onSaveDraft: () => void;
@@ -35,8 +39,11 @@ export function CollectionReceiptActionHeader({
   copyFromRecords = CollectionReceiptCopyFromRecords,
   copyFromSources = CollectionReceiptCopySources,
   mode,
+  hasDiscardableChanges,
   isSubmitting,
+  onBack,
   onCopyFrom,
+  onDiscard,
   onPreview,
   onSubmit,
   onSaveDraft,
@@ -73,10 +80,11 @@ export function CollectionReceiptActionHeader({
             />
           ) : (
             <>
-              <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
+              <Link href={baseHref} className={moduleHeaderActionClassNames.secondary} onClick={onBack}>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
               </Link>
+              <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={baseHref} mode={mode} onDiscard={onDiscard} />
               <ReportPreviewAction onPreview={onPreview} />
               <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
               <ModuleActionButton

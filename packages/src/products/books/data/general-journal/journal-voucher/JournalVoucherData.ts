@@ -68,7 +68,8 @@ export function getJournalVoucherPaymentSourceBalance(
     usage.sources.some((reference) => reference.source === source && reference.voucherNo.trim().toLowerCase() === voucher.voucherNo.trim().toLowerCase())
   ));
   if (matching.some((usage) => usage.status !== "POSTED")) return 0;
-  return Math.max(0, Math.min(Number(voucher.amount ?? 0), ...matching.map((usage) => usage.availableAmount)));
+  const sourceAvailability = matching.find((usage) => usage.id === `source:${source}:${voucher.id}`);
+  return Math.max(0, Math.min(Number(voucher.amount ?? 0), sourceAvailability?.availableAmount ?? 0));
 }
 
 export function buildJournalVoucherAuditTimeline({ events, isLoading, isError, hasRecord }: {
@@ -199,14 +200,20 @@ export function normalizeJournalVoucherPartyTaxes(
 }
 
 export function resolveJournalVoucherCopiedDisbursementType(
-  entry: { id?: string; name?: string; accountCode?: string },
+  entry: { id?: string; name?: string; accountCode?: string; accountTitle?: string },
   maintenanceTypes: JournalVoucherMaintenanceType[],
 ) {
   const name = entry.name?.trim().toLowerCase();
+  const accountCode = entry.accountCode?.trim();
+  const accountTitle = entry.accountTitle?.trim().toLowerCase();
+  const accountMatches = accountCode
+    ? maintenanceTypes.filter((type) => type.source === "DISBURSEMENT" && type.accountCode === accountCode &&
+      (!accountTitle || type.accountTitle.trim().toLowerCase() === accountTitle))
+    : [];
+  const nameMatches = name ? maintenanceTypes.filter((type) => type.name.trim().toLowerCase() === name) : [];
   return maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && entry.id && type.id === entry.id)
-    ?? maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && name && type.name.trim().toLowerCase() === name)
-    ?? maintenanceTypes.find((type) => name && type.name.trim().toLowerCase() === name)
-    ?? (!name ? maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && entry.accountCode?.trim() && type.accountCode === entry.accountCode.trim()) : undefined);
+    ?? (accountMatches.length === 1 ? accountMatches[0] : undefined)
+    ?? (nameMatches.length === 1 ? nameMatches[0] : undefined);
 }
 
 export function getJournalVoucherCopiedResponsibilityCenter(
@@ -530,20 +537,26 @@ const roundJournalVoucherLiquidationAmount = (amount: number) => Math.round((amo
 
 export function reconcileJournalVoucherAdvance(
   lines: JournalVoucherLine[],
-  advance: JournalVoucherLine,
+  advances: JournalVoucherLine[],
   payableAccount?: Pick<JournalVoucherLookupAccount, "accountCode" | "accountTitle">,
 ) {
-  const expenses = lines.filter((line) => line.id !== advance.id && line.id !== JournalVoucherEmployeePayableLineId);
+  const advanceIds = new Set(advances.map((advance) => advance.id));
+  const expenses = lines.filter((line) => !advanceIds.has(line.id) && !line.id.startsWith(JournalVoucherEmployeePayableLineId));
   // Existing tax generation determines the actual amount paid by the employee.
   // Input VAT increases debits; withholding liabilities reduce advance clearing.
   const netExpenses = roundJournalVoucherLiquidationAmount(expenses.reduce((sum, line) => sum + Number(line.debit) - Number(line.credit), 0));
   // Clear only the net expenses funded by the advance; withholding is credited separately.
-  const cleared = roundJournalVoucherLiquidationAmount(Math.min(Math.max(0, netExpenses), Number(advance.credit)));
-  const payable = roundJournalVoucherLiquidationAmount(Math.max(0, netExpenses - cleared));
+  let remaining = Math.max(0, netExpenses);
+  const clearingLines = advances.map((advance) => {
+    const cleared = roundJournalVoucherLiquidationAmount(Math.min(remaining, Number(advance.credit)));
+    remaining = roundJournalVoucherLiquidationAmount(remaining - cleared);
+    return { ...advance, debit: 0, credit: cleared };
+  });
+  const payable = remaining;
   return [
     ...expenses,
     ...(payable > 0 ? [{
-      ...advance,
+      ...advances[0],
       id: JournalVoucherEmployeePayableLineId,
       accountCode: payableAccount?.accountCode ?? "",
       accountTitle: payableAccount?.accountTitle ?? "Employee Payable (configure in Party Management)",
@@ -552,7 +565,7 @@ export function reconcileJournalVoucherAdvance(
       debit: 0,
       credit: payable,
     }] : []),
-    { ...advance, debit: 0, credit: cleared },
+    ...clearingLines.filter((line) => line.credit > 0),
   ];
 }
 

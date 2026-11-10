@@ -1,8 +1,9 @@
 "use client";
+import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
 import { RevolvingFundReplenishmentActionModes, RevolvingFundReplenishmentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
@@ -60,6 +61,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   const hasApprovalSetup = useHasActiveApprovalWorkflow(ModuleScopeRfr);
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
+  const searchParams = useSearchParams();
   const { mode } = options;
   const [sourceRfId, setSourceRfId] = useState("");
   const [sourceRfNo, setSourceRfNo] = useState("");
@@ -68,8 +70,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     if (mode !== RevolvingFundReplenishmentActionModes.Add) return;
     const source = new URLSearchParams(window.location.search);
     setSourceRfId(source.get("sourceRfId") ?? "");
-    setSourceRfNo(source.get("sourceRfNo") ?? "");
-  }, [mode]);
+    setSourceRfNo(source.get("sourceRfNo") ?? (source.get("assistantSourceCode") === "RF" ? source.get("assistantSourceNo") ?? "" : ""));
+  }, [mode, searchParams]);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const accessToken = useAppStore((state) => state.accessToken);
@@ -133,7 +135,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:revolving-fund-replenishment", recordId: params.recordId }),
     restoreOnMount: mode !== RevolvingFundReplenishmentActionModes.Add ||
-      !(typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sourceRfId")),
+      !(typeof window !== "undefined" && (new URLSearchParams(window.location.search).has("sourceRfId") || new URLSearchParams(window.location.search).get("assistantSourceCode") === "RF")),
     setValues,
     values,
   });
@@ -167,9 +169,9 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       fetchRevolvingFundCopyFromCandidates({
         branchUnitId: activeBranchId,
         partyCode: sourceRfId ? undefined : selectedPartyCode || undefined,
-        search: sourceRfId ? sourceRfNo || undefined : undefined,
+        search: sourceRfNo || undefined,
       }),
-    enabled: activeCompanyId !== null && Boolean(sourceRfId && sourceRfNo),
+    enabled: activeCompanyId !== null && mode === RevolvingFundReplenishmentActionModes.Add && Boolean(sourceRfNo),
   });
   const revolvingFundCandidates = useMemo(() => revolvingFundCandidatesQuery.data ?? [], [revolvingFundCandidatesQuery.data]);
   const copiedRevolvingFundReferences = useMemo(
@@ -560,9 +562,11 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   }
 
   useEffect(() => {
-    if (mode !== RevolvingFundReplenishmentActionModes.Add || !sourceRfId || autoCopiedRfIdRef.current === sourceRfId || !revolvingFundCandidatesQuery.isSuccess) return;
-    const source = revolvingFundCandidates.find((candidate) => candidate.id === sourceRfId && candidate.transactionNo.toLowerCase() === sourceRfNo.toLowerCase());
-    autoCopiedRfIdRef.current = sourceRfId;
+    if (mode !== RevolvingFundReplenishmentActionModes.Add || !sourceRfNo || !revolvingFundCandidatesQuery.isSuccess) return;
+    const source = revolvingFundCandidates.find((candidate) => (!sourceRfId || candidate.id === sourceRfId) && candidate.transactionNo.toLowerCase() === sourceRfNo.toLowerCase());
+    const sourceKey = sourceRfId || sourceRfNo;
+    if (autoCopiedRfIdRef.current === sourceKey) return;
+    autoCopiedRfIdRef.current = sourceKey;
     if (!source) {
       toast.error("This Revolving Fund is no longer available for replenishment.");
       return;
@@ -570,6 +574,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     copyFromRevolvingFund([`${PaymentVoucherCopyPrefixes.RevolvingFund}:${source.id}`]);
   }, [mode, sourceRfId, sourceRfNo, revolvingFundCandidatesQuery.isSuccess, revolvingFundCandidates]);
 
+  useCashProcessAssistantPrefill("RFR", mode === RevolvingFundReplenishmentActionModes.Add, setValues);
   return {
     activeTab,
     accountingEntries,

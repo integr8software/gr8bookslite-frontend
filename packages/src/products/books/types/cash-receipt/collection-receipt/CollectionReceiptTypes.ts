@@ -1,3 +1,4 @@
+import type { createCollectionReceipt, fetchCollectionReceipt, fetchCollectionReceipts, mapApiCollectionReceipt, updateCollectionReceipt, updateCollectionReceiptStatus } from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
@@ -139,4 +140,37 @@ export type CollectionReceiptLinkedReferenceOptions = {
   receiptId?: string;
   currentDocumentNo?: string;
   rows: ModuleReferenceRow[];
+};
+
+
+export type CollectionReceiptListResponse<TReceipt> = {
+  receipts: TReceipt[];
+};
+
+export type CollectionReceiptListQuery = Parameters<typeof fetchCollectionReceipts>[0];
+
+export type CollectionReceiptApi<TReceipt = Parameters<typeof mapApiCollectionReceipt>[0]> = {
+  createReceipt: typeof createCollectionReceipt;
+  fetchReceipt: typeof fetchCollectionReceipt;
+  fetchReceipts: (query?: CollectionReceiptListQuery) => Promise<CollectionReceiptListResponse<TReceipt>>;
+  mapApiReceipt: (receipt: TReceipt) => CollectionReceiptRecord;
+  updateReceipt: typeof updateCollectionReceipt;
+  updateReceiptStatus: typeof updateCollectionReceiptStatus;
+};
+
+export type CollectionReceiptStoreState = {
+  isLoading: boolean;
+  isRefreshing: boolean;
+  lastSyncedAt: number;
+  receipts: CollectionReceiptRecord[];
+  refreshRecords: () => void;
+  updateReceiptStatus: (receipt: CollectionReceiptRecord, status: CollectionReceiptStatus) => void;
+};
+
+export type CollectionReceiptModuleConfig<TReceipt = Parameters<typeof mapApiCollectionReceipt>[0]> = {
+  api?: CollectionReceiptApi<TReceipt>;
+  copyFromRecords?: CollectionReceiptCopyFromRecord[];
+  receiptLabel?: string;
+  transactionNumberCode?: string;
+  storageKey?: string;
 };

@@ -2,6 +2,22 @@ import type { JournalVoucherLineColumnIds } from "@gr8books/frontend/products/bo
 import type { Tax } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import type { JournalVoucherPermissions } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
+
+export type JournalVoucherStoreState = {
+  records: JournalVoucherRecord[];
+  refreshRecords: () => void;
+  addRecord: (record: JournalVoucherRecord) => Promise<JournalVoucherRecord>;
+  updateRecord: (record: JournalVoucherRecord) => Promise<JournalVoucherRecord>;
+  updateStatus: (recordId: string, status: JournalVoucherStatus) => void;
+  permissions: JournalVoucherPermissions;
+  statistics: JournalVoucherStatistics;
+  isLoading: boolean;
+  isRefreshing: boolean;
+  lastSyncedAt: number;
+  isMutating: boolean;
+};
 
 export type JournalVoucherStatus = "Draft" | "For Approval" | "Disapproved" | "Posted" | "Cancelled";
 
@@ -9,10 +25,22 @@ export type JournalVoucherPaymentSourceUsage = {
   id: string;
   status: string;
   availableAmount: number;
+  releasedAmount?: number;
+  cashAdvanceBalance?: number;
+  releaseDate?: string;
+  cashAdvanceId?: string;
   cashAdvanceNo?: string;
+  cashAdvanceStatus?: string;
   cvId: string | null;
   dvId: string | null;
   sources: Array<{ source: "CV" | "DV"; voucherNo: string }>;
+};
+
+export type JournalVoucherCashAdvanceCopyFromRecord = AppCopyFromRecord & {
+  cashAdvanceId: string;
+  unliquidatedBalance: string;
+  status: string;
+  releaseSources: Array<{ source: "CV" | "DV"; voucherId: string; voucherNo: string; releasedAmount: number; availableAmount: number; releaseDate: string }>;
 };
 
 export type JournalVoucherAuditEvent = {

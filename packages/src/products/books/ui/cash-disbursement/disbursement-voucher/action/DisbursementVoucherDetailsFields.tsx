@@ -1,10 +1,8 @@
 import { useMemo, useState } from "react";
 import type { DisbursementVoucherDetailsFormProps } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
-import {
-  createVoucherPaymentTypeOptions,
-  useDisbursementVoucherDetailsLookups,
-} from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherDetailsLookups";
+import { createVoucherPaymentTypeOptions } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import { useDisbursementVoucherDetailsLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherDetailsLookups";
 import { useDebounce } from "@gr8books/frontend/shared/hooks/useDebounce";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";

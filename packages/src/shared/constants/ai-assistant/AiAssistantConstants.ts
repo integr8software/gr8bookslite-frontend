@@ -1,4 +1,5 @@
 export const AiAssistantPurchaseRequestPrefillStorageKey = "gr8books.aiAssistant.purchaseRequestPrefill";
+export const AiAssistantTransactionPrefillStorageKey = "gr8books.aiAssistant.transactionPrefill";
 
 export const AiAssistantSalesQuotationPrefillStorageKey = "gr8books.aiAssistant.salesQuotationPrefill";
 

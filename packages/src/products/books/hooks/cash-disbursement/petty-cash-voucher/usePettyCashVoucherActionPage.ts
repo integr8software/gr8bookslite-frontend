@@ -1,4 +1,5 @@
 "use client";
+import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
 import {
   PettyCashVoucherFormModes,
@@ -373,6 +374,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     draft.discardDraft();
   }
 
+  useCashProcessAssistantPrefill("PCV", mode === PettyCashVoucherFormModes.Add, setValues);
   return {
     addItem,
     addItems,

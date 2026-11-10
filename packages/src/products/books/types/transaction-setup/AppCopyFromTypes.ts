@@ -5,6 +5,8 @@ export type AppCopyFromRecord = {
   ewtAmount?: string | number;
   cashReleased?: string | number;
   documentDate?: string;
+  unliquidatedBalance?: string;
+  status?: string;
   id: string;
   partyName?: string;
   remarks?: string;

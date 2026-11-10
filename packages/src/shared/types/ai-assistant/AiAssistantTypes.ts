@@ -23,7 +23,24 @@ export type AiAssistantSalesQuotationPrefill = {
 
 export type AiAssistantTermsMaintenanceAction = AiAssistantTermsMaintenanceActionDto;
 
-export type AiAssistantAction = NonNullable<AiAssistantChatResponseDto["action"]>;
+export type AiAssistantTransactionPrefill = {
+  partyName?: string;
+  purpose?: string;
+  amount?: number;
+  sourceModuleCode?: string;
+  sourceReferenceNo?: string;
+};
+
+export type AiAssistantTransactionAction = {
+  type: "open_form";
+  target: "transaction";
+  moduleCode: string;
+  route: string;
+  label?: string;
+  prefill?: AiAssistantTransactionPrefill;
+};
+
+export type AiAssistantAction = NonNullable<AiAssistantChatResponseDto["action"]> | AiAssistantTransactionAction;
 
 export type AiAssistantLauncherCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 

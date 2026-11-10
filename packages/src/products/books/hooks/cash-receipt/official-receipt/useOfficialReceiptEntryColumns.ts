@@ -28,7 +28,7 @@ import {
   isOfficialReceiptCollectionColumnId,
   moveColumnId,
   updateVisibleColumnIds,
-} from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/entries/utils/OfficialReceiptEntryColumnUtils";
+} from "@gr8books/frontend/products/books/data/cash-receipt/official-receipt/OfficialReceiptEntryColumnData";
 
 export function useOfficialReceiptEntryColumns({
   entryView,

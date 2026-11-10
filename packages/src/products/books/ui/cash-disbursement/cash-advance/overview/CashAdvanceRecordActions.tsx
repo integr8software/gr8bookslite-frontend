@@ -24,6 +24,7 @@ import { useCashAdvanceOverviewApproval } from "@gr8books/frontend/products/book
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import Link from "next/link";
 import { ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
+import { useCashAdvanceClosure } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
 
 export function CashAdvanceRecordActions({
   hasApprovalSetup,
@@ -40,7 +41,9 @@ export function CashAdvanceRecordActions({
     "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "uncancel" | "deleteDraft" | null
   >(null);
   const [reason, setReason] = useState("");
+  const closure = useCashAdvanceClosure(record.id);
   const status = record.status;
+  const canChangeStatus = !record.hasActiveVoucherUsage;
   const statusDialogCopy = dialogAction
     ? getCashAdvanceStatusDialogCopy(dialogAction, record.transNo, status)
     : null;
@@ -55,7 +58,7 @@ export function CashAdvanceRecordActions({
     ? [{ type: "link", icon: Edit3, label: "Edit", href: getCashAdvanceEditLink(record.id) }]
     : [];
 
-  if (canApproveCashAdvanceStatus(status) && approval.canDecide) {
+  if (canChangeStatus && canApproveCashAdvanceStatus(status) && approval.canDecide) {
     items.push({
       type: "button",
       icon: ThumbsUp,
@@ -64,7 +67,7 @@ export function CashAdvanceRecordActions({
     });
   }
 
-  if (canDisapproveCashAdvanceStatus(status) && approval.canDecide) {
+  if (canChangeStatus && canDisapproveCashAdvanceStatus(status) && approval.canDecide) {
     items.push({
       type: "button",
       icon: ThumbsDown,
@@ -77,7 +80,7 @@ export function CashAdvanceRecordActions({
     });
   }
 
-  if (canReturnToDraftCashAdvanceStatus(status, hasApprovalSetup)) {
+  if (canChangeStatus && canReturnToDraftCashAdvanceStatus(status, hasApprovalSetup)) {
     items.push({
       type: "button",
       icon: Undo2,
@@ -86,11 +89,11 @@ export function CashAdvanceRecordActions({
     });
   }
 
-  if (canUncancelCashAdvanceStatus(status, hasApprovalSetup)) {
+  if (canChangeStatus && canUncancelCashAdvanceStatus(status, hasApprovalSetup)) {
     items.push({ type: "button", icon: Undo2, label: "Uncancel", onSelect: () => setDialogAction("uncancel") });
   }
 
-  if (canUndoApprovalCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+  if (canChangeStatus && canUndoApprovalCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
     items.push({
       type: "button",
       icon: Undo2,
@@ -99,7 +102,7 @@ export function CashAdvanceRecordActions({
     });
   }
 
-  if (canUndoDisapprovalCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+  if (canChangeStatus && canUndoDisapprovalCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
     items.push({
       type: "button",
       icon: Undo2,
@@ -108,7 +111,7 @@ export function CashAdvanceRecordActions({
     });
   }
 
-  if (canCancelCashAdvanceStatus(status)) {
+  if (canChangeStatus && canCancelCashAdvanceStatus(status)) {
     items.push({
       type: "button",
       icon: Ban,
@@ -118,7 +121,7 @@ export function CashAdvanceRecordActions({
     });
   }
 
-  if (canDeleteDraftCashAdvanceStatus(status) && onDeleteRecord) {
+  if (canChangeStatus && canDeleteDraftCashAdvanceStatus(status) && onDeleteRecord) {
     items.push({
       type: "button",
       icon: Trash2,
@@ -138,6 +141,16 @@ export function CashAdvanceRecordActions({
         >
           View
         </Link>
+        {record.canManuallyClose ? (
+          <button
+            type="button"
+            disabled={closure.isPending}
+            onClick={closure.requestClose}
+            className="inline-flex h-8 items-center rounded-md border border-darknavy bg-darknavy px-3 text-sm font-semibold text-white transition hover:bg-darknavy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {closure.isPending ? "Closing..." : "Close Cash Advance"}
+          </button>
+        ) : null}
         {items.length > 0 ? (
           <ModuleActionMenu
             className="[&>button]:!h-8 [&>button]:w-9 [&>button]:!border-skyblue/25 [&>button>svg]:!w-5"
@@ -146,6 +159,20 @@ export function CashAdvanceRecordActions({
           />
         ) : null}
       </ModuleTableActions>
+
+      {closure.isConfirmOpen ? (
+        <AppDialog
+          isOpen
+          title="Close Cash Advance?"
+          description={`Close ${record.transNo} after its liquidation and settlement are complete. This removes the request from the employee's active Cash Advances and releases the amount against their limit.`}
+          confirmLabel="Close Cash Advance"
+          pendingLabel="Closing..."
+          iconTone="success"
+          isPending={closure.isPending}
+          onConfirm={closure.confirmClose}
+          onCancel={closure.cancelClose}
+        />
+      ) : null}
 
       {dialogAction && statusDialogCopy ? (
         <AppDialog

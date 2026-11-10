@@ -34,7 +34,7 @@ export const CashAdvanceTablePaginationStorageKey = "cash-disbursement-cash-adva
 export const CashAdvanceOverviewColumnWidths = {
   ...TransactionOverviewColumnWidths,
   partyName: 220,
-  actions: TransactionOverviewColumnWidths.actions,
+  actions: 280,
 } as const;
 
 export const CashAdvanceStatuses = {

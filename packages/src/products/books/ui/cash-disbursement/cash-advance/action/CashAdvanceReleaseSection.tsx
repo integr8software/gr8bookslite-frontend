@@ -20,15 +20,20 @@ type Props = {
   requestedAmount: string;
   summary?: SettlementSummary;
   transactionNo?: string;
+  canCreateCv?: boolean;
+  canCreateDv?: boolean;
+  onCreateRelease?: (kind: "CV" | "DV") => void;
 };
 
-export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetry, onClose, isClosing, requestedAmount, summary, transactionNo }: Props) {
+export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetry, onClose, isClosing, requestedAmount, summary, transactionNo, canCreateCv, canCreateDv, onCreateRelease }: Props) {
   const displayCurrency = (summary?.currencyCode || currency).trim() || "PHP";
   const requested = Number(summary?.amounts.requested ?? requestedAmount);
   const approved = Number(summary?.amounts.approved ?? 0);
   const cancelled = Number(summary?.amounts.releaseCancelled ?? 0);
   const released = Number(summary?.amounts.released ?? 0);
   const availableToRelease = Math.max(0, approved - cancelled - released);
+  const pendingReleaseAmount = summary?.pendingReleaseDocuments.reduce((sum, document) => sum + Number(document.amount), 0) ?? 0;
+  const availableForNewRelease = Math.max(0, availableToRelease - pendingReleaseAmount);
   const liquidated = Number(summary?.amounts.liquidated ?? 0);
   const grossLiquidated = Number(summary?.amounts.grossLiquidated ?? liquidated);
   const withholding = Number(summary?.amounts.liquidationWithholding ?? 0);
@@ -106,6 +111,15 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
             </div>
           ))}
         </div>
+        {availableForNewRelease > 0 && onCreateRelease && (canCreateCv || canCreateDv) ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-darknavy/15 pt-3 text-sm text-darknavy">
+            <p>Available for another release: <strong>{format(availableForNewRelease)}</strong></p>
+            <div className="flex flex-wrap gap-2">
+              {canCreateCv ? <button type="button" className="rounded-md border border-skyblue/40 px-3 py-2 font-semibold text-skyblue hover:bg-skyblue/10" onClick={() => onCreateRelease("CV")}>Create Cash Voucher release</button> : null}
+              {canCreateDv ? <button type="button" className="rounded-md border border-skyblue/40 px-3 py-2 font-semibold text-skyblue hover:bg-skyblue/10" onClick={() => onCreateRelease("DV")}>Create Disbursement Voucher release</button> : null}
+            </div>
+          </div>
+        ) : null}
         <CashAdvanceSettlementActions currency={displayCurrency} summary={summary} transactionNo={transactionNo} />
         {summary?.canClose && summary.lifecycle !== "Closed" ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-darknavy/15 pt-3 text-sm text-darknavy">

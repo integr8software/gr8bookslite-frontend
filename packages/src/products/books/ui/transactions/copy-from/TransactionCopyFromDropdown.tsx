@@ -47,7 +47,7 @@ export function TransactionCopyFromDropdown({
   restrictToSameParty?: boolean;
   selectionMode?: "multiple" | "single";
   showClearSelection?: boolean;
-  displayMode?: "default" | "petty-cash-voucher";
+  displayMode?: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
   targetLabel?: string;
   sources: string[];
   onApply: (recordIds: string[]) => Promise<unknown> | void;
@@ -354,7 +354,7 @@ function filterCopyFromRecords(records: AppCopyFromRecord[], filters: Transactio
     const documentDate = record.documentDate ?? "";
     const matchesQuery =
       !normalizedQuery ||
-      [record.sourceNo, record.partyName, record.documentDate, record.amount, record.remarks]
+      [record.sourceNo, record.partyName, record.documentDate, record.amount, record.unliquidatedBalance, record.status, record.remarks]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()

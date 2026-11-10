@@ -7,6 +7,7 @@ import {
   AiAssistantLauncherPositionStorageKey,
   AiAssistantMaxStoredMessages,
   AiAssistantPurchaseRequestPrefillStorageKey,
+  AiAssistantTransactionPrefillStorageKey,
   AiAssistantTermsMaintenancePendingActionStorageKey,
   AiAssistantWelcomeMessage,
 } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
@@ -14,6 +15,7 @@ import type {
   AiAssistantChatMessage,
   AiAssistantLauncherCorner as AiAssistantLauncherCornerType,
   AiAssistantPurchaseRequestPrefill,
+  AiAssistantTransactionPrefill,
   AiAssistantTermsMaintenanceAction,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 
@@ -106,6 +108,26 @@ export function SaveAiAssistantPurchaseRequestPrefill(prefill: AiAssistantPurcha
   window.localStorage.setItem(AiAssistantPurchaseRequestPrefillStorageKey, JSON.stringify(prefill ?? {}));
 }
 
+export function SaveAiAssistantTransactionPrefill(moduleCode: string, prefill: AiAssistantTransactionPrefill | undefined) {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(AiAssistantTransactionPrefillStorageKey, JSON.stringify({ moduleCode, prefill: prefill ?? {} }));
+}
+
+export function TakeAiAssistantTransactionPrefill(moduleCode: string): AiAssistantTransactionPrefill | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.sessionStorage.getItem(AiAssistantTransactionPrefillStorageKey);
+    if (!stored) return null;
+    const parsed = JSON.parse(stored) as { moduleCode?: string; prefill?: AiAssistantTransactionPrefill };
+    if (parsed.moduleCode !== moduleCode) return null;
+    window.sessionStorage.removeItem(AiAssistantTransactionPrefillStorageKey);
+    return parsed.prefill ?? {};
+  } catch {
+    window.sessionStorage.removeItem(AiAssistantTransactionPrefillStorageKey);
+    return null;
+  }
+}
+
 export function SaveAiAssistantTermsMaintenancePendingAction(action: AiAssistantTermsMaintenanceAction) {
   if (typeof window === "undefined") {
     return;
@@ -151,6 +173,7 @@ export function ClearAiAssistantStorage() {
   window.localStorage.removeItem(AiAssistantChatOpenStorageKey);
   window.localStorage.removeItem(AiAssistantChatStorageVersionKey);
   window.localStorage.removeItem(AiAssistantPurchaseRequestPrefillStorageKey);
+  window.sessionStorage.removeItem(AiAssistantTransactionPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantTermsMaintenancePendingActionStorageKey);
 }
 

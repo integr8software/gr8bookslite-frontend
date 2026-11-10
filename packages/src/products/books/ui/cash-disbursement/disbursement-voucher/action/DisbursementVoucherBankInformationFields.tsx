@@ -30,7 +30,7 @@ export function DisbursementVoucherBankInformationFields({
 
   return (
     <div className="transaction-compact-fields transaction-square-compact-fields min-w-0">
-      <div className="grid min-w-0 items-start gap-2.5 md:grid-cols-2">
+      <div className="transaction-form-columns grid min-w-0 content-start gap-2.5 items-start">
         <DisbursementVoucherPaymentFields
           bankAccounts={bankAccounts}
           canAddBankAccount={canAddBankAccount}

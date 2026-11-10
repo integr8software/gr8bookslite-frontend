@@ -1,8 +1,9 @@
 "use client";
+import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
 import { PettyCashReplenishmentActionModes, PettyCashReplenishmentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -57,6 +58,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   const transactionCurrency = useTransactionCurrency();
   const responsibilityCentersQuery = useResponsibilityCenterLookup();
   const params = useParams<{ recordId?: string }>();
+  const searchParams = useSearchParams();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const accessToken = useAppStore((state) => state.accessToken);
@@ -115,9 +117,10 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     if (mode === PettyCashReplenishmentActionModes.Add) {
       queueMicrotask(() => void refreshNextTransactionNo());
       setSourcePcvId(new URLSearchParams(window.location.search).get("sourcePcvId") ?? "");
-      setSourcePcvNo(new URLSearchParams(window.location.search).get("sourcePcvNo") ?? "");
+      const source = new URLSearchParams(window.location.search);
+      setSourcePcvNo(source.get("sourcePcvNo") ?? (source.get("assistantSourceCode") === "PCV" ? source.get("assistantSourceNo") ?? "" : ""));
     }
-  }, [activeBranchId, mode]);
+  }, [activeBranchId, mode, searchParams]);
 
   const draft = useModuleDraft({
     enabled: !isReadonly,
@@ -125,7 +128,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:petty-cash-replenishment", recordId: params.recordId }),
     restoreOnMount: mode !== PettyCashReplenishmentActionModes.Add ||
-      !(typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sourcePcvId")),
+      !(typeof window !== "undefined" && (new URLSearchParams(window.location.search).has("sourcePcvId") || new URLSearchParams(window.location.search).get("assistantSourceCode") === "PCV")),
     setValues,
     values,
   });
@@ -162,7 +165,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         search: sourcePcvId ? undefined : sourcePcvNo || undefined,
         sourceId: sourcePcvId || undefined,
       }),
-    enabled: activeCompanyId !== null && mode === PettyCashReplenishmentActionModes.Add && Boolean(sourcePcvId),
+    enabled: activeCompanyId !== null && mode === PettyCashReplenishmentActionModes.Add && Boolean(sourcePcvId || sourcePcvNo),
   });
   const pettyCashVoucherCandidates = useMemo(() => pettyCashVoucherCandidatesQuery.data ?? [], [pettyCashVoucherCandidatesQuery.data]);
   const copiedPettyCashReferences = useMemo(
@@ -542,9 +545,12 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   }
 
   useEffect(() => {
-    if (mode !== PettyCashReplenishmentActionModes.Add || !sourcePcvId || autoCopiedPcvIdRef.current === sourcePcvId || !pettyCashVoucherCandidatesQuery.isSuccess) return;
-    const source = pettyCashVoucherCandidates.find((candidate) => candidate.id === sourcePcvId);
-    autoCopiedPcvIdRef.current = sourcePcvId;
+    if (mode !== PettyCashReplenishmentActionModes.Add || !(sourcePcvId || sourcePcvNo) || !pettyCashVoucherCandidatesQuery.isSuccess) return;
+    const source = pettyCashVoucherCandidates.find((candidate) => sourcePcvId
+      ? candidate.id === sourcePcvId : candidate.transactionNo.toLowerCase() === sourcePcvNo.toLowerCase());
+    const sourceKey = sourcePcvId || sourcePcvNo;
+    if (autoCopiedPcvIdRef.current === sourceKey) return;
+    autoCopiedPcvIdRef.current = sourceKey;
     if (!source) {
       toast.error("This Petty Cash Voucher is no longer available for replenishment.");
       return;
@@ -552,8 +558,9 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     if (!copiedPettyCashReferences.has(source.transactionNo)) {
       copyFromPettyCash([`${PaymentVoucherCopyPrefixes.PettyCashVoucher}:${source.id}`]);
     }
-  }, [mode, sourcePcvId, pettyCashVoucherCandidatesQuery.isSuccess, pettyCashVoucherCandidates, copiedPettyCashReferences]);
+  }, [mode, sourcePcvId, sourcePcvNo, pettyCashVoucherCandidatesQuery.isSuccess, pettyCashVoucherCandidates, copiedPettyCashReferences]);
 
+  useCashProcessAssistantPrefill("PCR", mode === PettyCashReplenishmentActionModes.Add, setValues);
   return {
     accountingEntries,
     duplicateEntry,

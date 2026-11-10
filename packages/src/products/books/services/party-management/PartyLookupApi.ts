@@ -1,4 +1,4 @@
-import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import { partyMaintenanceControllerFindOptionsV1 } from "@gr8books/frontend/shared/generated/api/party-maintenance/party-maintenance";
 import { PartyTypeOptions } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import type { PartyLookupOption, PartyLookupQuery } from "@gr8books/frontend/products/books/types/party-management/PartyLookupTypes";
 
@@ -16,6 +16,7 @@ type PartyLookupBackendItem = {
   suffixName?: string;
   classification?: string;
   partyTypes?: string[];
+  status?: string;
   contactPerson?: string;
   contactNo?: string;
   email?: string;
@@ -52,25 +53,19 @@ type PartyLookupBackendItem = {
       accountCode?: string;
       accountTitle?: string;
     } | null;
-    [key: string]: unknown;
   };
-  [key: string]: unknown;
 };
 
 const CompletePartyLookupDetail = "complete";
 
 export async function fetchPartyLookupOptions(query: PartyLookupQuery = { detail: CompletePartyLookupDetail }): Promise<PartyLookupOption[]> {
-  const response = await ApiClient.get<{ parties: PartyLookupBackendItem[] }>("/maintenance/party-maintenance/options", {
-    params: {
-      detail: query.detail ?? CompletePartyLookupDetail,
-      ...(query.partyType ? { partyType: query.partyType } : {}),
-      ...(query.partyTypes ? { partyTypes: query.partyTypes } : {}),
-      ...(query.search ? { search: query.search } : {}),
-      ...(query.status ? { status: query.status } : {}),
-    },
+  const response = await partyMaintenanceControllerFindOptionsV1(query.partyType ?? "ALL", {
+    detail: query.detail ?? CompletePartyLookupDetail,
+    ...(query.partyTypes?.length ? { partyTypes: query.partyTypes.join(",") } : {}),
+    ...(query.search ? { search: query.search } : {}),
   });
 
-  return (response.data.parties ?? []).map(mapPartyToLookupOption);
+  return (response.parties ?? []).map(mapPartyToLookupOption);
 }
 
 export async function fetchVendorLookupOptions(query: Omit<PartyLookupQuery, "partyType"> = {}): Promise<PartyLookupOption[]> {
@@ -141,9 +136,25 @@ function mapPartyToLookupOption(party: PartyLookupBackendItem): PartyLookupOptio
     label: partyCode,
     value: partyCode,
     description: partyTypes,
+    status: mapPartyLookupStatus(party.status),
     partyId: party.id,
     partyCode,
     partyName: displayName,
     selectedDetails: partyCode,
   };
+}
+
+function mapPartyLookupStatus(status?: string): string | undefined {
+  if (!status) {
+    return undefined;
+  }
+
+  switch (status.toUpperCase()) {
+    case "ACTIVE":
+      return "Active";
+    case "INACTIVE":
+      return "Inactive";
+    default:
+      return status;
+  }
 }

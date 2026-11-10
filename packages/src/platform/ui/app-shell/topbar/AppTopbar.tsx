@@ -136,7 +136,7 @@ export function AppTopbar({
         onCloseSearch();
       }
 
-      if (isNotificationsOpen && !isLargeNotificationPanel() && !target.closest("[data-main-notifications-root]")) {
+      if (isNotificationsOpen && !target.closest("[data-main-notifications-root]")) {
         onCloseNotifications();
       }
 

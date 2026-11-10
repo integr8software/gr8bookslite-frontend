@@ -14,6 +14,7 @@ export type CollectionTypeLookupOption = AppAdvancedDropdownOption & {
 };
 
 export type CollectionTypeLookupQuery = {
+  includeReceiptTypes?: boolean;
   search?: string;
   status?: string;
 };

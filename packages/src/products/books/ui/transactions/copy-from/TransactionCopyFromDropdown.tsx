@@ -6,7 +6,7 @@ import { ChevronDown, Copy, LoaderCircle, Search } from "lucide-react";
 import toast from "react-hot-toast";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
-import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
+import type { AppCopyFromColumnLabels, AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import { TransactionCopyFromDialog } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDialog";
 import {
   EmptyCopyFromFilters,
@@ -18,6 +18,7 @@ export type { AppCopyFromRecord };
 const CopyFromPageSize = 10;
 
 export function TransactionCopyFromDropdown({
+  columnLabels,
   density = "default",
   disabled = false,
   isLoading = false,
@@ -35,6 +36,7 @@ export function TransactionCopyFromDropdown({
   onOpen,
   onRefresh,
 }: {
+  columnLabels?: AppCopyFromColumnLabels;
   density?: "default" | "compact";
   disabled?: boolean;
   isLoading?: boolean;
@@ -45,7 +47,7 @@ export function TransactionCopyFromDropdown({
   restrictToSameParty?: boolean;
   selectionMode?: "multiple" | "single";
   showClearSelection?: boolean;
-  displayMode?: "default" | "petty-cash-voucher";
+  displayMode?: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
   targetLabel?: string;
   sources: string[];
   onApply: (recordIds: string[]) => Promise<unknown> | void;
@@ -308,6 +310,7 @@ export function TransactionCopyFromDropdown({
         </div>
       ) : null}
       <TransactionCopyFromDialog
+        columnLabels={columnLabels}
         density={density}
         activePartyDisplayName={activePartyDisplayName}
         activeSource={activeSource}
@@ -351,7 +354,7 @@ function filterCopyFromRecords(records: AppCopyFromRecord[], filters: Transactio
     const documentDate = record.documentDate ?? "";
     const matchesQuery =
       !normalizedQuery ||
-      [record.sourceNo, record.partyName, record.documentDate, record.amount, record.remarks]
+      [record.sourceNo, record.partyName, record.documentDate, record.amount, record.unliquidatedBalance, record.status, record.remarks]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()

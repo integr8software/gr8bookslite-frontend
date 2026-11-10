@@ -13,23 +13,13 @@ import { getDisbursementVoucherTableSetup } from "@gr8books/frontend/products/bo
 import { DefaultMarginSetup, DefaultTableSetup } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 import { GetCustomizedReportLayout } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportApi";
 import { RenderCustomizeReportPdf } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportPdfService";
-import type { DisbursementVoucherFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import type { DisbursementVoucherFormValues, DisbursementVoucherReportContext } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { CustomizeReportLayout } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 import { buildReportTemplate, getPageSetupWithDefaults, getReportStorageKey, isSavedLayout } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 import { createCustomizeReportCodeDataUrl } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 import { parseFlexibleDate } from "@gr8books/frontend/shared/utils/date.util";
 
 const reportId = "cash-disbursement-disbursement-voucher";
-
-export type DisbursementVoucherReportContext = {
-  companyName?: string | null;
-  companyAddress?: string | null;
-  companyTin?: string | null;
-  companyContactNumber?: string | null;
-  companyWebsite?: string | null;
-  companyLogoUrl?: string | null;
-  purchaseRequestReferenceNo?: string | null;
-};
 
 export function getStoredDisbursementVoucherLayout(): CustomizeReportLayout {
   if (typeof window === "undefined") return getDefaultCustomizeReportLayout(reportId);

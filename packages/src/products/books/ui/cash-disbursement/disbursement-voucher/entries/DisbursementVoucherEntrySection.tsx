@@ -224,6 +224,6 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   );
 }
 
-function formatDisbursementVoucherSummaryMoney(amount: number | string, currency: string, deduction = false) {
-  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
+function formatDisbursementVoucherSummaryMoney(amount: number | string, _currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${formatAmount(parseMoneyNumberInput(amount))}`;
 }

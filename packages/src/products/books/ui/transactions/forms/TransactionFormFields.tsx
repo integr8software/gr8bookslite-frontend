@@ -50,7 +50,10 @@ export function TransactionField({
 
   if (compact) {
     return (
-      <div className={`transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start ${className}`}>
+      <div
+        data-transaction-field=""
+        className={`transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start ${className}`}
+      >
         {controlId ? (
           <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
             {labelContent}

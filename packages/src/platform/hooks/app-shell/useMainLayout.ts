@@ -44,7 +44,8 @@ import {
   MainWorkspaceNavigationSections,
   MainAccountNavigationSections,
 } from "@gr8books/frontend/platform/data/app-shell/main-layout/sidebar/SidebarNavigationData";
-import { MainLayoutDefaultSubscription, MainLayoutInitialNotifications } from "@gr8books/frontend/platform/data/app-shell/main-layout/MainLayoutDefaults";
+import { MainLayoutDefaultSubscription } from "@gr8books/frontend/platform/data/app-shell/main-layout/MainLayoutDefaults";
+import { getApprovalNotifications } from "@gr8books/frontend/platform/data/app-shell/main-layout/NotificationData";
 import { MainModuleCatalogHelperText } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import { mapProfileCompanyUnitsToMainBranches } from "@gr8books/frontend/platform/data/workspace/companies/WorkspaceCompanyMainLayoutBranchData";
 import { getMainLayoutHelpArticles } from "@gr8books/frontend/platform/data/app-shell/main-layout/MainLayoutHelpData";
@@ -261,45 +262,12 @@ export function useMainLayout() {
   );
   const profileActiveCompanyId = authProfile ? GetAuthProfileCompanyId(authProfile) : null;
   const [activeCompanyId, setActiveCompanyId] = useState("");
-  const [notifications, setNotifications] = useState<MainNotification[]>(MainLayoutInitialNotifications);
+  const [notifications, setNotifications] = useState<MainNotification[]>([]);
 
   useEffect(() => {
     const transactions = approvalTransactionsQuery.data ?? [];
-    const pendingTransactions = transactions.filter((transaction) => {
-      const status = transaction.status.trim().toUpperCase();
-
-      return status !== "APPROVED" && status !== "DISAPPROVED";
-    });
-
     setApprovalTransactions(transactions);
-     
-    setNotifications((current) => {
-      const notificationId = "pending-approval-transactions";
-      const existing = current.find(
-        (notification) => notification.id === notificationId,
-      );
-      const withoutApprovalNotification = current.filter(
-        (notification) => notification.id !== notificationId,
-      );
-
-      if (pendingTransactions.length === 0) {
-        return withoutApprovalNotification;
-      }
-
-      const body = `${pendingTransactions.length} approval ${pendingTransactions.length === 1 ? "transaction needs" : "transactions need"} your attention.`;
-
-      return [
-        {
-          id: notificationId,
-          title: "Pending approvals",
-          body,
-          href: "/books/system-administration/approval-management/approval-transactions",
-          time: "Now",
-          isRead: existing?.body === body ? existing.isRead : false,
-        },
-        ...withoutApprovalNotification,
-      ];
-    });
+    setNotifications((current) => getApprovalNotifications(transactions, current));
   }, [approvalTransactionsQuery.data, setApprovalTransactions]);
   const query = queryState.pathname === pathname ? queryState.value : "";
   const isSearchOpen = searchOpenPath === pathname;

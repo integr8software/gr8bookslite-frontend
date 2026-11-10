@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Edit3 } from "lucide-react";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
+import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
 import {
   AcknowledgementReceiptCopyFromRecords,
   AcknowledgementReceiptCopySources,
@@ -19,11 +20,14 @@ type AcknowledgementReceiptActionHeaderProps = {
   copyFromRecords?: AcknowledgementReceiptCopyFromRecord[];
   copyFromSources?: string[];
   mode: AcknowledgementReceiptActionMode;
+  hasDiscardableChanges: boolean;
   isSubmitting: boolean;
   recordId?: string;
   receiptLabel?: string;
   values: AcknowledgementReceiptFormValues;
   onCopyFrom: (recordIds: string[]) => void;
+  onBack: () => void;
+  onDiscard: () => void;
   onPreview: () => void;
   onSubmit: () => void;
   onSaveDraft: () => void;
@@ -34,8 +38,11 @@ export function AcknowledgementReceiptActionHeader({
   copyFromRecords = AcknowledgementReceiptCopyFromRecords,
   copyFromSources = AcknowledgementReceiptCopySources,
   mode,
+  hasDiscardableChanges,
   isSubmitting,
+  onBack,
   onCopyFrom,
+  onDiscard,
   onPreview,
   onSubmit,
   onSaveDraft,
@@ -64,10 +71,11 @@ export function AcknowledgementReceiptActionHeader({
       actionsClassName="items-center gap-1"
       actions={
         <>
-          <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
+          <Link href={baseHref} className={moduleHeaderActionClassNames.secondary} onClick={onBack}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back
           </Link>
+          {mode !== "view" ? <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={baseHref} mode={mode} onDiscard={onDiscard} /> : null}
           <ReportPreviewAction onPreview={onPreview} />
           {mode === "view" && recordId && values.status === "Draft" ? (
             <Link href={`${baseHref}/edit/${recordId}`} className={moduleHeaderActionClassNames.primary}>

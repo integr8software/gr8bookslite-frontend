@@ -16,11 +16,9 @@ import {
   calculateCashAdvanceTotal,
   createBlankCashAdvanceItem,
   formatCashAdvanceAmount,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
-import {
   removeCashAdvanceRow,
   replaceCashAdvanceRow,
-} from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { useDataEntryTablePreferences } from "@gr8books/frontend/shared/hooks/module/useDataEntryTablePreferences";
 import type {
   CashAdvanceDetailEntryTableProps,

@@ -325,6 +325,6 @@ export function RevolvingFundReplenishmentEntrySection({
   );
 }
 
-function formatRevolvingFundReplenishmentSummaryMoney(amount: number | string, currency: string, deduction = false) {
-  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
+function formatRevolvingFundReplenishmentSummaryMoney(amount: number | string, _currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${formatAmount(parseMoneyNumberInput(amount))}`;
 }

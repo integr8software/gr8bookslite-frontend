@@ -41,9 +41,18 @@ export function validateJournalVoucherForm(
   if (values.lines.length <= 1) {
     errors.lines = "Add at least two journal voucher entry rows.";
   }
+  const copiedAdvanceDetails = values.sourceDetails.filter((detail) => detail.source === "CV" || detail.source === "DV");
+  const copiedEmployees = new Set(copiedAdvanceDetails
+    .filter((detail) => Number(detail.debit) > 0 && detail.partyCode)
+    .map((detail) => detail.partyCode));
+  if (copiedEmployees.size > 1 && copiedAdvanceDetails.every((detail) => Number(detail.credit) === 0) &&
+    values.sourceDetails.some((detail) =>
+    detail.source === "JV" && Number(detail.grossAmount) !== 0 && !copiedEmployees.has(detail.partyCode))) {
+    errors.lines = "Assign each liquidation expense to the matching employee.";
+  }
 
   for (const line of values.lines) {
-    if (line.id === JournalVoucherEmployeePayableLineId && !line.accountCode) {
+    if (line.id.startsWith(JournalVoucherEmployeePayableLineId) && !line.accountCode) {
       errors.lines = "Configure the employee's Employee Payable Account in Party Management before posting excess liquidation.";
     }
     const lineResult = journalVoucherLineSchema.safeParse(line);

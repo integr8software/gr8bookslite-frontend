@@ -1,4 +1,5 @@
 "use client";
+import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
 import { RevolvingFundActionModes, RevolvingFundStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -382,6 +383,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     draft.discardDraft();
   }
 
+  useCashProcessAssistantPrefill("RF", mode === RevolvingFundActionModes.Add, setValues);
   return {
     activeTab,
     addItem,

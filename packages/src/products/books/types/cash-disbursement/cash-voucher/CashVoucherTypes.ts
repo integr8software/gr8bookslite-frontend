@@ -9,6 +9,14 @@ import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/tr
 
 export type CashVoucherStatus = "Open" | "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
 
+export type CashVoucherLookupValues = {
+  costCenter?: string;
+  partyCode?: string;
+  partyName?: string;
+  projectCode?: string;
+  projectName?: string;
+};
+
 export type CashVoucherDisplayStatus = CashVoucherStatus;
 export type CashVoucherPreviewTableState = ReturnType<typeof useCashVoucherPreviewTable>;
 

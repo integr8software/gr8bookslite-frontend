@@ -1,3 +1,12 @@
+import type {
+  createAcknowledgementReceipt,
+  fetchAcknowledgementReceipt,
+  fetchAcknowledgementReceipts,
+  mapApiAcknowledgementReceipt,
+  updateAcknowledgementReceipt,
+  updateAcknowledgementReceiptStatus,
+  AcknowledgementReceiptListData,
+} from "@gr8books/frontend/products/books/services/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptApi";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
@@ -130,4 +139,33 @@ export type AcknowledgementReceiptLinkedReferenceOptions = {
   receiptId?: string;
   currentDocumentNo?: string;
   rows: ModuleReferenceRow[];
+};
+
+export type AcknowledgementReceiptListQuery = Parameters<typeof fetchAcknowledgementReceipts>[0];
+
+export type AcknowledgementReceiptApi<TReceipt = Parameters<typeof mapApiAcknowledgementReceipt>[0]> = {
+  createReceipt: typeof createAcknowledgementReceipt;
+  fetchReceipt: typeof fetchAcknowledgementReceipt;
+  fetchReceipts: (query?: AcknowledgementReceiptListQuery) => Promise<{
+    [Field in keyof Pick<AcknowledgementReceiptListData, "receipts">]: TReceipt[];
+  }>;
+  mapApiReceipt: (receipt: TReceipt) => AcknowledgementReceiptRecord;
+  updateReceipt: typeof updateAcknowledgementReceipt;
+  updateReceiptStatus: typeof updateAcknowledgementReceiptStatus;
+};
+
+export type AcknowledgementReceiptStoreState = {
+  isLoading: boolean;
+  isRefreshing: boolean;
+  lastSyncedAt: number;
+  receipts: AcknowledgementReceiptRecord[];
+  refreshRecords: () => void;
+  updateReceiptStatus: (receipt: AcknowledgementReceiptRecord, status: AcknowledgementReceiptStatus) => void;
+};
+
+export type AcknowledgementReceiptModuleConfig<TReceipt = Parameters<typeof mapApiAcknowledgementReceipt>[0]> = {
+  api?: AcknowledgementReceiptApi<TReceipt>;
+  copyFromRecords?: AcknowledgementReceiptCopyFromRecord[];
+  receiptLabel?: string;
+  storageKey?: string;
 };

@@ -39,6 +39,7 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { canSetCashAdvanceApprovalAmount } from "@gr8books/frontend/products/books/data/approval-management/ApprovalTransactionData";
 import { useCashAdvanceRowApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceRowApproval";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { CashAdvanceRelatedApprovalModules } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { CashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherQueryKeys";
 import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
@@ -193,10 +194,9 @@ export function useApprovalTransactions() {
           await Promise.all([
             queryClient.invalidateQueries({ queryKey: updatedTransaction.moduleScope === "CV" ? CashVoucherQueryKeys.all : DisbursementVoucherQueryKeys.all }),
             queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId) }),
-            queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
           ]);
         }
-        if (updatedTransaction.moduleScope === "CA") {
+        if (CashAdvanceRelatedApprovalModules.includes(updatedTransaction.moduleScope)) {
           await queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
         }
         queryClient.setQueryData<ApprovalTransactionApiRecord[]>(ApprovalManagementQueryKeys.transactions(activeCompanyId), (transactions = []) =>

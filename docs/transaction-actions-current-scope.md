@@ -43,6 +43,8 @@ Draft deletion is deliberately named **Delete Draft**, rather than Cancel, to di
 
 ### Discard Changes
 
+Official, Acknowledgement, and Collection Receipt add/edit forms preserve unsaved local drafts by company, branch, mode, and record. Back saves the local draft; returning to the form restores it. Discard clears the local draft and restores the initial add form or the latest loaded/saved edit values. A successful server save, including Save As Draft, clears the local draft. The server Draft status and local unsaved draft are separate.
+
 - Enable only when there are unsaved changes.
 - For an existing record, restore the latest successfully loaded or saved values.
 - For a new unsaved record, restore the initial defaults.

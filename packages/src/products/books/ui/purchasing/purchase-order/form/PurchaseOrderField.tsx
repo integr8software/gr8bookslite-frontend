@@ -379,7 +379,7 @@ function CurrencyExchangeRateField({
         <MoneyNumberField
           id="purchase-order-exchange-rate"
           value={String(exchangeRate ?? "")}
-          readOnly={isReadonly}
+          readOnly
           onValueChange={(value) => onExchangeRateChange(Number(value) || 0)}
           className={`${PurchaseOrderFieldClassName} text-right tabular-nums`}
         />

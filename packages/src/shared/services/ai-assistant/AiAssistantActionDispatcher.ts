@@ -8,7 +8,12 @@ import {
   SaveAiAssistantTermsMaintenancePendingAction,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
-import type { AiAssistantAction } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
+import type {
+  AiAssistantAction,
+  AiAssistantPurchaseRequestPrefill,
+  AiAssistantTransactionPrefill,
+} from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
+import type { AiAssistantOpenFormActionDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
 type DispatchAiAssistantActionParams = {
   action: AiAssistantAction | null;
@@ -37,15 +42,21 @@ export function DispatchAiAssistantAction({
 
   if (action.type === "open_form") {
     if (action.target === "purchase_request" && action.prefill) {
-      SaveAiAssistantPurchaseRequestPrefill(action.prefill);
+      SaveAiAssistantPurchaseRequestPrefill(toPurchaseRequestPrefill(action.prefill));
     }
 
     if (action.target === "transaction") {
-      SaveAiAssistantTransactionPrefill(action.moduleCode, action.prefill);
+      if (!action.moduleCode) {
+        startNavigation(action.route, navigate);
+        return;
+      }
+
+      const prefill = action.prefill && toTransactionPrefill(action.prefill);
+      SaveAiAssistantTransactionPrefill(action.moduleCode, prefill);
       const params = new URLSearchParams({ assistant: "1", assistantRequest: String(Date.now()) });
-      if (action.prefill?.sourceModuleCode && action.prefill.sourceReferenceNo) {
-        params.set("assistantSourceCode", action.prefill.sourceModuleCode);
-        params.set("assistantSourceNo", action.prefill.sourceReferenceNo);
+      if (prefill?.sourceModuleCode && prefill.sourceReferenceNo) {
+        params.set("assistantSourceCode", prefill.sourceModuleCode);
+        params.set("assistantSourceNo", prefill.sourceReferenceNo);
       }
       startNavigation(`${getModuleRoute(action.moduleCode)}/add?${params}`, navigate);
       return;
@@ -69,6 +80,26 @@ export function DispatchAiAssistantAction({
   }
 
   startNavigation(route, navigate);
+}
+
+function toPurchaseRequestPrefill(prefill: NonNullable<AiAssistantOpenFormActionDto["prefill"]>): AiAssistantPurchaseRequestPrefill {
+  return {
+    ...("purchaseType" in prefill && { purchaseType: prefill.purchaseType }),
+    ...("supplierName" in prefill && { supplierName: prefill.supplierName }),
+    ...("department" in prefill && { department: prefill.department }),
+    ...("remarks" in prefill && { remarks: prefill.remarks }),
+    ...("items" in prefill && { items: prefill.items }),
+  };
+}
+
+function toTransactionPrefill(prefill: NonNullable<AiAssistantOpenFormActionDto["prefill"]>): AiAssistantTransactionPrefill {
+  return {
+    ...("partyName" in prefill && { partyName: prefill.partyName }),
+    ...("purpose" in prefill && { purpose: prefill.purpose }),
+    ...("amount" in prefill && { amount: prefill.amount }),
+    ...("sourceModuleCode" in prefill && { sourceModuleCode: prefill.sourceModuleCode }),
+    ...("sourceReferenceNo" in prefill && { sourceReferenceNo: prefill.sourceReferenceNo }),
+  };
 }
 
 function startNavigation(route: string, navigate: (route: string) => void) {

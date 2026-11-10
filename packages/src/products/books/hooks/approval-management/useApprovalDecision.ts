@@ -14,6 +14,7 @@ import { ApprovedStatus } from "@gr8books/frontend/products/books/constants/appr
 import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { CashAdvanceRelatedApprovalModules } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import type { CashAdvanceRowApproval } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 
 export type ApprovalDecisionReference = {
@@ -67,6 +68,8 @@ export function useApprovalDecision({
         queryClient.invalidateQueries({ queryKey }),
         ...(moduleScope === "CV" || moduleScope === "DV" ? [
           queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.all(companyId, branchId) }),
+        ] : []),
+        ...(CashAdvanceRelatedApprovalModules.includes(moduleScope) ? [
           queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
         ] : []),
       ]);

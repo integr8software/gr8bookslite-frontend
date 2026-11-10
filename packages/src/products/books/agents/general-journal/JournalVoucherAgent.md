@@ -32,13 +32,16 @@ Use this guide when working on the General Journal > Journal Voucher feature.
 
 The module has:
 
-- List page with search, filters, totals, and status- and permission-dependent actions. View, edit, cancel, and restore use the supported status flow.
+- List page with search, filters, totals, and status- and permission-dependent actions. Its Amount column displays the same debit total used by the Amount Range filter. View, edit, cancel, and restore use the supported status flow.
 - Add/edit/view pages under `/add`, `/edit/[recordId]`, and `/view/[recordId]`.
 - Header fields with remarks, currency type, and currency rate on the left.
 - Header fields with transaction number, document date, and status on the right.
 - A shared `ModuleDataEntry` accounting grid, matching the Data Entry surface used by Disbursement Voucher.
 - Source details and a separate accounting grid. The form hook derives expense and tax lines and applies CA liquidation logic when it detects a copied employee advance. Read-only accounting displays persisted journal lines.
-- Payment voucher Copy From, document references, approval and audit history, attachments with optional OCR, and preview/PDF. OCR maps extracted data into editable form values through `services/ocr/mappers/JournalVoucherOcrMapper.ts`. Posting still requires normal validation.
+- **Copy From → Cash Advance Disbursement** groups effective posted CV/DV releases by Cash Advance record ID before search, filters, sorting, and pagination. Each row shows the total released amount, latest release date, and current unliquidated balance, capped at the CA's remaining balance. A zero-balance CA remains visible but cannot be selected. CA Module Settings defaults JV release handling to Combined: applying a CA copies all currently eligible releases into one JV, allocating at most the CA's remaining balance. Separate mode prompts for one eligible CV/DV release and the backend rejects a multi-release JV. Keep each release's CV/DV reference and separate advance-credit accounting line; the backend checks source reservations, same-CA membership, per-source amounts, and the CA-wide total.
+- When a JV copies multiple releases, its workflow tracker names the CV/DV documents and offers a dropdown of those copied references. Resolve View links from the CA settlement documents by release type and document number; keep the reference list limited to releases actually copied into this JV.
+- For a Cash Advance liquidation JV, compare the backend CA advance outstanding with entered net expenses to preview an unused advance. Show only the AR/CR/OR receipt modules allowed by the CA settlement settings and user permissions in the workflow tracker. Clicking one on an editable JV confirms saving/submitting the JV; open receipt Add only if the save posts the JV, otherwise open the saved JV to await approval. Posted JV receipt links require an outstanding refund and no pending return receipt. Exact liquidation retains the CA → CV/DV → JV tracker.
+- Document references, approval and audit history, attachments with optional OCR, and preview/PDF. OCR maps extracted data into editable form values through `services/ocr/mappers/JournalVoucherOcrMapper.ts`. Posting still requires normal validation.
 
 ## Data Entry Rules
 
@@ -96,11 +99,13 @@ The live API is consumed through `JournalVoucherService.ts`. The backend owns nu
 ### Verified invariants
 
 - Keep `Inclusive`, `Gross Up`, and `None` as the WHT treatment contract. Normalize a blank copied treatment to `None` for save and display it as blank in the detail grid. A label change does not rename persisted `atc*` fields.
-- Keep the JV totals **Total** tied to source detail net disbursement. The CA settlement display reads the backend settlement balance. Preserve the posted accounting debit and credit values independently from both. See `packages/src/products/books/agents/cash-disbursement/cash-advance/settlement.md`.
+- A JV linked to an Employee Advance CV or DV hides withholding and ATC columns from Transaction Details and its column settings. In add and edit, skip party withholding defaults and clear withholding fields before deriving amounts, accounting lines, and the save payload. VAT continues to use the normal JV rules. Read-only vouchers retain their historical accounting.
+- Keep the ordinary JV totals **Total** tied to source detail net disbursement. Hide the Journal Voucher Totals section during Cash Advance processing; posted Cash Advance settlement actions remain available in their own section when applicable. The CA settlement display reads the backend settlement balance. Preserve the posted accounting debit and credit values independently from both. See `packages/src/products/books/agents/cash-disbursement/cash-advance/settlement.md`.
 - Keep source selection, tax reconciliation, and JV-specific behavior in the JV module. The posted JV embeds the existing CA-owned settlement actions.
 
 ## Verification and open coverage
 
+- Run `node --test scripts/test-journal-voucher-cash-advance.cjs` for consolidated CA grouping, remaining-balance allocation, pending-source exclusion, and multi-release accounting reconciliation.
 - Browser coverage for the linked CA/JV settlement and live OCR inputs remains open. Keep backend posting rules authoritative and use frontend validation for early feedback.
 
 ### Relational detail persistence
@@ -113,7 +118,7 @@ JV reads useTransactionNumberSetupStore and the generic setup/preview helpers in
 
 ### Source-copy recovery and tax identities
 
-Opening Add JV with a CV/DV source starts a fresh form and disables autosave recovery for that source navigation. The source amount is fetched again and applied after form initialization. Ordinary Add/Edit draft recovery is preserved. A company, branch or source change resets workflow initialization and invalidates in-flight copies, so older responses cannot replace the newly selected voucher.
+Opening Add JV with a CV/DV source starts a fresh form and disables autosave recovery for that source navigation. The source amount is fetched again after form initialization. In Combined mode, the workflow shortcut resolves the source's CA ID and applies all currently eligible releases; Separate mode applies only the source voucher. Ordinary Add/Edit draft recovery is preserved. A company, branch or source change resets workflow initialization and invalidates in-flight copies, so older responses cannot replace the newly selected voucher.
 
 VAT Type and ATC selections resolve stored IDs, source keys and unambiguous legacy codes to current dropdown option values. Saved selections remain visible while party options load or when a historical tax is unavailable. Do not infer a tax identity from a percentage or amount. Backend detail mapping uses the tax foreign-key identity before falling back to stored snapshots. Clearing Party Name still clears the tax defaults and WHT treatment.
 

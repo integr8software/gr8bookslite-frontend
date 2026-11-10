@@ -68,7 +68,8 @@ export function getJournalVoucherPaymentSourceBalance(
     usage.sources.some((reference) => reference.source === source && reference.voucherNo.trim().toLowerCase() === voucher.voucherNo.trim().toLowerCase())
   ));
   if (matching.some((usage) => usage.status !== "POSTED")) return 0;
-  return Math.max(0, Math.min(Number(voucher.amount ?? 0), ...matching.map((usage) => usage.availableAmount)));
+  const sourceAvailability = matching.find((usage) => usage.id === `source:${source}:${voucher.id}`);
+  return Math.max(0, Math.min(Number(voucher.amount ?? 0), sourceAvailability?.availableAmount ?? 0));
 }
 
 export function buildJournalVoucherAuditTimeline({ events, isLoading, isError, hasRecord }: {
@@ -164,26 +165,34 @@ export function resolveJournalVoucherTaxCode(taxCodes: JournalVoucherLookupTax[]
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+export const JournalVoucherNoWithholding = { atcTreatment: "None", atc: "", atcPercent: 0, atcAmount: 0 } as const;
+
 export function normalizeJournalVoucherPartyTaxes(
   detail: JournalVoucherSourceDetail,
   taxCodes: JournalVoucherLookupTax[],
   party?: Pick<JournalVoucherLookupParty, "partyTypes" | "defaultPurchaseInputVatTaxSourceKey" | "defaultPurchaseEwtTaxSourceKey" | "defaultPurchaseFwtTaxSourceKey" | "defaultSalesOutputVatTaxSourceKey" | "defaultSalesCwtTaxSourceKey" | "defaultTaxTreatment">,
   applyDefaults = false,
+  allowWithholding = true,
 ) {
   const allowed = getJournalVoucherPartyTaxTypes(detail.maintenanceTypeSource, party);
   const purchase = allowed.vat.includes(JournalVoucherInputVatTaxType);
   const vatValue = applyDefaults ? purchase ? party?.defaultPurchaseInputVatTaxSourceKey : party?.defaultSalesOutputVatTaxSourceKey : detail.vatType;
-  const atcValue = applyDefaults ? purchase ? party?.defaultPurchaseEwtTaxSourceKey || party?.defaultPurchaseFwtTaxSourceKey : party?.defaultSalesCwtTaxSourceKey : detail.atc;
   const findSelected = (value: string | undefined, types: string[]) => resolveJournalVoucherTaxCode(
     taxCodes.filter(tax => tax.status?.trim().toUpperCase() !== "INACTIVE"), value, types,
   );
   const vat = findSelected(vatValue, allowed.vat);
+  const vatFields = {
+    vatType: vat ? vat.sourceKey || vat.id || vat.taxCode : "",
+    vatPercent: Number(vat?.taxRate ?? 0),
+  };
+  if (!allowWithholding) return { ...vatFields, ...JournalVoucherNoWithholding };
+
+  const atcValue = applyDefaults ? purchase ? party?.defaultPurchaseEwtTaxSourceKey || party?.defaultPurchaseFwtTaxSourceKey : party?.defaultSalesCwtTaxSourceKey : detail.atc;
   const atc = findSelected(atcValue, allowed.atc);
   const defaultTreatment = (purchase ? party?.defaultTaxTreatment : undefined) ?? "Inclusive";
 
   return {
-    vatType: vat ? vat.sourceKey || vat.id || vat.taxCode : "",
-    vatPercent: Number(vat?.taxRate ?? 0),
+    ...vatFields,
     atc: atc ? atc.sourceKey || atc.id || atc.taxCode : "",
     atcPercent: Number(atc?.taxRate ?? 0),
     ...(applyDefaults ? { atcTreatment: detail.partyName?.trim() ? defaultTreatment : "None" } : {}),
@@ -191,14 +200,20 @@ export function normalizeJournalVoucherPartyTaxes(
 }
 
 export function resolveJournalVoucherCopiedDisbursementType(
-  entry: { id?: string; name?: string; accountCode?: string },
+  entry: { id?: string; name?: string; accountCode?: string; accountTitle?: string },
   maintenanceTypes: JournalVoucherMaintenanceType[],
 ) {
   const name = entry.name?.trim().toLowerCase();
+  const accountCode = entry.accountCode?.trim();
+  const accountTitle = entry.accountTitle?.trim().toLowerCase();
+  const accountMatches = accountCode
+    ? maintenanceTypes.filter((type) => type.source === "DISBURSEMENT" && type.accountCode === accountCode &&
+      (!accountTitle || type.accountTitle.trim().toLowerCase() === accountTitle))
+    : [];
+  const nameMatches = name ? maintenanceTypes.filter((type) => type.name.trim().toLowerCase() === name) : [];
   return maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && entry.id && type.id === entry.id)
-    ?? maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && name && type.name.trim().toLowerCase() === name)
-    ?? maintenanceTypes.find((type) => name && type.name.trim().toLowerCase() === name)
-    ?? (!name ? maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && entry.accountCode?.trim() && type.accountCode === entry.accountCode.trim()) : undefined);
+    ?? (accountMatches.length === 1 ? accountMatches[0] : undefined)
+    ?? (nameMatches.length === 1 ? nameMatches[0] : undefined);
 }
 
 export function getJournalVoucherCopiedResponsibilityCenter(
@@ -285,6 +300,15 @@ export function calculateJournalVoucherDetailAmounts(detail: JournalVoucherSourc
     atcAmount,
     netPayableAmount: payableAmount,
   };
+}
+
+export function removeJournalVoucherDetailWithholding(detail: JournalVoucherSourceDetail): JournalVoucherSourceDetail {
+  const next = { ...detail, ...JournalVoucherNoWithholding };
+  // Copied rows carry the source release amount. Recalculate only expenses with old withholding.
+  if (detail.source !== "JV" || (!detail.atcAmount && detail.atcTreatment !== "Gross Up")) return next;
+
+  const enteredAmount = Number((detail.atcTreatment === "Gross Up" ? detail.netPayableAmount : detail.grossAmount) ?? detail.grossAmount ?? 0);
+  return { ...next, ...calculateJournalVoucherDetailAmounts(next, enteredAmount) };
 }
 
 export function createJournalVoucherLine(lineNumber: number, overrides: Partial<JournalVoucherLine> = {}): JournalVoucherLine {
@@ -513,20 +537,26 @@ const roundJournalVoucherLiquidationAmount = (amount: number) => Math.round((amo
 
 export function reconcileJournalVoucherAdvance(
   lines: JournalVoucherLine[],
-  advance: JournalVoucherLine,
+  advances: JournalVoucherLine[],
   payableAccount?: Pick<JournalVoucherLookupAccount, "accountCode" | "accountTitle">,
 ) {
-  const expenses = lines.filter((line) => line.id !== advance.id && line.id !== JournalVoucherEmployeePayableLineId);
+  const advanceIds = new Set(advances.map((advance) => advance.id));
+  const expenses = lines.filter((line) => !advanceIds.has(line.id) && !line.id.startsWith(JournalVoucherEmployeePayableLineId));
   // Existing tax generation determines the actual amount paid by the employee.
   // Input VAT increases debits; withholding liabilities reduce advance clearing.
   const netExpenses = roundJournalVoucherLiquidationAmount(expenses.reduce((sum, line) => sum + Number(line.debit) - Number(line.credit), 0));
   // Clear only the net expenses funded by the advance; withholding is credited separately.
-  const cleared = roundJournalVoucherLiquidationAmount(Math.min(Math.max(0, netExpenses), Number(advance.credit)));
-  const payable = roundJournalVoucherLiquidationAmount(Math.max(0, netExpenses - cleared));
+  let remaining = Math.max(0, netExpenses);
+  const clearingLines = advances.map((advance) => {
+    const cleared = roundJournalVoucherLiquidationAmount(Math.min(remaining, Number(advance.credit)));
+    remaining = roundJournalVoucherLiquidationAmount(remaining - cleared);
+    return { ...advance, debit: 0, credit: cleared };
+  });
+  const payable = remaining;
   return [
     ...expenses,
     ...(payable > 0 ? [{
-      ...advance,
+      ...advances[0],
       id: JournalVoucherEmployeePayableLineId,
       accountCode: payableAccount?.accountCode ?? "",
       accountTitle: payableAccount?.accountTitle ?? "Employee Payable (configure in Party Management)",
@@ -535,7 +565,7 @@ export function reconcileJournalVoucherAdvance(
       debit: 0,
       credit: payable,
     }] : []),
-    { ...advance, debit: 0, credit: cleared },
+    ...clearingLines.filter((line) => line.credit > 0),
   ];
 }
 

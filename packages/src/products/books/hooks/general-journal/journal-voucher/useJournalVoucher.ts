@@ -24,21 +24,8 @@ import type {
   JournalVoucherRecord,
   JournalVoucherStatistics,
   JournalVoucherStatus,
+  JournalVoucherStoreState,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
-
-type JournalVoucherStoreState = {
-  records: JournalVoucherRecord[];
-  refreshRecords: () => void;
-  addRecord: (record: JournalVoucherRecord) => Promise<void>;
-  updateRecord: (record: JournalVoucherRecord) => Promise<void>;
-  updateStatus: (recordId: string, status: JournalVoucherStatus) => void;
-  permissions: JournalVoucherPermissions;
-  statistics: JournalVoucherStatistics;
-  isLoading: boolean;
-  isRefreshing: boolean;
-  lastSyncedAt: number;
-  isMutating: boolean;
-};
 
 const EmptyJournalVoucherPermissions: JournalVoucherPermissions = {
   canApprove: false,
@@ -134,8 +121,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
     () => ({
       records: recordsQuery.data?.records ?? [],
       refreshRecords,
-      addRecord: async (record) => { await addRecordMutation.mutateAsync(record); },
-      updateRecord: async (record) => { await updateRecordMutation.mutateAsync(record); },
+      addRecord: (record) => addRecordMutation.mutateAsync(record),
+      updateRecord: (record) => updateRecordMutation.mutateAsync(record),
       updateStatus: (recordId, status) => updateStatusMutation.mutate({ recordId, status }),
       permissions: recordsQuery.data?.permissions ?? EmptyJournalVoucherPermissions,
       statistics: recordsQuery.data?.statistics ?? EmptyJournalVoucherStatistics,

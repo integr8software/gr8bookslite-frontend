@@ -128,9 +128,11 @@ export type CashAdvanceRecord = {
   remarks: string;
   status: CashAdvanceStatus;
   displayStatus?: string;
+  hasActiveVoucherUsage?: boolean;
   liquidationProgress?: string;
   settlementStatus?: string;
   settlementOutstanding?: string | null;
+  canManuallyClose?: boolean;
   formValues?: CashAdvanceFormValues;
   createdAt?: string;
   createdBy?: string;

@@ -1,5 +1,7 @@
 "use client";
 
+import type { OfficialReceiptModuleConfig } from "@gr8books/frontend/products/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
+
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 
@@ -15,7 +17,6 @@ import {
   useOfficialReceiptCurrency,
   useOfficialReceiptActionForm,
   useOfficialReceiptJournalVoucherCopyFrom,
-  type OfficialReceiptModuleConfig,
 } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceipt";
 
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
@@ -81,7 +82,7 @@ function OfficialReceiptActionInner<TReceipt>({
 }: OfficialReceiptActionPageProps<TReceipt> = {}) {
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
-  const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? (searchParams.get("assistantSourceCode") === "CA" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const autoCopiedRefundRef = useRef("");
@@ -124,11 +125,15 @@ function OfficialReceiptActionInner<TReceipt>({
   );
   useEffect(() => {
     if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || autoCopiedRefundRef.current === sourceCaNo) return;
+    if (receiptForm.restoredLocalDraftRef.current || receiptForm.values.cashAdvanceRefundNo?.toLowerCase() === sourceCaNo.toLowerCase()) {
+      autoCopiedRefundRef.current = sourceCaNo;
+      return;
+    }
     autoCopiedRefundRef.current = sourceCaNo;
     const source = refundCopyRecords.find((record) => record.sourceNo.toLowerCase() === sourceCaNo.toLowerCase());
     if (source) receiptForm.applyCopyFrom([source.id]);
     else toast.error("This Cash Advance has no refund available.");
-  }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCopyRecords, receiptForm.applyCopyFrom]);
+  }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCopyRecords, receiptForm.applyCopyFrom, receiptForm.values.cashAdvanceRefundNo]);
   const receiptCurrency = useOfficialReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateOfficialReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
@@ -168,6 +173,7 @@ function OfficialReceiptActionInner<TReceipt>({
       <section className="grid gap-5">
         <OfficialReceiptActionHeader
           baseHref={baseHref}
+          hasDiscardableChanges={receiptForm.hasDiscardableChanges}
           copyFromRecords={copyFromRecordsWithJournalVoucher} // Initial
           copyFromSources={copyFromSourcesWithSettlement} // Initial
           mode={mode}
@@ -177,6 +183,8 @@ function OfficialReceiptActionInner<TReceipt>({
           onPreview={() => setIsReportPreviewOpen(true)}
           onSubmit={() => receiptForm.requestSubmit(false)}
           isSubmitting={receiptForm.isSubmitting}
+          onBack={receiptForm.saveLocalDraft}
+          onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
         {mode === "add" ? (
@@ -197,7 +205,7 @@ function OfficialReceiptActionInner<TReceipt>({
               : "Could not load Journal Voucher Copy From records."}
           </div>
         ) : null}
-        <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
+        <div className="transaction-form-panels grid min-w-0 items-stretch gap-4">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <OfficialReceiptDetailsForm
               section="customer"
@@ -264,13 +272,13 @@ function OfficialReceiptActionInner<TReceipt>({
           number={5}
           title="Official Receipt Totals"
           rows={[
-            { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.grossReceipt)}` },
-            { label: "Net of VAT", value: `${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat)}` },
-            { label: "Output VAT", value: `${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.vat)}` },
-            { label: "Less: Withholding Tax", value: `− ${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Subtotal (Gross Amount)", value: formatOfficialReceiptAmount(receiptTotals.grossReceipt) },
+            { label: "Net of VAT", value: formatOfficialReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
+            { label: "Output VAT", value: formatOfficialReceiptAmount(receiptTotals.vat) },
+            { label: "Less: Withholding Tax", value: `− ${formatOfficialReceiptAmount(receiptTotals.ewt)}` },
           ]}
           totalLabel="Total Amount Received"
-          totalValue={`${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
+          totalValue={formatOfficialReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
         />
         <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
           <OfficialReceiptEntries

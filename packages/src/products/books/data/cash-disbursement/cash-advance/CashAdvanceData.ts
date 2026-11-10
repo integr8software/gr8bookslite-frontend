@@ -17,6 +17,14 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseFiniteNumber } from "@gr8books/frontend/shared/utils/number.util";
 
+export function replaceCashAdvanceRow<TRow extends { id: string }>(rows: TRow[], rowId: string, updates: Partial<TRow>) {
+  return rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row));
+}
+
+export function removeCashAdvanceRow<TRow extends { id: string }>(rows: TRow[], rowId: string) {
+  return rows.length > 1 ? rows.filter((row) => row.id !== rowId) : rows;
+}
+
 export function calculateCashAdvanceLiquidationDueDate(
   documentDate: string,
   period: number,

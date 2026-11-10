@@ -29,10 +29,10 @@ export function AdvancesToSuppliersDetailsFields({
   const isFixedAmount = page.values.advancePaymentType === "Fixed Amount";
   return (
     <div className="grid gap-2.5">
-      <div className="grid gap-2.5 xl:grid-cols-2">
-        <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
-          <div className="grid min-w-0 gap-2.5 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)] @min-[700px]:[&>div:nth-child(3)>div]:grid-cols-[max-content_minmax(0,1fr)]">
-            <div className="min-w-0 @min-[700px]:col-span-2">
+      <div className="transaction-form-panels grid gap-2.5">
+        <TransactionSection collapsible number={1} title="General Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
+          <div className="grid min-w-0 content-start gap-2.5">
+            <div className="min-w-0">
               <TransactionField compact label="Party Name" error={page.errors.partyName} isRequired>
                 <AppLookupDropdown value={page.values.partyCode} options={page.partyOptions} readOnly={page.isReadonly}
                   placeholder={page.isReadonly ? "" : page.isLookupLoading ? "Loading Party Names" : "Select Party Name"} searchPlaceholder="Search Party Name"
@@ -64,7 +64,7 @@ export function AdvancesToSuppliersDetailsFields({
                   onChange={(code, name) => { page.updateField("projectCode", code); page.updateField("projectName", name); }} />
               </TransactionField>
             </div>
-            <div className="min-w-0 @min-[700px]:col-span-2">
+            <div className="min-w-0">
               <TransactionField compact label="Remarks">
                 <AppLimitedTextarea value={page.values.remarks} readOnly={page.isReadonly}
                   onChange={(event) => page.updateField("remarks", event.target.value)}
@@ -73,26 +73,34 @@ export function AdvancesToSuppliersDetailsFields({
             </div>
           </div>
         </TransactionSection>
-        <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
-          <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
+        <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
+          <div className="grid min-w-0 grid-cols-1 content-start gap-2.5 @min-[40rem]/transaction-form:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @min-[40rem]/transaction-form:[--transaction-form-label-width:10rem]">
             <TransactionTextField compact value={page.values.transactionNo} isReadonly isRequired label="ATS No."
               error={page.errors.transactionNo} onValueChange={(value) => page.updateField("transactionNo", value)}
             />
-            <TransactionDateField compact value={page.values.documentDate} isReadonly={page.isReadonly} isRequired label="ATS Date"
-              error={page.errors.documentDate} onValueChange={(value) => page.updateField("documentDate", value)} />
+            <div className="min-w-0 @min-[40rem]/transaction-form:[--transaction-form-label-width:7.5rem]">
+              <TransactionDateField compact value={page.values.documentDate} isReadonly={page.isReadonly} isRequired label="ATS Date"
+                error={page.errors.documentDate} onValueChange={(value) => page.updateField("documentDate", value)} />
+            </div>
             <TransactionField compact controlId="ats-currency" label="Currency" error={page.errors.currency} isRequired>
               <AppAdvancedDropdown id="ats-currency" className="w-full min-w-0" value={page.values.currency}
                 readOnly={page.isReadonly} isClearable={false} menuMinWidth={320} options={page.currencyOptions}
                 placeholder={page.isReadonly ? "" : "Currency"} searchPlaceholder="Search Currency" onChange={(value) => page.updateCurrency(String(value))} />
             </TransactionField>
-            <TransactionField compact controlId="ats-exchange-rate" label="Exchange Rate" error={page.errors.exchangeRate}>
+            <TransactionField
+              compact
+              className="@min-[40rem]/transaction-form:[--transaction-form-label-width:7.5rem]"
+              controlId="ats-exchange-rate"
+              label="Exchange Rate"
+              error={page.errors.exchangeRate}
+            >
               <input id="ats-exchange-rate" type="text" inputMode="decimal" value={page.values.exchangeRate}
                 readOnly={page.isReadonly} disabled={page.isExchangeRateLoading && !page.isReadonly}
                 onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
                 className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
                 placeholder={page.isReadonly ? "" : "0.00"} />
             </TransactionField>
-            <TransactionField compact label="Disbursement Type" error={page.errors.disbursementType ?? page.errors.accountCode} isRequired>
+            <TransactionField compact className="col-span-full" label="Disbursement Type" error={page.errors.disbursementType ?? page.errors.accountCode} isRequired>
               <AppLookupDropdown value={page.values.disbursementType} options={page.accountOptions} readOnly={page.isReadonly}
                 placeholder={page.isReadonly ? "" : page.isLookupLoading ? "Loading Disbursement Types" : "Select Disbursement Type"}
                 addAction={!page.isReadonly && canAddDisbursementType ? { label: "Add Disbursement Type", onClick: onOpenDisbursementTypeDrawer } : undefined}

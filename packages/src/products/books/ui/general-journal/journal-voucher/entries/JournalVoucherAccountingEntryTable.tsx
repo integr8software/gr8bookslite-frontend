@@ -48,9 +48,10 @@ type JournalVoucherAccountingEntryTableProps = {
   onAddPartyName: (lineId: string) => void;
   onAddResponsibilityCenter?: (lineId: string) => void;
   page: ReturnType<typeof useJournalVoucherFormPage>;
+  sectionNumber?: number;
 };
 
-export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddPartyName, onAddResponsibilityCenter, page }: JournalVoucherAccountingEntryTableProps) {
+export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddPartyName, onAddResponsibilityCenter, page, sectionNumber = 6 }: JournalVoucherAccountingEntryTableProps) {
   const [columnOrder, setColumnOrder] = useState<JournalVoucherLineColumnId[]>([...JournalVoucherLineColumnIds]);
   const [visibleColumnIds, setVisibleColumnIds] = useState<JournalVoucherLineColumnId[]>([...JournalVoucherLineDefaultVisibleColumnIds]);
   const [columnLabels, setColumnLabels] = useState<Record<JournalVoucherLineColumnId, string>>({ ...JournalVoucherLineColumnLabels });
@@ -243,7 +244,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       bordered
       collapsible
       collapseOnHeaderClick
-      sectionNumber={6}
+      sectionNumber={sectionNumber}
       columns={columns}
       columnResetLabel="Default"
       columnOptions={columnOptions}

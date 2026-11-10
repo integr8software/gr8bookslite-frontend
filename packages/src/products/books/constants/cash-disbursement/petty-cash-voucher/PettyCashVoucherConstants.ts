@@ -205,6 +205,7 @@ export const PettyCashVoucherItemColumnWidths = Object.fromEntries([
   ...PettyCashVoucherDetailColumns.map(({ id, width }) => [id, width]),
   ["type", 220],
 ]) as Record<PettyCashVoucherItemColumnId, number>;
+export const PettyCashVoucherFrozenItemColumnIds = new Set<PettyCashVoucherItemColumnId>(["supplierName", "disbursementType"]);
 export const PettyCashVoucherProtectedItemColumnIds = new Set<PettyCashVoucherItemColumnId>(
   PettyCashVoucherDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
 );

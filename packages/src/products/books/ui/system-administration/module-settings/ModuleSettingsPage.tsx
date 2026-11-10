@@ -147,6 +147,18 @@ export function ModuleSettingsPage() {
               </div>
               <div className="grid min-w-0 content-start gap-6">
                 <label className="flex items-center gap-3 text-sm">
+                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-darknavy" checked={settings.autoCloseEnabled} aria-describedby="cash-advance-auto-close-help" onChange={(event) => setSettings({ ...settings, autoCloseEnabled: event.target.checked })} />
+                  <span>Auto Close Cash Advance</span>
+                </label>
+                <p id="cash-advance-auto-close-help" className="-mt-4 text-xs text-darknavy/60">On by default. Closes the Cash Advance after liquidation and any required refund or reimbursement reconcile. Turn it off to use Close Cash Advance manually.</p>
+                <label className="grid gap-1 text-sm font-medium">Journal Voucher release handling
+                  <select className={inputClass} value={settings.journalVoucherReleaseMode} onChange={(event) => setSettings({ ...settings, journalVoucherReleaseMode: event.target.value as CashAdvanceSettings["journalVoucherReleaseMode"] })}>
+                    <option value="COMBINED">Allow combined releases (default)</option>
+                    <option value="SEPARATE">Require a separate JV per release</option>
+                  </select>
+                </label>
+                <p className="-mt-4 text-xs text-darknavy/60">The Cash Advance picker combines available releases by default. Separate mode prompts for one CV or DV and blocks multi-release JVs. Existing posted JVs are unchanged.</p>
+                <label className="flex items-center gap-3 text-sm">
                   <input type="checkbox" className="h-4 w-4 shrink-0 accent-darknavy" checked={settings.approvalAmountEnabled ?? false} onChange={(event) => setSettings({ ...settings, approvalAmountEnabled: event.target.checked })} />
                   <span>Approval of Amount</span>
                 </label>

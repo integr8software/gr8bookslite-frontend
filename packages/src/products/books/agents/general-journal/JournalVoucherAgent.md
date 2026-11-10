@@ -32,7 +32,7 @@ Use this guide when working on the General Journal > Journal Voucher feature.
 
 The module has:
 
-- List page with search, filters, totals, and status- and permission-dependent actions. View, edit, cancel, and restore use the supported status flow.
+- List page with search, filters, totals, and status- and permission-dependent actions. Its Amount column displays the same debit total used by the Amount Range filter. View, edit, cancel, and restore use the supported status flow.
 - Add/edit/view pages under `/add`, `/edit/[recordId]`, and `/view/[recordId]`.
 - Header fields with remarks, currency type, and currency rate on the left.
 - Header fields with transaction number, document date, and status on the right.

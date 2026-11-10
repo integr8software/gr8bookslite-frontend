@@ -35,6 +35,11 @@ export const JournalVoucherTableColumns = [
     className: "w-[11rem]",
   },
   {
+    key: "totalDebit",
+    label: "Amount",
+    className: "w-[11rem] text-right",
+  },
+  {
     key: "currencyType",
     label: "Currency",
     className: "w-[8rem]",

@@ -211,7 +211,7 @@ function JournalVoucherActionInner() {
     (refundSummary?.outcome === "For Reimbursement" && Number(refundSummary.amounts.reimbursementOutstanding) > 0) ||
     Boolean(refundSummary?.classificationWarning || refundSummary?.historicalWarning)
   );
-  const hasTotalsSection = !isCashAdvanceProcess || showCashAdvanceSettlement;
+  const hasSummarySection = !isCashAdvanceProcess || showCashAdvanceSettlement;
   const pendingRefund = refundSummary?.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const showRefundChoices = (previewRefund || postedRefund) && !pendingRefund && !refundSummary?.classificationWarning;
   const canStartRefund = postedRefund && showRefundChoices;
@@ -400,7 +400,7 @@ function JournalVoucherActionInner() {
         <JournalVoucherDetailEntryTable details={page.values.sourceDetails} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} partyOptions={detailPartyOptions} responsibilityCenterOptions={detailResponsibilityCenterOptions} onAddPartyName={partyStore.permissions.canCreate ? (id) => setPartyAddTarget({ kind: "detail", id }) : undefined} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "detail", id }) : undefined} onAddDisbursementType={disbursementTypeStore.permissions.canCreate ? setDisbursementTypeAddTarget : undefined} page={page} />
         {showCashAdvanceSettlement ? (
           <TransactionSection number={5} title="Cash Advance Settlement" flush collapsible>
-            <div className="bg-offwhite/45 px-4 py-4">
+            <div className="bg-offwhite/45 px-4 py-4 [&>div]:mt-0 [&>div]:border-t-0 [&>div]:pt-0">
               {cashAdvanceSettlement.isLoading ? (
                 <p role="status" className="text-right text-xs">
                   Loading Cash Advance settlement…
@@ -443,9 +443,9 @@ function JournalVoucherActionInner() {
           totalValue={formatJournalVoucherSummaryMoney(page.detailTotals.netDisbursement, page.values.currencyType)}
           className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
         /> : null}
-        <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} sectionNumber={hasTotalsSection ? 6 : 5} />
+        <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} sectionNumber={hasSummarySection ? 6 : 5} />
 
-        <TransactionSection number={hasTotalsSection ? 7 : 6} title="Attachments, Approval & Audit" flush collapsible>
+        <TransactionSection number={hasSummarySection ? 7 : 6} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"

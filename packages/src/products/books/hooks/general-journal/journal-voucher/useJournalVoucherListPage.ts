@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -53,6 +53,19 @@ export function useJournalVoucherListPage() {
     moduleKey: JournalVoucherTablePreferencesModuleKey,
     storageKey: JournalVoucherTablePreferencesStorageKey,
   });
+  const migratedLegacyAmountOrder = useRef(false);
+  const userChangedColumnOrder = useRef(false);
+  useEffect(() => {
+    if (migratedLegacyAmountOrder.current || userChangedColumnOrder.current) return;
+    const amountIndex = columnOrder.indexOf("totalDebit");
+    const currencyIndex = columnOrder.indexOf("currencyType");
+    if (amountIndex < 0 || currencyIndex < 0 || amountIndex === currencyIndex + 1 ||
+      (amountIndex > currencyIndex && amountIndex !== columnOrder.length - 1)) return;
+    const nextOrder = columnOrder.filter((columnId) => columnId !== "totalDebit");
+    nextOrder.splice(nextOrder.indexOf("currencyType") + 1, 0, "totalDebit");
+    migratedLegacyAmountOrder.current = true;
+    setColumnOrder(nextOrder);
+  }, [columnOrder, setColumnOrder]);
   const deferredQuery = useDeferredValue(query);
 
   const filteredRecords = useMemo(() => {
@@ -99,7 +112,10 @@ export function useJournalVoucherListPage() {
       pagination,
       sorting,
     },
-    onColumnOrderChange: setColumnOrder,
+    onColumnOrderChange: (updater) => {
+      userChangedColumnOrder.current = true;
+      setColumnOrder(updater);
+    },
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
@@ -168,7 +184,7 @@ function createColumn(key: keyof JournalVoucherRecord, header: string, className
     accessorKey: key,
     header,
     sortingFn:
-      key === "currencyRate"
+      key === "currencyRate" || key === "totalDebit"
         ? "basic"
         : key === "documentDate" || key === "createdAt" || key === "updatedAt"
           ? "datetime"

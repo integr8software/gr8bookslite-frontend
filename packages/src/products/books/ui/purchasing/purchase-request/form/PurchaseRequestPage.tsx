@@ -29,6 +29,7 @@ import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/h
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { PartyAddress, PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { PurchaseRequestFormValues } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
 import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { usePurchaseRequestFormPage } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequestFormPage";
@@ -244,7 +245,10 @@ function PurchaseRequestActionPageInner() {
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [saveAsDraft, setSaveAsDraft] = useState(false);
   const [isDiscardDialogOpen, setIsDiscardDialogOpen] = useState(false);
-  const partyOptions = useMemo(() => createPartyOptions(partyStore.records), [partyStore.records]);
+  const partyOptions = useMemo(
+    () => createPartyOptions(partyStore.records, page.values),
+    [page.values.vceCode, page.values.vceName, partyStore.records],
+  );
   const projectOptions = useMemo(
     () =>
       createProjectCodeLookupOptions({
@@ -726,9 +730,17 @@ function referenceMatches(references: string | null | undefined, candidate: stri
   });
 }
 
-function createPartyOptions(records: PartyInformationRecord[]): AppAdvancedDropdownOption[] {
-  return records
-    .filter((record) => record.status === "Active" && record.partyCodeNo.trim())
+function createPartyOptions(
+  records: PartyInformationRecord[],
+  values: Pick<PurchaseRequestFormValues, "vceCode" | "vceName">,
+): AppAdvancedDropdownOption[] {
+  const options: AppAdvancedDropdownOption[] = records
+    .filter(
+      (record) =>
+        record.status === "Active" &&
+        record.partyCodeNo.trim() &&
+        record.partyTypes.some((partyType) => partyType.trim().toUpperCase() === "VENDOR"),
+    )
     .map((record) => ({
       description: record.partyTypes.join(", "),
       label: record.partyCodeNo,
@@ -736,6 +748,19 @@ function createPartyOptions(records: PartyInformationRecord[]): AppAdvancedDropd
       selectedDetails: record.partyCodeNo,
       value: record.partyCodeNo,
     }));
+
+  if (values.vceCode && !options.some((option) => option.value === values.vceCode)) {
+    options.unshift({
+      description: "Current party (not a vendor)",
+      disabled: true,
+      label: values.vceCode,
+      name: values.vceName || values.vceCode,
+      selectedDetails: values.vceCode,
+      value: values.vceCode,
+    });
+  }
+
+  return options;
 }
 
 function getPurchaseRequestPartyAddress(record: PartyInformationRecord) {

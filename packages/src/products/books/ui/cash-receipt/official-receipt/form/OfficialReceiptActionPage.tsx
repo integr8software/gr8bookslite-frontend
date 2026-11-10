@@ -12,11 +12,11 @@ import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { fetchCashAdvanceSettlementCandidates, mapCashAdvanceRefundCopyRecord } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { JournalVoucherCopyFromSource } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import {
   useOfficialReceiptCurrency,
   useOfficialReceiptActionForm,
-  useOfficialReceiptJournalVoucherCopyFrom,
 } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceipt";
 
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
@@ -91,19 +91,14 @@ function OfficialReceiptActionInner<TReceipt>({
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
-  const journalVoucherCopyFrom = useOfficialReceiptJournalVoucherCopyFrom(isReadonly);
-  const journalVoucherCopyFromRecords = journalVoucherCopyFrom.records;
   const refundCandidatesQuery = useQuery({
     queryKey: CashAdvanceQueryKeys.settlementCandidates("REFUND", activeCompanyId, activeBranchId, "OR"),
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId, "OR"),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add",
   });
   const refundCopyRecords = useMemo(() => (mode === "add" ? refundCandidatesQuery.data ?? [] : []).map(mapCashAdvanceRefundCopyRecord), [mode, refundCandidatesQuery.data]);
-  const copyFromRecordsWithJournalVoucher = [...(copyFromRecords ?? []), ...journalVoucherCopyFromRecords, ...refundCopyRecords];
-  const copyFromSourcesWithJournalVoucher = copyFromSources?.includes(journalVoucherCopyFrom.source)
-    ? copyFromSources
-    : [...(copyFromSources ?? []), journalVoucherCopyFrom.source];
-  const copyFromSourcesWithSettlement = [...copyFromSourcesWithJournalVoucher, "Cash Advance Refund"];
+  const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...refundCopyRecords];
+  const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), "Cash Advance Refund"];
   const receiptForm = useOfficialReceiptActionForm(
     mode,
     recordId,
@@ -118,7 +113,7 @@ function OfficialReceiptActionInner<TReceipt>({
     },
     {
       api,
-      copyFromRecords: copyFromRecordsWithJournalVoucher,
+      copyFromRecords: availableCopyFromRecords,
       receiptLabel: receiptLabel.toLowerCase(),
       storageKey,
     },
@@ -174,8 +169,8 @@ function OfficialReceiptActionInner<TReceipt>({
         <OfficialReceiptActionHeader
           baseHref={baseHref}
           hasDiscardableChanges={receiptForm.hasDiscardableChanges}
-          copyFromRecords={copyFromRecordsWithJournalVoucher} // Initial
-          copyFromSources={copyFromSourcesWithSettlement} // Initial
+          copyFromRecords={availableCopyFromRecords}
+          copyFromSources={copyFromSourcesWithSettlement}
           mode={mode}
           receiptLabel={receiptLabel}
           values={receiptForm.values}
@@ -194,23 +189,16 @@ function OfficialReceiptActionInner<TReceipt>({
             <p role="alert" className="text-sm text-coralpink">
               Could not load Cash Advance refund records. <button type="button" className="underline" onClick={() => void refundCandidatesQuery.refetch()}>Retry</button>
             </p>
-          ) : refundCandidatesQuery.isSuccess && refundCopyRecords.length === 0 ? (
-            <p role="status" className="text-sm text-darknavy/60">No Cash Advance refunds available to copy.</p>
           ) : null
         ) : null}
-        {journalVoucherCopyFrom.isError ? (
-          <div role="alert" className="rounded-md border border-coralpink/30 bg-coralpink/5 px-3 py-2 text-sm font-semibold text-coralpink">
-            {journalVoucherCopyFrom.error instanceof Error
-              ? journalVoucherCopyFrom.error.message
-              : "Could not load Journal Voucher Copy From records."}
-          </div>
-        ) : null}
-        <div className="transaction-form-panels grid min-w-0 items-stretch gap-4">
+        <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <OfficialReceiptDetailsForm
               section="customer"
               currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
+              isAddMode={mode === "add"}
+              isTransactionNumberReadonly={receiptForm.isTransactionNumberReadonly}
               partyOptions={partyOptions}
               paymentTypeOptions={paymentTypeOptions}
               receiptCodeLabel={receiptCodeLabel}
@@ -227,6 +215,8 @@ function OfficialReceiptActionInner<TReceipt>({
               section="receipt"
               currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
+              isAddMode={mode === "add"}
+              isTransactionNumberReadonly={receiptForm.isTransactionNumberReadonly}
               partyOptions={partyOptions}
               paymentTypeOptions={paymentTypeOptions}
               receiptCodeLabel={receiptCodeLabel}
@@ -248,9 +238,9 @@ function OfficialReceiptActionInner<TReceipt>({
                   {
                     moduleRefNo: receiptForm.values.referenceNo,
                     sourceModule:
-                      copyFromRecordsWithJournalVoucher.find((record) => record.sourceNo === receiptForm.values.referenceNo)?.source ??
+                      availableCopyFromRecords.find((record) => record.sourceNo === receiptForm.values.referenceNo)?.source ??
                       "Referenced Transaction",
-                    referenceDate: copyFromRecordsWithJournalVoucher.find((record) => record.sourceNo === receiptForm.values.referenceNo)
+                    referenceDate: availableCopyFromRecords.find((record) => record.sourceNo === receiptForm.values.referenceNo)
                       ?.documentDate,
                   },
                 ]
@@ -268,6 +258,7 @@ function OfficialReceiptActionInner<TReceipt>({
           />
         </TransactionSection>
         <TransactionTotalsSummary
+          customizationKey="official-receipt:visible-totals"
           className="[&_dt]:text-black [&_dd]:text-black"
           number={5}
           title="Official Receipt Totals"

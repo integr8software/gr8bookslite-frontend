@@ -238,7 +238,7 @@ export function CountSheetForm({
       />
       <div className="grid min-w-0 gap-5">
 
-      <div className="transaction-form-panels grid min-w-0 gap-3">
+      <div className="grid min-w-0 gap-3 xl:grid-cols-2">
         <TransactionSection number={1} title="General Information" collapsible className="transaction-form-panel transaction-compact-fields">
           <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
             <TransactionField compact label="Fund Type" isRequired>

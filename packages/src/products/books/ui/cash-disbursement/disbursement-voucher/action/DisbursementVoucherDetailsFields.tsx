@@ -63,7 +63,7 @@ export function DisbursementVoucherDetailsFields({
   );
 
   return (
-    <div className="transaction-form-panels grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
       <TransactionSection
         number={1}
         title="Supplier & Payment Information"

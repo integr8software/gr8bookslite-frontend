@@ -304,7 +304,7 @@ function JournalVoucherActionInner() {
           </p>
         ) : null}
 
-        <div className="transaction-form-panels grid min-w-0 gap-3">
+        <div className="grid min-w-0 gap-3 xl:grid-cols-2">
           <TransactionSection number={1} title="General Information" className="transaction-form-panel transaction-compact-fields" collapsible>
             <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
               <TransactionField compact controlId="journal-voucher-currencyType" label="Currency" error={page.errors.currencyType} isRequired>

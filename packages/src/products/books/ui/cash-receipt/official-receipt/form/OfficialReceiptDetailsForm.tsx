@@ -16,6 +16,8 @@ type OfficialReceiptDetailsFormProps = {
   section: "customer" | "receipt";
   currencyOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
+  isAddMode: boolean;
+  isTransactionNumberReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   paymentTypeOptions: AppAdvancedDropdownOption[];
   receiptCodeLabel?: string;
@@ -31,6 +33,8 @@ export function OfficialReceiptDetailsForm({
   section,
   currencyOptions,
   isReadonly,
+  isAddMode,
+  isTransactionNumberReadonly,
   onOpenPartyDrawer,
   onOpenBankDrawer,
   onOpenPaymentTypeDrawer,
@@ -118,7 +122,7 @@ export function OfficialReceiptDetailsForm({
           />
         </FieldShell>
         <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
-          <FieldShell controlId="official-receipt-currency" label="Currency" isRequired>
+          <FieldShell controlId="official-receipt-currency" label="Currency" compact isRequired>
             <AppAdvancedDropdown
               id="official-receipt-currency"
               className="w-full min-w-0"
@@ -159,7 +163,9 @@ export function OfficialReceiptDetailsForm({
 
   return (
     <div className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields min-w-0">
-      <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
+      <div className={hasPaymentFields
+        ? "grid min-w-0 content-start gap-4 @min-[36rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]"
+        : "transaction-form-columns grid min-w-0 content-start gap-2.5"}>
         {hasPaymentFields ? (
           <div className="grid min-w-0 content-start gap-2.5">
             {isCheck ? (
@@ -270,7 +276,7 @@ export function OfficialReceiptDetailsForm({
             <input
               id="official-receipt-transaction-no"
               value={values.receiptNo}
-              readOnly={isReadonly}
+              readOnly={isReadonly || isTransactionNumberReadonly}
               onChange={(event) => onUpdateField("receiptNo", event.target.value)}
               className={FieldClassName}
             />
@@ -285,8 +291,8 @@ export function OfficialReceiptDetailsForm({
               className={FieldClassName}
             />
           </FieldShell>
-          <FieldShell controlId="official-receipt-status" label="Status">
-            <input id="official-receipt-status" value={values.status} readOnly className={FieldClassName} />
+          <FieldShell controlId="official-receipt-status" label="Status" className={!hasPaymentFields ? "col-span-full" : undefined}>
+            <input id="official-receipt-status" value={isAddMode ? "Open" : values.status} readOnly className={FieldClassName} />
           </FieldShell>
         </div>
       </div>
@@ -296,12 +302,14 @@ export function OfficialReceiptDetailsForm({
 
 function FieldShell({
   children,
+  className,
   compact = false,
   controlId,
   isRequired = false,
   label,
 }: {
   children: ReactNode;
+  className?: string;
   compact?: boolean;
   controlId: string;
   isRequired?: boolean;
@@ -310,7 +318,7 @@ function FieldShell({
   return (
     <div
       data-transaction-field=""
-      className={`grid min-w-0 gap-2 ${compact ? "[--transaction-form-label-width:max-content]" : ""}`}
+      className={`grid min-w-0 gap-2 ${compact ? "[--transaction-form-label-width:max-content]" : ""} ${className ?? ""}`}
     >
       <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
         {label}

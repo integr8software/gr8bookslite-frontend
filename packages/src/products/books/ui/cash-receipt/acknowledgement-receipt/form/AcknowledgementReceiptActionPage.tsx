@@ -13,10 +13,10 @@ import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { fetchCashAdvanceSettlementCandidates, mapCashAdvanceRefundCopyRecord } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { JournalVoucherCopyFromSource } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import {
   useAcknowledgementReceiptCurrency,
   useAcknowledgementReceiptActionForm,
-  useAcknowledgementReceiptJournalVoucherCopyFrom,
 } from "@gr8books/frontend/products/books/hooks/cash-receipt/acknowledgement-receipt/useAcknowledgementReceipt";
 
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
@@ -91,19 +91,14 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
-  const journalVoucherCopyFrom = useAcknowledgementReceiptJournalVoucherCopyFrom(isReadonly);
-  const journalVoucherCopyFromRecords = journalVoucherCopyFrom.records;
   const refundCandidatesQuery = useQuery({
     queryKey: CashAdvanceQueryKeys.settlementCandidates("REFUND", activeCompanyId, activeBranchId, "AR"),
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId, "AR"),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add",
   });
   const refundCopyRecords = useMemo(() => (mode === "add" ? refundCandidatesQuery.data ?? [] : []).map(mapCashAdvanceRefundCopyRecord), [mode, refundCandidatesQuery.data]);
-  const copyFromRecordsWithJournalVoucher = [...(copyFromRecords ?? []), ...journalVoucherCopyFromRecords, ...refundCopyRecords];
-  const copyFromSourcesWithJournalVoucher = copyFromSources?.includes(journalVoucherCopyFrom.source)
-    ? copyFromSources
-    : [...(copyFromSources ?? []), journalVoucherCopyFrom.source];
-  const copyFromSourcesWithSettlement = [...copyFromSourcesWithJournalVoucher, "Cash Advance Refund"];
+  const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...refundCopyRecords];
+  const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), "Cash Advance Refund"];
   const receiptForm = useAcknowledgementReceiptActionForm(
     mode,
     recordId,
@@ -118,7 +113,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
     },
     {
       api,
-      copyFromRecords: copyFromRecordsWithJournalVoucher,
+      copyFromRecords: availableCopyFromRecords,
       receiptLabel: receiptLabel.toLowerCase(),
       storageKey,
     },
@@ -177,7 +172,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
         <AcknowledgementReceiptActionHeader
           baseHref={baseHref}
           hasDiscardableChanges={receiptForm.hasDiscardableChanges}
-          copyFromRecords={copyFromRecordsWithJournalVoucher}
+          copyFromRecords={availableCopyFromRecords}
           copyFromSources={copyFromSourcesWithSettlement}
           mode={mode}
           recordId={recordId}
@@ -196,14 +191,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
             No Cash Advance refunds are available to copy from.
           </p>
         ) : null}
-        {journalVoucherCopyFrom.isError ? (
-          <div role="alert" className="rounded-md border border-coralpink/30 bg-coralpink/5 px-3 py-2 text-sm font-semibold text-coralpink">
-            {journalVoucherCopyFrom.error instanceof Error
-              ? journalVoucherCopyFrom.error.message
-              : "Could not load Journal Voucher Copy From records."}
-          </div>
-        ) : null}
-        <div className="transaction-form-panels grid min-w-0 items-stretch gap-4">
+        <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <AcknowledgementReceiptDetailsForm
               section="customer"
@@ -246,9 +234,9 @@ function AcknowledgementReceiptActionInner<TReceipt>({
                   {
                     moduleRefNo: receiptForm.values.referenceNo,
                     sourceModule:
-                      copyFromRecordsWithJournalVoucher.find((record) => record.sourceNo === receiptForm.values.referenceNo)?.source ??
+                      availableCopyFromRecords.find((record) => record.sourceNo === receiptForm.values.referenceNo)?.source ??
                       "Referenced Transaction",
-                    referenceDate: copyFromRecordsWithJournalVoucher.find((record) => record.sourceNo === receiptForm.values.referenceNo)
+                    referenceDate: availableCopyFromRecords.find((record) => record.sourceNo === receiptForm.values.referenceNo)
                       ?.documentDate,
                   },
                 ]

@@ -35,7 +35,7 @@ export function CashVoucherDetailsFields({
     useCashVoucherDetailsLookups(values, partySearch);
 
   return (
-    <div className="transaction-form-panels grid gap-2.5">
+    <div className="grid gap-2.5 xl:grid-cols-2">
       <TransactionSection collapsible number={1} title="General Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
         <div className="grid min-w-0 gap-2.5">
           <TransactionField compact label="Party Name" error={errors.partyName} isRequired>

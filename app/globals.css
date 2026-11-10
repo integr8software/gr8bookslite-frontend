@@ -794,16 +794,6 @@ select.app-select-control:not(:disabled) {
   font-size: 0.9375rem !important;
 }
 
-.transaction-form-panels {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 80rem) {
-  .transaction-form-panels {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .transaction-form-panel {
   container: transaction-form / inline-size;
 }

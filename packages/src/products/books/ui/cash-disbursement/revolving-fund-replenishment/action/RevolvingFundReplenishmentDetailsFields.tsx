@@ -50,7 +50,7 @@ export function RevolvingFundReplenishmentDetailsFields({
   } = useRevolvingFundReplenishmentDetailsLookups(page.values, partySearch);
 
   return (
-    <div className="transaction-form-panels grid min-w-0 gap-2.5">
+    <div className="grid min-w-0 gap-2.5 xl:grid-cols-2">
       <TransactionSection collapsible number={1} title="General Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
         <div className="grid min-w-0 content-start gap-2.5">
           <div className="min-w-0">

@@ -45,16 +45,26 @@ export function renderCashAdvanceTableCell(
       return record.updatedBy ?? "";
     case "updatedAt":
       return formatTransactionDisplayDate(record.updatedAt);
-    case "status":
-      return <div className="flex w-full flex-col items-center gap-1 text-center">
-        <ModuleStatusBadge status={record.displayStatus ?? record.status} />
-        {record.liquidationProgress && record.liquidationProgress !== "Not Started" && <span className="text-xs text-slate-600">Liquidation: {record.liquidationProgress}</span>}
-        {record.displayStatus !== "Reconciliation Required" && (record.status === "Closed" || record.liquidationProgress === "Fully Liquidated") ? (
-          <span className="text-xs text-slate-600">{record.status === "Closed" ? "Closure: Closed" : "Closure: Pending — open View to close"}</span>
-        ) : null}
-        {record.settlementOutstanding && record.settlementStatus && record.settlementStatus !== "Settled" && record.settlementStatus !== "Not Ready" &&
-          <span className="text-xs text-slate-600">{record.settlementStatus}: {record.currency ?? "PHP"} {formatCashAdvanceAmount(Number(record.settlementOutstanding))}</span>}
+    case "status": {
+      const status = record.displayStatus ?? record.status;
+      const details = [
+        record.liquidationProgress && record.liquidationProgress !== "Not Started"
+          ? `Liquidation: ${record.liquidationProgress}` : null,
+        record.displayStatus !== "Reconciliation Required" && (record.status === "Closed" || record.liquidationProgress === "Fully Liquidated")
+          ? record.status === "Closed" ? "Closure: Closed" : "Closure: Pending — open View to close" : null,
+        record.settlementOutstanding && record.settlementStatus && record.settlementStatus !== "Settled" && record.settlementStatus !== "Not Ready"
+          ? `${record.settlementStatus}: ${record.currency ?? "PHP"} ${formatCashAdvanceAmount(Number(record.settlementOutstanding))}` : null,
+      ].filter(Boolean).join("\n");
+      return <div className="flex w-full justify-center">
+        {details ? (
+          <ModuleTooltip position="top" title={status} description={details} contentClassName="whitespace-pre-line">
+            <span tabIndex={0} className="inline-flex rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue">
+              <ModuleStatusBadge status={status} />
+            </span>
+          </ModuleTooltip>
+        ) : <ModuleStatusBadge status={status} />}
       </div>;
+    }
     case "actions":
       return renderActions();
     default:

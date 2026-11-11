@@ -1,5 +1,7 @@
 "use client";
 
+import type { CollectionReceiptModuleConfig } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
+
 import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import Link from "next/link";
 import { formatDateTime } from "@gr8books/frontend/shared/utils/date.util";
@@ -16,7 +18,6 @@ import {
   CollectionReceiptTablePaginationStorageKey,
 } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import {
-  type CollectionReceiptModuleConfig,
   useCollectionReceiptStore,
   useCollectionReceiptTable,
 } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";

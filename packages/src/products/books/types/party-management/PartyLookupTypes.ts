@@ -11,6 +11,7 @@ export type PartyLookupOption = AppAdvancedDropdownOption & {
   partyCode: string;
   partyName: string;
   partyTypes?: string[];
+  status?: string;
   classification?: string;
   contactPerson?: string;
   contactNo?: string;
@@ -48,7 +49,6 @@ export type PartyLookupOption = AppAdvancedDropdownOption & {
     vendorAdvanceAccount?: PartyLookupOptionAccountingAccount;
     employeeAdvanceAccount?: PartyLookupOptionAccountingAccount;
     employeePayableAccount?: PartyLookupOptionAccountingAccount;
-    [key: string]: unknown;
   };
   [key: string]: unknown;
 };
@@ -58,5 +58,4 @@ export type PartyLookupQuery = {
   partyType?: string;
   partyTypes?: string[];
   search?: string;
-  status?: string;
 };

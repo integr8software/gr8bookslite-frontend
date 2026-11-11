@@ -1,4 +1,6 @@
 "use client";
+import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 
@@ -16,6 +18,8 @@ import {
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
+import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
+import { hasModuleDraftChanges } from "@gr8books/frontend/shared/hooks/module/useModuleDraftChanges";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import {
@@ -35,6 +39,9 @@ import type {
   CollectionReceiptFormValues,
   CollectionReceiptLineEntry,
   CollectionReceiptRecord,
+  CollectionReceiptApi,
+  CollectionReceiptStoreState,
+  CollectionReceiptModuleConfig,
   CollectionReceiptStatus,
 } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 import { validateCollectionReceiptForm } from "@gr8books/frontend/products/books/validations/cash-receipt/collection-receipt/CollectionReceiptValidation";
@@ -55,21 +62,6 @@ import {
   updateCollectionReceiptStatus,
 } from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
 
-type CollectionReceiptListResponse<TReceipt> = {
-  receipts: TReceipt[];
-};
-
-type CollectionReceiptListQuery = Parameters<typeof fetchCollectionReceipts>[0];
-
-type CollectionReceiptApi<TReceipt = Parameters<typeof mapApiCollectionReceipt>[0]> = {
-  createReceipt: typeof createCollectionReceipt;
-  fetchReceipt: typeof fetchCollectionReceipt;
-  fetchReceipts: (query?: CollectionReceiptListQuery) => Promise<CollectionReceiptListResponse<TReceipt>>;
-  mapApiReceipt: (receipt: TReceipt) => CollectionReceiptRecord;
-  updateReceipt: typeof updateCollectionReceipt;
-  updateReceiptStatus: typeof updateCollectionReceiptStatus;
-};
-
 const CollectionReceiptAddMode = "add";
 
 const DefaultCollectionReceiptApi: CollectionReceiptApi = {
@@ -79,23 +71,6 @@ const DefaultCollectionReceiptApi: CollectionReceiptApi = {
   mapApiReceipt: mapApiCollectionReceipt,
   updateReceipt: updateCollectionReceipt,
   updateReceiptStatus: updateCollectionReceiptStatus,
-};
-
-type CollectionReceiptStoreState = {
-  isLoading: boolean;
-  isRefreshing: boolean;
-  lastSyncedAt: number;
-  receipts: CollectionReceiptRecord[];
-  refreshRecords: () => void;
-  updateReceiptStatus: (receipt: CollectionReceiptRecord, status: CollectionReceiptStatus) => void;
-};
-
-export type CollectionReceiptModuleConfig<TReceipt = Parameters<typeof mapApiCollectionReceipt>[0]> = {
-  api?: CollectionReceiptApi<TReceipt>;
-  copyFromRecords?: CollectionReceiptCopyFromRecord[];
-  receiptLabel?: string;
-  transactionNumberCode?: string;
-  storageKey?: string;
 };
 
 export function useCollectionReceiptStore<
@@ -183,6 +158,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   onSaved?: (record: CollectionReceiptRecord) => void,
   config: CollectionReceiptModuleConfig<TReceipt> = {},
 ) {
+  const assistantDraft = useSearchParams().get("assistant") === "1";
   const queryClient = useQueryClient();
   const receiptLabel = config.receiptLabel ?? "Collection receipt";
   const transactionNumberCode = config.transactionNumberCode ?? "CR";
@@ -199,6 +175,25 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingSaveAsDraft, setPendingSaveAsDraft] = useState<boolean | null>(null);
   const [values, setValues] = useState<CollectionReceiptFormValues>(() => createCollectionReceiptFormValues());
+  const [initialValues, setInitialValues] = useState(values);
+  const restoredLocalDraftRef = useRef(false);
+  const restoreDraftValues = useCallback((draftValues: CollectionReceiptFormValues) => {
+    restoredLocalDraftRef.current = true;
+    return draftValues;
+  }, []);
+  const isDirty = mode === CollectionReceiptAddMode
+    ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
+    : JSON.stringify(values) !== JSON.stringify(initialValues);
+  const draft = useModuleDraft({
+    enabled: mode === CollectionReceiptAddMode || (mode === "edit" && loadedRecord?.id === recordId),
+    restoreOnMount: !assistantDraft,
+    initialValues,
+    isDirty,
+    key: createModuleDraftKey({ mode, moduleId: "cash-receipt:collection-receipt", recordId }),
+    restoreValues: restoreDraftValues,
+    setValues,
+    values,
+  });
 
   useEffect(() => {
     if (mode !== CollectionReceiptAddMode) return;
@@ -207,10 +202,13 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       .then((suggestion) => {
         if (isMounted) {
           const receiptNo = receiptNumberSetup?.inputMode === "Manual" ? "" : temporaryReceiptNoPreview || suggestion.transactionNo;
-          setValues((current) => {
-            const isGeneratedNumber = !current.receiptNo || current.receiptNo === suggestion.transactionNo;
+          const applySuggestion = (current: CollectionReceiptFormValues) => {
+            const isGeneratedNumber = !current.receiptNo || current.receiptNo === suggestion.transactionNo ||
+              (receiptNumberSetup && receiptNumberSetup.inputMode !== "Manual" && current.receiptNo === current.transactionNo);
             return { ...current, transactionNo: receiptNo, receiptNo: isGeneratedNumber ? receiptNo : current.receiptNo };
-          });
+          };
+          setValues(applySuggestion);
+          setInitialValues(applySuggestion);
         }
       })
       .catch(() => {
@@ -234,7 +232,9 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
         if (!isMounted) return;
         setIsNotFound(false);
         setLoadedRecord(record);
-        setValues(createCollectionReceiptFormValuesFromRecord(record));
+        const nextValues = createCollectionReceiptFormValuesFromRecord(record);
+        setValues(nextValues);
+        setInitialValues(nextValues);
       })
       .catch(() => {
         if (isMounted) {
@@ -355,14 +355,20 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
           nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
         } catch {
           setLoadedRecord(nextRecord);
-          setValues(createCollectionReceiptFormValuesFromRecord(nextRecord));
+          const nextValues = createCollectionReceiptFormValuesFromRecord(nextRecord);
+          setValues(nextValues);
+          setInitialValues(nextValues);
+          draft.clearDraft();
           toast.error(`${receiptLabel} was saved as a draft, but could not be sent for approval.`);
           return;
         }
       }
 
       setLoadedRecord(nextRecord);
-      setValues(createCollectionReceiptFormValuesFromRecord(nextRecord));
+      const nextValues = createCollectionReceiptFormValuesFromRecord(nextRecord);
+      setValues(nextValues);
+      setInitialValues(nextValues);
+      draft.clearDraft();
 
       toast.success(saveAsDraft
         ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
@@ -377,11 +383,16 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     }
   }
 
+  useCashProcessAssistantPrefill("CR", mode === "add", setValues);
   return {
     applyCopyFrom,
+    discardDraft: draft.discardDraft,
+    hasDiscardableChanges: isDirty,
     isNotFound,
     submitReceipt,
     requestSubmit,
+    restoredLocalDraftRef,
+    saveLocalDraft: draft.saveDraft,
     confirmSubmit,
     pendingSaveAsDraft,
     closeSaveDialog: () => setPendingSaveAsDraft(null),

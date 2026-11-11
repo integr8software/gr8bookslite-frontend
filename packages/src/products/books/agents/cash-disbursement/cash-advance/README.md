@@ -14,10 +14,24 @@ Cash Advance (`CA`) records an employee funding request. Approval authorizes a r
 
 Frontend source above lives under the corresponding `packages/src/products/books/{ui,hooks,data,services,validations}/cash-disbursement/cash-advance/` directories. Commit `ba9f54574` removed the `ui/cash-disbursement/shared/` and `hooks/cash-disbursement/shared/` workflow layers. Keep generic UI primitives shared and keep Cash Disbursement workflow, references, and transaction rules in their owning module.
 
+Across the Cash Advance process, keep CV/DV release and reimbursement code in the voucher feature folders, JV liquidation code in Journal Voucher, and AR/CR/OR refund code in each receipt feature folder. Their `ui/` folders contain React screens, tables, drawers, previews, and report PDF builders under `reports/`; `hooks/` own lookups and state; `types/` own contracts; `data/` holds pure row and column helpers; and `services/` holds API operations. The receipt entry UI renders maintenance drawers using state and callbacks from its feature entry support hook.
+
 ## Backend integration
 
 The backend owns request approval, numbering, persistence, release eligibility, settlement balances, and posting validation. Consult `gr8bookslite-backend/docs/modules/cash-disbursement/cash-advance/CASH_ADVANCE_DOCUMENTATION.md` for the API, database, statuses, settings, and regression coverage. Use `gr8bookslite-backend/docs/README.md` for system-wide standards.
 
+When Auto Close Cash Advance is off, the list shows a Close Cash Advance button for rows the backend marks `canManuallyClose`. The action uses the same confirmation and close endpoint as the View page, then refreshes Cash Advance, employee availability, and audit queries. The backend flag includes branch settings, close eligibility, and CA Update permission. The list status cell shows only the status badge; hover or focus it to see available liquidation, closure, and settlement details.
+
+After a partial posted release, the CA View page's Release and Settlement Summary offers new CV/DV release actions for the approved amount still available after pending release reservations and the user's release permissions. A posted release voucher's JV shortcut continues from its source voucher; JV Add resolves the owning CA and, in Combined mode, copies all currently eligible releases. Separate mode copies that one source. The JV form rechecks availability before applying either path.
+
+CA Copy From candidates carry each employee detail's Disbursement Type ID and name. CV and DV copy those values into the matching Disbursement Details row for both single and multiple employee selections.
+
 Preserve the distinction between the displayed transaction number and the stable record ID. For amount approval and Copy From, carry the backend detail ID. Employee-facing validation identifies Party Name. Draft saves, approved amounts, and closure should refresh the relevant request, employee availability, and settlement queries.
 
+Hide CA list and View page status actions when the record's `hasActiveVoucherUsage` is true. The flag follows active CV/DV source usage and prevents offering Cancel, return/undo, approval changes, or Delete Draft when the backend would reject a status change. A cancelled or disapproved source voucher restores action availability after the CA query refreshes. Keep server-side transition and usage checks authoritative.
+
+When Cash Advance opens a new Disbursement Voucher, apply payment defaults after the bank, payment type, and voucher lookups finish loading. For a single-check payment, use the copied bank's check series and the voucher's existing used-number check. Preserve an entered check number for the same bank.
+
 The CA form has attachment state. Verify the backend contract before treating an attachment as persisted.
+
+AR/CR/OR Cash Advance refund copies use the source detail's Disbursement Type name as Collection Type, with the historical Cash Advance Refund label as fallback for older candidates. All four receipt forms (AR, CR, OR, PR) opt in to the receipt Collection Type lookup, which includes Collection Types, Sale of Service records, and Disbursement Types with their posting accounts. PR remains outside the supported Cash Advance refund destinations. Frontend regression coverage is in `packages/src/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi.test.ts`; live browser and database verification remains separate.

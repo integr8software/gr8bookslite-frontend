@@ -27,6 +27,8 @@ import type {
 import type {
   CreateItemBasicInfoDto,
   CreateItemsQuickEntryDto,
+  ImportItemsDto,
+  ImportItemsResponseDto,
   ItemBasicInfoListResponseDto,
   ItemBasicInfoOptionsResponseDto,
   ItemBasicInfoResponseDto,
@@ -522,6 +524,69 @@ export const useItemsControllerCreateQuickEntryV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getItemsControllerCreateQuickEntryV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Import up to 500 items, stopping at the first failed row
+ */
+export const itemsControllerImportItemsV1 = (
+    importItemsDto: ImportItemsDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<ImportItemsResponseDto>(
+      {url: `/api/v1/maintenance/items/import`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: importItemsDto, signal
+    },
+      options);
+    }
+
+
+
+export const getItemsControllerImportItemsV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof itemsControllerImportItemsV1>>, TError,{data: ImportItemsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof itemsControllerImportItemsV1>>, TError,{data: ImportItemsDto}, TContext> => {
+
+const mutationKey = ['itemsControllerImportItemsV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof itemsControllerImportItemsV1>>, {data: ImportItemsDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  itemsControllerImportItemsV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ItemsControllerImportItemsV1MutationResult = NonNullable<Awaited<ReturnType<typeof itemsControllerImportItemsV1>>>
+    export type ItemsControllerImportItemsV1MutationBody = ImportItemsDto
+    export type ItemsControllerImportItemsV1MutationError = unknown
+
+    /**
+ * @summary Import up to 500 items, stopping at the first failed row
+ */
+export const useItemsControllerImportItemsV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof itemsControllerImportItemsV1>>, TError,{data: ImportItemsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof itemsControllerImportItemsV1>>,
+        TError,
+        {data: ImportItemsDto},
+        TContext
+      > => {
+      return useMutation(getItemsControllerImportItemsV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Get pricing details for an item

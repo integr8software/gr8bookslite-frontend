@@ -1,19 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useCollectionTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/collection-type/useCollectionType";
-import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
-import { CollectionTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/collection-type/CollectionTypeQueryKeys";
+import { useEffect, useMemo } from "react";
 import { CollectionTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/collection-type/CollectionTypeDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { useCollectionTypeLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/collection-type/useCollectionTypeLookup";
-import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
-import { createReceiptCwtOptions, createReceiptOutputVatOptions } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
-import { useAlphanumericTaxCodes } from "@gr8books/frontend/shared/hooks/tax/useAlphanumericTaxCodeOptions";
-import { useQuery } from "@tanstack/react-query";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { fetchResponsibilityCenters } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterApi";
-import { ResponsibilityCenterQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterQueryKeys";
 import {
   createCollectionReceiptAccountingRows,
   createBlankCollectionReceiptLineEntry,
@@ -22,20 +9,12 @@ import {
 } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
 import { useCollectionReceiptEntryColumns } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptEntryColumns";
 import { useCollectionReceiptEntryRows } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptEntryRows";
-import type {
-  CollectionReceiptEntryView,
-  CollectionReceiptLineEntry,
-} from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
-import {
-  CollectionReceiptAccountingEntryView,
-  CollectionReceiptCollectionEntryView,
-} from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptEntryColumns";
+import { useCollectionReceiptEntryLookups, useCollectionReceiptEntryMaintenance } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptEntrySupport";
+import type { CollectionReceiptEntryView, CollectionReceiptLineEntry } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
+import { CollectionReceiptAccountingEntryView, CollectionReceiptCollectionEntryView } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptEntryColumns";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
-import {
-  createCollectionReceiptAccountingColumns,
-  createCollectionReceiptCollectionColumns,
-} from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/entries/CollectionReceiptEntryTableColumns";
+import { createCollectionReceiptAccountingColumns, createCollectionReceiptCollectionColumns } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/entries/CollectionReceiptEntryTableColumns";
 
 type CollectionReceiptEntriesProps = {
   entryView: CollectionReceiptEntryView;
@@ -186,11 +165,6 @@ export function CollectionReceiptEntries({
             ]
           : []
       }
-      summaryEndContent={entryView === CollectionReceiptAccountingEntryView ? (
-        <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
-          Variance: {formatCollectionReceiptAmount(variance)}
-        </span>
-      ) : undefined}
       isDraggable
       isReadonly={entryView === CollectionReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -200,7 +174,7 @@ export function CollectionReceiptEntries({
           ? {
               credit: formatCollectionReceiptAmount(totals.credit),
               debit: formatCollectionReceiptAmount(totals.debit),
-              particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatCollectionReceiptAmount(variance)}`,
+              partyName: <span className={joinClasses("block text-left", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>Variance: {formatCollectionReceiptAmount(variance)}</span>,
             }
           : {
               grossReceipt: formatCollectionReceiptAmount(totals.grossReceipt),
@@ -219,7 +193,20 @@ export function CollectionReceiptEntries({
       onRemoveRow={rowHandlers.removeRow}
       {...columnHandlers}
     />
-    {maintenance.drawers}
+    <CollectionTypeDrawer
+      isOpen={!isReadonly && maintenance.collectionTypeRowId !== null}
+      kind="collection"
+      mode="add"
+      permissions={maintenance.collectionTypePermissions}
+      onClose={maintenance.closeCollectionType}
+      onSaved={maintenance.onSavedCollectionType}
+    />
+    <ResponsibilityCenterDrawer
+      isOpen={!isReadonly && maintenance.responsibilityCenterRowId !== null}
+      mode="add"
+      onClose={maintenance.closeResponsibilityCenter}
+      onSaved={maintenance.onSavedResponsibilityCenter}
+    />
     </>
   );
 }

@@ -460,3 +460,12 @@ export type DisbursementVoucherLinkedReferenceOptions = {
 };
 
 export type DisbursementVoucherWorkflowDocument = { id?: string; no?: string };
+export type DisbursementVoucherReportContext = {
+  companyName?: string | null;
+  companyAddress?: string | null;
+  companyTin?: string | null;
+  companyContactNumber?: string | null;
+  companyWebsite?: string | null;
+  companyLogoUrl?: string | null;
+  purchaseRequestReferenceNo?: string | null;
+};

@@ -188,6 +188,7 @@ export const CashVoucherDetailColumnLabels = Object.fromEntries(
 export const CashVoucherDetailColumnWidths = Object.fromEntries(
   CashVoucherDetailColumns.map(({ id, width }) => [id, width]),
 ) as Record<CashVoucherDetailColumnId, number>;
+export const CashVoucherFrozenDetailColumnIds = new Set<CashVoucherDetailColumnId>(["partyName", "disbursementType"]);
 export const CashVoucherProtectedDetailColumnIds = new Set<CashVoucherDetailColumnId>(
   CashVoucherDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
 );

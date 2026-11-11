@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Ban, FilePenLine, LoaderCircle, Power, PowerOff, RotateCcw, Save, ThumbsDown, ThumbsUp } from "lucide-react";
 import type { AppDialogIconTone, AppDialogProps, AppDialogTone } from "@gr8books/frontend/shared/types/app/AppDialogTypes";
@@ -21,6 +21,23 @@ const AppDialogSuccessTone = "success";
 const AppDialogUndoTone = "undo";
 const AppDialogUpdateTone = "update";
 const AppDialogWarningTone = "warning";
+const AppDialogTabStopSelector = "a[href], area[href], button, input, select, textarea, summary, [contenteditable], [tabindex]";
+
+function getDialogTabStops(dialog: HTMLElement) {
+  return Array.from(dialog.querySelectorAll<HTMLElement>(AppDialogTabStopSelector))
+    .filter((element) => element.tabIndex >= 0 && !element.matches(":disabled") && !element.closest("[inert]") &&
+      element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible")
+    .sort((a, b) => (a.tabIndex || Number.MAX_SAFE_INTEGER) - (b.tabIndex || Number.MAX_SAFE_INTEGER));
+}
+
+function focusDialogStart(dialog: HTMLElement, confirmButton: HTMLButtonElement | null) {
+  const tabStops = getDialogTabStops(dialog);
+  const input = tabStops.find((element) => element.matches(
+    'input:not([type="button"], [type="checkbox"], [type="radio"], [type="reset"], [type="submit"]), select, textarea, [contenteditable="true"]',
+  ));
+  const confirm = confirmButton && tabStops.includes(confirmButton) ? confirmButton : null;
+  (input ?? confirm ?? tabStops[0] ?? dialog).focus({ preventScroll: true });
+}
 
 export function AppDialog({
   animateIcon = true,
@@ -46,6 +63,11 @@ export function AppDialog({
   onCancel,
   onConfirm,
 }: AppDialogProps) {
+  const id = useId();
+  const dialogRef = useRef<HTMLElement>(null);
+  const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const confirmationInputRef = useRef<HTMLInputElement>(null);
+  const confirmingRef = useRef(false);
   const [confirmationValue, setConfirmationValue] = useState("");
   const [isConfirming, setIsConfirming] = useState(false);
   const isConfirmPending = isPending || isConfirming;
@@ -54,7 +76,7 @@ export function AppDialog({
   const resolvedIconTone = iconTone === false ? null : (iconTone ?? getDefaultIconTone(tone));
 
   const handleCancel = useCallback(() => {
-    if (isConfirmPending) {
+    if (isConfirmPending || confirmingRef.current) {
       return;
     }
 
@@ -63,37 +85,86 @@ export function AppDialog({
   }, [isConfirmPending, onCancel]);
 
   const handleConfirm = useCallback(async () => {
-    if (isConfirmPending || !canConfirm) {
+    if (isConfirmPending || confirmingRef.current || !canConfirm) {
       return;
     }
 
+    confirmingRef.current = true;
     setConfirmationValue("");
     setIsConfirming(true);
 
     try {
       await onConfirm();
     } finally {
+      confirmingRef.current = false;
       setIsConfirming(false);
     }
   }, [canConfirm, isConfirmPending, onConfirm]);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && closeOnEscape && !isConfirmPending) {
-        handleCancel();
+    const opener = document.activeElement;
+    focusDialogStart(dialog, confirmButtonRef.current);
+
+    const keepFocusInDialog = (event: FocusEvent) => {
+      const activeDialog = Array.from(document.querySelectorAll("[data-app-dialog]")).at(-1);
+      if (activeDialog === dialog && event.target instanceof Node && !dialog.contains(event.target)) {
+        focusDialogStart(dialog, confirmButtonRef.current);
       }
-    }
+    };
 
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("focusin", keepFocusInDialog);
 
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("focusin", keepFocusInDialog);
+      if (opener instanceof HTMLElement && opener.isConnected &&
+        (dialog.contains(document.activeElement) || document.activeElement === document.body)) {
+        opener.focus({ preventScroll: true });
+      }
     };
-  }, [closeOnEscape, isOpen, isConfirmPending, handleCancel]);
+  }, [isOpen]);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const focused = document.activeElement;
+    if (!isOpen || !dialog || (focused !== document.body && !dialog.contains(focused))) return;
+
+    if (focused === document.body || focused === dialog || focused?.matches(":disabled")) {
+      focusDialogStart(dialog, confirmButtonRef.current);
+    }
+  }, [canConfirm, isConfirmPending, isOpen]);
+
+  function handleDialogKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (closeOnEscape && !event.repeat) handleCancel();
+    } else if (event.key === "Enter") {
+      event.stopPropagation();
+      if (event.target === confirmationInputRef.current) {
+        event.preventDefault();
+        if (!event.repeat) void handleConfirm();
+      } else if (event.repeat && event.target === confirmButtonRef.current) {
+        event.preventDefault();
+      }
+    } else if (event.key === "Tab") {
+      const dialog = event.currentTarget;
+      const tabStops = getDialogTabStops(dialog);
+      const first = tabStops[0];
+      const last = tabStops.at(-1);
+      const focused = document.activeElement;
+      const boundary = event.shiftKey ? first : last;
+      if (!(focused instanceof HTMLElement) || !tabStops.includes(focused) || focused === boundary) {
+        event.preventDefault();
+        (event.shiftKey ? last ?? dialog : first ?? dialog).focus();
+      }
+      event.stopPropagation();
+    }
+  }
 
   if (!isOpen) {
     return null;
@@ -104,29 +175,34 @@ export function AppDialog({
       role="presentation"
       className="app-dialog-backdrop fixed inset-0 z-140 flex items-center justify-center bg-slate-950/20 px-4 py-6 backdrop-blur-[1px]"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && closeOnBackdrop && !isConfirmPending) {
-          handleCancel();
-        }
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        if (closeOnBackdrop) handleCancel();
       }}
     >
       <section
+        ref={dialogRef}
+        data-app-dialog=""
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby="app-dialog-title"
-        aria-describedby="app-dialog-description"
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-description`}
+        tabIndex={-1}
+        onKeyDown={handleDialogKeyDown}
         className={`app-dialog-panel w-full ${maxWidthClassName} rounded-lg border border-darknavy/10 bg-white p-5 shadow-[0_28px_90px_rgba(33,39,56,0.24)]`}
       >
         {resolvedIconTone ? <AppDialogStatusIcon animate={animateIcon} icon={statusIcon} tone={resolvedIconTone} /> : null}
-        <h2 id="app-dialog-title" className="text-center text-base font-semibold text-darknavy">
+        <h2 id={`${id}-title`} className="text-center text-base font-semibold text-darknavy">
           {title}
         </h2>
-        <p id="app-dialog-description" className="mt-2 text-center text-sm leading-6 text-darknavy/62">
+        <p id={`${id}-description`} className="mt-2 text-center text-sm leading-6 text-darknavy/62">
           {description}
         </p>
         {confirmationPhrase ? (
           <label className="mt-5 block">
             <span className="text-sm font-semibold text-darknavy">{confirmationLabel}</span>
             <input
+              ref={confirmationInputRef}
               value={confirmationValue}
               onChange={(event) => setConfirmationValue(event.target.value)}
               disabled={isConfirmPending}
@@ -138,6 +214,7 @@ export function AppDialog({
         {content ? <div className="mt-5">{content}</div> : null}
         <div className="mt-5 flex justify-center gap-2">
           <button
+            ref={confirmButtonRef}
             type="button"
             onClick={() => void handleConfirm()}
             disabled={isConfirmPending || !canConfirm}

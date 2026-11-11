@@ -50,6 +50,7 @@ export const DefaultVisibleExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   ),
 ];
 
+export const DisbursementVoucherFrozenDetailColumnIds = new Set<ExpenseEntryColumnId>(["partyName", "disbursementType"]);
 export const ProtectedExpenseEntryColumnIds = new Set<ExpenseEntryColumnId>(["disbursementType", "amount"]);
 
 export const DisbursementAccountingGridTaxRateOptions = ["0%", "1%", "2%", "5%", "12%"];

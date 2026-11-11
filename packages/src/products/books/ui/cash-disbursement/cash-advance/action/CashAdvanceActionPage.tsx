@@ -23,11 +23,12 @@ import {
   calculateCashAdvanceTotal,
   createCashAdvanceResponsibilityCenterDropdownOptions,
   createCashAdvanceResponsibilityCenterInitialValues,
+  replaceCashAdvanceRow,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
 import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { replaceCashAdvanceRow, useCashAdvanceActionForm, useCashAdvanceClosure } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
+import { useCashAdvanceActionForm, useCashAdvanceClosure } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
@@ -124,11 +125,13 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     !["CANCELLED", "DISAPPROVED"].includes(document.status)) ?? [];
   const singleRelease = releaseDocuments.length === 1 ? releaseDocuments[0] : undefined;
   const linkedJournal = singleRelease && releaseSummary.data?.journalVouchers.find((journal) =>
+    journal.sources?.some((source) => source.type === singleRelease.type && source.documentId === singleRelease.documentId) ||
     journal.sourceType === singleRelease.type && journal.sourceDocumentId === singleRelease.documentId);
+  const pendingReleaseAmount = releaseSummary.data?.pendingReleaseDocuments.reduce((sum, document) => sum + Number(document.amount), 0) ?? 0;
   const canCreateRelease = Boolean(form.record && releaseSummary.data &&
     form.record.status === CashAdvanceStatuses.Saved &&
     Number(releaseSummary.data.amounts.approved) - Number(releaseSummary.data.amounts.released) -
-      Number(releaseSummary.data.amounts.releaseCancelled) > 0);
+      Number(releaseSummary.data.amounts.releaseCancelled) - pendingReleaseAmount > 0);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories("CA");
@@ -157,6 +160,8 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     [responsibilityCenterStore.classifications, responsibilityCenterStore.types],
   );
   const canStartPayment = !singleRelease && (mode !== "view" || form.record?.status === CashAdvanceStatuses.ForApproval || canCreateRelease);
+  const canCreateCvRelease = Boolean(canCreateRelease && releaseSummary.data?.permissions.canCreateCv);
+  const canCreateDvRelease = Boolean(canCreateRelease && releaseSummary.data?.permissions.canCreateDv);
   async function handleCreatePayment(kind: "CV" | "DV") {
     if (form.isSubmitting) return;
     const saved = mode === "view" ? form.record : await form.saveForWorkflow(
@@ -275,6 +280,9 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
                 isLoading={releaseSummary.isLoading}
                 isError={releaseSummary.isError}
                 onRetry={() => void releaseSummary.refetch()}
+                canCreateCv={mode === "view" && canCreateCvRelease}
+                canCreateDv={mode === "view" && canCreateDvRelease}
+                onCreateRelease={mode === "view" ? (kind) => void handleCreatePayment(kind) : undefined}
                 onClose={mode === "view" ? closure.requestClose : undefined}
                 isClosing={closure.isPending}
               />

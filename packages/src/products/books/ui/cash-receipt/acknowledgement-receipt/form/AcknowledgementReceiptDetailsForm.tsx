@@ -75,7 +75,7 @@ export function AcknowledgementReceiptDetailsForm({
 
   if (section === "customer") {
     return (
-      <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5">
+      <div className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5">
         <FieldShell controlId="acknowledgement-receipt-party" label="Party Name" isRequired>
           <AppLookupDropdown
             id="acknowledgement-receipt-party"
@@ -117,7 +117,7 @@ export function AcknowledgementReceiptDetailsForm({
             }}
           />
         </FieldShell>
-        <div className="grid min-w-0 gap-2.5 md:grid-cols-2">
+        <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
           <FieldShell controlId="acknowledgement-receipt-currency" label="Currency" isRequired>
             <AppAdvancedDropdown
               id="acknowledgement-receipt-currency"
@@ -158,8 +158,8 @@ export function AcknowledgementReceiptDetailsForm({
   }
 
   return (
-    <div className="transaction-compact-fields transaction-square-compact-fields min-w-0">
-      <div className="grid min-w-0 gap-2.5 md:grid-cols-2">
+    <div className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields min-w-0">
+      <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
         {hasPaymentFields ? (
           <div className="grid min-w-0 content-start gap-2.5">
             {isCheck ? (
@@ -314,7 +314,8 @@ function FieldShell({
 }) {
   return (
     <div
-      className={`grid min-w-0 gap-2 sm:items-start ${compact ? "sm:grid-cols-[max-content_minmax(0,1fr)]" : "sm:grid-cols-[9rem_minmax(0,1fr)]"}`}
+      data-transaction-field=""
+      className={`grid min-w-0 gap-2 ${compact ? "[--transaction-form-label-width:max-content]" : ""}`}
     >
       <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
         {label}

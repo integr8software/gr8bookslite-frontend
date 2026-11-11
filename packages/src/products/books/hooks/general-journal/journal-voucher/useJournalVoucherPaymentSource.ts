@@ -23,14 +23,14 @@ export function useJournalVoucherPaymentSource(
           : (await fetchCashVoucherList({ branchUnitId: activeBranchId ?? undefined, search: sourceNo, limit: 100 })).data.find(
               (candidate) => candidate.voucherNo.toLowerCase() === sourceNo.toLowerCase(),
             );
-        return voucher ? { id: voucher.id, no: voucher.voucherNo, kind: "CV" as const, referenceNo: voucher.voucherReferenceNo } : null;
+        return voucher ? { id: voucher.id, no: voucher.voucherNo, kind: "CV" as const, referenceNo: voucher.voucherReferenceNo, referenceModule: voucher.referenceModule } : null;
       }
       const voucher = sourceId
         ? await fetchDisbursementVoucherById(sourceId)
         : (await fetchDisbursementVoucherList({ branchUnitId: activeBranchId ?? undefined, search: sourceNo, limit: 100 })).data.find(
             (candidate) => candidate.voucherNo.toLowerCase() === sourceNo.toLowerCase(),
           );
-      return voucher ? { id: voucher.id, no: voucher.voucherNo, kind: "DV" as const, referenceNo: voucher.voucherReferenceNo } : null;
+      return voucher ? { id: voucher.id, no: voucher.voucherNo, kind: "DV" as const, referenceNo: voucher.voucherReferenceNo, referenceModule: voucher.referenceModule } : null;
     },
   });
 }

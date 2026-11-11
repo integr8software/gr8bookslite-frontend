@@ -75,6 +75,7 @@ export function ModuleDataEntryTableHeader<TRow>({
         {columns.map((column, index) => (
           <th
             key={column.id}
+            data-sticky-left={column.stickyLeft || undefined}
             onDragEnd={onColumnDragEnd}
             onDragOver={(event) => {
               if (draggedColumnId && draggedColumnId !== column.id) {

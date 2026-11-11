@@ -1,4 +1,5 @@
 "use client";
+import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
@@ -110,7 +111,7 @@ export function useCashAdvanceReimbursementReference(referenceText: string, summ
   return { row: enabled ? row : undefined, isLoading: journalQuery.isLoading, isError: journalQuery.isError, refetch: journalQuery.refetch };
 }
 
-export function useCashAdvanceClosure(recordId: string | undefined, onClosed: () => Promise<void>) {
+export function useCashAdvanceClosure(recordId: string | undefined, onClosed?: () => Promise<void>) {
   const queryClient = useQueryClient();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const closeMutation = useMutation({
@@ -123,7 +124,7 @@ export function useCashAdvanceClosure(recordId: string | undefined, onClosed: ()
         queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() }),
         queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.cashAdvancePartyOptions() }),
         queryClient.invalidateQueries({ queryKey: WorkspaceAuditLogQueryKeys.records() }),
-        onClosed(),
+        onClosed?.(),
       ]).catch(() => toast.error("Cash Advance closed, but the screen could not refresh. Reload to see the updated balances."));
     },
     onError: (error: unknown) => {
@@ -689,6 +690,7 @@ export function useCashAdvanceActionForm(
     draft.discardDraft();
   }
 
+  useCashProcessAssistantPrefill("CA", mode === CashAdvanceActionModes.Add, setValues);
   return {
     availabilityWarning,
     reloadRecord,
@@ -1005,12 +1007,4 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
     statusFilter,
     table,
   };
-}
-
-export function replaceCashAdvanceRow<TRow extends { id: string }>(rows: TRow[], rowId: string, updates: Partial<TRow>) {
-  return rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row));
-}
-
-export function removeCashAdvanceRow<TRow extends { id: string }>(rows: TRow[], rowId: string) {
-  return rows.length > 1 ? rows.filter((row) => row.id !== rowId) : rows;
 }

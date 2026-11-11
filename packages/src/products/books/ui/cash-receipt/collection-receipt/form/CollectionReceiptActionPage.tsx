@@ -1,5 +1,7 @@
 "use client";
 
+import type { CollectionReceiptModuleConfig } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
+
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 
@@ -13,7 +15,6 @@ import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services
 import {
   useCollectionReceiptActionForm,
   useCollectionReceiptCurrency,
-  type CollectionReceiptModuleConfig,
 } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
 import { useCollectionReceiptCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptCopyFrom";
 
@@ -100,6 +101,7 @@ function CollectionReceiptActionInner<TReceipt>({
   const sourceKey = searchParams.get("source")?.replaceAll("-", " ").toLowerCase() ?? null;
   const sourceId = searchParams.get("sourceId");
   const sourceNo = searchParams.get("sourceNo");
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? (searchParams.get("assistantSourceCode") === "CA" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const autoCopiedRefundRef = useRef("");
   const billingCopyFromRecords = useCollectionReceiptCopyFrom(
     activeBranchId,
@@ -148,11 +150,15 @@ function CollectionReceiptActionInner<TReceipt>({
   );
   useEffect(() => {
     if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || autoCopiedRefundRef.current === sourceCaNo) return;
+    if (receiptForm.restoredLocalDraftRef.current || receiptForm.values.cashAdvanceRefundNo?.toLowerCase() === sourceCaNo.toLowerCase()) {
+      autoCopiedRefundRef.current = sourceCaNo;
+      return;
+    }
     autoCopiedRefundRef.current = sourceCaNo;
     const source = refundCopyRecords.find((record) => record.sourceNo.toLowerCase() === sourceCaNo.toLowerCase());
     if (source) receiptForm.applyCopyFrom([source.id]);
     else toast.error("This Cash Advance has no refund available.");
-  }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCopyRecords, receiptForm.applyCopyFrom]);
+  }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCopyRecords, receiptForm.applyCopyFrom, receiptForm.values.cashAdvanceRefundNo]);
   const receiptCurrency = useCollectionReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateCollectionReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
@@ -204,6 +210,10 @@ function CollectionReceiptActionInner<TReceipt>({
 
   useEffect(() => {
     if (mode !== "add" || !sourceId || !sourceKey || appliedSourceId.current === sourceId) return;
+    if (receiptForm.restoredLocalDraftRef.current) {
+      appliedSourceId.current = sourceId;
+      return;
+    }
     const sourceRecord = availableCopyFromRecords.find(
       (record) => record.source.toLowerCase() === sourceKey && record.sourceRecordId === sourceId,
     );
@@ -221,6 +231,7 @@ function CollectionReceiptActionInner<TReceipt>({
       <section className="grid gap-5">
         <CollectionReceiptActionHeader
           baseHref={baseHref}
+          hasDiscardableChanges={receiptForm.hasDiscardableChanges}
           copyFromRecords={availableCopyFromRecords}
           copyFromSources={availableCopyFromSources}
           mode={mode}
@@ -231,6 +242,8 @@ function CollectionReceiptActionInner<TReceipt>({
           onPreview={() => setIsReportPreviewOpen(true)}
           onSubmit={() => receiptForm.requestSubmit(false)}
           isSubmitting={receiptForm.isSubmitting}
+          onBack={receiptForm.saveLocalDraft}
+          onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
         {mode === "add" ? (
@@ -283,7 +296,7 @@ function CollectionReceiptActionInner<TReceipt>({
             },
           ]}
         />
-        <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        <div className="transaction-form-panels grid min-w-0 gap-4">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <CollectionReceiptDetailsForm
               section="customer"
@@ -352,9 +365,13 @@ function CollectionReceiptActionInner<TReceipt>({
           title="Collection Receipt Totals"
           rows={[
             { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt)}` },
+            { label: "Subtotal (Gross Amount)", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt) },
+            { label: "Net of VAT", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
+            { label: "Output VAT", value: formatCollectionReceiptAmount(receiptTotals.vat) },
+            { label: "Less: Withholding Tax", value: `− ${formatCollectionReceiptAmount(receiptTotals.ewt)}` },
           ]}
           totalLabel="Total Amount Received"
-          totalValue={`${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
+          totalValue={formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
         />
         <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
           {receiptTotals.grossReceipt > 0 && receiptForm.values.paymentType && !settlementAccount.accountCode &&

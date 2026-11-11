@@ -371,6 +371,7 @@ export const RevolvingFundItemColumnWidths: Record<RevolvingFundItemColumnId, nu
   type: 220,
   disburseAmount: 135,
 };
+export const RevolvingFundFrozenItemColumnIds = new Set<RevolvingFundItemColumnId>(["supplierName", "disbursementType"]);
 export const RevolvingFundProtectedItemColumnIds = new Set<RevolvingFundItemColumnId>([
   "disbursementType",
   "amount",

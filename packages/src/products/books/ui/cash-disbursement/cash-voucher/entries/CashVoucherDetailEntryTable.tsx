@@ -8,6 +8,7 @@ import {
   CashVoucherDetailColumnWidths,
   CashVoucherDefaultVisibleDetailColumnIds,
   CashVoucherDetailColumnLabels,
+  CashVoucherFrozenDetailColumnIds,
   CashVoucherProtectedDetailColumnIds,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import {
@@ -54,7 +55,7 @@ export function CashVoucherDetailEntryTable({
 }: CashVoucherDetailEntryTableProps) {
   const defaultColumnLabels = useMemo(() => isCashAdvanceFlow ? { ...CashVoucherDetailColumnLabels, amount: "Amount" } : CashVoucherDetailColumnLabels, [isCashAdvanceFlow]);
   const {
-    columnOrder: expenseColumnOrder,
+    columnOrder: savedExpenseColumnOrder,
     visibleColumnIds: visibleExpenseColumnIds,
     columnWidths: expenseColumnWidths,
     columnLabels: expenseColumnLabels,
@@ -77,6 +78,14 @@ export function CashVoucherDetailEntryTable({
       ? { ...expenseColumnLabels, disbursementType: "Disbursement Type" }
       : expenseColumnLabels,
     [expenseColumnLabels],
+  );
+
+  const expenseColumnOrder = useMemo(
+    () => [
+      ...savedExpenseColumnOrder.filter((id) => CashVoucherFrozenDetailColumnIds.has(id)),
+      ...savedExpenseColumnOrder.filter((id) => !CashVoucherFrozenDetailColumnIds.has(id)),
+    ],
+    [savedExpenseColumnOrder],
   );
 
   const visibleExpenseColumnOrder = expenseColumnOrder.filter((columnId) => visibleExpenseColumnIds.includes(columnId));
@@ -143,6 +152,7 @@ export function CashVoucherDetailEntryTable({
           return {
             ...col,
             header: displayColumnLabels[columnId] || col.header,
+            stickyLeft: CashVoucherFrozenDetailColumnIds.has(columnId),
             width: expenseColumnWidths[columnId] ?? col.width,
           };
         })
@@ -163,7 +173,11 @@ export function CashVoucherDetailEntryTable({
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
-    if (isExpenseEntryColumnId(fromId) && isExpenseEntryColumnId(toId)) {
+    if (
+      isExpenseEntryColumnId(fromId) &&
+      isExpenseEntryColumnId(toId) &&
+      CashVoucherFrozenDetailColumnIds.has(fromId) === CashVoucherFrozenDetailColumnIds.has(toId)
+    ) {
       moveColumn(fromId, toId);
     }
   }

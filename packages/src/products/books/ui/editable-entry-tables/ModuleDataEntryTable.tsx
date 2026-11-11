@@ -91,8 +91,19 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   const canEditRows = !isReadonly;
   const canEditColumns =
     (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
-  const shouldEnableVerticalScroll = !autoGrow && rows.length > maxVisibleRows;
-  const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer), [columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer]);
+  const shouldEnableVerticalScroll = !autoGrow && rows.length > 8;
+  const displayColumns = useMemo(() => {
+    const sizedColumns = createFullWidthColumns(columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer);
+    const frozenWidth = sizedColumns.reduce(
+      (width, column) => width + (column.stickyLeft ? getColumnDisplayWidth(column) ?? 0 : 0),
+      0,
+    );
+    // Leave room for at least one scrollable column on narrow screens.
+    if (frozenWidth > 0 && containerWidth > 0 && containerWidth - rowNumberColumnWidth - frozenWidth < clampColumnWidth(0)) {
+      return sizedColumns.map((column) => column.stickyLeft ? { ...column, stickyLeft: false } : column);
+    }
+    return sizedColumns;
+  }, [columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer]);
 
   const updateRowMenuPosition = useCallback((rowId: string) => {
     const trigger = rowMenuTriggerRefs.current.get(rowId);

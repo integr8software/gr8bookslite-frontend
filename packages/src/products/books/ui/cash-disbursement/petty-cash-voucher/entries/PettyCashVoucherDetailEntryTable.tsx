@@ -3,6 +3,7 @@ import {
   PettyCashVoucherDefaultItemColumnIds,
   PettyCashVoucherDefaultVisibleItemColumnIds,
   PettyCashVoucherDetailTablePreferencesStorageKey,
+  PettyCashVoucherFrozenItemColumnIds,
   PettyCashVoucherItemColumnLabels,
   PettyCashVoucherItemColumnWidths,
   PettyCashVoucherProtectedItemColumnIds,
@@ -55,7 +56,7 @@ export function PettyCashVoucherDetailEntryTable({
   vatOptions,
 }: PettyCashVoucherDetailEntryTableProps) {
   const {
-    columnOrder,
+    columnOrder: savedColumnOrder,
     visibleColumnIds,
     columnWidths,
     columnLabels,
@@ -73,6 +74,14 @@ export function PettyCashVoucherDetailEntryTable({
     defaultColumnLabels: PettyCashVoucherItemColumnLabels,
     protectedColumnIds: PettyCashVoucherProtectedItemColumnIds,
   });
+  const columnOrder = useMemo(
+    () => [
+      ...savedColumnOrder.filter((id) => PettyCashVoucherFrozenItemColumnIds.has(id)),
+      ...savedColumnOrder.filter((id) => !PettyCashVoucherFrozenItemColumnIds.has(id)),
+    ],
+    [savedColumnOrder],
+  );
+
   const resolvedColumnLabels = useMemo(
     () => ({
       ...columnLabels,
@@ -162,6 +171,7 @@ export function PettyCashVoucherDetailEntryTable({
           return {
             ...col,
             header: resolvedColumnLabels[columnId] || col.header,
+            stickyLeft: PettyCashVoucherFrozenItemColumnIds.has(columnId),
             width: columnWidths[columnId] ?? col.width,
           };
         })
@@ -182,7 +192,11 @@ export function PettyCashVoucherDetailEntryTable({
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
-    if (isItemColumnId(fromId) && isItemColumnId(toId)) {
+    if (
+      isItemColumnId(fromId) &&
+      isItemColumnId(toId) &&
+      PettyCashVoucherFrozenItemColumnIds.has(fromId) === PettyCashVoucherFrozenItemColumnIds.has(toId)
+    ) {
       moveColumn(fromId, toId);
     }
   }

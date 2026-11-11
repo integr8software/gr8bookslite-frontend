@@ -154,6 +154,7 @@ export type JournalVoucherLineField = keyof JournalVoucherLine;
 
 export type JournalVoucherFormErrors = Partial<Record<keyof JournalVoucherFormValues | "balance", string>> & {
   lineErrors?: Record<string, Partial<Record<keyof JournalVoucherLine, string>>>;
+  detailErrors?: Record<string, Partial<Record<"partyName" | "transactionDetail" | "grossAmount", string>>>;
 };
 
 export type JournalVoucherActionMode = "add" | "edit" | "view";

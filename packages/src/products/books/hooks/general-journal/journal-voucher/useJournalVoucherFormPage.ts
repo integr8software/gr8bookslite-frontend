@@ -144,6 +144,7 @@ export function useJournalVoucherFormPage() {
     ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
     : JSON.stringify(values) !== JSON.stringify(initialValues);
   const [errors, setErrors] = useState<JournalVoucherFormErrors>({});
+  const [saveConfirmation, setSaveConfirmation] = useState<{ status: "Draft" | "For Approval"; nextReceiptHref?: string } | null>(null);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isExchangeRateLoading, setIsExchangeRateLoading] = useState(false);
   const exchangeRateRequestIdRef = useRef(0);
@@ -531,6 +532,19 @@ export function useJournalVoucherFormPage() {
         };
       }),
     }));
+    setErrors((current) => {
+      const rowErrors = { ...current.detailErrors?.[detailId] };
+      if ("grossAmount" in patch) delete rowErrors.grossAmount;
+      if ("partyName" in patch) delete rowErrors.partyName;
+      if ("maintenanceTypeId" in patch || "accountCode" in patch) delete rowErrors.transactionDetail;
+      return {
+        ...current,
+        detailErrors: current.detailErrors ? { ...current.detailErrors, [detailId]: rowErrors } : undefined,
+        sourceDetails: undefined,
+        lines: undefined,
+        balance: undefined,
+      };
+    });
   }
 
   function removeDetail(detailId: string) {
@@ -540,6 +554,11 @@ export function useJournalVoucherFormPage() {
       if (detail?.source !== "JV") return current;
       const sourceDetails = current.sourceDetails.filter((item) => item.id !== detailId);
       return { ...current, sourceDetails: sourceDetails.length ? sourceDetails : [createJournalVoucherDetail({ particulars: current.remarks })] };
+    });
+    setErrors((current) => {
+      const detailErrors = { ...current.detailErrors };
+      delete detailErrors[detailId];
+      return { ...current, detailErrors, sourceDetails: undefined, lines: undefined, balance: undefined };
     });
   }
 
@@ -933,41 +952,51 @@ export function useJournalVoucherFormPage() {
     setErrors((current) => ({ ...current, balance: undefined, lines: undefined }));
   }
 
-  async function saveVoucher(status: "Draft" | "For Approval", nextReceiptHref?: string) {
-    if (isReadonly) {
-      return;
+  function validateEntry(status: "Draft" | "For Approval") {
+    if (isReadonly || isMutating) {
+      return false;
     }
 
     if (copiedSource && !linkedSource) {
       toast.error("Load the linked payment voucher before saving.");
-      return;
+      return false;
     }
 
     const submitValues = { ...displayValues, status };
     const nextErrors = validateJournalVoucherForm(submitValues);
-    if (status === "Draft") {
-      delete nextErrors.lines;
-      delete nextErrors.lineErrors;
-      delete nextErrors.balance;
-      if (mode === "add") delete nextErrors.transactionNo;
-    }
+    if (status === "Draft" && mode === "add") delete nextErrors.transactionNo;
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       toast.error("Please fix the highlighted journal voucher fields before saving.");
-      return;
+      return false;
     }
 
     if (mode === "edit" && !existingRecord) {
       toast.error("Could not find the journal voucher to update.");
+      return false;
+    }
+    setErrors({});
+    return true;
+  }
+
+  function requestSave(status: "Draft" | "For Approval", nextReceiptHref?: string) {
+    if (validateEntry(status)) setSaveConfirmation({ status, nextReceiptHref });
+  }
+
+  async function saveVoucher(status: "Draft" | "For Approval", nextReceiptHref?: string) {
+    if (!validateEntry(status)) {
+      setSaveConfirmation(null);
       return;
     }
+    const submitValues = { ...displayValues, status };
 
     try {
       const savedRecord = mode === "edit" && existingRecord
         ? await updateRecord(updateJournalVoucherFromForm(existingRecord, submitValues))
         : await addRecord(createJournalVoucherFromForm(submitValues));
       draft.clearDraft();
+      setSaveConfirmation(null);
       if (nextReceiptHref) {
         if (savedRecord.status === "Posted") router.push(nextReceiptHref);
         else {
@@ -982,7 +1011,7 @@ export function useJournalVoucherFormPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void saveVoucher("For Approval");
+    requestSave("For Approval");
   }
 
   function discardDraft() {
@@ -1052,6 +1081,9 @@ export function useJournalVoucherFormPage() {
     discardDraft,
     saveDraft: draft.saveDraft,
     saveVoucher,
+    requestSave,
+    saveConfirmation,
+    cancelSaveConfirmation: () => setSaveConfirmation(null),
     existingRecord,
     handleConfirmCancelVoucher,
     handleInputChange,

@@ -16,7 +16,7 @@ Owner: `gr8bookslite-backend/src/books/system-administration/module-settings/mod
 | `allowPartyLimitOverride` | true | Employee-specific `cashAdvanceLimit` can override default limit |
 | `allowConcurrentRequests` | false | Existing company-wide For Approval/Posted employee request blocks another submitted request |
 | `allowMultipleRefundDestinations` | false | A CA cannot switch across multiple refund receipt types unless enabled |
-| `allowedRefundDocumentTypes` | AR, CR, OR | Enabled refund destinations; provisional receipt is excluded |
+| `allowedRefundDocumentTypes` | AR | Enabled refund destinations; saved CR/OR selections are respected; provisional receipt is excluded |
 
 Settings can be stored for company/branch. Older branch data missing Auto Close or JV release mode explicitly inherits the company value. Other setting fields use their implemented fallback/default logic; do not claim universal field-by-field inheritance without checking `getCashAdvanceSettings`.
 

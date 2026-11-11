@@ -136,21 +136,21 @@ export const DefaultExpenseEntryColumnWidths: Record<ExpenseEntryColumnId, numbe
 };
 
 export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
-  "partyName",
   "accountCode",
   "accountName",
   "debit",
   "credit",
+  "partyName",
   "particulars",
   "refId",
 ];
 
 export const DefaultVisibleDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
-  "partyName",
   "accountCode",
   "accountName",
   "debit",
   "credit",
+  "partyName",
   "particulars",
 ];
 

@@ -46,17 +46,57 @@ function documentHref(document: Pick<SettlementSummary["documents"][number], "ty
 }
 
 export function createCashAdvanceReferenceRows(summary: SettlementSummary, includeCashAdvance = false): ModuleReferenceRow[] {
-  const documents = [...summary.documents, ...(summary.pendingReleaseDocuments ?? [])];
+  const documents = [...summary.documents, ...(summary.pendingReleaseDocuments ?? []).map((document) => ({ ...document, purpose: "ADVANCE_RELEASE" as const }))];
   const rows: ModuleReferenceRow[] = includeCashAdvance && summary.id && summary.transactionNo ? [{ moduleRefNo: summary.transactionNo, sourceModule: "Cash Advance", amount: formatCashAdvanceAmount(Number(summary.amounts.requested)), referenceDate: summary.documentDate ? formatTransactionDisplayDate(summary.documentDate) : "Unavailable", href: getCashAdvanceViewLink(summary.id) }] : [];
   // References describe the document links, including documents that are not posted.
-  rows.push(...documents.map((document) => ({
+  const documentRow = (document: typeof documents[number]): ModuleReferenceRow => ({
     moduleRefNo: document.number ?? `${document.type} #${document.documentId}`,
     sourceModule: moduleNames[document.type],
     amount: formatCashAdvanceAmount(Number(document.amount)),
     referenceDate: document.documentDate ? formatTransactionDisplayDate(document.documentDate) : "Unavailable",
     href: documentHref(document),
-  })));
+  });
+  rows.push(...documents.filter((document) => document.purpose === "ADVANCE_RELEASE").map(documentRow));
   rows.push(...(summary.journalVouchers ?? []).map(createCashAdvanceJournalReferenceRow));
+  rows.push(...documents.filter((document) => document.purpose !== "ADVANCE_RELEASE").map(documentRow));
   return Array.from(new Map(rows.map((row) => [row.href ?? row.moduleRefNo, row])).values());
+}
+
+export function createCashAdvanceWorkflowStages(summary: SettlementSummary) {
+  const documents = [...summary.documents, ...(summary.pendingReleaseDocuments ?? []).map((document) => ({ ...document, purpose: "ADVANCE_RELEASE" as const }))];
+  const uniqueDocuments = Array.from(new Map(documents.map((document) => [`${document.type}:${document.documentId}`, document])).values());
+  const documentReference = (document: typeof uniqueDocuments[number]) => ({
+    label: `${moduleNames[document.type]} ${document.number ?? `#${document.documentId}`} · ${summary.currencyCode} ${formatCashAdvanceAmount(Number(document.amount))} · ${document.status}`,
+    href: documentHref(document),
+  });
+  const releases = uniqueDocuments.filter((document) => document.purpose === "ADVANCE_RELEASE").map(documentReference);
+  const liquidations = (summary.journalVouchers ?? []).map((journal) => ({
+    label: `Journal Voucher ${journal.number} · ${summary.currencyCode} ${journal.amount == null ? "Amount unavailable" : formatCashAdvanceAmount(Number(journal.amount))} · ${journal.status}`,
+    href: `${JournalVoucherHref}/view/${journal.id}`,
+  }));
+  const settlements = uniqueDocuments.filter((document) => document.purpose !== "ADVANCE_RELEASE").map((document) => ({
+    ...documentReference(document),
+    label: `${document.purpose === "REFUND" ? "Refund" : "Reimbursement"} · ${documentReference(document).label}`,
+  }));
+  const stage = (code: string, label: string, references: Array<{ label: string; href: string }>) => ({
+    code,
+    label,
+    documentNo: references.length ? `${references.length} ${references.length === 1 ? "transaction" : "transactions"}` : undefined,
+    href: references.length === 1 ? references[0].href : undefined,
+    references,
+  });
+  return [
+    stage("DV/CV", "Releases (CV/DV)", releases),
+    stage("JV", "Liquidations (JV)", liquidations),
+    stage("SETTLEMENT", "Settlements (CV/DV/AR/CR/OR)", settlements),
+  ];
+}
+
+export function sortCashAdvanceReferenceRows(rows: ModuleReferenceRow[], summary?: SettlementSummary | null): ModuleReferenceRow[] {
+  if (!summary) return rows;
+  const key = (row: ModuleReferenceRow) => `${row.sourceModule ?? ""}:${row.moduleRefNo}`.toUpperCase();
+  const order = new Map(createCashAdvanceReferenceRows(summary, true).map((row, index) => [key(row), index]));
+  return [...rows].sort((left, right) =>
+    (order.get(key(left)) ?? Number.MAX_SAFE_INTEGER) - (order.get(key(right)) ?? Number.MAX_SAFE_INTEGER));
 }
 

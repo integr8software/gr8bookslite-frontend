@@ -1798,14 +1798,15 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     paymentTypeStore.isLoading, isVoucherListLoading, cashAdvanceCopyFromCandidates, handleCopyFrom]);
 
   useEffect(() => {
-    if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceCaNo ||
-      !reimbursementCandidatesQuery.isSuccess || paymentTypeStore.isLoading) return;
-    autoCopiedCaNoRef.current = sourceCaNo;
-    const source = reimbursementCandidates.find((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase() &&
-      (!sourceJvId || candidate.journalVoucherId === sourceJvId));
-    if (!source) { toast.error("No reimbursement is available from this liquidation Journal Voucher."); return; }
+    const sourceKey = `${sourceCaNo}:${sourceJvId}`;
+    if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceKey ||
+      !reimbursementCandidatesQuery.isSuccess || !reimbursementCandidatesQuery.isFetchedAfterMount || reimbursementCandidatesQuery.isFetching || paymentTypeStore.isLoading) return;
+    autoCopiedCaNoRef.current = sourceKey;
+    const source = reimbursementCandidates.find((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase());
+    if (!source) { toast.error("No reimbursement is currently available for this Cash Advance."); return; }
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.CashAdvanceReimbursement}:${source.id}`]);
-  }, [mode, sourceCaNo, sourceJvId, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess, reimbursementCandidates, paymentTypeStore.isLoading, handleCopyFrom]);
+  }, [mode, sourceCaNo, sourceJvId, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess,
+    reimbursementCandidatesQuery.isFetchedAfterMount, reimbursementCandidatesQuery.isFetching, reimbursementCandidates, paymentTypeStore.isLoading, handleCopyFrom]);
 
   useEffect(() => {
     if (mode !== DisbursementVoucherActionModes.Add || !(sourcePcrId || sourcePcrNo) || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;

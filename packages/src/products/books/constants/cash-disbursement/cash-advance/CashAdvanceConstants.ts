@@ -341,11 +341,11 @@ export const CashAdvanceProtectedItemColumnIds = new Set(["partyName", "amount"]
 export const CashAdvanceAccountingTablePreferencesStorageKey = "gr8books:cash-advance:accounting-table-preferences";
 
 export const CashAdvanceDefaultAccountingColumnIds: CashAdvanceAccountingColumnId[] = [
-  "partyName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
+  "partyName",
   "particulars",
 ];
 

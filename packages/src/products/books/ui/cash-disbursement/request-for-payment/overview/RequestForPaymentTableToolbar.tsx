@@ -22,30 +22,25 @@ export function RequestForPaymentTableToolbar({
       className="!grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none"
       data-spotlight-id="maintenance-table-filters"
     >
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <ModuleTableSearch
-            label="Search payment requests"
-            value={page.query}
-            onChange={page.setQuery}
-            placeholder="Search by Request No., Payee, or Method"
-          />
-        </div>
+      <ModuleTableSearch
+        label="Search payment requests"
+        value={page.query}
+        onChange={page.setQuery}
+        placeholder="Search by Request No., Payee, or Method"
+      />
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_7rem]">
         <DateRangePicker label="Document Date" value={page.dateRange} onChange={page.setDateRange} />
         <AmountRangePicker label="Total Amount" value={page.amountRange} onChange={page.setAmountRange} />
-      </div>
-      <div
-        className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem] gap-2"
-        data-spotlight-id="maintenance-table-options"
-      >
         <ModuleTableFilterSelect
           label="Status"
           value={page.statusFilter}
           options={RequestForPaymentStatusOptions.map((status) => ({ label: status, value: status }))}
           onChange={page.setStatusFilter}
         />
-        <ModuleTableColumnVisibilityButton table={page.table} />
-        <ModuleTableResetButton className="px-2" onClick={onRefresh} />
+        <div className="grid grid-cols-2 gap-2" data-spotlight-id="maintenance-table-options">
+          <ModuleTableColumnVisibilityButton table={page.table} />
+          <ModuleTableResetButton className="px-2" onClick={onRefresh} />
+        </div>
       </div>
     </ModuleTableToolbar>
   );

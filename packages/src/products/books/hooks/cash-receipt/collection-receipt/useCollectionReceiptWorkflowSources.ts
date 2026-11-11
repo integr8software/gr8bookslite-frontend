@@ -10,7 +10,7 @@ import {
   fetchCashAdvanceReceiptSource,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
 import { getCashAdvanceReference } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
-import { createCashAdvanceReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import { createCashAdvanceReferenceRows, sortCashAdvanceReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { type CollectionReceiptLinkedReferenceOptions } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 
@@ -84,7 +84,7 @@ export function useCollectionReceiptLinkedReferences({
   const isLoading = source.isLoading || receiptSource.isLoading || settlement.isLoading;
   const isError = source.isError || receiptSource.isError || settlement.isError;
   return {
-    mergedRows,
+    mergedRows: sortCashAdvanceReferenceRows(mergedRows, settlement.data),
     isLoading,
     isError,
     hasLinkedRows: linkedRows.length > 0,

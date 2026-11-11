@@ -830,12 +830,18 @@ select.app-select-control:not(:disabled) {
     --transaction-form-label-width: min(42%, 10rem);
   }
 
-  .transaction-form-panel .receipt-currency-row {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  .transaction-form-columns > .journal-voucher-remarks-field {
+    /* Match the label width of a field in the first half of this grid. */
+    --transaction-form-label-width: min(calc(19.5% - 0.125rem), 8.5rem);
   }
 
-  .transaction-form-panel .receipt-currency-field {
-    grid-template-columns: 10rem minmax(0, 1fr);
+  .transaction-form-panel .receipt-currency-row {
+    grid-template-columns: min(42%, 10rem) minmax(0, 1fr) max-content minmax(0, 1fr);
+    column-gap: 0.5rem;
+  }
+
+  .transaction-form-panel .receipt-currency-row > [data-transaction-field] {
+    display: contents;
   }
 
   .transaction-form-panel .receipt-header-field {

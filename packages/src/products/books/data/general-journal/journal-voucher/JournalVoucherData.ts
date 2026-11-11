@@ -176,7 +176,7 @@ export function normalizeJournalVoucherPartyTaxes(
 ) {
   const allowed = getJournalVoucherPartyTaxTypes(detail.maintenanceTypeSource, party);
   const purchase = allowed.vat.includes(JournalVoucherInputVatTaxType);
-  const vatValue = applyDefaults ? purchase ? party?.defaultPurchaseInputVatTaxSourceKey : party?.defaultSalesOutputVatTaxSourceKey : detail.vatType;
+  const vatValue = applyDefaults && !detail.partyName?.trim() ? "" : detail.vatType;
   const findSelected = (value: string | undefined, types: string[]) => resolveJournalVoucherTaxCode(
     taxCodes.filter(tax => tax.status?.trim().toUpperCase() !== "INACTIVE"), value, types,
   );

@@ -167,7 +167,7 @@ export function JournalVoucherActionHeader({
       iconTone={pendingSaveStatus === "For Approval" && page.mode === "edit" ? "update" : "save"}
       onCancel={page.cancelSaveConfirmation}
       onConfirm={async () => {
-        if (page.saveConfirmation) await page.saveVoucher(page.saveConfirmation.status, page.saveConfirmation.nextReceiptHref);
+        if (page.saveConfirmation) await page.saveVoucher(page.saveConfirmation.status, page.saveConfirmation.nextDocumentHref);
       }}
     />
     </>

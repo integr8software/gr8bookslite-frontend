@@ -379,11 +379,11 @@ export const RevolvingFundProtectedItemColumnIds = new Set<RevolvingFundItemColu
   "disburseAmount",
 ]);
 export const RevolvingFundDefaultAccountingColumnIds: RevolvingFundAccountingColumnId[] = [
-  "partyName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
+  "partyName",
   "particulars",
 ];
 export const RevolvingFundDefaultVisibleAccountingColumnIds: RevolvingFundAccountingColumnId[] = [

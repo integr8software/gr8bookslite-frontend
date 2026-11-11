@@ -160,8 +160,8 @@ export function CashAdvanceDetailsFields({
   }, [accountOptions, isReadonly, onSyncAccountFromDisbursementType, partyOptions, values.accountCode, values.accountTitle, values.disbursementTypeId, values.items]);
 
   return (
-    <div className="grid gap-2.5 xl:grid-cols-2">
-      <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields transaction-square-compact-fields">
+    <div className="transaction-form-panels grid gap-2.5">
+      <TransactionSection collapsible number={1} title="General Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
         <div>
           <div className="grid min-w-0 gap-2.5">
             <TransactionField compact label="Requestor Name" error={errors.partyName} isRequired>
@@ -249,8 +249,8 @@ export function CashAdvanceDetailsFields({
         </div>
       </TransactionSection>
 
-      <TransactionSection collapsible number={2} title="Transaction Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
-        <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[8.5rem_minmax(0,1fr)]">
+      <TransactionSection collapsible number={2} title="Transaction Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
+        <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
           <TransactionTextField compact
             value={values.transNo}
             isReadonly

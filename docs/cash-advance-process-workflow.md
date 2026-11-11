@@ -5,7 +5,7 @@
 **Reviewed against source:** 31 October 2026  
 **Status:** Working implementation document; current behavior and remaining proposals are labeled separately
 
-**Computation update, 9 November 2026:** Settlement now follows posted employee advance clearance plus employee payable, which is the actual net employee payment. Inclusive withholding reduces that payment and stays in the tax liability. Compare this net amount with the effective release to determine refund or reimbursement. The current source contract and PHP 5,500 gross / PHP 450.90 reimbursement example are documented in `gr8bookslite-backend/docs/modules/cash-disbursement/cash-advance/CASH_ADVANCE_DOCUMENTATION.md`. The older proposal sections below are historical context.
+**Journal Voucher update, 9 November 2026:** Cash Advance liquidation JVs hide WHT Treatment, ATC, and WHT Amount and skip party withholding defaults. Settlement follows the posted employee advance clearance and employee payable. Historical JVs that posted withholding retain their original journal entries. The current liquidation checks are in `docs/cash-advance-uat-test-scenarios.md`. The older proposal sections below are historical context.
 
 ## 1. Purpose and terms
 
@@ -121,7 +121,7 @@ The additional **Cash Advance Status & Liquidation Status Flow** specification d
 | Liquidation progress | Not started, for liquidation, partially liquidated, for settlement, fully liquidated | Liquidation batches, `isFinal`, posted journals, release/refund/reimbursement balances | The settlement response now derives `liquidationProgress`. Keep the existing persisted **batch** status enum separate. |
 | Settlement | None/not ready, exact, refund due, partial refund, reimbursement due, partial reimbursement, settled | Posted final liquidation, effective AR/CR/OR/CV/DV and journals, calculated balances | Derived. The current UI labels `RETURN_DUE` as **For Refund** and `PARTIALLY_RETURNED` as **Partially Refunded**. |
 
-`LIQUIDATED` is **not a stored CA status**. The settlement response now derives **Liquidated** as *ready for administrative closure*: final liquidation posted, release commitment completed, financial balances zero, and no unresolved pending or unlinked documents. This follows the backend `canClose` rule. The stored CA remains `POSTED` until the user performs the separate Close action. If any evidence is reversed or a closed CA stops reconciling, the financial status is recalculated.
+The settlement response derives **Liquidated** when final liquidation is posted, release commitment is complete, financial balances are zero, and pending or unlinked documents are resolved. This follows the backend `canClose` rule. With Auto Close enabled, the backend stores `CLOSED` when the last required posting or settlement change reconciles. With Auto Close off, the request remains `POSTED` until an authorized user closes it. If any evidence is reversed or a closed CA stops reconciling, the financial status is recalculated.
 
 The two meanings of “liquidation status” must stay distinct:
 
@@ -207,7 +207,7 @@ Do not add the proposed `/cash-advances/:id/releases`, `/returns`, or `/reimburs
 
 ### 3.8 Settings and due dates
 
-**Final closure:** A Cash Advance may show **Liquidated / Fully Liquidated** while its request is still open. Its approved commitment continues to count toward Total Cash Advances and the concurrent-request restriction until closure. On the Cash Advance View page, the Release and Settlement Summary shows **Close Cash Advance** once the backend confirms complete liquidation, zero settlement balances, completed release commitment, and no pending documents. Confirming closure uses the existing settlement close endpoint and refreshes the CA, employee availability, and audit queries. The list distinguishes **Closure: Pending** from **Closure: Closed**. Closing the only active CA restores the employee's full available limit; it does not create another accounting entry.
+**Module Settings → Cash Advance → Auto Close Cash Advance** is on by default. When it is off, use **Close Cash Advance** in the Release and Settlement Summary once the request is eligible. The list distinguishes **Closure: Pending** from **Closure: Closed**. Closing the employee's only active CA restores their full available limit.
 
 Module Settings → Cash Advance includes **Allowed receipt modules for unused advance returns**. Select one, two, or all three of Acknowledgement Receipt (AR), Collection Receipt (CR), and Official Receipt (OR); at least one is required. Company defaults and branch overrides use the existing settings scope. Existing settings default to all three. The Cash Advance return actions and receipt Copy From candidates show only allowed modules, and the backend rejects new reservations or manual links through disabled modules. Already reserved receipts may finish after a settings change; historical refunds remain included in settlement totals.
 

@@ -529,7 +529,7 @@ function createPartyOptions(
   records: PartyInformationRecord[],
   values: { vceCode: string; vceName: string },
 ): AppAdvancedDropdownOption[] {
-  const options = records
+  const options: AppAdvancedDropdownOption[] = records
     .filter(
       (record) =>
         record.status === "Active" &&
@@ -548,6 +548,7 @@ function createPartyOptions(
   if (selectedValue && !options.some((option) => option.value === selectedValue)) {
     options.unshift({
       description: "Current party",
+      disabled: true,
       label: values.vceCode,
       name: values.vceName || values.vceCode,
       selectedDetails: values.vceCode,

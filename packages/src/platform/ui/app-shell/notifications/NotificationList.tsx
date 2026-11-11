@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { CheckCheck } from "lucide-react";
+import { Bell, CheckCheck, History } from "lucide-react";
 import type { MainNotification } from "@gr8books/frontend/platform/types/app-shell/MainLayoutDomainTypes";
 import type { MainNotificationTab } from "@gr8books/frontend/platform/types/app-shell/MainLayoutTypes";
-import { getEmptyNotificationText } from "@gr8books/frontend/platform/data/app-shell/main-layout/NotificationData";
+import { getEmptyNotificationContent } from "@gr8books/frontend/platform/data/app-shell/main-layout/NotificationData";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 
 type NotificationListProps = {
@@ -22,6 +22,9 @@ export function NotificationList({
 	onClose,
 	onMarkAsRead,
 }: NotificationListProps) {
+	const emptyContent = getEmptyNotificationContent(tab);
+	const EmptyIcon = tab === "unread" ? CheckCheck : tab === "read" ? History : Bell;
+
 	return (
 		<div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
 			{notifications.length ? (
@@ -73,15 +76,15 @@ export function NotificationList({
 				</div>
 			) : (
 				<div className="flex min-h-48 flex-col items-center justify-center px-6 text-center">
-					<CheckCheck
+					<EmptyIcon
 						className="h-8 w-8 text-skyblue"
 						aria-hidden="true"
 					/>
 					<p className="mt-3 text-sm font-semibold text-darknavy">
-						Nothing here
+						{emptyContent.title}
 					</p>
 					<p className="mt-1 text-sm text-darknavy/55">
-						{getEmptyNotificationText(tab)}
+						{emptyContent.description}
 					</p>
 				</div>
 			)}

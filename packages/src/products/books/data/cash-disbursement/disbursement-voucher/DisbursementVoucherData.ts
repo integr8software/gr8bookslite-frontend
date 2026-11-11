@@ -27,6 +27,33 @@ import { parseFlexibleDate } from "@gr8books/frontend/shared/utils/date.util";
 import { parseTaxPercent } from "@gr8books/frontend/shared/utils/percentage.util";
 import { isGeneratedAccountingEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import { isPaymentVoucherCopiedApvEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
+import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
+
+export function createVoucherPaymentTypeOptions({
+  currentPaymentType,
+  paymentTypeRecords,
+}: {
+  currentPaymentType?: string;
+  paymentTypeRecords: PaymentTypeRecord[];
+}): AppAdvancedDropdownOption[] {
+  const options: AppAdvancedDropdownOption[] = paymentTypeRecords
+    .filter((record) => record.status === "Active" &&
+      (record.type === "Bank Transfer" || record.type === "Check" || record.type === "Debit Memo"))
+    .map((record) => ({
+      label: record.type,
+      name: record.paymentType,
+      value: record.paymentType,
+    }));
+
+  const trimmedCurrent = (currentPaymentType ?? "").trim();
+  if (trimmedCurrent && !options.some((opt) =>
+    opt.value.toLowerCase() === trimmedCurrent.toLowerCase() ||
+    opt.name.toLowerCase() === trimmedCurrent.toLowerCase())) {
+    options.unshift({ label: trimmedCurrent, name: trimmedCurrent, value: trimmedCurrent });
+  }
+
+  return options;
+}
 
 export function createDisbursementVoucherPaymentTypeRecords(paymentTypes: PaymentTypeRecord[]) {
   return paymentTypes;

@@ -574,6 +574,9 @@ function applyAssistantPurchaseRequestPrefill(
       ? prefill.items.map((item) => ({
           ...emptyPurchaseRequestItem,
           id: createPurchaseRequestId("item"),
+          itemId: item.itemId ?? "",
+          itemCode: item.itemCode ?? "",
+          barcode: item.barcode ?? "",
           description: item.description ?? "",
           quantity: Number(item.quantity) || 1,
           uom: item.uom || "PC",
@@ -584,7 +587,11 @@ function applyAssistantPurchaseRequestPrefill(
   return {
     ...values,
     purchaseType: prefill.purchaseType || values.purchaseType,
+    vceCode: prefill.supplierCode || values.vceCode,
     vceName: prefill.supplierName || values.vceName,
+    projectResponsibilityCenterId: prefill.projectId || values.projectResponsibilityCenterId,
+    projectCode: prefill.projectCode || values.projectCode,
+    projectName: prefill.projectName || values.projectName,
     forDepartment: prefill.department || values.forDepartment,
     remarks: prefill.remarks || values.remarks,
     items,

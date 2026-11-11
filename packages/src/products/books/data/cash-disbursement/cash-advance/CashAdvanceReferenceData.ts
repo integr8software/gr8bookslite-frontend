@@ -31,7 +31,8 @@ export function findCashAdvanceReimbursementJournal(summary: SettlementSummary |
   // Older reimbursements store the Cash Advance reference. Use its posted liquidation.
   return journals.find((journal) => journal.id === summary?.reimbursementJournalId) ?? journals.reverse().find((journal) =>
     summary?.documents.some((document) => document.purpose === "ADVANCE_RELEASE" && document.effective &&
-      document.type === journal.sourceType && document.documentId === journal.sourceDocumentId));
+      (journal.sources?.some((source) => document.type === source.type && document.documentId === source.documentId) ||
+        (document.type === journal.sourceType && document.documentId === journal.sourceDocumentId))));
 }
 
 function documentHref(document: Pick<SettlementSummary["documents"][number], "type" | "documentId">) {

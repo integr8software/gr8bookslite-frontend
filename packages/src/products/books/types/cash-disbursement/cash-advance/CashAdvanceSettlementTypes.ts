@@ -76,5 +76,6 @@ export type SettlementSummary = {
     amount: string | null;
     sourceType: "CV" | "DV";
     sourceDocumentId: string;
+    sources?: Array<{ type: "CV" | "DV"; documentId: string }>;
   }>;
 };

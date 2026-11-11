@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Banknote, ClipboardList, FileText, ReceiptText, ShoppingCart, Wallet, WalletCards, ChevronRight, PackageCheck, FileCheck2, type LucideIcon } from "lucide-react";
+import { Banknote, ClipboardList, FileText, ReceiptText, ShoppingCart, Wallet, WalletCards, ChevronDown, ChevronRight, PackageCheck, FileCheck2, type LucideIcon } from "lucide-react";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 
 export type ModuleTransactionTrackerStep = {
   code: string;
@@ -7,6 +8,7 @@ export type ModuleTransactionTrackerStep = {
   documentNo?: string | null;
   href?: string;
   alternativeToPrevious?: boolean;
+  references?: Array<{ label: string; href?: string }>;
 };
 
 type ModuleTransactionTrackerProps = {
@@ -20,6 +22,8 @@ type ModuleTransactionTrackerProps = {
 const stepIcons: Record<string, LucideIcon> = {
   B: FileText,
   CR: ReceiptText,
+  AR: ReceiptText,
+  OR: ReceiptText,
   PR: ClipboardList,
   PO: ShoppingCart,
   APV: FileText,
@@ -86,6 +90,9 @@ export function ModuleTransactionTracker({
           const stepClasses = `relative flex min-w-0 flex-1 items-center gap-3 px-5 ${isFund ? "min-h-16 py-2.5" : "py-2"} ${
             isCurrent ? "bg-skyblue/12" : isFund ? "rounded-lg border border-slate-200 bg-white" : "rounded-md"
           } ${step.href ? "cursor-pointer transition hover:bg-skyblue/8" : ""}`;
+          const referenceItems: ModuleActionMenuItem[] = (step.references ?? []).map((reference) => reference.href
+            ? { type: "link", icon: WalletCards, label: reference.label, href: reference.href }
+            : { type: "button", icon: WalletCards, label: reference.label, disabled: true, onSelect: () => undefined });
 
           return (
             <li key={step.code} className={`flex min-w-0 items-center gap-1 ${isFund && step.code === "DV/CV" ? "flex-[1.4]" : "flex-1"}`}>
@@ -117,6 +124,14 @@ export function ModuleTransactionTracker({
                   {content}
                 </div>
               )}
+              {referenceItems.length > 0 ? (
+                <ModuleActionMenu
+                  className="shrink-0"
+                  icon={ChevronDown}
+                  items={referenceItems}
+                  label={`View ${step.label} references`}
+                />
+              ) : null}
               {index < steps.length - 1 ? (
                 <TransactionTrackerSeparator
                   currentStep={currentStep}

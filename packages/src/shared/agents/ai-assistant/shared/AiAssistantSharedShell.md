@@ -26,6 +26,8 @@ The shared shell owns:
 
 The current shared assistant implementation is already under:
 
+For cash process draft preparation, `packages/src/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill.ts` applies the one-time assistant payload on Add forms. Source references travel as an exact reference number and are resolved by the target module's existing Copy From candidates. The shared action dispatcher never saves a transaction.
+
 - `packages/src/shared/ui/ai-assistant/AiAssistantChat.tsx`
 - `packages/src/shared/ui/ai-assistant/AiAssistantVoiceControl.tsx`
 - `packages/src/shared/hooks/ai-assistant/useAiAssistantChat.ts`

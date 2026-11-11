@@ -1,4 +1,6 @@
 "use client";
+import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { useSearchParams } from "next/navigation";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -15,6 +17,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import toast from "react-hot-toast";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
+import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
+import { hasModuleDraftChanges } from "@gr8books/frontend/shared/hooks/module/useModuleDraftChanges";
 import {
   applyCopyFromRecordsToAcknowledgementReceiptForm,
   createBlankAcknowledgementReceiptLineEntry,
@@ -41,6 +45,9 @@ import type {
   AcknowledgementReceiptFormValues,
   AcknowledgementReceiptLineEntry,
   AcknowledgementReceiptRecord,
+  AcknowledgementReceiptApi,
+  AcknowledgementReceiptStoreState,
+  AcknowledgementReceiptModuleConfig,
   AcknowledgementReceiptStatus,
 } from "@gr8books/frontend/products/books/types/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptTypes";
 import { validateAcknowledgementReceiptForm } from "@gr8books/frontend/products/books/validations/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptValidation";
@@ -56,21 +63,6 @@ import {
   updateAcknowledgementReceiptStatus,
 } from "@gr8books/frontend/products/books/services/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptApi";
 
-type AcknowledgementReceiptListResponse<TReceipt> = {
-  receipts: TReceipt[];
-};
-
-type AcknowledgementReceiptListQuery = Parameters<typeof fetchAcknowledgementReceipts>[0];
-
-type AcknowledgementReceiptApi<TReceipt = Parameters<typeof mapApiAcknowledgementReceipt>[0]> = {
-  createReceipt: typeof createAcknowledgementReceipt;
-  fetchReceipt: typeof fetchAcknowledgementReceipt;
-  fetchReceipts: (query?: AcknowledgementReceiptListQuery) => Promise<AcknowledgementReceiptListResponse<TReceipt>>;
-  mapApiReceipt: (receipt: TReceipt) => AcknowledgementReceiptRecord;
-  updateReceipt: typeof updateAcknowledgementReceipt;
-  updateReceiptStatus: typeof updateAcknowledgementReceiptStatus;
-};
-
 const DefaultAcknowledgementReceiptApi: AcknowledgementReceiptApi = {
   createReceipt: createAcknowledgementReceipt,
   fetchReceipt: fetchAcknowledgementReceipt,
@@ -78,22 +70,6 @@ const DefaultAcknowledgementReceiptApi: AcknowledgementReceiptApi = {
   mapApiReceipt: mapApiAcknowledgementReceipt,
   updateReceipt: updateAcknowledgementReceipt,
   updateReceiptStatus: updateAcknowledgementReceiptStatus,
-};
-
-type AcknowledgementReceiptStoreState = {
-  isLoading: boolean;
-  isRefreshing: boolean;
-  lastSyncedAt: number;
-  receipts: AcknowledgementReceiptRecord[];
-  refreshRecords: () => void;
-  updateReceiptStatus: (receipt: AcknowledgementReceiptRecord, status: AcknowledgementReceiptStatus) => void;
-};
-
-export type AcknowledgementReceiptModuleConfig<TReceipt = Parameters<typeof mapApiAcknowledgementReceipt>[0]> = {
-  api?: AcknowledgementReceiptApi<TReceipt>;
-  copyFromRecords?: AcknowledgementReceiptCopyFromRecord[];
-  receiptLabel?: string;
-  storageKey?: string;
 };
 
 export function useAcknowledgementReceiptStore<
@@ -181,6 +157,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
   onSaved?: (record: AcknowledgementReceiptRecord) => void,
   config: AcknowledgementReceiptModuleConfig<TReceipt> = {},
 ) {
+  const assistantDraft = useSearchParams().get("assistant") === "1";
   const receiptLabel = config.receiptLabel ?? "Acknowledgement receipt";
   const api = (config.api ?? DefaultAcknowledgementReceiptApi) as AcknowledgementReceiptApi<TReceipt>;
   const queryClient = useQueryClient();
@@ -194,6 +171,25 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingSaveAsDraft, setPendingSaveAsDraft] = useState<boolean | null>(null);
   const [values, setValues] = useState<AcknowledgementReceiptFormValues>(() => createAcknowledgementReceiptFormValues());
+  const [initialValues, setInitialValues] = useState(values);
+  const restoredLocalDraftRef = useRef(false);
+  const restoreDraftValues = useCallback((draftValues: AcknowledgementReceiptFormValues) => {
+    restoredLocalDraftRef.current = true;
+    return draftValues;
+  }, []);
+  const isDirty = mode === "add"
+    ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
+    : JSON.stringify(values) !== JSON.stringify(initialValues);
+  const draft = useModuleDraft({
+    enabled: mode === "add" || (mode === "edit" && loadedRecord?.id === recordId),
+    restoreOnMount: !assistantDraft,
+    initialValues,
+    isDirty,
+    key: createModuleDraftKey({ mode, moduleId: "cash-receipt:acknowledgement-receipt", recordId }),
+    restoreValues: restoreDraftValues,
+    setValues,
+    values,
+  });
 
   useEffect(() => {
     if (mode !== "add") return;
@@ -202,11 +198,15 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
       .then((suggestion) => {
         const suggestedNo = receiptNumberSetup?.inputMode === "Manual" ? "" : temporaryReceiptNoPreview || suggestion.transactionNo;
         if (isMounted) {
-          setValues((current) => ({
+          const applySuggestion = (current: AcknowledgementReceiptFormValues) => ({
             ...current,
             transactionNo: suggestedNo,
-            receiptNo: !current.receiptNo || current.receiptNo === suggestion.transactionNo ? suggestedNo : current.receiptNo,
-          }));
+            receiptNo: !current.receiptNo || current.receiptNo === suggestion.transactionNo ||
+              (receiptNumberSetup && receiptNumberSetup.inputMode !== "Manual" && current.receiptNo === current.transactionNo)
+              ? suggestedNo : current.receiptNo,
+          });
+          setValues(applySuggestion);
+          setInitialValues(applySuggestion);
         }
       })
       .catch(() => {
@@ -230,7 +230,9 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
         if (!isMounted) return;
         setIsNotFound(false);
         setLoadedRecord(record);
-        setValues(createAcknowledgementReceiptFormValuesFromRecord(record));
+        const nextValues = createAcknowledgementReceiptFormValuesFromRecord(record);
+        setValues(nextValues);
+        setInitialValues(nextValues);
       })
       .catch(() => {
         if (isMounted) {
@@ -352,14 +354,20 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
           nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
         } catch {
           setLoadedRecord(nextRecord);
-          setValues(createAcknowledgementReceiptFormValuesFromRecord(nextRecord));
+          const nextValues = createAcknowledgementReceiptFormValuesFromRecord(nextRecord);
+          setValues(nextValues);
+          setInitialValues(nextValues);
+          draft.clearDraft();
           toast.error(`${receiptLabel} was saved as a draft, but could not be sent for approval.`);
           return;
         }
       }
 
       setLoadedRecord(nextRecord);
-      setValues(createAcknowledgementReceiptFormValuesFromRecord(nextRecord));
+      const nextValues = createAcknowledgementReceiptFormValuesFromRecord(nextRecord);
+      setValues(nextValues);
+      setInitialValues(nextValues);
+      draft.clearDraft();
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       toast.success(saveAsDraft
         ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
@@ -373,13 +381,18 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
     }
   }
 
+  useCashProcessAssistantPrefill("AR", mode === "add", setValues);
   return {
     applyCopyFrom,
+    discardDraft: draft.discardDraft,
     entryView,
+    hasDiscardableChanges: isDirty,
     isNotFound,
     setEntryView,
     submitReceipt,
     requestSubmit,
+    restoredLocalDraftRef,
+    saveLocalDraft: draft.saveDraft,
     confirmSubmit,
     pendingSaveAsDraft,
     closeSaveDialog: () => setPendingSaveAsDraft(null),

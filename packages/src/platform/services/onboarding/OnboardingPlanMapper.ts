@@ -11,6 +11,10 @@ function getModuleFeature(plan: OnboardingDraftPlan) {
   const moduleKeys = plan.moduleKeys.map((moduleKey) => moduleKey.toLowerCase());
   const hasAccounting = moduleKeys.some((moduleKey) => moduleKey.includes("account"));
   const hasInventory = moduleKeys.some((moduleKey) => moduleKey.includes("inventory"));
+  const hasCrm =
+    moduleKeys.some((moduleKey) => moduleKey.includes("crm")) ||
+    plan.code.toUpperCase().includes("CRM") ||
+    plan.name.toLowerCase().includes("crm");
 
   if (hasAccounting && hasInventory) {
     return "Accounting and inventory modules";
@@ -22,6 +26,10 @@ function getModuleFeature(plan: OnboardingDraftPlan) {
 
   if (hasInventory) {
     return "Inventory modules";
+  }
+
+  if (hasCrm) {
+    return "CRM modules";
   }
 
   return plan.description || "Configured modules";
@@ -79,9 +87,19 @@ export function derivePlanSystem(plan: { system?: string | null; code: string; n
 
 export function MapOnboardingPlanToPricingPlan(plan: OnboardingDraftPlan, index = 0): PricingPlan {
   const system = derivePlanSystem(plan);
+  const isCrm =
+    system === SystemCrm ||
+    plan.code.toUpperCase().includes("CRM") ||
+    plan.name.toLowerCase().includes("crm");
+  const isInventory =
+    plan.code === "ACCOUNT_AND_INVENTORY_TRIAL" ||
+    plan.code === "ACCOUNTING_INVENTORY" ||
+    plan.name.toLowerCase().includes("inventory") ||
+    (!isCrm && system === SystemBooks && index === 1);
 
   return {
     code: plan.code,
+    platform: isCrm ? "crm" : "accounting",
     name: plan.name,
     system,
     description: plan.description ?? undefined,
@@ -97,7 +115,9 @@ export function MapOnboardingPlanToPricingPlan(plan: OnboardingDraftPlan, index 
     ctaHref: "/signup",
     features: getFeatures(plan),
     highlighted:
-      plan.code === "ACCOUNT_AND_INVENTORY_TRIAL" || plan.code === "ACCOUNTING_INVENTORY" || (system === SystemBooks && index === 1),
+      plan.code === "ACCOUNT_AND_INVENTORY_TRIAL" ||
+      plan.code === "ACCOUNTING_INVENTORY" ||
+      (system === SystemBooks && index === 1),
     trialDays: plan.trialDays,
     trialPrice: plan.trialPriceDisplay ?? (plan.trialPriceInCents ? `₱${(plan.trialPriceInCents / 100).toFixed(2)}` : "₱0.00"),
     trialPriceInCents: plan.trialPriceInCents ?? 0,

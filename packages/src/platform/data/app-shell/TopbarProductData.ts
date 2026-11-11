@@ -50,9 +50,9 @@ const TopbarProductMockCompanies: Record<Exclude<TopbarProductKey, "accounting">
 };
 
 export function getTopbarCompaniesForProduct(productKey: TopbarProductKey, availableCompanies: MainCompany[]) {
-  if (productKey === "accounting") {
-    return availableCompanies;
+  if (productKey === "accounting" || productKey === "crm") {
+    return availableCompanies.length > 0 ? availableCompanies : TopbarProductMockCompanies.crm;
   }
 
-  return TopbarProductMockCompanies[productKey];
+  return availableCompanies.length > 0 ? availableCompanies : TopbarProductMockCompanies[productKey];
 }

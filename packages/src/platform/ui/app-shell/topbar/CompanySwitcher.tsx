@@ -57,10 +57,14 @@ export function CompanySwitcher({
   const [selectedProductKey, setSelectedProductKey] = useState<TopbarProductKey>(() => getProductKeyFromHref(activeHref));
   const isAdministrationActive = activeNavigationScope !== "company";
   const selectedProduct = TopbarProducts.find((product) => product.key === selectedProductKey) ?? TopbarProducts[0];
+
   const companiesForSelectedProduct =
     selectedProductKey === "payroll" && (activeHref === "/payroll" || activeHref.startsWith("/payroll/"))
       ? [currentCompany]
-      : getTopbarCompaniesForProduct(selectedProductKey, availableCompanies);
+      : selectedProductKey === "crm" && (activeHref === "/crm" || activeHref.startsWith("/crm/"))
+        ? (availableCompanies.length > 0 ? availableCompanies : [currentCompany])
+        : getTopbarCompaniesForProduct(selectedProductKey, availableCompanies);
+
   const label =
     activeNavigationScope === "master"
       ? "Master Control"
@@ -73,7 +77,7 @@ export function CompanySwitcher({
 
   useEffect(() => {
     setSelectedProductKey(getProductKeyFromHref(activeHref));
-  }, [activeHref]);
+  }, [activeHref, isOpen]);
 
   const logoUrls = Array.from(
     new Set(
@@ -164,7 +168,22 @@ export function CompanySwitcher({
                     <button
                       key={product.key}
                       type="button"
-                      onClick={() => setSelectedProductKey(product.key)}
+                      onClick={() => {
+                        setSelectedProductKey(product.key);
+                        if (product.key === "crm" && !activeHref.startsWith("/crm")) {
+                          router.push("/crm");
+                          onClose();
+                        } else if (
+                          product.key === "accounting" &&
+                          (activeHref.startsWith("/crm") || activeHref.startsWith("/payroll"))
+                        ) {
+                          router.push("/books/dashboard");
+                          onClose();
+                        } else if (product.key === "payroll" && !activeHref.startsWith("/payroll")) {
+                          router.push("/payroll/dashboard");
+                          onClose();
+                        }
+                      }}
                       aria-pressed={isSelected}
                       className={joinClasses(
                         "flex w-full min-w-0 items-center gap-3 rounded-xl px-2 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
@@ -192,11 +211,24 @@ export function CompanySwitcher({
             </div>
 
             <MenuSeparator />
-            <p className="px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-darknavy/45">{selectedProduct.label} companies</p>
+            <p className="px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-darknavy/45">
+              {selectedProduct.label} companies
+            </p>
 
             {companiesForSelectedProduct.map((company) => {
               const isPayrollPreview = selectedProductKey === "payroll";
-              const isUnswitchable = company.isSwitchable === false && !isPayrollPreview;
+              const isCrmSelected = selectedProductKey === "crm";
+              const isAccountingSelected = selectedProductKey === "accounting";
+              const isCurrentActiveCompany = !isAdministrationActive && company.id === currentCompany.id;
+              const isUnswitchable =
+                company.isSwitchable === false && !isPayrollPreview && typeof company.id === "string" && company.id.startsWith("mock-");
+
+              const isCompanyActiveForProduct =
+                isPayrollPreview
+                  ? activeHref === "/payroll" || activeHref.startsWith("/payroll/")
+                  : isCrmSelected
+                    ? (activeHref === "/crm" || activeHref.startsWith("/crm/")) && isCurrentActiveCompany
+                    : isCurrentActiveCompany && !activeHref.startsWith("/crm") && !activeHref.startsWith("/payroll");
 
               return (
                 <SwitcherButton
@@ -205,16 +237,26 @@ export function CompanySwitcher({
                   disabled={isUnswitchable}
                   icon={Building2}
                   imageUrl={company.logoUrl}
-                  isActive={
-                    isPayrollPreview
-                      ? activeHref === "/payroll" || activeHref.startsWith("/payroll/")
-                      : !isAdministrationActive && company.id === currentCompany.id
-                  }
+                  isActive={isCompanyActiveForProduct}
                   label={company.name}
                   status={company.status}
                   onClick={() => {
                     if (isPayrollPreview) {
                       router.push("/payroll/dashboard");
+                      onClose();
+                      return;
+                    }
+                    if (isCrmSelected) {
+                      onSelectCompany(company.id);
+                      router.push("/crm");
+                      onClose();
+                      return;
+                    }
+                    if (isAccountingSelected) {
+                      onSelectCompany(company.id);
+                      if (activeHref.startsWith("/crm") || activeHref.startsWith("/payroll")) {
+                        router.push("/books/dashboard");
+                      }
                       onClose();
                       return;
                     }
@@ -235,11 +277,14 @@ export function CompanySwitcher({
 }
 
 function getProductKeyFromHref(href: string): TopbarProductKey {
-  if (href === "/payroll" || href.startsWith("/payroll/")) {
+  if (!href) return "accounting";
+  const path = href.split("?")[0].split("#")[0];
+
+  if (path === "/payroll" || path.startsWith("/payroll/")) {
     return "payroll";
   }
 
-  if (href === "/crm" || href.startsWith("/crm/")) {
+  if (path === "/crm" || path.startsWith("/crm/") || path.startsWith("/crm")) {
     return "crm";
   }
 

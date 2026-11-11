@@ -53,22 +53,31 @@ export const OnboardingNonIndividualTypeOptions = [
 
 export const OnboardingReportYearBasisOptions = ["Calendar Year"] as const;
 
-export const OnboardingPlanComparisonRows = [
+export type OnboardingComparisonRow = {
+  label: string;
+  values: readonly (string | boolean)[];
+};
+
+export const OnboardingPlanComparisonRows: readonly OnboardingComparisonRow[] = [
   {
     label: "Best for",
     values: [
       "Accounting teams and service businesses",
       "Companies that need accounting plus stock control",
-      "Adding another tenant company",
+      "Sales teams and customer relationship management",
     ],
   },
   {
     label: "Included users",
-    values: ["1 user included", "1 user included", "Uses company plan users"],
+    values: ["1 user included", "1 user included", "1 user included"],
   },
   {
     label: "Additional users",
-    values: ["PHP 100/user/month", "PHP 100/user/month", "Configured per company"],
+    values: [
+      "PHP 100/user/month",
+      "PHP 100/user/month",
+      "PHP 100/user/month",
+    ],
   },
   {
     label: "Priority support",
@@ -79,19 +88,51 @@ export const OnboardingPlanComparisonRows = [
     values: [false, true, false],
   },
   {
-    label: "Multi-company management",
+    label: "CRM & pipeline workflows",
     values: [false, false, true],
+  },
+  {
+    label: "Multi-company management",
+    values: [false, false, false],
   },
   {
     label: "Branch and satellite add-ons",
     values: ["Configurable", "Configurable", "Configurable"],
   },
-] as const;
+];
+
+export function GetPlanComparisonIndex(planCode: string, planName: string, fallbackIndex = 0): number {
+  const normalizedCode = planCode.toUpperCase();
+  const normalizedName = planName.toLowerCase();
+
+  if (normalizedCode.includes("CRM") || normalizedName.includes("crm")) {
+    return 2;
+  }
+  if (
+    normalizedCode.includes("INVENTORY") ||
+    normalizedName.includes("inventory")
+  ) {
+    return 1;
+  }
+  if (
+    normalizedCode.includes("ACCOUNTING") ||
+    normalizedName.includes("accounting")
+  ) {
+    return 0;
+  }
+
+  return fallbackIndex;
+}
 
 export function getPlanComparisonRowsForPlan(plan: PricingPlan) {
   return OnboardingPlanComparisonRows.filter((row) => {
     if (plan.system && plan.system !== "BOOKS") {
       if (row.label === "Inventory workflows" || row.label === "Multi-company management") {
+        return false;
+      }
+    }
+    if (plan.system && plan.system !== "CRM") {
+      if (row.label === "CRM & pipeline workflows") {
         return false;
       }
     }
@@ -120,6 +161,13 @@ export function getPlanComparisonValue(plan: PricingPlan, rowLabel: string): str
         plan.code === "REGULAR_PLAN_BOOKS" ||
         plan.code === "REGULAR_PLAN_ACCOUNTING_AND_INVENTORY" ||
         plan.name.toLowerCase().includes("inventory")
+      );
+    case "CRM & pipeline workflows":
+      return (
+        plan.system === "CRM" ||
+        plan.platform === "crm" ||
+        plan.code.toUpperCase().includes("CRM") ||
+        plan.name.toLowerCase().includes("crm")
       );
     case "Multi-company management":
       return plan.name.toLowerCase().includes("company") || plan.code.includes("ADDITIONAL_COMPANY");

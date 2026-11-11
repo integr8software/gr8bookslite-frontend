@@ -120,6 +120,10 @@ export const MODULE_ROUTE_MAP = {
   FM: "/books/system-administration/field-management",
   MS: "/books/system-administration/module-settings",
   OCRM: "/books/system-administration/ocr-maintenance",
+  CRM_DASHBOARD: "/crm",
+  CRM_LEADS: "/crm/commercial/leads",
+  CRM_OPPORTUNITIES: "/crm/commercial/opportunities",
+  CRM_PIPELINE: "/crm/pipeline",
 } as const;
 
 export const MainModuleCatalogHelperText: Record<string, string> = {

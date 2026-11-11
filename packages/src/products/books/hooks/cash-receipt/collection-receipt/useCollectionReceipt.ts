@@ -32,6 +32,7 @@ import {
 } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
 import { CollectionReceiptStatusFilters } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import type {
   CollectionReceiptActionMode,
   CollectionReceiptCopyFromRecord,
@@ -375,8 +376,8 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       onSaved?.(nextRecord);
       return nextRecord;
-    } catch {
-      toast.error(`Could not save ${receiptLabel}.`);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, `Could not save ${receiptLabel}.`));
     } finally {
       setIsSubmitting(false);
     }

@@ -37,11 +37,12 @@ export function CollectionReceiptEntries({
 }: CollectionReceiptEntriesProps) {
   const rowHandlers = useCollectionReceiptEntryRows({ onRowsChange, rows });
   const maintenance = useCollectionReceiptEntryMaintenance(isReadonly, rowHandlers.updateEntry);
-  const lookup = useCollectionReceiptEntryLookups();
+  const lookup = useCollectionReceiptEntryLookups(rows);
   useEffect(() => {
     if (entryView !== CollectionReceiptCollectionEntryView) return;
     let changed = false;
     const nextRows = rows.map((row) => {
+      if (hasAccountAsCollectionType(row)) return row;
       const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
       if (!account?.accountCode || (row.accountCode === account.accountCode && row.accountTitle === account.accountTitle)) return row;
       changed = true;
@@ -53,6 +54,7 @@ export function CollectionReceiptEntries({
   const variance = Math.abs(totals.debit - totals.credit);
   const accountingRows = useMemo(() => createCollectionReceiptAccountingRows(
     rows.map((row) => {
+      if (hasAccountAsCollectionType(row)) return row;
       const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
       return account?.accountCode ? { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" } : row;
     }),
@@ -145,6 +147,7 @@ export function CollectionReceiptEntries({
   return (
     <>
     <ModuleDataEntry
+      maxVisibleRows={5}
       rowNumberColumnWidth={64}
       fitColumnsToContainer
       isSquare={entryView === CollectionReceiptAccountingEntryView}
@@ -175,9 +178,7 @@ export function CollectionReceiptEntries({
             }
           : {
               grossReceipt: formatCollectionReceiptAmount(totals.grossReceipt),
-              vatAmount: formatCollectionReceiptAmount(totals.vat),
               netOfVat: formatCollectionReceiptAmount(totals.credit - totals.vat),
-              cwtAmount: formatCollectionReceiptAmount(totals.ewt),
               totalReceived: formatCollectionReceiptAmount(totals.debit - totals.ewt),
             }
       }
@@ -208,4 +209,128 @@ export function CollectionReceiptEntries({
     />
     </>
   );
+}
+
+function useCollectionReceiptEntryMaintenance(
+  isReadonly: boolean,
+  updateEntry: (rowId: string, updates: Partial<CollectionReceiptLineEntry>) => void,
+) {
+  const queryClient = useQueryClient();
+  const collectionTypePermissions = useCollectionTypeStore((state) => state.permissions, { kind: "collection" });
+  const responsibilityCenterPermissions = useResponsibilityCenterStore((state) => state.permissions);
+  const [collectionTypeRowId, setCollectionTypeRowId] = useState<string | null>(null);
+  const [responsibilityCenterRowId, setResponsibilityCenterRowId] = useState<string | null>(null);
+  const onAddCollectionType = useCallback((rowId: string) => setCollectionTypeRowId(rowId), []);
+  const onAddResponsibilityCenter = useCallback((rowId: string) => setResponsibilityCenterRowId(rowId), []);
+
+  return {
+    onAddCollectionType: !isReadonly && collectionTypePermissions.canCreate ? onAddCollectionType : undefined,
+    onAddResponsibilityCenter: !isReadonly && responsibilityCenterPermissions.canCreate ? onAddResponsibilityCenter : undefined,
+    drawers: (
+      <>
+        <CollectionTypeDrawer
+          isOpen={!isReadonly && collectionTypeRowId !== null}
+          kind="collection"
+          mode="add"
+          permissions={collectionTypePermissions}
+          onClose={() => setCollectionTypeRowId(null)}
+          onSaved={(record) => {
+            if (record && collectionTypeRowId) {
+              const account = record.generatedAccounts.find((item) => item.role === "REVENUE");
+              updateEntry(collectionTypeRowId, {
+                collectionType: record.collectionTypeName,
+                accountCode: account?.accountCode ?? "",
+                accountTitle: account?.accountTitle ?? "",
+              });
+            }
+            void queryClient.invalidateQueries({ queryKey: CollectionTypeQueryKeys.lookups() });
+          }}
+        />
+        <ResponsibilityCenterDrawer
+          isOpen={!isReadonly && responsibilityCenterRowId !== null}
+          mode="add"
+          onClose={() => setResponsibilityCenterRowId(null)}
+          onSaved={(center) => {
+            if (responsibilityCenterRowId) updateEntry(responsibilityCenterRowId, { responsibilityCenter: center.code });
+            void queryClient.invalidateQueries({ queryKey: ResponsibilityCenterQueryKeys.centers() });
+          }}
+        />
+      </>
+    ),
+  };
+}
+
+function hasAccountAsCollectionType(row: CollectionReceiptLineEntry) {
+  return row.accountCode.trim() !== "" && row.accountTitle.trim() !== "" && row.collectionType === row.accountTitle;
+}
+
+function useCollectionReceiptEntryLookups(rows: CollectionReceiptLineEntry[]) {
+  const partyStore = usePartyManagementStore();
+  const collectionTypesQuery = useCollectionTypeLookup();
+  const outputVatQuery = useTaxDefaultAccountOptionGroups("output-sales");
+  const cwtCodesQuery = useAlphanumericTaxCodes({ taxType: "CWT" });
+  const centersQuery = useQuery({
+    queryKey: ResponsibilityCenterQueryKeys.centers(),
+    queryFn: fetchResponsibilityCenters,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  const partyOptions = useMemo(
+    () => partyStore.records
+      .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
+      .map((party) => ({
+        label: party.partyCodeNo,
+        name: getPartyDisplayName(party),
+        value: party.partyCodeNo,
+      })),
+    [partyStore.records],
+  );
+  const responsibilityCenterOptions = useMemo(
+    () => (centersQuery.data?.centers ?? [])
+      .filter((center) => center.status === "Active")
+      .map((center) => ({ label: center.code, name: center.name, value: center.code })),
+    [centersQuery.data],
+  );
+
+  const collectionTypeOptions = useMemo(() => {
+    const options = (collectionTypesQuery.data ?? []).map((option) => ({ ...option, label: "", description: "" }));
+    const copiedAccounts: typeof options = [];
+    for (const row of rows) {
+      if (!hasAccountAsCollectionType(row)) continue;
+      const { accountCode, accountTitle } = row;
+      if (options.some((option) => option.value === accountTitle)) continue;
+      if (copiedAccounts.some((option) => option.value === accountTitle)) continue;
+      copiedAccounts.push({
+        id: `copied-sales-invoice-account-${row.id}`,
+        type: "COLLECTION",
+        defaultAccountName: accountTitle,
+        name: accountTitle,
+        value: accountTitle,
+        label: "",
+        description: "",
+        accountCode,
+        accountTitle,
+      });
+    }
+    return [...copiedAccounts, ...options];
+  }, [collectionTypesQuery.data, rows]);
+  const vatTaxes = useMemo(() => outputVatQuery.data?.find((group) => group.classification === "output-sales")?.options ?? [], [outputVatQuery.data]);
+  const vatTypeOptions = useMemo(() => createReceiptOutputVatOptions(vatTaxes), [vatTaxes]);
+  const cwtCodeOptions = useMemo(() => createReceiptCwtOptions(cwtCodesQuery.data ?? []), [cwtCodesQuery.data]);
+
+  return {
+    collectionTypeOptions,
+    vatTypeOptions,
+    cwtCodeOptions,
+    vatTaxes,
+    cwtCodes: cwtCodesQuery.data ?? [],
+    partyOptions,
+    responsibilityCenterOptions,
+    canAddParty: partyStore.permissions.canCreate,
+    responsibilityCenterEmptyMessage: centersQuery.isPending
+      ? "Loading responsibility centers..."
+      : centersQuery.isError
+        ? "Unable to load responsibility centers."
+        : "No responsibility centers found.",
+  };
 }

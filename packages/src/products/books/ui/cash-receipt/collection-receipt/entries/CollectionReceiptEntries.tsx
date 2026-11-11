@@ -37,11 +37,12 @@ export function CollectionReceiptEntries({
 }: CollectionReceiptEntriesProps) {
   const rowHandlers = useCollectionReceiptEntryRows({ onRowsChange, rows });
   const maintenance = useCollectionReceiptEntryMaintenance(isReadonly, rowHandlers.updateEntry);
-  const lookup = useCollectionReceiptEntryLookups();
+  const lookup = useCollectionReceiptEntryLookups(rows);
   useEffect(() => {
     if (entryView !== CollectionReceiptCollectionEntryView) return;
     let changed = false;
     const nextRows = rows.map((row) => {
+      if (hasAccountAsCollectionType(row)) return row;
       const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
       if (!account?.accountCode || (row.accountCode === account.accountCode && row.accountTitle === account.accountTitle)) return row;
       changed = true;
@@ -53,6 +54,7 @@ export function CollectionReceiptEntries({
   const variance = Math.abs(totals.debit - totals.credit);
   const accountingRows = useMemo(() => createCollectionReceiptAccountingRows(
     rows.map((row) => {
+      if (hasAccountAsCollectionType(row)) return row;
       const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
       return account?.accountCode ? { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" } : row;
     }),
@@ -142,6 +144,7 @@ export function CollectionReceiptEntries({
   return (
     <>
     <ModuleDataEntry
+      maxVisibleRows={5}
       rowNumberColumnWidth={64}
       fitColumnsToContainer
       isSquare={entryView === CollectionReceiptAccountingEntryView}
@@ -163,9 +166,7 @@ export function CollectionReceiptEntries({
             }
           : {
               grossReceipt: formatCollectionReceiptAmount(totals.grossReceipt),
-              vatAmount: formatCollectionReceiptAmount(totals.vat),
               netOfVat: formatCollectionReceiptAmount(totals.credit - totals.vat),
-              cwtAmount: formatCollectionReceiptAmount(totals.ewt),
               totalReceived: formatCollectionReceiptAmount(totals.debit - totals.ewt),
             }
       }
@@ -195,4 +196,8 @@ export function CollectionReceiptEntries({
     />
     </>
   );
+}
+
+function hasAccountAsCollectionType(row: CollectionReceiptLineEntry) {
+  return row.accountCode.trim() !== "" && row.accountTitle.trim() !== "" && row.collectionType === row.accountTitle;
 }

@@ -24,17 +24,19 @@ export function useCollectionReceiptCopyFrom(branchUnitId?: number | null) {
     setRecordsBySource({});
     setLoadingSource(null);
   }, [branchUnitId]);
-
-  const loadSource = useCallback(async (source: string) => {
+  const loadSource = useCallback(async (source: string, filters: { search?: string; sourceId?: string } = {}) => {
     const sourceCode = sourceCodes[source as keyof typeof sourceCodes];
     if (!sourceCode) return;
 
     const requestedBranchId = branchUnitId;
     setLoadingSource(sourceCode);
     try {
-      const records = await fetchCollectionReceiptCopyFromCandidates(sourceCode, requestedBranchId);
+      const records = await fetchCollectionReceiptCopyFromCandidates(sourceCode, requestedBranchId, filters);
       if (branchRef.current === requestedBranchId) {
-        setRecordsBySource((current) => ({ ...current, [sourceCode]: records }));
+        setRecordsBySource((current) => ({
+          ...current,
+          [sourceCode]: [...new Map([...(current[sourceCode] ?? []), ...records].map((record) => [record.id, record])).values()],
+        }));
       }
     } finally {
       setLoadingSource((current) => current === sourceCode ? null : current);

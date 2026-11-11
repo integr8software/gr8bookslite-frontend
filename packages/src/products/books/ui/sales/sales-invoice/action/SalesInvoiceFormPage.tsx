@@ -35,9 +35,13 @@ import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { CollectionReceiptHref, CollectionReceiptStatuses } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { useCollectionReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
+import { fetchCollectionReceipt, updateCollectionReceipt } from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
+import type { CollectionReceiptRecord } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
+import type { SalesInvoiceRecord } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 export function SalesInvoiceFormPage() {
   const params = useParams<{ recordId?: string }>();
@@ -50,27 +54,27 @@ export function SalesInvoiceFormPage() {
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const continueToCollectionReceiptRef = useRef(false);
-  const { receipts: collectionReceipts, isLoading: collectionReceiptsAreLoading } = useCollectionReceiptStore();
+  const { receipts: collectionReceipts, isLoading: collectionReceiptsAreLoading, refreshRecords: refreshCollectionReceipts } = useCollectionReceiptStore();
   const invoiceForm = useSalesInvoiceActionForm(mode, recordId, (savedInvoice) => {
     if (continueToCollectionReceiptRef.current) {
       continueToCollectionReceiptRef.current = false;
       const linkedReceipt = collectionReceipts.find((receipt) => receipt.referenceNo === savedInvoice.invoiceNo);
-      const nextStepHref = linkedReceipt
-        ? `${CollectionReceiptHref}/view/${linkedReceipt.id}`
-        : getCollectionReceiptHref(savedInvoice.id, savedInvoice.invoiceNo);
-      if (savedInvoice.status === "Posted") {
-        router.push(nextStepHref);
-      } else {
-        showApprovalRequiredToast({
-          moduleCode: "SI",
-          moduleLabel: "Sales Invoice",
-          documentNo: savedInvoice.invoiceNo,
-          referenceId: savedInvoice.id,
-          returnTo: nextStepHref,
-          navigate: router.push,
-        });
-        if (mode === "add") router.replace(`${SalesInvoiceHref}/view/${savedInvoice.id}`);
-      }
+      void resolveCollectionReceiptWorkflowHref(savedInvoice, linkedReceipt).then((nextStepHref) => {
+        if (linkedReceipt?.status === CollectionReceiptStatuses.Draft) refreshCollectionReceipts();
+        if (savedInvoice.status === "Posted") {
+          router.push(nextStepHref);
+        } else {
+          showApprovalRequiredToast({
+            moduleCode: "SI",
+            moduleLabel: "Sales Invoice",
+            documentNo: savedInvoice.invoiceNo,
+            referenceId: savedInvoice.id,
+            returnTo: nextStepHref,
+            navigate: router.push,
+          });
+          if (mode === "add") router.replace(`${SalesInvoiceHref}/view/${savedInvoice.id}`);
+        }
+      }).catch(() => toast.error("Could not update the linked Collection Receipt from this Sales Invoice."));
       return;
     }
 
@@ -270,9 +274,19 @@ export function SalesInvoiceFormPage() {
 
     if (isReadonly && recordId) {
       if (collectionReceiptsAreLoading) return;
-      const nextStepHref = linkedCollectionReceipt
-        ? `${CollectionReceiptHref}/view/${linkedCollectionReceipt.id}`
-        : getCollectionReceiptHref(recordId, invoiceForm.values.transNo);
+      let nextStepHref: string;
+      try {
+        nextStepHref = await resolveCollectionReceiptWorkflowHref({
+          id: recordId,
+          invoiceNo: invoiceForm.values.transNo,
+          formValues: invoiceForm.values,
+          status: invoiceForm.values.status,
+        }, linkedCollectionReceipt);
+      } catch {
+        toast.error("Could not update the linked Collection Receipt from this Sales Invoice.");
+        return;
+      }
+      if (linkedCollectionReceipt?.status === CollectionReceiptStatuses.Draft) refreshCollectionReceipts();
       if (invoiceForm.values.status === "Posted") {
         router.push(nextStepHref);
       } else {
@@ -461,6 +475,52 @@ export function SalesInvoiceFormPage() {
 }
 
 const EmptyLookupOptions: AppAdvancedDropdownOption[] = [];
+
+async function resolveCollectionReceiptWorkflowHref(
+  invoice: Pick<SalesInvoiceRecord, "id" | "invoiceNo" | "formValues"> & { status: string },
+  linkedReceipt?: CollectionReceiptRecord,
+) {
+  if (!linkedReceipt) return getCollectionReceiptHref(invoice.id, invoice.invoiceNo);
+  const href = `${CollectionReceiptHref}/view/${linkedReceipt.id}`;
+  if (invoice.status !== "Posted" || linkedReceipt.status !== CollectionReceiptStatuses.Draft) return href;
+
+  const postingAccounts = invoice.formValues?.accountEntries.filter((entry) =>
+    parseMoneyNumberInput(entry.debit) > 0 || parseMoneyNumberInput(entry.credit) > 0,
+  );
+  const sourceAccount = postingAccounts?.find((entry) => entry.id === "accounts-receivable") ??
+    postingAccounts?.find((entry) => /^accounts (?:receivable|payable)\b/i.test(entry.accountTitle.trim()));
+  const accountCode = sourceAccount?.accountCode.trim();
+  const accountTitle = sourceAccount?.accountTitle.trim();
+  if (!accountCode || !accountTitle) return href;
+
+  const receipt = await fetchCollectionReceipt(linkedReceipt.id);
+  if (receipt.status !== CollectionReceiptStatuses.Draft || !receipt.formValues || !receipt.updatedAt) return href;
+  let changed = false;
+  const lineEntries = receipt.formValues.lineEntries.map((line) => {
+    if (line.referenceNo.trim() !== invoice.invoiceNo) return line;
+    const collectionType = line.collectionType.trim();
+    const usesInvoiceAccount = !collectionType || collectionType === accountTitle || /^service fees$/i.test(collectionType);
+    if (!usesInvoiceAccount || (line.collectionType === accountTitle && line.accountCode === accountCode && line.accountTitle === accountTitle)) return line;
+    changed = true;
+    return {
+      ...line,
+      accountCode,
+      accountTitle,
+      collectionType: accountTitle,
+    };
+  });
+  if (changed) {
+    await updateCollectionReceipt(
+      {
+        ...receipt,
+        formValues: { ...receipt.formValues, lineEntries },
+      },
+      undefined,
+      receipt.updatedAt,
+    );
+  }
+  return href;
+}
 
 function getCollectionReceiptHref(invoiceId: string, invoiceNo: string) {
   const query = new URLSearchParams({ source: "sales-invoice", sourceId: invoiceId, sourceNo: invoiceNo });

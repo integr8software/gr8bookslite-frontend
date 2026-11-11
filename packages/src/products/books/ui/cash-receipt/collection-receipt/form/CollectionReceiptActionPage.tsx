@@ -97,6 +97,9 @@ function CollectionReceiptActionInner<TReceipt>({
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const sourceKey = searchParams.get("source")?.replaceAll("-", " ").toLowerCase() ?? null;
+  const sourceId = searchParams.get("sourceId");
+  const sourceNo = searchParams.get("sourceNo");
   const sourceCaNo = searchParams.get("sourceCaNo") ?? (searchParams.get("assistantSourceCode") === "CA" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const autoCopiedRefundRef = useRef("");
   const billingCopyFrom = useCollectionReceiptCopyFrom(activeBranchId);
@@ -191,25 +194,26 @@ function CollectionReceiptActionInner<TReceipt>({
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const partyOptions = useMemo(() => createPartyOptions(partyStore.records), [partyStore.records]);
   const paymentTypeOptions = useMemo(() => createPaymentTypeOptions(paymentTypeStore.paymentTypes), [paymentTypeStore.paymentTypes]);
-  const sourceKey = searchParams.get("source")?.replaceAll("-", " ").toLowerCase() ?? null;
-  const sourceId = searchParams.get("sourceId");
-  const sourceNo = searchParams.get("sourceNo");
   useEffect(() => {
-    if (mode !== "add" || !sourceKey || !sourceId || copyFromRecords) return;
+    if (mode !== "add" || !sourceKey || (!sourceId && !sourceNo) || copyFromRecords) return;
     const source = availableCopyFromSources.find((candidate) => candidate.toLowerCase() === sourceKey);
     if (source && source !== "Cash Advance Refund") {
-      void billingCopyFrom.loadSource(source).catch(() => toast.error("Could not load the linked source record."));
+      void billingCopyFrom.loadSource(source, sourceId ? { sourceId } : { search: sourceNo ?? "" })
+        .catch(() => toast.error("Could not load the linked source record."));
     }
-  }, [mode, sourceKey, sourceId, copyFromRecords, activeBranchId]);
+  }, [mode, sourceKey, sourceId, sourceNo, copyFromRecords, activeBranchId]);
+  const referenceNumbers = receiptForm.values.referenceNo.split(",").map((value) => value.trim()).filter(Boolean);
+  const selectedSourceRecords = referenceNumbers.flatMap((referenceNo) => {
+    const record = availableCopyFromRecords.find((candidate) => candidate.sourceNo === referenceNo);
+    return record ? [record] : [];
+  });
   const selectedSalesInvoiceRecord = availableCopyFromRecords.find(
     (record) => record.source === "Sales Invoice" && selectedCopyFromIds.includes(record.id),
   );
   const linkedSourceRecord =
     availableCopyFromRecords.find((record) => record.source.toLowerCase() === sourceKey && record.sourceRecordId === sourceId) ??
     selectedSalesInvoiceRecord ??
-    (receiptForm.values.referenceNo
-      ? availableCopyFromRecords.find((record) => record.sourceNo === receiptForm.values.referenceNo)
-      : undefined);
+    selectedSourceRecords[0];
   const isSalesInvoiceSource = linkedSourceRecord?.source === "Sales Invoice" || sourceKey === "sales invoice";
   const showSalesInvoiceFlow = Boolean(selectedSalesInvoiceRecord || (sourceKey === "sales invoice" && (sourceId || sourceNo)));
   const salesInvoiceSourceReferences = isSalesInvoiceSource ? (linkedSourceRecord?.sourceReferences ?? []) : [];
@@ -227,11 +231,6 @@ function CollectionReceiptActionInner<TReceipt>({
     receiptForm.applyCopyFrom([sourceRecord.id]);
     appliedSourceId.current = sourceId;
   }, [availableCopyFromRecords, mode, receiptForm.applyCopyFrom, sourceId, sourceKey]);
-
-  useEffect(() => {
-    if (mode !== "add" || !sourceNo || receiptForm.restoredLocalDraftRef.current || receiptForm.values.referenceNo) return;
-    receiptForm.updateField("referenceNo", sourceNo);
-  }, [mode, receiptForm.updateField, receiptForm.values.referenceNo, sourceNo]);
 
   if (receiptForm.isNotFound) {
     return notFoundFallback ?? <CollectionReceiptNotFound />;
@@ -351,39 +350,23 @@ function CollectionReceiptActionInner<TReceipt>({
           </TransactionSection>
         </div>
         <CollectionReceiptLinkedReferenceTable referenceText="" sourceCashAdvanceNo={receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : "")} receiptType="CR" receiptId={recordId} currentDocumentNo={receiptForm.values.receiptNo}
+          maxVisibleRows={5}
           number={3}
           collapsible
-          rows={
-            isSalesInvoiceSource && linkedSourceRecord?.source === "Sales Invoice"
-              ? [
-                  ...salesInvoiceSourceReferences.map((reference) => ({
-                    moduleRefNo: reference.moduleRefNo,
-                    sourceModule: reference.sourceModule,
-                    referenceDate: reference.referenceDate,
-                    href: getSalesInvoiceSourceHref(reference),
-                  })),
-                  {
-                    moduleRefNo: linkedSourceRecord.sourceNo,
-                    sourceModule: "Sales Invoice",
-                    referenceDate: linkedSourceRecord.documentDate,
-                    href: linkedSourceRecord.sourceRecordId ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}` : undefined,
-                  },
-                ]
-              : receiptForm.values.referenceNo
-                ? [
-                    {
-                      moduleRefNo: receiptForm.values.referenceNo,
-                      sourceModule: linkedSourceRecord?.source ?? (sourceKey === "sales invoice" ? "Sales Invoice" : "Billing"),
-                      onView: linkedSourceRecord?.sourceRecordId
-                        ? () =>
-                            router.push(
-                              `${linkedSourceRecord.source === "Sales Invoice" ? SalesInvoiceHref : BillingHref}/view/${linkedSourceRecord.sourceRecordId}`,
-                            )
-                        : undefined,
-                    },
-                  ]
-                : []
-          }
+          rows={referenceNumbers.flatMap((referenceNo) => {
+            const record = selectedSourceRecords.find((candidate) => candidate.sourceNo === referenceNo);
+            if (!record) return [{ moduleRefNo: referenceNo, sourceModule: sourceKey === "sales invoice" ? "Sales Invoice" : "Billing" }];
+            return [
+              ...(record.source === "Sales Invoice" ? (record.sourceReferences ?? []).map((reference) => ({
+                moduleRefNo: reference.moduleRefNo, sourceModule: reference.sourceModule,
+                referenceDate: reference.referenceDate, href: getSalesInvoiceSourceHref(reference),
+              })) : []),
+              {
+                moduleRefNo: record.sourceNo, sourceModule: record.source, referenceDate: record.documentDate,
+                href: record.sourceRecordId ? `${record.source === "Sales Invoice" ? SalesInvoiceHref : BillingHref}/view/${record.sourceRecordId}` : undefined,
+              },
+            ];
+          })}
         />
         <TransactionSection number={4} title="Collection Details" collapsible flush className="overflow-hidden">
           <CollectionReceiptEntries
@@ -401,6 +384,7 @@ function CollectionReceiptActionInner<TReceipt>({
           number={5}
           title="Collection Receipt Totals"
           rows={[
+            { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt)}` },
             { label: "Subtotal (Gross Amount)", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt) },
             { label: "Net of VAT", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
             { label: "Output VAT", value: formatCollectionReceiptAmount(receiptTotals.vat) },

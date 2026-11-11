@@ -177,7 +177,7 @@ export function CashAdvanceRecordActions({
       {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen
-          maxWidthClassName={dialogAction === "approve" ? "max-w-3xl" : undefined}
+          maxWidthClassName={dialogAction === "approve" && approval.canSetApprovedAmount ? "max-w-3xl" : undefined}
           title={dialogAction === "approve" ? record.transNo : statusDialogCopy.title}
           description={dialogAction === "approve" ? "Are you sure you want to approve this transaction?" : statusDialogCopy.description}
           confirmLabel={statusDialogCopy.confirmLabel}

@@ -26,7 +26,7 @@ import {
 } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { fetchJournalVouchers } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
-import { createCashAdvanceReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import { createCashAdvanceReferenceRows, sortCashAdvanceReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 import { useCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { type CashVoucherLinkedReferenceOptions } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
@@ -107,7 +107,10 @@ export function useCashAdvanceWorkflowSource(
     ],
     enabled: activeCompanyId !== null && Boolean(sourceDocument?.id || cashAdvanceNo),
     queryFn: async () => {
-      if (sourceDocument?.id) return fetchCashAdvanceVoucherSource(sourceDocument.type, sourceDocument.id);
+      if (sourceDocument?.id) {
+        const linkedSource = await fetchCashAdvanceVoucherSource(sourceDocument.type, sourceDocument.id);
+        if (linkedSource || !cashAdvanceNo) return linkedSource;
+      }
       const response = await fetchCashAdvanceList({ search: cashAdvanceNo, limit: 100 });
       const record = response.data.find((candidate) => candidate.transNo.trim().toLowerCase() === cashAdvanceNo.toLowerCase());
       return record ? { id: record.id, no: record.transNo, documentDate: record.documentDate } : null;
@@ -184,7 +187,7 @@ export function useCashVoucherLinkedReferences({
   const reimbursementRows = reimbursement.row ? [reimbursement.row, ...linkedRows.filter((row) =>
     row.sourceModule !== "Journal Voucher" || row.moduleRefNo !== reimbursement.row?.moduleRefNo)] : linkedRows;
   return {
-    mergedRows: isReimbursement ? reimbursementRows : mergedRows,
+    mergedRows: sortCashAdvanceReferenceRows(isReimbursement ? reimbursementRows : mergedRows, settlement.data),
     isLoading: isReimbursement ? reimbursement.isLoading || (!reimbursement.row && isLoading) : isLoading,
     isError: isReimbursement ? reimbursement.isError || (!reimbursement.row && isError) : isError,
     hasLinkedRows: linkedRows.length > 0 || Boolean(reimbursement.row?.href),

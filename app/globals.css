@@ -794,16 +794,6 @@ select.app-select-control:not(:disabled) {
   font-size: 0.9375rem !important;
 }
 
-.transaction-form-panels {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 80rem) {
-  .transaction-form-panels {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .transaction-form-panel {
   container: transaction-form / inline-size;
 }
@@ -838,6 +828,24 @@ select.app-select-control:not(:disabled) {
 
   .transaction-form-columns > .col-span-full {
     --transaction-form-label-width: min(42%, 10rem);
+  }
+
+  .transaction-form-columns > .journal-voucher-remarks-field {
+    /* Match the label width of a field in the first half of this grid. */
+    --transaction-form-label-width: min(calc(19.5% - 0.125rem), 8.5rem);
+  }
+
+  .transaction-form-panel .receipt-currency-row {
+    grid-template-columns: min(42%, 10rem) minmax(0, 1fr) max-content minmax(0, 1fr);
+    column-gap: 0.5rem;
+  }
+
+  .transaction-form-panel .receipt-currency-row > [data-transaction-field] {
+    display: contents;
+  }
+
+  .transaction-form-panel .receipt-header-field {
+    grid-template-columns: 5rem minmax(0, 1fr);
   }
 }
 

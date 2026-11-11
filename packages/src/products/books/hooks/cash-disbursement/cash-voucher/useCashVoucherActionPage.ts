@@ -161,6 +161,7 @@ export function useCashVoucherActionPage() {
   const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
   const sourceRfrNo = searchParams.get("sourceRfrNo") ?? (searchParams.get("assistantSourceCode") === "RFR" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const sourceCaNo = searchParams.get("sourceCaNo") ?? (searchParams.get("assistantSourceCode") === "CA" ? searchParams.get("assistantSourceNo") ?? "" : "");
+  const sourceJvId = searchParams.get("sourceJvId") ?? "";
   const isReimbursementFlow = searchParams.get("settlement") === "reimbursement";
   const autoCopiedPcrIdRef = useRef<string | null>(null);
   const autoCopiedRfrIdRef = useRef<string | null>(null);
@@ -1380,12 +1381,15 @@ export function useCashVoucherActionPage() {
   }, [mode, sourceCaNo, isReimbursementFlow, workflowCashAdvanceCandidatesQuery.isSuccess, cashAdvanceCopyFromCandidates, handleCopyFrom]);
 
   useEffect(() => {
-    if (mode !== CashVoucherFormModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceCaNo || !reimbursementCandidatesQuery.isSuccess) return;
-    autoCopiedCaNoRef.current = sourceCaNo;
+    const sourceKey = `${sourceCaNo}:${sourceJvId}`;
+    if (mode !== CashVoucherFormModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceKey ||
+      !reimbursementCandidatesQuery.isSuccess || !reimbursementCandidatesQuery.isFetchedAfterMount || reimbursementCandidatesQuery.isFetching) return;
+    autoCopiedCaNoRef.current = sourceKey;
     const source = reimbursementCandidates.find((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase());
-    if (!source) { toast.error("This Cash Advance has no reimbursement available."); return; }
+    if (!source) { toast.error("No reimbursement is currently available for this Cash Advance."); return; }
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.CashAdvanceReimbursement}:${source.id}`]);
-  }, [mode, sourceCaNo, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess, reimbursementCandidates, handleCopyFrom]);
+  }, [mode, sourceCaNo, sourceJvId, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess,
+    reimbursementCandidatesQuery.isFetchedAfterMount, reimbursementCandidatesQuery.isFetching, reimbursementCandidates, handleCopyFrom]);
 
   useEffect(() => {
     if (mode !== CashVoucherFormModes.Add || !(sourcePcrId || sourcePcrNo) || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;

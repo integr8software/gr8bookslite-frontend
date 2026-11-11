@@ -176,7 +176,7 @@ export function normalizeJournalVoucherPartyTaxes(
 ) {
   const allowed = getJournalVoucherPartyTaxTypes(detail.maintenanceTypeSource, party);
   const purchase = allowed.vat.includes(JournalVoucherInputVatTaxType);
-  const vatValue = applyDefaults ? purchase ? party?.defaultPurchaseInputVatTaxSourceKey : party?.defaultSalesOutputVatTaxSourceKey : detail.vatType;
+  const vatValue = applyDefaults && !detail.partyName?.trim() ? "" : detail.vatType;
   const findSelected = (value: string | undefined, types: string[]) => resolveJournalVoucherTaxCode(
     taxCodes.filter(tax => tax.status?.trim().toUpperCase() !== "INACTIVE"), value, types,
   );
@@ -534,6 +534,33 @@ export function isJournalVoucherCopiedAdvanceLine(line: JournalVoucherLine, deta
 }
 
 const roundJournalVoucherLiquidationAmount = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
+
+export function getJournalVoucherLiquidationPreview(details: JournalVoucherSourceDetail[], taxCodes: JournalVoucherLookupTax[]) {
+  const employees = new Map<string, { partyCode: string; partyName: string; advance: number }>();
+  const expenses = details.filter((detail) => detail.source === "JV" && Number(detail.grossAmount) !== 0);
+  for (const detail of details) {
+    if ((detail.source !== "CV" && detail.source !== "DV") || Number(detail.debit) <= 0) continue;
+    const partyCode = detail.partyCode ?? "";
+    const key = partyCode || detail.partyName || "";
+    const employee = employees.get(key) ?? { partyCode, partyName: detail.partyName || partyCode, advance: 0 };
+    employee.advance = roundJournalVoucherLiquidationAmount(employee.advance + Number(detail.debit));
+    employees.set(key, employee);
+  }
+  const requiresEmployeeAssignment = employees.size > 1 && expenses.some((detail) => !detail.partyCode || !employees.has(detail.partyCode));
+  const balances = requiresEmployeeAssignment || expenses.length === 0 ? [] : [...employees.values()].map((employee) => {
+    const employeeExpenses = employees.size === 1 ? expenses : expenses.filter((detail) => detail.partyCode === employee.partyCode);
+    const netExpenses = getJournalVoucherDetailTotals(employeeExpenses, taxCodes).netDisbursement;
+    const difference = roundJournalVoucherLiquidationAmount(employee.advance - netExpenses);
+    return { ...employee, netExpenses, refund: Math.max(0, difference), reimbursement: Math.max(0, -difference) };
+  });
+  // Keep each employee's return and reimbursement separate, even when the CA total is exact.
+  return {
+    requiresEmployeeAssignment,
+    employees: balances,
+    refund: roundJournalVoucherLiquidationAmount(balances.reduce((sum, employee) => sum + employee.refund, 0)),
+    reimbursement: roundJournalVoucherLiquidationAmount(balances.reduce((sum, employee) => sum + employee.reimbursement, 0)),
+  };
+}
 
 export function reconcileJournalVoucherAdvance(
   lines: JournalVoucherLine[],

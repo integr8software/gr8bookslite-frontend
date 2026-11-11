@@ -26,7 +26,7 @@ import {
 } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { fetchJournalVouchers } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
-import { createCashAdvanceReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import { createCashAdvanceReferenceRows, sortCashAdvanceReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 import { useCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { type DisbursementVoucherLinkedReferenceOptions } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
@@ -184,7 +184,7 @@ export function useDisbursementVoucherLinkedReferences({
   const reimbursementRows = reimbursement.row ? [reimbursement.row, ...linkedRows.filter((row) =>
     row.sourceModule !== "Journal Voucher" || row.moduleRefNo !== reimbursement.row?.moduleRefNo)] : linkedRows;
   return {
-    mergedRows: isReimbursement ? reimbursementRows : mergedRows,
+    mergedRows: sortCashAdvanceReferenceRows(isReimbursement ? reimbursementRows : mergedRows, settlement.data),
     reimbursementJournalNo: reimbursement.row?.moduleRefNo,
     isLoading: isReimbursement ? reimbursement.isLoading || (!reimbursement.row && isLoading) : isLoading,
     isError: isReimbursement ? reimbursement.isError || (!reimbursement.row && isError) : isError,

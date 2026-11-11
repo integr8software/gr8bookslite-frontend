@@ -27,7 +27,7 @@ export function JournalVoucherActionHeader({
   onPreview,
   page,
 }: JournalVoucherActionHeaderProps) {
-  const [pendingSaveStatus, setPendingSaveStatus] = useState<"Draft" | "For Approval" | null>(null);
+  const pendingSaveStatus = page.saveConfirmation?.status ?? null;
   const [releaseChoice, setReleaseChoice] = useState<(typeof page.copyFromRecords)[number] | null>(null);
   const [selectedReleaseKey, setSelectedReleaseKey] = useState("");
   const copy = JournalVoucherActionCopy[page.mode];
@@ -124,10 +124,10 @@ export function JournalVoucherActionHeader({
               <ModuleActionButton
                 disabled={page.isMutating}
                 label={page.mode === "edit" ? "Update" : "Save"}
-                onAction={() => setPendingSaveStatus("For Approval")}
+                onAction={() => page.requestSave("For Approval")}
                 menuItems={page.mode === "add" || page.values.status === "Draft" ? [{
                   label: page.mode === "edit" ? "Update As Draft" : "Save As Draft",
-                  onSelect: () => setPendingSaveStatus("Draft"),
+                  onSelect: () => page.requestSave("Draft"),
                 }] : []}
               />
             </>
@@ -165,10 +165,9 @@ export function JournalVoucherActionHeader({
       description={pendingSaveStatus === "Draft" ? "This will save the voucher as a draft." : page.hasApprovalSetup ? "This will submit the voucher for approval." : "This will save and post the voucher."}
       confirmLabel={pendingSaveStatus === "Draft" ? "Save as Draft" : page.hasApprovalSetup ? "Submit for Approval" : page.mode === "edit" ? "Update" : "Save"}
       iconTone={pendingSaveStatus === "For Approval" && page.mode === "edit" ? "update" : "save"}
-      onCancel={() => setPendingSaveStatus(null)}
+      onCancel={page.cancelSaveConfirmation}
       onConfirm={async () => {
-        if (pendingSaveStatus) await page.saveVoucher(pendingSaveStatus);
-        setPendingSaveStatus(null);
+        if (page.saveConfirmation) await page.saveVoucher(page.saveConfirmation.status, page.saveConfirmation.nextDocumentHref);
       }}
     />
     </>

@@ -144,6 +144,7 @@ export function useJournalVoucherFormPage() {
     ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
     : JSON.stringify(values) !== JSON.stringify(initialValues);
   const [errors, setErrors] = useState<JournalVoucherFormErrors>({});
+  const [saveConfirmation, setSaveConfirmation] = useState<{ status: "Draft" | "For Approval"; nextDocumentHref?: string | ((recordId: string) => string) } | null>(null);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isExchangeRateLoading, setIsExchangeRateLoading] = useState(false);
   const exchangeRateRequestIdRef = useRef(0);
@@ -223,6 +224,9 @@ export function useJournalVoucherFormPage() {
     : undefined;
   const isCashAdvanceExpenseFlow = linkedSource?.referenceModule === "Employee Advance";
   const suppressWithholding = isCashAdvanceExpenseFlow && !isReadonly;
+  function createExpenseDetail(overrides: Partial<JournalVoucherSourceDetail> = {}) {
+    return createJournalVoucherDetail(overrides);
+  }
   const displayValues = useMemo(
     () => syncJournalVoucherWithGeneratedTaxLines(values, taxAccountingContext, suppressWithholding),
     [taxAccountingContext, values, suppressWithholding],
@@ -314,7 +318,7 @@ export function useJournalVoucherFormPage() {
 
   useEffect(() => {
     if (values.sourceDetails.length === 0) {
-      setValues((current) => current.sourceDetails.length ? current : { ...current, sourceDetails: [createJournalVoucherDetail({ particulars: current.remarks })] });
+      setValues((current) => current.sourceDetails.length ? current : { ...current, sourceDetails: [createExpenseDetail({ particulars: current.remarks })] });
     }
   }, [values.sourceDetails.length]);
 
@@ -468,7 +472,7 @@ export function useJournalVoucherFormPage() {
     if (isReadonly) return;
     setValues((current) => ({
       ...current,
-      sourceDetails: [...current.sourceDetails, ...Array.from({ length: count }, () => createJournalVoucherDetail({
+      sourceDetails: [...current.sourceDetails, ...Array.from({ length: count }, () => createExpenseDetail({
         particulars: current.remarks,
         atcTreatment: "None",
       }))],
@@ -483,7 +487,8 @@ export function useJournalVoucherFormPage() {
   }
 
   function getDetailTaxTypes(detail: JournalVoucherSourceDetail) {
-    return getJournalVoucherPartyTaxTypes(detail.maintenanceTypeSource, getDetailParty(detail));
+    const types = getJournalVoucherPartyTaxTypes(detail.maintenanceTypeSource, getDetailParty(detail));
+    return isCashAdvanceExpenseFlow && detail.source === "JV" ? { ...types, vat: [JournalVoucherInputVatTaxType] } : types;
   }
 
   function updateDetail(detailId: string, patch: Partial<JournalVoucherSourceDetail>, partyOverride?: Parameters<typeof normalizeJournalVoucherPartyTaxes>[2] & { id?: string; partyCodeNo?: string }) {
@@ -513,8 +518,18 @@ export function useJournalVoucherFormPage() {
         };
         const party = partyOverride ?? getDetailParty(patched);
         const directionChanged = getDetailTaxTypes(detail).vat[0] !== getJournalVoucherPartyTaxTypes(patched.maintenanceTypeSource, party).vat[0];
-        const next = accountChanged || partyChanged
-          ? { ...patched, ...normalizeJournalVoucherPartyTaxes(patched, taxAccountingContext.taxCodes, party, partyChanged || directionChanged, !suppressWithholding) }
+        const partyTaxes = accountChanged || partyChanged
+          ? normalizeJournalVoucherPartyTaxes(patched, taxAccountingContext.taxCodes, party, partyChanged || directionChanged, !suppressWithholding)
+          : null;
+        const inputVat = partyTaxes && isCashAdvanceExpenseFlow
+          ? resolveJournalVoucherTaxCode(taxAccountingContext.taxCodes, partyTaxes.vatType, [JournalVoucherInputVatTaxType]) ??
+            resolveJournalVoucherTaxCode(taxAccountingContext.taxCodes, detail.vatType, [JournalVoucherInputVatTaxType])
+          : null;
+        const next = partyTaxes
+          ? { ...patched, ...partyTaxes, ...(isCashAdvanceExpenseFlow ? {
+              vatType: inputVat ? inputVat.sourceKey || inputVat.id || inputVat.taxCode : "",
+              vatPercent: Number(inputVat?.taxRate ?? 0),
+            } : {}) }
           : patched;
         const normalized = !suppressWithholding && (next.atcTreatment === "Inclusive" || next.atcTreatment === "Gross Up")
           ? next
@@ -531,6 +546,19 @@ export function useJournalVoucherFormPage() {
         };
       }),
     }));
+    setErrors((current) => {
+      const rowErrors = { ...current.detailErrors?.[detailId] };
+      if ("grossAmount" in patch) delete rowErrors.grossAmount;
+      if ("partyName" in patch) delete rowErrors.partyName;
+      if ("maintenanceTypeId" in patch || "accountCode" in patch) delete rowErrors.transactionDetail;
+      return {
+        ...current,
+        detailErrors: current.detailErrors ? { ...current.detailErrors, [detailId]: rowErrors } : undefined,
+        sourceDetails: undefined,
+        lines: undefined,
+        balance: undefined,
+      };
+    });
   }
 
   function removeDetail(detailId: string) {
@@ -539,7 +567,12 @@ export function useJournalVoucherFormPage() {
       const detail = current.sourceDetails.find((item) => item.id === detailId);
       if (detail?.source !== "JV") return current;
       const sourceDetails = current.sourceDetails.filter((item) => item.id !== detailId);
-      return { ...current, sourceDetails: sourceDetails.length ? sourceDetails : [createJournalVoucherDetail({ particulars: current.remarks })] };
+      return { ...current, sourceDetails: sourceDetails.length ? sourceDetails : [createExpenseDetail({ particulars: current.remarks })] };
+    });
+    setErrors((current) => {
+      const detailErrors = { ...current.detailErrors };
+      delete detailErrors[detailId];
+      return { ...current, detailErrors, sourceDetails: undefined, lines: undefined, balance: undefined };
     });
   }
 
@@ -549,7 +582,7 @@ export function useJournalVoucherFormPage() {
       const index = current.sourceDetails.findIndex((item) => item.id === detailId);
       if (index < 0 || current.sourceDetails[index].source !== "JV") return current;
       const sourceDetails = [...current.sourceDetails];
-      sourceDetails.splice(index + (position === "below" ? 1 : 0), 0, createJournalVoucherDetail({ particulars: current.remarks }));
+      sourceDetails.splice(index + (position === "below" ? 1 : 0), 0, createExpenseDetail({ particulars: current.remarks }));
       return { ...current, sourceDetails };
     });
   }
@@ -766,7 +799,7 @@ export function useJournalVoucherFormPage() {
           });
         });
         if (sourceRows[0]?.voucher.referenceModule === "Employee Advance") {
-          sourceDetails.push(createJournalVoucherDetail({ particulars: sourceRemarks, ...JournalVoucherNoWithholding }));
+          sourceDetails.push(createExpenseDetail({ particulars: sourceRemarks, ...JournalVoucherNoWithholding }));
         }
         const nextValues = {
           ...current,
@@ -927,51 +960,61 @@ export function useJournalVoucherFormPage() {
         lines: renumberJournalVoucherLines(
           nextLines.length > 0 ? nextLines : [createJournalVoucherLine(1, { particulars: current.remarks })],
         ),
-        sourceDetails: action === "all" ? [createJournalVoucherDetail({ particulars: current.remarks })] : current.sourceDetails,
+        sourceDetails: action === "all" ? [createExpenseDetail({ particulars: current.remarks })] : current.sourceDetails,
       };
     });
     setErrors((current) => ({ ...current, balance: undefined, lines: undefined }));
   }
 
-  async function saveVoucher(status: "Draft" | "For Approval", nextReceiptHref?: string) {
-    if (isReadonly) {
-      return;
+  function validateEntry(status: "Draft" | "For Approval") {
+    if (isReadonly || isMutating) {
+      return false;
     }
 
     if (copiedSource && !linkedSource) {
       toast.error("Load the linked payment voucher before saving.");
-      return;
+      return false;
     }
 
     const submitValues = { ...displayValues, status };
     const nextErrors = validateJournalVoucherForm(submitValues);
-    if (status === "Draft") {
-      delete nextErrors.lines;
-      delete nextErrors.lineErrors;
-      delete nextErrors.balance;
-      if (mode === "add") delete nextErrors.transactionNo;
-    }
+    if (status === "Draft" && mode === "add") delete nextErrors.transactionNo;
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       toast.error("Please fix the highlighted journal voucher fields before saving.");
-      return;
+      return false;
     }
 
     if (mode === "edit" && !existingRecord) {
       toast.error("Could not find the journal voucher to update.");
+      return false;
+    }
+    setErrors({});
+    return true;
+  }
+
+  function requestSave(status: "Draft" | "For Approval", nextDocumentHref?: string | ((recordId: string) => string)) {
+    if (validateEntry(status)) setSaveConfirmation({ status, nextDocumentHref });
+  }
+
+  async function saveVoucher(status: "Draft" | "For Approval", nextDocumentHref?: string | ((recordId: string) => string)) {
+    if (!validateEntry(status)) {
+      setSaveConfirmation(null);
       return;
     }
+    const submitValues = { ...displayValues, status };
 
     try {
       const savedRecord = mode === "edit" && existingRecord
         ? await updateRecord(updateJournalVoucherFromForm(existingRecord, submitValues))
         : await addRecord(createJournalVoucherFromForm(submitValues));
       draft.clearDraft();
-      if (nextReceiptHref) {
-        if (savedRecord.status === "Posted") router.push(nextReceiptHref);
+      setSaveConfirmation(null);
+      if (nextDocumentHref) {
+        if (savedRecord.status === "Posted") router.push(typeof nextDocumentHref === "function" ? nextDocumentHref(savedRecord.id) : nextDocumentHref);
         else {
-          toast("Create the return receipt after the Journal Voucher is posted.");
+          toast("Create the settlement document after the Journal Voucher is posted.");
           router.push(`${JournalVoucherHref}/view/${savedRecord.id}`);
         }
       } else router.push(JournalVoucherHref);
@@ -982,7 +1025,7 @@ export function useJournalVoucherFormPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void saveVoucher("For Approval");
+    requestSave("For Approval");
   }
 
   function discardDraft() {
@@ -1052,6 +1095,9 @@ export function useJournalVoucherFormPage() {
     discardDraft,
     saveDraft: draft.saveDraft,
     saveVoucher,
+    requestSave,
+    saveConfirmation,
+    cancelSaveConfirmation: () => setSaveConfirmation(null),
     existingRecord,
     handleConfirmCancelVoucher,
     handleInputChange,

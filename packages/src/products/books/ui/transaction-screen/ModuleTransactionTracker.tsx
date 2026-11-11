@@ -89,7 +89,7 @@ export function ModuleTransactionTracker({
             : undefined;
           const stepClasses = `relative flex min-w-0 flex-1 items-center gap-3 px-5 ${isFund ? "min-h-16 py-2.5" : "py-2"} ${
             isCurrent ? "bg-skyblue/12" : isFund ? "rounded-lg border border-slate-200 bg-white" : "rounded-md"
-          } ${step.href ? "cursor-pointer transition hover:bg-skyblue/8" : ""}`;
+          } ${step.href || onStepClick ? "cursor-pointer transition hover:bg-skyblue/8" : ""}`;
           const referenceItems: ModuleActionMenuItem[] = (step.references ?? []).map((reference) => reference.href
             ? { type: "link", icon: WalletCards, label: reference.label, href: reference.href }
             : { type: "button", icon: WalletCards, label: reference.label, disabled: true, onSelect: () => undefined });

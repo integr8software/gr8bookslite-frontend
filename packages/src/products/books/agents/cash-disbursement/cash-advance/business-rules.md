@@ -1,0 +1,56 @@
+# Cash Advance business rules and validations
+
+## Request and employee policy
+
+| Rule | Implemented check / reason | Verification |
+| --- | --- | --- |
+| Draft versus submission | Incomplete Draft is allowed. Submission requires a default account and at least one party/nonzero employee row; frontend has its own row checks | `CashAdvanceValidation.ts`; backend `assertCashAdvanceDtoReady` / `assertCashAdvanceRowsReady` |
+| Active company and branch | Company access and active company unit; draft update retains existing branch | Service `create`, `update`, `resolveBranchUnitId`; test foreign company and stale branch |
+| Date Needed | Between document date and configured offset; separate liquidation due logic | `createRows`, `dateNeededAt`; boundary and time-unit tests |
+| Liquidation term | Company/active selected term; requestor/employee default and configured override/fallback | `createRows`; selected/inactive/missing term and days fallback |
+| Employee concurrent request | For each resolved employee party code, company-wide For Approval/Posted CA detail exists -> reject if concurrent requests disabled | `assertRequestPolicy`; Closed no longer counts |
+| Employee monetary limit | Sum active approved-or-requested row amounts plus new requested amount must not exceed party override or default; null unlimited | Same method; not actual cash outstanding and not merely branch-local |
+| Amount approval | Stable detail IDs; approved amount 0..requested per row, positive total; original request preserved | Approval Management CA amount branch; negative, excessive, foreign/missing/duplicate row tests |
+| Release authorization | Stored approved amount when present, otherwise requested; setting changes do not silently erase historical approval | Copy-source/settlement services; partial releases and disabled setting with existing approval |
+
+Header/display snapshots do not replace stable party/detail/account IDs. A valid-looking employee name alone does not make a settlement eligible.
+
+## Release and liquidation
+
+1. CA must be approved/Posted and a source detail still available. Pending Draft/For Approval and Posted CV/DV consume release availability across both payment types.
+2. Validate company, source/destination branch, employee identity, currency and amount. Preserve the source allocation. Generated cash/tax counterpart rows are not another advance allocation.
+3. Only a posted voucher with qualifying posted journal counts as effective release. Pending reservation is distinct from actual cash paid.
+4. Liquidation JV source must be a posted supported release. JV validates same-CA combined selection, company/branch/currency/rate and available balance.
+5. COMBINED is default; SEPARATE rejects multi-release JV saves. A shortcut from a specific release must still re-resolve the CA and recheck availability.
+6. Current frontend liquidation mode uses `JournalVoucherNoWithholding`, hides withholding controls and suppresses party WHT defaults. Preserve historical posted EWT evidence; do not rewrite it.
+7. Posting must balance expense/VAT with employee advance/payable/tax lines. Source amount availability and party attribution come from actual posted evidence.
+
+Owners: `gr8bookslite-backend/src/books/cash-disbursement/cash-advance/copy-from/cash-advance-copy-source.service.ts`, settlement service `state` / `getLiquidationSourceAvailability`, backend JV copy/accounting/service; frontend `packages/src/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage.ts`.
+
+## Settlement and closure
+
+| Condition | Effect |
+| --- | --- |
+| More than one matching employee detail | Current settlement path rejects; do not assume multi-employee CA can settle as one balance |
+| No qualifying final posted liquidation | Refund/reimbursement not ready |
+| Pending liquidation | Must post/cancel before new settlement |
+| Pending refund | Reserves employee advance and reduces further liquidation availability |
+| Disabled refund destination | Reject receipt creation/linking for CA refund |
+| Multiple receipt types while disabled | Reject switching refund type for that CA |
+| Reimbursement based on gross | Reject amount exceeding net outstanding/payable evidence |
+| Wrong source/currency/rate/branch/employee | Reject copied/link/posted settlement |
+| Missing employee payable configuration | Reimbursement action unavailable or validation failure; configure before posting |
+| Negative advance or payable balance | Not Ready / requires reconciliation; do not auto-close |
+| Pending release/settlement, unlinked posted source, incomplete commitment | Prevent close |
+| Generic status target Closed | Reject; use settlement close |
+| Closed CA still reconciles | Reject reopen; reopening is for reconciliation failure |
+
+`cancelRemainder` requires CA Posted, positive cent amount no greater than remaining unreleased commitment, and no pending release voucher. This cancels authorization without a cash journal. `close`/auto-close require zero derived settlement and posted payable balances, completed commitment, final posting and no pending/unlinked evidence.
+
+CA active-voucher usage blocks request status changes/deletion. The response flag drives UI hiding but the server rechecks because another user can reserve the source after page load.
+
+## Regression requirements
+
+Do not reimburse EWT twice; do not add an unconfigured offset; do not count reimbursement as Released; do not replace detail IDs with transaction numbers; do not apply approval amounts as destructive changes to requested history; do not make the list's settlement math differ from CA/JV details. Retain existing `settlement.md` examples and frontend corrections in the README.
+
+Backend utility/service specs assert settlement scenarios; missing browser/real-database coverage is listed in module testing. Attachment UI persistence and local CRUD authorization gaps remain documented issues, not authorized fixes.

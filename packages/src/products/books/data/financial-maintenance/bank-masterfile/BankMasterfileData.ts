@@ -32,6 +32,28 @@ export const BankMasterfileInitialFormValues: BankMasterfileFormValues = {
   status: "Active",
 };
 
+export function getBankCheckNumberKey(checkNo: string): string {
+  const normalized = checkNo.trim();
+  return /^\d+$/.test(normalized) ? String(Number(normalized)) : normalized.toLowerCase();
+}
+
+export function createCheckNumberFromBank(
+  bank: { seriesStart?: string; seriesEnd?: string; seriesDigits?: string },
+  usedCheckNumbers = new Set<string>(),
+): string {
+  const seriesStart = Number.parseInt(bank.seriesStart ?? "", 10);
+  if (!Number.isFinite(seriesStart)) return "";
+
+  const seriesEnd = Number.parseInt(bank.seriesEnd ?? "", 10);
+  const digits = Number.parseInt(bank.seriesDigits ?? "", 10);
+  const minimumDigits = Number.isFinite(digits) && digits > 0 ? digits : bank.seriesStart?.length || 1;
+  for (let nextCheckNo = seriesStart; !Number.isFinite(seriesEnd) || nextCheckNo <= seriesEnd; nextCheckNo += 1) {
+    const formattedCheckNo = String(nextCheckNo).padStart(minimumDigits, "0");
+    if (!usedCheckNumbers.has(getBankCheckNumberKey(formattedCheckNo))) return formattedCheckNo;
+  }
+  return "";
+}
+
 export function createBankMasterfileFormValues(bank: BankMasterfile): BankMasterfileFormValues {
   return {
     bankName: bank.bankName,

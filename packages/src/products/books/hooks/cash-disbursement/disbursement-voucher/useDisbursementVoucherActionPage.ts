@@ -52,6 +52,7 @@ import {
   validateDisbursementVoucherEntries,
 } from "@gr8books/frontend/products/books/validations/cash-disbursement/disbursement-voucher/DisbursementVoucherValidation";
 import { BankMasterfileStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
+import { createCheckNumberFromBank, getBankCheckNumberKey as getCheckNumberKey } from "@gr8books/frontend/products/books/data/financial-maintenance/bank-masterfile/BankMasterfileData";
 import { AccountStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
 import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
@@ -2604,32 +2605,6 @@ function applyGeneratedMultiCheckNumbers(
       checkNo,
     };
   });
-}
-
-function createCheckNumberFromBank(bankAccount: DisbursementVoucherBankAccount, usedCheckNumbers = new Set<string>()) {
-  const seriesStart = Number.parseInt(bankAccount.seriesStart ?? "", 10);
-
-  if (!Number.isFinite(seriesStart)) {
-    return "";
-  }
-
-  const seriesEnd = Number.parseInt(bankAccount.seriesEnd ?? "", 10);
-  const digits = Number.parseInt(bankAccount.seriesDigits ?? "", 10);
-  const minimumDigits = Number.isFinite(digits) && digits > 0 ? digits : bankAccount.seriesStart?.length || 1;
-
-  for (let nextCheckNo = seriesStart; !Number.isFinite(seriesEnd) || nextCheckNo <= seriesEnd; nextCheckNo += 1) {
-    const formattedCheckNo = String(nextCheckNo).padStart(minimumDigits, "0");
-    if (!usedCheckNumbers.has(getCheckNumberKey(formattedCheckNo))) {
-      return formattedCheckNo;
-    }
-  }
-
-  return "";
-}
-
-function getCheckNumberKey(checkNo: string) {
-  const normalizedCheckNo = checkNo.trim();
-  return /^\d+$/.test(normalizedCheckNo) ? String(Number(normalizedCheckNo)) : normalizedCheckNo.toLowerCase();
 }
 
 function getOptionalText(value: unknown) {

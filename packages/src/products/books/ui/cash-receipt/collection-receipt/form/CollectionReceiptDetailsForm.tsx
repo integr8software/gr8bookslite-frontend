@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from "react";
 import type { CollectionReceiptFormValues } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
-import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
+import { useBankMasterfileStore, useNextBankCheckNumber } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
+import { fetchCollectionReceipts } from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
@@ -52,11 +53,19 @@ export function CollectionReceiptDetailsForm({
   const isBankTransfer =
     paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Bank Transfer" ||
     /transfer|instapay|pesonet|wire/i.test(values.paymentType);
-  const isCheck = paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Check" ||
-    paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Debit Memo" ||
-    isCheckPaymentType(values.paymentType);
+  const selectedPaymentType = paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId);
+  const isCheck = isCheckPaymentType(values.paymentType) ||
+    isCheckPaymentType(selectedPaymentType?.name ?? "") ||
+    isCheckPaymentType(selectedPaymentType?.label ?? "") ||
+    (Boolean(values.checkNo.trim()) && values.paymentType.trim().toLowerCase() !== "cash" && !isBankTransfer);
   const hasPaymentFields = isCheck || isBankTransfer;
   const { banks, permissions } = useBankMasterfileStore();
+  const matchingBanks = banks.filter((bank) => bank.bankName.toLowerCase() === values.bankName.trim().toLowerCase());
+  const selectedBank = banks.find((bank) => bank.id === values.fromBank) ?? (values.bankName && matchingBanks.length === 1 ? matchingBanks[0] : undefined);
+  useNextBankCheckNumber(selectedBank, values.checkNo, section === "receipt" && !isReadonly && isCheck && !values.isMultiCheckNumber, fetchCollectionReceipts, (checkNo) => {
+    if (selectedBank && !values.fromBank) onUpdateField("fromBank", selectedBank.id);
+    onUpdateField("checkNo", checkNo);
+  });
   const canAddPaymentType = usePaymentTypeStore((state) => state.permissions.canCreate);
   const canAddParty = usePartyManagementStore((state) => state.permissions.canCreate);
   const bankOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
@@ -112,7 +121,7 @@ export function CollectionReceiptDetailsForm({
               onUpdateField("paymentType", selectedOption?.name ?? paymentId);
               onUpdateField("settlementAccountCode", "");
               onUpdateField("settlementAccountTitle", "");
-              if (selectedOption?.label !== "Bank Transfer" && selectedOption?.label !== "Check" && selectedOption?.label !== "Debit Memo") {
+              if (selectedOption?.label !== "Bank Transfer" && !isCheckPaymentType(selectedOption?.label ?? "") && !isCheckPaymentType(selectedOption?.name ?? "")) {
                 onUpdateField("fromBank", "");
                 onUpdateField("fromAccountNo", "");
                 onUpdateField("toBank", "");
@@ -335,5 +344,5 @@ const FieldClassName =
 const ReadOnlyFieldStyle = { height: "2rem", borderRadius: 0, borderColor: "var(--input-border)", fontSize: "0.9375rem" } as const;
 
 function isCheckPaymentType(paymentType: string) {
-  return /check|debit memo/i.test(paymentType.trim());
+  return /check|debit memo|with bank|^debit$/i.test(paymentType.trim());
 }

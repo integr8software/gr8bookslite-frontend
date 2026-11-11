@@ -71,13 +71,13 @@ export function createCashAdvanceWorkflowStages(summary: SettlementSummary) {
   });
   const releases = uniqueDocuments.filter((document) => document.purpose === "ADVANCE_RELEASE").map(documentReference);
   const liquidations = (summary.journalVouchers ?? []).map((journal) => ({
-    label: `Journal Voucher ${journal.number} · ${summary.currencyCode} ${journal.amount == null ? "Amount unavailable" : formatCashAdvanceAmount(Number(journal.amount))} · ${journal.status}`,
+    label: `Journal Voucher ${journal.number} · ${journal.amount == null ? "Amount unavailable" : `${summary.currencyCode} ${formatCashAdvanceAmount(Number(journal.amount))}`} · ${journal.status}`,
     href: `${JournalVoucherHref}/view/${journal.id}`,
   }));
-  const settlements = uniqueDocuments.filter((document) => document.purpose !== "ADVANCE_RELEASE").map((document) => ({
-    ...documentReference(document),
-    label: `${document.purpose === "REFUND" ? "Refund" : "Reimbursement"} · ${documentReference(document).label}`,
-  }));
+  const settlements = uniqueDocuments.filter((document) => document.purpose !== "ADVANCE_RELEASE").map((document) => {
+    const reference = documentReference(document);
+    return { ...reference, label: `${document.purpose === "REFUND" ? "Refund" : "Reimbursement"} · ${reference.label}` };
+  });
   const stage = (code: string, label: string, references: Array<{ label: string; href: string }>) => ({
     code,
     label,

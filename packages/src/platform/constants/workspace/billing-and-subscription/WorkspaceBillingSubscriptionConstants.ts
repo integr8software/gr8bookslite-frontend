@@ -4,6 +4,4 @@ export const WorkspaceBillingSubscriptionHref =
 export const WorkspaceBillingCardSelectionStorageKey =
 	"workspace-billing-card-selection";
 
-export const WorkspaceBillingPromotionSelectionStorageKey =
-	"workspace-billing-promotion-selection";
 

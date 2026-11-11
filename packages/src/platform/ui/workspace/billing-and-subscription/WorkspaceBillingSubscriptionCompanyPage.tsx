@@ -276,9 +276,9 @@ export function CompanyOverviewTab({
   const statusDotClassName =
     account.status === "Active"
       ? "bg-emerald-500"
-      : account.status === "Trial"
+      : account.status === "Trialing"
         ? "bg-skyblue"
-        : account.status === "Past Due"
+        : account.status === "Past Due" || account.status === "Unpaid"
           ? "bg-coralpink"
           : "bg-darknavy/40";
 

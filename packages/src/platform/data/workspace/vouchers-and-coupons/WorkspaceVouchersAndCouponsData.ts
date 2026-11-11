@@ -12,13 +12,14 @@ import {
 	MasterSubscriberPromotionRecords,
 	formatMasterSubscriberPromotionDate,
 } from "@gr8books/frontend/platform/data/master/subscriber-promotions/MasterSubscriberPromotionData";
-import { WorkspaceCurrentBillingSubscriberId } from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingSubscriptionData";
 import type { MasterPromotionRecord } from "@gr8books/frontend/platform/types/master/promotions/MasterPromotionTypes";
 import type { MasterSubscriberPromotionRecord } from "@gr8books/frontend/platform/types/master/subscriber-promotions/MasterSubscriberPromotionTypes";
 import type {
 	WorkspaceVouchersAndCouponsRecord,
 	WorkspaceVouchersAndCouponsType,
 } from "@gr8books/frontend/platform/types/workspace/vouchers-and-coupons/WorkspaceVouchersAndCouponsTypes";
+
+const WorkspaceCurrentBillingSubscriberId = "sub-gr8books";
 
 type WorkspaceVouchersAndCouponsPossessionSeed = {
 	assignedAt: string;

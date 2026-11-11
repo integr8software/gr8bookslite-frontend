@@ -577,6 +577,161 @@ export interface UpdateCompanyUnitDto {
   parentUnitId?: number;
 }
 
+export interface WorkspaceBillingSubscriptionSummaryResponseDto {
+  companyCount: number;
+  upcomingBillingInCents: number;
+  outstandingInCents: number;
+  needsAttentionCount: number;
+  pastDueCount: number;
+  planSummaryLabel: string;
+}
+
+export interface WorkspaceBillingCompanyPlanResponseDto {
+  /** @nullable */
+  id: number | null;
+  code: string;
+  name: string;
+  currency: string;
+}
+
+export interface WorkspaceBillingCompanyPricingResponseDto {
+  baseAmountInCents: number;
+  baseListAmountInCents: number;
+  baseDiscountAmountInCents: number;
+  baseDiscountPercent: number;
+  addOnTotalInCents: number;
+  subtotalInCents: number;
+  totalDueInCents: number;
+}
+
+export interface WorkspaceBillingAddOnReductionTierResponseDto {
+  thresholdCount: number;
+  discountPercent: number;
+}
+
+export type WorkspaceBillingAddOnQuoteResponseDtoMetric = typeof WorkspaceBillingAddOnQuoteResponseDtoMetric[keyof typeof WorkspaceBillingAddOnQuoteResponseDtoMetric];
+
+
+export const WorkspaceBillingAddOnQuoteResponseDtoMetric = {
+  COMPANY: 'COMPANY',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+  USER: 'USER',
+} as const;
+
+export interface WorkspaceBillingAddOnQuoteResponseDto {
+  metric: WorkspaceBillingAddOnQuoteResponseDtoMetric;
+  actualCount: number;
+  includedCount: number;
+  extraCount: number;
+  monthlyUnitPriceInCents: number;
+  grossMonthlyAmountInCents: number;
+  netMonthlyAmountInCents: number;
+  grossBillingAmountInCents: number;
+  billingAmountInCents: number;
+  reductionAmountInCents: number;
+  reductionPercent: number;
+  reductionTiers: WorkspaceBillingAddOnReductionTierResponseDto[];
+}
+
+export type WorkspaceBillingCompanyRenewalResponseDtoState = typeof WorkspaceBillingCompanyRenewalResponseDtoState[keyof typeof WorkspaceBillingCompanyRenewalResponseDtoState];
+
+
+export const WorkspaceBillingCompanyRenewalResponseDtoState = {
+  OVERDUE: 'OVERDUE',
+  DUE_TODAY: 'DUE_TODAY',
+  DUE_SOON: 'DUE_SOON',
+  SCHEDULED: 'SCHEDULED',
+} as const;
+
+export interface WorkspaceBillingCompanyRenewalResponseDto {
+  /** @nullable */
+  date: string | null;
+  state: WorkspaceBillingCompanyRenewalResponseDtoState;
+  /** @nullable */
+  daysUntil: number | null;
+  statusLabel: string;
+  /** @nullable */
+  trialEndsAt: string | null;
+  /** @nullable */
+  trialDaysRemaining: number | null;
+  /** @nullable */
+  trialStatusLabel: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface WorkspaceBillingPaymentMethodItemResponseDto {
+  id: number;
+  externalPaymentMethodId: string;
+  type: string;
+  /** @nullable */
+  brand: string | null;
+  /** @nullable */
+  last4: string | null;
+  /** @nullable */
+  expMonth: number | null;
+  /** @nullable */
+  expYear: number | null;
+  isDefault: boolean;
+}
+
+export type WorkspaceBillingCompanySubscriptionItemResponseDtoStatus = typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus[keyof typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus];
+
+
+export const WorkspaceBillingCompanySubscriptionItemResponseDtoStatus = {
+  INCOMPLETE: 'INCOMPLETE',
+  TRIALING: 'TRIALING',
+  ACTIVE: 'ACTIVE',
+  PAST_DUE: 'PAST_DUE',
+  UNPAID: 'UNPAID',
+  INCOMPLETE_CANCELED: 'INCOMPLETE_CANCELED',
+  EXPIRED: 'EXPIRED',
+  CANCELED: 'CANCELED',
+} as const;
+
+export type WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle = typeof WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle[keyof typeof WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle];
+
+
+export const WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle = {
+  MONTHLY: 'MONTHLY',
+  QUARTERLY: 'QUARTERLY',
+  YEARLY: 'YEARLY',
+} as const;
+
+export type WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode = typeof WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode[keyof typeof WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode];
+
+
+export const WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode = {
+  MANUAL: 'MANUAL',
+  AUTO: 'AUTO',
+} as const;
+
+export interface WorkspaceBillingCompanySubscriptionItemResponseDto {
+  companyId: number;
+  companyName: string;
+  /** @nullable */
+  subscriptionId: number | null;
+  status: WorkspaceBillingCompanySubscriptionItemResponseDtoStatus;
+  billingCycle: WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle;
+  billingMode: WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode;
+  issuedDate: string;
+  branchCount: number;
+  userCount: number;
+  plan: WorkspaceBillingCompanyPlanResponseDto;
+  pricing: WorkspaceBillingCompanyPricingResponseDto;
+  addOns: WorkspaceBillingAddOnQuoteResponseDto[];
+  renewal: WorkspaceBillingCompanyRenewalResponseDto;
+  /** @nullable */
+  paymentMethod: WorkspaceBillingPaymentMethodItemResponseDto | null;
+  outstandingInCents: number;
+}
+
+export interface WorkspaceBillingSubscriptionsResponseDto {
+  summary: WorkspaceBillingSubscriptionSummaryResponseDto;
+  companies: WorkspaceBillingCompanySubscriptionItemResponseDto[];
+  paymentMethods: WorkspaceBillingPaymentMethodItemResponseDto[];
+}
+
 export interface WorkspaceAvailableEmployeePartyResponseDto {
   id: string;
   companyId: number;
@@ -6556,6 +6711,7 @@ export const CollectionTypeOptionResponseDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
+  SERVICE: 'SERVICE',
 } as const;
 
 export type CollectionTypeOptionResponseDtoStatus = typeof CollectionTypeOptionResponseDtoStatus[keyof typeof CollectionTypeOptionResponseDtoStatus];
@@ -8381,6 +8537,11 @@ export interface TransactionNumberSequenceResponseDto {
 export interface TransactionNumberSequenceBootstrapResponseDto {
   branches: TransactionNumberBranchResponseDto[];
   sequences: TransactionNumberSequenceResponseDto[];
+}
+
+export interface TemporaryTransactionNumberPreviewResponseDto {
+  /** Suggested temporary ID. This preview is not reserved. */
+  temporaryId: string;
 }
 
 export type UpdateTransactionNumberSequenceDtoInputMode = typeof UpdateTransactionNumberSequenceDtoInputMode[keyof typeof UpdateTransactionNumberSequenceDtoInputMode];
@@ -14327,6 +14488,8 @@ export interface CollectionReceiptCopyFromCandidateDto {
   exchangeRate: number;
   amount: number;
   grossAmount: number;
+  accountCode?: string;
+  accountTitle?: string;
   /** @nullable */
   remarks?: string | null;
   sourceReferences?: CollectionReceiptSourceReferenceDto[];
@@ -14664,6 +14827,7 @@ export interface UpdateCollectionReceiptDto {
   /** @minItems 1 */
   details?: CollectionReceiptDetailDto[];
   journalEntries?: CollectionReceiptJournalEntryDto[];
+  expectedUpdatedAt?: string;
 }
 
 export type UpdateCollectionReceiptStatusDtoStatus = typeof UpdateCollectionReceiptStatusDtoStatus[keyof typeof UpdateCollectionReceiptStatusDtoStatus];
@@ -23154,6 +23318,10 @@ export const CollectionTypeControllerFindAllV1SortDirection = {
 
 export type CollectionTypeControllerFindOptionsV1Params = {
 /**
+ * Include sales services and disbursement types for receipt collection rows
+ */
+includeReceiptTypes?: boolean;
+/**
  * Search across collection type name, description, or generated revenue account
  * @maxLength 120
  */
@@ -24111,6 +24279,10 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
+};
+
+export type TransactionNumberSequencesControllerPreviewTemporaryV1Params = {
+branchUnitId: number;
 };
 
 export type ModuleSettingsControllerListV1Params = {
@@ -26168,6 +26340,11 @@ partyCode?: string;
  * @maxLength 120
  */
 search?: string;
+/**
+ * Sales Invoice ID for the workflow link
+ * @maxLength 40
+ */
+sourceId?: string;
 /**
  * @minimum 1
  */

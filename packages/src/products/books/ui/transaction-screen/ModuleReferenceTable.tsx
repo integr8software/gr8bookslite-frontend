@@ -25,6 +25,7 @@ type ModuleReferenceTableProps = {
   showAmount?: boolean;
   emptyMessage?: string;
   emptyState?: ReactNode;
+  maxVisibleRows?: number;
 };
 
 const columns = [
@@ -45,6 +46,7 @@ export function ModuleReferenceTable({
   showAmount = false,
   emptyMessage = "No linked references",
   emptyState,
+  maxVisibleRows,
 }: ModuleReferenceTableProps) {
   const visibleColumns = showAmount
     ? [...columns.slice(0, 2), { id: "amount", label: "Amount", className: "w-[12rem] min-w-[12rem] max-w-[12rem]" }, ...columns.slice(2)]
@@ -53,7 +55,7 @@ export function ModuleReferenceTable({
   return (
     <TransactionSection number={number} title={title} flush collapsible={collapsible} defaultCollapsed={defaultCollapsed}>
       <div>
-        <div className="overflow-x-auto">
+        <div className={maxVisibleRows && rows.length > maxVisibleRows ? "max-h-48 overflow-auto" : "overflow-x-auto"}>
           <table className={`${matchDataEntrySizing ? "w-full" : "w-max min-w-full"} table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy`}>
             <thead>
               <tr className="bg-skyblue/14 text-sm font-semibold text-darknavy">

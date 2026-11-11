@@ -39,6 +39,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   canConfigureColumnsWhenReadonly,
   stickySummaryRow = true,
   autoGrow = false,
+  maxVisibleRows = 8,
   fitColumnsToContainer = false,
   isDraggable,
   isReadonly,
@@ -90,7 +91,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   const canEditRows = !isReadonly;
   const canEditColumns =
     (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
-  const shouldEnableVerticalScroll = !autoGrow && rows.length > 8;
+  const shouldEnableVerticalScroll = !autoGrow && rows.length > maxVisibleRows;
   const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer), [columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer]);
 
   const updateRowMenuPosition = useCallback((rowId: string) => {
@@ -554,7 +555,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         tableRef.current = node;
         scrollContainerRef.current = node;
       }}
-      className={shouldEnableVerticalScroll ? "isolate max-h-[30rem] overflow-auto" : "isolate overflow-x-auto overflow-y-hidden"}
+      className={shouldEnableVerticalScroll ? `isolate overflow-auto ${maxVisibleRows === 5 ? "max-h-[17rem]" : "max-h-[30rem]"}` : "isolate overflow-x-auto overflow-y-hidden"}
       data-module-data-entry-table
       onKeyDown={handleGridKeyDown}
       onPaste={handleGridPaste}

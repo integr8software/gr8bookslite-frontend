@@ -58,11 +58,12 @@ export function CollectionReceiptEntries({
 }: CollectionReceiptEntriesProps) {
   const rowHandlers = useCollectionReceiptEntryRows({ onRowsChange, rows });
   const maintenance = useCollectionReceiptEntryMaintenance(isReadonly, rowHandlers.updateEntry);
-  const lookup = useCollectionReceiptEntryLookups();
+  const lookup = useCollectionReceiptEntryLookups(rows);
   useEffect(() => {
     if (entryView !== CollectionReceiptCollectionEntryView) return;
     let changed = false;
     const nextRows = rows.map((row) => {
+      if (hasAccountAsCollectionType(row)) return row;
       const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
       if (!account?.accountCode || (row.accountCode === account.accountCode && row.accountTitle === account.accountTitle)) return row;
       changed = true;
@@ -74,6 +75,7 @@ export function CollectionReceiptEntries({
   const variance = Math.abs(totals.debit - totals.credit);
   const accountingRows = useMemo(() => createCollectionReceiptAccountingRows(
     rows.map((row) => {
+      if (hasAccountAsCollectionType(row)) return row;
       const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
       return account?.accountCode ? { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" } : row;
     }),
@@ -166,6 +168,7 @@ export function CollectionReceiptEntries({
   return (
     <>
     <ModuleDataEntry
+      maxVisibleRows={5}
       rowNumberColumnWidth={64}
       fitColumnsToContainer
       isSquare={entryView === CollectionReceiptAccountingEntryView}
@@ -201,9 +204,7 @@ export function CollectionReceiptEntries({
             }
           : {
               grossReceipt: formatCollectionReceiptAmount(totals.grossReceipt),
-              vatAmount: formatCollectionReceiptAmount(totals.vat),
               netOfVat: formatCollectionReceiptAmount(totals.credit - totals.vat),
-              cwtAmount: formatCollectionReceiptAmount(totals.ewt),
               totalReceived: formatCollectionReceiptAmount(totals.debit - totals.ewt),
             }
       }
@@ -272,7 +273,11 @@ function useCollectionReceiptEntryMaintenance(
   };
 }
 
-function useCollectionReceiptEntryLookups() {
+function hasAccountAsCollectionType(row: CollectionReceiptLineEntry) {
+  return row.accountCode.trim() !== "" && row.accountTitle.trim() !== "" && row.collectionType === row.accountTitle;
+}
+
+function useCollectionReceiptEntryLookups(rows: CollectionReceiptLineEntry[]) {
   const partyStore = usePartyManagementStore();
   const collectionTypesQuery = useCollectionTypeLookup();
   const outputVatQuery = useTaxDefaultAccountOptionGroups("output-sales");
@@ -300,11 +305,28 @@ function useCollectionReceiptEntryLookups() {
     [centersQuery.data],
   );
 
-  const collectionTypeOptions = useMemo(() => (collectionTypesQuery.data ?? []).map((option) => ({
-    ...option,
-    label: "",
-    description: "",
-  })), [collectionTypesQuery.data]);
+  const collectionTypeOptions = useMemo(() => {
+    const options = (collectionTypesQuery.data ?? []).map((option) => ({ ...option, label: "", description: "" }));
+    const copiedAccounts: typeof options = [];
+    for (const row of rows) {
+      if (!hasAccountAsCollectionType(row)) continue;
+      const { accountCode, accountTitle } = row;
+      if (options.some((option) => option.value === accountTitle)) continue;
+      if (copiedAccounts.some((option) => option.value === accountTitle)) continue;
+      copiedAccounts.push({
+        id: `copied-sales-invoice-account-${row.id}`,
+        type: "COLLECTION",
+        defaultAccountName: accountTitle,
+        name: accountTitle,
+        value: accountTitle,
+        label: "",
+        description: "",
+        accountCode,
+        accountTitle,
+      });
+    }
+    return [...copiedAccounts, ...options];
+  }, [collectionTypesQuery.data, rows]);
   const vatTaxes = useMemo(() => outputVatQuery.data?.find((group) => group.classification === "output-sales")?.options ?? [], [outputVatQuery.data]);
   const vatTypeOptions = useMemo(() => createReceiptOutputVatOptions(vatTaxes), [vatTaxes]);
   const cwtCodeOptions = useMemo(() => createReceiptCwtOptions(cwtCodesQuery.data ?? []), [cwtCodesQuery.data]);

@@ -94,6 +94,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   canManageRowsWhenReadonly?: boolean;
   stickySummaryRow?: boolean;
   autoGrow?: boolean;
+  maxVisibleRows?: number;
   fitColumnsToContainer?: boolean;
   isDraggable?: boolean;
   isReadonly: boolean;
@@ -148,6 +149,7 @@ export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
   canConfigureColumnsWhenReadonly: boolean;
   stickySummaryRow?: boolean;
   autoGrow?: boolean;
+  maxVisibleRows?: number;
   fitColumnsToContainer?: boolean;
   isDraggable: boolean;
   isReadonly: boolean;

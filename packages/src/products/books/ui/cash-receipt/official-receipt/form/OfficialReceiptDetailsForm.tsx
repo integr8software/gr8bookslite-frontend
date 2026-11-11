@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from "react";
 import type { OfficialReceiptFormValues } from "@gr8books/frontend/products/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
-import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
+import { useBankMasterfileStore, useNextBankCheckNumber } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
+import { fetchOfficialReceipts } from "@gr8books/frontend/products/books/services/cash-receipt/official-receipt/OfficialReceiptApi";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
@@ -16,6 +17,8 @@ type OfficialReceiptDetailsFormProps = {
   section: "customer" | "receipt";
   currencyOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
+  isAddMode: boolean;
+  isTransactionNumberReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   paymentTypeOptions: AppAdvancedDropdownOption[];
   receiptCodeLabel?: string;
@@ -31,6 +34,8 @@ export function OfficialReceiptDetailsForm({
   section,
   currencyOptions,
   isReadonly,
+  isAddMode,
+  isTransactionNumberReadonly,
   onOpenPartyDrawer,
   onOpenBankDrawer,
   onOpenPaymentTypeDrawer,
@@ -48,11 +53,19 @@ export function OfficialReceiptDetailsForm({
   const isBankTransfer =
     paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Bank Transfer" ||
     /transfer|instapay|pesonet|wire/i.test(values.paymentType);
-  const isCheck = paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Check" ||
-    paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Debit Memo" ||
-    isCheckPaymentType(values.paymentType);
+  const selectedPaymentType = paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId);
+  const isCheck = isCheckPaymentType(values.paymentType) ||
+    isCheckPaymentType(selectedPaymentType?.name ?? "") ||
+    isCheckPaymentType(selectedPaymentType?.label ?? "") ||
+    (Boolean(values.checkNo.trim()) && values.paymentType.trim().toLowerCase() !== "cash" && !isBankTransfer);
   const hasPaymentFields = isCheck || isBankTransfer;
   const { banks, permissions } = useBankMasterfileStore();
+  const matchingBanks = banks.filter((bank) => bank.bankName.toLowerCase() === values.bankName.trim().toLowerCase());
+  const selectedBank = banks.find((bank) => bank.id === values.fromBank) ?? (values.bankName && matchingBanks.length === 1 ? matchingBanks[0] : undefined);
+  useNextBankCheckNumber(selectedBank, values.checkNo, section === "receipt" && !isReadonly && isCheck && !values.isMultiCheckNumber, fetchOfficialReceipts, (checkNo) => {
+    if (selectedBank && !values.fromBank) onUpdateField("fromBank", selectedBank.id);
+    onUpdateField("checkNo", checkNo);
+  });
   const canAddPaymentType = usePaymentTypeStore((state) => state.permissions.canCreate);
   const canAddParty = usePartyManagementStore((state) => state.permissions.canCreate);
   const bankOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
@@ -108,7 +121,7 @@ export function OfficialReceiptDetailsForm({
               onUpdateField("paymentType", selectedOption?.name ?? paymentId);
               onUpdateField("settlementAccountCode", "");
               onUpdateField("settlementAccountTitle", "");
-              if (selectedOption?.label !== "Bank Transfer" && selectedOption?.label !== "Check" && selectedOption?.label !== "Debit Memo") {
+              if (selectedOption?.label !== "Bank Transfer" && !isCheckPaymentType(selectedOption?.label ?? "") && !isCheckPaymentType(selectedOption?.name ?? "")) {
                 onUpdateField("fromBank", "");
                 onUpdateField("fromAccountNo", "");
                 onUpdateField("toBank", "");
@@ -117,8 +130,8 @@ export function OfficialReceiptDetailsForm({
             }}
           />
         </FieldShell>
-        <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
-          <FieldShell controlId="official-receipt-currency" label="Currency" isRequired>
+        <div className="transaction-form-columns grid min-w-0 content-start gap-2.5 receipt-currency-row">
+          <FieldShell controlId="official-receipt-currency" label="Currency" className="receipt-currency-field" isRequired>
             <AppAdvancedDropdown
               id="official-receipt-currency"
               className="w-full min-w-0"
@@ -159,7 +172,9 @@ export function OfficialReceiptDetailsForm({
 
   return (
     <div className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields min-w-0">
-      <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
+      <div className={hasPaymentFields
+        ? "grid min-w-0 content-start gap-4 @min-[36rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]"
+        : "transaction-form-columns grid min-w-0 content-start gap-2.5"}>
         {hasPaymentFields ? (
           <div className="grid min-w-0 content-start gap-2.5">
             {isCheck ? (
@@ -266,16 +281,19 @@ export function OfficialReceiptDetailsForm({
         ) : null}
 
         <div className={hasPaymentFields ? "grid min-w-0 content-start gap-2.5" : "contents"}>
-          <FieldShell controlId="official-receipt-transaction-no" label={`${receiptCodeLabel} No.`} isRequired>
-            <input
-              id="official-receipt-transaction-no"
-              value={values.receiptNo}
-              readOnly={isReadonly}
-              onChange={(event) => onUpdateField("receiptNo", event.target.value)}
-              className={FieldClassName}
-            />
+          <FieldShell controlId="official-receipt-transaction-no" label={`${receiptCodeLabel} No.`} className={!hasPaymentFields ? "receipt-header-field" : undefined} isRequired>
+            {isReadonly || isTransactionNumberReadonly ? (
+              <output id="official-receipt-transaction-no" className={`${FieldClassName} flex items-center`} style={ReadOnlyFieldStyle}>{values.receiptNo}</output>
+            ) : (
+              <input
+                id="official-receipt-transaction-no"
+                value={values.receiptNo}
+                onChange={(event) => onUpdateField("receiptNo", event.target.value)}
+                className={FieldClassName}
+              />
+            )}
           </FieldShell>
-          <FieldShell controlId="official-receipt-document-date" label={`${receiptCodeLabel} Date`} isRequired>
+          <FieldShell controlId="official-receipt-document-date" label={`${receiptCodeLabel} Date`} className={!hasPaymentFields ? "receipt-header-field" : undefined} isRequired>
             <TransactionDateInput
               id="official-receipt-document-date"
               label={`${receiptCodeLabel} Date`}
@@ -285,8 +303,8 @@ export function OfficialReceiptDetailsForm({
               className={FieldClassName}
             />
           </FieldShell>
-          <FieldShell controlId="official-receipt-status" label="Status">
-            <input id="official-receipt-status" value={values.status} readOnly className={FieldClassName} />
+          <FieldShell controlId="official-receipt-status" label="Status" className={!hasPaymentFields ? "receipt-header-field" : undefined}>
+            <output id="official-receipt-status" className={`${FieldClassName} flex items-center`} style={ReadOnlyFieldStyle}>{isAddMode ? "Open" : values.status}</output>
           </FieldShell>
         </div>
       </div>
@@ -296,12 +314,14 @@ export function OfficialReceiptDetailsForm({
 
 function FieldShell({
   children,
+  className,
   compact = false,
   controlId,
   isRequired = false,
   label,
 }: {
   children: ReactNode;
+  className?: string;
   compact?: boolean;
   controlId: string;
   isRequired?: boolean;
@@ -310,7 +330,7 @@ function FieldShell({
   return (
     <div
       data-transaction-field=""
-      className={`grid min-w-0 gap-2 ${compact ? "[--transaction-form-label-width:max-content]" : ""}`}
+      className={`grid min-w-0 gap-2 ${compact ? "[--transaction-form-label-width:max-content]" : ""} ${className ?? ""}`}
     >
       <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
         {label}
@@ -323,7 +343,8 @@ function FieldShell({
 
 const FieldClassName =
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 read-only:bg-white read-only:text-darknavy disabled:bg-white disabled:text-darknavy";
+const ReadOnlyFieldStyle = { height: "2rem", borderRadius: 0, borderColor: "var(--input-border)", fontSize: "0.9375rem" } as const;
 
 function isCheckPaymentType(paymentType: string) {
-  return /check|debit memo/i.test(paymentType.trim());
+  return /check|debit memo|with bank|^debit$/i.test(paymentType.trim());
 }

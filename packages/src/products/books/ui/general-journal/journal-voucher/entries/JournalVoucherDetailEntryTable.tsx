@@ -88,9 +88,10 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       widthMode: "fixed" as const,
       isRemovable: !protectedColumns.has(id),
       renderCell: (row: DetailRow, _index, context) => {
+        const fieldError = !page.isReadonly ? page.errors.detailErrors?.[row.id]?.[id as "partyName" | "transactionDetail" | "grossAmount"] : undefined;
         if (id === "particulars") return <ModuleDataEntryRemarksCell inputId={context.fieldId} inputName={context.fieldName} isReadonly={page.isReadonly} value={row.particulars}
           dialogTitle="Particulars" placeholder="" textareaId={`${context.fieldId}-dialog`} onChange={(value) => page.updateDetail(row.id, { particulars: value })} />;
-        if (id === "grossAmount") return <ModuleDataEntryMoneyCell readOnly={page.isReadonly} allowNegative id={context.fieldId} name={context.fieldName} value={Number(row.grossAmount ?? 0)} onChange={(value) => page.updateDetail(row.id, { grossAmount: parseMoneyNumberInput(value) })} />;
+        if (id === "grossAmount") return <ModuleDataEntryMoneyCell readOnly={page.isReadonly} allowNegative id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={Number(row.grossAmount ?? 0)} onChange={(value) => page.updateDetail(row.id, { grossAmount: parseMoneyNumberInput(value) })} />;
         if (!page.isReadonly && row.source === "JV") {
           const inputClass = "h-8 w-full min-w-0 bg-transparent px-2 text-sm outline-none focus:bg-white focus:ring-1 focus:ring-[#09265b]";
           if (id === "partyName" || id === "responsibilityCenter") return (
@@ -98,6 +99,8 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
               id={context.fieldId}
               name={context.fieldName}
               value={String(row[id] ?? "")}
+              isInvalid={Boolean(fieldError)}
+              title={fieldError}
               options={id === "partyName" ? partyOptions : responsibilityCenterOptions}
               searchPlaceholder={`Search ${labels[id]}`}
               addAction={id === "partyName" && onAddPartyName ? { label: "Add Party", onClick: () => onAddPartyName(row.id) } : id === "responsibilityCenter" && onAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: () => onAddResponsibilityCenter(row.id) } : undefined}
@@ -105,7 +108,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
             />
           );
           if (id === "transactionDetail") return (
-            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} value={row.maintenanceTypeId ? `${row.maintenanceTypeSource}:${row.maintenanceTypeId}` : ""} options={transactionDetailOptions} searchPlaceholder="Search Account Name" addAction={onAddDisbursementType ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) } : undefined} onChange={(value) => {
+            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={row.maintenanceTypeId ? `${row.maintenanceTypeSource}:${row.maintenanceTypeId}` : ""} options={transactionDetailOptions} searchPlaceholder="Search Account Name" addAction={onAddDisbursementType ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) } : undefined} onChange={(value) => {
               const selected = maintenanceTypes.find((type) => `${type.source}:${type.id}` === value);
               page.updateDetail(row.id, selected ? { maintenanceTypeId: selected.id, maintenanceTypeSource: selected.source, maintenanceTypeName: selected.name, accountCode: selected.accountCode, accountTitle: selected.accountTitle } : { maintenanceTypeId: "", maintenanceTypeSource: "", maintenanceTypeName: "", accountCode: "", accountTitle: "" });
             }} />
@@ -157,6 +160,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
   }), { grossAmount: 0, netPayableAmount: 0, vatAmount: 0, netOfVat: 0, atcAmount: 0 });
 
   return (
+    <>
     <ModuleDataEntry
       rowNumberColumnWidth={64}
       autoGrow
@@ -169,7 +173,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       addButtonLabel="Add Entry"
       title="Transaction Details"
       emptyRowLabel="row"
-      error={page.errors.lines ?? page.errors.balance}
+      error={page.errors.sourceDetails ?? page.errors.lines ?? page.errors.balance}
       columns={columns}
       columnOptions={availableColumns.map((id) => ({ id, label: columnLabel(id), width: preferences.columnWidths[id], widthMode: "fixed", isHideable: !protectedColumns.has(id), isVisible: preferences.visibleColumnIds.includes(id) }))}
       rows={rows}
@@ -198,5 +202,11 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       onFitColumnWidth={(id) => { if (columnIds.includes(id as DetailColumnId)) preferences.handleFitColumnWidth(id as DetailColumnId, rows, (row, columnId) => row[columnId]); }}
       onResetColumns={preferences.handleResetColumns}
     />
+    {!page.isReadonly && page.errors.detailErrors ? <ul role="alert" className="-mt-2 space-y-1 text-sm text-coralpink">
+      {rows.flatMap((row, index) => Object.entries(page.errors.detailErrors?.[row.id] ?? {}).map(([field, message]) =>
+        <li key={`${row.id}:${field}`}>Row {index + 1} — {labels[field as DetailColumnId]}: {message}</li>,
+      ))}
+    </ul> : null}
+    </>
   );
 }

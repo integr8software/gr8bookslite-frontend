@@ -121,27 +121,27 @@ export function useRequestForPaymentOverviewPage() {
     () => [
       columnHelper.accessor("transactionNo", {
         header: RequestForPaymentColumnLabels.transactionNo,
-        size: TransactionOverviewColumnWidths.transactionNumber,
+        size: 160,
         meta: { label: RequestForPaymentColumnLabels.transactionNo },
       }),
       columnHelper.accessor("documentDate", {
         header: RequestForPaymentColumnLabels.documentDate,
-        size: TransactionOverviewColumnWidths.documentDate,
+        size: 130,
         meta: { label: RequestForPaymentColumnLabels.documentDate },
       }),
       columnHelper.accessor("dateNeeded", {
         header: RequestForPaymentColumnLabels.dateNeeded,
-        size: TransactionOverviewColumnWidths.documentDate,
+        size: 130,
         meta: { label: RequestForPaymentColumnLabels.dateNeeded },
       }),
       columnHelper.accessor("partyName", {
         header: RequestForPaymentColumnLabels.partyName,
-        size: TransactionOverviewColumnWidths.partyName,
+        size: 220,
         meta: { label: RequestForPaymentColumnLabels.partyName },
       }),
       columnHelper.accessor("paymentTypeName", {
         header: RequestForPaymentColumnLabels.paymentTypeName,
-        size: 150,
+        size: 140,
         meta: { label: RequestForPaymentColumnLabels.paymentTypeName },
       }),
       columnHelper.accessor((record) => record.currency ?? record.formValues?.currency ?? "PHP", {
@@ -158,7 +158,7 @@ export function useRequestForPaymentOverviewPage() {
       }),
       columnHelper.accessor("amount", {
         header: RequestForPaymentColumnLabels.amount,
-        size: TransactionOverviewColumnWidths.amount,
+        size: 140,
         meta: { label: RequestForPaymentColumnLabels.amount },
       }),
       columnHelper.accessor("remarks", {
@@ -188,13 +188,13 @@ export function useRequestForPaymentOverviewPage() {
       }),
       columnHelper.accessor("status", {
         header: RequestForPaymentColumnLabels.status,
-        size: TransactionOverviewColumnWidths.status,
+        size: 110,
         meta: { label: RequestForPaymentColumnLabels.status },
       }),
       columnHelper.display({
         id: "actions",
         header: RequestForPaymentColumnLabels.actions,
-        size: TransactionOverviewColumnWidths.actions,
+        size: 120,
         meta: { label: RequestForPaymentColumnLabels.actions },
       }),
     ],

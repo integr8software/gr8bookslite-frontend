@@ -102,13 +102,10 @@ export function AcknowledgementReceiptEntries({
             maintenance.onAddResponsibilityCenter,
           )
         : createAcknowledgementReceiptAccountingColumns(
-            true,
-            rowHandlers.updateEntry,
             accountingColumnOrder,
             visibleAccountingColumnIds,
             accountingColumnLabels,
             accountingColumnWidths,
-            lookup.partyOptions,
           ),
     [
       accountingColumnLabels,
@@ -149,15 +146,6 @@ export function AcknowledgementReceiptEntries({
       columnOptions={columnOptions.filter((option) => option.id !== "partyCode" && (isMultiCheckNumber || (option.id !== "checkNo" && option.id !== "checkDate")))}
       description=""
       emptyRowLabel="entry"
-      exportOptions={
-        entryView === AcknowledgementReceiptCollectionEntryView
-          ? [
-              { id: "csv", label: "CSV", onSelect: () => undefined },
-              { id: "excel", label: "Excel", onSelect: () => undefined },
-              { id: "pdf", label: "PDF", onSelect: () => undefined },
-            ]
-          : []
-      }
       isDraggable
       isReadonly={entryView === AcknowledgementReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -182,7 +170,6 @@ export function AcknowledgementReceiptEntries({
       onAddRows={rowHandlers.addRows}
       onClearRows={rowHandlers.clearRows}
       onDuplicateRow={rowHandlers.duplicateRow}
-      onImport={entryView === AcknowledgementReceiptCollectionEntryView ? () => undefined : undefined}
       onInsertRow={rowHandlers.insertRow}
       onMoveRow={rowHandlers.moveRow}
       onRemoveRow={rowHandlers.removeRow}

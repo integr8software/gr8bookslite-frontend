@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { formatCashAdvanceAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
@@ -35,6 +36,7 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
   const pendingReleaseAmount = summary?.pendingReleaseDocuments.reduce((sum, document) => sum + Number(document.amount), 0) ?? 0;
   const availableForNewRelease = Math.max(0, availableToRelease - pendingReleaseAmount);
   const liquidated = Number(summary?.amounts.liquidated ?? 0);
+  const employeePayable = Number(summary?.amounts.employeePayable ?? Math.max(0, liquidated - released));
   const grossLiquidated = Number(summary?.amounts.grossLiquidated ?? liquidated);
   const withholding = Number(summary?.amounts.liquidationWithholding ?? 0);
   const refunded = Number(summary?.amounts.refunded ?? 0);
@@ -59,7 +61,7 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
         { label: "Gross Expenses (VAT Included)", amount: grossLiquidated },
         { label: "Less Withholding Tax", amount: withholding },
         { label: "Liquidated Amount (Net Paid)", amount: liquidated },
-        { label: "Unliquidated Amount", amount: Math.max(0, released - liquidated) },
+        { label: "Unliquidated Amount", amount: Math.max(0, released - (liquidated - employeePayable)) },
       ],
       totalLabel: null,
       totalAmount: 0,
@@ -143,7 +145,8 @@ export function CashAdvanceSettlementActions({ summary, transactionNo, journalVo
   const pendingRefund = summary?.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const pendingReimbursement = summary?.documents.some((document) => document.purpose === "REIMBURSEMENT" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const refundQuery = transactionNo ? new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" }) : null;
-  const reimbursementQuery = transactionNo ? new URLSearchParams({ sourceCaNo: transactionNo, sourceJvId: journalVoucherId ?? "", settlement: "reimbursement" }) : null;
+  const reimbursementQuery = transactionNo && summary?.reimbursementJournalId
+    ? new URLSearchParams({ sourceCaNo: transactionNo, sourceJvId: summary.reimbursementJournalId, settlement: "reimbursement" }) : null;
   const actionClass = "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-skyblue/40 px-3 py-1.5 text-center text-sm font-semibold text-skyblue hover:bg-skyblue/10";
   const needsRefund = summary?.outcome === "For Refund" && Number(summary.amounts.advanceOutstanding) > 0;
   const needsReimbursement = summary?.outcome === "For Reimbursement" && Number(summary.amounts.reimbursementOutstanding) > 0;
@@ -153,9 +156,9 @@ export function CashAdvanceSettlementActions({ summary, transactionNo, journalVo
     (summary.allowMultipleRefundDestinations || !summary.refundDocumentType || summary.refundDocumentType === type);
   const reimbursementJournalId = summary?.reimbursementJournalId;
   const showReimbursementActions = needsReimbursement && !pendingReimbursement && !summary.classificationWarning &&
-    reimbursementJournalId && summary.permissions.canCreateReimbursementCheck && (!journalVoucherId || journalVoucherId === reimbursementJournalId);
+    reimbursementJournalId && (summary.permissions.canCreateReimbursementCash || summary.permissions.canCreateReimbursementCheck);
 
-  return (summary && (needsRefund || needsReimbursement || summary.classificationWarning || summary.historicalWarning) ?
+  return (summary && (needsRefund || needsReimbursement || summary.classificationWarning || summary.reimbursementWarning || summary.historicalWarning) ?
         <div className="mt-4 w-full border-t border-darknavy/15 pt-3 text-sm text-darknavy">
           {needsRefund && pendingRefund ? <p role="status" className="mt-2 text-right text-xs">A return receipt is in progress.</p> : null}
           {needsReimbursement ? <p className="text-right">Reimbursement outstanding: <strong>{amount(summary.amounts.reimbursementOutstanding)}</strong></p> : null}
@@ -170,7 +173,10 @@ export function CashAdvanceSettlementActions({ summary, transactionNo, journalVo
               {summary.permissions.canCreateAr && canRefundTo("AR") ? <Link className={actionClass} href={`${AcknowledgementReceiptHref}/add?${refundQuery}`}>Return unused advance through Acknowledgement Receipt</Link> : null}
             </> : null}
             {showReimbursementActions ? (journalVoucherId ? (
-              <Link className={actionClass} href={`${DisbursementVoucherAddLink}?${reimbursementQuery}`}>Create Reimbursement Check Voucher</Link>
+              <>
+                {summary.permissions.canCreateReimbursementCash ? <Link className={actionClass} href={`${CashVoucherAddLink}?${reimbursementQuery}`}>Create Reimbursement Cash Voucher</Link> : null}
+                {summary.permissions.canCreateReimbursementCheck ? <Link className={actionClass} href={`${DisbursementVoucherAddLink}?${reimbursementQuery}`}>Create Reimbursement Disbursement Voucher</Link> : null}
+              </>
             ) : (
               <Link className={actionClass} href={`${JournalVoucherHref}/view/${reimbursementJournalId}`}>Open Liquidation Journal Voucher</Link>
             )) : null}

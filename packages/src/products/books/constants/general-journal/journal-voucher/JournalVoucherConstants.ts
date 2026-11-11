@@ -141,11 +141,11 @@ export const JournalVoucherActionCopy = {
 } as const;
 
 export const JournalVoucherLineColumnIds = [
-  "partyName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
+  "partyName",
   "particulars",
   "refNo",
 ] as const;

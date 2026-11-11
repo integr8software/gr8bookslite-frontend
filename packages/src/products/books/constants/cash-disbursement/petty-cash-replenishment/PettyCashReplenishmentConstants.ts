@@ -330,21 +330,21 @@ export const PettyCashReplenishmentProtectedEntryColumnIds = new Set<PettyCashRe
 ]);
 
 export const PettyCashReplenishmentAccountingColumnOrder: PettyCashReplenishmentAccountingColumnId[] = [
-  "supplierName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
+  "supplierName",
   "particulars",
   "pettyCashNo",
 ];
 
 export const PettyCashReplenishmentDefaultVisibleAccountingColumnIds: PettyCashReplenishmentAccountingColumnId[] = [
-  "supplierName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
+  "supplierName",
   "particulars",
 ];
 

@@ -139,7 +139,6 @@ export function ProvisionalReceiptListPage<TReceipt>({
           const cells = {
             receiptNo: record.receiptNo,
             receiptDate: formatProvisionalReceiptDate(record.receiptDate),
-            partyCode: record.partyCode,
             customerName: record.customerName,
             paymentMethod: record.formValues?.paymentType ?? "",
             currency: record.formValues?.currency ?? "",

@@ -123,13 +123,10 @@ export function ProvisionalReceiptEntries({
             maintenance.onAddResponsibilityCenter,
           )
         : createProvisionalReceiptAccountingColumns(
-            true,
-            rowHandlers.updateEntry,
             accountingColumnOrder,
             visibleAccountingColumnIds,
             accountingColumnLabels,
             accountingColumnWidths,
-            lookup.partyOptions,
           ),
     [
       accountingColumnLabels,
@@ -170,15 +167,6 @@ export function ProvisionalReceiptEntries({
       columnOptions={columnOptions.filter((option) => option.id !== "partyCode" && (isMultiCheckNumber || (option.id !== "checkNo" && option.id !== "checkDate")))}
       description=""
       emptyRowLabel="entry"
-      exportOptions={
-        entryView === ProvisionalReceiptCollectionEntryView
-          ? [
-              { id: "csv", label: "CSV", onSelect: () => undefined },
-              { id: "excel", label: "Excel", onSelect: () => undefined },
-              { id: "pdf", label: "PDF", onSelect: () => undefined },
-            ]
-          : []
-      }
       isDraggable
       isReadonly={entryView === ProvisionalReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -203,7 +191,6 @@ export function ProvisionalReceiptEntries({
       onAddRows={rowHandlers.addRows}
       onClearRows={rowHandlers.clearRows}
       onDuplicateRow={rowHandlers.duplicateRow}
-      onImport={entryView === ProvisionalReceiptCollectionEntryView ? () => undefined : undefined}
       onInsertRow={rowHandlers.insertRow}
       onMoveRow={rowHandlers.moveRow}
       onRemoveRow={rowHandlers.removeRow}

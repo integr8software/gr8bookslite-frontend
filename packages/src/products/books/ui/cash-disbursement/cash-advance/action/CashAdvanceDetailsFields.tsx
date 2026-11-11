@@ -160,7 +160,7 @@ export function CashAdvanceDetailsFields({
   }, [accountOptions, isReadonly, onSyncAccountFromDisbursementType, partyOptions, values.accountCode, values.accountTitle, values.disbursementTypeId, values.items]);
 
   return (
-    <div className="transaction-form-panels grid gap-2.5">
+    <div className="grid gap-2.5 xl:grid-cols-2">
       <TransactionSection collapsible number={1} title="General Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
         <div>
           <div className="grid min-w-0 gap-2.5">

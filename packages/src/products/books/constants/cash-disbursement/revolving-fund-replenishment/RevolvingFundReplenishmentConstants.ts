@@ -359,21 +359,21 @@ export const RevolvingFundReplenishmentProtectedEntryColumnIds = new Set<Revolvi
 ]);
 
 export const RevolvingFundReplenishmentAccountingColumnOrder: RevolvingFundReplenishmentAccountingColumnId[] = [
-  "supplierName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
+  "supplierName",
   "particulars",
   "revolvingFundNo",
 ];
 
 export const RevolvingFundReplenishmentDefaultVisibleAccountingColumnIds: RevolvingFundReplenishmentAccountingColumnId[] = [
-  "supplierName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
+  "supplierName",
   "particulars",
 ];
 

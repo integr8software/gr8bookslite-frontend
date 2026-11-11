@@ -4,7 +4,7 @@ import {
   JournalVoucherTotalsRowOptions,
   JournalVoucherHref,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { buildJournalVoucherApprovalTimeline, buildJournalVoucherAuditTimeline, createJournalVoucherPaymentReferenceRows } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { buildJournalVoucherApprovalTimeline, buildJournalVoucherAuditTimeline, createJournalVoucherPaymentReferenceRows, getJournalVoucherLiquidationPreview } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import { useJournalVoucherSupportQueries } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherSupportQueries";
 import { recordJournalVoucherView } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 
@@ -197,24 +197,24 @@ function JournalVoucherActionInner() {
     return { kind, no: reference.moduleRefNo, id: document?.documentId ?? matchingPaymentId };
   });
   const refundSummary = cashAdvanceSettlement.data;
-  const hasEnteredExpense = page.values.sourceDetails.some((detail) => detail.source === "JV" && Number(detail.grossAmount) !== 0);
   const isPostedLiquidation = page.isReadonly && page.values.status === "Posted";
-  const estimatedRefundAmount = Math.round((Number(refundSummary?.amounts.advanceOutstanding ?? 0) - page.detailTotals.netDisbursement) * 100) / 100;
-  const previewRefund = !isPostedLiquidation && page.values.status !== "Cancelled" && page.values.status !== "Disapproved" &&
-    page.isCashAdvanceExpenseFlow && page.isCashAdvanceLiquidation &&
-    hasEnteredExpense && page.detailTotals.netDisbursement > 0 && estimatedRefundAmount > 0;
+  const liquidationPreview = getJournalVoucherLiquidationPreview(page.values.sourceDetails, taxCodes);
+  const showLiquidationPreview = !isPostedLiquidation && page.values.status !== "Cancelled" && page.values.status !== "Disapproved" && page.isCashAdvanceExpenseFlow;
+  const previewRefund = showLiquidationPreview && liquidationPreview.refund > 0;
+  const previewReimbursement = showLiquidationPreview && liquidationPreview.reimbursement > 0;
   const postedRefund = isPostedLiquidation && refundSummary?.outcome === "For Refund" && Number(refundSummary.amounts.advanceOutstanding) > 0;
+  const postedReimbursement = isPostedLiquidation && refundSummary?.outcome === "For Reimbursement" && Number(refundSummary.amounts.reimbursementOutstanding) > 0;
   const isCashAdvanceProcess = page.isCashAdvanceExpenseFlow || page.isCashAdvanceLiquidation || Boolean(cashAdvanceId);
   const showCashAdvanceSettlement = isCashAdvanceProcess && isPostedLiquidation && Boolean(cashAdvanceId) && (
     cashAdvanceSettlement.isLoading || cashAdvanceSettlement.isError ||
     (refundSummary?.outcome === "For Refund" && Number(refundSummary.amounts.advanceOutstanding) > 0) ||
     (refundSummary?.outcome === "For Reimbursement" && Number(refundSummary.amounts.reimbursementOutstanding) > 0) ||
-    Boolean(refundSummary?.classificationWarning || refundSummary?.historicalWarning)
+    Boolean(refundSummary?.classificationWarning || refundSummary?.reimbursementWarning || refundSummary?.historicalWarning)
   );
   const hasSummarySection = !isCashAdvanceProcess || showCashAdvanceSettlement;
   const pendingRefund = refundSummary?.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
-  const showRefundChoices = (previewRefund || postedRefund) && !pendingRefund && !refundSummary?.classificationWarning;
-  const canStartRefund = postedRefund && showRefundChoices;
+  const showRefundChoices = (previewRefund || postedRefund) && !pendingRefund;
+  const canStartRefund = postedRefund && showRefundChoices && !refundSummary?.classificationWarning;
   const refundQuery = cashAdvanceSource.data?.no
     ? new URLSearchParams({ sourceCaNo: cashAdvanceSource.data.no, settlement: "refund" }) : null;
   const receiptHrefs = { AR: AcknowledgementReceiptHref, CR: CollectionReceiptHref, OR: OfficialReceiptHref };
@@ -235,6 +235,34 @@ function JournalVoucherActionInner() {
         href: canStartRefund && refundQuery ? `${receiptHrefs[value]}/add?${refundQuery}` : undefined,
         alternativeToPrevious: index > 0,
       })) : [];
+  const pendingReimbursement = refundSummary?.documents.find((document) => document.purpose === "REIMBURSEMENT" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
+  const cashAdvanceNo = cashAdvanceSource.data?.no;
+  const reimbursementQuery = cashAdvanceNo && refundSummary?.reimbursementJournalId
+    ? new URLSearchParams({ sourceCaNo: cashAdvanceNo, sourceJvId: refundSummary.reimbursementJournalId, settlement: "reimbursement" }) : null;
+  const canStartReimbursement = postedReimbursement && !pendingReimbursement && !refundSummary?.classificationWarning &&
+    Boolean(refundSummary?.reimbursementJournalId);
+  const reimbursementChoices = [
+    { code: "REIMBURSEMENT_DV", label: "Disbursement Voucher (DV)", allowed: refundSummary?.permissions.canCreateReimbursementCheck, addLink: DisbursementVoucherAddLink },
+    { code: "REIMBURSEMENT_CV", label: "Cash Voucher (CV)", allowed: refundSummary?.permissions.canCreateReimbursementCash, addLink: CashVoucherAddLink },
+  ].filter((choice) => choice.allowed).map(({ code, label, addLink }, index) => ({
+    code,
+    label,
+    documentNo: "Needs disbursement",
+    href: canStartReimbursement && reimbursementQuery ? `${addLink}?${reimbursementQuery}` : undefined,
+    alternativeToPrevious: index > 0,
+  }));
+  const reimbursementSteps: ModuleTransactionTrackerStep[] = pendingReimbursement ? [{
+      code: "REIMBURSEMENT",
+      label: pendingReimbursement.type === "CV" ? "Reimbursement Cash Voucher" : "Reimbursement Disbursement Voucher",
+      documentNo: pendingReimbursement.number || "Needs disbursement",
+      href: pendingReimbursement.type === "CV"
+        ? getCashVoucherViewLink(pendingReimbursement.documentId)
+        : getDisbursementVoucherViewLink(pendingReimbursement.documentId),
+    }] : reimbursementChoices.length > 0 ? reimbursementChoices : [{ code: "REIMBURSEMENT", label: "Needs disbursement" }];
+  const settlementSteps: ModuleTransactionTrackerStep[] = [
+    ...refundReceipts,
+    ...(previewReimbursement || postedReimbursement ? reimbursementSteps : []),
+  ];
   useEffect(() => {
     if (!isCurrencyRateFocusedRef.current) {
       setCurrencyRateInput(formatExchangeRateDisplay(page.values.currencyRate));
@@ -292,19 +320,41 @@ function JournalVoucherActionInner() {
             payment={paymentSource.data ?? undefined}
             releases={copiedReleases}
             journalVoucher={{ id: page.existingRecord?.id, no: page.values.transactionNo }}
-            refundReceipts={refundReceipts}
-            onSelectRefundReceipt={previewRefund && !page.isReadonly && refundQuery
-              ? (kind) => void page.saveVoucher("For Approval", `${receiptHrefs[kind]}/add?${refundQuery}`)
+            settlementSteps={settlementSteps}
+            onSelectRefundReceipt={previewRefund && !page.isReadonly && refundQuery && !refundSummary?.classificationWarning
+              ? (kind) => page.requestSave("For Approval", `${receiptHrefs[kind]}/add?${refundQuery}`)
+              : undefined}
+            onSelectReimbursementVoucher={previewReimbursement && !page.isReadonly && cashAdvanceNo && !refundSummary?.classificationWarning
+              ? (kind) => {
+                  if (!refundSummary?.permissions[kind === "CV" ? "canCreateReimbursementCash" : "canCreateReimbursementCheck"]) return;
+                  const query = new URLSearchParams({ sourceCaNo: cashAdvanceNo, settlement: "reimbursement" });
+                  page.requestSave("For Approval", `${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${query}`);
+                }
               : undefined}
           />
         ) : null}
-        {previewRefund && refundReceipts.length > 0 ? (
+        {showLiquidationPreview && liquidationPreview.requiresEmployeeAssignment ? (
           <p role="status" className="text-sm text-darknavy/65">
-            Estimated unused advance: {formatJournalVoucherSummaryMoney(estimatedRefundAmount, page.values.currencyType)}. Post this Journal Voucher before creating a return receipt.
+            Assign each liquidation expense to the matching employee to calculate unused advances and required disbursements.
           </p>
         ) : null}
+        {previewRefund || previewReimbursement ? (
+          <p role="status" className="text-sm text-darknavy/65">
+            {previewRefund ? <>Estimated unused advance: {formatJournalVoucherSummaryMoney(liquidationPreview.refund, page.values.currencyType)}. </> : null}
+            {previewReimbursement ? <>Needs disbursement: {formatJournalVoucherSummaryMoney(liquidationPreview.reimbursement, page.values.currencyType)}. </> : null}
+            Post this Journal Voucher before creating {previewRefund && previewReimbursement ? "settlement documents" : previewRefund ? "a return receipt" : "a reimbursement voucher"}.
+          </p>
+        ) : null}
+        {showLiquidationPreview && liquidationPreview.employees.length > 1 ? (
+          <ul className="text-sm text-darknavy/65">
+            {liquidationPreview.employees.map((employee) => <li key={employee.partyCode || employee.partyName}>
+              {employee.partyName}: {employee.reimbursement > 0 ? `Needs disbursement: ${formatAmount(employee.reimbursement)}` : employee.refund > 0 ? `Unused advance: ${formatAmount(employee.refund)}` : "Exact liquidation"}
+            </li>)}
+          </ul>
+        ) : null}
+        {showLiquidationPreview && refundSummary?.classificationWarning ? <p role="alert" className="text-sm text-amber-700">{refundSummary.classificationWarning}</p> : null}
 
-        <div className="transaction-form-panels grid min-w-0 gap-3">
+        <div className="grid min-w-0 gap-3 xl:grid-cols-2">
           <TransactionSection number={1} title="General Information" className="transaction-form-panel transaction-compact-fields" collapsible>
             <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
               <TransactionField compact controlId="journal-voucher-currencyType" label="Currency" error={page.errors.currencyType} isRequired>
@@ -344,7 +394,7 @@ function JournalVoucherActionInner() {
                   value={currencyRateInput}
                 />
               </TransactionField>
-              {showRemarks ? <TransactionField compact controlId="journal-voucher-remarks" label="Remarks" error={page.errors.remarks} className="col-span-full">
+              {showRemarks ? <TransactionField compact controlId="journal-voucher-remarks" label="Remarks" error={page.errors.remarks} className="col-span-full journal-voucher-remarks-field">
                 <AppLimitedTextarea
                   id="journal-voucher-remarks"
                   className="min-h-24 w-full resize-y"
@@ -598,8 +648,9 @@ function CashAdvanceWorkflowTracker({
   canCreateJournal = false,
   onCreatePayment,
   onCreateJournal,
-  refundReceipts = [],
+  settlementSteps = [],
   onSelectRefundReceipt,
+  onSelectReimbursementVoucher,
 }: {
   currentStep: "CA" | "CV" | "DV" | "JV";
   cashAdvance?: JournalVoucherWorkflowDocument;
@@ -612,8 +663,9 @@ function CashAdvanceWorkflowTracker({
   canCreateJournal?: boolean;
   onCreatePayment?: (kind: "CV" | "DV") => void;
   onCreateJournal?: () => void;
-  refundReceipts?: ModuleTransactionTrackerStep[];
+  settlementSteps?: ModuleTransactionTrackerStep[];
   onSelectRefundReceipt?: (kind: "AR" | "CR" | "OR") => void;
+  onSelectReimbursementVoucher?: (kind: "CV" | "DV") => void;
 }) {
   const router = useRouter();
   const paymentKind = releases.length > 1 ? "RELEASES" : currentStep === "CV" || currentStep === "DV" ? currentStep : (payment?.kind ?? "DV/CV");
@@ -633,9 +685,11 @@ function CashAdvanceWorkflowTracker({
       label="Cash advance workflow"
       currentStep={currentStep}
       onStepClick={
-        (canCreatePayment && onCreatePayment) || (canCreateJournal && onCreateJournal) || onSelectRefundReceipt
+        (canCreatePayment && onCreatePayment) || (canCreateJournal && onCreateJournal) || onSelectRefundReceipt || onSelectReimbursementVoucher
           ? (step) => {
               if (onSelectRefundReceipt && (step.code === "AR" || step.code === "CR" || step.code === "OR")) onSelectRefundReceipt(step.code);
+              else if (onSelectReimbursementVoucher && (step.code === "REIMBURSEMENT_CV" || step.code === "REIMBURSEMENT_DV"))
+                onSelectReimbursementVoucher(step.code === "REIMBURSEMENT_CV" ? "CV" : "DV");
               else if (step.code === "JV" && canCreateJournal && onCreateJournal && !journalVoucher?.id) onCreateJournal();
               else if (((step.code === "DV" && canCreateDv) || (step.code === "CV" && canCreateCv)) && onCreatePayment && !payment?.id)
                 onCreatePayment(step.code as "DV" | "CV");
@@ -700,7 +754,7 @@ function CashAdvanceWorkflowTracker({
                   ? `${JournalVoucherHref}/add?${sourceVoucherQuery}`
                   : undefined,
         },
-        ...refundReceipts,
+        ...settlementSteps,
       ]}
     />
   );

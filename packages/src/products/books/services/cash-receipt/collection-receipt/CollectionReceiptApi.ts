@@ -1,4 +1,4 @@
-import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
+import { fetchReceiptTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   collectionReceiptControllerCreateV1,
   collectionReceiptControllerFindAllV1,
@@ -37,8 +37,12 @@ type CollectionReceiptCopyFromSource = "billing" | "billing-invoice" | "billing-
 
 type CollectionReceiptCopyFromCandidatesResponse = {
   records: Array<{
+    accountCode?: string;
+    accountTitle?: string;
     amount: number;
+    currency: string;
     documentDate: string;
+    exchangeRate: number;
     id: string;
     partyCode: string;
     partyName: string;
@@ -59,10 +63,11 @@ type CollectionReceiptCopyFromCandidatesResponse = {
 export async function fetchCollectionReceiptCopyFromCandidates(
   source: CollectionReceiptCopyFromSource,
   branchUnitId?: number | null,
+  filters: { search?: string; sourceId?: string } = {},
 ): Promise<CollectionReceiptCopyFromRecord[]> {
   const response = await ApiClient.get<CollectionReceiptCopyFromCandidatesResponse>(
     "/cash-receipt/collection-receipt/copy-from/candidates",
-    { params: cleanQueryParams({ source, branchUnitId, page: 1, limit: 500 }) },
+    { params: cleanQueryParams({ source, branchUnitId, ...filters, page: 1, limit: filters.sourceId ? 1 : 500 }) },
   );
 
   return response.data.records.map((record) => ({
@@ -78,6 +83,11 @@ export async function fetchCollectionReceiptCopyFromCandidates(
     documentDate: record.documentDate,
     amount: record.amount.toFixed(2),
     grossReceipt: record.amount.toFixed(4),
+    accountCode: record.accountCode,
+    accountTitle: record.accountTitle,
+    collectionType: source === "sales-invoice" ? record.accountTitle : undefined,
+    currency: source === "sales-invoice" ? record.currency : undefined,
+    exchangeRate: source === "sales-invoice" ? String(record.exchangeRate) : undefined,
     remarks: record.remarks ?? "",
   }));
 }
@@ -143,7 +153,7 @@ export async function fetchCollectionReceipt(
 }
 
 export async function fetchCollectionReceiptNumberSuggestion(branchUnitId?: number | null): Promise<CollectionReceiptNumberSuggestion> {
-  return { transactionNo: await fetchTransactionNumberPreview("CR", branchUnitId) };
+  return { transactionNo: await fetchReceiptTransactionNumberPreview("CR", branchUnitId) };
 }
 
 export async function createCollectionReceipt(
@@ -158,11 +168,14 @@ export async function createCollectionReceipt(
 export async function updateCollectionReceipt(
   record: CollectionReceiptRecord,
   branchUnitId?: number | null,
+  expectedUpdatedAt?: string,
 ): Promise<CollectionReceiptRecord> {
-  const response = await collectionReceiptControllerUpdateV1(
-    record.id,
-    { ...toApiCollectionReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId), transactionNo: record.transactionNo ?? record.receiptNo },
-  );
+  const payload = {
+    ...toApiCollectionReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId),
+    transactionNo: record.transactionNo ?? record.receiptNo,
+    expectedUpdatedAt,
+  };
+  const response = await collectionReceiptControllerUpdateV1(record.id, payload);
 
   return mapApiCollectionReceipt(response.receipt);
 }

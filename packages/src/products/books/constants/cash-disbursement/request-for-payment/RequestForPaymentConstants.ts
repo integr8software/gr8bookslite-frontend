@@ -137,17 +137,17 @@ export const RequestForPaymentItemColumnLabels: Record<RequestForPaymentItemColu
 
 export const RequestForPaymentItemColumnWidths: Record<RequestForPaymentItemColumnId, number> = {
   date: 140,
-  refType: 140,
-  refNumber: 170,
-  particulars: 260,
+  refType: 100,
+  refNumber: 150,
+  particulars: 230,
   responsibilityCenterCode: 150,
   responsibilityCenterName: 200,
-  amount: 180,
+  amount: 160,
   atcTreatment: 120,
-  atcPercent: 110,
-  atcAmount: 165,
+  atcPercent: 90,
+  atcAmount: 140,
   grossAmount: 140,
-  totalAmount: 150,
+  totalAmount: 130,
 };
 
 export const RequestForPaymentProtectedItemColumnIds = new Set<RequestForPaymentItemColumnId>(["particulars", "amount"]);

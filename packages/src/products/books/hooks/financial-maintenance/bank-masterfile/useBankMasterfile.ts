@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { createCheckNumberFromBank, getBankCheckNumberKey } from "@gr8books/frontend/products/books/data/financial-maintenance/bank-masterfile/BankMasterfileData";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
@@ -41,6 +42,52 @@ type BankMasterfileStoreState = {
   lastSyncedAt: number;
   isMutating: boolean;
 };
+
+type BankCheckReceiptPage = {
+  receipts: Array<{ fromBank?: string | null; bankName?: string | null; details: Array<{ checkNo?: string | null }> }>;
+  pagination: { totalPages: number };
+};
+
+export function useNextBankCheckNumber(
+  bank: BankMasterfile | undefined,
+  checkNo: string,
+  enabled: boolean,
+  fetchPage: (query: { page: number; limit: number }) => Promise<BankCheckReceiptPage>,
+  onChange: (checkNo: string) => void,
+) {
+  const onChangeRef = useRef(onChange);
+  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+
+  useEffect(() => {
+    if (!enabled || !bank || checkNo.trim()) return;
+    let cancelled = false;
+    const generate = async () => {
+      const used = new Set<string>();
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const response = await fetchPage({ page, limit: 500 });
+        for (const receipt of response.receipts) {
+          if (receipt.fromBank !== bank.id && (receipt.fromBank || receipt.bankName?.trim().toLowerCase() !== bank.bankName.trim().toLowerCase())) continue;
+          for (const detail of receipt.details) {
+            if (detail.checkNo?.trim()) used.add(getBankCheckNumberKey(detail.checkNo));
+          }
+        }
+        totalPages = response.pagination.totalPages;
+        page += 1;
+      } while (page <= totalPages);
+      return createCheckNumberFromBank(bank, used);
+    };
+    void generate().then((number) => {
+      if (cancelled) return;
+      if (number) onChangeRef.current(number);
+      else toast.error("No available check number in the selected bank series.");
+    }).catch(() => {
+      if (!cancelled) toast.error("Could not generate a check number from the selected bank.");
+    });
+    return () => { cancelled = true; };
+  }, [bank, checkNo, enabled, fetchPage]);
+}
 
 const EmptyBankPermissions: BankMasterfilePermissions = {
   canView: false,

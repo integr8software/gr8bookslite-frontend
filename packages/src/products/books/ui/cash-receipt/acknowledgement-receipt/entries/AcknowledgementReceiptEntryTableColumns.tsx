@@ -67,13 +67,10 @@ export function createAcknowledgementReceiptCollectionColumns(
 }
 
 export function createAcknowledgementReceiptAccountingColumns(
-  isReadonly: boolean,
-  onUpdateEntry: UpdateAcknowledgementReceiptEntry,
   columnOrder: AcknowledgementReceiptAccountingColumnId[],
   visibleColumnIds: readonly AcknowledgementReceiptAccountingColumnId[],
   columnLabels: Record<AcknowledgementReceiptAccountingColumnId, string>,
   columnWidths: Record<AcknowledgementReceiptAccountingColumnId, number>,
-  partyOptions: AppAdvancedDropdownOption[],
 ): ModuleDataEntryColumn<AcknowledgementReceiptLineEntry>[] {
   return columnOrder
     .filter((columnId) => visibleColumnIds.includes(columnId))
@@ -84,7 +81,7 @@ export function createAcknowledgementReceiptAccountingColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row, _rowIndex, context) => renderAccountingCell(row, columnId, context, isReadonly, onUpdateEntry, partyOptions),
+      renderCell: (row) => renderAccountingCell(row, columnId),
     }));
 }
 
@@ -236,51 +233,16 @@ function renderCollectionCell(
 function renderAccountingCell(
   row: AcknowledgementReceiptLineEntry,
   columnId: AcknowledgementReceiptAccountingColumnId,
-  context: ModuleDataEntryCellContext,
-  isReadonly: boolean,
-  onUpdateEntry: UpdateAcknowledgementReceiptEntry,
-  partyOptions: AppAdvancedDropdownOption[],
 ) {
   switch (columnId) {
     case "accountCode":
-      return (
-        <AcknowledgementReceiptEntryInput
-          value={row.accountCode}
-          readOnly={isReadonly}
-          onChange={(accountCode) => onUpdateEntry(row.id, { accountCode })}
-        />
-      );
+      return <ModuleDataEntryReadonlyCell value={row.accountCode} />;
     case "accountTitle":
-      return (
-        <AcknowledgementReceiptEntryInput
-          value={row.accountTitle}
-          readOnly={isReadonly}
-          onChange={(accountTitle) => onUpdateEntry(row.id, { accountTitle })}
-        />
-      );
+      return <ModuleDataEntryReadonlyCell value={row.accountTitle} />;
     case "partyName":
-      return (
-        <AcknowledgementReceiptPartyEntryCell
-          code={row.partyCode}
-          name={row.partyName || row.customerName}
-          options={partyOptions}
-          readOnly={isReadonly}
-          onChange={(partyCode, partyName) => onUpdateEntry(row.id, { partyCode, partyName, customerName: partyName })}
-        />
-      );
+      return <ModuleDataEntryReadonlyCell value={row.partyName || row.customerName} />;
     case "particulars":
-      return (
-        <ModuleDataEntryRemarksCell
-          inputId={context.fieldId}
-          inputName={context.fieldName}
-          textareaId={`${context.fieldId}-dialog`}
-          dialogTitle="Particulars"
-          placeholder=""
-          value={row.particulars}
-          isReadonly={isReadonly}
-          onChange={(particulars) => onUpdateEntry(row.id, { particulars })}
-        />
-      );
+      return <ModuleDataEntryReadonlyCell value={row.particulars} title={row.particulars} />;
     case "debit":
       return <AcknowledgementReceiptEntryReadOnlyAmount hideZero value={parseMoneyNumberInput(row.debit)} />;
     case "credit":
@@ -343,7 +305,7 @@ function AcknowledgementReceiptResponsibilityCenterEntryCell({
   return (
     <AppAdvancedDropdown
       addAction={!readOnly && onAdd ? { label: "Add Responsibility Center", onClick: onAdd } : undefined}
-      className="min-w-40 [&_.app-advanced-dropdown-control]:rounded-none"
+      className="w-full min-w-0 [&_.app-advanced-dropdown-control]:h-10 [&_.app-advanced-dropdown-control]:rounded-none [&_.app-advanced-dropdown-control]:border-0 [&_.app-advanced-dropdown-control]:bg-transparent [&_.app-advanced-dropdown-control]:shadow-none"
       emptyMessage={emptyMessage}
       value={value}
       options={selectedOptions}

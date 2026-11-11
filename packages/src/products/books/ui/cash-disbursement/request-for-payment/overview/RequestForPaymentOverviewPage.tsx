@@ -62,6 +62,7 @@ export function RequestForPaymentOverviewPage() {
           table={page.table}
           tableTitle="Request for Payment Transactions"
           toolbar={<RequestForPaymentTableToolbar onRefresh={page.refreshRecords} page={page} />}
+          minWidthClassName="min-w-0"
           useColumnSizing
           renderRow={(row) => (
             <tr key={row.id} className="module-table-row border-b border-darknavy/8 text-darknavy last:border-b-0">

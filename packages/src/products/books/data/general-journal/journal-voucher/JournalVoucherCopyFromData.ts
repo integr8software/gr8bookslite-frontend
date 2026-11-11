@@ -60,10 +60,7 @@ export function buildCashAdvanceDisbursementCopyFromRecords(
     }
   }
   return [...byAdvance.values()].map((record) => {
-    const advanceBalance = usages.find((usage) => usage.cashAdvanceId === record.cashAdvanceId)?.cashAdvanceBalance;
-    const unliquidatedBalance = advanceBalance === undefined
-      ? Number(record.unliquidatedBalance)
-      : Math.min(Number(record.unliquidatedBalance), Math.max(0, advanceBalance));
+    const unliquidatedBalance = Number(record.unliquidatedBalance);
     return {
       ...record,
       unliquidatedBalance: String(unliquidatedBalance),
@@ -85,8 +82,7 @@ export function allocateCashAdvanceReleaseAmounts(
   currentVoucherId?: string,
 ) {
   const amounts = new Map<string, number>();
-  let remaining = usages.find((usage) => usage.cashAdvanceId === record.cashAdvanceId)?.cashAdvanceBalance
-    ?? Number(record.unliquidatedBalance);
+  let remaining = Number(record.unliquidatedBalance);
   for (const { source, voucherId } of record.releaseSources) {
     const voucher = (source === "CV" ? cashVouchers : disbursementVouchers).find((candidate) => candidate.id === voucherId);
     if (!voucher || !usages.some((usage) => usage.id === `source:${source}:${voucherId}` &&

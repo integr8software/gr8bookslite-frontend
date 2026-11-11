@@ -52,6 +52,7 @@ import {
   validateDisbursementVoucherEntries,
 } from "@gr8books/frontend/products/books/validations/cash-disbursement/disbursement-voucher/DisbursementVoucherValidation";
 import { BankMasterfileStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
+import { createCheckNumberFromBank, getBankCheckNumberKey as getCheckNumberKey } from "@gr8books/frontend/products/books/data/financial-maintenance/bank-masterfile/BankMasterfileData";
 import { AccountStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
 import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
@@ -1798,14 +1799,15 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     paymentTypeStore.isLoading, isVoucherListLoading, cashAdvanceCopyFromCandidates, handleCopyFrom]);
 
   useEffect(() => {
-    if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceCaNo ||
-      !reimbursementCandidatesQuery.isSuccess || paymentTypeStore.isLoading) return;
-    autoCopiedCaNoRef.current = sourceCaNo;
-    const source = reimbursementCandidates.find((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase() &&
-      (!sourceJvId || candidate.journalVoucherId === sourceJvId));
-    if (!source) { toast.error("No reimbursement is available from this liquidation Journal Voucher."); return; }
+    const sourceKey = `${sourceCaNo}:${sourceJvId}`;
+    if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceKey ||
+      !reimbursementCandidatesQuery.isSuccess || !reimbursementCandidatesQuery.isFetchedAfterMount || reimbursementCandidatesQuery.isFetching || paymentTypeStore.isLoading) return;
+    autoCopiedCaNoRef.current = sourceKey;
+    const source = reimbursementCandidates.find((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase());
+    if (!source) { toast.error("No reimbursement is currently available for this Cash Advance."); return; }
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.CashAdvanceReimbursement}:${source.id}`]);
-  }, [mode, sourceCaNo, sourceJvId, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess, reimbursementCandidates, paymentTypeStore.isLoading, handleCopyFrom]);
+  }, [mode, sourceCaNo, sourceJvId, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess,
+    reimbursementCandidatesQuery.isFetchedAfterMount, reimbursementCandidatesQuery.isFetching, reimbursementCandidates, paymentTypeStore.isLoading, handleCopyFrom]);
 
   useEffect(() => {
     if (mode !== DisbursementVoucherActionModes.Add || !(sourcePcrId || sourcePcrNo) || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
@@ -2603,32 +2605,6 @@ function applyGeneratedMultiCheckNumbers(
       checkNo,
     };
   });
-}
-
-function createCheckNumberFromBank(bankAccount: DisbursementVoucherBankAccount, usedCheckNumbers = new Set<string>()) {
-  const seriesStart = Number.parseInt(bankAccount.seriesStart ?? "", 10);
-
-  if (!Number.isFinite(seriesStart)) {
-    return "";
-  }
-
-  const seriesEnd = Number.parseInt(bankAccount.seriesEnd ?? "", 10);
-  const digits = Number.parseInt(bankAccount.seriesDigits ?? "", 10);
-  const minimumDigits = Number.isFinite(digits) && digits > 0 ? digits : bankAccount.seriesStart?.length || 1;
-
-  for (let nextCheckNo = seriesStart; !Number.isFinite(seriesEnd) || nextCheckNo <= seriesEnd; nextCheckNo += 1) {
-    const formattedCheckNo = String(nextCheckNo).padStart(minimumDigits, "0");
-    if (!usedCheckNumbers.has(getCheckNumberKey(formattedCheckNo))) {
-      return formattedCheckNo;
-    }
-  }
-
-  return "";
-}
-
-function getCheckNumberKey(checkNo: string) {
-  const normalizedCheckNo = checkNo.trim();
-  return /^\d+$/.test(normalizedCheckNo) ? String(Number(normalizedCheckNo)) : normalizedCheckNo.toLowerCase();
 }
 
 function getOptionalText(value: unknown) {

@@ -185,6 +185,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         vatOptions={vatOptions}
       />
       {!isCashAdvanceFlow && <TransactionTotalsSummary
+        customizationKey="disbursement-voucher:visible-totals"
         number={5}
         title="Disbursement Voucher Totals"
         rows={[

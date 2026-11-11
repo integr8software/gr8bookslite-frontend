@@ -25,4 +25,6 @@ stateDiagram-v2
 | Cancel release remainder | Positive amount within unreleased commitment; no pending release | Authorization reduced without cash journal |
 | Close/reopen | Locked reconciliation check | Close only when reconciled; reopen only Closed requiring reconciliation |
 
+On the CA View page, an approved request with an available release amount offers the first CV/DV release directly in the workflow tracker. Later releases remain available while an approved amount remains after posted and pending releases. Copying to a voucher without saving it does not create a linked release reference.
+
 Dedicated status guards do not prove all create/edit payloads enforce identical lifecycle. List, View and JV settlement actions consume server values; do not introduce independent gross-based balances. Tests and limitations are module-owned.

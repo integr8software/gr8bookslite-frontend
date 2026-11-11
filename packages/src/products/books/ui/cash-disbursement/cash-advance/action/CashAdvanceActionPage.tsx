@@ -236,7 +236,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             payment={latestRelease ? { kind: latestRelease.type, id: latestRelease.documentId, no: latestRelease.number ?? undefined } : undefined}
             journalVoucher={linkedJournal ? { id: linkedJournal.id, no: linkedJournal.number } : undefined}
             summary={mode === "view" ? releaseSummary.data : undefined}
-            nextReleaseAmount={mode === "view" && latestRelease && canCreateRelease ? remainingReleaseAmount : 0}
+            nextReleaseAmount={mode === "view" && canCreateRelease ? remainingReleaseAmount : 0}
             releaseCurrency={form.values.currency}
             canCreatePayment={canStartPayment}
             canCreateCv={canStartPayment && allowsCvRelease && (mode !== "view" || form.record?.status === CashAdvanceStatuses.ForApproval || Boolean(releaseSummary.data?.permissions.canCreateCv))}
@@ -556,13 +556,18 @@ function CashAdvanceWorkflowTracker({
 
   if (currentStep === "CA" && summary) {
     const releaseHref = (kind: "CV" | "DV") => `${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}`;
+    const [releaseStage, ...laterStages] = createCashAdvanceWorkflowStages(summary);
+    const firstReleaseOptions = nextReleaseAmount > 0 && !releaseStage.references.length ? [
+      ...(canCreateDv ? [{ code: "DV", documentNo: "DV", label: "Disburse Cash (Disbursement Voucher)", href: releaseHref("DV") }] : []),
+      ...(canCreateCv ? [{ code: "CV", documentNo: "CV", label: "Disburse Cash (Cash Voucher)", href: releaseHref("CV"), alternativeToPrevious: canCreateDv }] : []),
+    ] : [];
     return <ModuleTransactionTracker
       label="Cash advance workflow"
       currentStep={currentStep}
       steps={[
         { code: "CA", label: "Cash Advance", documentNo: cashAdvance?.no },
-        ...createCashAdvanceWorkflowStages(summary),
-        ...(nextReleaseAmount > 0 ? [
+        ...(firstReleaseOptions.length ? [...firstReleaseOptions, ...laterStages] : [releaseStage, ...laterStages]),
+        ...(nextReleaseAmount > 0 && !firstReleaseOptions.length ? [
           ...(canCreateDv ? [{ code: "NEXT_DV", documentNo: "DV", label: `Release remaining ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("DV") }] : []),
           ...(canCreateCv ? [{ code: "NEXT_CV", documentNo: "CV", label: `Release remaining ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("CV"), alternativeToPrevious: canCreateDv }] : []),
         ] : []),

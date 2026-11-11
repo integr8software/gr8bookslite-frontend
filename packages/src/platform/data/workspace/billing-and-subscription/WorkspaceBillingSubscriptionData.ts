@@ -122,6 +122,9 @@ export function mapWorkspaceBillingCompanyAccount(
 		? mapWorkspaceBillingPaymentMethodRecord(record.paymentMethod)
 		: null;
 
+	const subscriptionStartDate = record.subscriptionStartDate || record.issuedDate;
+	const subscriptionEndDate = record.subscriptionEndDate ?? record.renewal.date ?? subscriptionStartDate;
+
 	return {
 		addOnTotal,
 		addOns,
@@ -129,6 +132,7 @@ export function mapWorkspaceBillingCompanyAccount(
 		billingCycle,
 		billingMode: record.billingMode,
 		branchCount: record.branchCount,
+		cancelAtPeriodEnd: record.renewal.cancelAtPeriodEnd,
 		discountAmount: 0,
 		id: String(record.companyId),
 		issuedDate: record.issuedDate,
@@ -156,11 +160,13 @@ export function mapWorkspaceBillingCompanyAccount(
 					? `${record.plan.name}: ${formatWorkspaceBillingCurrency(listAmount)} regular price less ${formatWorkspaceBillingCurrency(baseDiscountAmount)} bundle savings (${baseDiscountPercent}%) = ${formatWorkspaceBillingCurrency(baseAmount)}.`
 					: `${record.plan.name}: ${formatWorkspaceBillingCurrency(baseAmount)} with no plan discount.`,
 		},
-		renewalDate: record.renewal.date ?? record.issuedDate,
+		renewalDate: subscriptionEndDate,
 		renewalState,
 		renewalStatusLabel: record.renewal.statusLabel,
 		status,
+		subscriptionEndDate,
 		subscriptionId: record.subscriptionId,
+		subscriptionStartDate,
 		subtotal,
 		totalDue,
 		trialDaysRemaining: record.renewal.trialDaysRemaining,

@@ -715,6 +715,9 @@ export interface WorkspaceBillingCompanySubscriptionItemResponseDto {
   billingCycle: WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle;
   billingMode: WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode;
   issuedDate: string;
+  subscriptionStartDate: string;
+  /** @nullable */
+  subscriptionEndDate: string | null;
   branchCount: number;
   userCount: number;
   plan: WorkspaceBillingCompanyPlanResponseDto;
@@ -730,6 +733,28 @@ export interface WorkspaceBillingSubscriptionsResponseDto {
   summary: WorkspaceBillingSubscriptionSummaryResponseDto;
   companies: WorkspaceBillingCompanySubscriptionItemResponseDto[];
   paymentMethods: WorkspaceBillingPaymentMethodItemResponseDto[];
+}
+
+export type UpdateWorkspaceBillingPaymentMethodDtoBillingMode = typeof UpdateWorkspaceBillingPaymentMethodDtoBillingMode[keyof typeof UpdateWorkspaceBillingPaymentMethodDtoBillingMode];
+
+
+export const UpdateWorkspaceBillingPaymentMethodDtoBillingMode = {
+  MANUAL: 'MANUAL',
+  AUTO: 'AUTO',
+} as const;
+
+export interface UpdateWorkspaceBillingPaymentMethodDto {
+  billingMode: UpdateWorkspaceBillingPaymentMethodDtoBillingMode;
+  paymentMethodId?: string;
+  brand?: string;
+  last4?: string;
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  expMonth?: number;
+  /** @minimum 2000 */
+  expYear?: number;
 }
 
 export interface WorkspaceAvailableEmployeePartyResponseDto {

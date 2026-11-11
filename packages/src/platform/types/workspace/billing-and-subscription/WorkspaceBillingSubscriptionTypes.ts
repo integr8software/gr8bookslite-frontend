@@ -119,6 +119,7 @@ export type WorkspaceBillingCompanyAccount = {
 	billingCycle: WorkspaceBillingCycleLabel;
 	billingMode: BillingMode;
 	branchCount: number;
+	cancelAtPeriodEnd: boolean;
 	discountAmount: number;
 	id: string;
 	issuedDate: string;
@@ -135,7 +136,9 @@ export type WorkspaceBillingCompanyAccount = {
 	renewalState: WorkspaceBillingRenewalState;
 	renewalStatusLabel: string;
 	status: WorkspaceBillingCompanyStatus;
+	subscriptionEndDate: string;
 	subscriptionId: number | null;
+	subscriptionStartDate: string;
 	subtotal: number;
 	totalDue: number;
 	trialDaysRemaining: number | null;

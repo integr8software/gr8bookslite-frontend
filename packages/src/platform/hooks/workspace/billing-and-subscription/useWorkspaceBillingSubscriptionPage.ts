@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import type { BillingMode, BillingPaymentFormValues } from "@gr8books/frontend/platform/types/billing/BillingTypes";
 import {
@@ -11,7 +11,14 @@ import {
 } from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingSubscriptionData";
 import { CreateManualCheckout } from "@gr8books/frontend/platform/services/billing/ManualBillingApi";
 import { CreatePaymongoCardPaymentMethod } from "@gr8books/frontend/platform/services/billing/PaymongoClient";
-import { GetWorkspaceBillingSubscriptions } from "@gr8books/frontend/platform/services/workspace/billing-and-subscription/WorkspaceBillingSubscriptionApi";
+import {
+	CancelWorkspaceBillingSubscription,
+	GetWorkspaceBillingSubscriptions,
+	ReactivateWorkspaceBillingSubscription,
+	RenewWorkspaceBillingSubscription,
+	UnlinkWorkspaceBillingPaymentMethod,
+	UpdateWorkspaceBillingPaymentMethod,
+} from "@gr8books/frontend/platform/services/workspace/billing-and-subscription/WorkspaceBillingSubscriptionApi";
 import { WorkspaceBillingSubscriptionQueryKeys } from "@gr8books/frontend/platform/services/workspace/billing-and-subscription/WorkspaceBillingSubscriptionQueryKeys";
 import type {
 	WorkspaceBillingCompanyAccount,
@@ -39,6 +46,7 @@ const DefaultSummary: WorkspaceBillingSummary = {
 };
 
 export function useWorkspaceBillingSubscriptionPage() {
+	const queryClient = useQueryClient();
 	const [customPaymentMethods, setCustomPaymentMethods] = useState<WorkspaceBillingPaymentMethodRecord[]>([]);
 	const [selectedPaymentMethodIdsByCompany, setSelectedPaymentMethodIdsByCompany] = useState<Record<string, string>>({});
 	const [selectedBillingModesByCompany, setSelectedBillingModesByCompany] = useState<Record<string, BillingMode>>({});
@@ -63,9 +71,10 @@ export function useWorkspaceBillingSubscriptionPage() {
 
 	const accounts = useMemo(() => {
 		return baseAccounts.map((account) => {
-			if (cancelledCompanyIds.includes(account.id)) {
+			if (cancelledCompanyIds.includes(account.id) || account.cancelAtPeriodEnd) {
 				return {
 					...account,
+					cancelAtPeriodEnd: true,
 					renewalState: "Scheduled" as const,
 					renewalStatusLabel: "Cancels at period end",
 				};
@@ -220,42 +229,48 @@ export function useWorkspaceBillingSubscriptionPage() {
 	}
 
 	function isCompanyCancelled(companyId: string) {
-		return cancelledCompanyIds.includes(companyId);
+		const account = accounts.find((current) => current.id === companyId);
+		return cancelledCompanyIds.includes(companyId) || Boolean(account?.cancelAtPeriodEnd);
 	}
 
-	function cancelSubscription(companyId: string) {
+	async function cancelSubscription(companyId: string) {
 		const account = accounts.find((current) => current.id === companyId);
 
 		if (!account) {
 			return;
 		}
 
+		await CancelWorkspaceBillingSubscription(Number(companyId));
 		setCancelledCompanyIds((current) => (current.includes(companyId) ? current : [...current, companyId]));
 		setSelectedBillingModesByCompany((current) => ({
 			...current,
 			[companyId]: ManualBillingMode,
 		}));
+		await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
 		toast.success(`Subscription for ${account.name} cancelled. Access remains active until ${account.renewalDate}.`);
 	}
 
-	function reactivateSubscription(companyId: string) {
+	async function reactivateSubscription(companyId: string) {
 		const account = accounts.find((current) => current.id === companyId);
 
 		if (!account) {
 			return;
 		}
 
+		await ReactivateWorkspaceBillingSubscription(Number(companyId));
 		setCancelledCompanyIds((current) => current.filter((id) => id !== companyId));
+		await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
 		toast.success(`Subscription for ${account.name} reactivated.`);
 	}
 
-	function unlinkCompanyPaymentMethod(companyId: string) {
+	async function unlinkCompanyPaymentMethod(companyId: string) {
 		const account = accounts.find((current) => current.id === companyId);
 
 		if (!account) {
 			return;
 		}
 
+		await UnlinkWorkspaceBillingPaymentMethod(Number(companyId));
 		setSelectedPaymentMethodIdsByCompany((current) => ({
 			...current,
 			[companyId]: "",
@@ -264,45 +279,76 @@ export function useWorkspaceBillingSubscriptionPage() {
 			...current,
 			[companyId]: ManualBillingMode,
 		}));
+		await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
 		toast.success(`Payment card unlinked from ${account.name}. Switched to manual billing.`);
 	}
 
-	async function renewSubscription(companyId: string) {
+	async function renewSubscription(
+		companyId: string,
+		options?: {
+			billingMode?: BillingMode;
+			paymentMethodId?: string;
+			newCardValues?: BillingPaymentFormValues;
+		},
+	) {
 		const account = accounts.find((current) => current.id === companyId);
 
 		if (!account) {
 			return;
 		}
 
-		const currentMode = getSelectedBillingMode(companyId);
-		if (currentMode === ManualBillingMode) {
-			await payCompany(companyId);
+		const targetMode = options?.billingMode ?? getSelectedBillingMode(companyId);
+		if (targetMode === ManualBillingMode) {
+			await payCompany(companyId, { billingMode: ManualBillingMode });
 			return;
 		}
 
-		const paymentMethodId = getSelectedPaymentMethodId(companyId);
+		if (options?.paymentMethodId || options?.newCardValues) {
+			await saveCompanyBillingMethod({
+				companyId,
+				billingMode: AutoBillingMode,
+				paymentMethodId: options.paymentMethodId,
+				newCardValues: options.newCardValues,
+				silent: true,
+			});
+		}
+
+		const paymentMethodId =
+			options?.paymentMethodId && options.paymentMethodId !== NewPayMongoCardPaymentMethodId
+				? options.paymentMethodId
+				: getSelectedPaymentMethodId(companyId);
 		const paymentMethod = allPaymentMethods.find((method) => method.id === paymentMethodId);
 
-		if (!paymentMethod) {
-			toast.error("Please attach a valid payment card first.");
-			return;
-		}
-
+		await RenewWorkspaceBillingSubscription(Number(companyId));
 		setCancelledCompanyIds((current) => current.filter((id) => id !== companyId));
+		await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
+		const cardLabel = paymentMethod
+			? `${paymentMethod.brand} ending in ${paymentMethod.last4}`
+			: options?.newCardValues
+				? `card ending in ${options.newCardValues.cardNumber.replace(/\s+/g, "").slice(-4) || "0000"}`
+				: "attached card";
 		toast.success(
-			`Subscription for ${account.name} renewed successfully. ${formatWorkspaceBillingCurrency(account.totalDue)} charged to ${paymentMethod.brand} ending in ${paymentMethod.last4}.`,
+			`Subscription for ${account.name} paid and renewed. ${formatWorkspaceBillingCurrency(account.totalDue)} charged to ${cardLabel}.`,
 		);
 	}
 
-	async function payCompany(companyId: string) {
+	async function payCompany(
+		companyId: string,
+		options?: {
+			billingMode?: BillingMode;
+			paymentMethodId?: string;
+			newCardValues?: BillingPaymentFormValues;
+		},
+	) {
 		const account = accounts.find((current) => current.id === companyId);
-		const paymentMethod = allPaymentMethods.find((method) => method.id === getSelectedPaymentMethodId(companyId));
 
 		if (!account) {
 			return;
 		}
 
-		if (getSelectedBillingMode(companyId) === ManualBillingMode) {
+		const targetMode = options?.billingMode ?? getSelectedBillingMode(companyId);
+
+		if (targetMode === ManualBillingMode) {
 			const session = await CreateManualCheckout({
 				amountLabel: formatWorkspaceBillingCurrency(account.totalDue),
 				billingCycle: account.billingCycle === "Annual" ? "YEARLY" : "MONTHLY",
@@ -310,8 +356,8 @@ export function useWorkspaceBillingSubscriptionPage() {
 				companyName: account.name,
 				planCode: account.planCode,
 				planName: account.planName,
-				purpose: account.status === "Incomplete" ? "ADDITIONAL_COMPANY" : "RENEWAL",
-				returnTo: "/workspace/billing-and-subscription",
+				purpose: "RENEWAL",
+				returnTo: `/workspace/billing-and-subscription/${account.id}`,
 			});
 
 			toast.success(`Opening PayMongo hosted checkout for ${account.name}.`);
@@ -319,13 +365,7 @@ export function useWorkspaceBillingSubscriptionPage() {
 			return;
 		}
 
-		if (!paymentMethod) {
-			return;
-		}
-
-		toast.success(
-			`${account.name} ${account.paymentActionLabel.toLowerCase()} is ready on ${paymentMethod.brand} ending ${paymentMethod.last4}.`,
-		);
+		await renewSubscription(companyId, options);
 	}
 
 	async function saveCompanyBillingMethod({
@@ -333,11 +373,13 @@ export function useWorkspaceBillingSubscriptionPage() {
 		billingMode,
 		paymentMethodId,
 		newCardValues,
+		silent = false,
 	}: {
 		companyId: string;
 		billingMode: BillingMode;
 		paymentMethodId?: string;
 		newCardValues?: BillingPaymentFormValues;
+		silent?: boolean;
 	}) {
 		const account = accounts.find((current) => current.id === companyId);
 		if (!account) {
@@ -349,15 +391,26 @@ export function useWorkspaceBillingSubscriptionPage() {
 				const result = await CreatePaymongoCardPaymentMethod(newCardValues);
 				const cleanCardNumber = newCardValues.cardNumber.replace(/\s+/g, "");
 				const last4 = cleanCardNumber.slice(-4) || "0000";
+				const expMonth = Number.parseInt(newCardValues.expiryMonth, 10) || undefined;
+				const expYear = Number.parseInt(newCardValues.expiryYear, 10) || undefined;
 				const newMethod: WorkspaceBillingPaymentMethodRecord = {
 					id: result.paymentMethodId,
-					brand: "PayMongo Card",
+					brand: "Card",
 					last4,
-					isDefault: false,
+					isDefault: true,
 					holderName: newCardValues.cardholderName,
-					label: `PayMongo card ending ${last4}`,
+					label: `Card ending ${last4}`,
 					expiryLabel: `${newCardValues.expiryMonth}/${newCardValues.expiryYear}`,
 				};
+
+				await UpdateWorkspaceBillingPaymentMethod(Number(companyId), {
+					billingMode: AutoBillingMode,
+					paymentMethodId: result.paymentMethodId,
+					brand: "Card",
+					last4,
+					expMonth,
+					expYear,
+				});
 
 				setCustomPaymentMethods((current) => [newMethod, ...current]);
 				setSelectedPaymentMethodIdsByCompany((current) => ({
@@ -368,11 +421,21 @@ export function useWorkspaceBillingSubscriptionPage() {
 					...current,
 					[companyId]: AutoBillingMode,
 				}));
-				toast.success(`Card ending ${last4} attached and auto renewal activated for ${account.name}.`);
+				await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
+				if (!silent) {
+					toast.success(`Card ending ${last4} attached and auto renewal activated for ${account.name}.`);
+				}
 				return;
 			}
 
 			if (paymentMethodId) {
+				const matched = allPaymentMethods.find((m) => m.id === paymentMethodId);
+				await UpdateWorkspaceBillingPaymentMethod(Number(companyId), {
+					billingMode: AutoBillingMode,
+					paymentMethodId,
+					brand: matched?.brand,
+					last4: matched?.last4,
+				});
 				setSelectedPaymentMethodIdsByCompany((current) => ({
 					...current,
 					[companyId]: paymentMethodId,
@@ -381,17 +444,25 @@ export function useWorkspaceBillingSubscriptionPage() {
 					...current,
 					[companyId]: AutoBillingMode,
 				}));
-				const matched = allPaymentMethods.find((m) => m.id === paymentMethodId);
-				toast.success(`Auto renewal activated with ${matched?.label ?? "selected card"} for ${account.name}.`);
+				await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
+				if (!silent) {
+					toast.success(`Auto renewal activated with ${matched?.label ?? "selected card"} for ${account.name}.`);
+				}
 				return;
 			}
 		}
 
+		await UpdateWorkspaceBillingPaymentMethod(Number(companyId), {
+			billingMode: ManualBillingMode,
+		});
 		setSelectedBillingModesByCompany((current) => ({
 			...current,
 			[companyId]: ManualBillingMode,
 		}));
-		toast.success(`Billing mode updated to manual hosted checkout for ${account.name}.`);
+		await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
+		if (!silent) {
+			toast.success(`Billing mode updated to manual hosted checkout for ${account.name}.`);
+		}
 	}
 
 	return {

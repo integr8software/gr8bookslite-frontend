@@ -6,21 +6,27 @@
  * OpenAPI spec version: 1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  UpdateWorkspaceBillingPaymentMethodDto,
+  WorkspaceBillingCompanySubscriptionItemResponseDto,
   WorkspaceBillingSubscriptionsResponseDto
 } from '../gR8BooksNeoAPI.schemas';
 
@@ -138,3 +144,311 @@ export function useWorkspaceBillingSubscriptionsControllerFindAllV1<TData = Awai
 
 
 
+/**
+ * @summary Update company subscription billing mode and payment method
+ */
+export const workspaceBillingSubscriptionsControllerUpdatePaymentMethodV1 = (
+    companyId: number,
+    updateWorkspaceBillingPaymentMethodDto: UpdateWorkspaceBillingPaymentMethodDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/payment-method`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateWorkspaceBillingPaymentMethodDto, signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerUpdatePaymentMethodV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUpdatePaymentMethodV1>>, TError,{companyId: number;data: UpdateWorkspaceBillingPaymentMethodDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUpdatePaymentMethodV1>>, TError,{companyId: number;data: UpdateWorkspaceBillingPaymentMethodDto}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerUpdatePaymentMethodV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUpdatePaymentMethodV1>>, {companyId: number;data: UpdateWorkspaceBillingPaymentMethodDto}> = (props) => {
+          const {companyId,data} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerUpdatePaymentMethodV1(companyId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerUpdatePaymentMethodV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUpdatePaymentMethodV1>>>
+    export type WorkspaceBillingSubscriptionsControllerUpdatePaymentMethodV1MutationBody = UpdateWorkspaceBillingPaymentMethodDto
+    export type WorkspaceBillingSubscriptionsControllerUpdatePaymentMethodV1MutationError = unknown
+
+    /**
+ * @summary Update company subscription billing mode and payment method
+ */
+export const useWorkspaceBillingSubscriptionsControllerUpdatePaymentMethodV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUpdatePaymentMethodV1>>, TError,{companyId: number;data: UpdateWorkspaceBillingPaymentMethodDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUpdatePaymentMethodV1>>,
+        TError,
+        {companyId: number;data: UpdateWorkspaceBillingPaymentMethodDto},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerUpdatePaymentMethodV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Unlink payment method from company subscription and switch to manual billing
+ */
+export const workspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1 = (
+    companyId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/payment-method`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1>>, TError,{companyId: number}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1>>, {companyId: number}> = (props) => {
+          const {companyId} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1(companyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1>>>
+
+    export type WorkspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1MutationError = unknown
+
+    /**
+ * @summary Unlink payment method from company subscription and switch to manual billing
+ */
+export const useWorkspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1>>,
+        TError,
+        {companyId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerUnlinkPaymentMethodV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Renew company subscription using attached auto-renewal payment method
+ */
+export const workspaceBillingSubscriptionsControllerRenewSubscriptionV1 = (
+    companyId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/renew`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerRenewSubscriptionV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerRenewSubscriptionV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerRenewSubscriptionV1>>, TError,{companyId: number}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerRenewSubscriptionV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerRenewSubscriptionV1>>, {companyId: number}> = (props) => {
+          const {companyId} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerRenewSubscriptionV1(companyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerRenewSubscriptionV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerRenewSubscriptionV1>>>
+
+    export type WorkspaceBillingSubscriptionsControllerRenewSubscriptionV1MutationError = unknown
+
+    /**
+ * @summary Renew company subscription using attached auto-renewal payment method
+ */
+export const useWorkspaceBillingSubscriptionsControllerRenewSubscriptionV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerRenewSubscriptionV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerRenewSubscriptionV1>>,
+        TError,
+        {companyId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerRenewSubscriptionV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Schedule company subscription cancellation at period end
+ */
+export const workspaceBillingSubscriptionsControllerCancelSubscriptionV1 = (
+    companyId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerCancelSubscriptionV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelSubscriptionV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelSubscriptionV1>>, TError,{companyId: number}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerCancelSubscriptionV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelSubscriptionV1>>, {companyId: number}> = (props) => {
+          const {companyId} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerCancelSubscriptionV1(companyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerCancelSubscriptionV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelSubscriptionV1>>>
+
+    export type WorkspaceBillingSubscriptionsControllerCancelSubscriptionV1MutationError = unknown
+
+    /**
+ * @summary Schedule company subscription cancellation at period end
+ */
+export const useWorkspaceBillingSubscriptionsControllerCancelSubscriptionV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelSubscriptionV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelSubscriptionV1>>,
+        TError,
+        {companyId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerCancelSubscriptionV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Reactivate a company subscription scheduled for cancellation
+ */
+export const workspaceBillingSubscriptionsControllerReactivateSubscriptionV1 = (
+    companyId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/reactivate`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerReactivateSubscriptionV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerReactivateSubscriptionV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerReactivateSubscriptionV1>>, TError,{companyId: number}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerReactivateSubscriptionV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerReactivateSubscriptionV1>>, {companyId: number}> = (props) => {
+          const {companyId} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerReactivateSubscriptionV1(companyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerReactivateSubscriptionV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerReactivateSubscriptionV1>>>
+
+    export type WorkspaceBillingSubscriptionsControllerReactivateSubscriptionV1MutationError = unknown
+
+    /**
+ * @summary Reactivate a company subscription scheduled for cancellation
+ */
+export const useWorkspaceBillingSubscriptionsControllerReactivateSubscriptionV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerReactivateSubscriptionV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerReactivateSubscriptionV1>>,
+        TError,
+        {companyId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerReactivateSubscriptionV1MutationOptions(options), queryClient);
+    }

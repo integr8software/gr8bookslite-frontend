@@ -27,8 +27,10 @@ export function getModuleSavePendingLabel(mode?: string | null) {
 
 type ModuleDrawerProps = {
 	actions?: ReactNode;
+	ariaLabel?: string;
 	children: ReactNode;
 	className?: string;
+	compactMobileHeader?: boolean;
 	contentClassName?: string;
 	description?: ReactNode;
 	eyebrow?: ReactNode;
@@ -83,8 +85,10 @@ const drawerPositionStyles: Record<
 
 export function ModuleDrawer({
 	actions,
+	ariaLabel,
 	children,
 	className,
+	compactMobileHeader = false,
 	contentClassName,
 	description,
 	eyebrow,
@@ -215,9 +219,7 @@ export function ModuleDrawer({
 					aria-modal="true"
 					data-module-drawer="true"
 					data-spotlight-id={spotlightId}
-					aria-label={
-						typeof title === "string" ? title : "Module drawer"
-					}
+					aria-label={ariaLabel ?? (typeof title === "string" ? title : "Module drawer")}
 					className={joinClasses(
 						"fixed z-60 flex flex-col bg-white",
 						positionStyles.className,
@@ -235,6 +237,7 @@ export function ModuleDrawer({
 					}}
 				>
 					<ModuleDrawerHeader
+						compactMobileHeader={compactMobileHeader}
 						description={description}
 						eyebrow={eyebrow}
 						actions={actions}
@@ -298,6 +301,7 @@ function isModalDialogOpen() {
 
 function ModuleDrawerHeader({
 	actions,
+	compactMobileHeader,
 	description,
 	eyebrow,
 	onClose,
@@ -306,6 +310,7 @@ function ModuleDrawerHeader({
 }: Pick<
 	ModuleDrawerProps,
 	| "actions"
+	| "compactMobileHeader"
 	| "description"
 	| "eyebrow"
 	| "onClose"
@@ -313,7 +318,12 @@ function ModuleDrawerHeader({
 	| "title"
 >) {
 	return (
-		<div className="flex flex-col gap-4 border-b border-darknavy/10 px-6 py-5 sm:flex-row sm:items-start sm:justify-between">
+		<div
+			className={joinClasses(
+				"flex flex-col gap-4 border-b border-darknavy/10 px-6 py-5 sm:flex-row sm:items-start sm:justify-between",
+				compactMobileHeader && "relative gap-0 py-4 pr-16 sm:gap-4 sm:py-5 sm:pr-6",
+			)}
+		>
 			<div>
 				{eyebrow ? (
 					<p
@@ -334,7 +344,12 @@ function ModuleDrawerHeader({
 					</p>
 				) : null}
 			</div>
-			<div className="flex items-center gap-2 sm:justify-end">
+			<div
+				className={joinClasses(
+					"flex items-center gap-2 sm:justify-end",
+					compactMobileHeader && "absolute right-4 top-4 sm:static",
+				)}
+			>
 				{actions}
 				{showCloseButton ? (
 					<button
@@ -343,6 +358,7 @@ function ModuleDrawerHeader({
 						onClick={onClose}
 						className={joinClasses(
 							"inline-flex h-9 w-9 items-center justify-center rounded-lg text-darknavy/60 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-4",
+							compactMobileHeader && "h-11 w-11 border border-darknavy/10 bg-white sm:h-9 sm:w-9 sm:border-0",
 							moduleAccentClassNames.hoverSoftBackground,
 							moduleAccentClassNames.focusRing,
 						)}

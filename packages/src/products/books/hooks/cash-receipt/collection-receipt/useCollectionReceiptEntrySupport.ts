@@ -59,7 +59,7 @@ export function useCollectionReceiptEntryMaintenance(
   };
 }
 
-export function useCollectionReceiptEntryLookups(rows: CollectionReceiptLineEntry[]) {
+export function useCollectionReceiptEntryLookups(rows: CollectionReceiptLineEntry[] = []) {
   const partyStore = usePartyManagementStore();
   const collectionTypesQuery = useCollectionTypeLookup({ includeReceiptTypes: true });
   const outputVatQuery = useTaxDefaultAccountOptionGroups("output-sales");

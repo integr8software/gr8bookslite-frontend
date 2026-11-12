@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { FileText } from "lucide-react";
@@ -13,11 +13,16 @@ import { SalesQuotationReportPreview } from "@gr8books/frontend/products/books/u
 import { SalesQuotationDetailsFields } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/action/SalesQuotationDetailsFields";
 import { SalesQuotationActionHeader } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/action/SalesQuotationActionHeader";
 import { SalesQuotationFileAttachmentFields } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/action/SalesQuotationFileAttachmentFields";
-import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
-import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { SalesQuotationApprovedStatus, SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
+import { SalesOrderApprovedStatus, SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { ItemActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
+import { DiscountMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
@@ -40,16 +45,18 @@ function SalesQuotationActionPageInner() {
   const page = useSalesQuotationActionPage();
   const router = useRouter();
   const { orders: salesOrders, isLoading: salesOrdersAreLoading, isFetching: salesOrdersAreFetching } = useSalesOrderStore();
-  const parties = usePartyManagementStore((state) => state.records);
+  const partyStore = usePartyManagementStore();
+  const parties = partyStore.records;
+  const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const sellableItems = useItemManagementStore(selectSellableItems);
   const { discounts: discountMaintenanceRecords } = useDiscountMaintenanceStore();
   const salesDiscountOptions = useMemo(
-    () => discountMaintenanceRecords.filter((discount) => discount.type === "Sales" && discount.status === "Active"),
+    () => discountMaintenanceRecords.filter((discount) => discount.type === "Sales" && discount.status === DiscountMaintenanceStatuses.Active),
     [discountMaintenanceRecords],
   );
   const partyOptions = useMemo(() => {
     const options = parties
-      .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
+      .filter((party) => party.status === PartyInformationActiveStatus && party.partyCodeNo.trim())
       .map((party) => ({
         label: party.partyCodeNo,
         name: getPartyDisplayName(party),
@@ -72,11 +79,11 @@ function SalesQuotationActionPageInner() {
   const totals = getSalesQuotationTotals({ items: page.effectiveItems });
   const linkedSalesOrder = useMemo(() => {
     const relatedOrders = salesOrders.filter((order) => order.referenceNo === page.values.transNo);
-    return relatedOrders.find((order) => order.status === "Approved") ?? relatedOrders[0];
+    return relatedOrders.find((order) => order.status === SalesOrderApprovedStatus) ?? relatedOrders[0];
   }, [page.values.transNo, salesOrders]);
 
-  function selectParty(partyCode: string, partyName: string) {
-    const party = parties.find((record) => record.partyCodeNo === partyCode);
+  function selectParty(partyCode: string, partyName: string, createdParty?: PartyInformationRecord) {
+    const party = createdParty ?? parties.find((record) => record.partyCodeNo === partyCode);
     const address = party?.addresses.find((item) => item.isBilling) ?? party?.addresses.find((item) => item.isDefault) ?? party?.address;
 
     page.updateField("partyCode", partyCode);
@@ -121,7 +128,7 @@ function SalesQuotationActionPageInner() {
       nextStepHref = `${nextStep.pathname}${nextStep.search}`;
     }
 
-    if (quotation.status === "Approved") {
+    if (quotation.status === SalesQuotationApprovedStatus) {
       router.push(nextStepHref);
       return;
     }
@@ -190,6 +197,7 @@ function SalesQuotationActionPageInner() {
             partyOptions={partyOptions}
             values={page.values}
             onSelectParty={selectParty}
+            onAddParty={!page.isReadonly && partyStore.permissions.canCreate ? () => setIsPartyDrawerOpen(true) : undefined}
             onUpdateField={page.updateField}
           />
         </TransactionSection>
@@ -211,6 +219,7 @@ function SalesQuotationActionPageInner() {
           isReadonly={page.isReadonly}
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
+          discountReadonly={page.values.status === SalesQuotationApprovedStatus}
           isCwtRateFromParty={page.isCwtRateFromParty}
           cwtEnabled={page.cwtEnabled}
           rows={page.effectiveItems}
@@ -223,8 +232,10 @@ function SalesQuotationActionPageInner() {
         customizationKey="sales-quotation:visible-totals"
         title="Sales Quotation Totals"
         rows={[
+          { label: "SQ Quantity", value: page.effectiveItems.reduce((sum, item) => sum + Number(item.quantity), 0).toLocaleString("en-US", { maximumFractionDigits: 6 }) },
           { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
           ...(totals.discountAmount > 0 ? [{ label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) }] : []),
+          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
           { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
           ...(totals.ewtAmount > 0 ? [{ label: "CWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) }] : []),
         ]}
@@ -246,13 +257,27 @@ function SalesQuotationActionPageInner() {
         }
       />
 
+      {isPartyDrawerOpen ? (
+        <PartyManagementDrawer
+          isOpen
+          isPending={partyStore.isMutating}
+          records={parties}
+          suggestedPartyType="Customer"
+          onAddRecord={partyStore.addRecord}
+          onClose={() => setIsPartyDrawerOpen(false)}
+          onCreateParty={(party) => {
+            selectParty(party.partyCodeNo, getPartyDisplayName(party), party);
+            setIsPartyDrawerOpen(false);
+          }}
+        />
+      ) : null}
       <SalesQuotationReportPreview isOpen={page.showPreview} onClose={() => page.setShowPreview(false)} record={page.previewRecord} />
     </section>
   );
 }
 
 function selectSellableItems({ items }: { items: ItemRecord[] }) {
-  return items.filter((item) => item.status === "Active" && item.sellable);
+  return items.filter((item) => item.status === ItemActiveStatus && item.sellable);
 }
 
 function SalesQuotationFormSkeleton() {

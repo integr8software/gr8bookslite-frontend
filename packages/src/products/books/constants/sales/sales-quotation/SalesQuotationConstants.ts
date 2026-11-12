@@ -3,6 +3,8 @@ import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigatio
 
 export const SalesQuotationHref = getModuleRoute("SQ");
 
+export const SalesQuotationApprovedStatus: SalesQuotationStatus = "Approved";
+
 export const SalesQuotationTablePaginationStorageKey = "sales.sales-quotation";
 
 export const SalesQuotationStatusOptions: SalesQuotationStatus[] = ["Draft", "Open", "Approved", "Closed", "Cancelled"];

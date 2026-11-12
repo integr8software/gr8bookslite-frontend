@@ -196,14 +196,26 @@ function PurchaseRequestLineCell({
 
 	if (usesItemMaintenance && (column.id === "itemCode" || column.id === "barcode")) {
 		const isBarcode = column.id === "barcode";
+		const selectedItem = itemDescriptionOptions.find((item) => item.id === row.itemId);
+		if (isBarcode && selectedItem && !selectedItem.barcode.trim()) {
+			return (
+				<input
+					id={fieldId}
+					name={fieldName}
+					value=""
+					placeholder="No barcode"
+					readOnly
+					className={entryCellControlClassName("bg-offwhite/35")}
+				/>
+			);
+		}
 		const options = itemDescriptionOptions
-			.filter((item) => !isBarcode || item.barcode.trim())
+			.filter((item) => !isBarcode || (item.barcode.trim() && (!row.itemId || item.id === row.itemId)))
 			.map((item) => ({
 				label: `${item.code} · ${item.name}`,
 				name: isBarcode ? item.barcode : item.code,
 				value: item.id,
 			}));
-		const selectedItem = itemDescriptionOptions.find((item) => item.id === row.itemId);
 		const currentValue = isBarcode ? row.barcode : row.itemCode;
 		const selectedValue = selectedItem && currentValue && currentValue === (isBarcode ? selectedItem.barcode : selectedItem.code)
 			? selectedItem.id

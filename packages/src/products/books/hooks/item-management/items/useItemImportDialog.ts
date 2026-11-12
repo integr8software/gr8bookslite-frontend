@@ -256,6 +256,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
         if (imported.size) {
           toast.success(`${imported.size} item${imported.size === 1 ? "" : "s"} imported.`);
           await queryClient.invalidateQueries({ queryKey: ItemManagementQueryKeys.items(companyId) });
+          await queryClient.invalidateQueries({ queryKey: ItemManagementQueryKeys.transactionOptions(companyId) });
         }
       } finally {
         setProgress(null);

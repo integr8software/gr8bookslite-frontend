@@ -81,7 +81,9 @@ export function PurchaseOrderEntrySection({
   const [lineColumnIdsByPurchaseType, setLineColumnIdsByPurchaseType] = useState<Record<string, string[]>>({});
   const purchaseTypeKey = purchaseType.toLowerCase();
   const sourceHiddenColumnId = copyFromSource === "Purchase Request" ? "canvassNo" : copyFromSource === "Canvass" ? "linePrNo" : "";
-  const visibleLineColumnIds = (lineColumnIdsByPurchaseType[purchaseTypeKey] ?? getPurchaseOrderDefaultVisibleColumnIds(purchaseType)).filter(
+  const defaultVisibleColumnIds = getPurchaseOrderDefaultVisibleColumnIds(purchaseType);
+  if (copyFromSource === "Purchase Request") defaultVisibleColumnIds.push("barcode", "responsibilityCenter");
+  const visibleLineColumnIds = (lineColumnIdsByPurchaseType[purchaseTypeKey] ?? defaultVisibleColumnIds).filter(
     (columnId) => columnId !== sourceHiddenColumnId,
   );
   const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<PurchasingAccountingColumnId[]>([

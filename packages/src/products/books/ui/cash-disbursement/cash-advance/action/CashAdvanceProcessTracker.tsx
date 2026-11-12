@@ -28,7 +28,14 @@ export function CashAdvanceProcessTracker({ documentType, documentId }: { docume
     refetchOnMount: "always",
   });
 
-  if (!summary.data || !source.data) return null;
+  if (!documentId) return null;
+  if (source.isLoading) return <p role="status" className="text-sm">Loading Cash Advance workflow…</p>;
+  if (source.isError && !source.data) return <p role="alert" className="text-sm">Could not load Cash Advance workflow. <button type="button" className="underline" onClick={() => source.refetch()}>Retry</button></p>;
+  // A document without a unique Cash Advance source has no workflow tracker.
+  if (!source.data) return null;
+  if (summary.isLoading) return <p role="status" className="text-sm">Loading Cash Advance workflow…</p>;
+  if (summary.isError && !summary.data) return <p role="alert" className="text-sm">Could not load Cash Advance workflow. <button type="button" className="underline" onClick={() => summary.refetch()}>Retry</button></p>;
+  if (!summary.data) return <p className="text-sm">No Cash Advance workflow information available.</p>;
 
   const currentDocument = documentType === "JV"
     ? summary.data.journalVouchers?.some((journal) => journal.id === documentId)

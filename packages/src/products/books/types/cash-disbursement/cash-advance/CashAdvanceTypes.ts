@@ -68,6 +68,9 @@ export type CashAdvanceAccountingColumnId =
   | "particulars";
 
 export type CashAdvanceFormValues = {
+  cashAdvanceTypeId?: string;
+  expectedEventDate?: string;
+  actualEventDate?: string;
   accountCode: string;
   accountTitle: string;
   disbursementTypeId?: string;
@@ -100,6 +103,10 @@ export type CashAdvanceFormValues = {
 };
 
 export type CashAdvanceRecord = {
+  cashAdvanceTypeId?: string;
+  cashAdvanceTypeName?: string;
+  expectedEventDate?: string;
+  actualEventDate?: string;
   approvalAmountEnabled?: boolean;
   id: string;
   transNo: string;

@@ -28,7 +28,8 @@ import type {
   ModuleSettingsControllerListV1Params,
   ModuleSettingsResponseDto,
   SaveCashAdvanceSettingsDto,
-  SaveCashAdvanceSettingsResponseDto
+  SaveCashAdvanceSettingsResponseDto,
+  SaveEmployeeCashAdvanceLimitDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/frontend/shared/services/api/OrvalApiClient';
@@ -210,4 +211,148 @@ export const useModuleSettingsControllerSaveCashAdvanceV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getModuleSettingsControllerSaveCashAdvanceV1MutationOptions(options), queryClient);
+    }
+    export const moduleSettingsControllerListEmployeeLimitsV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/system-administration/module-settings/cash-advance/employee-limits`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getModuleSettingsControllerListEmployeeLimitsV1QueryKey = () => {
+    return [
+    `/api/v1/system-administration/module-settings/cash-advance/employee-limits`
+    ] as const;
+    }
+
+
+export const getModuleSettingsControllerListEmployeeLimitsV1QueryOptions = <TData = Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getModuleSettingsControllerListEmployeeLimitsV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>> = ({ signal }) => moduleSettingsControllerListEmployeeLimitsV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ModuleSettingsControllerListEmployeeLimitsV1QueryResult = NonNullable<Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>>
+export type ModuleSettingsControllerListEmployeeLimitsV1QueryError = unknown
+
+
+export function useModuleSettingsControllerListEmployeeLimitsV1<TData = Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>,
+          TError,
+          Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useModuleSettingsControllerListEmployeeLimitsV1<TData = Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>,
+          TError,
+          Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useModuleSettingsControllerListEmployeeLimitsV1<TData = Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useModuleSettingsControllerListEmployeeLimitsV1<TData = Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getModuleSettingsControllerListEmployeeLimitsV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const moduleSettingsControllerSaveEmployeeLimitV1 = (
+    id: string,
+    saveEmployeeCashAdvanceLimitDto: SaveEmployeeCashAdvanceLimitDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/system-administration/module-settings/cash-advance/employee-limits/${id}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: saveEmployeeCashAdvanceLimitDto, signal
+    },
+      options);
+    }
+
+
+
+export const getModuleSettingsControllerSaveEmployeeLimitV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSettingsControllerSaveEmployeeLimitV1>>, TError,{id: string;data: SaveEmployeeCashAdvanceLimitDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof moduleSettingsControllerSaveEmployeeLimitV1>>, TError,{id: string;data: SaveEmployeeCashAdvanceLimitDto}, TContext> => {
+
+const mutationKey = ['moduleSettingsControllerSaveEmployeeLimitV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof moduleSettingsControllerSaveEmployeeLimitV1>>, {id: string;data: SaveEmployeeCashAdvanceLimitDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  moduleSettingsControllerSaveEmployeeLimitV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ModuleSettingsControllerSaveEmployeeLimitV1MutationResult = NonNullable<Awaited<ReturnType<typeof moduleSettingsControllerSaveEmployeeLimitV1>>>
+    export type ModuleSettingsControllerSaveEmployeeLimitV1MutationBody = SaveEmployeeCashAdvanceLimitDto
+    export type ModuleSettingsControllerSaveEmployeeLimitV1MutationError = unknown
+
+    export const useModuleSettingsControllerSaveEmployeeLimitV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSettingsControllerSaveEmployeeLimitV1>>, TError,{id: string;data: SaveEmployeeCashAdvanceLimitDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof moduleSettingsControllerSaveEmployeeLimitV1>>,
+        TError,
+        {id: string;data: SaveEmployeeCashAdvanceLimitDto},
+        TContext
+      > => {
+      return useMutation(getModuleSettingsControllerSaveEmployeeLimitV1MutationOptions(options), queryClient);
     }

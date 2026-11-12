@@ -84,10 +84,6 @@ export function CashVoucherActionPage() {
 function CashVoucherActionInner() {
   const voucherAction = useCashVoucherActionPage();
 
-  if (voucherAction.isLoading) {
-    return <CashVoucherActionSkeleton />;
-  }
-
   if (voucherAction.isRecordMissing) {
     return <CashVoucherNotFound />;
   }

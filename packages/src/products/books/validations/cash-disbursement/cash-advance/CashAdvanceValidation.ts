@@ -33,6 +33,7 @@ const CashAdvanceDraftSchema = z.object({
 });
 
 const CashAdvanceSchema = z.object({
+  cashAdvanceTypeId: z.string().trim().min(1, "Select a Cash Advance Type."),
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
   accountCode: z.string().trim().min(1, "The selected Disbursement Type has no linked Account Code."),
   accountTitle: z.string().trim().min(1, "Disbursement Type is required."),

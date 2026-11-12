@@ -77,9 +77,9 @@ export type PartyInformationRecord = {
   employeePayableAccount: string;
   cashAdvanceLimit?: string;
   termId: string;
-  liquidationTermId: string;
+  liquidationTermId?: string;
   termName: string;
-  liquidationTermName: string;
+  liquidationTermName?: string;
   defaultResponsibilityCenterId?: string;
   defaultResponsibilityCenterName?: string;
   defaultPaymentTypeId?: string;

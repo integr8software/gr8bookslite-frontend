@@ -270,15 +270,7 @@ function JournalVoucherActionInner() {
     }
   }, [page.values.currencyRate, page.values.currencyType, page.existingRecord?.id]);
 
-  if (page.isRecordLoading) {
-    return (
-      <section className="rounded-lg border border-darknavy/10 bg-white p-6 text-sm font-medium text-darknavy/60 shadow-sm">
-        Loading journal voucher...
-      </section>
-    );
-  }
-
-  if (page.needsRecord && !page.existingRecord) {
+  if (page.needsRecord && !page.isRecordLoading && !page.existingRecord) {
     return <JournalVoucherNotFound />;
   }
 

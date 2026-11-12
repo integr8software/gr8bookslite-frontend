@@ -1281,7 +1281,7 @@ export function createPartyImportRecord(
     termId: party.termId,
     liquidationTermId: party.liquidationTermId,
     termName: party.termName.trim(),
-    liquidationTermName: party.liquidationTermName.trim(),
+      liquidationTermName: party.liquidationTermName?.trim() ?? "",
     atcCode: party.atcCode ? normalizeAtcCode(party.atcCode) : "",
     defaultTaxTreatment: party.defaultTaxTreatment,
     defaultPurchaseInputVatTaxSourceKey: party.defaultPurchaseInputVatTaxSourceKey,

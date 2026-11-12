@@ -25,7 +25,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ReceiptText } from "lucide-react";
 import {
   calculateCashAdvanceTotal,
-  calculateCashAdvanceLiquidationDueDate,
   createBlankCashAdvanceAccountingEntry,
   createBlankCashAdvanceItem,
   createCashAdvanceFormValues,
@@ -299,8 +298,6 @@ export function useCashAdvanceActionForm(
     if (!defaultParty || current.partyName.trim().toLowerCase() !== defaultParty.partyName.trim().toLowerCase() ||
       current.partyCode || current.items[0]?.partyCode) return current;
     return { ...current, partyCode: defaultParty.partyCode,
-      liquidationTermId: defaultParty.liquidationTermId,
-      liquidationTermName: defaultParty.liquidationTermName,
       items: [{ ...current.items[0], partyCode: defaultParty.partyCode, partyName: defaultParty.partyName,
         cashAdvanceBalance: defaultParty.availableCashAdvance, cashAdvanceLimit: defaultParty.cashAdvanceLimit,
         responsibilityCenter: current.items[0]?.responsibilityCenter || defaultParty.defaultResponsibilityCenterName,
@@ -418,10 +415,6 @@ export function useCashAdvanceActionForm(
     defaultBankAccountId?: string;
     defaultBank?: string;
     defaultBankAccountNo?: string;
-    liquidationTermId?: string;
-    liquidationTermName?: string;
-    liquidationTermPeriod?: number;
-    liquidationTermDatemode?: string;
   }) {
     const paymentType = paymentTypes.find((record) =>
       record.id === party.defaultPaymentTypeId || record.paymentType === party.defaultPaymentTypeName);
@@ -466,15 +459,6 @@ export function useCashAdvanceActionForm(
       fromAccountNo: bank?.accountNumber ?? "",
       toBank: isBankTransfer ? party.defaultBank ?? "" : "",
       toAccountNo: isBankTransfer ? party.defaultBankAccountNo ?? "" : "",
-      liquidationTermId: party.liquidationTermId ?? "",
-      liquidationTermName: party.liquidationTermName ?? "",
-      liquidationDueDate: current.documentDate
-        ? calculateCashAdvanceLiquidationDueDate(
-            current.documentDate,
-            party.liquidationTermId ? Number(party.liquidationTermPeriod ?? 0) : policySettings.data?.cashAdvance.defaultLiquidationDueDays ?? 7,
-            party.liquidationTermId ? party.liquidationTermDatemode ?? "DAY" : "DAY",
-          )
-        : "",
     };
     });
     setErrors((current) => ({ ...current, partyName: undefined }));

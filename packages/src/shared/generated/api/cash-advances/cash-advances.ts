@@ -42,6 +42,7 @@ import type {
   CreateCashAdvanceDto,
   LinkCashAdvanceDocumentDto,
   UpdateCashAdvanceDto,
+  UpdateCashAdvanceEventDateDto,
   UpdateCashAdvanceStatusDto
 } from '../gR8BooksNeoAPI.schemas';
 
@@ -68,6 +69,70 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
+ * @summary Record the actual event date for an event-based Cash Advance Type
+ */
+export const cashAdvanceControllerUpdateEventDateV1 = (
+    id: string,
+    updateCashAdvanceEventDateDto: UpdateCashAdvanceEventDateDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<CashAdvanceSingleResponseDto>(
+      {url: `/api/v1/cash-disbursement/cash-advance/${id}/event-date`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateCashAdvanceEventDateDto, signal
+    },
+      options);
+    }
+
+
+
+export const getCashAdvanceControllerUpdateEventDateV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashAdvanceControllerUpdateEventDateV1>>, TError,{id: string;data: UpdateCashAdvanceEventDateDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof cashAdvanceControllerUpdateEventDateV1>>, TError,{id: string;data: UpdateCashAdvanceEventDateDto}, TContext> => {
+
+const mutationKey = ['cashAdvanceControllerUpdateEventDateV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cashAdvanceControllerUpdateEventDateV1>>, {id: string;data: UpdateCashAdvanceEventDateDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  cashAdvanceControllerUpdateEventDateV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CashAdvanceControllerUpdateEventDateV1MutationResult = NonNullable<Awaited<ReturnType<typeof cashAdvanceControllerUpdateEventDateV1>>>
+    export type CashAdvanceControllerUpdateEventDateV1MutationBody = UpdateCashAdvanceEventDateDto
+    export type CashAdvanceControllerUpdateEventDateV1MutationError = unknown
+
+    /**
+ * @summary Record the actual event date for an event-based Cash Advance Type
+ */
+export const useCashAdvanceControllerUpdateEventDateV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashAdvanceControllerUpdateEventDateV1>>, TError,{id: string;data: UpdateCashAdvanceEventDateDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cashAdvanceControllerUpdateEventDateV1>>,
+        TError,
+        {id: string;data: UpdateCashAdvanceEventDateDto},
+        TContext
+      > => {
+      return useMutation(getCashAdvanceControllerUpdateEventDateV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Resolve the Cash Advance from voucher foreign keys and source allocations
  */
 export const cashAdvanceControllerVoucherSourceV1 = (

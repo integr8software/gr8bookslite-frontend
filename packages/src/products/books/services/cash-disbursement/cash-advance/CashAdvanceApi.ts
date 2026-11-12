@@ -142,10 +142,6 @@ export async function fetchCashAdvancePartyOptions() {
       availableCashAdvance: String(party.availableCashAdvance ?? ""),
       employeeAdvanceDisbursementTypeId,
       defaultResponsibilityCenterName: party.defaultResponsibilityCenterName ?? "",
-      liquidationTermId: String(party.liquidationTermId ?? ""),
-      liquidationTermName: String(party.liquidationTermName ?? ""),
-      liquidationTermPeriod: Number(party.liquidationTermPeriod ?? 0),
-      liquidationTermDatemode: String(party.liquidationTermDatemode ?? ""),
       defaultPaymentTypeId: party.defaultPaymentTypeId,
       defaultPaymentTypeName: party.defaultPaymentTypeName,
       defaultBankAccountId: party.defaultBankAccountId,
@@ -242,6 +238,11 @@ export async function fetchCashAdvanceById(id: string): Promise<CashAdvanceRecor
   return mapCashAdvanceResponseFromApi(response);
 }
 
+export async function updateCashAdvanceActualEventDate(id: string, eventDate: string): Promise<CashAdvanceRecord> {
+  const response = await ApiClient.put<{ data: Record<string, unknown> }>(`/cash-disbursement/cash-advance/${id}/event-date`, { eventDate });
+  return mapCashAdvanceResponseFromApi(response.data);
+}
+
 export async function createCashAdvanceApi(
   values: CashAdvanceFormValues,
   options?: CashAdvanceApiOptions,
@@ -302,6 +303,8 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     costCenter: values.costCenter,
     currency: values.currency,
     documentDate: values.documentDate,
+    cashAdvanceTypeId: values.cashAdvanceTypeId || undefined,
+    expectedEventDate: values.expectedEventDate || undefined,
     liquidationDueDate: values.liquidationDueDate || undefined,
     liquidationTermId: values.liquidationTermId,
     dateNeededAt: values.dateNeededAt || undefined,
@@ -353,6 +356,10 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     approvalAmountEnabled: record.approvalAmountEnabled === true,
     transNo: String(record.transactionNo ?? record.transNo ?? ""),
     documentDate: String(record.documentDate ?? ""),
+    cashAdvanceTypeId: String(record.cashAdvanceTypeId ?? formValues?.cashAdvanceTypeId ?? ""),
+    cashAdvanceTypeName: String(record.cashAdvanceTypeName ?? ""),
+    expectedEventDate: String(record.expectedEventDate ?? formValues?.expectedEventDate ?? ""),
+    actualEventDate: String(record.actualEventDate ?? formValues?.actualEventDate ?? ""),
     liquidationDueDate: String(record.liquidationDueDate ?? formValues?.liquidationDueDate ?? ""),
     liquidationTermId: String(record.liquidationTermId ?? formValues?.liquidationTermId ?? ""),
     liquidationTermName: String(record.liquidationTermName ?? formValues?.liquidationTermName ?? ""),

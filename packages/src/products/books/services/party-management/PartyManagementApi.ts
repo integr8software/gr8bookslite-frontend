@@ -222,9 +222,7 @@ function mapApiParty(party: PartyResponseDto): PartyInformationRecord {
     employeePayableAccount: party.employeePayableAccount ?? "",
     cashAdvanceLimit: party.cashAdvanceLimit ?? "",
     termId: party.termId ?? "",
-    liquidationTermId: party.liquidationTermId ?? "",
     termName: party.termName ?? "",
-    liquidationTermName: party.liquidationTermName ?? "",
     defaultResponsibilityCenterId: party.defaultResponsibilityCenterId ?? "",
     defaultResponsibilityCenterName: party.defaultResponsibilityCenterName ?? "",
     defaultPaymentTypeId: party.defaultPaymentTypeId ?? "",
@@ -307,7 +305,6 @@ function toApiPartyPayload(record: PartyInformationRecord, options: { branchUnit
     cashAdvanceLimit:
       record.partyTypes.includes(EmployeePartyType) && record.cashAdvanceLimit ? parseMoneyNumberInput(record.cashAdvanceLimit) : null,
     termId: normalizeOptionalText(record.termId),
-    liquidationTermId: normalizeOptionalText(record.liquidationTermId),
     defaultResponsibilityCenterId: normalizeOptionalText(record.defaultResponsibilityCenterId),
     defaultPaymentTypeId: normalizeOptionalText(record.defaultPaymentTypeId),
     defaultBankAccountId: normalizeOptionalText(record.defaultBankAccountId),

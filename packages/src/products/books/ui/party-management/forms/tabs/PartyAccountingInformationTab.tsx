@@ -259,30 +259,6 @@ function AccountFields({
           onChange={onSelectTerm}
         />
       </Field>
-      {isEmployee ? (
-        <Field label="Liquidation Terms" error={errors.liquidationTermId}>
-          <AppAdvancedDropdown
-            addAction={
-              canAddTerm && onAddTerm
-                ? {
-                    disabled,
-                    label: "Add Terms",
-                    onClick: () => onAddTerm("liquidationTermId"),
-                  }
-                : undefined
-            }
-            disabled={disabled}
-            emptyMessage="No Active Terms Found."
-            options={termOptions}
-            preserveOptionOrder
-            placeholder={isReadonly ? "" : "Select Terms"}
-            searchPlaceholder="Search Terms"
-            value={values.liquidationTermId}
-            onChange={onSelectLiquidationTerm}
-          />
-        </Field>
-      ) : null}
-
       <Field
         label="Default Responsibility Center"
         error={errors.defaultResponsibilityCenterId}

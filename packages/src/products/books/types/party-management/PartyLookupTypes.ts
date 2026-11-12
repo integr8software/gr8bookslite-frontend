@@ -19,10 +19,6 @@ export type PartyLookupOption = AppAdvancedDropdownOption & {
   tin?: string;
   cashAdvanceLimit?: string;
   cashAdvanceBalance?: string;
-  liquidationTermId?: string;
-  liquidationTermName?: string;
-  liquidationTermPeriod?: number;
-  liquidationTermDatemode?: string;
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
   defaultPurchaseFwtTaxSourceKey?: string;

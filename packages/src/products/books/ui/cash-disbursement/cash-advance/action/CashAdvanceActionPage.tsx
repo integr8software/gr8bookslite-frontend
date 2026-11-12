@@ -8,6 +8,7 @@ import { useCashAdvanceOverviewApproval } from "@gr8books/frontend/products/book
 import { Suspense, useMemo, useState } from "react";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
+import { updateCashAdvanceActualEventDate } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { createCashAdvanceReferenceRows, createCashAdvanceWorkflowStages } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 
 import { useParams, useRouter } from "next/navigation";
@@ -196,9 +197,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     }
     router.push(nextHref);
   }
-  if (form.isLoading) {
-    return <p role="status" className="text-sm">Loading Cash Advance...</p>;
-  }
   if (form.isRecordMissing) {
     return <CashAdvanceNotFound />;
   }
@@ -267,6 +265,15 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           onUpdateField={form.updateField}
           onSelectRequestor={form.selectRequestor}
           onUpdateAutomaticDueDate={form.updateAutomaticDueDate}
+          onUpdateActualEventDate={form.record?.status === CashAdvanceStatuses.Saved ? async (eventDate) => {
+            if (!form.record) return;
+            try {
+              await updateCashAdvanceActualEventDate(form.record.id, eventDate);
+              await form.reloadRecord();
+              await queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+              toast.success("Actual event date saved.");
+            } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Could not save event date."); }
+          } : undefined}
         />
         <CashAdvanceReferenceSection
           emptyState={
@@ -417,8 +424,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
                 defaultBankAccountId: record.defaultBankAccountId,
                 defaultBank: record.defaultBank,
                 defaultBankAccountNo: record.defaultBankAccountNo,
-                liquidationTermId: record.liquidationTermId,
-                liquidationTermName: record.liquidationTermName,
               });
             }
             setPendingAccountingPartyRowId(null);

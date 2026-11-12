@@ -102,6 +102,8 @@ export function createCashAdvanceFormValues(baseCurrencyCode = "PHP"): CashAdvan
   const today = new Date().toISOString().slice(0, 10);
 
   return {
+    cashAdvanceTypeId: "",
+    expectedEventDate: "",
     accountCode: "",
     accountTitle: "",
     disbursementTypeId: "",
@@ -169,6 +171,8 @@ export function createCashAdvanceFormValuesFromRecord(
     costCenter: record.costCenter,
     currency: record.currency ?? "PHP",
     documentDate: record.documentDate,
+    cashAdvanceTypeId: record.cashAdvanceTypeId ?? "",
+    expectedEventDate: record.expectedEventDate ?? "",
     dateNeededAt: record.dateNeededAt ?? "",
     liquidationDueDate: record.liquidationDueDate ?? "",
     liquidationTermId: record.liquidationTermId ?? "",

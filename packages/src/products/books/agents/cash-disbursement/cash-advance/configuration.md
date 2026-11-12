@@ -2,6 +2,12 @@
 
 ## Cash Advance policy
 
+The Module Settings Cash Advance screen groups configuration into CA Types, Limits, Controls, Liquidation, Settlement, and Approval & Notifications. CA Types are company-wide; settings may have a branch scope. New submitted advances select an active CA Type. The type's limit takes precedence over the Party employee limit, which takes precedence over the company default. A missing limit falls through to the next level. Open requests without any limit block a concurrent request. Posted release usage falls as liquidation and cash returns reconcile.
+
+The CA Type supplies the liquidation requirement and due date basis and term. When the type has no term, the module default applies. Arrival and completion types ask for an expected date on the request and allow an authorized actual date after approval. Party Management no longer owns a liquidation term. Posted Cash Advances retain their saved liquidation term and type policy snapshots.
+
+Salary deduction, deadline notifications, overdue notifications, and business-hours calculation are saved as future settings; they have no operational effect yet. The current due date field is date-only, so hour terms are restricted to multiples of 24.
+
 Owner: `gr8bookslite-backend/src/books/system-administration/module-settings/module-settings.service.ts` (`DefaultCashAdvanceSettings`, `getCashAdvanceSettings`, `saveCashAdvanceSettings`) and `save-cash-advance-settings.dto.ts`.
 
 | Setting | Default | Implemented effect |

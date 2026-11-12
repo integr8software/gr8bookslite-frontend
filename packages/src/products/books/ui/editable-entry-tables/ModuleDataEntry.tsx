@@ -254,7 +254,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         summaryEndContent={summaryEndContent}
         summaryEndColumnId={summaryEndColumnId}
         summaryRowHeader={summaryRowHeader}
-        onAddRows={handleAddRows}
+        onAddRows={hideAddButton ? undefined : handleAddRows}
         onAutoColumnWidth={onAutoColumnWidth}
         onClearCell={onClearCell}
         onSelectedRowChange={setSelectedRowId}

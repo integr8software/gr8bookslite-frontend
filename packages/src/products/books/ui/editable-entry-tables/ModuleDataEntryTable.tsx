@@ -207,7 +207,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
     const nextLinearIndex = linearIndex + offset;
 
     if (nextLinearIndex >= cellCount) {
-      if (!canEditRows) {
+      if (!canEditRows || !onAddRows) {
         return;
       }
 
@@ -387,7 +387,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
     if (event.ctrlKey && isPlusKey(event.key, event.code)) {
       event.preventDefault();
 
-      if (!canEditRows) {
+      if (!canEditRows || !onInsertRow) {
         return;
       }
 

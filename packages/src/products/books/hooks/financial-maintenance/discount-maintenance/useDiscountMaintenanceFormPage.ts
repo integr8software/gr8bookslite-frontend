@@ -34,7 +34,7 @@ export function useDiscountMaintenanceFormPage(options: DiscountMaintenanceFormP
   const mode = options.mode ?? getActionMode(pathname);
   const existingDiscount = options.existingDiscount ?? discounts.find((discount) => discount.id === params.recordId);
   const isReadonly = mode === "view";
-  const initialValues = existingDiscount ? createDiscountMaintenanceFormValues(existingDiscount) : DiscountMaintenanceInitialFormValues;
+  const initialValues = existingDiscount ? createDiscountMaintenanceFormValues(existingDiscount) : { ...DiscountMaintenanceInitialFormValues, type: options.transactionType ?? DiscountMaintenanceInitialFormValues.type };
   const initialValuesRef = useRef<DiscountMaintenanceFormValues>(initialValues);
   const [values, setValues] = useState<DiscountMaintenanceFormValues>(initialValues);
   const [errors, setErrors] = useState<DiscountMaintenanceFormErrors>({});
@@ -42,7 +42,7 @@ export function useDiscountMaintenanceFormPage(options: DiscountMaintenanceFormP
   const isSubmittingRef = useRef(false);
 
   const draft = useModuleDraft({
-    enabled: (options.isOpen ?? true) && !isReadonly,
+    enabled: (options.isOpen ?? true) && !isReadonly && !options.transactionType,
     initialValues,
     key: createModuleDraftKey({
       mode,
@@ -130,8 +130,9 @@ export function useDiscountMaintenanceFormPage(options: DiscountMaintenanceFormP
     }
 
     try {
+      let saved;
       if (mode === "edit" && existingDiscount) {
-        await updateDiscount(updateDiscountFromForm(existingDiscount, values));
+        saved = await updateDiscount(updateDiscountFromForm(existingDiscount, values));
       } else if (mode === "edit") {
         toast.error("Could not find the discount to update.");
         isSubmittingRef.current = false;
@@ -139,7 +140,7 @@ export function useDiscountMaintenanceFormPage(options: DiscountMaintenanceFormP
         releaseSubmitLock();
         return;
       } else {
-        await addDiscount(createDiscountFromForm(values));
+        saved = await addDiscount(createDiscountFromForm(values));
         setValues(DiscountMaintenanceInitialFormValues);
         setErrors({});
       }
@@ -148,7 +149,7 @@ export function useDiscountMaintenanceFormPage(options: DiscountMaintenanceFormP
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
-      options.onSaved?.();
+      options.onSaved?.(saved);
       if (!options.onSaved) router.push(DiscountMaintenanceHref);
     } catch {
       isSubmittingRef.current = false;

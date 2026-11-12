@@ -17,10 +17,10 @@ export function ModuleDataEntryRowActions({
 	canRemove?: boolean;
 	rowLabel: string;
 	style: CSSProperties;
-	onAddAbove: () => void;
-	onAddBelow: () => void;
+	onAddAbove?: () => void;
+	onAddBelow?: () => void;
 	onClear?: () => void;
-	onDuplicate: () => void;
+	onDuplicate?: () => void;
 	onRemove: () => void;
 }) {
 	return (
@@ -29,21 +29,21 @@ export function ModuleDataEntryRowActions({
 			style={style}
 			className="fixed z-130 grid w-44 gap-1 rounded-lg border border-darknavy/10 bg-white p-1.5 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
 		>
-			<ModuleDataEntryRowActionButton
+			{onAddAbove ? <ModuleDataEntryRowActionButton
 				icon={Plus}
 				label="Add Above"
 				onClick={onAddAbove}
-			/>
-			<ModuleDataEntryRowActionButton
+			/> : null}
+			{onAddBelow ? <ModuleDataEntryRowActionButton
 				icon={Plus}
 				label="Add Below"
 				onClick={onAddBelow}
-			/>
-			<ModuleDataEntryRowActionButton
+			/> : null}
+			{onDuplicate ? <ModuleDataEntryRowActionButton
 				icon={Copy}
 				label="Duplicate Item"
 				onClick={onDuplicate}
-			/>
+			/> : null}
 			{onClear ? (
 				<ModuleDataEntryRowActionButton
 					icon={Eraser}

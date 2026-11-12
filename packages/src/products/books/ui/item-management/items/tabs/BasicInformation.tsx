@@ -17,6 +17,7 @@ export type BasicInformationProps = {
   errors: ItemFormErrors;
   isReadonly: boolean;
   isItemCodeReadonly: boolean;
+  hidePanelTitle?: boolean;
   showQuickEntryLink?: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   uomOptions: AppAdvancedDropdownOption[];
@@ -33,6 +34,7 @@ export function BasicInformation({
   errors,
   isReadonly,
   isItemCodeReadonly,
+  hidePanelTitle,
   showQuickEntryLink,
   responsibilityCenterOptions,
   uomOptions,
@@ -44,6 +46,8 @@ export function BasicInformation({
 }: BasicInformationProps) {
   return (
     <ItemTabPanel
+      contentClassName={`item-basic-information-grid grid min-w-0 grid-cols-1 gap-4${hidePanelTitle ? "" : " mt-4"}`}
+      hideTitle={hidePanelTitle}
       title="Basic Information"
       titleAction={showQuickEntryLink ? (
         <Link href={`${ItemsHref}/quick-entry`} className="inline-flex items-center gap-1.5 text-sm font-medium text-skyblue hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue">

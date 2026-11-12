@@ -13,6 +13,8 @@ import { CurrencyExchangeRateRow } from "@gr8books/frontend/shared/ui/form-contr
 
 export function SalesOrderDetailsFields({
   isReadonly,
+  isPartyLocked = false,
+  onAddParty,
   onSelectParty,
   onUpdateField,
   partyOptions,
@@ -20,6 +22,8 @@ export function SalesOrderDetailsFields({
   values,
 }: {
   isReadonly: boolean;
+  isPartyLocked?: boolean;
+  onAddParty?: () => void;
   onSelectParty: (partyCode: string, partyName: string) => void;
   onUpdateField: <Key extends keyof SalesOrderFormValues>(key: Key, value: SalesOrderFormValues[Key]) => void;
   partyOptions: AppAdvancedDropdownOption[];
@@ -33,11 +37,12 @@ export function SalesOrderDetailsFields({
           <AppLookupDropdown
             id="sales-order-party-name"
             value={values.partyCode}
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPartyLocked}
             options={partyOptions}
             placeholder="Select Party Name"
             searchPlaceholder="Search Party Name"
             showSelectedDetails
+            addAction={onAddParty ? { label: "Add Party Name", onClick: onAddParty } : undefined}
             onChange={onSelectParty}
           />
         </SalesQuotationFieldShell>

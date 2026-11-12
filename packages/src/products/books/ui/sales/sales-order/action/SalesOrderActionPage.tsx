@@ -19,31 +19,92 @@ import { SalesOrderActionHeader } from "@gr8books/frontend/products/books/ui/sal
 import { SalesOrderNotFound } from "@gr8books/frontend/products/books/ui/sales/sales-order/action/SalesOrderNotFound";
 import { SalesOrderFileAttachmentFields } from "@gr8books/frontend/products/books/ui/sales/sales-order/action/SalesOrderFileAttachmentFields";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
+import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
-import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
+import { useDiscountMaintenanceControllerFindOptionsByTypeV1 } from "@gr8books/frontend/shared/generated/api/discount-maintenance/discount-maintenance";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import { formatSalesQuotationMoney, getSalesQuotationTotals } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
+import {
+  formatSalesQuotationMoney,
+  getSalesQuotationTotals,
+} from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 
 export function SalesOrderActionPage() {
   const page = useSalesOrderActionPage();
   const { isFetching: receiptsAreFetching, isLoading: receiptsAreLoading, receipts } = useDeliveryReceiptStore();
   const router = useRouter();
-  const parties = usePartyManagementStore((state) => state.records);
+  const partyStore = usePartyManagementStore();
+  const parties = partyStore.records;
+  const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const sellableItems = useItemManagementStore(selectSellableItems);
-  const { discounts: discountMaintenanceRecords } = useDiscountMaintenanceStore();
-  const salesDiscountOptions = useMemo(
-    () => discountMaintenanceRecords.filter((discount) => discount.type === "Sales" && discount.status === "Active"),
-    [discountMaintenanceRecords],
+  const { data: salesDiscountLookup } = useDiscountMaintenanceControllerFindOptionsByTypeV1("SALES");
+  const salesDiscountOptions = useMemo<Discount[]>(
+    () => (salesDiscountLookup?.discounts ?? []).map((discount) => ({
+      id: discount.id,
+      name: discount.name,
+      description: "",
+      type: "Sales",
+      discountType: discount.valueType === "FIXED" ? "Fixed" : "Percentage",
+      amount: Number(discount.value),
+      status: "Active",
+    })),
+    [salesDiscountLookup?.discounts],
   );
   const [showPreview, setShowPreview] = useState(false);
   const totals = getSalesQuotationTotals({ items: page.values.items });
-  const sourceQuotation = page.allQuotations.find((quotation) => quotation.transNo === page.values.referenceNo);
-  const linkedReceipt = receipts.find(
-    (receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === page.values.transNo,
+  const sourceQuotation = page.allQuotations.find((quotation) =>
+    page.values.sourceQuotationId
+      ? quotation.id === page.values.sourceQuotationId
+      : quotation.transNo === page.values.referenceNo && quotation.branchUnitId === page.existingOrder?.branchUnitId,
   );
+  const linkedReceipt = receipts.find((receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === page.values.transNo);
+  const quantityLimits = new Map((page.existingOrder?.items ?? page.copiedItems).map((item) => [item.id, Number(item.quantity)]));
+  const quotedQuantities = new Map(
+    page.values.items.flatMap((item) => {
+      const source = sourceQuotation?.items.find((entry) =>
+        item.sourceQuotationEntryId
+          ? entry.id === item.sourceQuotationEntryId
+          : entry.itemId === item.itemId && entry.itemCode === item.itemCode && entry.uom === item.uom,
+      );
+      return source ? [[item.id, Number(source.quantity)] as const] : [];
+    }),
+  );
+  const remainingByQuotationLine = new Map(
+    (sourceQuotation?.items ?? []).map((source) => {
+      const allocated = page.orders
+        .filter((order) =>
+          order.id !== page.existingOrder?.id && !["cancelled", "canceled"].includes(order.status.toLowerCase()) &&
+          (order.sourceQuotationId === sourceQuotation?.id || (!order.sourceQuotationId && order.referenceNo === sourceQuotation?.transNo && order.branchUnitId === sourceQuotation?.branchUnitId)),
+        )
+        .flatMap((order) => order.items)
+        .filter((line) => line.sourceQuotationEntryId === source.id || (!line.sourceQuotationEntryId && line.itemId === source.itemId && line.itemCode === source.itemCode && line.uom === source.uom))
+        .reduce((sum, line) => sum + Number(line.quantity), 0);
+      const current = page.values.items
+        .filter((line) => line.sourceQuotationEntryId === source.id || (!line.sourceQuotationEntryId && line.itemId === source.itemId && line.itemCode === source.itemCode && line.uom === source.uom))
+        .reduce((sum, line) => sum + Number(line.quantity), 0);
+      return [source.id, Math.max(0, Number(source.quantity) - allocated - current)] as const;
+    }),
+  );
+  const remainingQuantities = new Map(
+    page.values.items.flatMap((item) => {
+      const sourceId = item.sourceQuotationEntryId ?? sourceQuotation?.items.find((source) => source.itemId === item.itemId && source.itemCode === item.itemCode && source.uom === item.uom)?.id;
+      const remaining = sourceId ? remainingByQuotationLine.get(sourceId) : undefined;
+      return remaining === undefined ? [] : [[item.id, remaining] as const];
+    }),
+  );
+  const deliveredQuantities = new Map(
+    (page.existingOrder?.items ?? [])
+      .filter((item) => item.deliveredQuantity !== undefined)
+      .map((item) => [item.id, item.deliveredQuantity ?? 0]),
+  );
+  const totalOrderQuantity = page.values.items.reduce((sum, item) => sum + Number(item.quantity), 0);
+  const totalQuotationQuantity = sourceQuotation?.items.reduce((sum, item) => sum + Number(item.quantity), 0);
+  const totalRemainingQuantity = totalQuotationQuantity === undefined ? undefined : [...remainingByQuotationLine.values()].reduce((sum, quantity) => sum + quantity, 0);
+  const totalDeliveredQuantity = [...deliveredQuantities.values()].reduce((sum, quantity) => sum + quantity, 0);
   const partyOptions = useMemo(() => {
     const options = parties
       .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
@@ -66,8 +127,8 @@ export function SalesOrderActionPage() {
     return options;
   }, [parties, page.values.partyCode, page.values.partyName]);
 
-  function selectParty(partyCode: string, partyName: string) {
-    const party = parties.find((record) => record.partyCodeNo === partyCode);
+  function selectParty(partyCode: string, partyName: string, createdParty?: PartyInformationRecord) {
+    const party = createdParty ?? parties.find((record) => record.partyCodeNo === partyCode);
     const address = party?.addresses.find((item) => item.isBilling) ?? party?.addresses.find((item) => item.isDefault) ?? party?.address;
 
     page.updateField("partyCode", partyCode);
@@ -159,6 +220,11 @@ export function SalesOrderActionPage() {
             partyOptions={partyOptions}
             values={page.values}
             onSelectParty={selectParty}
+            onAddParty={
+              !page.isReadonly && partyStore.permissions.canCreate && !page.values.referenceNo
+                ? () => setIsPartyDrawerOpen(true)
+                : undefined
+            }
             onUpdateField={page.updateField}
           />
         </TransactionSection>
@@ -191,7 +257,13 @@ export function SalesOrderActionPage() {
       />
       <TransactionSection number={4} title="Order Items" collapsible flush>
         <SalesOrderEntrySection
+          canEditDiscount={page.canEditDiscount}
+          deliveredQuantities={deliveredQuantities}
           error={page.errors.items}
+          isQuotationLinked={Boolean(page.values.referenceNo)}
+          quantityLimits={page.values.referenceNo ? quantityLimits : new Map()}
+          quotedQuantities={quotedQuantities}
+          remainingQuantities={remainingQuantities}
           isReadonly={page.isReadonly}
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
@@ -201,10 +273,35 @@ export function SalesOrderActionPage() {
       </TransactionSection>
       <TransactionTotalsSummary
         customizationKey="sales-order:visible-totals"
+        number={5}
         title="Sales Order Totals"
+        rowOptions={["Gross Amount", "Discount", "Net of VAT", "VAT", "CWT"]}
+        summaryAside={
+          <dl className="grid content-start grid-cols-2 gap-x-4 gap-y-2 text-sm tabular-nums text-darknavy">
+            {totalQuotationQuantity === undefined ? null : (
+              <>
+                <dt>SQ Quantity</dt>
+                <dd className="text-right">{formatQuantity(totalQuotationQuantity)}</dd>
+                <dt>Remaining Quantity</dt>
+                <dd className="text-right">{formatQuantity(totalRemainingQuantity ?? 0)}</dd>
+              </>
+            )}
+            <dt>SO Quantity</dt>
+            <dd className="text-right">{formatQuantity(totalOrderQuantity)}</dd>
+            {page.existingOrder ? (
+              <>
+                <dt>Delivered Quantity</dt>
+                <dd className="text-right">{formatQuantity(totalDeliveredQuantity)}</dd>
+              </>
+            ) : null}
+          </dl>
+        }
         rows={[
           { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
-          ...(totals.discountAmount > 0 ? [{ label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) }] : []),
+          ...(totals.discountAmount > 0
+            ? [{ label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) }]
+            : []),
+          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
           { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
           ...(totals.ewtAmount > 0 ? [{ label: "CWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) }] : []),
         ]}
@@ -212,7 +309,7 @@ export function SalesOrderActionPage() {
         totalValue={formatSummaryMoney(totals.netAmount, page.values.currency)}
       />
       <SalesDocumentSupportSections
-        number={5}
+        number={6}
         apiPath="/sales/sales-order"
         recordId={page.existingOrder?.id}
         status={page.values.status}
@@ -225,6 +322,20 @@ export function SalesOrderActionPage() {
         }
       />
       <SalesOrderReportPreview isOpen={showPreview} onClose={() => setShowPreview(false)} record={page.previewRecord} />
+      {isPartyDrawerOpen ? (
+        <PartyManagementDrawer
+          isOpen
+          isPending={partyStore.isMutating}
+          records={parties}
+          suggestedPartyType="Customer"
+          onAddRecord={partyStore.addRecord}
+          onClose={() => setIsPartyDrawerOpen(false)}
+          onCreateParty={(party) => {
+            selectParty(party.partyCodeNo, getPartyDisplayName(party), party);
+            setIsPartyDrawerOpen(false);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
@@ -237,4 +348,8 @@ function formatSummaryMoney(amount: number, currency: string, isDeduction = fals
   if (amount === 0) return "";
   const formatted = formatSalesQuotationMoney(amount, currency);
   return isDeduction ? `− ${formatted}` : formatted;
+}
+
+function formatQuantity(quantity: number) {
+  return quantity.toLocaleString("en-US", { maximumFractionDigits: 6 });
 }

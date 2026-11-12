@@ -6,7 +6,10 @@ import toast from "react-hot-toast";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
-import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { SalesOrderApprovedStatus, SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { ItemActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
+import { DiscountMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
@@ -50,7 +53,7 @@ export function SalesOrderActionPage() {
       type: "Sales",
       discountType: discount.valueType === "FIXED" ? "Fixed" : "Percentage",
       amount: Number(discount.value),
-      status: "Active",
+      status: DiscountMaintenanceStatuses.Active,
     })),
     [salesDiscountLookup?.discounts],
   );
@@ -107,7 +110,7 @@ export function SalesOrderActionPage() {
   const totalDeliveredQuantity = [...deliveredQuantities.values()].reduce((sum, quantity) => sum + quantity, 0);
   const partyOptions = useMemo(() => {
     const options = parties
-      .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
+      .filter((party) => party.status === PartyInformationActiveStatus && party.partyCodeNo.trim())
       .map((party) => ({
         label: party.partyCodeNo,
         name: getPartyDisplayName(party),
@@ -161,7 +164,7 @@ export function SalesOrderActionPage() {
     const nextStepHref = linkedReceipt
       ? `${DeliveryReceiptHref}/view/${linkedReceipt.id}`
       : `${DeliveryReceiptHref}/add?sourceSalesOrderId=${encodeURIComponent(order.id)}`;
-    if (order.status === "Approved") {
+    if (order.status === SalesOrderApprovedStatus) {
       router.push(nextStepHref);
       return;
     }
@@ -341,7 +344,7 @@ export function SalesOrderActionPage() {
 }
 
 function selectSellableItems({ items }: { items: ItemRecord[] }) {
-  return items.filter((item) => item.status === "Active" && item.sellable);
+  return items.filter((item) => item.status === ItemActiveStatus && item.sellable);
 }
 
 function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {

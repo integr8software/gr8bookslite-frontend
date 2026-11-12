@@ -13,8 +13,11 @@ import { SalesQuotationReportPreview } from "@gr8books/frontend/products/books/u
 import { SalesQuotationDetailsFields } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/action/SalesQuotationDetailsFields";
 import { SalesQuotationActionHeader } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/action/SalesQuotationActionHeader";
 import { SalesQuotationFileAttachmentFields } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/action/SalesQuotationFileAttachmentFields";
-import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
-import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { SalesQuotationApprovedStatus, SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
+import { SalesOrderApprovedStatus, SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { ItemActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
+import { DiscountMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
@@ -48,12 +51,12 @@ function SalesQuotationActionPageInner() {
   const sellableItems = useItemManagementStore(selectSellableItems);
   const { discounts: discountMaintenanceRecords } = useDiscountMaintenanceStore();
   const salesDiscountOptions = useMemo(
-    () => discountMaintenanceRecords.filter((discount) => discount.type === "Sales" && discount.status === "Active"),
+    () => discountMaintenanceRecords.filter((discount) => discount.type === "Sales" && discount.status === DiscountMaintenanceStatuses.Active),
     [discountMaintenanceRecords],
   );
   const partyOptions = useMemo(() => {
     const options = parties
-      .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
+      .filter((party) => party.status === PartyInformationActiveStatus && party.partyCodeNo.trim())
       .map((party) => ({
         label: party.partyCodeNo,
         name: getPartyDisplayName(party),
@@ -76,7 +79,7 @@ function SalesQuotationActionPageInner() {
   const totals = getSalesQuotationTotals({ items: page.effectiveItems });
   const linkedSalesOrder = useMemo(() => {
     const relatedOrders = salesOrders.filter((order) => order.referenceNo === page.values.transNo);
-    return relatedOrders.find((order) => order.status === "Approved") ?? relatedOrders[0];
+    return relatedOrders.find((order) => order.status === SalesOrderApprovedStatus) ?? relatedOrders[0];
   }, [page.values.transNo, salesOrders]);
 
   function selectParty(partyCode: string, partyName: string, createdParty?: PartyInformationRecord) {
@@ -125,7 +128,7 @@ function SalesQuotationActionPageInner() {
       nextStepHref = `${nextStep.pathname}${nextStep.search}`;
     }
 
-    if (quotation.status === "Approved") {
+    if (quotation.status === SalesQuotationApprovedStatus) {
       router.push(nextStepHref);
       return;
     }
@@ -216,7 +219,7 @@ function SalesQuotationActionPageInner() {
           isReadonly={page.isReadonly}
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
-          discountReadonly={page.values.status === "Approved"}
+          discountReadonly={page.values.status === SalesQuotationApprovedStatus}
           isCwtRateFromParty={page.isCwtRateFromParty}
           cwtEnabled={page.cwtEnabled}
           rows={page.effectiveItems}
@@ -274,7 +277,7 @@ function SalesQuotationActionPageInner() {
 }
 
 function selectSellableItems({ items }: { items: ItemRecord[] }) {
-  return items.filter((item) => item.status === "Active" && item.sellable);
+  return items.filter((item) => item.status === ItemActiveStatus && item.sellable);
 }
 
 function SalesQuotationFormSkeleton() {

@@ -54,12 +54,11 @@ import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financia
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 
-import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
-import { CashAdvanceProcessTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceProcessTracker";
+import { CollectionReceiptProcessTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptProcessTracker";
 import { useCollectionReceiptLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptWorkflowSources";
 
 type CollectionReceiptActionPageProps<
@@ -216,7 +215,7 @@ function CollectionReceiptActionInner<TReceipt>({
     selectedSalesInvoiceRecord ??
     selectedSourceRecords[0];
   const isSalesInvoiceSource = linkedSourceRecord?.source === "Sales Invoice" || sourceKey === "sales invoice";
-  const showSalesInvoiceFlow = Boolean(selectedSalesInvoiceRecord || (sourceKey === "sales invoice" && (sourceId || sourceNo)));
+  const showSalesInvoiceFlow = Boolean(linkedSourceRecord?.source === "Sales Invoice" || selectedSalesInvoiceRecord || (sourceKey === "sales invoice" && (sourceId || sourceNo)));
   const salesInvoiceSourceReferences = isSalesInvoiceSource ? (linkedSourceRecord?.sourceReferences ?? []) : [];
 
   useEffect(() => {
@@ -273,45 +272,18 @@ function CollectionReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
-        {isReadonly && recordId ? <CashAdvanceProcessTracker documentType="CR" documentId={recordId} /> : null}
-        {showSalesInvoiceFlow ? <ModuleTransactionTracker
-          currentStep="CR"
-          steps={[
-            ...(["SQ", "SO", "DR"] as const).map((code) => {
-              const reference = salesInvoiceSourceReferences.find((item) => item.moduleCode === code);
-              const label = code === "SQ" ? "Sales Quotation" : code === "SO" ? "Sales Order" : "Delivery Receipt";
-              return {
-                code,
-                label,
-                documentNo: reference?.moduleRefNo,
-                href: (reference && getSalesInvoiceSourceHref(reference)) || {
-                  SQ: SalesQuotationHref,
-                  SO: SalesOrderHref,
-                  DR: DeliveryReceiptHref,
-                }[code],
-              };
-            }),
-            {
-              code: "SI",
-              label: "Sales Invoice",
-              documentNo:
-                linkedSourceRecord?.source === "Sales Invoice"
-                  ? linkedSourceRecord.sourceNo
-                  : isSalesInvoiceSource
-                    ? receiptForm.values.referenceNo || sourceNo || undefined
-                    : undefined,
-              href:
-                linkedSourceRecord?.source === "Sales Invoice" && linkedSourceRecord.sourceRecordId
-                  ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
-                  : SalesInvoiceHref,
-            },
-            {
-              code: "CR",
-              label: receiptLabel,
-              documentNo: receiptForm.values.receiptNo,
-              href: recordId ? `${baseHref}/view/${recordId}` : undefined,
-            },
-          ]}
+        {showSalesInvoiceFlow || (isReadonly && recordId) ? <CollectionReceiptProcessTracker
+          documentId={isReadonly ? recordId : undefined}
+          receiptNo={receiptForm.values.receiptNo}
+          salesInvoiceFlow={showSalesInvoiceFlow ? {
+            references: salesInvoiceSourceReferences,
+            invoiceNo: linkedSourceRecord?.source === "Sales Invoice"
+              ? linkedSourceRecord.sourceNo
+              : receiptForm.values.referenceNo || sourceNo || undefined,
+            invoiceId: linkedSourceRecord?.source === "Sales Invoice" ? linkedSourceRecord.sourceRecordId : undefined,
+            receiptLabel,
+            receiptHref: recordId ? `${baseHref}/view/${recordId}` : undefined,
+          } : undefined}
         /> : null}
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>

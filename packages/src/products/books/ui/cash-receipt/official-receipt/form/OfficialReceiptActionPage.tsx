@@ -51,7 +51,7 @@ import { TransactionSection } from "@gr8books/frontend/products/books/ui/transac
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
-import { CashAdvanceProcessTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceProcessTracker";
+import { OfficialReceiptProcessTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/form/OfficialReceiptProcessTracker";
 import { useOfficialReceiptLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceiptWorkflowSources";
 
 type OfficialReceiptActionPageProps<
@@ -191,7 +191,7 @@ function OfficialReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
-        {isReadonly && recordId ? <CashAdvanceProcessTracker documentType="OR" documentId={recordId} /> : null}
+        {isReadonly && recordId ? <OfficialReceiptProcessTracker documentId={recordId} receiptNo={receiptForm.values.receiptNo} /> : null}
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <OfficialReceiptDetailsForm

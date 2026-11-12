@@ -26,7 +26,7 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
 import { DisbursementVoucherActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherActionHeader";
-import { CashAdvanceProcessTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceProcessTracker";
+import { DisbursementVoucherProcessTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherProcessTracker";
 import { DisbursementVoucherBankInformationFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherBankInformationFields";
 import { getPaymentTypeDetailKind } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherPaymentFields";
 import { DisbursementVoucherEntrySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntrySection";
@@ -346,7 +346,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onSubmit={() => voucherAction.handleSubmit()}
         onSubmitForApproval={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval)}
       />
-      {voucherAction.isReadonly ? <CashAdvanceProcessTracker documentType="DV" documentId={voucherAction.existingVoucher?.id} /> : null}
       {isRevolvingFundFlow ? (
         <RevolvingFundWorkflowTracker
           currentStep="DV"
@@ -360,6 +359,11 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           pcv={pettyCashSource.data?.pcv}
           pcr={pettyCashSource.data?.pcr ?? { no: getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
+        />
+      ) : voucherAction.isReadonly && (isCashAdvanceFlow || !hasPurchaseWorkflowSource) ? (
+        <DisbursementVoucherProcessTracker
+          documentId={voucherAction.existingVoucher?.id}
+          voucherNo={voucherAction.values.voucherNo}
         />
       ) : !voucherAction.isReadonly && isCashAdvanceRelease ? (
         <CashAdvanceWorkflowTracker

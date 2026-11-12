@@ -18,7 +18,7 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
 import { CashVoucherActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherActionHeader";
-import { CashAdvanceProcessTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceProcessTracker";
+import { CashVoucherProcessTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherProcessTracker";
 import { CashVoucherReferenceSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherReferenceSection";
 import { CashVoucherApprovalAuditSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherApprovalAuditSection";
 import { CashVoucherEntrySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/entries/CashVoucherEntrySection";
@@ -181,16 +181,19 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           pcr={pettyCashSource.data?.pcr ?? { no: getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
         />
-      ) : null}
-      {isRevolvingFundFlow ? (
+      ) : isRevolvingFundFlow ? (
         <RevolvingFundWorkflowTracker
           currentStep="CV"
           rf={revolvingFundSource.data?.rf}
           rfr={revolvingFundSource.data?.rfr ?? { no: getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
         />
-      ) : null}
-      {voucherAction.isReadonly ? <CashAdvanceProcessTracker documentType="CV" documentId={voucherAction.existingVoucher?.id} /> : isCashAdvanceRelease ? (
+      ) : voucherAction.isReadonly ? (
+        <CashVoucherProcessTracker
+          documentId={voucherAction.existingVoucher?.id}
+          voucherNo={voucherAction.values.voucherNo}
+        />
+      ) : isCashAdvanceRelease ? (
         <CashAdvanceWorkflowTracker
           currentStep="CV"
           cashAdvance={cashAdvanceSource.data ?? { no: voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo) }}

@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { createDeliveryReceiptFormValuesFromRecord } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
+import { earlierOpenSource, hasReceiptBalance } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
 import { useDeliveryReceiptStore } from "@gr8books/frontend/products/books/hooks/inventory/delivery-receipt/useDeliveryReceipt";
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
 import { getSalesQuotationItemDiscountAmount } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
@@ -126,6 +127,7 @@ export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(selecto
 
 export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId?: string, onSaved?: (record: SalesInvoiceRecord) => void) {
   const deliveryReceiptStore = useDeliveryReceiptStore();
+  const invoiceStore = useSalesInvoiceStore();
   const salesOrderStore = useSalesOrderStore();
   const postingAccountsQuery = usePostingAccountLookup();
   const transactionNumberState = useTransactionNumberSetupStore();
@@ -211,6 +213,10 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
   }
 
   function copyFromDeliveryReceipts(recordIds: string[]) {
+    if (invoiceStore.isLoading) {
+      toast.error("Wait for existing Sales Invoices to load before copying.");
+      return;
+    }
     const selectedReceipts = deliveryReceiptStore.receipts.filter((receipt) => recordIds.includes(receipt.id));
 
     if (selectedReceipts.length === 0) {
@@ -223,18 +229,37 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
       return;
     }
 
+    for (const receipt of selectedReceipts) {
+      const olderReceipt = earlierOpenSource(deliveryReceiptStore.receipts.filter((candidate) => candidate.status === "Posted"), receipt,
+        (candidate) => hasReceiptBalance(candidate, invoiceStore.invoices));
+      if (olderReceipt && !selectedReceipts.some((selected) => selected.id === olderReceipt.id)) {
+        toast.error(`Complete older Delivery Receipt ${olderReceipt.transactionNo} first (FIFO).`);
+        return;
+      }
+    }
+
     const receiptValues = selectedReceipts.map(createDeliveryReceiptFormValuesFromRecord);
     const receiptLines = receiptValues.flatMap((receipt) =>
       receipt.lineEntries
         .filter(
           (lineEntry) => lineEntry.itemCode.trim() || lineEntry.name.trim() || lineEntry.description.trim() || lineEntry.particulars.trim(),
         )
-        .map((lineEntry) => ({
-          lineEntry,
-          receiptNo: receipt.transactionNo,
-          soNo: receipt.soNo,
-        })),
+        .flatMap((lineEntry) => {
+          const invoiced = invoiceStore.invoices
+            .filter((invoice) => invoice.status === "Posted" || invoice.status === "Closed")
+            .flatMap((invoice) => invoice.formValues?.lineItems ?? [])
+            .filter((item) => item.sourceDeliveryReceiptLineId === lineEntry.id ||
+              (!item.sourceDeliveryReceiptLineId && item.refNo === receipt.transactionNo && item.itemCode === lineEntry.itemCode && item.uom === lineEntry.uom &&
+                receipt.lineEntries.filter((source) => source.itemCode === item.itemCode && source.uom === item.uom).length === 1))
+            .reduce((sum, item) => sum + parseMoneyNumberInput(item.quantity), 0);
+          const remaining = Math.round((parseMoneyNumberInput(lineEntry.quantity) - invoiced) * 1e6) / 1e6;
+          return remaining > 0 ? [{ lineEntry, quantity: remaining, receiptNo: receipt.transactionNo, soNo: receipt.soNo }] : [];
+        }),
     );
+    if (!receiptLines.length) {
+      toast.error("The selected Delivery Receipt has no remaining quantity to invoice.");
+      return;
+    }
     const firstReceipt = receiptValues[0];
     const deliveryReceiptNos = receiptValues.map((receipt) => receipt.transactionNo).filter(Boolean);
     const salesOrderNos = receiptValues.map((receipt) => receipt.soNo).filter(Boolean);
@@ -242,7 +267,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
 
     setValues((current) => {
       const lineItems = receiptLines.length > 0
-        ? receiptLines.map(({ lineEntry, receiptNo, soNo }) => {
+        ? receiptLines.map(({ lineEntry, quantity, receiptNo, soNo }) => {
             const sourceItem = salesOrderStore.orders
               .find((order) => order.transNo === soNo)
               ?.items.find(
@@ -250,7 +275,6 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
                   item.id === lineEntry.sourceSalesOrderEntryId ||
                   (item.itemCode === lineEntry.itemCode && item.itemName === lineEntry.name),
               );
-            const quantity = parseMoneyNumberInput(lineEntry.quantity);
             const sourceQuantity = sourceItem?.quantity ?? 0;
             const sourceGross = sourceQuantity * (sourceItem?.itemPrice ?? 0);
             const deliveredGross = quantity * (sourceItem?.itemPrice ?? 0);
@@ -266,8 +290,9 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
                 itemCode: lineEntry.itemCode,
                 name: lineEntry.name || lineEntry.description,
                 price: sourceItem ? sourceItem.itemPrice.toFixed(4) : "0.0000",
-                quantity: lineEntry.quantity,
+                quantity: String(quantity),
                 refNo: receiptNo,
+                sourceDeliveryReceiptLineId: lineEntry.id,
                 resCenter: lineEntry.responsibilityCenter,
                 totalSales: deliveredGross.toFixed(2),
                 uom: lineEntry.uom,
@@ -365,7 +390,9 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
   return {
     copyFromDeliveryReceipts,
     deliveryReceipts: deliveryReceiptStore.receipts,
+    invoices: invoiceStore.invoices,
     isDeliveryReceiptsLoading: deliveryReceiptStore.isLoading,
+    isInvoicesLoading: invoiceStore.isLoading,
     salesOrders: salesOrderStore.orders,
     isRecordMissing,
     isTransactionNumberReadonly,

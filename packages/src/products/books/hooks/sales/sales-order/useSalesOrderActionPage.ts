@@ -15,7 +15,8 @@ import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/book
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { getPurchaseTransactionNumberSetup } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
 import type { SalesQuotationRecord } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
-import type { SalesOrderFormErrors, SalesOrderFormMode, SalesOrderFormValues } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
+import { compareSalesFlowSources, earlierOpenSource } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
+import type { SalesOrderFormErrors, SalesOrderFormMode, SalesOrderFormValues, SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
 import { validateSalesQuotationForm } from "@gr8books/frontend/products/books/validations/sales/sales-quotation/SalesQuotationValidation";
 
 const SalesOrderAddMode = "add";
@@ -63,6 +64,12 @@ export function useSalesOrderActionPage() {
       toast.error("Select the branch of this Sales Quotation before copying it.");
       return false;
     }
+    const olderQuotation = earlierOpenSource(quotations.filter((candidate) => candidate.status === ApprovedQuotationStatus), quotation,
+      (candidate) => hasQuotationBalance(candidate, orders));
+    if (olderQuotation) {
+      toast.error(`Complete older Sales Quotation ${olderQuotation.transNo} first (FIFO).`);
+      return false;
+    }
     const linkedOrders = orders.filter((order) =>
       order.id !== existingOrder?.id && order.status !== "Cancelled" &&
       (order.sourceQuotationId === quotation.id || (!order.sourceQuotationId && order.referenceNo === quotation.transNo && order.branchUnitId === quotation.branchUnitId)),
@@ -95,7 +102,7 @@ export function useSalesOrderActionPage() {
     setCopiedItems(items);
     setErrors({});
     return true;
-  }, [activeBranchId, existingOrder?.id, orders, parties]);
+  }, [activeBranchId, existingOrder?.id, orders, parties, quotations]);
 
   useEffect(() => {
     setSourceSalesQuotationId(new URLSearchParams(window.location.search).get("sourceSalesQuotationId"));
@@ -204,7 +211,9 @@ export function useSalesOrderActionPage() {
     needsRecord: mode !== SalesOrderAddMode,
     previewRecord,
     allQuotations: quotations,
-    quotations: quotations.filter((quotation) => quotation.status === ApprovedQuotationStatus && quotation.branchUnitId === activeBranchId),
+    quotations: quotations.filter((quotation) => quotation.status === ApprovedQuotationStatus && quotation.branchUnitId === activeBranchId &&
+      !earlierOpenSource(quotations, quotation, (candidate) => candidate.status === ApprovedQuotationStatus && hasQuotationBalance(candidate, orders)))
+      .sort(compareSalesFlowSources),
     save,
     updateField,
     values,
@@ -215,4 +224,15 @@ function getMode(pathname: string): SalesOrderFormMode {
   if (pathname.includes("/edit/")) return "edit";
   if (pathname.includes("/view/")) return "view";
   return SalesOrderAddMode;
+}
+
+function hasQuotationBalance(quotation: SalesQuotationRecord, orders: SalesOrderRecord[]) {
+  const allocated = orders
+    .filter((order) => !["cancelled", "canceled"].includes(order.status.toLowerCase()) &&
+      (order.sourceQuotationId === quotation.id || (!order.sourceQuotationId && order.referenceNo === quotation.transNo)))
+    .flatMap((order) => order.items);
+  return quotation.items.some((item) => Number(item.quantity) - allocated
+    .filter((line) => line.sourceQuotationEntryId === item.id ||
+      (!line.sourceQuotationEntryId && line.itemId === item.itemId && line.itemCode === item.itemCode && line.uom === item.uom))
+    .reduce((total, line) => total + Number(line.quantity), 0) > 0.000001);
 }

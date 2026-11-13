@@ -242,6 +242,7 @@ export function createBlankCollectionReceiptLineEntry(overrides: Partial<Collect
 
 export function createCollectionReceiptFormValues(): CollectionReceiptFormValues {
   return {
+    discountAmount: 0,
     receiptNo: "",
     receiptDate: new Date().toLocaleDateString("en-CA"),
     referenceNo: "",
@@ -435,17 +436,15 @@ export function roundCollectionReceiptAmount(amount: number) {
 }
 
 export function formatCollectionReceiptAmount(amount: number) {
-  return amount.toLocaleString("en-US", {
+  const formatted = Math.abs(amount).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  return amount < 0 ? `(${formatted})` : formatted;
 }
 
 export function formatCollectionReceiptCurrency(amount: number) {
-  return new Intl.NumberFormat("en-PH", {
-    currency: "PHP",
-    style: "currency",
-  }).format(amount);
+  return formatCollectionReceiptAmount(amount);
 }
 
 export function formatCollectionReceiptDate(value: string) {

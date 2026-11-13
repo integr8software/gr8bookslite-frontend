@@ -6,6 +6,8 @@ export type WarehouseInventoryStockItem = {
 	category: string;
 	uom: string;
 	onHand: number;
+	openingQuantity?: number;
+	deliveredQuantity?: number;
 	reserved: number;
 	allocated: number;
 	lotNumber: string;

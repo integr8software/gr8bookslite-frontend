@@ -17,6 +17,8 @@ import {
   useCollectionReceiptCurrency,
 } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
 import { useCollectionReceiptCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptCopyFrom";
+import { useSalesInvoiceStore } from "@gr8books/frontend/products/books/hooks/sales/sales-invoice/useSalesInvoice";
+import { calculateSalesInvoiceTotals } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { BillingHref } from "@gr8books/frontend/products/books/constants/sales/billing/BillingConstants";
@@ -158,6 +160,7 @@ function CollectionReceiptActionInner<TReceipt>({
   }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCandidatesQuery.isFetchedAfterMount, refundCandidatesQuery.isFetching, refundCopyRecords, receiptForm.applyCopyFrom, receiptForm.values.cashAdvanceRefundNo]);
   const receiptCurrency = useCollectionReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateCollectionReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
+  const { invoices: salesInvoices } = useSalesInvoiceStore();
   const paymentTypeStore = usePaymentTypeStore();
   const bankStore = useBankMasterfileStore();
   const paymentCategory = paymentTypeStore.paymentTypes.find((payment) => payment.id === receiptForm.values.paymentId)?.type ?? "";
@@ -215,6 +218,17 @@ function CollectionReceiptActionInner<TReceipt>({
     selectedSalesInvoiceRecord ??
     selectedSourceRecords[0];
   const isSalesInvoiceSource = linkedSourceRecord?.source === "Sales Invoice" || sourceKey === "sales invoice";
+  const sourceInvoiceDiscountRows = salesInvoices.flatMap((invoice) => {
+    const linkedById = isSalesInvoiceSource && linkedSourceRecord?.sourceRecordId === invoice.id;
+    const linkedByNumber = referenceNumbers.includes(invoice.invoiceNo);
+    const partyMatches = !receiptForm.values.partyCode || !invoice.formValues?.vceCode || receiptForm.values.partyCode === invoice.formValues.vceCode;
+    if ((!linkedById && (!linkedByNumber || !partyMatches)) || !invoice.formValues) return [];
+    const discount = calculateSalesInvoiceTotals(invoice.formValues.lineItems).discount;
+    return discount > 0
+      ? [{ label: `Source SI ${invoice.invoiceNo} discount (reference)`, value: formatCollectionReceiptAmount(discount) }]
+      : [];
+  });
+  const recordedDiscount = receiptForm.values.discountAmount ?? 0;
   const showSalesInvoiceFlow = Boolean(selectedSalesInvoiceRecord || (sourceKey === "sales invoice" && (sourceId || sourceNo)));
   const salesInvoiceSourceReferences = isSalesInvoiceSource ? (linkedSourceRecord?.sourceReferences ?? []) : [];
 
@@ -384,36 +398,28 @@ function CollectionReceiptActionInner<TReceipt>({
           number={5}
           title="Collection Receipt Totals"
           rows={[
-            { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt)}` },
             { label: "Subtotal (Gross Amount)", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt) },
+            ...(recordedDiscount > 0
+              ? [{ label: "Receipt discount (recorded)", value: formatCollectionReceiptAmount(recordedDiscount) }]
+              : sourceInvoiceDiscountRows),
             { label: "Net of VAT", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
             { label: "Output VAT", value: formatCollectionReceiptAmount(receiptTotals.vat) },
-            { label: "Less: Withholding Tax", value: `− ${formatCollectionReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Less: CWT", value: formatCollectionReceiptAmount(-receiptTotals.ewt) },
           ]}
           totalLabel="Total Amount Received"
           totalValue={formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
         />
-        <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
-          {receiptTotals.grossReceipt > 0 && receiptForm.values.paymentType && !settlementAccount.accountCode &&
-            !(isCashPayment && (cashAccountsQuery.isLoading || cashPostingAccountsQuery.isLoading)) ? (
-              <p role="alert" className="px-4 pt-3 text-sm text-amber-800">
-                {isBankPayment
-                  ? "Select a bank with an account code in Receipt Information."
-                  : "Set up an active Cash on Hand posting account for this company."}
-              </p>
-            ) : null}
-          <CollectionReceiptEntries
-            entryView="accounting"
-            isReadonly={isReadonly}
-            settlementAccount={settlementAccount}
-            rows={receiptForm.values.lineEntries}
-            onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-            onRowsChange={receiptForm.updateLineEntries}
-          />
-        </TransactionSection>
+        {receiptTotals.grossReceipt > 0 && receiptForm.values.paymentType && !settlementAccount.accountCode &&
+          !(isCashPayment && (cashAccountsQuery.isLoading || cashPostingAccountsQuery.isLoading)) ? (
+            <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              {isBankPayment
+                ? "Select a bank with an account code in Receipt Information."
+                : "Set up an active Cash on Hand posting account for this company."}
+            </p>
+          ) : null}
         <SalesDocumentSupportSections
           moduleCode="CR"
-          number={7}
+          number={6}
           moduleName={receiptLabel}
           apiPath="/cash-receipt/collection-receipt"
           recordId={recordId}

@@ -75,8 +75,8 @@ export function SalesInvoiceReportPreview({ isOpen, onClose, onPrint, values }: 
             <span>{formatSalesInvoiceCurrency(totals.vatAmount, values.currency)}</span>
           </div>
           <div className="flex justify-between">
-            <span>EWT</span>
-            <span>− {formatSalesInvoiceCurrency(totals.ewtAmount, values.currency)}</span>
+            <span>CWT</span>
+            <span>{formatSalesInvoiceCurrency(-totals.ewtAmount, values.currency)}</span>
           </div>
           <div className="flex justify-between border-t border-darknavy/15 pt-2 font-bold">
             <span>Amount Due</span>

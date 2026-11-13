@@ -70,8 +70,8 @@ export function CollectionReceiptActionHeader({
       title={title}
       description={
         mode === "view"
-          ? `Review this ${receiptLabel.toLowerCase()}, its collection details, and accounting entries.`
-          : `Enter customer and collection details for this ${receiptLabel.toLowerCase()}, then review the accounting entries.`
+          ? `Review this ${receiptLabel.toLowerCase()} and its collection details.`
+          : `Enter customer and collection details for this ${receiptLabel.toLowerCase()}.`
       }
       actionsClassName="items-center gap-1"
       actions={

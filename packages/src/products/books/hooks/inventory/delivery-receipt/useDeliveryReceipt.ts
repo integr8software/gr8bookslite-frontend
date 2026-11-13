@@ -27,7 +27,10 @@ import {
 	updateDeliveryReceiptStatus,
 } from "@gr8books/frontend/products/books/services/inventory/delivery-receipt/DeliveryReceiptApi";
 import { DeliveryReceiptQueryKeys } from "@gr8books/frontend/products/books/services/inventory/delivery-receipt/DeliveryReceiptQueryKeys";
+import { SalesOrderQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-order/SalesOrderQueryKeys";
+import { WarehouseInventoryStockQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockQueryKeys";
 import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
+import { earlierOpenSource } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
 import { DeliveryReceiptStatusFilters } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -46,6 +49,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/inventory/delivery-receipt/DeliveryReceiptTypes";
 import { validateDeliveryReceiptForm } from "@gr8books/frontend/products/books/validations/inventory/delivery-receipt/DeliveryReceiptValidation";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 type DeliveryReceiptStoreState = {
 	isLoading: boolean;
@@ -85,6 +89,8 @@ export function useDeliveryReceiptStore<TSelected = DeliveryReceiptStoreState>(
 			queryClient.setQueryData<DeliveryReceiptRecord[]>(queryKey, (current = []) =>
 				current.map((receipt) => (receipt.id === saved.id ? saved : receipt)),
 			);
+			void queryClient.invalidateQueries({ queryKey: SalesOrderQueryKeys.orders(activeCompanyId) });
+			void queryClient.invalidateQueries({ queryKey: WarehouseInventoryStockQueryKeys.list() });
 		},
 	});
 	const statusMutation = useMutation({
@@ -94,6 +100,8 @@ export function useDeliveryReceiptStore<TSelected = DeliveryReceiptStoreState>(
 			queryClient.setQueryData<DeliveryReceiptRecord[]>(queryKey, (current = []) =>
 				current.map((receipt) => (receipt.id === saved.id ? saved : receipt)),
 			);
+			void queryClient.invalidateQueries({ queryKey: SalesOrderQueryKeys.orders(activeCompanyId) });
+			void queryClient.invalidateQueries({ queryKey: WarehouseInventoryStockQueryKeys.list() });
 		},
 	});
 	const updateReceiptStatus = useCallback(
@@ -262,12 +270,39 @@ export function useDeliveryReceiptActionForm(
 		setValues((current) => ({ ...current, accountingEntries }));
 	}
 
-	const copyFromSources = useCallback((recordIds: string[], salesOrders: SalesOrderRecord[] = []) => {
+	const copyFromSources = useCallback((recordIds: string[], salesOrders: SalesOrderRecord[] = [], previousReceipts: DeliveryReceiptRecord[] = []) => {
 		const selectedSalesOrderIds = recordIds.filter((id) => id.startsWith("sales-order:")).map((id) => id.slice("sales-order:".length));
 		if (selectedSalesOrderIds.length > 0) {
 			const salesOrder = salesOrders.find((order) => selectedSalesOrderIds.includes(order.id));
 			if (!salesOrder) {
 				toast.error("Select an available sales order to copy.");
+				return;
+			}
+			const olderOrder = earlierOpenSource(salesOrders.filter((order) => order.status === "Approved"), salesOrder,
+				(order) => order.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0) + 0.000001));
+			if (olderOrder) {
+				toast.error(`Complete older Sales Order ${olderOrder.transNo} first (FIFO).`);
+				return;
+			}
+			const deliveredByLineId = new Map<string, number>();
+			for (const receipt of previousReceipts) {
+				if (receipt.status !== "Posted" || (receipt.formValues?.soNo || receipt.referenceNo) !== salesOrder.transNo) continue;
+				for (const line of receipt.formValues?.lineEntries ?? []) {
+					const candidates = salesOrder.items.filter((item) =>
+						line.sourceSalesOrderEntryId === item.id ||
+						(!line.sourceSalesOrderEntryId && item.itemCode === line.itemCode && item.uom === line.uom),
+					);
+					if (candidates.length !== 1) continue;
+					const id = candidates[0].id;
+					deliveredByLineId.set(id, (deliveredByLineId.get(id) ?? 0) + parseMoneyNumberInput(line.quantity));
+				}
+			}
+			const remainingItems = salesOrder.items.flatMap((item) => {
+				const remaining = Math.round((Number(item.quantity) - (deliveredByLineId.get(item.id) ?? 0)) * 1e6) / 1e6;
+				return remaining > 0 ? [{ item, remaining }] : [];
+			});
+			if (!remainingItems.length) {
+				toast.error("This Sales Order has no remaining quantity to deliver.");
 				return;
 			}
 			setValues((current) => ({
@@ -286,13 +321,13 @@ export function useDeliveryReceiptActionForm(
 				soDate: salesOrder.prDate || current.soDate,
 				vceCode: salesOrder.partyCode || current.vceCode,
 				vceName: salesOrder.partyName || current.vceName,
-				lineEntries: salesOrder.items.map((item) => createBlankDeliveryReceiptLineEntry({
+				lineEntries: remainingItems.map(({ item, remaining }) => createBlankDeliveryReceiptLineEntry({
 					itemId: item.itemId,
 					itemCode: item.itemCode,
 					barcode: item.barcode,
 					name: item.itemName,
 					description: item.itemName,
-					quantity: String(item.quantity),
+					quantity: String(remaining),
 					sourceSalesOrderEntryId: item.id,
 					salesOrderQuantity: String(item.quantity),
 					warehouse: current.branch,
@@ -351,6 +386,7 @@ export function useDeliveryReceiptActionForm(
 		copyFromSources,
 		isRecordMissing,
 		isLoading,
+		areReceiptsLoading: receiptStore.isLoading,
 		isTransactionNumberReadonly,
 		receipts: receiptStore.receipts,
 		submitReceipt,

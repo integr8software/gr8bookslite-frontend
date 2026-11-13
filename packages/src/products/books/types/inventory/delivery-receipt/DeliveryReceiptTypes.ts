@@ -24,6 +24,8 @@ export type DeliveryReceiptDetailsSection = "customer" | "delivery" | "attachmen
 
 export type DeliveryReceiptRecord = {
 	id: string;
+	branchUnitId?: number;
+	postedAt?: string | null;
 	customerCode: string;
 	customerName: string;
 	deliveryDate: string;

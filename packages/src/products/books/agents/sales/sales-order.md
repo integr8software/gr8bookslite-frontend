@@ -17,6 +17,8 @@ The Sales Order module is available at `/sales/sales-order`. It follows the Sale
 - The picker lists approved Sales Quotations in the active branch.
 - Selecting a quotation copies its party, header, item lines, totals inputs, and remarks to the Sales Order.
 - A copied quotation allocates its remaining quantities to the Sales Order. The item grid shows SQ, SO, and delivered quantities. Linked orders can reduce quantities or remove undelivered lines.
+- A later SO copy only includes quotation lines with quantity left. A later DR copy only includes SO quantities not yet in posted receipts; additional DRs are allowed for the same SO. A later SI copy only includes DR quantities not yet invoiced. CR Copy From shows the unpaid SI amount after posted collections.
+- Copy From follows FIFO within the same branch and customer. It offers the earliest approved or posted source with an open quantity or balance; newer sources become available after the older one is completed. The backend checks this again at downstream approval or posting.
 - The source quotation number is shown in the read-only **Reference No** field above the Sales Order details.
 - The Sales Order keeps its own transaction number; copying a quotation never changes the Sales Quotation record.
 

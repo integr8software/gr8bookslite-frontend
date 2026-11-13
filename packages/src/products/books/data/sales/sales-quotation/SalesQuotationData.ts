@@ -216,42 +216,15 @@ export function getSalesQuotationTotals(record: Pick<SalesQuotationRecord, "item
 }
 
 export function formatSalesQuotationCurrency(amount: number) {
-  return amount.toLocaleString("en-US", {
+  const formatted = Math.abs(amount).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  return amount < 0 ? `(${formatted})` : formatted;
 }
 
-export function formatSalesQuotationMoney(amount: number, currency: string) {
-  const symbol = getSalesQuotationCurrencySymbol(currency);
-
-  return `${symbol}${formatSalesQuotationCurrency(amount)}`;
-}
-
-function getSalesQuotationCurrencySymbol(currency: string) {
-  const symbols: Record<string, string> = {
-    EUR: "\u20ac",
-    JPY: "\u00a5",
-    PHP: "\u20b1",
-    USD: "$",
-  };
-
-  if (symbols[currency]) {
-    return symbols[currency];
-  }
-
-  switch (currency) {
-    case "PHP":
-      return "\u20b1";
-    case "USD":
-      return "$";
-    case "JPY":
-      return "\u00a5";
-    case "EUR":
-      return "\u20ac";
-    default:
-      return currency ? `${currency} ` : "";
-  }
+export function formatSalesQuotationMoney(amount: number, _currency: string) {
+  return formatSalesQuotationCurrency(amount);
 }
 
 export function formatSalesQuotationDate(value: string) {

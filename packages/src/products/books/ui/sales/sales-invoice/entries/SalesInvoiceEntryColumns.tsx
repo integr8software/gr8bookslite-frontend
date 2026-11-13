@@ -29,7 +29,7 @@ export function createSalesInvoiceItemColumns(
     readOnlyItemAmountColumn("netOfVatAmount", "Net before VAT", 120, "netOfVatAmount"),
     readOnlyItemAmountColumn("vatAmount", "VAT Amount", 104, "vatAmount"),
     ewtRateColumn(isReadonly, onUpdateEntry),
-    readOnlyItemAmountColumn("ewtAmount", "EWT Amount", 104, "ewtAmount"),
+    readOnlyItemAmountColumn("ewtAmount", "CWT Amount", 104, "ewtAmount"),
     readOnlyItemAmountColumn("lineTotal", "Net Amount", 108, "lineTotal"),
   ];
 }
@@ -131,7 +131,7 @@ function ewtRateColumn(
   onUpdateEntry: (rowId: string, updates: Partial<SalesInvoiceLineItem>) => void,
 ): ModuleDataEntryColumn<SalesInvoiceLineItem> {
   return {
-    header: "EWT %",
+    header: "CWT %",
     id: "ewtType",
     width: 96,
     widthClassName: "w-[6rem]",

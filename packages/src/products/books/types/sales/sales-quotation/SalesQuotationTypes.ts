@@ -34,6 +34,7 @@ export type SalesQuotationItem = {
 
 export type SalesQuotationRecord = {
   id: string;
+  approvedAt?: string | null;
   branchUnitId?: number;
   companyAddress: string;
   companyName: string;

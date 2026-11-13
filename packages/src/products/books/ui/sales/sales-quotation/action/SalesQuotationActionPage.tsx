@@ -237,10 +237,9 @@ function SalesQuotationActionPageInner() {
           ...(totals.discountAmount > 0 ? [{ label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) }] : []),
           { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
           { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
-          ...(totals.ewtAmount > 0 ? [{ label: "CWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) }] : []),
         ]}
         totalLabel="Total SQ Amount"
-        totalValue={formatSummaryMoney(totals.netAmount, page.values.currency)}
+        totalValue={formatSummaryMoney(totals.netAmount + totals.ewtAmount, page.values.currency)}
       />
 
       <SalesDocumentSupportSections
@@ -306,6 +305,5 @@ function getSalesQuotationTitle(mode: string, transNo?: string) {
 
 function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
   if (amount === 0) return "";
-  const formatted = formatSalesQuotationMoney(amount, currency);
-  return isDeduction ? `− ${formatted}` : formatted;
+  return formatSalesQuotationMoney(isDeduction ? -Math.abs(amount) : amount, currency);
 }

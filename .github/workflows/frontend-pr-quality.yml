@@ -160,9 +160,6 @@ jobs:
             const issueNumber = context.issue.number;
             const maintainerStatusMarker = "<!-- gr8books-frontend-maintainer-runner-status -->";
 
-            const runUrl =
-              `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
-
             const passed = process.env.ANALYSIS_RESULT === "success";
 
             let copySection = "";
@@ -176,20 +173,17 @@ jobs:
                 const fence = "````";
                 const safeText = clipped.replace(/````/g, "``` `");
                 copySection = [
-                  "<details>",
-                  "<summary><strong>📋 Copy all findings</strong></summary>",
+                  "### 📋 Quality-gate findings",
                   "",
-                  `${fence}text`,
+                  fence + "text",
                   safeText,
-                  fence,
-                  "",
-                  "</details>"
+                  fence
                 ].join("\n");
               }
             }
 
             let dashboardSection = `
-            > The frontend dashboard image was not generated. Open the workflow run for details.
+            > The frontend dashboard image was not generated. The quality-gate status is shown in this comment.
             `;
 
             if (process.env.DASHBOARD_AVAILABLE === "true") {
@@ -205,7 +199,7 @@ jobs:
 
             const actionSection = [
               "### 🛠 Fix findings here",
-              "1. Read the finding IDs in **Copy all findings**.",
+              "1. Read the finding IDs in the expanded findings above.",
               "2. Fix the code in this PR branch, or document a confirmed false positive.",
               "3. Reply here with `/qa-approve-batch` and one reviewed JSON batch:",
               "",
@@ -233,7 +227,6 @@ jobs:
 
             ${actionSection}
 
-            [Open the complete workflow run](${runUrl})
 
             _This comment is automatically updated after every push to this PR._
             `;

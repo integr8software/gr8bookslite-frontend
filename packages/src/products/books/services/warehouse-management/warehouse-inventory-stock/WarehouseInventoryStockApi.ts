@@ -2,9 +2,8 @@ import { warehouseStockControllerFindAllV1, warehouseStockControllerSaveOpeningV
 import type { WarehouseStockResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
 export type WarehouseStockRecord = WarehouseStockResponseDto["stocks"][number];
-export type WarehouseStockResponse = WarehouseStockResponseDto;
 
-export async function fetchWarehouseInventoryStock(): Promise<WarehouseStockResponse> {
+export async function fetchWarehouseInventoryStock(): Promise<WarehouseStockResponseDto> {
 	return warehouseStockControllerFindAllV1();
 }
 

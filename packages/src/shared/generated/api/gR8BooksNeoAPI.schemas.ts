@@ -6556,6 +6556,7 @@ export const CollectionTypeOptionResponseDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
+  SERVICE: 'SERVICE',
 } as const;
 
 export type CollectionTypeOptionResponseDtoStatus = typeof CollectionTypeOptionResponseDtoStatus[keyof typeof CollectionTypeOptionResponseDtoStatus];
@@ -8383,6 +8384,11 @@ export interface TransactionNumberSequenceBootstrapResponseDto {
   sequences: TransactionNumberSequenceResponseDto[];
 }
 
+export interface TemporaryTransactionNumberPreviewResponseDto {
+  /** Suggested temporary ID. This preview is not reserved. */
+  temporaryId: string;
+}
+
 export type UpdateTransactionNumberSequenceDtoInputMode = typeof UpdateTransactionNumberSequenceDtoInputMode[keyof typeof UpdateTransactionNumberSequenceDtoInputMode];
 
 
@@ -8989,6 +8995,56 @@ export const UpdateDeliveryReceiptStatusDtoStatus = {
 export interface UpdateDeliveryReceiptStatusDto {
   /** New delivery receipt status */
   status: UpdateDeliveryReceiptStatusDtoStatus;
+}
+
+export interface WarehouseStockItemResponseDto {
+  id: string;
+  warehouseId: string;
+  warehouseCode: string;
+  warehouseName: string;
+  itemId: string;
+  itemCode: string;
+  itemName: string;
+  category: string;
+  uom: string;
+  unitCost: number;
+  onHand: number;
+  openingQuantity: number;
+  deliveredQuantity: number;
+  onHandExact: string;
+}
+
+export interface WarehouseStockMovementResponseDto {
+  id: string;
+  warehouseId: string;
+  itemId: string;
+  date: string;
+  referenceNumber: string;
+  quantityOut: number;
+  quantityOutExact: string;
+  balance: number;
+}
+
+export interface WarehouseStockItemOptionResponseDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface WarehouseStockResponseDto {
+  stocks: WarehouseStockItemResponseDto[];
+  movements: WarehouseStockMovementResponseDto[];
+  canEditOpening: boolean;
+  itemOptions: WarehouseStockItemOptionResponseDto[];
+}
+
+export interface SaveWarehouseStockOpeningDto {
+  /** @pattern ^\d+$ */
+  warehouseId: string;
+  /** @pattern ^\d+$ */
+  itemId: string;
+  /** @pattern ^\d{1,12}(\.\d{1,6})?$ */
+  quantity: string;
 }
 
 export type AiAssistantQueuedTranscriptionResponseDtoStatus = typeof AiAssistantQueuedTranscriptionResponseDtoStatus[keyof typeof AiAssistantQueuedTranscriptionResponseDtoStatus];
@@ -14327,6 +14383,8 @@ export interface CollectionReceiptCopyFromCandidateDto {
   exchangeRate: number;
   amount: number;
   grossAmount: number;
+  accountCode?: string;
+  accountTitle?: string;
   /** @nullable */
   remarks?: string | null;
   sourceReferences?: CollectionReceiptSourceReferenceDto[];
@@ -14664,6 +14722,7 @@ export interface UpdateCollectionReceiptDto {
   /** @minItems 1 */
   details?: CollectionReceiptDetailDto[];
   journalEntries?: CollectionReceiptJournalEntryDto[];
+  expectedUpdatedAt?: string;
 }
 
 export type UpdateCollectionReceiptStatusDtoStatus = typeof UpdateCollectionReceiptStatusDtoStatus[keyof typeof UpdateCollectionReceiptStatusDtoStatus];
@@ -23154,6 +23213,10 @@ export const CollectionTypeControllerFindAllV1SortDirection = {
 
 export type CollectionTypeControllerFindOptionsV1Params = {
 /**
+ * Include sales services and disbursement types for receipt collection rows
+ */
+includeReceiptTypes?: boolean;
+/**
  * Search across collection type name, description, or generated revenue account
  * @maxLength 120
  */
@@ -24111,6 +24174,10 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
+};
+
+export type TransactionNumberSequencesControllerPreviewTemporaryV1Params = {
+branchUnitId: number;
 };
 
 export type ModuleSettingsControllerListV1Params = {
@@ -26168,6 +26235,11 @@ partyCode?: string;
  * @maxLength 120
  */
 search?: string;
+/**
+ * Sales Invoice ID for the workflow link
+ * @maxLength 40
+ */
+sourceId?: string;
 /**
  * @minimum 1
  */

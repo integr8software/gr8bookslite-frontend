@@ -16,7 +16,7 @@ import { DeliveryReceiptNotFound } from "@gr8books/frontend/products/books/ui/in
 import { openDeliveryReceiptPdf } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/reports/DeliveryReceiptPdf";
 import { DeliveryReceiptReportPreview } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/reports/DeliveryReceiptReportPreview";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
-import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { SalesOrderApprovedStatus, SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
 import { SalesInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
 import { useSalesInvoiceStore } from "@gr8books/frontend/products/books/hooks/sales/sales-invoice/useSalesInvoice";
@@ -100,8 +100,8 @@ export function DeliveryReceiptActionPage() {
   const copySalesOrderRef = useRef(receiptForm.copyFromSources);
   const copyFromRecords = useMemo<AppCopyFromRecord[]>(() => {
     const salesOrderRecords = salesOrders
-      .filter((order) => order.status === "Approved" && order.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0) + 0.000001) &&
-        !earlierOpenSource(salesOrders, order, (candidate) => candidate.status === "Approved" &&
+      .filter((order) => order.status === SalesOrderApprovedStatus && order.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0) + 0.000001) &&
+        !earlierOpenSource(salesOrders, order, (candidate) => candidate.status === SalesOrderApprovedStatus &&
           candidate.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0) + 0.000001)))
       .sort(compareSalesFlowSources)
       .map((order) => ({
@@ -287,7 +287,7 @@ export function DeliveryReceiptActionPage() {
       toast.error("The selected Sales Order could not be found.");
       return;
     }
-    if (order.status !== "Approved") {
+    if (order.status !== SalesOrderApprovedStatus) {
       appliedSourceOrderRef.current = sourceSalesOrderId;
       showApprovalRequiredToast({
         moduleCode: "SO",

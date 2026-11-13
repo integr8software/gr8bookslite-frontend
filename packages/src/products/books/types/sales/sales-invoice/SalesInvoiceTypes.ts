@@ -20,6 +20,7 @@ export type SalesInvoiceLineItem = {
   price: string;
   quantity: string;
   refNo: string;
+  sourceDeliveryReceiptLineId?: string;
   resCenter: string;
   returnQuantity: string;
   totalSales: string;
@@ -85,6 +86,7 @@ export type SalesInvoiceFormValues = {
 
 export type SalesInvoiceRecord = {
   id: string;
+  approvedAt?: string | null;
   amount: number;
   customerName: string;
   dueDate: string;

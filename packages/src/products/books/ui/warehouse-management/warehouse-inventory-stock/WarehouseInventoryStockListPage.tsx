@@ -1,6 +1,8 @@
 "use client";
 
 import { ArrowDownLeft, ArrowUpRight, Boxes, History, MapPin, Search } from "lucide-react";
+import { useState } from "react";
+import toast from "react-hot-toast";
 import {
   WarehouseInventoryStockActionLabel,
   WarehouseInventoryStockDescription,
@@ -17,6 +19,23 @@ import { WarehouseInventoryStockScopeSwitcher } from "@gr8books/frontend/product
 
 export function WarehouseInventoryStockListPage() {
   const page = useWarehouseInventoryStockListPage();
+  const [openingWarehouseId, setOpeningWarehouseId] = useState("");
+  const [openingItemId, setOpeningItemId] = useState("");
+  const [openingQuantity, setOpeningQuantity] = useState("");
+  function selectOpening(warehouseId: string, itemId: string) {
+    setOpeningWarehouseId(warehouseId);
+    setOpeningItemId(itemId);
+    setOpeningQuantity(String(page.stocks.find((stock) => stock.warehouseId === warehouseId && stock.itemId === itemId)?.openingQuantity ?? ""));
+  }
+  async function saveOpening(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      await page.saveOpening({ warehouseId: openingWarehouseId, itemId: openingItemId, quantity: openingQuantity });
+      toast.success("Opening stock saved.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save opening stock.");
+    }
+  }
   const hasActiveFilters =
     page.query.trim().length > 0 ||
     page.statusFilter !== "Active" ||
@@ -51,6 +70,26 @@ export function WarehouseInventoryStockListPage() {
         warehouses={page.warehouses}
         onChange={page.setWarehouseFilter}
       />
+      {page.canEditOpening ? (
+        <form onSubmit={saveOpening} className="grid gap-3 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm md:grid-cols-[1fr_1fr_10rem_auto] md:items-end">
+          <label className="grid gap-1 text-sm font-medium text-darknavy">Warehouse
+            <select required value={openingWarehouseId} onChange={(event) => selectOpening(event.target.value, openingItemId)} className="rounded border border-darknavy/20 p-2">
+              <option value="">Select warehouse</option>
+              {page.warehouses.map((warehouse) => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium text-darknavy">Item
+            <select required value={openingItemId} onChange={(event) => selectOpening(openingWarehouseId, event.target.value)} className="rounded border border-darknavy/20 p-2">
+              <option value="">Select item</option>
+              {page.items.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium text-darknavy">Opening Qty
+            <input required type="number" min="0" step="0.000001" value={openingQuantity} onChange={(event) => setOpeningQuantity(event.target.value)} className="rounded border border-darknavy/20 p-2" />
+          </label>
+          <button type="submit" disabled={page.openingIsSaving} className={moduleHeaderActionClassNames.primary}>{page.openingIsSaving ? "Saving…" : "Save opening"}</button>
+        </form>
+      ) : null}
       <InventoryStockSummary page={page} />
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <WarehouseInventoryStockTable page={page} hasActiveFilters={hasActiveFilters} />
@@ -64,18 +103,16 @@ function InventoryStockSummary({ page }: { page: ReturnType<typeof useWarehouseI
   const totals = page.filteredRecords.reduce(
     (summary, record) => {
       summary.onHand += Number(record.values[4] ?? 0);
-      summary.reserved += Number(record.values[5] ?? 0);
-      summary.available += Number(record.values[6] ?? 0);
-      summary.locations.add(record.values[10] ?? "-");
+      summary.delivered += Number(record.values[5] ?? 0);
+      summary.opening += Number(record.values[6] ?? 0);
       summary.warehouses.add(record.warehouseId);
 
       return summary;
     },
     {
-      available: 0,
-      locations: new Set<string>(),
+      opening: 0,
       onHand: 0,
-      reserved: 0,
+      delivered: 0,
       warehouses: new Set<string>(),
     },
   );
@@ -85,19 +122,19 @@ function InventoryStockSummary({ page }: { page: ReturnType<typeof useWarehouseI
       icon: Boxes,
       label: "On hand",
       value: totals.onHand.toLocaleString(),
-      detail: `${totals.available.toLocaleString()} available after reservations`,
+      detail: `${totals.opening.toLocaleString()} opening quantity`,
     },
     {
       icon: MapPin,
-      label: "Warehouse locations",
-      value: totals.locations.size.toLocaleString(),
-      detail: `${totals.warehouses.size.toLocaleString()} warehouse${totals.warehouses.size === 1 ? "" : "s"} in view`,
+      label: "Warehouses",
+      value: totals.warehouses.size.toLocaleString(),
+      detail: "Warehouses with opening stock in view",
     },
     {
       icon: ArrowUpRight,
-      label: "Reserved",
-      value: totals.reserved.toLocaleString(),
-      detail: "Committed stock awaiting pick, transfer, or dispatch",
+      label: "Delivered",
+      value: totals.delivered.toLocaleString(),
+      detail: "Quantity in posted Delivery Receipts",
     },
   ];
 
@@ -195,24 +232,5 @@ function createMovementRows(page: ReturnType<typeof useWarehouseInventoryStockLi
     .filter((warehouse) => warehouseIds.has(warehouse.id))
     .flatMap((warehouse) => warehouse.movements);
 
-  if (recordedMovements.length > 0) {
-    return recordedMovements.slice(0, 12);
-  }
-
-  return page.filteredRecords.slice(0, 8).map((record, index) => {
-    const onHand = Number(record.values[4] ?? 0);
-    const reserved = Number(record.values[5] ?? 0);
-
-    return {
-      balance: onHand,
-      date: `2026-07-${String(20 + index).padStart(2, "0")}`,
-      id: `demo-movement-${record.id}`,
-      item: record.values[1] ?? "Stock item",
-      quantityIn: index % 2 === 0 ? onHand : 0,
-      quantityOut: index % 2 === 0 ? 0 : reserved,
-      referenceNumber: index % 2 === 0 ? `RCV-${1000 + index}` : `PCK-${1000 + index}`,
-      transactionType: index % 2 === 0 ? "Receiving" : "Picking",
-      user: "Warehouse Team",
-    };
-  });
+  return recordedMovements.sort((first, second) => second.date.localeCompare(first.date)).slice(0, 12);
 }

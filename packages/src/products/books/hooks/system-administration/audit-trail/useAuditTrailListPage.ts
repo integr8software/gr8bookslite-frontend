@@ -14,12 +14,13 @@ import {
 import { AuditTrailTableColumns } from "@gr8books/frontend/products/books/constants/system-administration/audit-trail/AuditTrailConstants";
 import {
 	AuditTrailModuleOptions,
-	MockAuditTrailRecords,
+	mapWorkspaceAuditRecord,
 } from "@gr8books/frontend/products/books/data/system-administration/audit-trail/AuditTrailData";
 import {
 	formatAuditTrailCreatedAt,
 } from "@gr8books/frontend/products/books/services/system-administration/audit-trail/AuditTrailFormatters";
-import { AuditTrailQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/audit-trail/AuditTrailQueryKeys";
+import { GetWorkspaceAuditLogs } from "@gr8books/frontend/platform/services/workspace/audit-logs/WorkspaceAuditLogApi";
+import { WorkspaceAuditLogQueryKeys } from "@gr8books/frontend/platform/services/workspace/audit-logs/WorkspaceAuditLogQueryKeys";
 import type {
 	AuditTrailAction,
 	AuditTrailDateRange,
@@ -31,10 +32,19 @@ const AllAuditTrailFilterValue = "all";
 
 export function useAuditTrailListPage() {
 	const recordsQuery = useQuery({
-		queryKey: AuditTrailQueryKeys.records(),
-		queryFn: async () => MockAuditTrailRecords,
-		initialData: MockAuditTrailRecords,
+		queryKey: WorkspaceAuditLogQueryKeys.records(),
+		queryFn: GetWorkspaceAuditLogs,
+		refetchInterval: 5000,
+		staleTime: 0,
 	});
+	const records = useMemo(() => (recordsQuery.data ?? []).map(mapWorkspaceAuditRecord), [recordsQuery.data]);
+	const moduleOptions = useMemo(() => {
+		const knownKeys = new Set(AuditTrailModuleOptions.map((option) => option.key));
+		const additional = records
+			.filter((record) => !knownKeys.has(record.moduleKey))
+			.map((record) => ({ key: record.moduleKey, label: record.module }));
+		return [...AuditTrailModuleOptions, ...Array.from(new Map(additional.map((option) => [option.key, option])).values())];
+	}, [records]);
 	const [query, setQuery] = useState("");
 	const [moduleFilter, setModuleFilter] = useState(AllAuditTrailFilterValue);
 	const [actionFilter, setActionFilter] = useState<AuditTrailAction | typeof AllAuditTrailFilterValue>(
@@ -52,7 +62,7 @@ export function useAuditTrailListPage() {
 	const filteredRecords = useMemo(() => {
 		const normalizedQuery = query.trim().toLowerCase();
 
-		return recordsQuery.data.filter((record) => {
+		return records.filter((record) => {
 			if (moduleFilter !== AllAuditTrailFilterValue && record.moduleKey !== moduleFilter) {
 				return false;
 			}
@@ -84,7 +94,7 @@ export function useAuditTrailListPage() {
 				.toLowerCase()
 				.includes(normalizedQuery);
 		});
-	}, [actionFilter, dateRangeFilter, moduleFilter, query, recordsQuery.data]);
+	}, [actionFilter, dateRangeFilter, moduleFilter, query, records]);
 	const columns = useMemo<ColumnDef<AuditTrailRecord>[]>(
 		() =>
 			AuditTrailTableColumns.map((column) =>
@@ -141,18 +151,16 @@ export function useAuditTrailListPage() {
 		handleModuleFilterChange,
 		handleQueryChange,
 		isLoading: recordsQuery.isLoading,
+		isError: recordsQuery.isError,
 		lastSyncedAt: recordsQuery.dataUpdatedAt,
 		moduleFilter,
-		moduleOptions: AuditTrailModuleOptions,
+		moduleOptions,
 		matchedModuleCount: new Set(
 			filteredRecords.map((record) => record.moduleKey),
 		).size,
 		query,
-		recordCount: recordsQuery.data.length,
+		recordCount: records.length,
 		table,
-		todayCount: recordsQuery.data.filter((record) =>
-			record.createdAt.startsWith("2026-05-23"),
-		).length,
 	};
 }
 

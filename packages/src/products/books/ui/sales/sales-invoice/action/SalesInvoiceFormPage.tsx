@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { SalesInvoiceHref, SalesInvoiceModuleCode } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
 import { isDeliveryReceiptActiveStatus } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
+import { compareSalesFlowSources, earlierOpenSource, hasReceiptBalance } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
 import { useSalesInvoiceActionForm } from "@gr8books/frontend/products/books/hooks/sales/sales-invoice/useSalesInvoice";
 import { calculateSalesInvoiceTotals } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { formatSalesInvoiceCurrency } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFormatters";
@@ -58,7 +59,7 @@ export function SalesInvoiceFormPage() {
   const invoiceForm = useSalesInvoiceActionForm(mode, recordId, (savedInvoice) => {
     if (continueToCollectionReceiptRef.current) {
       continueToCollectionReceiptRef.current = false;
-      const linkedReceipt = collectionReceipts.find((receipt) => receipt.referenceNo === savedInvoice.invoiceNo);
+      const linkedReceipt = findCollectionReceiptForInvoice(savedInvoice, collectionReceipts);
       void resolveCollectionReceiptWorkflowHref(savedInvoice, linkedReceipt).then((nextStepHref) => {
         if (linkedReceipt?.status === CollectionReceiptStatuses.Draft) refreshCollectionReceipts();
         if (savedInvoice.status === "Posted") {
@@ -137,7 +138,10 @@ export function SalesInvoiceFormPage() {
   const deliveryReceiptCopyRecords = useMemo<AppCopyFromRecord[]>(
     () =>
       invoiceForm.deliveryReceipts
-        .filter((receipt) => receipt.status === "Posted" && isDeliveryReceiptActiveStatus(receipt.status))
+        .filter((receipt) => receipt.status === "Posted" && isDeliveryReceiptActiveStatus(receipt.status) &&
+          hasReceiptBalance(receipt, invoiceForm.invoices) &&
+          !earlierOpenSource(invoiceForm.deliveryReceipts, receipt, (candidate) => candidate.status === "Posted" && hasReceiptBalance(candidate, invoiceForm.invoices)))
+        .sort(compareSalesFlowSources)
         .map((receipt) => ({
           documentDate: receipt.documentDate,
           id: receipt.id,
@@ -146,7 +150,7 @@ export function SalesInvoiceFormPage() {
           source: "Delivery Receipt",
           sourceNo: receipt.transactionNo,
         })),
-    [invoiceForm.deliveryReceipts],
+    [invoiceForm.deliveryReceipts, invoiceForm.invoices],
   );
   const referenceRows = useMemo(() => {
     const referencedReceipts = invoiceForm.deliveryReceipts.filter((receipt) =>
@@ -208,15 +212,17 @@ export function SalesInvoiceFormPage() {
   const linkedSalesQuotation = salesQuotations.find((quotation) =>
     splitReferenceNumbers(linkedSalesOrder?.referenceNo ?? "").includes(quotation.transNo),
   );
-  const linkedCollectionReceipt = collectionReceipts.find(
-    (receipt) => receipt.referenceNo === invoiceForm.values.transNo,
-  );
+  const linkedCollectionReceipt = findCollectionReceiptForInvoice({
+    invoiceNo: invoiceForm.values.transNo,
+    formValues: invoiceForm.values,
+  }, collectionReceipts);
 
   useEffect(() => {
     if (
       mode !== "add" ||
       !sourceDeliveryReceiptId ||
       invoiceForm.isDeliveryReceiptsLoading ||
+      invoiceForm.isInvoicesLoading ||
       appliedSourceDeliveryReceiptRef.current === sourceDeliveryReceiptId
     ) {
       return;
@@ -246,6 +252,7 @@ export function SalesInvoiceFormPage() {
     invoiceForm.copyFromDeliveryReceipts,
     invoiceForm.deliveryReceipts,
     invoiceForm.isDeliveryReceiptsLoading,
+    invoiceForm.isInvoicesLoading,
     mode,
     sourceDeliveryReceiptId,
   ]);
@@ -413,7 +420,7 @@ export function SalesInvoiceFormPage() {
             { label: "Discount", value: formatSummaryMoney(totals.discount, invoiceForm.values.currency, true) },
             { label: "Net before VAT", value: formatSummaryMoney(totals.netOfVatAmount, invoiceForm.values.currency) },
             { label: "VAT", value: formatSummaryMoney(totals.vatAmount, invoiceForm.values.currency) },
-            { label: "EWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) },
+            { label: "CWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) },
           ]}
           totalLabel="Total Amount"
           totalValue={formatSummaryMoney(totals.netAmount, invoiceForm.values.currency)}
@@ -527,6 +534,25 @@ function getCollectionReceiptHref(invoiceId: string, invoiceNo: string) {
   return `${CollectionReceiptHref}/add?${query.toString()}`;
 }
 
+function findCollectionReceiptForInvoice(
+  invoice: Pick<SalesInvoiceRecord, "invoiceNo" | "formValues">,
+  receipts: CollectionReceiptRecord[],
+) {
+  const linked = receipts.filter((receipt) => splitReferenceNumbers(receipt.referenceNo).includes(invoice.invoiceNo));
+  const unfinished = linked.find((receipt) => receipt.status !== CollectionReceiptStatuses.Posted && receipt.status !== CollectionReceiptStatuses.Cancelled);
+  if (unfinished) return unfinished;
+  const accountEntries = invoice.formValues?.accountEntries ?? [];
+  const receivable = accountEntries.find((entry) => entry.id === "accounts-receivable") ??
+    accountEntries.find((entry) => /^accounts (?:receivable|payable)\b/i.test(entry.accountTitle));
+  const amount = receivable
+    ? Math.max(parseMoneyNumberInput(receivable.debit), parseMoneyNumberInput(receivable.credit))
+    : parseMoneyNumberInput(invoice.formValues?.amountDue ?? "0");
+  const collected = linked.filter((receipt) => receipt.status === CollectionReceiptStatuses.Posted).reduce((sum, receipt) =>
+    sum + (receipt.formValues?.lineEntries.filter((line) => line.referenceNo === invoice.invoiceNo)
+      .reduce((total, line) => total + parseMoneyNumberInput(line.grossReceipt), 0) ?? receipt.amount), 0);
+  return collected >= amount - 0.005 ? linked.find((receipt) => receipt.status === CollectionReceiptStatuses.Posted) : undefined;
+}
+
 function splitReferenceNumbers(value: string) {
   return value
     .split(/[,;]/)
@@ -535,8 +561,7 @@ function splitReferenceNumbers(value: string) {
 }
 
 function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
-  const formatted = formatSalesInvoiceCurrency(amount, currency);
-  return isDeduction && amount > 0 ? `− ${formatted}` : formatted;
+  return formatSalesInvoiceCurrency(isDeduction ? -Math.abs(amount) : amount, currency);
 }
 
 function getModeFromPathname(pathname: string): SalesInvoiceActionMode {

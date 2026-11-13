@@ -104,10 +104,15 @@ export function SalesOrderActionPage() {
       .filter((item) => item.deliveredQuantity !== undefined)
       .map((item) => [item.id, item.deliveredQuantity ?? 0]),
   );
+  const remainingDeliveryQuantities = new Map(
+    page.values.items.map((item) => [item.id, Math.max(0, Number(item.quantity) - (deliveredQuantities.get(item.id) ?? 0))]),
+  );
   const totalOrderQuantity = page.values.items.reduce((sum, item) => sum + Number(item.quantity), 0);
   const totalQuotationQuantity = sourceQuotation?.items.reduce((sum, item) => sum + Number(item.quantity), 0);
   const totalRemainingQuantity = totalQuotationQuantity === undefined ? undefined : [...remainingByQuotationLine.values()].reduce((sum, quantity) => sum + quantity, 0);
   const totalDeliveredQuantity = [...deliveredQuantities.values()].reduce((sum, quantity) => sum + quantity, 0);
+  const hasPostedDeliveryReceipt = page.existingOrder?.hasPostedDeliveryReceipt === true;
+  const totalRemainingDeliveryQuantity = [...remainingDeliveryQuantities.values()].reduce((sum, quantity) => sum + quantity, 0);
   const partyOptions = useMemo(() => {
     const options = parties
       .filter((party) => party.status === PartyInformationActiveStatus && party.partyCodeNo.trim())
@@ -161,9 +166,10 @@ export function SalesOrderActionPage() {
     const order = page.isReadonly ? page.existingOrder : await page.save(false);
     if (!order) return;
     const linkedReceipt = receipts.find((receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === order.transNo);
-    const nextStepHref = linkedReceipt
-      ? `${DeliveryReceiptHref}/view/${linkedReceipt.id}`
-      : `${DeliveryReceiptHref}/add?sourceSalesOrderId=${encodeURIComponent(order.id)}`;
+    const hasRemainingDelivery = order.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0));
+    const nextStepHref = hasRemainingDelivery || !linkedReceipt
+      ? `${DeliveryReceiptHref}/add?sourceSalesOrderId=${encodeURIComponent(order.id)}`
+      : `${DeliveryReceiptHref}/view/${linkedReceipt.id}`;
     if (order.status === SalesOrderApprovedStatus) {
       router.push(nextStepHref);
       return;
@@ -259,15 +265,19 @@ export function SalesOrderActionPage() {
         }
       />
       <TransactionSection number={4} title="Order Items" collapsible flush>
+        {hasPostedDeliveryReceipt ? (
+          <p className="px-4 pt-3 text-sm text-darknavy/60">Order items are locked after a Delivery Receipt is posted.</p>
+        ) : null}
         <SalesOrderEntrySection
           canEditDiscount={page.canEditDiscount}
           deliveredQuantities={deliveredQuantities}
+          remainingDeliveryQuantities={remainingDeliveryQuantities}
           error={page.errors.items}
           isQuotationLinked={Boolean(page.values.referenceNo)}
           quantityLimits={page.values.referenceNo ? quantityLimits : new Map()}
           quotedQuantities={quotedQuantities}
           remainingQuantities={remainingQuantities}
-          isReadonly={page.isReadonly}
+          isReadonly={page.isReadonly || hasPostedDeliveryReceipt}
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
           rows={page.values.items}
@@ -278,7 +288,7 @@ export function SalesOrderActionPage() {
         customizationKey="sales-order:visible-totals"
         number={5}
         title="Sales Order Totals"
-        rowOptions={["Gross Amount", "Discount", "Net of VAT", "VAT", "CWT"]}
+        rowOptions={["Gross Amount", "Discount", "Net of VAT", "VAT"]}
         summaryAside={
           <dl className="grid content-start grid-cols-2 gap-x-4 gap-y-2 text-sm tabular-nums text-darknavy">
             {totalQuotationQuantity === undefined ? null : (
@@ -295,6 +305,8 @@ export function SalesOrderActionPage() {
               <>
                 <dt>Delivered Quantity</dt>
                 <dd className="text-right">{formatQuantity(totalDeliveredQuantity)}</dd>
+                <dt>To Deliver</dt>
+                <dd className="text-right">{formatQuantity(totalRemainingDeliveryQuantity)}</dd>
               </>
             ) : null}
           </dl>
@@ -306,10 +318,9 @@ export function SalesOrderActionPage() {
             : []),
           { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
           { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
-          ...(totals.ewtAmount > 0 ? [{ label: "CWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) }] : []),
         ]}
         totalLabel="Total SO Amount"
-        totalValue={formatSummaryMoney(totals.netAmount, page.values.currency)}
+        totalValue={formatSummaryMoney(totals.netAmount + totals.ewtAmount, page.values.currency)}
       />
       <SalesDocumentSupportSections
         number={6}
@@ -349,8 +360,7 @@ function selectSellableItems({ items }: { items: ItemRecord[] }) {
 
 function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
   if (amount === 0) return "";
-  const formatted = formatSalesQuotationMoney(amount, currency);
-  return isDeduction ? `− ${formatted}` : formatted;
+  return formatSalesQuotationMoney(isDeduction ? -Math.abs(amount) : amount, currency);
 }
 
 function formatQuantity(quantity: number) {

@@ -9,7 +9,6 @@ import type {
   WarehouseModulePageKind,
   WarehouseModuleRecord,
 } from "@gr8books/frontend/products/books/types/warehouse-management/warehouses/WarehouseModuleTypes";
-import { getWarehouseAvailableStock } from "@gr8books/frontend/products/books/data/warehouse-management/warehouses/WarehouseData";
 
 export function createWarehouseModuleRows(kind: WarehouseModulePageKind, warehouses: WarehouseRecord[]) {
   if (kind === "access") {
@@ -41,12 +40,12 @@ export function createWarehouseModuleRows(kind: WarehouseModulePageKind, warehou
       warehouse.items.map((item) =>
         createWarehouseModuleRecord(kind, warehouse.id, item.id, [
           warehouse.name,
-          item.itemName,
+          `${item.itemCode} · ${item.itemName}`,
           item.category,
           item.uom,
           String(item.onHand),
-          String(item.reserved),
-          String(getWarehouseAvailableStock(item)),
+          String(item.deliveredQuantity ?? 0),
+          String(item.openingQuantity ?? 0),
           formatCurrency(item.onHand * item.unitCost),
           item.lotNumber || "-",
           item.serialNumber || "-",

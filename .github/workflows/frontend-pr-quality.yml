@@ -176,14 +176,11 @@ jobs:
                 const fence = "````";
                 const safeText = clipped.replace(/````/g, "``` `");
                 copySection = [
-                  "<details>",
-                  "<summary><strong>📋 Copy all findings</strong></summary>",
+                  "### 📋 Quality-gate findings",
                   "",
-                  `${fence}text`,
+                  fence + "text",
                   safeText,
-                  fence,
-                  "",
-                  "</details>"
+                  fence
                 ].join("\n");
               }
             }

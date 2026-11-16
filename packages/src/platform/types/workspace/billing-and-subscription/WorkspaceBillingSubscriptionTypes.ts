@@ -122,11 +122,14 @@ export type WorkspaceBillingCompanyAccount = {
 	cancelAtPeriodEnd: boolean;
 	discountAmount: number;
 	id: string;
+	invoices: WorkspaceBillingInvoiceRecord[];
 	issuedDate: string;
+	lastPaymentMethodDisplay: string | null;
 	name: string;
 	outstandingAmount: number;
 	paymentActionLabel: "Pay" | "Pay ahead";
 	paymentMethod: WorkspaceBillingPaymentMethodRecord | null;
+	payments: WorkspaceBillingPaymentRecord[];
 	planCode: string;
 	planId: string;
 	planListAmount: number;

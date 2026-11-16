@@ -10,12 +10,15 @@ import type {
 	WorkspaceBillingInvoiceRecord,
 	WorkspaceBillingPaymentMethodRecord,
 	WorkspaceBillingPaymentRecord,
+	WorkspaceBillingRecordStatus,
 	WorkspaceBillingRenewalState,
 	WorkspaceBillingSummary,
 } from "@gr8books/frontend/platform/types/workspace/billing-and-subscription/WorkspaceBillingSubscriptionTypes";
 import type {
 	WorkspaceBillingAddOnQuoteResponseDto,
 	WorkspaceBillingCompanySubscriptionItemResponseDto,
+	WorkspaceBillingInvoiceItemResponseDto,
+	WorkspaceBillingPaymentItemResponseDto,
 	WorkspaceBillingPaymentMethodItemResponseDto,
 	WorkspaceBillingSubscriptionsResponseDto,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
@@ -47,14 +50,6 @@ export function formatWorkspaceBillingRecordCategory(
 		case "ADD_ON":
 			return "Add-on";
 	}
-}
-
-export function getWorkspaceBillingInvoicesForCompany(_companyId: string): WorkspaceBillingInvoiceRecord[] {
-	return [];
-}
-
-export function getWorkspaceBillingPaymentsForCompany(_companyId: string): WorkspaceBillingPaymentRecord[] {
-	return [];
 }
 
 export function mapWorkspaceBillingSubscriptionsResponse(
@@ -121,9 +116,11 @@ export function mapWorkspaceBillingCompanyAccount(
 	const paymentMethod = record.paymentMethod
 		? mapWorkspaceBillingPaymentMethodRecord(record.paymentMethod)
 		: null;
-
 	const subscriptionStartDate = record.subscriptionStartDate || record.issuedDate;
 	const subscriptionEndDate = record.subscriptionEndDate ?? record.renewal.date ?? subscriptionStartDate;
+	const companyIdStr = String(record.companyId);
+	const invoices = (record.invoices ?? []).map((inv) => mapWorkspaceBillingInvoiceRecord(inv, companyIdStr));
+	const payments = (record.payments ?? []).map((pay) => mapWorkspaceBillingPaymentRecord(pay, companyIdStr));
 
 	return {
 		addOnTotal,
@@ -134,8 +131,10 @@ export function mapWorkspaceBillingCompanyAccount(
 		branchCount: record.branchCount,
 		cancelAtPeriodEnd: record.renewal.cancelAtPeriodEnd,
 		discountAmount: 0,
-		id: String(record.companyId),
+		id: companyIdStr,
+		invoices,
 		issuedDate: record.issuedDate,
+		lastPaymentMethodDisplay: record.lastPaymentMethodDisplay ?? null,
 		name: record.companyName,
 		outstandingAmount: centsToCurrencyAmount(record.outstandingInCents),
 		paymentActionLabel:
@@ -146,6 +145,7 @@ export function mapWorkspaceBillingCompanyAccount(
 				? "Pay"
 				: "Pay ahead",
 		paymentMethod,
+		payments,
 		planCode: record.plan.code,
 		planId: record.plan.id ? String(record.plan.id) : record.plan.code,
 		planListAmount: listAmount,
@@ -174,6 +174,89 @@ export function mapWorkspaceBillingCompanyAccount(
 		trialStatusLabel: record.renewal.trialStatusLabel,
 		userCount: record.userCount,
 	};
+}
+
+function mapWorkspaceBillingInvoiceRecord(
+	invoice: WorkspaceBillingInvoiceItemResponseDto,
+	companyId: string,
+): WorkspaceBillingInvoiceRecord {
+	return {
+		amount: centsToCurrencyAmount(invoice.amountInCents),
+		billingMode: invoice.billingMode,
+		billingPeriodEnd: invoice.billingPeriodEnd,
+		billingPeriodStart: invoice.billingPeriodStart,
+		category: normalizeInvoiceCategory(invoice.category),
+		companyId,
+		currencyCode: invoice.currencyCode,
+		description: invoice.description,
+		id: String(invoice.id),
+		invoiceNo: invoice.invoiceNo,
+		issuedDate: invoice.issuedDate,
+		lineItems: (invoice.lineItems ?? []).map((item) => ({
+			amount: centsToCurrencyAmount(item.amountInCents),
+			label: item.label,
+		})),
+		paidDate: invoice.paidDate,
+		paymentMethodDisplay: invoice.paymentMethodDisplay,
+		provider: invoice.provider,
+		providerReference: invoice.providerReference,
+		status: normalizeRecordStatus(invoice.status),
+	};
+}
+
+function mapWorkspaceBillingPaymentRecord(
+	payment: WorkspaceBillingPaymentItemResponseDto,
+	companyId: string,
+): WorkspaceBillingPaymentRecord {
+	return {
+		amount: centsToCurrencyAmount(payment.amountInCents),
+		billingMode: payment.billingMode,
+		companyId,
+		currencyCode: payment.currencyCode,
+		date: payment.date,
+		id: String(payment.id),
+		invoiceNo: payment.invoiceNo,
+		paymentMethodDisplay: payment.paymentMethodDisplay,
+		paymentReference: payment.paymentReference,
+		provider: payment.provider,
+		providerReference: payment.providerReference,
+		status: normalizeRecordStatus(payment.status),
+	};
+}
+
+function normalizeInvoiceCategory(rawCategory: string): WorkspaceBillingInvoiceRecord["category"] {
+	switch (rawCategory) {
+		case "RENEWAL":
+			return "RENEWAL";
+		case "ADDITIONAL_COMPANY":
+			return "ADDITIONAL_COMPANY";
+		case "ADDITIONAL_USER":
+			return "ADDITIONAL_USER";
+		case "ADD_ON":
+			return "ADD_ON";
+		case "SUBSCRIPTION":
+		default:
+			return "SUBSCRIPTION";
+	}
+}
+
+function normalizeRecordStatus(rawStatus: string): WorkspaceBillingRecordStatus {
+	switch (rawStatus) {
+		case "PAID":
+			return "PAID";
+		case "OPEN":
+			return "OPEN";
+		case "PENDING":
+			return "PENDING";
+		case "FAILED":
+			return "FAILED";
+		case "CANCELED":
+			return "CANCELED";
+		case "REFUNDED":
+			return "REFUNDED";
+		default:
+			return "OPEN";
+	}
 }
 
 function mapAddOnQuote(

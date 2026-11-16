@@ -2,13 +2,20 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import toast from "react-hot-toast";
-import type { BillingMode, BillingPaymentFormValues } from "@gr8books/frontend/platform/types/billing/BillingTypes";
 import {
-	formatWorkspaceBillingCurrency,
-	getWorkspaceBillingInvoicesForCompany,
-	getWorkspaceBillingPaymentsForCompany,
-} from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingSubscriptionData";
+	getCoreRowModel,
+	getPaginationRowModel,
+	useReactTable,
+	type ColumnDef,
+	type PaginationState,
+} from "@tanstack/react-table";
+import toast from "react-hot-toast";
+import {
+	WorkspaceBillingRenewalFilterOptions,
+	WorkspaceBillingSubscriptionTableColumns,
+} from "@gr8books/frontend/platform/constants/workspace/billing-and-subscription/WorkspaceBillingSubscriptionConstants";
+import type { BillingMode, BillingPaymentFormValues } from "@gr8books/frontend/platform/types/billing/BillingTypes";
+import { formatWorkspaceBillingCurrency } from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingSubscriptionData";
 import { CreateManualCheckout } from "@gr8books/frontend/platform/services/billing/ManualBillingApi";
 import { CreatePaymongoCardPaymentMethod } from "@gr8books/frontend/platform/services/billing/PaymongoClient";
 import {
@@ -32,7 +39,12 @@ import { NewPayMongoCardPaymentMethodId } from "@gr8books/frontend/platform/ui/w
 
 const AutoBillingMode: BillingMode = "AUTO";
 const ManualBillingMode: BillingMode = "MANUAL";
-type WorkspaceBillingRenewalFilter = "All" | "Needs attention" | "Scheduled";
+type WorkspaceBillingRenewalFilter = (typeof WorkspaceBillingRenewalFilterOptions)[number];
+
+const InitialPagination: PaginationState = {
+	pageIndex: 0,
+	pageSize: 10,
+};
 
 const EmptyAccounts: WorkspaceBillingCompanyAccount[] = [];
 const EmptyPaymentMethods: WorkspaceBillingPaymentMethodRecord[] = [];
@@ -52,6 +64,7 @@ export function useWorkspaceBillingSubscriptionPage() {
 	const [selectedBillingModesByCompany, setSelectedBillingModesByCompany] = useState<Record<string, BillingMode>>({});
 	const [query, setQuery] = useState("");
 	const [renewalFilter, setRenewalFilter] = useState<WorkspaceBillingRenewalFilter>("All");
+	const [pagination, setPagination] = useState<PaginationState>(InitialPagination);
 	const [activeTabsByCompany, setActiveTabsByCompany] = useState<Record<string, WorkspaceBillingCompanyTab>>({});
 	const [transactionQueriesByCompany, setTransactionQueriesByCompany] = useState<Record<string, string>>({});
 	const [transactionStatusFiltersByCompany, setTransactionStatusFiltersByCompany] = useState<
@@ -105,6 +118,60 @@ export function useWorkspaceBillingSubscriptionPage() {
 			return matchesQuery && matchesRenewal;
 		});
 	}, [accounts, query, renewalFilter]);
+
+	const columns = useMemo<ColumnDef<WorkspaceBillingCompanyAccount>[]>(
+		() =>
+			WorkspaceBillingSubscriptionTableColumns.map((column) => {
+				if ("key" in column) {
+					return {
+						id: column.key,
+						accessorFn: (account) => {
+							switch (column.key) {
+								case "name":
+									return `${account.name} ${account.planName} ${account.status}`;
+								case "totalDue":
+									return account.totalDue;
+								case "addOns":
+									return `${account.branchCount} ${account.userCount}`;
+								case "renewalDate":
+									return account.renewalDate;
+								case "billingMode":
+									return account.billingMode;
+							}
+						},
+						enableSorting: false,
+						header: column.label,
+						meta: { className: column.className },
+					};
+				}
+
+				return {
+					id: "actions",
+					enableSorting: false,
+					header: column.label,
+					meta: { className: column.className },
+				};
+			}),
+		[],
+	);
+
+	// eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
+	const table = useReactTable({
+		columns,
+		data: filteredAccounts,
+		getCoreRowModel: getCoreRowModel(),
+		getPaginationRowModel: getPaginationRowModel(),
+		onPaginationChange: setPagination,
+		state: {
+			pagination,
+		},
+	});
+
+	function resetFilters() {
+		setQuery("");
+		setRenewalFilter("All");
+		setPagination((current) => ({ ...current, pageIndex: 0 }));
+	}
 
 	const allPaymentMethods = useMemo(() => {
 		const combined = [...customPaymentMethods, ...serverPaymentMethods];
@@ -175,10 +242,11 @@ export function useWorkspaceBillingSubscriptionPage() {
 	}
 
 	function getFilteredInvoices(companyId: string) {
+		const account = accounts.find((current) => current.id === companyId);
 		const searchQuery = getTransactionQuery(companyId).trim().toLowerCase();
 		const status = getTransactionStatusFilter(companyId);
 
-		return getWorkspaceBillingInvoicesForCompany(companyId).filter((invoice) => {
+		return (account?.invoices ?? []).filter((invoice) => {
 			const matchesStatus = status === "all" || invoice.status === status;
 			const matchesQuery =
 				!searchQuery ||
@@ -193,10 +261,11 @@ export function useWorkspaceBillingSubscriptionPage() {
 	}
 
 	function getFilteredPayments(companyId: string) {
+		const account = accounts.find((current) => current.id === companyId);
 		const searchQuery = getTransactionQuery(companyId).trim().toLowerCase();
 		const status = getTransactionStatusFilter(companyId);
 
-		return getWorkspaceBillingPaymentsForCompany(companyId).filter((payment) => {
+		return (account?.payments ?? []).filter((payment) => {
 			const matchesStatus = status === "all" || payment.status === status;
 			const matchesQuery =
 				!searchQuery ||
@@ -482,8 +551,10 @@ export function useWorkspaceBillingSubscriptionPage() {
 		paymentMethods: allPaymentMethods,
 		query,
 		renewalFilter,
-		renewalFilterOptions: ["All", "Needs attention", "Scheduled"] as const satisfies readonly WorkspaceBillingRenewalFilter[],
+		renewalFilterOptions: WorkspaceBillingRenewalFilterOptions,
+		resetFilters,
 		summary,
+		table,
 		addPaymentMethod,
 		cancelSubscription,
 		payCompany,

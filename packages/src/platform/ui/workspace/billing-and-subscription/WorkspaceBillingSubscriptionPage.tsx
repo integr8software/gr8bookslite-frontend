@@ -5,11 +5,13 @@ import {
 	CalendarClock,
 	GitBranch,
 	ReceiptText,
-	Search,
 	Users,
 } from "lucide-react";
 import Link from "next/link";
-import { WorkspaceBillingSubscriptionHref } from "@gr8books/frontend/platform/constants/workspace/billing-and-subscription/WorkspaceBillingSubscriptionConstants";
+import {
+	WorkspaceBillingSubscriptionHref,
+	WorkspaceBillingSubscriptionPaginationStorageKey,
+} from "@gr8books/frontend/platform/constants/workspace/billing-and-subscription/WorkspaceBillingSubscriptionConstants";
 import type { BillingMode } from "@gr8books/frontend/platform/types/billing/BillingTypes";
 import {
 	formatWorkspaceBillingCurrency,
@@ -24,6 +26,13 @@ import type {
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleInfoTooltip as InfoTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleInfoTooltip";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
+import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
+import {
+	ModuleTableFilterSelect,
+	ModuleTableResetButton,
+	ModuleTableSearch,
+	ModuleTableToolbar,
+} from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { WorkspaceBillingSubscriptionRecordActions } from "@gr8books/frontend/platform/ui/workspace/billing-and-subscription/WorkspaceBillingSubscriptionRecordActions";
 import {
@@ -39,7 +48,7 @@ export function WorkspaceBillingSubscriptionPage() {
 	const page = useWorkspaceBillingSubscriptionPage();
 
 	return (
-		<section className="grid gap-5">
+		<section className="grid min-w-0 gap-5">
 			<WorkspaceBillingSpotlightTutorial />
 			<ModuleHeader
 				data-spotlight-id="workspace-billing-header"
@@ -49,7 +58,7 @@ export function WorkspaceBillingSubscriptionPage() {
 				title="Billing & Subscription"
 				description="Workspace subscription billing, company pricing, renewal checks, and cards."
 			/>
-			<div data-spotlight-id="workspace-billing-metrics">
+			<div data-spotlight-id="workspace-billing-metrics" className="min-w-0">
 				<ModuleStatisticCards
 					items={[
 						{
@@ -84,85 +93,63 @@ export function WorkspaceBillingSubscriptionPage() {
 				/>
 			</div>
 
-			<section
+			<div
 				data-spotlight-id="workspace-billing-table"
-				className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5"
+				className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5"
 			>
-				<div
-					data-spotlight-id="workspace-billing-filters"
-					className="grid gap-3 border-b border-darknavy/10 p-4 lg:grid-cols-[minmax(18rem,1fr)_13rem]"
-				>
-					<label className="relative block min-w-0">
-						<span className="sr-only">Search companies</span>
-						<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/42" aria-hidden="true" />
-						<input
-							type="search"
-							value={page.query}
-							onChange={(event) => page.setQuery(event.target.value)}
-							placeholder="Search company, renewal, or plan"
-							className="h-11 w-full rounded-md border border-darknavy/10 bg-white pl-10 pr-3 text-sm text-darknavy shadow-sm outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-4 focus:ring-skyblue/15"
-						/>
-					</label>
-					<label className="block">
-						<span className="sr-only">Renewal filter</span>
-						<select
-							value={page.renewalFilter}
-							onChange={(event) => page.setRenewalFilter(event.target.value as typeof page.renewalFilter)}
-							className="h-11 w-full rounded-md border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy shadow-sm outline-none transition focus:border-skyblue focus:ring-4 focus:ring-skyblue/15"
+				<ModuleTable<WorkspaceBillingCompanyAccount>
+					variant="embedded"
+					isLoading={page.isLoading}
+					emptyIcon={<Building2 className="h-5 w-5" aria-hidden="true" />}
+					emptyTitle="No companies found"
+					emptyDescription="No companies match the current billing filters."
+					minWidthClassName="min-w-[70rem]"
+					paginationLabel="companies"
+					paginationStorageKey={WorkspaceBillingSubscriptionPaginationStorageKey}
+					table={page.table}
+					toolbar={
+						<ModuleTableToolbar
+							data-spotlight-id="workspace-billing-filters"
+							className="lg:grid-cols-[minmax(20rem,2.5fr)_minmax(13rem,1fr)_minmax(10rem,0.8fr)]"
 						>
-							{page.renewalFilterOptions.map((option) => (
-								<option key={option} value={option}>
-									{option}
-								</option>
-							))}
-						</select>
-					</label>
-				</div>
-
-				<div className="overflow-x-auto">
-					<table className="w-full min-w-[70rem] border-collapse text-left text-sm text-darknavy">
-						<thead className="bg-offwhite text-xs font-bold uppercase tracking-[0.08em] text-darknavy/55">
-							<tr>
-								<th className="w-[20rem] px-4 py-3">Company</th>
-								<th className="w-[14rem] px-4 py-3">Price</th>
-								<th className="w-[17rem] px-4 py-3">Usage and add-ons</th>
-								<th className="w-[13rem] px-4 py-3">Renewal</th>
-								<th className="w-[15rem] px-4 py-3">Payment</th>
-								<th className="w-[6rem] px-4 py-3 text-right">Action</th>
-							</tr>
-						</thead>
-						<tbody className="divide-y divide-darknavy/10">
-							{page.isLoading ? (
-								<tr>
-									<td colSpan={6} className="px-4 py-10 text-center text-sm font-medium text-darknavy/55">
-										Loading company billing subscriptions...
-									</td>
-								</tr>
-							) : page.filteredAccounts.length > 0 ? (
-								page.filteredAccounts.map((account) => {
-									return (
-										<CompanyBillingRows
-											key={account.id}
-											account={account}
-											paymentMethods={page.paymentMethods}
-											selectedBillingMode={page.getSelectedBillingMode(account.id)}
-											selectedPaymentMethodId={page.getSelectedPaymentMethodId(account.id)}
-											onCancelSubscription={() => page.cancelSubscription(account.id)}
-											onPay={() => page.payCompany(account.id)}
-										/>
-									);
-								})
-							) : (
-								<tr>
-									<td colSpan={6} className="px-4 py-10 text-center text-sm font-medium text-darknavy/55">
-										No companies match the current billing filters.
-									</td>
-								</tr>
-							)}
-						</tbody>
-					</table>
-				</div>
-			</section>
+							<ModuleTableSearch
+								label="Search companies"
+								value={page.query}
+								onChange={page.setQuery}
+								placeholder="Search company, renewal, or plan"
+							/>
+							<ModuleTableFilterSelect
+								label="Renewal"
+								value={page.renewalFilter}
+								options={page.renewalFilterOptions.map((option) => ({
+									label: option,
+									value: option,
+								}))}
+								onChange={(value) =>
+									page.setRenewalFilter(value as typeof page.renewalFilter)
+								}
+							/>
+							<ModuleTableResetButton onClick={page.resetFilters}>
+								Reset
+							</ModuleTableResetButton>
+						</ModuleTableToolbar>
+					}
+					renderRow={(row) => {
+						const account = row.original;
+						return (
+							<CompanyBillingRows
+								key={row.id}
+								account={account}
+								paymentMethods={page.paymentMethods}
+								selectedBillingMode={page.getSelectedBillingMode(account.id)}
+								selectedPaymentMethodId={page.getSelectedPaymentMethodId(account.id)}
+								onCancelSubscription={() => page.cancelSubscription(account.id)}
+								onPay={() => page.payCompany(account.id)}
+							/>
+						);
+					}}
+				/>
+			</div>
 		</section>
 	);
 }
@@ -188,7 +175,7 @@ function CompanyBillingRows({
 		paymentMethods.find((method) => method.id === selectedPaymentMethodId) ?? account.paymentMethod ?? undefined;
 
 	return (
-		<tr className="align-top transition hover:bg-skyblue/5">
+		<tr className="module-table-row align-top">
 			<td className="px-4 py-4">
 				<div className="flex min-w-0 gap-2">
 					<div className="min-w-0">
@@ -226,7 +213,9 @@ function CompanyBillingRows({
 							{selectedPaymentMethod ? `${selectedPaymentMethod.brand} ending ${selectedPaymentMethod.last4}` : "No saved payment method"}
 						</p>
 					) : (
-						<p className="text-xs font-medium text-darknavy/60">Hosted checkout</p>
+						<p className="text-xs font-medium text-darknavy/60">
+							{account.lastPaymentMethodDisplay ?? "Hosted checkout"}
+						</p>
 					)}
 				</div>
 			</td>

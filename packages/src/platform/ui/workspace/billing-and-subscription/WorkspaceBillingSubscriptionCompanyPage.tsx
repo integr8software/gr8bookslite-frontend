@@ -10,7 +10,6 @@ import {
   GitBranch,
   ReceiptText,
   RotateCw,
-  Search,
   Unlink,
 } from "lucide-react";
 import Link from "next/link";
@@ -41,6 +40,12 @@ import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/Modul
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { ModuleTabs } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleTabs";
+import {
+  ModuleTableFilterSelect,
+  ModuleTableResetButton,
+  ModuleTableSearch,
+  ModuleTableToolbar,
+} from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import {
   BillingPaymentCardForm,
@@ -70,13 +75,13 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
 
   if (!account) {
     return (
-      <section className="grid gap-5">
+      <section className="grid min-w-0 gap-5">
         <ModuleHeader
           variant="card"
           titleAs="h1"
           eyebrow="Workspace billing"
           title="Company billing not found"
-          description="The selected company billing record does not exist in the current mock workspace data."
+          description="The selected company billing record does not exist in the current workspace data."
           actions={
             <Link
               href={WorkspaceBillingSubscriptionHref}
@@ -92,7 +97,7 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
   }
 
   return (
-    <section className="grid gap-5">
+    <section className="grid min-w-0 gap-5">
       <ModuleHeader
         variant="card"
         titleAs="h1"
@@ -203,14 +208,16 @@ export function ExpandedCompanyBilling({
   ] as const;
 
   return (
-    <div className="grid gap-4">
-      <div className="rounded-lg border border-darknavy/10 bg-white p-3">
+    <div className="grid min-w-0 gap-4">
+      <div className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white p-3">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-darknavy">{account.name}</p>
-            <p className="text-xs text-darknavy/55">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-darknavy">{account.name}</p>
+            <p className="break-words text-xs text-darknavy/55">
               {account.planName} · {selectedBillingMode} ·{" "}
-              {selectedPaymentMethod ? `${selectedPaymentMethod.brand} ending ${selectedPaymentMethod.last4}` : "No saved payment method"}
+              {selectedBillingMode === AutoBillingMode && selectedPaymentMethod
+                ? `${selectedPaymentMethod.brand} ending ${selectedPaymentMethod.last4}`
+                : (account.lastPaymentMethodDisplay ?? "No saved payment method")}
             </p>
           </div>
           {outstandingAmount > 0 ? (
@@ -291,9 +298,9 @@ export function CompanyOverviewTab({
   const outstandingClassName = outstandingAmount > 0 ? "text-amber-600" : "text-darknavy";
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.75fr)]">
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.75fr)]">
       {/* Current Bill */}
-      <section className="relative overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
+      <section className="relative min-w-0 overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
         <div className="px-5 pb-3 pt-5">
           <SectionTitle icon={ReceiptText} title="Current Bill" />
           <p className="mt-4 text-3xl font-bold tracking-tight text-darknavy">
@@ -326,10 +333,10 @@ export function CompanyOverviewTab({
       </section>
 
       {/* Billing Status */}
-      <section className="overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
+      <section className="min-w-0 overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
         <div className="p-5">
           <SectionTitle icon={CalendarClock} title="Billing Status" />
-          <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5">
+          <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 sm:gap-y-5">
             <div>
               <p className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-darknavy/40">Plan</p>
               <p className="mt-1 text-sm font-semibold text-darknavy">{account.planName}</p>
@@ -363,7 +370,7 @@ export function CompanyOverviewTab({
               <p className="mt-1 text-sm font-semibold text-darknavy">
                 {selectedBillingMode === AutoBillingMode && selectedPaymentMethod
                   ? `${selectedPaymentMethod.brand} •••• •••• •••• ${selectedPaymentMethod.last4}`
-                  : "Hosted checkout"}
+                  : (account.lastPaymentMethodDisplay ?? "Hosted checkout")}
               </p>
             </div>
             <div>
@@ -377,7 +384,7 @@ export function CompanyOverviewTab({
       </section>
 
       {/* Usage */}
-      <section className="overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
+      <section className="min-w-0 overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
         <div className="p-5">
           <SectionTitle icon={GitBranch} title="Usage" />
           <div className="mt-4 grid gap-5">
@@ -422,7 +429,7 @@ export function CompanyInvoicesTab({
   statusFilter: WorkspaceBillingStatusFilterValue;
 }) {
   return (
-    <section className="rounded-lg border border-darknavy/10 bg-white">
+    <section className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white">
       <TransactionFilters
         query={query}
         statusFilter={statusFilter}
@@ -430,7 +437,47 @@ export function CompanyInvoicesTab({
         onStatusFilterChange={onStatusFilterChange}
         placeholder="Search invoice, description, or reference"
       />
-      <div className="overflow-x-auto">
+      <div className="divide-y divide-darknavy/10 md:hidden">
+        {invoices.length > 0 ? (
+          invoices.map((invoice) => (
+            <article key={invoice.id} className="grid gap-3 p-4 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-darknavy">{invoice.invoiceNo}</p>
+                  <p className="mt-0.5 text-xs text-darknavy/55">{formatWorkspaceBillingRecordCategory(invoice.category)}</p>
+                </div>
+                <ModuleStatusBadge status={invoice.status} />
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-darknavy/45">Billing Period</p>
+                  <p className="mt-0.5 text-darknavy/75">
+                    {formatWorkspaceBillingDate(invoice.billingPeriodStart)} - {formatWorkspaceBillingDate(invoice.billingPeriodEnd)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-darknavy/45">Issued Date</p>
+                  <p className="mt-0.5 text-darknavy/75">{formatWorkspaceBillingDate(invoice.issuedDate)}</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-darknavy/8 pt-3">
+                <span className="font-semibold text-darknavy">{formatWorkspaceBillingCurrency(invoice.amount)}</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectInvoice(invoice)}
+                  className="inline-flex h-8 items-center rounded-md border border-darknavy/10 px-3 text-xs font-semibold text-darknavy transition hover:border-skyblue hover:bg-skyblue/10"
+                >
+                  View
+                </button>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p className="px-4 py-8 text-center text-sm font-medium text-darknavy/55">No invoices yet.</p>
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[58rem] text-left text-sm">
           <thead className="bg-offwhite text-xs font-bold uppercase tracking-[0.08em] text-darknavy/55">
             <tr>
@@ -493,7 +540,7 @@ export function CompanyPaymentsTab({
   statusFilter: WorkspaceBillingStatusFilterValue;
 }) {
   return (
-    <section className="rounded-lg border border-darknavy/10 bg-white">
+    <section className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white">
       <TransactionFilters
         query={query}
         statusFilter={statusFilter}
@@ -501,7 +548,39 @@ export function CompanyPaymentsTab({
         onStatusFilterChange={onStatusFilterChange}
         placeholder="Search payment reference, invoice, or method"
       />
-      <div className="overflow-x-auto">
+      <div className="divide-y divide-darknavy/10 md:hidden">
+        {payments.length > 0 ? (
+          payments.map((payment) => (
+            <article key={payment.id} className="grid gap-3 p-4 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="break-all font-semibold text-darknavy">{payment.paymentReference}</p>
+                  <p className="mt-0.5 text-xs text-darknavy/55">{formatWorkspaceBillingDate(payment.date)}</p>
+                </div>
+                <ModuleStatusBadge status={payment.status} />
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-darknavy/45">Invoice No.</p>
+                  <p className="mt-0.5 text-darknavy/75">{payment.invoiceNo}</p>
+                </div>
+                <div>
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-darknavy/45">Payment Method</p>
+                  <p className="mt-0.5 break-words text-darknavy/75">{payment.paymentMethodDisplay}</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between border-t border-darknavy/8 pt-3">
+                <span className="text-xs font-semibold uppercase tracking-[0.08em] text-darknavy/45">Amount</span>
+                <span className="font-semibold text-darknavy">{formatWorkspaceBillingCurrency(payment.amount)}</span>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p className="px-4 py-8 text-center text-sm font-medium text-darknavy/55">No payments yet.</p>
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[58rem] text-left text-sm">
           <thead className="bg-offwhite text-xs font-bold uppercase tracking-[0.08em] text-darknavy/55">
             <tr>
@@ -715,11 +794,11 @@ export function CompanySubscriptionTab({
       : `This will launch PayMongo hosted checkout to settle ${formatWorkspaceBillingCurrency(account.totalDue)} (${account.billingCycle}) for ${account.name}.`;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       {activeSubView === "summary" ? (
         <>
           {/* 1. Subscription Dates & Payment Method Summary */}
-          <section className="rounded-xl border border-darknavy/10 bg-white p-5 shadow-sm shadow-darknavy/[0.04]">
+          <section className="min-w-0 rounded-xl border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/[0.04] sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-darknavy/10 pb-4">
               <div>
                 <SectionTitle icon={CalendarClock} title="Subscription Setup" />
@@ -790,17 +869,17 @@ export function CompanySubscriptionTab({
                     )
                   ) : (
                     <p className="text-sm font-semibold text-darknavy">
-                      Manual Payment (PayMongo Hosted Checkout)
+                      {account.lastPaymentMethodDisplay ?? "Manual Payment (PayMongo Hosted Checkout)"}
                     </p>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
                   {selectedBillingMode === AutoBillingMode && activeCard ? (
                     <button
                       type="button"
                       onClick={() => setIsUnlinkDialogOpen(true)}
-                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-coralpink/30 bg-white px-3 text-xs font-semibold text-coralpink shadow-sm transition hover:bg-coralpink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coralpink/20"
+                      className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-1.5 rounded-md border border-coralpink/30 bg-white px-3 text-xs font-semibold text-coralpink shadow-sm transition hover:bg-coralpink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coralpink/20 sm:w-auto"
                     >
                       <Unlink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>Unlink card</span>
@@ -809,7 +888,7 @@ export function CompanySubscriptionTab({
                   <button
                     type="button"
                     onClick={handleOpenChangePaymentMethod}
-                    className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border border-darknavy/15 bg-white px-3.5 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue hover:bg-skyblue/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+                    className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-2 rounded-md border border-darknavy/15 bg-white px-3.5 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue hover:bg-skyblue/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 sm:w-auto"
                   >
                     <CreditCard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Change Payment Method</span>
@@ -817,7 +896,7 @@ export function CompanySubscriptionTab({
                   <button
                     type="button"
                     onClick={handleOpenPayFlow}
-                    className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-darknavy px-4 text-xs font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+                    className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-2 rounded-md bg-darknavy px-4 text-xs font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 sm:w-auto"
                   >
                     <ReceiptText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{isExpired ? "Renew" : "Pay"}</span>
@@ -1002,12 +1081,12 @@ export function CompanySubscriptionTab({
             </div>
           )}
 
-          <div className="mt-5 flex items-center justify-end gap-2 border-t border-darknavy/8 pt-4">
+          <div className="mt-5 flex flex-col-reverse gap-2 border-t border-darknavy/8 pt-4 sm:flex-row sm:items-center sm:justify-end">
             <button
               type="button"
               onClick={handleBackToSummary}
               disabled={isSaving || isRenewing}
-              className="inline-flex h-10 items-center justify-center rounded-md border border-darknavy/10 bg-white px-4 text-sm font-semibold text-darknavy transition hover:bg-offwhite disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 w-full items-center justify-center rounded-md border border-darknavy/10 bg-white px-4 text-sm font-semibold text-darknavy transition hover:bg-offwhite disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               Cancel
             </button>
@@ -1016,7 +1095,7 @@ export function CompanySubscriptionTab({
                 type="button"
                 onClick={handlePayAttempt}
                 disabled={isRenewing}
-                className="inline-flex h-10 items-center justify-center rounded-md bg-darknavy px-4 text-sm font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-10 w-full items-center justify-center rounded-md bg-darknavy px-4 text-sm font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 {isRenewing
                   ? "Processing..."
@@ -1029,7 +1108,7 @@ export function CompanySubscriptionTab({
                 type="button"
                 onClick={handleSubmitAttempt}
                 disabled={isSaving}
-                className="inline-flex h-10 items-center justify-center rounded-md bg-darknavy px-4 text-sm font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-10 w-full items-center justify-center rounded-md bg-darknavy px-4 text-sm font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 {isSaving ? "Saving..." : "Save Payment Method"}
               </button>
@@ -1097,30 +1176,34 @@ export function TransactionFilters({
   statusFilter: WorkspaceBillingStatusFilterValue;
 }) {
   return (
-    <div className="grid gap-3 border-b border-darknavy/10 p-3 lg:grid-cols-[1fr_14rem]">
-      <label className="relative block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/42" aria-hidden="true" />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder={placeholder}
-          className="h-10 w-full rounded-md border border-darknavy/10 bg-white pl-9 pr-3 text-sm font-semibold text-darknavy outline-none transition placeholder:font-medium placeholder:text-darknavy/35 focus:border-skyblue focus:ring-4 focus:ring-skyblue/15"
-        />
-      </label>
-      <select
+    <ModuleTableToolbar className="border-b border-darknavy/10 lg:grid-cols-[minmax(18rem,2.5fr)_minmax(12rem,1fr)_minmax(9rem,0.7fr)]">
+      <ModuleTableSearch
+        label="Search billing transactions"
+        value={query}
+        onChange={onQueryChange}
+        placeholder={placeholder}
+      />
+      <ModuleTableFilterSelect
+        label="Status"
         value={statusFilter}
-        onChange={(event) => onStatusFilterChange(event.target.value as WorkspaceBillingStatusFilterValue)}
-        className="h-10 rounded-md border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy outline-none transition focus:border-skyblue focus:ring-4 focus:ring-skyblue/15"
+        options={[
+          { label: "All statuses", value: AllTransactionStatusFilter },
+          ...TransactionStatusOptions.map((status) => ({
+            label: status,
+            value: status,
+          })),
+        ]}
+        onChange={(value) => onStatusFilterChange(value as WorkspaceBillingStatusFilterValue)}
+      />
+      <ModuleTableResetButton
+        onClick={() => {
+          onQueryChange("");
+          onStatusFilterChange(AllTransactionStatusFilter);
+        }}
       >
-        <option value={AllTransactionStatusFilter}>All statuses</option>
-        {TransactionStatusOptions.map((status) => (
-          <option key={status} value={status}>
-            {status}
-          </option>
-        ))}
-      </select>
-    </div>
+        Reset
+      </ModuleTableResetButton>
+    </ModuleTableToolbar>
   );
 }
 

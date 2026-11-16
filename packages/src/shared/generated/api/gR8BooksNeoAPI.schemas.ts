@@ -675,6 +675,66 @@ export interface WorkspaceBillingPaymentMethodItemResponseDto {
   isDefault: boolean;
 }
 
+export interface WorkspaceBillingInvoiceLineItemResponseDto {
+  label: string;
+  amountInCents: number;
+}
+
+export type WorkspaceBillingInvoiceItemResponseDtoBillingMode = typeof WorkspaceBillingInvoiceItemResponseDtoBillingMode[keyof typeof WorkspaceBillingInvoiceItemResponseDtoBillingMode];
+
+
+export const WorkspaceBillingInvoiceItemResponseDtoBillingMode = {
+  MANUAL: 'MANUAL',
+  AUTO: 'AUTO',
+} as const;
+
+export interface WorkspaceBillingInvoiceItemResponseDto {
+  id: number;
+  invoiceNo: string;
+  category: string;
+  description: string;
+  billingMode: WorkspaceBillingInvoiceItemResponseDtoBillingMode;
+  billingPeriodStart: string;
+  billingPeriodEnd: string;
+  issuedDate: string;
+  /** @nullable */
+  paidDate: string | null;
+  status: string;
+  amountInCents: number;
+  currencyCode: string;
+  /** @nullable */
+  paymentMethodDisplay: string | null;
+  /** @nullable */
+  provider: string | null;
+  /** @nullable */
+  providerReference: string | null;
+  lineItems: WorkspaceBillingInvoiceLineItemResponseDto[];
+}
+
+export type WorkspaceBillingPaymentItemResponseDtoBillingMode = typeof WorkspaceBillingPaymentItemResponseDtoBillingMode[keyof typeof WorkspaceBillingPaymentItemResponseDtoBillingMode];
+
+
+export const WorkspaceBillingPaymentItemResponseDtoBillingMode = {
+  MANUAL: 'MANUAL',
+  AUTO: 'AUTO',
+} as const;
+
+export interface WorkspaceBillingPaymentItemResponseDto {
+  id: number;
+  date: string;
+  paymentReference: string;
+  invoiceNo: string;
+  paymentMethodDisplay: string;
+  status: string;
+  amountInCents: number;
+  currencyCode: string;
+  billingMode: WorkspaceBillingPaymentItemResponseDtoBillingMode;
+  /** @nullable */
+  provider: string | null;
+  /** @nullable */
+  providerReference: string | null;
+}
+
 export type WorkspaceBillingCompanySubscriptionItemResponseDtoStatus = typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus[keyof typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus];
 
 
@@ -726,7 +786,11 @@ export interface WorkspaceBillingCompanySubscriptionItemResponseDto {
   renewal: WorkspaceBillingCompanyRenewalResponseDto;
   /** @nullable */
   paymentMethod: WorkspaceBillingPaymentMethodItemResponseDto | null;
+  /** @nullable */
+  lastPaymentMethodDisplay: string | null;
   outstandingInCents: number;
+  invoices: WorkspaceBillingInvoiceItemResponseDto[];
+  payments: WorkspaceBillingPaymentItemResponseDto[];
 }
 
 export interface WorkspaceBillingSubscriptionsResponseDto {

@@ -136,6 +136,7 @@ export function useItemsQuickEntryPage() {
     try {
       await createItemsQuickEntry(populated, taxPercentages, activeBranchId);
       await queryClient.invalidateQueries({ queryKey: ItemManagementQueryKeys.items(activeCompanyId) });
+      await queryClient.invalidateQueries({ queryKey: ItemManagementQueryKeys.transactionOptions(activeCompanyId) });
       toast.success(`${populated.length} ${populated.length === 1 ? 'item' : 'items'} created.`);
       router.push(ItemsHref);
     } catch (error) {

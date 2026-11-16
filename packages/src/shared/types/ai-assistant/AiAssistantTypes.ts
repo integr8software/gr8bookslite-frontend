@@ -66,7 +66,7 @@ export type AiAssistantSuggestedChoice = {
   record?: {
     id: string;
     transactionNo: string;
-    kind: "purchase_order" | "accounts_payable_voucher";
+    kind: "purchase_request" | "purchase_order" | "accounts_payable_voucher";
   };
 };
 

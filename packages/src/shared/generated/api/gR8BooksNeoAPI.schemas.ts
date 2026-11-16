@@ -9177,6 +9177,56 @@ export interface UpdateDeliveryReceiptStatusDto {
   status: UpdateDeliveryReceiptStatusDtoStatus;
 }
 
+export interface WarehouseStockItemResponseDto {
+  id: string;
+  warehouseId: string;
+  warehouseCode: string;
+  warehouseName: string;
+  itemId: string;
+  itemCode: string;
+  itemName: string;
+  category: string;
+  uom: string;
+  unitCost: number;
+  onHand: number;
+  openingQuantity: number;
+  deliveredQuantity: number;
+  onHandExact: string;
+}
+
+export interface WarehouseStockMovementResponseDto {
+  id: string;
+  warehouseId: string;
+  itemId: string;
+  date: string;
+  referenceNumber: string;
+  quantityOut: number;
+  quantityOutExact: string;
+  balance: number;
+}
+
+export interface WarehouseStockItemOptionResponseDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface WarehouseStockResponseDto {
+  stocks: WarehouseStockItemResponseDto[];
+  movements: WarehouseStockMovementResponseDto[];
+  canEditOpening: boolean;
+  itemOptions: WarehouseStockItemOptionResponseDto[];
+}
+
+export interface SaveWarehouseStockOpeningDto {
+  /** @pattern ^\d+$ */
+  warehouseId: string;
+  /** @pattern ^\d+$ */
+  itemId: string;
+  /** @pattern ^\d{1,12}(\.\d{1,6})?$ */
+  quantity: string;
+}
+
 export type AiAssistantQueuedTranscriptionResponseDtoStatus = typeof AiAssistantQueuedTranscriptionResponseDtoStatus[keyof typeof AiAssistantQueuedTranscriptionResponseDtoStatus];
 
 

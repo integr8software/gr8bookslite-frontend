@@ -9,6 +9,7 @@ import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-ta
 import { ApprovalTransactionPreview } from "./ApprovalTransactionPreview";
 import { ApprovalTransactionTableRow } from "./ApprovalTransactionTableRow";
 import { ApprovalTransactionsToolbar } from "./ApprovalTransactionsToolbar";
+import { ApprovalTransactionsMobileInbox } from "./ApprovalTransactionsMobileInbox";
 import { useApprovalTransactions } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalTransactions";
 import type { ApprovalTransactionRow } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
 
@@ -30,41 +31,70 @@ export function ApprovalTransactions() {
         }
       />
 
-      <ModuleTable<ApprovalTransactionRow>
-        emptyDescription="Select a module, rule, or approver with available approval transactions."
-        emptyIcon={<ClipboardCheck className="h-5 w-5" aria-hidden="true" />}
-        emptyTitle="No approval transactions found"
+      <ApprovalTransactionsMobileInbox
+        rows={transactions.mobileRows}
+        pendingCount={transactions.mobilePendingCount}
+        totalCount={transactions.filteredRows.length}
+        tab={transactions.mobileTab}
+        visibleCount={transactions.mobileVisibleCount}
+        filtersOpen={transactions.mobileFiltersOpen}
+        query={transactions.query}
+        moduleOptions={transactions.moduleOptions}
+        ruleOptions={transactions.ruleOptions}
+        approverOptions={transactions.approverOptions}
+        selectedModuleCode={transactions.selectedModuleCode}
+        selectedRuleId={transactions.selectedRuleId}
+        selectedApproverId={transactions.selectedApproverId}
         isLoading={transactions.transactionsQuery.isLoading}
-        isSyncing={transactions.transactionsQuery.isFetching}
-        lastSyncedAt={transactions.transactionsQuery.dataUpdatedAt || null}
-        maxHeightClassName="max-h-[38rem]"
-        minWidthClassName="min-w-[92rem]"
-        pageSizeOptions={[5, 10, 15, 20]}
-        paginationLabel="transactions"
-        paginationStorageKey="approval-transactions"
-        table={transactions.table}
-        tableTitle="Module Transactions"
-        toolbar={
-          <ApprovalTransactionsToolbar
-            approverOptions={transactions.approverOptions}
-            isRefreshing={transactions.transactionsQuery.isFetching}
-            moduleOptions={transactions.moduleOptions}
-            query={transactions.query}
-            ruleOptions={transactions.ruleOptions}
-            selectedApproverId={transactions.selectedApproverId}
-            selectedModuleCode={transactions.selectedModuleCode}
-            selectedRuleId={transactions.selectedRuleId}
-            onApproverChange={transactions.setSelectedApproverId}
-            onModuleChange={transactions.setSelectedModuleCode}
-            onQueryChange={transactions.setQuery}
-            onRefresh={() => void transactions.transactionsQuery.refetch()}
-            onRuleChange={transactions.setSelectedRuleId}
-          />
-        }
-        renderRow={(row) => (
-          <ApprovalTransactionTableRow key={row.id} record={row.original} onPreview={transactions.setPreviewTransaction} />
-        )}
+        isRefreshing={transactions.transactionsQuery.isFetching}
+        onTabChange={transactions.setMobileTab}
+        onVisibleCountChange={transactions.setMobileVisibleCount}
+        onFiltersOpenChange={transactions.setMobileFiltersOpen}
+        onQueryChange={transactions.setQuery}
+        onModuleChange={transactions.setSelectedModuleCode}
+        onRuleChange={transactions.setSelectedRuleId}
+        onApproverChange={transactions.setSelectedApproverId}
+        onRefresh={() => void transactions.transactionsQuery.refetch()}
+        onReview={transactions.setPreviewTransaction}
       />
+
+      <div className="hidden min-w-0 md:block">
+        <ModuleTable<ApprovalTransactionRow>
+          emptyDescription="Select a module, rule, or approver with available approval transactions."
+          emptyIcon={<ClipboardCheck className="h-5 w-5" aria-hidden="true" />}
+          emptyTitle="No approval transactions found"
+          isLoading={transactions.transactionsQuery.isLoading}
+          isSyncing={transactions.transactionsQuery.isFetching}
+          lastSyncedAt={transactions.transactionsQuery.dataUpdatedAt || null}
+          maxHeightClassName="max-h-[38rem]"
+          minWidthClassName="min-w-[92rem]"
+          pageSizeOptions={[5, 10, 15, 20]}
+          paginationLabel="transactions"
+          paginationStorageKey="approval-transactions"
+          table={transactions.table}
+          tableTitle="Module Transactions"
+          toolbar={
+            <ApprovalTransactionsToolbar
+              approverOptions={transactions.approverOptions}
+              isRefreshing={transactions.transactionsQuery.isFetching}
+              moduleOptions={transactions.moduleOptions}
+              query={transactions.query}
+              ruleOptions={transactions.ruleOptions}
+              selectedApproverId={transactions.selectedApproverId}
+              selectedModuleCode={transactions.selectedModuleCode}
+              selectedRuleId={transactions.selectedRuleId}
+              onApproverChange={transactions.setSelectedApproverId}
+              onModuleChange={transactions.setSelectedModuleCode}
+              onQueryChange={transactions.setQuery}
+              onRefresh={() => void transactions.transactionsQuery.refetch()}
+              onRuleChange={transactions.setSelectedRuleId}
+            />
+          }
+          renderRow={(row) => (
+            <ApprovalTransactionTableRow key={row.id} record={row.original} onPreview={transactions.setPreviewTransaction} />
+          )}
+        />
+      </div>
 
       <ApprovalTransactionPreview
         isApproving={transactions.approveMutation.isPending}
@@ -102,8 +132,16 @@ export function ApprovalTransactions() {
                   isLoading={transactions.cashAdvanceApproval.isLoading}
                 />
               ) : null}
-              {transactions.cashAdvanceApproval.isLoading ? <p role="status" className="mb-3 text-sm">Loading approval settings...</p> : null}
-              {!transactions.canSetApprovedAmount && transactions.cashAdvanceApproval.error ? <p role="alert" className="mb-3 text-sm text-coralpink">{transactions.cashAdvanceApproval.error}</p> : null}
+              {transactions.cashAdvanceApproval.isLoading ? (
+                <p role="status" className="mb-3 text-sm">
+                  Loading approval settings...
+                </p>
+              ) : null}
+              {!transactions.canSetApprovedAmount && transactions.cashAdvanceApproval.error ? (
+                <p role="alert" className="mb-3 text-sm text-coralpink">
+                  {transactions.cashAdvanceApproval.error}
+                </p>
+              ) : null}
               <label className="block text-left">
                 <span className="text-sm font-semibold text-darknavy">Remarks</span>
                 <AppLimitedTextarea

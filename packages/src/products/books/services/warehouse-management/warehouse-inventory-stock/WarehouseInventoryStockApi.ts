@@ -1,8 +1,12 @@
-import { WarehouseInventoryStockApiPath } from "@gr8books/frontend/products/books/constants/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockConstants";
-import type { WarehouseInventoryStockItem } from "@gr8books/frontend/products/books/types/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockTypes";
+import { warehouseStockControllerFindAllV1, warehouseStockControllerSaveOpeningV1 } from "@gr8books/frontend/shared/generated/api/warehouse-stock/warehouse-stock";
+import type { WarehouseStockResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
-export { WarehouseInventoryStockApiPath };
+export type WarehouseStockRecord = WarehouseStockResponseDto["stocks"][number];
 
-export async function fetchWarehouseInventoryStock(): Promise<WarehouseInventoryStockItem[]> {
-	return [];
+export async function fetchWarehouseInventoryStock(): Promise<WarehouseStockResponseDto> {
+	return warehouseStockControllerFindAllV1();
+}
+
+export async function saveWarehouseStockOpening(input: { warehouseId: string; itemId: string; quantity: string }) {
+	return warehouseStockControllerSaveOpeningV1(input);
 }

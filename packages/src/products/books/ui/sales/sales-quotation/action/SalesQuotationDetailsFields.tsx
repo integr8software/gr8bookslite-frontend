@@ -23,6 +23,7 @@ type SalesQuotationDetailsFieldsProps = {
   partyOptions: AppAdvancedDropdownOption[];
   section: "customer" | "quotation";
   values: SalesQuotationFormValues;
+  onAddParty?: () => void;
   onSelectParty: (partyCode: string, partyName: string) => void;
   onUpdateField: SalesQuotationFieldUpdater<SalesQuotationFormValues>;
 };
@@ -31,6 +32,7 @@ export function SalesQuotationDetailsFields({
   isReadonly,
   isTransactionNumberReadonly = false,
   onSelectParty,
+  onAddParty,
   onUpdateField,
   partyOptions,
   section,
@@ -48,6 +50,7 @@ export function SalesQuotationDetailsFields({
             placeholder="Select Party Name"
             searchPlaceholder="Search Party Name"
             showSelectedDetails
+            addAction={onAddParty ? { label: "Add Party Name", onClick: onAddParty } : undefined}
             onChange={onSelectParty}
           />
         </SalesQuotationFieldShell>

@@ -13,6 +13,7 @@ export function DiscountMaintenanceFields({
   errors,
   generatedAccount,
   isReadonly,
+  isTransactionTypeLocked,
   values,
   onInputChange,
   onStatusChange,
@@ -34,7 +35,7 @@ export function DiscountMaintenanceFields({
           name="type"
           value={values.type}
           onChange={onInputChange}
-          disabled={isReadonly}
+          disabled={isReadonly || isTransactionTypeLocked}
         >
           {DiscountMaintenanceTypeOptions.map((type) => (
             <option key={type} value={type}>

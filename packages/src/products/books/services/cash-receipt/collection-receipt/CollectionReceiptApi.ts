@@ -218,6 +218,7 @@ export function mapApiCollectionReceipt(receipt: CollectionReceiptResponseDto): 
 
 function createFormValuesFromApi(receipt: CollectionReceiptResponseDto): CollectionReceiptFormValues {
   return {
+    discountAmount: receipt.discountAmount,
     currency: receipt.currency,
     customerName: receipt.customerName,
     exchangeRate: receipt.exchangeRate.toFixed(4),
@@ -317,7 +318,7 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
         vatType: cleanOptional(line.vatType),
       };
     }),
-    discountAmount: 0,
+    discountAmount: syncedValues.discountAmount ?? 0,
     documentDate: syncedValues.receiptDate,
     dueDate: syncedValues.receiptDate,
     ewtAmount: roundCollectionReceiptAmount(totals.ewt),

@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 
 export type ModuleDataEntryColumn<TRow> = {
   header: string;
+  wrapHeader?: boolean;
   id: string;
   isRequired?: boolean;
   isRemovable?: boolean;
@@ -125,11 +126,11 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   onClearRows?: (action: ModuleDataEntryClearAction) => void;
   onClearSelectedRow?: (rowId: string | null) => void;
   onClearRow?: (rowId: string) => void;
-  onDuplicateRow: (rowId: string) => void;
+  onDuplicateRow?: (rowId: string) => void;
   onExport?: () => void;
   onFitColumnWidth?: (columnId: string) => void;
   onImport?: () => void;
-  onInsertRow: (rowId: string, position: "above" | "below") => void;
+  onInsertRow?: (rowId: string, position: "above" | "below") => void;
   onMoveColumn?: (fromColumnId: string, toColumnId: string) => void;
   onMoveRow: (fromRowId: string, toRowId: string) => void;
   onRemoveColumn?: (columnId: string) => void;
@@ -163,14 +164,14 @@ export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
   summaryEndContent?: ReactNode;
   summaryEndColumnId?: string;
   summaryRowHeader?: ReactNode;
-  onAddRows: (count: number) => void;
+  onAddRows?: (count: number) => void;
   onAutoColumnWidth?: (columnId: string) => void;
   onClearCell?: (rowId: string, columnId: string) => void;
   onSelectedRowChange?: (rowId: string | null) => void;
   onClearRow?: (rowId: string) => void;
-  onDuplicateRow: (rowId: string) => void;
+  onDuplicateRow?: (rowId: string) => void;
   onFitColumnWidth?: (columnId: string) => void;
-  onInsertRow: (rowId: string, position: "above" | "below") => void;
+  onInsertRow?: (rowId: string, position: "above" | "below") => void;
   onHideColumn?: (columnId: string) => void;
   onMoveColumn?: (fromColumnId: string, toColumnId: string) => void;
   onMoveRow: (fromRowId: string, toRowId: string) => void;

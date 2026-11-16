@@ -65,8 +65,8 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 	rows: TRow[];
 	selection: ModuleDataEntrySelection | null;
 	onClearRow?: (rowId: string) => void;
-	onDuplicateRow: (rowId: string) => void;
-	onInsertRow: (rowId: string, position: "above" | "below") => void;
+	onDuplicateRow?: (rowId: string) => void;
+	onInsertRow?: (rowId: string, position: "above" | "below") => void;
 	onOpenMenuRowChange: (rowId: string | null) => void;
 	onRemoveRow: (rowId: string) => void;
 	onRowDragEnd: () => void;
@@ -167,18 +167,18 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 										canRemove
 										rowLabel={`${emptyRowLabel} ${index + 1}`}
 										style={rowMenuStyle}
-										onAddAbove={() => {
+										onAddAbove={onInsertRow ? () => {
 											onInsertRow(row.id, "above");
 											onOpenMenuRowChange(null);
-										}}
-										onAddBelow={() => {
+										} : undefined}
+										onAddBelow={onInsertRow ? () => {
 											onInsertRow(row.id, "below");
 											onOpenMenuRowChange(null);
-										}}
-										onDuplicate={() => {
+										} : undefined}
+										onDuplicate={onDuplicateRow ? () => {
 											onDuplicateRow(row.id);
 											onOpenMenuRowChange(null);
-										}}
+										} : undefined}
 										onClear={() => {
 											if (onClearRow) {
 												onClearRow(row.id);

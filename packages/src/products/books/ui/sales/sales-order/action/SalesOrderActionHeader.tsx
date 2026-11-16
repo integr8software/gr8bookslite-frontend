@@ -35,7 +35,7 @@ export function SalesOrderActionHeader({ isPreviewOpen, onTogglePreview, page }:
             <Printer className="h-4 w-4" aria-hidden="true" />
             {isPreviewOpen ? "Hide Preview" : "Preview"}
           </button>
-          {!page.isReadonly ? (
+          {!page.isReadonly && !page.values.referenceNo ? (
             <TransactionCopyFromDropdown
               selectionMode="single"
               sources={["Sales Quotation"]}

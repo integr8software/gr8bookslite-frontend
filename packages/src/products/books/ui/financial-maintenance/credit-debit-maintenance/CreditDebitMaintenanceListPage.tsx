@@ -27,7 +27,7 @@ export function CreditDebitMaintenanceListPage() {
         <ModuleTableToolbar className="min-w-0 !grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!p-3">
           <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(13rem,1fr)_minmax(8rem,0.5fr)_minmax(8rem,0.5fr)_auto]">
             <ModuleTableSearch label="Search memo types" placeholder="Search by memo type, purpose, or account" value={page.query} onChange={page.setQuery} />
-            <ModuleTableFilterSelect label="Credit / Debit" value={page.memoKind} onChange={page.setMemoKind} options={[{ label: "All Memo Types", value: "" }, ...CreditDebitMemoKindOptions.map(kind => ({ label: `${kind} Memo`, value: kind }))]} />
+            <ModuleTableFilterSelect label="Debit / Credit" value={page.memoKind} onChange={page.setMemoKind} options={[{ label: "All Memo Types", value: "" }, ...CreditDebitMemoKindOptions.map(kind => ({ label: `${kind} Memo`, value: kind }))]} />
             <ModuleTableFilterSelect label="Status" value={page.status} onChange={page.setStatus} options={[{ label: "All Status", value: "" }, ...CreditDebitMaintenanceStatusOptions.map(status => ({ label: status, value: status }))]} />
             <div className="grid w-full grid-cols-3 gap-2 sm:w-[10.75rem] sm:self-end">
               <ModuleTableColumnVisibilityButton table={page.table} />

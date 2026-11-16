@@ -32,7 +32,7 @@ export function ItemPriceListsTable({
           Maintain multi-pricing for retail, wholesale, dealer, VIP, and other customer groups.
         </p>
       </div>
-      <div className="mt-4 overflow-auto">
+      <div className="item-price-lists-table mt-4 overflow-auto">
         <table className="w-full min-w-[64rem] text-left text-sm">
           <thead className="bg-darknavy/[0.03] text-xs font-semibold uppercase tracking-wide text-darknavy/50">
             <tr>
@@ -85,6 +85,42 @@ export function ItemPriceListsTable({
             })}
           </tbody>
         </table>
+      </div>
+      <div className="item-price-lists-cards mt-4 grid gap-3">
+        {activePriceLists.map((priceList) => {
+          const price =
+            values.priceListPrices.find((priceListPrice) => priceListPrice.priceListId === priceList.id)?.price ??
+            (values.promoPrice > 0 ? values.promoPrice : values.wholesalePrice);
+          const discount = values.priceListPrices.find((assignment) => assignment.priceListId === priceList.id)?.discount ?? 0;
+          const netPrice = price * (1 - discount / 100);
+
+          return (
+            <article key={priceList.id} className="min-w-0 rounded-md border border-darknavy/10 p-3">
+              <div className="flex min-w-0 items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-semibold text-darknavy">{priceList.name}</h3>
+                  <p className="mt-0.5 text-xs text-darknavy/50">{priceList.code} · {priceList.currency}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-darknavy/[0.04] px-2 py-1 text-xs text-darknavy/60">{priceList.customerType}</span>
+              </div>
+              <p className="mt-2 text-xs text-darknavy/60">Pricing mode: {priceList.pricingMode}</p>
+              <div className="mt-3 grid min-w-0 grid-cols-1 gap-3">
+                <label className="min-w-0 text-xs font-medium text-darknavy/65">
+                  Item Price
+                  <div className="mt-1"><DecimalNumberInput value={price} readOnly={isReadonly} onValueChange={(value) => onUpdatePrice(priceList.id, value)} /></div>
+                </label>
+                <label className="min-w-0 text-xs font-medium text-darknavy/65">
+                  Discount (%)
+                  <div className="mt-1"><PercentNumberInput value={discount} readOnly={isReadonly} onValueChange={(value) => onUpdateDiscount(priceList.id, value)} /></div>
+                </label>
+              </div>
+              <div className="mt-3 flex items-center justify-between border-t border-darknavy/8 pt-2 text-sm">
+                <span className="text-darknavy/60">Net Item Price</span>
+                <span className="font-semibold text-darknavy">{formatCurrency(netPrice)}</span>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

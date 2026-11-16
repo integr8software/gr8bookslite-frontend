@@ -11,13 +11,13 @@ export const AuditTrailPaginationStorageKey =
 
 export const AuditTrailActionOptions = [
 	"Approve",
-	"Cancel",
+	"Create",
 	"Delete",
-	"Disapproved",
-	"Edit",
 	"Export",
-	"Save",
-	"Uncancel",
+	"Login",
+	"Logout",
+	"Reject",
+	"Update",
 	"View",
 ] as const satisfies readonly AuditTrailAction[];
 

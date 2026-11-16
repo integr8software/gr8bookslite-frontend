@@ -9,6 +9,7 @@ import type {
 
 type ApiSalesInvoice = {
   id: string;
+  approvedAt?: string | null;
   transactionNo: string;
   customerName: string;
   invoiceDate: string;
@@ -69,6 +70,7 @@ function mapSalesInvoice(invoice: ApiSalesInvoice): SalesInvoiceRecord {
   const status = normalizeSalesInvoiceStatus(invoice.status);
   return {
     id: invoice.id,
+    approvedAt: invoice.approvedAt ?? null,
     amount: invoice.grossAmount,
     customerName: invoice.customerName,
     dueDate: invoice.dueDate,

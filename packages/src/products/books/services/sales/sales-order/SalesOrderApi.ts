@@ -62,5 +62,6 @@ function normalizeSalesOrder(record: ApiSalesOrder): SalesOrderRecord {
     contactPerson: record.contactPerson ?? "",
     referenceNo: record.referenceNo ?? "",
     sourceQuotationId: record.sourceQuotationId ?? "",
+    hasPostedDeliveryReceipt: record.hasPostedDeliveryReceipt === true,
   };
 }

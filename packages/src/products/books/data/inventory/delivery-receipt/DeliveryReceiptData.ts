@@ -152,9 +152,10 @@ export function createDeliveryReceiptFormValuesFromRecord(
 				...createBlankDeliveryReceiptAccountingEntry(),
 				...entry,
 			})),
-			lineEntries: (record.formValues.lineEntries ?? []).map((entry) => ({
+			lineEntries: (record.formValues.lineEntries ?? []).map((entry, index) => ({
 				...createBlankDeliveryReceiptLineEntry(),
 				...entry,
+				id: entry.id || `legacy-dr-line-${index}`,
 				quantity: parseMoneyNumberInput(entry.quantity) === 0 ? "" : String(entry.quantity),
 			})),
 		};

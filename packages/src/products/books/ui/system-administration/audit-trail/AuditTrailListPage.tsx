@@ -45,6 +45,11 @@ export function AuditTrailListPage() {
 					value={page.recordCount}
 				/>
 			</div>
+			{page.isError && (
+				<p role="alert" className="rounded-lg border border-coralpink/30 bg-coralpink/10 p-3 text-sm text-darknavy">
+					Could not load audit records. Try refreshing this page.
+				</p>
+			)}
 			<AuditTrailTable
 				actionFilter={page.actionFilter}
 				dateRangeFilter={page.dateRangeFilter}

@@ -12,6 +12,7 @@ export type SalesOrderFormValues = SalesQuotationFormValues & {
 };
 
 export type SalesOrderRecord = SalesQuotationRecord & {
+	hasPostedDeliveryReceipt?: boolean;
 	contactNo: string;
 	contactPerson: string;
 	referenceNo: string;

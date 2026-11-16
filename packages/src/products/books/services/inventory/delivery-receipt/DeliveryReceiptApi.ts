@@ -7,6 +7,7 @@ import type {
 
 type ApiDeliveryReceipt = {
   id: string;
+  postedAt?: string | null;
   branchUnitId: number;
   customerCode?: string;
   customerName: string;
@@ -87,6 +88,8 @@ function mapDeliveryReceipt(receipt: ApiDeliveryReceipt): DeliveryReceiptRecord 
   };
   return {
     id: String(receipt.id),
+    branchUnitId: receipt.branchUnitId,
+    postedAt: receipt.postedAt ?? null,
     customerCode: receipt.customerCode ?? formValues.vceCode ?? '',
     customerName: receipt.customerName,
     deliveryDate: String(receipt.deliveryDate).slice(0, 10),

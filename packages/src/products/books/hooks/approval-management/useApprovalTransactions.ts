@@ -15,6 +15,7 @@ import { PurchaseRequestQueryKeys } from "@gr8books/frontend/products/books/serv
 import { BillingQueryKeys } from "@gr8books/frontend/products/books/services/sales/billing/BillingQueryKeys";
 import { SalesQuotationQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationQueryKeys";
 import { SalesOrderQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-order/SalesOrderQueryKeys";
+import { WarehouseInventoryStockQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockQueryKeys";
 import { DeliveryReceiptQueryKeys } from "@gr8books/frontend/products/books/services/inventory/delivery-receipt/DeliveryReceiptQueryKeys";
 import { ApprovalManagementHref } from "@gr8books/frontend/products/books/constants/approval-management/ApprovalManagementConstants";
 import {
@@ -244,7 +245,11 @@ export function useApprovalTransactions() {
           await queryClient.invalidateQueries({ queryKey: SalesOrderQueryKeys.orders(activeCompanyId) });
         }
         if (updatedTransaction.moduleScope === "DR") {
-          await queryClient.invalidateQueries({ queryKey: DeliveryReceiptQueryKeys.receipts(activeCompanyId) });
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: DeliveryReceiptQueryKeys.receipts(activeCompanyId) }),
+            queryClient.invalidateQueries({ queryKey: SalesOrderQueryKeys.orders(activeCompanyId) }),
+            queryClient.invalidateQueries({ queryKey: WarehouseInventoryStockQueryKeys.list() }),
+          ]);
         }
         toast.success(
           action === "approve" && updatedTransaction.status !== ApprovedStatus

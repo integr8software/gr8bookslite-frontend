@@ -66,6 +66,7 @@ export type CollectionReceiptLineEntry = {
 };
 
 export type CollectionReceiptFormValues = {
+  discountAmount?: number;
   receiptNo: string;
   transactionNo?: string;
   receiptDate: string;

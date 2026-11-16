@@ -13,11 +13,11 @@ export function formatAuditTrailCreatedAt(createdAt: string) {
 }
 
 export function getAuditTrailActionTone(action: AuditTrailAction) {
-	if (action === "Delete" || action === "Disapproved") {
+	if (action === "Delete" || action === "Reject") {
 		return "danger";
 	}
 
-	if (action === "Approve" || action === "Save" || action === "Export") {
+	if (action === "Approve" || action === "Create" || action === "Export") {
 		return "success";
 	}
 

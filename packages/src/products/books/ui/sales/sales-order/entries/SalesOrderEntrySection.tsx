@@ -43,6 +43,7 @@ type SalesOrderEntrySectionProps = {
   quotedQuantities: ReadonlyMap<string, number>;
   remainingQuantities: ReadonlyMap<string, number>;
   deliveredQuantities: ReadonlyMap<string, number>;
+  remainingDeliveryQuantities: ReadonlyMap<string, number>;
   quantityLimits: ReadonlyMap<string, number>;
   isReadonly: boolean;
   itemOptions: ItemRecord[];
@@ -54,6 +55,7 @@ type SalesOrderEntrySectionProps = {
 export function SalesOrderEntrySection({
   canEditDiscount,
   deliveredQuantities,
+  remainingDeliveryQuantities,
   discountOptions,
   error,
   isQuotationLinked,
@@ -119,12 +121,18 @@ export function SalesOrderEntrySection({
         quantityColumn("deliveredQuantity", "Delivered Qty", deliveredQuantities),
       );
     }
+    lineColumns.splice(
+      lineColumns.findIndex((column) => column.id === "deliveredQuantity" || column.id === "quantity") + 1,
+      0,
+      quantityColumn("remainingDeliveryQuantity", "To Deliver", remainingDeliveryQuantities),
+    );
     return lineColumns;
   }, [
     canCreateDiscount,
     canCreateItem,
     canEditDiscount,
     deliveredQuantities,
+    remainingDeliveryQuantities,
     discountOptions,
     isQuotationLinked,
     isReadonly,
@@ -151,14 +159,14 @@ export function SalesOrderEntrySection({
     );
   }
   const visibleColumns = useMemo(
-    () => columns.filter((column) => visibleColumnIds.includes(column.id) || ["sqQuantity", "remainingQuantity", "deliveredQuantity"].includes(column.id)),
+    () => columns.filter((column) => visibleColumnIds.includes(column.id) || ["sqQuantity", "remainingQuantity", "deliveredQuantity", "remainingDeliveryQuantity"].includes(column.id)),
     [columns, visibleColumnIds],
   );
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
       columns.map((column) => ({
         id: column.id,
-        isHideable: !["itemCode", "itemName", "quantity", "sqQuantity", "remainingQuantity", "deliveredQuantity"].includes(column.id),
+        isHideable: !["itemCode", "itemName", "quantity", "sqQuantity", "remainingQuantity", "deliveredQuantity", "remainingDeliveryQuantity"].includes(column.id),
         isVisible: visibleColumns.some((visible) => visible.id === column.id),
         label: column.header,
         width: column.width,
@@ -242,6 +250,7 @@ export function SalesOrderEntrySection({
           sqQuantity: formatQuantity(rows.reduce((sum, row) => sum + (quotedQuantities.get(row.id) ?? 0), 0)),
           remainingQuantity: formatQuantity(rows.reduce((sum, row) => sum + (remainingQuantities.get(row.id) ?? 0), 0)),
           deliveredQuantity: formatQuantity(rows.reduce((sum, row) => sum + (deliveredQuantities.get(row.id) ?? 0), 0)),
+          remainingDeliveryQuantity: formatQuantity(rows.reduce((sum, row) => sum + (remainingDeliveryQuantities.get(row.id) ?? 0), 0)),
           grossAmount: formatSalesQuotationCurrency(totals.grossAmount),
           vatAmount: formatSalesQuotationCurrency(totals.vatAmount),
           grossWithVatAmount: formatSalesQuotationCurrency(rows.reduce((total, item) => total + getSalesQuotationItemGrossAmount(item), 0)),

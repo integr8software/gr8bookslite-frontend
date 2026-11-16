@@ -3,14 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
-import { type ColumnDef, getCoreRowModel, getPaginationRowModel, useReactTable } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
-import { ModuleTableActionButton, ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
 import {
+  ModuleTableColumnVisibilityButton,
   ModuleTableFilterSelect,
   ModuleTableResetButton,
   ModuleTableSearch,
@@ -18,8 +17,28 @@ import {
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
-import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
+import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
+import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
+import { ModuleInfoTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleInfoTooltip";
+import { EmployeeCashAdvanceLimitsTable } from "@gr8books/frontend/products/books/ui/system-administration/module-settings/EmployeeCashAdvanceLimitsTable";
+import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+import { AmountRangePicker } from "@gr8books/frontend/shared/ui/amount-range-picker/AmountRangePicker";
+import { EmptyAmountRange } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
+import { ModuleTableSyncStatus } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableSyncStatus";
+import {
+  CashAdvanceLimitSourceOptions,
+  CashAdvanceTypeTablePaginationStorageKey,
+  ModuleSettingsChoiceInputClassName,
+  ModuleSettingsChoiceLabelClassName,
+} from "@gr8books/frontend/products/books/constants/system-administration/module-settings/ModuleSettingsConstants";
+import { useCashAdvanceTypesTable } from "@gr8books/frontend/products/books/hooks/system-administration/module-settings/useCashAdvanceTypesTable";
+import { CashAdvanceTypeTableRow } from "@gr8books/frontend/products/books/ui/system-administration/module-settings/CashAdvanceTypeTableRow";
+import { TermsMaintenanceQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceQuickAddDialog";
+import { FormField, ModuleInputDefaultClassName } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 import { formatMoneyNumberDisplayValue, formatMoneyNumberInput, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { isWholeNumberText, preventNonWholeNumberInput, preventNonWholeNumberPaste } from "@gr8books/frontend/shared/utils/number.util";
+import { validateCashAdvanceSettingsNumbers } from "@gr8books/frontend/products/books/validations/system-administration/module-settings/ModuleSettingsValidation";
 import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
@@ -40,7 +59,9 @@ import {
 
 const tabs = ["Cash Advance Types", "Limits", "Controls", "Liquidation", "Settlement", "Approval & Notifications"] as const;
 type Tab = (typeof tabs)[number];
-type TypeDraft = Pick<CashAdvanceType, "name" | "description" | "liquidationTermId" | "liquidationTermName" | "limit" | "status"> & { id?: string };
+type TypeDraft = Pick<CashAdvanceType, "name" | "description" | "liquidationTermId" | "liquidationTermName" | "limit" | "status"> & {
+  id?: string;
+};
 const blankType: TypeDraft = {
   name: "",
   description: "",
@@ -59,6 +80,7 @@ const defaults: Partial<CashAdvanceSettings> = {
   defaultDueDateBasis: "CASH_RELEASE",
   allowLiquidationTermOverride: false,
   defaultLimit: null,
+  limitSource: "TYPE",
   allowPartyLimitOverride: true,
   allowConcurrentRequests: false,
   requestPolicy: "WITHIN_LIMIT",
@@ -74,8 +96,8 @@ const defaults: Partial<CashAdvanceSettings> = {
   useBusinessHours: false,
 };
 const field =
-  "w-full rounded-md border border-darknavy/25 bg-white px-3 py-2 text-sm text-darknavy focus:border-darknavy focus:outline-none";
-const card = "rounded-lg border border-darknavy/15 bg-white p-5";
+  "w-full min-w-0 rounded-md border border-darknavy/25 bg-white px-3 py-2 text-sm text-darknavy focus:border-darknavy focus:outline-none";
+const card = "min-w-0 rounded-lg border border-darknavy/15 bg-white p-3 sm:p-5";
 
 export function ModuleSettingsPage() {
   const queryClient = useQueryClient();
@@ -87,6 +109,9 @@ export function ModuleSettingsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [typeSearch, setTypeSearch] = useState("");
   const [typeStatus, setTypeStatus] = useState("");
+  const [typeAmountRange, setTypeAmountRange] = useState(EmptyAmountRange);
+  const [isTermDialogOpen, setIsTermDialogOpen] = useState(false);
+  const [pendingStatusType, setPendingStatusType] = useState<CashAdvanceType | null>(null);
   const [refreshingTypes, setRefreshingTypes] = useState(false);
   const [limitText, setLimitText] = useState("");
   const [tab, setTab] = useState<Tab>("Cash Advance Types");
@@ -96,28 +121,7 @@ export function ModuleSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const termDropdown = useTermDropdownOptions();
-  const filteredTypes = useMemo(
-    () =>
-      types.filter((row) => row.name.toLowerCase().includes(typeSearch.trim().toLowerCase()) && (!typeStatus || row.status === typeStatus)),
-    [types, typeSearch, typeStatus],
-  );
-  const typeColumns = useMemo<ColumnDef<CashAdvanceType>[]>(
-    () => [
-      { accessorKey: "name", header: "Cash Advance Type" },
-      { accessorKey: "liquidationTermName", header: "Liquidation Term" },
-      { accessorKey: "limit", header: "Limit" },
-      { accessorKey: "status", header: "Status" },
-      { id: "actions", header: "Actions", enableSorting: false },
-    ],
-    [],
-  );
-  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
-  const typeTable = useReactTable({
-    data: filteredTypes,
-    columns: typeColumns,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  });
+  const typeTable = useCashAdvanceTypesTable(types, typeSearch, typeStatus, typeAmountRange);
 
   useEffect(() => {
     let active = true;
@@ -150,16 +154,8 @@ export function ModuleSettingsPage() {
   async function save() {
     if (!settings || !data) return;
     if (!settings.allowedRefundDocumentTypes.length) return toast.error("Select at least one receipt module.");
-    if (!Number.isInteger(settings.dueOffset) || settings.dueOffset < 1 || settings.dueOffset > 8760)
-      return toast.error("Enter a Date Needed offset from 1 to 8760.");
-    if (
-      !Number.isInteger(settings.defaultLiquidationDueDays) ||
-      settings.defaultLiquidationDueDays < 0 ||
-      settings.defaultLiquidationDueDays > 3650
-    )
-      return toast.error("Enter a liquidation term from 0 to 3650 days.");
-    if (settings.defaultLimit !== null && (!Number.isFinite(settings.defaultLimit) || settings.defaultLimit < 0))
-      return toast.error("Enter a valid default limit.");
+    const numericError = validateCashAdvanceSettingsNumbers(settings);
+    if (numericError) return toast.error(numericError);
     setSaving(true);
     try {
       const saved = await saveCashAdvanceSettings(settings, branchId);
@@ -224,6 +220,7 @@ export function ModuleSettingsPage() {
     try {
       await setCashAdvanceTypeStatus(row.id, row.status === "ACTIVE" ? "INACTIVE" : "ACTIVE");
       setTypes(await fetchCashAdvanceTypes());
+      setPendingStatusType(null);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Could not update status.");
     }
@@ -233,9 +230,15 @@ export function ModuleSettingsPage() {
     try {
       const saved = await saveEmployeeCashAdvanceLimit(row.id, limit);
       setEmployees((current) => current.map((item) => (item.id === saved.id ? saved : item)));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() }),
+        queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
+      ]);
       toast.success(`${row.name}'s Cash Advance limit saved.`);
+      return true;
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Could not save employee limit.");
+      return false;
     }
   }
 
@@ -248,11 +251,32 @@ export function ModuleSettingsPage() {
   const dirty = JSON.stringify(settings) !== JSON.stringify(data.cashAdvance);
 
   return (
-    <section className="grid h-[calc(100vh-4rem)] min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden text-darknavy">
+    <section className="grid min-h-0 min-w-0 gap-3 text-darknavy">
       <ModuleHeader variant="panel" title="Module Settings" titleAs="h1" description="Configure rules for each module." />
-      <div className="grid min-h-0 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-[240px_minmax(0,1fr)]">
-        <nav className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-darknavy/10 bg-white" aria-label="Available modules">
-          <div className="shrink-0 border-b border-darknavy/10 p-3">
+      <div className="grid min-h-0 min-w-0 grid-cols-1 items-stretch gap-3 xl:h-[38rem] xl:grid-cols-[240px_minmax(0,1fr)] xl:overflow-hidden">
+        <nav
+          className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-darknavy/10 bg-white xl:contain-[size]"
+          aria-label="Available modules"
+        >
+          <div className="grid gap-3 p-4 xl:hidden">
+            <div>
+              <h2 className="text-sm font-semibold">Available modules</h2>
+              <p className="mt-1 text-xs text-darknavy/55">Choose a module to configure.</p>
+            </div>
+            <AppAdvancedDropdown
+              className="w-full min-w-0"
+              isClearable={false}
+              options={data.modules.map((module) => ({ name: module.name, value: module.code }))}
+              placeholder="Select module"
+              searchPlaceholder="Search module"
+              emptyMessage="No modules match your search."
+              value={selectedCode}
+              onChange={(value) => {
+                if (typeof value === "string" && value) setSelectedCode(value);
+              }}
+            />
+          </div>
+          <div className="hidden shrink-0 border-b border-darknavy/10 p-3 xl:block">
             <div className="mb-2 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-darknavy/70">Available modules</h2>
               <span className="text-xs tabular-nums text-darknavy/50">{data.modules.length}</span>
@@ -269,7 +293,7 @@ export function ModuleSettingsPage() {
               />
             </label>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-2">
+          <div className="hidden min-h-0 flex-1 overflow-y-auto p-2 xl:block">
             {visibleModules.map((module) => (
               <button
                 key={module.code}
@@ -284,7 +308,7 @@ export function ModuleSettingsPage() {
             {visibleModules.length === 0 && <p className="px-3 py-4 text-sm text-darknavy/60">No modules match your search.</p>}
           </div>
         </nav>
-        <main className="min-w-0 space-y-3 overflow-y-auto rounded-lg border border-darknavy/10 bg-white p-4">
+        <main className="min-h-0 min-w-0 space-y-3 rounded-lg border border-darknavy/10 bg-white p-3 sm:p-4 xl:overflow-y-auto">
           {selectedCode !== "CA" ? (
             <div className={card}>
               <h2 className="text-lg font-semibold">{selected?.name}</h2>
@@ -292,15 +316,15 @@ export function ModuleSettingsPage() {
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
+              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="min-w-0">
                   <h2 className="text-xl font-semibold">Cash Advance Settings</h2>
                   <p className="text-sm text-darknavy/60">Configure types, limits, controls, and settlement policies.</p>
                 </div>
-                <label className="flex items-center gap-3 text-sm font-medium">
+                <label className="grid w-full min-w-0 gap-1 text-sm font-medium sm:w-auto sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3">
                   <span className="whitespace-nowrap">Branch Scope:</span>
                   <select
-                    className={`${field} min-w-48`}
+                    className={`${field} sm:w-48`}
                     value={branchId ?? ""}
                     onChange={(event) => setBranchId(event.target.value ? Number(event.target.value) : null)}
                   >
@@ -321,7 +345,7 @@ export function ModuleSettingsPage() {
                     role="tab"
                     aria-selected={tab === item}
                     onClick={() => setTab(item)}
-                    className={`rounded-md border px-4 py-2 text-sm ${tab === item ? "border-darknavy bg-darknavy text-white" : "border-darknavy/20 bg-white hover:bg-darknavy/5"}`}
+                    className={`rounded-md border px-3 py-2 text-sm sm:px-4 ${tab === item ? "border-darknavy bg-darknavy text-white" : "border-darknavy/20 bg-white hover:bg-darknavy/5"}`}
                   >
                     {item}
                   </button>
@@ -331,12 +355,18 @@ export function ModuleSettingsPage() {
                 {tab === "Cash Advance Types" && (
                   <>
                     <div className={card}>
-                      <div className="mb-4 flex items-center justify-between">
-                        <div>
-                          <h3 className="font-semibold">Cash Advance Type Maintenance</h3>
+                      <div className="mb-4 flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <div className="[&>div]:justify-start [&>div]:gap-3 [&>div]:border-0 [&>div]:p-0">
+                            <ModuleTableSyncStatus tableTitle="Cash Advance Type Maintenance" isSyncing={refreshingTypes} />
+                          </div>
                           <p className="text-sm text-darknavy/60">Company-wide types and liquidation rules.</p>
                         </div>
-                        <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => openType()}>
+                        <button
+                          type="button"
+                          className={`${moduleHeaderActionClassNames.primary} w-full sm:w-auto`}
+                          onClick={() => openType()}
+                        >
                           <Plus className="h-4 w-4" aria-hidden="true" />
                           Add Cash Advance Type
                         </button>
@@ -345,56 +375,46 @@ export function ModuleSettingsPage() {
                         table={typeTable}
                         density="compact"
                         variant="embedded"
-                        minWidthClassName="min-w-[40rem]"
+                        minWidthClassName="min-w-[48rem]"
+                        useColumnSizing
                         maxHeightClassName="max-h-80"
-                        paginationStorageKey="cash-advance-types"
-                        tableTitle="Cash Advance Types"
+                        paginationStorageKey={CashAdvanceTypeTablePaginationStorageKey}
                         toolbar={
-                          <ModuleTableToolbar className="sm:p-3 lg:grid-cols-[minmax(12rem,2fr)_minmax(10rem,1fr)_auto]">
-                            <ModuleTableSearch
-                              label="Search Cash Advance Types"
-                              placeholder="Search name"
-                              value={typeSearch}
-                              onChange={setTypeSearch}
-                            />
-                            <ModuleTableFilterSelect
-                              label="Status"
-                              value={typeStatus}
-                              onChange={setTypeStatus}
-                              options={[
-                                { label: "All statuses", value: "" },
-                                { label: "Active", value: "ACTIVE" },
-                                { label: "Inactive", value: "INACTIVE" },
-                              ]}
-                            />
-                            <ModuleTableResetButton isRefreshing={refreshingTypes} onClick={() => void refreshTypes()} />
+                          <ModuleTableToolbar className="@container min-w-0 !grid-cols-1 !gap-2 !p-3 sm:!gap-2 sm:!p-3">
+                            <div className="grid min-w-0 grid-cols-1 gap-2 @min-[28rem]:grid-cols-2 @min-[44rem]:grid-cols-[minmax(14rem,1.4fr)_minmax(10rem,1fr)_minmax(8rem,0.8fr)_auto]">
+                              <div className="@min-[28rem]:col-span-2 @min-[44rem]:col-span-1">
+                                <ModuleTableSearch
+                                  label="Search Cash Advance Types"
+                                  placeholder="Search name"
+                                  value={typeSearch}
+                                  onChange={setTypeSearch}
+                                />
+                              </div>
+                              <AmountRangePicker label="Amount Range" value={typeAmountRange} onChange={setTypeAmountRange} />
+                              <ModuleTableFilterSelect
+                                label="Status"
+                                value={typeStatus}
+                                onChange={setTypeStatus}
+                                options={[
+                                  { label: "All", value: "" },
+                                  { label: "Active", value: "ACTIVE" },
+                                  { label: "Inactive", value: "INACTIVE" },
+                                ]}
+                              />
+                              <div className="grid w-full grid-cols-2 gap-2 @min-[28rem]:w-[7rem] @min-[28rem]:self-end">
+                                <ModuleTableColumnVisibilityButton table={typeTable} />
+                                <ModuleTableResetButton className="px-2" isRefreshing={refreshingTypes} onClick={() => void refreshTypes()}>
+                                  <span className="sr-only">Refresh</span>
+                                </ModuleTableResetButton>
+                              </div>
+                            </div>
                           </ModuleTableToolbar>
                         }
                         emptyTitle="No Cash Advance Types"
                         emptyDescription="Add a Cash Advance Type to define its limit and liquidation rules."
-                        renderRow={(tableRow) => {
-                          const row = tableRow.original;
-                          return (
-                            <tr key={row.id} className="module-table-row">
-                              <td className="px-4 py-3 font-medium">{row.name}</td>
-                              <td className="px-4 py-3">
-                                {row.liquidationTermName ?? (row.term === null ? "Default" : `${row.term} ${row.termUnit?.toLowerCase()}`)}
-                              </td>
-                              <td className="px-4 py-3">{row.limit === null ? "Fallback" : row.limit.toLocaleString()}</td>
-                              <td className="px-4 py-3">{row.status}</td>
-                              <td className="px-4 py-3">
-                                <ModuleTableActions>
-                                  <ModuleTableActionButton variant="edit" label={`Edit ${row.name}`} onClick={() => openType(row)} />
-                                  <ModuleTableActionButton
-                                    variant={row.status === "ACTIVE" ? "inactive" : "active"}
-                                    label={`${row.status === "ACTIVE" ? "Deactivate" : "Activate"} ${row.name}`}
-                                    onClick={() => void toggleType(row)}
-                                  />
-                                </ModuleTableActions>
-                              </td>
-                            </tr>
-                          );
-                        }}
+                        renderRow={(row) => (
+                          <CashAdvanceTypeTableRow key={row.id} row={row} onEdit={openType} onToggleStatus={setPendingStatusType} />
+                        )}
                       />
                     </div>
                   </>
@@ -402,37 +422,54 @@ export function ModuleSettingsPage() {
                 {tab === "Limits" && (
                   <>
                     <div className={card}>
-                      <h3 className="mb-3 font-semibold">CA Limits</h3>
-                      <label className="grid max-w-sm gap-1 text-sm">
-                        Company Default CA Limit
-                        <input
-                          className={field}
-                          type="number"
-                          min="0"
-                          step="0.01"
+                      <h3 className="mb-3 flex items-center gap-2 font-semibold">
+                        Cash Advance Limits
+                        <ModuleInfoTooltip
+                          label="How Cash Advance limits are applied"
+                          title={
+                            settings.limitSource
+                              ? "The selected source supplies the Cash Advance limit. If it has no limit, the company default is used; the other source is not used. If neither has a limit, another request is blocked while an existing Cash Advance is open. Available capacity increases as advances are liquidated or cash is returned."
+                              : "Current settings use the Cash Advance Type limit first, then the employee limit when enabled, then the company default. Select and save a limit source to use only that source, with the company default when it is blank. Available capacity increases as advances are liquidated or cash is returned."
+                          }
+                        />
+                      </h3>
+                      <FormField
+                        label="Company Default Cash Advance Limit"
+                        className="max-w-sm"
+                        htmlFor="company-default-cash-advance-limit"
+                      >
+                        <MoneyNumberField
+                          id="company-default-cash-advance-limit"
+                          className={`${ModuleInputDefaultClassName} text-right`}
                           placeholder="No default limit"
-                          value={settings.defaultLimit ?? ""}
-                          onChange={(event) => update("defaultLimit", event.target.value === "" ? null : Number(event.target.value))}
+                          value={settings.defaultLimit?.toString() ?? ""}
+                          showZero={settings.defaultLimit !== null}
+                          onValueChange={(value) => update("defaultLimit", value.trim() ? parseMoneyNumberInput(value) : null)}
                         />
-                      </label>
-                      <p className="mt-2 text-xs text-darknavy/60">
-                        Priority: CA Type → employee Party → company default. Capacity returns as advances are settled.
-                      </p>
-                      <div className="mt-3">
-                        <Check
-                          label="Use a Party’s CA Limit when the type has no limit"
-                          checked={settings.allowPartyLimitOverride}
-                          onChange={(value) => update("allowPartyLimitOverride", value)}
-                        />
-                      </div>
+                      </FormField>
+                      <fieldset className="mt-4 space-y-2">
+                        <legend className="mb-2 text-sm font-semibold">Cash Advance Limit Source</legend>
+                        {CashAdvanceLimitSourceOptions.map((option) => (
+                          <label key={option.value} className={ModuleSettingsChoiceLabelClassName}>
+                            <input
+                              type="radio"
+                              name="cashAdvanceLimitSource"
+                              className={ModuleSettingsChoiceInputClassName}
+                              value={option.value}
+                              checked={settings.limitSource === option.value}
+                              onChange={() => update("limitSource", option.value)}
+                            />
+                            <span className="min-w-0">{option.label}</span>
+                          </label>
+                        ))}
+                      </fieldset>
                     </div>
                     <div className={card}>
-                      <h3 className="mb-3 font-semibold">Employee-Specific Limits</h3>
-                      <div className="max-h-72 overflow-y-auto">
-                        {employees.map((row) => (
-                          <EmployeeLimitRow key={row.id} row={row} onSave={updateEmployee} />
-                        ))}
-                      </div>
+                      <h3 className="font-semibold">Employee Cash Advance Limits</h3>
+                      <p className="mb-3 text-sm text-darknavy/60">
+                        Manage each employee’s Cash Advance limit. Save each edited row to apply it company-wide.
+                      </p>
+                      <EmployeeCashAdvanceLimitsTable employees={employees} onSave={updateEmployee} />
                     </div>
                   </>
                 )}
@@ -447,24 +484,25 @@ export function ModuleSettingsPage() {
                       />
                     </div>
                     <div className={card}>
-                      <h3 className="mb-3 font-semibold">New CA Request Policy</h3>
+                      <h3 className="mb-3 font-semibold">New Cash Advance Request Policy</h3>
                       <div className="grid gap-2">
                         {(
                           [
-                            ["BLOCK_ANY", "Block if any released CA remains unliquidated"],
-                            ["BLOCK_OVERDUE", "Block only if an existing CA is overdue"],
-                            ["SPECIAL_APPROVAL", "Allow subject to existing CA approval"],
+                            ["BLOCK_ANY", "Block if any released Cash Advance remains unliquidated"],
+                            ["BLOCK_OVERDUE", "Block only if an existing Cash Advance is overdue"],
+                            ["SPECIAL_APPROVAL", "Allow subject to existing Cash Advance approval"],
                             ["WITHIN_LIMIT", "Allow multiple advances within the remaining limit"],
                           ] as const
                         ).map(([value, label]) => (
-                          <label key={value} className="flex gap-2 text-sm">
+                          <label key={value} className={ModuleSettingsChoiceLabelClassName}>
                             <input
                               type="radio"
+                              className={ModuleSettingsChoiceInputClassName}
                               name="requestPolicy"
                               checked={settings.requestPolicy === value}
                               onChange={() => update("requestPolicy", value)}
                             />
-                            {label}
+                            <span className="min-w-0">{label}</span>
                           </label>
                         ))}
                       </div>
@@ -490,10 +528,17 @@ export function ModuleSettingsPage() {
                           <input
                             className={field}
                             type="number"
+                            inputMode="numeric"
+                            step="1"
                             min="1"
                             max="8760"
                             value={settings.dueOffset}
-                            onChange={(event) => update("dueOffset", Number(event.target.value))}
+                            onKeyDown={preventNonWholeNumberInput}
+                            onPaste={preventNonWholeNumberPaste}
+                            onChange={(event) => {
+                              if (!event.target.value || isWholeNumberText(event.target.value))
+                                update("dueOffset", Number(event.target.value));
+                            }}
                           />
                         </label>
                         <label className="grid gap-1 text-sm">
@@ -533,16 +578,23 @@ export function ModuleSettingsPage() {
                       <input
                         className={field}
                         type="number"
+                        inputMode="numeric"
+                        step="1"
                         min="0"
                         max="3650"
                         value={settings.defaultLiquidationDueDays}
-                        onChange={(event) => update("defaultLiquidationDueDays", Number(event.target.value))}
+                        onKeyDown={preventNonWholeNumberInput}
+                        onPaste={preventNonWholeNumberPaste}
+                        onChange={(event) => {
+                          if (!event.target.value || isWholeNumberText(event.target.value))
+                            update("defaultLiquidationDueDays", Number(event.target.value));
+                        }}
                       />
                     </label>
-                    <p className="mt-2 text-xs text-darknavy/60">Used when the CA Type has no term.</p>
+                    <p className="mt-2 text-xs text-darknavy/60">Used when the Cash Advance Type has no term.</p>
                     <div className="mt-4 space-y-2">
                       <Check
-                        label="Allow overriding the CA Type liquidation term"
+                        label="Allow overriding the Cash Advance Type liquidation term"
                         checked={settings.allowLiquidationTermOverride}
                         onChange={(value) => update("allowLiquidationTermOverride", value)}
                       />
@@ -573,7 +625,7 @@ export function ModuleSettingsPage() {
                           onChange={(value) => update("allowExcessReimbursement", value)}
                         />
                         <Check
-                          label="Allow multiple liquidation JVs per CA"
+                          label="Allow multiple liquidation Journal Vouchers per Cash Advance"
                           checked={settings.allowMultipleLiquidationJvs}
                           onChange={(value) => update("allowMultipleLiquidationJvs", value)}
                         />
@@ -619,12 +671,12 @@ export function ModuleSettingsPage() {
                     <div className={card}>
                       <h3 className="mb-3 font-semibold">Approval</h3>
                       <Check
-                        label="Require CA Amount Approval"
+                        label="Require Cash Advance Amount Approval"
                         checked={settings.approvalAmountEnabled}
                         onChange={(value) => update("approvalAmountEnabled", value)}
                       />
                       <p className="mt-2 text-sm">
-                        Approval limits are configured in{" "}
+                        Cash Advance approval limits are configured in{" "}
                         <Link className="underline" href="/books/system-administration/approval-management">
                           Approval Management
                         </Link>
@@ -643,15 +695,22 @@ export function ModuleSettingsPage() {
                         <input
                           className={field}
                           type="number"
+                          inputMode="numeric"
+                          step="1"
                           min="1"
                           max="365"
                           value={settings.reminderDaysBefore}
-                          onChange={(event) => update("reminderDaysBefore", Number(event.target.value))}
+                          onKeyDown={preventNonWholeNumberInput}
+                          onPaste={preventNonWholeNumberPaste}
+                          onChange={(event) => {
+                            if (!event.target.value || isWholeNumberText(event.target.value))
+                              update("reminderDaysBefore", Number(event.target.value));
+                          }}
                         />
                       </label>
                       <div className="mt-3">
                         <Check
-                          label="Notify approvers for overdue CAs"
+                          label="Notify approvers for overdue Cash Advances"
                           checked={settings.overdueAlertsEnabled}
                           onChange={(value) => update("overdueAlertsEnabled", value)}
                         />
@@ -663,28 +722,30 @@ export function ModuleSettingsPage() {
                   </>
                 )}
               </div>
-              <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-                <p className="text-xs text-darknavy/60">
-                  Saved policy changes apply to new Cash Advances. Existing posted transactions keep their recorded terms.
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className="rounded-md border border-darknavy/25 px-4 py-2 text-sm"
-                    onClick={() => setSettings({ ...settings, ...defaults })}
-                  >
-                    Reset to Defaults
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!dirty || saving}
-                    onClick={() => void save()}
-                    className="rounded-md bg-darknavy px-4 py-2 text-sm text-white disabled:opacity-50"
-                  >
-                    {saving ? "Saving..." : "Save Changes"}
-                  </button>
+              {tab !== "Cash Advance Types" && (
+                <div className={`${card} flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between`}>
+                  <p className="min-w-0 flex-1 text-xs text-darknavy/60">
+                    Saved policy changes apply to new Cash Advances. Existing posted transactions keep their recorded terms.
+                  </p>
+                  <div className="grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap">
+                    <button
+                      type="button"
+                      className="rounded-md border border-darknavy/25 px-4 py-2 text-sm"
+                      onClick={() => setSettings({ ...settings, ...defaults })}
+                    >
+                      Reset to Defaults
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!dirty || saving}
+                      onClick={() => void save()}
+                      className="rounded-md bg-darknavy px-4 py-2 text-sm text-white disabled:opacity-50"
+                    >
+                      {saving ? "Saving..." : "Save Changes"}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </>
           )}
         </main>
@@ -700,7 +761,7 @@ export function ModuleSettingsPage() {
           onClose={() => setDraftType(null)}
           title={`${draftType.id ? "Edit" : "Add"} Cash Advance Type`}
           footer={
-            <div className="flex justify-end gap-2">
+            <div className="grid w-full gap-2 sm:flex sm:justify-end">
               <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => setDraftType(null)}>
                 Cancel
               </button>
@@ -710,109 +771,101 @@ export function ModuleSettingsPage() {
             </div>
           }
         >
-          <div className="grid gap-5 px-6 py-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Cash Advance Type Name" required>
-                <input value={draftType.name} onChange={(event) => setDraftType({ ...draftType, name: event.target.value })} />
-              </FormField>
-              <FormField label="Liquidation Term">
-                <AppAdvancedDropdown
-                  className="w-full min-w-0"
-                  options={
-                    draftType.liquidationTermId && !termDropdown.options.some((option) => option.value === draftType.liquidationTermId)
-                      ? [
-                          { value: draftType.liquidationTermId, name: draftType.liquidationTermName ?? "Selected term" },
-                          ...termDropdown.options,
-                        ]
-                      : termDropdown.options
-                  }
-                  placeholder="Use default liquidation term"
-                  searchPlaceholder="Search Liquidation Term"
-                  value={draftType.liquidationTermId ?? ""}
-                  onChange={(value) => {
-                    const id = String(value ?? "");
-                    const term = termDropdown.terms.find((item) => item.id === id);
-                    setDraftType({ ...draftType, liquidationTermId: id || null, liquidationTermName: term?.name ?? null });
-                  }}
-                />
-              </FormField>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Cash Advance Limit">
-                <input
-                  inputMode="decimal"
-                  placeholder="Use employee or company limit"
-                  value={limitText}
-                  onChange={(event) => {
-                    const value = formatMoneyNumberInput(event.target.value);
-                    setLimitText(value);
-                    setDraftType({ ...draftType, limit: value ? parseMoneyNumberInput(value) : null });
-                  }}
-                />
-              </FormField>
-            </div>
-            <FormField label="Description">
-              <textarea
+          <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
+            <FormField label="Cash Advance Type Name" className="sm:col-span-2" required>
+              <input value={draftType.name} onChange={(event) => setDraftType({ ...draftType, name: event.target.value })} />
+            </FormField>
+            <FormField label="Liquidation Term">
+              <AppAdvancedDropdown
+                className="w-full min-w-0"
+                addAction={
+                  termDropdown.permissions.canCreate ? { label: "Add Terms", onClick: () => setIsTermDialogOpen(true) } : undefined
+                }
+                options={
+                  draftType.liquidationTermId && !termDropdown.options.some((option) => option.value === draftType.liquidationTermId)
+                    ? [
+                        { value: draftType.liquidationTermId, name: draftType.liquidationTermName ?? "Selected term" },
+                        ...termDropdown.options,
+                      ]
+                    : termDropdown.options
+                }
+                placeholder="Select Liquidation Term"
+                searchPlaceholder="Search Liquidation Term"
+                value={draftType.liquidationTermId ?? ""}
+                onChange={(value) => {
+                  const id = String(value ?? "");
+                  const term = termDropdown.terms.find((item) => item.id === id);
+                  setDraftType({ ...draftType, liquidationTermId: id || null, liquidationTermName: term?.name ?? null });
+                }}
+              />
+            </FormField>
+            <FormField label="Cash Advance Limit">
+              <input
+                inputMode="decimal"
+                value={limitText}
+                onBlur={() => setLimitText(formatMoneyNumberDisplayValue(limitText))}
+                onChange={(event) => {
+                  const value = formatMoneyNumberInput(event.target.value);
+                  setLimitText(value);
+                  setDraftType({ ...draftType, limit: value ? parseMoneyNumberInput(value) : null });
+                }}
+              />
+            </FormField>
+            <FormField label="Description" className="sm:col-span-2">
+              <AppLimitedTextarea
                 value={draftType.description ?? ""}
                 onChange={(event) => setDraftType({ ...draftType, description: event.target.value })}
               />
             </FormField>
-            <div className="max-w-sm">
-              <FormField label="Status" required>
-                <AppSwitch
-                  value={draftType.status}
-                  trueOption={{ label: "Active", value: "ACTIVE" }}
-                  falseOption={{ label: "Inactive", value: "INACTIVE" }}
-                  onChange={(status) => setDraftType({ ...draftType, status })}
-                />
-              </FormField>
-            </div>
+            <FormField label="Status" required>
+              <AppSwitch
+                value={draftType.status}
+                trueOption={{ label: "Active", value: "ACTIVE" }}
+                falseOption={{ label: "Inactive", value: "INACTIVE" }}
+                onChange={(status) => setDraftType({ ...draftType, status })}
+              />
+            </FormField>
           </div>
         </ModuleDrawer>
       )}
+      {isTermDialogOpen && termDropdown.permissions.canCreate && (
+        <TermsMaintenanceQuickAddDialog
+          isOpen
+          onClose={() => setIsTermDialogOpen(false)}
+          onSaved={(term) => {
+            setDraftType((current) => (current ? { ...current, liquidationTermId: term.id, liquidationTermName: term.name } : current));
+            void termDropdown.refetch();
+            setIsTermDialogOpen(false);
+          }}
+        />
+      )}
+      <AppDialog
+        isOpen={Boolean(pendingStatusType)}
+        title={pendingStatusType?.status === "ACTIVE" ? "Deactivate Cash Advance Type?" : "Activate Cash Advance Type?"}
+        description={
+          pendingStatusType?.status === "ACTIVE"
+            ? `${pendingStatusType.name} will remain in history but will no longer be available for new Cash Advances.`
+            : `${pendingStatusType?.name ?? "This Cash Advance Type"} will be available for selection again.`
+        }
+        confirmLabel={pendingStatusType?.status === "ACTIVE" ? "Deactivate" : "Activate"}
+        tone={pendingStatusType?.status === "ACTIVE" ? "deactivate" : "activate"}
+        onCancel={() => setPendingStatusType(null)}
+        onConfirm={() => (pendingStatusType ? toggleType(pendingStatusType) : Promise.resolve())}
+      />
     </section>
   );
 }
 
 function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" className="accent-darknavy" checked={checked} onChange={(event) => onChange(event.target.checked)} />
-      {label}
-    </label>
-  );
-}
-
-function EmployeeLimitRow({
-  row,
-  onSave,
-}: {
-  row: EmployeeCashAdvanceLimit;
-  onSave: (row: EmployeeCashAdvanceLimit, limit: number | null) => void;
-}) {
-  const [value, setValue] = useState(row.limit?.toString() ?? "");
-  useEffect(() => setValue(row.limit?.toString() ?? ""), [row.limit]);
-  return (
-    <div className="flex items-center gap-3 border-b py-2 text-sm">
-      <span className="min-w-0 flex-1 truncate">{row.name}</span>
+    <label className={ModuleSettingsChoiceLabelClassName}>
       <input
-        aria-label={`${row.name} CA limit`}
-        className={`${field} max-w-36`}
-        type="number"
-        min="0"
-        step="0.01"
-        placeholder="No limit"
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
+        type="checkbox"
+        className={ModuleSettingsChoiceInputClassName}
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
       />
-      <button
-        type="button"
-        className="underline disabled:opacity-50"
-        disabled={value === (row.limit?.toString() ?? "")}
-        onClick={() => onSave(row, value === "" ? null : Number(value))}
-      >
-        Save
-      </button>
-    </div>
+      <span className="min-w-0">{label}</span>
+    </label>
   );
 }

@@ -17,6 +17,7 @@ import type {
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 
 export type CashAdvanceSettings = CashAdvanceSettingsResponseDto & {
+  limitSource: "TYPE" | "EMPLOYEE" | null;
   defaultDueDateBasis: "CASH_RELEASE" | "ACTUAL_ARRIVAL" | "ACTIVITY_COMPLETION";
   approvalAmountEnabled: boolean;
   journalVoucherReleaseMode: "COMBINED" | "SEPARATE";
@@ -49,7 +50,7 @@ export async function setCashAdvanceTypeStatus(id: string, status: CashAdvanceTy
   return (await cashAdvanceTypeControllerSetStatusV1(id, { status })).record;
 }
 
-export type EmployeeCashAdvanceLimit = { id: string; name: string; limit: number | null };
+export type EmployeeCashAdvanceLimit = { id: string; code: string; name: string; limit: number | null };
 
 export async function fetchEmployeeCashAdvanceLimits(): Promise<EmployeeCashAdvanceLimit[]> {
   return (
@@ -73,6 +74,7 @@ export async function fetchModuleSettings(branchUnitId?: number | null): Promise
     ...result,
     cashAdvance: {
       ...result.cashAdvance,
+      limitSource: result.cashAdvance.limitSource ?? null,
       approvalAmountEnabled: result.cashAdvance.approvalAmountEnabled ?? false,
       autoCloseEnabled: result.cashAdvance.autoCloseEnabled ?? true,
       journalVoucherReleaseMode: result.cashAdvance.journalVoucherReleaseMode ?? "COMBINED",

@@ -143,7 +143,7 @@ Service-line grid requirements:
 - Replace Item Code, Barcode, Item Name, Item Category, and Item Price with Service, Description, Unit, and Service Rate.
 - The Service field must be an accessible dropdown/search control backed by active Services Maintenance records. Selecting a service fills `serviceId`, `serviceName`, and its maintained description when available.
 - `serviceRate` is the quoted rate and is editable. Services Maintenance currently owns service/account setup, not a default selling-price contract; do not invent or persist a master price until that contract exists.
-- Retain quantity, unit, gross amount, VAT amount, EWT, discount, net amount, VATable, VAT Inc., VAT Type, and Responsibility Center. Quantity and unit support hours, sessions, trips, or other service measures.
+- Retain quantity, unit, gross amount, VAT amount, CWT, discount, net amount, VATable, VAT Inc., VAT Type, and Responsibility Center. Quantity and unit support hours, sessions, trips, or other service measures.
 - Preserve the existing row operations: add, insert, duplicate, move, remove, clear, export affordances, readonly mode, column visibility, and total footer.
 - Do not expose inventory-only fields such as item code, barcode, item category, stock availability, item cost, or inventory UOM options.
 
@@ -152,7 +152,7 @@ Amount calculations remain the Sales Quotation calculation pattern:
 ```text
 gross = quantity × serviceRate
 VAT   = gross × 12% when vatable
-net   = gross + VAT − EWT − discount
+net   = gross + VAT − CWT − discount
 ```
 
 If VAT-inclusive pricing receives distinct accounting requirements, implement that as a backend-approved rule and update the shared contract; do not create a conflicting frontend-only calculation.
@@ -164,7 +164,7 @@ Define Zod validation in `SalesQuotationServicesValidation.ts`.
 - Require the Sales Quotation header fields required by the existing module.
 - Require at least one valid service line.
 - Require a selected `serviceId`, service name, unit, positive quantity, and non-negative service rate for each completed line.
-- Require non-negative VAT, EWT, and discount amounts.
+- Require non-negative VAT, CWT, and discount amounts.
 - Validate VATable and VAT-inclusive values against the shared boolean options.
 - Preserve existing image-size validation for the company logo and signatures.
 - The backend remains authoritative for service availability, tenant ownership, document numbering, price policy, tax treatment, status transitions, permissions, and audit history.
@@ -237,7 +237,7 @@ Also update the sidebar icon mapping, auth/sidebar navigation adapter compatibil
 - Confirm existing Sales Quotation behavior and routes remain unchanged.
 - Confirm only active Services Maintenance records appear in normal service selection.
 - Confirm selecting a service populates service data without displaying inventory-only columns.
-- Confirm totals, VAT, EWT, discount, and net amount match the service-line calculations.
+- Confirm totals, VAT, CWT, discount, and net amount match the service-line calculations.
 - Confirm readonly view blocks all header and row edits.
 - Confirm service quotation local storage does not affect `gr8books.salesQuotations` before API wiring.
 - Run `npm run lint` and `npm run build` in `gr8bookslite-frontend`.

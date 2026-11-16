@@ -1,4 +1,5 @@
 "use client";
+import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
 import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 
@@ -156,10 +157,11 @@ export function useCashVoucherActionPage() {
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
   const sourcePcrId = searchParams.get("sourcePcrId") ?? "";
-  const sourcePcrNo = searchParams.get("sourcePcrNo") ?? "";
+  const sourcePcrNo = searchParams.get("sourcePcrNo") ?? (searchParams.get("assistantSourceCode") === "PCR" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
-  const sourceRfrNo = searchParams.get("sourceRfrNo") ?? "";
-  const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
+  const sourceRfrNo = searchParams.get("sourceRfrNo") ?? (searchParams.get("assistantSourceCode") === "RFR" ? searchParams.get("assistantSourceNo") ?? "" : "");
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? (searchParams.get("assistantSourceCode") === "CA" ? searchParams.get("assistantSourceNo") ?? "" : "");
+  const sourceJvId = searchParams.get("sourceJvId") ?? "";
   const isReimbursementFlow = searchParams.get("settlement") === "reimbursement";
   const autoCopiedPcrIdRef = useRef<string | null>(null);
   const autoCopiedRfrIdRef = useRef<string | null>(null);
@@ -361,7 +363,7 @@ export function useCashVoucherActionPage() {
         sourceId: sourcePcrId || undefined,
         target: CashVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null && Boolean(sourcePcrId),
+    enabled: activeCompanyId !== null && Boolean(sourcePcrId || sourcePcrNo),
   });
   const pcrCopyFromCandidates = useMemo(
     () => pettyCashReplenishmentCopyFromCandidatesQuery.data ?? [],
@@ -384,10 +386,10 @@ export function useCashVoucherActionPage() {
         branchUnitId: activeBranchId,
         partyCode: sourceRfrId ? undefined : copyFromPartyCode,
         partyName: sourceRfrId ? undefined : copyFromPartyName,
-        search: sourceRfrId ? sourceRfrNo || undefined : undefined,
+        search: sourceRfrNo || undefined,
         target: CashVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null && Boolean(sourceRfrId && sourceRfrNo),
+    enabled: activeCompanyId !== null && Boolean(sourceRfrNo),
   });
   const rfrCopyFromCandidates = useMemo(
     () => revolvingFundReplenishmentCopyFromCandidatesQuery.data ?? [],
@@ -656,7 +658,7 @@ export function useCashVoucherActionPage() {
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:cash-voucher", recordId: params.recordId }),
-    restoreOnMount: mode !== CashVoucherFormModes.Add || !(sourcePcrId || sourceRfrId || sourceCaNo),
+    restoreOnMount: mode !== CashVoucherFormModes.Add || !(sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo),
     restoreValues: mode === CashVoucherFormModes.Add ? restoreCashVoucherAddDraftValues : undefined,
     setValues,
     values,
@@ -1379,28 +1381,35 @@ export function useCashVoucherActionPage() {
   }, [mode, sourceCaNo, isReimbursementFlow, workflowCashAdvanceCandidatesQuery.isSuccess, cashAdvanceCopyFromCandidates, handleCopyFrom]);
 
   useEffect(() => {
-    if (mode !== CashVoucherFormModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceCaNo || !reimbursementCandidatesQuery.isSuccess) return;
-    autoCopiedCaNoRef.current = sourceCaNo;
+    const sourceKey = `${sourceCaNo}:${sourceJvId}`;
+    if (mode !== CashVoucherFormModes.Add || !sourceCaNo || !isReimbursementFlow || autoCopiedCaNoRef.current === sourceKey ||
+      !reimbursementCandidatesQuery.isSuccess || !reimbursementCandidatesQuery.isFetchedAfterMount || reimbursementCandidatesQuery.isFetching) return;
+    autoCopiedCaNoRef.current = sourceKey;
     const source = reimbursementCandidates.find((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase());
-    if (!source) { toast.error("This Cash Advance has no reimbursement available."); return; }
+    if (!source) { toast.error("No reimbursement is currently available for this Cash Advance."); return; }
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.CashAdvanceReimbursement}:${source.id}`]);
-  }, [mode, sourceCaNo, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess, reimbursementCandidates, handleCopyFrom]);
+  }, [mode, sourceCaNo, sourceJvId, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess,
+    reimbursementCandidatesQuery.isFetchedAfterMount, reimbursementCandidatesQuery.isFetching, reimbursementCandidates, handleCopyFrom]);
 
   useEffect(() => {
-    if (mode !== CashVoucherFormModes.Add || !sourcePcrId || autoCopiedPcrIdRef.current === sourcePcrId || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
-    const source = pcrCopyFromCandidates.find((candidate) => candidate.id === sourcePcrId);
-    autoCopiedPcrIdRef.current = sourcePcrId;
+    if (mode !== CashVoucherFormModes.Add || !(sourcePcrId || sourcePcrNo) || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
+    const source = pcrCopyFromCandidates.find((candidate) => sourcePcrId ? candidate.id === sourcePcrId : candidate.transactionNo.toLowerCase() === sourcePcrNo.toLowerCase());
+    const sourceKey = sourcePcrId || sourcePcrNo;
+    if (autoCopiedPcrIdRef.current === sourceKey) return;
+    autoCopiedPcrIdRef.current = sourceKey;
     if (!source) {
       toast.error("This Petty Cash Replenishment is no longer available for payment.");
       return;
     }
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.PettyCashReplenishment}:${source.id}`]);
-  }, [mode, sourcePcrId, pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess, pcrCopyFromCandidates, handleCopyFrom]);
+  }, [mode, sourcePcrId, sourcePcrNo, pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess, pcrCopyFromCandidates, handleCopyFrom]);
 
   useEffect(() => {
-    if (mode !== CashVoucherFormModes.Add || !sourceRfrId || autoCopiedRfrIdRef.current === sourceRfrId || !revolvingFundReplenishmentCopyFromCandidatesQuery.isSuccess) return;
-    const source = rfrCopyFromCandidates.find((candidate) => candidate.id === sourceRfrId && candidate.transactionNo.toLowerCase() === sourceRfrNo.toLowerCase());
-    autoCopiedRfrIdRef.current = sourceRfrId;
+    if (mode !== CashVoucherFormModes.Add || !sourceRfrNo || !revolvingFundReplenishmentCopyFromCandidatesQuery.isSuccess) return;
+    const source = rfrCopyFromCandidates.find((candidate) => (!sourceRfrId || candidate.id === sourceRfrId) && candidate.transactionNo.toLowerCase() === sourceRfrNo.toLowerCase());
+    const sourceKey = sourceRfrId || sourceRfrNo;
+    if (autoCopiedRfrIdRef.current === sourceKey) return;
+    autoCopiedRfrIdRef.current = sourceKey;
     if (!source) {
       toast.error("This Revolving Fund Replenishment is no longer available for payment.");
       return;
@@ -1755,6 +1764,8 @@ export function useCashVoucherActionPage() {
       return createBlankCashVoucherLineEntry({
         copiedFrom: "Cash Advance",
         cashAdvanceDetailId: advance.id,
+        disbursementTypeId: advance.details[0]?.disbursementTypeId || "",
+        disbursementType: advance.details[0]?.disbursementType || "",
         accountCode: advance.details[0]?.accountCode || "1130-CA",
         accountName: advance.details[0]?.accountTitle || "Employee Advance",
         credit: 0,
@@ -1948,6 +1959,7 @@ export function useCashVoucherActionPage() {
     journalVoucherCopyFromCandidatesQuery,
   ];
 
+  useCashProcessAssistantPrefill("CV", mode === CashVoucherFormModes.Add, setValues);
   return {
     discardDraft,
     hasDiscardableChanges: isDirty,

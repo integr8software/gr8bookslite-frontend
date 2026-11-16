@@ -185,6 +185,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         vatOptions={vatOptions}
       />
       {!isCashAdvanceFlow && <TransactionTotalsSummary
+        customizationKey="disbursement-voucher:visible-totals"
         number={5}
         title="Disbursement Voucher Totals"
         rows={[
@@ -224,6 +225,6 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   );
 }
 
-function formatDisbursementVoucherSummaryMoney(amount: number | string, currency: string, deduction = false) {
-  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
+function formatDisbursementVoucherSummaryMoney(amount: number | string, _currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${formatAmount(parseMoneyNumberInput(amount))}`;
 }

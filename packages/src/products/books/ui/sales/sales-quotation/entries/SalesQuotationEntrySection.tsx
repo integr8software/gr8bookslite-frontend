@@ -1,3 +1,5 @@
+import { SalesEntryMaintenanceDrawers } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesEntryMaintenanceDrawers";
+import { useSalesEntryMaintenance } from "@gr8books/frontend/products/books/hooks/sales/useSalesEntryMaintenance";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createSalesQuotationId,
@@ -21,6 +23,7 @@ import { createSalesQuotationLineColumns } from "@gr8books/frontend/products/boo
 type SalesQuotationEntrySectionProps = {
   error?: string;
   isReadonly: boolean;
+  discountReadonly?: boolean;
   isCwtRateFromParty: boolean;
   cwtEnabled: boolean;
   itemOptions: ItemRecord[];
@@ -37,10 +40,10 @@ const DefaultVisibleSalesQuotationColumnIds = [
   "quantity",
   "itemPrice",
   "grossAmount",
-  "vatAmount",
-  "grossWithVatAmount",
   "discountMaintenanceId",
   "discountValue",
+  "discountAmount",
+  "vatAmount",
   "netAmount",
 ];
 
@@ -61,6 +64,7 @@ const DefaultSalesQuotationColumnWidths: Record<string, number> = {
 export function SalesQuotationEntrySection({
   error,
   isReadonly,
+  discountReadonly = false,
   isCwtRateFromParty,
   cwtEnabled,
   itemOptions,
@@ -69,6 +73,8 @@ export function SalesQuotationEntrySection({
   onRowsChange,
   rows,
 }: SalesQuotationEntrySectionProps) {
+  const maintenance = useSalesEntryMaintenance();
+  const { canCreateDiscount, canCreateItem, setDrawer } = maintenance;
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(DefaultVisibleSalesQuotationColumnIds);
   useEffect(() => {
     setVisibleColumnIds((current) => cwtEnabled
@@ -80,7 +86,9 @@ export function SalesQuotationEntrySection({
       onRowsChange(rows.map((row) => {
         if (row.id !== rowId) return row;
         const nextRow = { ...row, ...updates };
-        const discount = discountOptions.find((option) => option.id === nextRow.discountMaintenanceId);
+        const hasDiscountValues = updates.discountMaintenanceId !== undefined &&
+          (updates.discountValueType !== undefined || updates.discountPercent !== undefined || updates.discountAmount !== undefined);
+        const discount = hasDiscountValues ? undefined : discountOptions.find((option) => option.id === nextRow.discountMaintenanceId);
         return recalculateSalesQuotationItem(discount
           ? {
               ...nextRow,
@@ -95,8 +103,12 @@ export function SalesQuotationEntrySection({
   );
   const totals = useMemo(() => getSalesQuotationTotals({ items: rows }), [rows]);
   const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(
-    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, true),
-    [discountOptions, isCwtRateFromParty, isReadonly, itemOptions, updateEntry],
+    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, true, {
+      isDiscountLocked: discountReadonly,
+      onAddItem: canCreateItem ? (rowId) => setDrawer({ rowId, type: "item" }) : undefined,
+      onAddDiscount: canCreateDiscount && !discountReadonly ? (rowId) => setDrawer({ rowId, type: "discount", mode: "add" }) : undefined,
+    }),
+    [canCreateDiscount, canCreateItem, discountOptions, discountReadonly, isCwtRateFromParty, isReadonly, itemOptions, setDrawer, updateEntry],
   );
   const visibleColumns = useMemo(
     () =>
@@ -206,6 +218,7 @@ export function SalesQuotationEntrySection({
         isReadonly={isReadonly}
         rows={rows}
         summaryCells={{
+          quantity: rows.reduce((sum, row) => sum + Number(row.quantity), 0).toLocaleString("en-US", { maximumFractionDigits: 6 }),
           grossAmount: formatSummaryAmount(totals.grossAmount),
           vatAmount: formatSummaryAmount(totals.vatAmount),
           grossWithVatAmount: formatSummaryAmount(rows.reduce((total, item) => total + getSalesQuotationItemGrossAmount(item), 0)),
@@ -233,6 +246,7 @@ export function SalesQuotationEntrySection({
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
       />
+      <SalesEntryMaintenanceDrawers drawer={maintenance.drawer} onClose={() => setDrawer(undefined)} onUpdateEntry={updateEntry} />
     </div>
   );
 }

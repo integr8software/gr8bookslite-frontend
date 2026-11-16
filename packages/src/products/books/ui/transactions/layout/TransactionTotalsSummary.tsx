@@ -21,6 +21,7 @@ export function TransactionTotalsSummary({
   number,
   rowOptions,
   rows,
+  summaryAside,
   title,
   totalLabel,
   totalValue,
@@ -32,6 +33,7 @@ export function TransactionTotalsSummary({
   number?: number | string;
   rowOptions?: readonly string[];
   rows: TransactionTotalsSummaryRow[];
+  summaryAside?: ReactNode;
   title: string;
   totalLabel: string;
   totalValue: ReactNode;
@@ -65,52 +67,71 @@ export function TransactionTotalsSummary({
   }, [customizationKey, isLoaded, settings]);
 
   function updateSettings(update: (current: TotalsSettings) => TotalsSettings) {
-    setSettings((current) => update(current
-      ? { ...current, order: [...new Set([...current.order.filter((id) => rowIds.includes(id)), ...rowIds])] }
-      : { order: [...new Set(rowIds)], visible: [...new Set(rowIds)], labels: {} }));
+    setSettings((current) =>
+      update(
+        current
+          ? { ...current, order: [...new Set([...current.order.filter((id) => rowIds.includes(id)), ...rowIds])] }
+          : { order: [...new Set(rowIds)], visible: [...new Set(rowIds)], labels: {} },
+      ),
+    );
   }
 
   return (
     <TransactionSection
       number={number}
       title={title}
-      actions={customizationKey ? (
-        <ModuleDataEntryColumnSettingsButton
-          align="right"
-          columns={orderedIds.map((id) => ({ id, label: settings?.labels[id] ?? id, isVisible: visibleIds.includes(id) }))}
-          onMoveColumn={(fromId, toId) => updateSettings((current) => {
-            const order = [...current.order];
-            const fromIndex = order.indexOf(fromId);
-            const toIndex = order.indexOf(toId);
-            if (fromIndex < 0 || toIndex < 0) return current;
-            order.splice(fromIndex, 1);
-            order.splice(toIndex, 0, fromId);
-            return { ...current, order };
-          })}
-          onResetColumns={() => setSettings(null)}
-          onToggleColumnVisibility={(id, isVisible) => updateSettings((current) => ({
-            ...current,
-            visible: isVisible ? [...new Set([...current.visible, id])] : current.visible.filter((visibleId) => visibleId !== id),
-          }))}
-          onUpdateColumnHeader={(id, label) => updateSettings((current) => ({ ...current, labels: { ...current.labels, [id]: label } }))}
-        />
-      ) : undefined}
+      actions={
+        customizationKey ? (
+          <ModuleDataEntryColumnSettingsButton
+            align="right"
+            columns={orderedIds.map((id) => ({ id, label: settings?.labels[id] ?? id, isVisible: visibleIds.includes(id) }))}
+            onMoveColumn={(fromId, toId) =>
+              updateSettings((current) => {
+                const order = [...current.order];
+                const fromIndex = order.indexOf(fromId);
+                const toIndex = order.indexOf(toId);
+                if (fromIndex < 0 || toIndex < 0) return current;
+                order.splice(fromIndex, 1);
+                order.splice(toIndex, 0, fromId);
+                return { ...current, order };
+              })
+            }
+            onResetColumns={() => setSettings(null)}
+            onToggleColumnVisibility={(id, isVisible) =>
+              updateSettings((current) => ({
+                ...current,
+                visible: isVisible ? [...new Set([...current.visible, id])] : current.visible.filter((visibleId) => visibleId !== id),
+              }))
+            }
+            onUpdateColumnHeader={(id, label) => updateSettings((current) => ({ ...current, labels: { ...current.labels, [id]: label } }))}
+          />
+        ) : undefined
+      }
       className={className}
       flush
       collapsible
       defaultCollapsed={defaultCollapsed}
     >
-      <div className="bg-offwhite/45 px-4 py-4">
+      <div
+        className={
+          summaryAside
+            ? "grid gap-4 bg-offwhite/45 px-4 py-4 lg:grid-cols-[minmax(12rem,1fr)_minmax(20rem,36rem)]"
+            : "bg-offwhite/45 px-4 py-4"
+        }
+      >
+        {summaryAside}
         <dl className="ml-auto grid w-full max-w-xl grid-cols-2 gap-x-6 gap-y-1 text-sm tabular-nums">
-          {orderedIds.filter((id) => visibleIds.includes(id)).map((id) => {
-            const row = rows.find((candidate) => candidate.label === id);
-            return row ? (
-              <Fragment key={id}>
-                <dt className="text-black">{settings?.labels[id] ?? id}</dt>
-                <dd className="text-right text-black">{row.value}</dd>
-              </Fragment>
-            ) : null;
-          })}
+          {orderedIds
+            .filter((id) => visibleIds.includes(id))
+            .map((id) => {
+              const row = rows.find((candidate) => candidate.label === id);
+              return row ? (
+                <Fragment key={id}>
+                  <dt className="text-black">{settings?.labels[id] ?? id}</dt>
+                  <dd className="text-right text-black">{row.value}</dd>
+                </Fragment>
+              ) : null;
+            })}
           <dt className="border-t border-darknavy/15 pt-2 font-bold text-black">{totalLabel}</dt>
           <dd className="border-t border-darknavy/15 pt-2 text-right text-sm font-bold text-black">{totalValue}</dd>
         </dl>

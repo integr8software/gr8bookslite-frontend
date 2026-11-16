@@ -2,14 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { getCoreRowModel, getPaginationRowModel, useReactTable, type ColumnDef, type PaginationState } from "@tanstack/react-table";
+import { getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
 import { LoaderCircle, RefreshCw, Search } from "lucide-react";
 import toast from "react-hot-toast";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { ModuleResizableDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleResizableDialog";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
-import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
+import type { AppCopyFromColumnLabels, AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import {
   TransactionCopyFromFilters,
   type TransactionCopyFromFiltersValue,
@@ -18,6 +19,7 @@ import {
 const CopyFromPageSizeOptions = [5, 10, 15, 20, 25, 50];
 
 export function TransactionCopyFromDialog({
+  columnLabels,
   density = "default",
   activePartyDisplayName,
   activeSource,
@@ -44,6 +46,7 @@ export function TransactionCopyFromDialog({
   onToggleBatch,
   onToggleRecord,
 }: {
+  columnLabels?: AppCopyFromColumnLabels;
   density?: "default" | "compact";
   activePartyDisplayName?: string;
   activeSource: string;
@@ -59,7 +62,7 @@ export function TransactionCopyFromDialog({
   selectionMode: "multiple" | "single";
   showClearSelection?: boolean;
   selectedIds: string[];
-  displayMode: "default" | "petty-cash-voucher";
+  displayMode: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
   targetLabel: string;
   onApply: () => void;
   onRefresh?: () => Promise<unknown> | void;
@@ -71,7 +74,10 @@ export function TransactionCopyFromDialog({
   onToggleRecord: (recordId: string) => void;
 }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [sorting, setSorting] = useState<SortingState>([]);
   const [lastRefreshedAt, setLastRefreshedAt] = useState(() => new Date());
+  const amountLabel = columnLabels?.amount ?? (displayMode === "petty-cash-voucher" ? "Gross Amount" : "Amount");
+  const isCashAdvanceDisbursement = displayMode === "cash-advance-disbursement";
   const columns = useMemo<ColumnDef<AppCopyFromRecord>[]>(
     () => [
       {
@@ -138,33 +144,49 @@ export function TransactionCopyFromDialog({
       },
       {
         accessorKey: "sourceNo",
-        header: displayMode === "petty-cash-voucher" ? "PCV No." : "Transaction No",
+        enableSorting: isCashAdvanceDisbursement,
+        header: columnLabels?.sourceNo ?? (displayMode === "petty-cash-voucher" ? "PCV No." : "Transaction No"),
         size: 150,
       },
       {
         accessorKey: "documentDate",
-        header: displayMode === "petty-cash-voucher" ? "PCV Date" : "Transaction Date",
+        enableSorting: isCashAdvanceDisbursement,
+        header: columnLabels?.documentDate ?? (displayMode === "petty-cash-voucher" ? "PCV Date" : "Transaction Date"),
         size: 190,
       },
       {
         accessorKey: "partyName",
+        enableSorting: isCashAdvanceDisbursement,
         header: "Party Name",
         size: 190,
       },
       {
         accessorKey: "amount",
-        header: displayMode === "petty-cash-voucher" ? "Gross Amount" : "Amount",
+        enableSorting: isCashAdvanceDisbursement,
+        sortingFn: (rowA, rowB) => parseMoneyNumberInput(rowA.original.amount) - parseMoneyNumberInput(rowB.original.amount),
+        header: amountLabel,
         size: 160,
         meta: { className: "text-right tabular-nums [&>div]:justify-end" },
       },
-      {
+      ...(isCashAdvanceDisbursement ? [{
+        accessorKey: "unliquidatedBalance",
+        header: "Unliquidated Balance",
+        size: 170,
+        sortingFn: (rowA, rowB) => parseMoneyNumberInput(rowA.original.unliquidatedBalance) - parseMoneyNumberInput(rowB.original.unliquidatedBalance),
+        meta: { className: "text-right tabular-nums [&>div]:justify-end" },
+      }, {
+        accessorKey: "status",
+        header: "Status",
+        size: 140,
+      }] satisfies ColumnDef<AppCopyFromRecord>[] : [{
         accessorKey: "remarks",
+        enableSorting: false,
         header: "Remarks",
         size: 240,
         meta: { className: "text-right [&>div]:justify-end" },
-      },
+      }] satisfies ColumnDef<AppCopyFromRecord>[]),
     ],
-    [disabledIds, displayMode, onToggleBatch, onToggleRecord, selectedIds, selectionMode],
+    [amountLabel, columnLabels, disabledIds, displayMode, isCashAdvanceDisbursement, onToggleBatch, onToggleRecord, selectedIds, selectionMode],
   );
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table is the shared table engine for module dialogs.
   const table = useReactTable({
@@ -172,8 +194,10 @@ export function TransactionCopyFromDialog({
     data: filteredRecords,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
     onPaginationChange,
-    state: { pagination },
+    onSortingChange: setSorting,
+    state: { pagination, sorting },
   });
 
   async function refreshRecords() {
@@ -258,10 +282,10 @@ export function TransactionCopyFromDialog({
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
         emptyTitle={isLoading ? "Loading transactions..." : "No transactions found"}
         maxHeightClassName="min-h-0 flex-1"
-        minWidthClassName="min-w-[62rem]"
+        minWidthClassName={isCashAdvanceDisbursement ? "min-w-[72rem]" : "min-w-[62rem]"}
         pageSizeOptions={CopyFromPageSizeOptions}
         paginationDensity="compact"
-        paginationLabel="transactions"
+        paginationLabel={isCashAdvanceDisbursement ? "cash advances" : "transactions"}
         paginationStorageKey={`copy-from:${activeSource}:default-10`}
         renderRow={({ id, original }) => {
           const isSelected = selectedIds.includes(original.id);
@@ -323,17 +347,28 @@ export function TransactionCopyFromDialog({
               </td>
               <td>{formatCopyFromDate(original.documentDate)}</td>
               <td>{formatCopyFromText(original.partyName)}</td>
-              <td className="text-right font-semibold tabular-nums text-darknavy">{formatCopyFromTableAmount(displayMode === "petty-cash-voucher" ? original.grossAmount : original.amount)}</td>
-              <td className="max-w-md text-darknavy/65">
-                <span className="line-clamp-2">{formatCopyFromText(original.remarks)}</span>
+              <td className="text-right font-semibold tabular-nums text-darknavy">
+                {formatCopyFromTableAmount(displayMode === "petty-cash-voucher" ? original.grossAmount : original.amount, original.currency)}
               </td>
+              {isCashAdvanceDisbursement ? (
+                <>
+                  <td className="text-right font-semibold tabular-nums text-darknavy">
+                    {formatCopyFromTableAmount(original.unliquidatedBalance, original.currency)}
+                  </td>
+                  <td>{formatCopyFromText(original.status)}</td>
+                </>
+              ) : (
+                <td className="max-w-md text-darknavy/65">
+                  <span className="line-clamp-2">{formatCopyFromText(original.remarks)}</span>
+                </td>
+              )}
             </tr>
           );
         }}
         rootClassName="flex min-h-0 flex-1 flex-col rounded-none border-0 shadow-none"
         scrollContainerClassName="min-h-0 flex-1 overflow-auto"
         table={table}
-        toolbar={<TransactionCopyFromFilters amountLabel={displayMode === "petty-cash-voucher" ? "Gross Amount Range" : "Amount Range"} isRefreshing={isRefreshing} value={filters} onChange={onFiltersChange} onRefresh={onRefresh ? refreshRecords : undefined} />}
+        toolbar={<TransactionCopyFromFilters amountLabel={`${amountLabel} Range`} isRefreshing={isRefreshing} value={filters} onChange={onFiltersChange} onRefresh={onRefresh ? refreshRecords : undefined} />}
         variant="embedded"
       />
     </ModuleResizableDialog>,
@@ -359,7 +394,7 @@ function AppCopyFromFooter({
   selectedCount,
   onApply,
 }: {
-  displayMode: "default" | "petty-cash-voucher";
+  displayMode: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
   isApplying: boolean;
   selectedCount: number;
   onApply: () => void;
@@ -413,10 +448,10 @@ function formatCopyFromText(value: string | undefined) {
   return value?.trim() ?? "";
 }
 
-function formatCopyFromTableAmount(value: number | string | undefined) {
+function formatCopyFromTableAmount(value: number | string | undefined, currency?: string) {
   if (value === undefined || (typeof value === "string" && value.trim() === "")) {
     return "";
   }
 
-  return formatCopyFromAmount(value);
+  return currency ? `${currency} ${formatAmount(parseCopyFromAmount(value))}` : formatCopyFromAmount(value);
 }

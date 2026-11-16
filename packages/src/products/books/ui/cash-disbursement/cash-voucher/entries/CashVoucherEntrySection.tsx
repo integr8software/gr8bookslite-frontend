@@ -186,6 +186,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         vatOptions={vatOptions}
     />
       {!isCashAdvanceFlow && <TransactionTotalsSummary
+        customizationKey="cash-voucher:visible-totals"
         number={5}
         title="Cash Voucher Totals"
         rows={[
@@ -222,6 +223,6 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   );
 }
 
-function formatCashVoucherSummaryMoney(amount: number | string, currency: string, deduction = false) {
-  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
+function formatCashVoucherSummaryMoney(amount: number | string, _currency: string, deduction = false) {
+  return `${deduction ? "− " : ""}${formatAmount(parseMoneyNumberInput(amount))}`;
 }

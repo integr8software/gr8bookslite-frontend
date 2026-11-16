@@ -69,6 +69,7 @@ function createCashAdvanceStatusActionItems({
 }) {
   const status = record?.status ?? CashAdvanceStatuses.Draft;
   const actions: ModuleActionMenuItem[] = [];
+  if (record?.hasActiveVoucherUsage) return actions;
 
   if (canApproveCashAdvanceStatus(status) && Boolean(hasApprovalSetup) && canDecideApproval) {
     actions.push({

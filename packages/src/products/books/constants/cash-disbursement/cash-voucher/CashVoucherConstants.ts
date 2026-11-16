@@ -188,17 +188,18 @@ export const CashVoucherDetailColumnLabels = Object.fromEntries(
 export const CashVoucherDetailColumnWidths = Object.fromEntries(
   CashVoucherDetailColumns.map(({ id, width }) => [id, width]),
 ) as Record<CashVoucherDetailColumnId, number>;
+export const CashVoucherFrozenDetailColumnIds = new Set<CashVoucherDetailColumnId>(["partyName", "disbursementType"]);
 export const CashVoucherProtectedDetailColumnIds = new Set<CashVoucherDetailColumnId>(
   CashVoucherDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
 );
 
 // Accounting entry table columns
 export const CashVoucherAccountingColumns = [
-  { id: "partyName", label: "Party Name", width: 220, defaultVisible: true, protected: false },
   { id: "accountCode", label: "Account Code", width: 160, defaultVisible: true, protected: false },
   { id: "accountName", label: "Account Title", width: 220, defaultVisible: true, protected: true },
   { id: "debit", label: "Debit", width: 105, defaultVisible: true, protected: true },
   { id: "credit", label: "Credit", width: 105, defaultVisible: true, protected: true },
+  { id: "partyName", label: "Party Name", width: 220, defaultVisible: true, protected: false },
   { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: false },
   { id: "refId", label: "Reference No", width: 170, defaultVisible: false, protected: false },
 ] as const satisfies readonly CashVoucherEntryColumnConfig<CashVoucherAccountingColumnId>[];

@@ -7,9 +7,11 @@ import type {
   ModuleSettingsResponseDto,
   SaveCashAdvanceSettingsDto,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
-import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 
-export type CashAdvanceSettings = CashAdvanceSettingsResponseDto & { approvalAmountEnabled: boolean };
+export type CashAdvanceSettings = CashAdvanceSettingsResponseDto & {
+  approvalAmountEnabled: boolean;
+  journalVoucherReleaseMode: "COMBINED" | "SEPARATE";
+};
 
 export type ModuleSettingsData = Omit<ModuleSettingsResponseDto, "cashAdvance"> & { cashAdvance: CashAdvanceSettings };
 
@@ -18,7 +20,9 @@ export async function fetchModuleSettings(branchUnitId?: number | null): Promise
   return { ...result, cashAdvance: {
     ...result.cashAdvance,
     approvalAmountEnabled: result.cashAdvance.approvalAmountEnabled ?? false,
-    allowedRefundDocumentTypes: result.cashAdvance.allowedRefundDocumentTypes ?? CashAdvanceRefundDocumentOptions.map((option) => option.value),
+    autoCloseEnabled: result.cashAdvance.autoCloseEnabled ?? true,
+    journalVoucherReleaseMode: result.cashAdvance.journalVoucherReleaseMode ?? "COMBINED",
+    allowedRefundDocumentTypes: result.cashAdvance.allowedRefundDocumentTypes?.length ? result.cashAdvance.allowedRefundDocumentTypes : ["AR"],
   } };
 }
 

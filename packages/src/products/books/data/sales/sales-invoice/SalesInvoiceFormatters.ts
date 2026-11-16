@@ -1,14 +1,6 @@
-export function formatSalesInvoiceCurrency(amount: number, currency = "PHP") {
-  const currencyCode = currency.toUpperCase() || "PHP";
-
-  try {
-    return new Intl.NumberFormat("en-PH", {
-      currency: currencyCode,
-      style: "currency",
-    }).format(amount);
-  } catch {
-    return `${currencyCode} ${amount.toFixed(2)}`;
-  }
+export function formatSalesInvoiceCurrency(amount: number, _currency = "PHP") {
+  const formatted = Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return amount < 0 ? `(${formatted})` : formatted;
 }
 
 export function formatSalesInvoiceDate(value: string) {

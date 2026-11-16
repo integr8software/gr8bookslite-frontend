@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { formatCashAdvanceAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
@@ -20,22 +21,28 @@ type Props = {
   requestedAmount: string;
   summary?: SettlementSummary;
   transactionNo?: string;
+  canCreateCv?: boolean;
+  canCreateDv?: boolean;
+  onCreateRelease?: (kind: "CV" | "DV") => void;
 };
 
-export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetry, onClose, isClosing, requestedAmount, summary, transactionNo }: Props) {
+export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetry, onClose, isClosing, requestedAmount, summary, transactionNo, canCreateCv, canCreateDv, onCreateRelease }: Props) {
   const displayCurrency = (summary?.currencyCode || currency).trim() || "PHP";
   const requested = Number(summary?.amounts.requested ?? requestedAmount);
   const approved = Number(summary?.amounts.approved ?? 0);
   const cancelled = Number(summary?.amounts.releaseCancelled ?? 0);
   const released = Number(summary?.amounts.released ?? 0);
   const availableToRelease = Math.max(0, approved - cancelled - released);
+  const pendingReleaseAmount = summary?.pendingReleaseDocuments.reduce((sum, document) => sum + Number(document.amount), 0) ?? 0;
+  const availableForNewRelease = Math.max(0, availableToRelease - pendingReleaseAmount);
   const liquidated = Number(summary?.amounts.liquidated ?? 0);
+  const employeePayable = Number(summary?.amounts.employeePayable ?? Math.max(0, liquidated - released));
   const grossLiquidated = Number(summary?.amounts.grossLiquidated ?? liquidated);
   const withholding = Number(summary?.amounts.liquidationWithholding ?? 0);
   const refunded = Number(summary?.amounts.refunded ?? 0);
   const reimbursed = Number(summary?.amounts.reimbursed ?? 0);
   const settlementBalance = Number(summary?.amounts.advanceOutstanding ?? 0) + Number(summary?.amounts.reimbursementOutstanding ?? 0);
-  const format = (amount: number) => `${displayCurrency} ${formatAmount(amount)}`;
+  const format = (amount: number) => formatAmount(amount);
   const groups = [
     {
       title: "Request & Release",
@@ -54,7 +61,7 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
         { label: "Gross Expenses (VAT Included)", amount: grossLiquidated },
         { label: "Less Withholding Tax", amount: withholding },
         { label: "Liquidated Amount (Net Paid)", amount: liquidated },
-        { label: "Unliquidated Amount", amount: Math.max(0, released - liquidated) },
+        { label: "Unliquidated Amount", amount: Math.max(0, released - (liquidated - employeePayable)) },
       ],
       totalLabel: null,
       totalAmount: 0,
@@ -106,6 +113,15 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
             </div>
           ))}
         </div>
+        {availableForNewRelease > 0 && onCreateRelease && (canCreateCv || canCreateDv) ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-darknavy/15 pt-3 text-sm text-darknavy">
+            <p>Available for another release: <strong>{format(availableForNewRelease)}</strong></p>
+            <div className="flex flex-wrap gap-2">
+              {canCreateCv ? <button type="button" className="rounded-md border border-skyblue/40 px-3 py-2 font-semibold text-skyblue hover:bg-skyblue/10" onClick={() => onCreateRelease("CV")}>Create Cash Voucher release</button> : null}
+              {canCreateDv ? <button type="button" className="rounded-md border border-skyblue/40 px-3 py-2 font-semibold text-skyblue hover:bg-skyblue/10" onClick={() => onCreateRelease("DV")}>Create Disbursement Voucher release</button> : null}
+            </div>
+          </div>
+        ) : null}
         <CashAdvanceSettlementActions currency={displayCurrency} summary={summary} transactionNo={transactionNo} />
         {summary?.canClose && summary.lifecycle !== "Closed" ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-darknavy/15 pt-3 text-sm text-darknavy">
@@ -124,12 +140,13 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
   );
 }
 
-export function CashAdvanceSettlementActions({ currency, summary, transactionNo, journalVoucherId }: { currency: string; summary?: SettlementSummary; transactionNo?: string; journalVoucherId?: string }) {
-  const amount = (value: string) => `${currency} ${formatCashAdvanceAmount(Number(value))}`;
+export function CashAdvanceSettlementActions({ summary, transactionNo, journalVoucherId }: { currency: string; summary?: SettlementSummary; transactionNo?: string; journalVoucherId?: string }) {
+  const amount = (value: string) => formatCashAdvanceAmount(Number(value));
   const pendingRefund = summary?.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const pendingReimbursement = summary?.documents.some((document) => document.purpose === "REIMBURSEMENT" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
   const refundQuery = transactionNo ? new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" }) : null;
-  const reimbursementQuery = transactionNo ? new URLSearchParams({ sourceCaNo: transactionNo, sourceJvId: journalVoucherId ?? "", settlement: "reimbursement" }) : null;
+  const reimbursementQuery = transactionNo && summary?.reimbursementJournalId
+    ? new URLSearchParams({ sourceCaNo: transactionNo, sourceJvId: summary.reimbursementJournalId, settlement: "reimbursement" }) : null;
   const actionClass = "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-skyblue/40 px-3 py-1.5 text-center text-sm font-semibold text-skyblue hover:bg-skyblue/10";
   const needsRefund = summary?.outcome === "For Refund" && Number(summary.amounts.advanceOutstanding) > 0;
   const needsReimbursement = summary?.outcome === "For Reimbursement" && Number(summary.amounts.reimbursementOutstanding) > 0;
@@ -139,9 +156,9 @@ export function CashAdvanceSettlementActions({ currency, summary, transactionNo,
     (summary.allowMultipleRefundDestinations || !summary.refundDocumentType || summary.refundDocumentType === type);
   const reimbursementJournalId = summary?.reimbursementJournalId;
   const showReimbursementActions = needsReimbursement && !pendingReimbursement && !summary.classificationWarning &&
-    reimbursementJournalId && summary.permissions.canCreateReimbursementCheck && (!journalVoucherId || journalVoucherId === reimbursementJournalId);
+    reimbursementJournalId && (summary.permissions.canCreateReimbursementCash || summary.permissions.canCreateReimbursementCheck);
 
-  return (summary && (needsRefund || needsReimbursement || summary.classificationWarning || summary.historicalWarning) ?
+  return (summary && (needsRefund || needsReimbursement || summary.classificationWarning || summary.reimbursementWarning || summary.historicalWarning) ?
         <div className="mt-4 w-full border-t border-darknavy/15 pt-3 text-sm text-darknavy">
           {needsRefund && pendingRefund ? <p role="status" className="mt-2 text-right text-xs">A return receipt is in progress.</p> : null}
           {needsReimbursement ? <p className="text-right">Reimbursement outstanding: <strong>{amount(summary.amounts.reimbursementOutstanding)}</strong></p> : null}
@@ -156,7 +173,10 @@ export function CashAdvanceSettlementActions({ currency, summary, transactionNo,
               {summary.permissions.canCreateAr && canRefundTo("AR") ? <Link className={actionClass} href={`${AcknowledgementReceiptHref}/add?${refundQuery}`}>Return unused advance through Acknowledgement Receipt</Link> : null}
             </> : null}
             {showReimbursementActions ? (journalVoucherId ? (
-              <Link className={actionClass} href={`${DisbursementVoucherAddLink}?${reimbursementQuery}`}>Create Reimbursement Check Voucher</Link>
+              <>
+                {summary.permissions.canCreateReimbursementCash ? <Link className={actionClass} href={`${CashVoucherAddLink}?${reimbursementQuery}`}>Create Reimbursement Cash Voucher</Link> : null}
+                {summary.permissions.canCreateReimbursementCheck ? <Link className={actionClass} href={`${DisbursementVoucherAddLink}?${reimbursementQuery}`}>Create Reimbursement Disbursement Voucher</Link> : null}
+              </>
             ) : (
               <Link className={actionClass} href={`${JournalVoucherHref}/view/${reimbursementJournalId}`}>Open Liquidation Journal Voucher</Link>
             )) : null}

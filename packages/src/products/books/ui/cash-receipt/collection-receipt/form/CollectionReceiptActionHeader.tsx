@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
+import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
 import {
   CollectionReceiptCopyFromRecords,
   CollectionReceiptCopySources,
@@ -19,12 +20,17 @@ type CollectionReceiptActionHeaderProps = {
   baseHref: string;
   copyFromRecords?: CollectionReceiptCopyFromRecord[];
   copyFromSources?: string[];
+  isCopyFromLoading?: boolean;
+  onCopyFromSourceOpen?: (source: string) => Promise<void> | void;
   mode: CollectionReceiptActionMode;
+  hasDiscardableChanges: boolean;
   isSubmitting: boolean;
   recordId?: string;
   receiptLabel?: string;
   values: CollectionReceiptFormValues;
   onCopyFrom: (recordIds: string[]) => void;
+  onBack: () => void;
+  onDiscard: () => void;
   onPreview: () => void;
   onSubmit: () => void;
   onSaveDraft: () => void;
@@ -34,9 +40,14 @@ export function CollectionReceiptActionHeader({
   baseHref,
   copyFromRecords = CollectionReceiptCopyFromRecords,
   copyFromSources = CollectionReceiptCopySources,
+  isCopyFromLoading = false,
+  onCopyFromSourceOpen,
   mode,
+  hasDiscardableChanges,
   isSubmitting,
+  onBack,
   onCopyFrom,
+  onDiscard,
   onPreview,
   onSubmit,
   onSaveDraft,
@@ -59,8 +70,8 @@ export function CollectionReceiptActionHeader({
       title={title}
       description={
         mode === "view"
-          ? `Review this ${receiptLabel.toLowerCase()}, its collection details, and accounting entries.`
-          : `Enter customer and collection details for this ${receiptLabel.toLowerCase()}, then review the accounting entries.`
+          ? `Review this ${receiptLabel.toLowerCase()} and its collection details.`
+          : `Enter customer and collection details for this ${receiptLabel.toLowerCase()}.`
       }
       actionsClassName="items-center gap-1"
       actions={
@@ -73,12 +84,13 @@ export function CollectionReceiptActionHeader({
             />
           ) : (
             <>
-              <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
+              <Link href={baseHref} className={moduleHeaderActionClassNames.secondary} onClick={onBack}>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
               </Link>
+              <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={baseHref} mode={mode} onDiscard={onDiscard} />
               <ReportPreviewAction onPreview={onPreview} />
-              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
+              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} isLoading={isCopyFromLoading} onApply={onCopyFrom} onSourceOpen={onCopyFromSourceOpen} />
               <ModuleActionButton
                 disabled={isSubmitting}
                 label={mode === "edit" ? "Update" : "Save"}

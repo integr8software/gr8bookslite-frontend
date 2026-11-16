@@ -135,9 +135,9 @@ export function RequestForPaymentDetailsFields({
 
   return (
     <div className="grid gap-2.5 xl:grid-cols-2">
-      <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
-        <div className="grid min-w-0 gap-2.5 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)] @min-[700px]:[&>div:nth-child(3)>div]:grid-cols-[max-content_minmax(0,1fr)]">
-          <div className="min-w-0 @min-[700px]:col-span-2">
+      <TransactionSection collapsible number={1} title="General Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
+        <div className="grid min-w-0 content-start gap-2.5">
+          <div className="min-w-0">
             <TransactionField compact label="Requestor Name" error={page.errors.partyName} isRequired>
               <AppLookupDropdown
                 value={page.values.partyCode}
@@ -193,7 +193,7 @@ export function RequestForPaymentDetailsFields({
             </TransactionField>
           </div>
 
-          <div className="min-w-0 @min-[700px]:col-span-2">
+          <div className="min-w-0">
             <TransactionField compact label="Payment Method" error={page.errors.paymentTypeName} isRequired>
               <AppAdvancedDropdown
                 value={page.values.paymentTypeName?.trim().toLowerCase() === "cash"
@@ -226,7 +226,7 @@ export function RequestForPaymentDetailsFields({
             </TransactionField>
           </div>
 
-          <div className="min-w-0 @min-[700px]:col-span-2">
+          <div className="min-w-0">
             <TransactionField compact label="Remarks">
               <AppLimitedTextarea
                 value={page.values.remarks}
@@ -240,8 +240,8 @@ export function RequestForPaymentDetailsFields({
           </div>
         </div>
       </TransactionSection>
-      <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
-        <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[480px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
+      <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
+        <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
           <TransactionTextField compact
             value={page.values.transactionNo}
             isReadonly

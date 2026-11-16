@@ -12,6 +12,8 @@ import type {
 import type { CashAdvanceStatus } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 
 export const CashAdvanceLink = getModuleRoute("CA");
+export const CashAdvanceRelatedApprovalModules = ["CA", "CV", "DV", "JV", "AR", "CR", "OR"];
+
 export const CashAdvanceRefundDocumentOptions = [
   { value: "AR", label: "Acknowledgement Receipt (AR)" },
   { value: "CR", label: "Collection Receipt (CR)" },
@@ -32,7 +34,7 @@ export const CashAdvanceTablePaginationStorageKey = "cash-disbursement-cash-adva
 export const CashAdvanceOverviewColumnWidths = {
   ...TransactionOverviewColumnWidths,
   partyName: 220,
-  actions: TransactionOverviewColumnWidths.actions,
+  actions: 280,
 } as const;
 
 export const CashAdvanceStatuses = {
@@ -339,11 +341,11 @@ export const CashAdvanceProtectedItemColumnIds = new Set(["partyName", "amount"]
 export const CashAdvanceAccountingTablePreferencesStorageKey = "gr8books:cash-advance:accounting-table-preferences";
 
 export const CashAdvanceDefaultAccountingColumnIds: CashAdvanceAccountingColumnId[] = [
-  "partyName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
+  "partyName",
   "particulars",
 ];
 

@@ -371,6 +371,7 @@ export const RevolvingFundItemColumnWidths: Record<RevolvingFundItemColumnId, nu
   type: 220,
   disburseAmount: 135,
 };
+export const RevolvingFundFrozenItemColumnIds = new Set<RevolvingFundItemColumnId>(["supplierName", "disbursementType"]);
 export const RevolvingFundProtectedItemColumnIds = new Set<RevolvingFundItemColumnId>([
   "disbursementType",
   "amount",
@@ -378,11 +379,11 @@ export const RevolvingFundProtectedItemColumnIds = new Set<RevolvingFundItemColu
   "disburseAmount",
 ]);
 export const RevolvingFundDefaultAccountingColumnIds: RevolvingFundAccountingColumnId[] = [
-  "partyName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
+  "partyName",
   "particulars",
 ];
 export const RevolvingFundDefaultVisibleAccountingColumnIds: RevolvingFundAccountingColumnId[] = [

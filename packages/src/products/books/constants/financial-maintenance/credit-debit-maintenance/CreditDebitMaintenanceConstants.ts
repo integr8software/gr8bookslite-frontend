@@ -11,11 +11,11 @@ export const CreditDebitMaintenanceQueryKeys = {
   all: [CreditDebitMaintenanceQueryKey] as const,
   byKind: (kind: "Credit" | "Debit") => [CreditDebitMaintenanceQueryKey, kind] as const,
 };
-export const CreditDebitMemoKindOptions = ["Credit", "Debit"] as const;
+export const CreditDebitMemoKindOptions = ["Debit", "Credit"] as const;
 export const CreditDebitMaintenanceStatusOptions = ["Active", "Inactive"] as const;
 export const CreditDebitMaintenanceTableColumns: ColumnDef<CreditDebitMaintenanceRecord>[] = [
   { accessorKey: "memoType", header: "Memo Type", meta: { label: "Memo Type", className: "w-[20%]" } },
-  { accessorKey: "memoKind", header: "Credit / Debit", meta: { label: "Credit / Debit", className: "w-[10%]" } },
+  { accessorKey: "memoKind", header: "Debit / Credit", meta: { label: "Debit / Credit", className: "w-[10%]" } },
   { accessorKey: "purpose", header: "Purpose", meta: { label: "Purpose", className: "w-[27%]" } },
   { accessorKey: "defaultAccount", header: "Default Account", meta: { label: "Default Account", className: "w-[25%]" } },
   { accessorKey: "status", header: "Status", meta: { label: "Status", className: "w-[8%]" } },
@@ -23,7 +23,7 @@ export const CreditDebitMaintenanceTableColumns: ColumnDef<CreditDebitMaintenanc
 ];
 export const CreditDebitMaintenanceExportColumns: ModuleTableExportColumn<CreditDebitMaintenanceRecord>[] = [
   { id: "memoType", header: "Memo Type", value: (row) => row.memoType },
-  { id: "memoKind", header: "Credit / Debit", value: (row) => row.memoKind },
+  { id: "memoKind", header: "Debit / Credit", value: (row) => row.memoKind },
   { id: "purpose", header: "Purpose", value: (row) => row.purpose },
   { id: "defaultAccount", header: "Default Account", value: (row) => row.defaultAccount },
   { id: "status", header: "Status", value: (row) => row.status },

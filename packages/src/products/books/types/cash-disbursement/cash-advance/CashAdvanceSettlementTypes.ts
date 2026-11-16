@@ -32,6 +32,7 @@ export type SettlementSummary = {
     canCancel: boolean;
     canCreateCv: boolean;
     canCreateDv: boolean;
+    canCreateReimbursementCash?: boolean;
     canCreateReimbursementCheck?: boolean;
     canCreateAr: boolean;
     canCreateCr: boolean;
@@ -48,7 +49,7 @@ export type SettlementSummary = {
     | "reimbursementOutstanding"
     | "releaseCancelled",
     string
-  > & { grossLiquidated?: string; liquidationWithholding?: string };
+  > & { employeePayable?: string; grossLiquidated?: string; liquidationWithholding?: string };
   documents: Array<{
     id: string;
     type: "CV" | "DV" | "AR" | "CR" | "OR";
@@ -76,5 +77,6 @@ export type SettlementSummary = {
     amount: string | null;
     sourceType: "CV" | "DV";
     sourceDocumentId: string;
+    sources?: Array<{ type: "CV" | "DV"; documentId: string }>;
   }>;
 };

@@ -155,7 +155,7 @@ export function ModuleActionMenu({
 							ref={menuRef}
 							role="menu"
 							style={menuStyle}
-							className="fixed z-[80] grid w-max max-w-[calc(100vw-16px)] gap-1 rounded-lg border border-darknavy/10 bg-white p-1.5 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
+							className="fixed z-[80] grid max-h-[min(70vh,36rem)] w-max max-w-[calc(100vw-16px)] gap-1 overflow-y-auto rounded-lg border border-darknavy/10 bg-white p-1.5 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
 						>
 							{items.map((item) => (
 								<ModuleActionMenuItemView

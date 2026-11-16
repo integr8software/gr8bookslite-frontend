@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ModuleSystemsControllerListAvailableModulesV1Params,
   SaveModuleSystemModulesDto,
   SaveModuleSystemSidebarDto,
   UpdateModuleSystemStatusDto,
@@ -212,13 +213,14 @@ export const useModuleSystemsControllerCreateSystemV1 = <TError = unknown,
  * @summary List available modules for module systems
  */
 export const moduleSystemsControllerListAvailableModulesV1 = (
-
+    params?: ModuleSystemsControllerListAvailableModulesV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/master/module-systems/modules`, method: 'GET', signal
+      {url: `/api/v1/master/module-systems/modules`, method: 'GET',
+        params, signal
     },
       options);
     }
@@ -226,23 +228,23 @@ export const moduleSystemsControllerListAvailableModulesV1 = (
 
 
 
-export const getModuleSystemsControllerListAvailableModulesV1QueryKey = () => {
+export const getModuleSystemsControllerListAvailableModulesV1QueryKey = (params?: ModuleSystemsControllerListAvailableModulesV1Params,) => {
     return [
-    `/api/v1/master/module-systems/modules`
+    `/api/v1/master/module-systems/modules`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getModuleSystemsControllerListAvailableModulesV1QueryOptions = <TData = Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export const getModuleSystemsControllerListAvailableModulesV1QueryOptions = <TData = Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError = unknown>(params?: ModuleSystemsControllerListAvailableModulesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getModuleSystemsControllerListAvailableModulesV1QueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getModuleSystemsControllerListAvailableModulesV1QueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>> = ({ signal }) => moduleSystemsControllerListAvailableModulesV1(requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>> = ({ signal }) => moduleSystemsControllerListAvailableModulesV1(params, requestOptions, signal);
 
 
 
@@ -256,7 +258,7 @@ export type ModuleSystemsControllerListAvailableModulesV1QueryError = unknown
 
 
 export function useModuleSystemsControllerListAvailableModulesV1<TData = Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>> & Pick<
+ params: undefined |  ModuleSystemsControllerListAvailableModulesV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>,
           TError,
@@ -266,7 +268,7 @@ export function useModuleSystemsControllerListAvailableModulesV1<TData = Awaited
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useModuleSystemsControllerListAvailableModulesV1<TData = Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>> & Pick<
+ params?: ModuleSystemsControllerListAvailableModulesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>,
           TError,
@@ -276,7 +278,7 @@ export function useModuleSystemsControllerListAvailableModulesV1<TData = Awaited
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useModuleSystemsControllerListAvailableModulesV1<TData = Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ params?: ModuleSystemsControllerListAvailableModulesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -284,11 +286,11 @@ export function useModuleSystemsControllerListAvailableModulesV1<TData = Awaited
  */
 
 export function useModuleSystemsControllerListAvailableModulesV1<TData = Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ params?: ModuleSystemsControllerListAvailableModulesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getModuleSystemsControllerListAvailableModulesV1QueryOptions(options)
+  const queryOptions = getModuleSystemsControllerListAvailableModulesV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

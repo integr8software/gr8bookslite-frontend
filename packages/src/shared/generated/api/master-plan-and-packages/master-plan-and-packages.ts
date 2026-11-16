@@ -25,7 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  CreateMasterPlanAndPackageDto
+  CreateMasterPlanAndPackageDto,
+  UpdateMasterPlanAndPackageDto,
+  UpdateMasterPlanAndPackageStatusDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/frontend/shared/services/api/OrvalApiClient';
@@ -204,4 +206,132 @@ export const useMasterPlanAndPackagesControllerCreatePlanV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getMasterPlanAndPackagesControllerCreatePlanV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update a master subscription plan and package
+ */
+export const masterPlanAndPackagesControllerUpdatePlanV1 = (
+    planId: number,
+    updateMasterPlanAndPackageDto: UpdateMasterPlanAndPackageDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/master/plan-and-packages/${planId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateMasterPlanAndPackageDto, signal
+    },
+      options);
+    }
+
+
+
+export const getMasterPlanAndPackagesControllerUpdatePlanV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdatePlanV1>>, TError,{planId: number;data: UpdateMasterPlanAndPackageDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdatePlanV1>>, TError,{planId: number;data: UpdateMasterPlanAndPackageDto}, TContext> => {
+
+const mutationKey = ['masterPlanAndPackagesControllerUpdatePlanV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdatePlanV1>>, {planId: number;data: UpdateMasterPlanAndPackageDto}> = (props) => {
+          const {planId,data} = props ?? {};
+
+          return  masterPlanAndPackagesControllerUpdatePlanV1(planId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MasterPlanAndPackagesControllerUpdatePlanV1MutationResult = NonNullable<Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdatePlanV1>>>
+    export type MasterPlanAndPackagesControllerUpdatePlanV1MutationBody = UpdateMasterPlanAndPackageDto
+    export type MasterPlanAndPackagesControllerUpdatePlanV1MutationError = unknown
+
+    /**
+ * @summary Update a master subscription plan and package
+ */
+export const useMasterPlanAndPackagesControllerUpdatePlanV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdatePlanV1>>, TError,{planId: number;data: UpdateMasterPlanAndPackageDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdatePlanV1>>,
+        TError,
+        {planId: number;data: UpdateMasterPlanAndPackageDto},
+        TContext
+      > => {
+      return useMutation(getMasterPlanAndPackagesControllerUpdatePlanV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update a master subscription plan and package status
+ */
+export const masterPlanAndPackagesControllerUpdateStatusV1 = (
+    planId: number,
+    updateMasterPlanAndPackageStatusDto: UpdateMasterPlanAndPackageStatusDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/master/plan-and-packages/${planId}/status`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateMasterPlanAndPackageStatusDto, signal
+    },
+      options);
+    }
+
+
+
+export const getMasterPlanAndPackagesControllerUpdateStatusV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdateStatusV1>>, TError,{planId: number;data: UpdateMasterPlanAndPackageStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdateStatusV1>>, TError,{planId: number;data: UpdateMasterPlanAndPackageStatusDto}, TContext> => {
+
+const mutationKey = ['masterPlanAndPackagesControllerUpdateStatusV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdateStatusV1>>, {planId: number;data: UpdateMasterPlanAndPackageStatusDto}> = (props) => {
+          const {planId,data} = props ?? {};
+
+          return  masterPlanAndPackagesControllerUpdateStatusV1(planId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MasterPlanAndPackagesControllerUpdateStatusV1MutationResult = NonNullable<Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdateStatusV1>>>
+    export type MasterPlanAndPackagesControllerUpdateStatusV1MutationBody = UpdateMasterPlanAndPackageStatusDto
+    export type MasterPlanAndPackagesControllerUpdateStatusV1MutationError = unknown
+
+    /**
+ * @summary Update a master subscription plan and package status
+ */
+export const useMasterPlanAndPackagesControllerUpdateStatusV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdateStatusV1>>, TError,{planId: number;data: UpdateMasterPlanAndPackageStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof masterPlanAndPackagesControllerUpdateStatusV1>>,
+        TError,
+        {planId: number;data: UpdateMasterPlanAndPackageStatusDto},
+        TContext
+      > => {
+      return useMutation(getMasterPlanAndPackagesControllerUpdateStatusV1MutationOptions(options), queryClient);
     }

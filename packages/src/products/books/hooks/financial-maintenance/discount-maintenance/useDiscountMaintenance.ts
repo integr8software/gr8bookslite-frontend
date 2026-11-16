@@ -84,6 +84,11 @@ export function useDiscountMaintenanceStore<TSelected = DiscountStoreState>(
   const addDiscountMutation = useMutation({
     mutationFn: createDiscount,
     onSuccess: (savedDiscount) => {
+      queryClient.setQueryData<DiscountMaintenanceListResult>(DiscountMaintenanceQueryKeys.discounts(), (current) =>
+        current && !current.discounts.some((discount) => discount.id === savedDiscount.id)
+          ? { ...current, discounts: [...current.discounts, savedDiscount] }
+          : current,
+      );
       void queryClient.invalidateQueries({
         queryKey: DiscountMaintenanceQueryKeys.all(),
       });
@@ -116,10 +121,13 @@ export function useDiscountMaintenanceStore<TSelected = DiscountStoreState>(
 
   const updateDiscountMutation = useMutation({
     mutationFn: updateDiscount,
-    onSuccess: (_, updatedDiscount) => {
+    onSuccess: (savedDiscount, updatedDiscount) => {
       const previousDiscount = discountsQuery.data?.discounts.find((discount) => discount.id === updatedDiscount.id);
       const didStatusChange = previousDiscount && previousDiscount.status !== updatedDiscount.status;
 
+      queryClient.setQueryData<DiscountMaintenanceListResult>(DiscountMaintenanceQueryKeys.discounts(), (current) =>
+        current ? { ...current, discounts: current.discounts.map((discount) => discount.id === savedDiscount.id ? savedDiscount : discount) } : current,
+      );
       void queryClient.invalidateQueries({
         queryKey: DiscountMaintenanceQueryKeys.all(),
       });

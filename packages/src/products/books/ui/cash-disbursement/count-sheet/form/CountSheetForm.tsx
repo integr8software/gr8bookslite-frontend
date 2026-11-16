@@ -239,8 +239,8 @@ export function CountSheetForm({
       <div className="grid min-w-0 gap-5">
 
       <div className="grid min-w-0 gap-3 xl:grid-cols-2">
-        <TransactionSection number={1} title="General Information" collapsible className="transaction-compact-fields @container min-w-0">
-          <div className="grid min-w-0 gap-2.5 @min-[700px]:grid-cols-2 [&>div]:grid-cols-1 @min-[700px]:[&>div]:grid-cols-[9rem_minmax(0,1fr)]">
+        <TransactionSection number={1} title="General Information" collapsible className="transaction-form-panel transaction-compact-fields">
+          <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
             <TransactionField compact label="Fund Type" isRequired>
               <AppAdvancedDropdown
                 value={form.fundType}
@@ -274,8 +274,8 @@ export function CountSheetForm({
             </TransactionField>
           </div>
         </TransactionSection>
-        <TransactionSection number={2} title="Count Information" collapsible className="transaction-compact-fields @container min-w-0">
-          <div className="grid min-w-0 gap-2.5 @min-[700px]:grid-cols-2 [&>div]:grid-cols-1 @min-[700px]:[&>div]:grid-cols-[8rem_minmax(0,1fr)]">
+        <TransactionSection number={2} title="Count Information" collapsible className="transaction-form-panel transaction-compact-fields">
+          <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
             <TransactionField compact label="Sheet No.">
               <input className={TransactionFieldClassName} value={form.sheetNo} placeholder={!isManualNumbering || (isEdit && form.status === "Submitted") ? "" : "Temporary sheet number"} readOnly={!isManualNumbering || (isEdit && form.status === "Submitted")} onChange={(event) => setForm({ ...form, sheetNo: event.target.value })} />
             </TransactionField>

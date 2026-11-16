@@ -123,13 +123,10 @@ export function ProvisionalReceiptEntries({
             maintenance.onAddResponsibilityCenter,
           )
         : createProvisionalReceiptAccountingColumns(
-            true,
-            rowHandlers.updateEntry,
             accountingColumnOrder,
             visibleAccountingColumnIds,
             accountingColumnLabels,
             accountingColumnWidths,
-            lookup.partyOptions,
           ),
     [
       accountingColumnLabels,
@@ -163,26 +160,13 @@ export function ProvisionalReceiptEntries({
     <>
     <ModuleDataEntry
       rowNumberColumnWidth={64}
+      fitColumnsToContainer
       isSquare={entryView === ProvisionalReceiptAccountingEntryView}
       columns={columns}
       columnResetLabel="Default"
       columnOptions={columnOptions.filter((option) => option.id !== "partyCode" && (isMultiCheckNumber || (option.id !== "checkNo" && option.id !== "checkDate")))}
       description=""
       emptyRowLabel="entry"
-      exportOptions={
-        entryView === ProvisionalReceiptCollectionEntryView
-          ? [
-              { id: "csv", label: "CSV", onSelect: () => undefined },
-              { id: "excel", label: "Excel", onSelect: () => undefined },
-              { id: "pdf", label: "PDF", onSelect: () => undefined },
-            ]
-          : []
-      }
-      summaryEndContent={entryView === ProvisionalReceiptAccountingEntryView ? (
-        <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
-          Variance: {formatProvisionalReceiptAmount(variance)}
-        </span>
-      ) : undefined}
       isDraggable
       isReadonly={entryView === ProvisionalReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -192,7 +176,7 @@ export function ProvisionalReceiptEntries({
           ? {
               credit: formatProvisionalReceiptAmount(totals.credit),
               debit: formatProvisionalReceiptAmount(totals.debit),
-              particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatProvisionalReceiptAmount(variance)}`,
+              partyName: <span className={joinClasses("block text-left", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>Variance: {formatProvisionalReceiptAmount(variance)}</span>,
             }
           : {
               grossReceipt: formatProvisionalReceiptAmount(totals.grossReceipt),
@@ -207,7 +191,6 @@ export function ProvisionalReceiptEntries({
       onAddRows={rowHandlers.addRows}
       onClearRows={rowHandlers.clearRows}
       onDuplicateRow={rowHandlers.duplicateRow}
-      onImport={entryView === ProvisionalReceiptCollectionEntryView ? () => undefined : undefined}
       onInsertRow={rowHandlers.insertRow}
       onMoveRow={rowHandlers.moveRow}
       onRemoveRow={rowHandlers.removeRow}
@@ -269,7 +252,7 @@ function useProvisionalReceiptEntryMaintenance(
 
 function useProvisionalReceiptEntryLookups() {
   const partyStore = usePartyManagementStore();
-  const collectionTypesQuery = useCollectionTypeLookup();
+  const collectionTypesQuery = useCollectionTypeLookup({ includeReceiptTypes: true });
   const outputVatQuery = useTaxDefaultAccountOptionGroups("output-sales");
   const cwtCodesQuery = useAlphanumericTaxCodes({ taxType: "CWT" });
   const centersQuery = useQuery({

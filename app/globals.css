@@ -794,6 +794,61 @@ select.app-select-control:not(:disabled) {
   font-size: 0.9375rem !important;
 }
 
+.transaction-form-panel {
+  container: transaction-form / inline-size;
+}
+
+.transaction-form-columns,
+.transaction-form-panel [data-transaction-field] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.transaction-form-panel [data-transaction-field] > :is(label, span) {
+  overflow-wrap: anywhere;
+  padding-top: 0;
+}
+
+@container transaction-form (min-width: 22rem) {
+  .transaction-form-panel [data-transaction-field] {
+    grid-template-columns: var(--transaction-form-label-width, min(42%, 10rem)) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .transaction-form-panel [data-transaction-field] > :is(label, span) {
+    padding-top: 0.5rem;
+  }
+}
+
+/* Pair fields only when the panel can fit two usable label and control rows. */
+@container transaction-form (min-width: 36rem) {
+  .transaction-form-columns {
+    --transaction-form-label-width: min(39%, 8.5rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .transaction-form-columns > .col-span-full {
+    --transaction-form-label-width: min(42%, 10rem);
+  }
+
+  .transaction-form-columns > .journal-voucher-remarks-field {
+    /* Match the label width of a field in the first half of this grid. */
+    --transaction-form-label-width: min(calc(19.5% - 0.125rem), 8.5rem);
+  }
+
+  .transaction-form-panel .receipt-currency-row {
+    grid-template-columns: min(42%, 10rem) minmax(0, 1fr) max-content minmax(0, 1fr);
+    column-gap: 0.5rem;
+  }
+
+  .transaction-form-panel .receipt-currency-row > [data-transaction-field] {
+    display: contents;
+  }
+
+  .transaction-form-panel .receipt-header-field {
+    grid-template-columns: 5rem minmax(0, 1fr);
+  }
+}
+
 .transaction-compact-fields:is(.delivery-receipt-form-fields, .sales-invoice-form-fields) label {
   padding-top: 0.25rem !important;
   line-height: 1.25rem;
@@ -849,6 +904,67 @@ select.app-select-control:not(:disabled) {
 .books-compact-drawer form {
   padding-top: 1rem;
   padding-bottom: 1rem;
+}
+
+/* Item maintenance opens in a narrow side drawer, so its forms respond to the
+   drawer's width instead of the viewport breakpoint. */
+.item-maintenance-drawer {
+  container: item-maintenance-drawer / inline-size;
+  overflow-x: clip;
+}
+
+.item-maintenance-drawer > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.item-maintenance-drawer :is(section, .item-basic-information-grid, .item-pricing-grid, .item-basic-information-grid > *, .item-pricing-grid > *) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.item-maintenance-drawer :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea, .app-advanced-dropdown-control) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:root:not([data-app-theme="midnight-dark"]) .item-party-border-colors {
+  --input-border: #000000;
+}
+
+.item-party-border-colors :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea, .app-advanced-dropdown-control, [role="switch"]):not([aria-invalid="true"]):not(.border-red-300) {
+  border-color: var(--input-border) !important;
+}
+
+.item-maintenance-drawer .item-tab-field-wide {
+  grid-column: 1 / -1;
+}
+
+@container item-maintenance-drawer (min-width: 36rem) {
+  .item-maintenance-drawer :is(.item-basic-information-grid, .item-pricing-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container item-maintenance-drawer (min-width: 40rem) {
+  .item-maintenance-drawer :is(.item-basic-information-grid, .item-pricing-grid) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.item-price-lists-cards {
+  display: none;
+}
+
+@container item-maintenance-drawer (max-width: 63.999rem) {
+  .item-maintenance-drawer .item-price-lists-table {
+    display: none;
+  }
+
+  .item-maintenance-drawer .item-price-lists-cards {
+    display: grid;
+  }
 }
 
 .books-compact-drawer :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, .app-advanced-dropdown-control) {

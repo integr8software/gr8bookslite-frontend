@@ -205,6 +205,7 @@ export const PettyCashVoucherItemColumnWidths = Object.fromEntries([
   ...PettyCashVoucherDetailColumns.map(({ id, width }) => [id, width]),
   ["type", 220],
 ]) as Record<PettyCashVoucherItemColumnId, number>;
+export const PettyCashVoucherFrozenItemColumnIds = new Set<PettyCashVoucherItemColumnId>(["supplierName", "disbursementType"]);
 export const PettyCashVoucherProtectedItemColumnIds = new Set<PettyCashVoucherItemColumnId>(
   PettyCashVoucherDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
 );
@@ -212,11 +213,11 @@ export const PettyCashVoucherEwtTreatmentOptions = AtcTreatmentSelectionOptions;
 
 // Accounting entry table columns
 export const PettyCashVoucherAccountingColumns = [
-  { id: "partyName", label: "Supplier/Payee Name", width: 220, defaultVisible: true, protected: false },
   { id: "accountCode", label: "Account Code", width: 160, defaultVisible: true, protected: false },
   { id: "accountTitle", label: "Account Title", width: 220, defaultVisible: true, protected: true },
   { id: "debit", label: "Debit", width: 105, defaultVisible: true, protected: true },
   { id: "credit", label: "Credit", width: 105, defaultVisible: true, protected: true },
+  { id: "partyName", label: "Supplier/Payee Name", width: 220, defaultVisible: true, protected: false },
   { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: false },
 ] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherAccountingColumnId>[];
 

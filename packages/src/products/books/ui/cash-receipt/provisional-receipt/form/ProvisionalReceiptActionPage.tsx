@@ -134,6 +134,8 @@ export function ProvisionalReceiptActionPage<TReceipt>({
               section="customer"
               currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
+              isAddMode={mode === "add"}
+              isTransactionNumberReadonly={receiptForm.isTransactionNumberReadonly}
               partyOptions={partyOptions}
               paymentTypeOptions={paymentTypeOptions}
               receiptCodeLabel={receiptCodeLabel}
@@ -150,6 +152,8 @@ export function ProvisionalReceiptActionPage<TReceipt>({
               section="receipt"
               currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
+              isAddMode={mode === "add"}
+              isTransactionNumberReadonly={receiptForm.isTransactionNumberReadonly}
               partyOptions={partyOptions}
               paymentTypeOptions={paymentTypeOptions}
               receiptCodeLabel={receiptCodeLabel}
@@ -191,17 +195,18 @@ export function ProvisionalReceiptActionPage<TReceipt>({
           />
         </TransactionSection>
         <TransactionTotalsSummary
+          customizationKey="provisional-receipt:visible-totals"
           className="[&_dt]:text-black [&_dd]:text-black"
           number={5}
           title="Provisional Receipt Totals"
           rows={[
-            { label: "Subtotal (Gross Amount)", value: `${receiptForm.values.currency} ${formatProvisionalReceiptAmount(receiptTotals.grossReceipt)}` },
-            { label: "Net of VAT", value: `${receiptForm.values.currency} ${formatProvisionalReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat)}` },
-            { label: "Output VAT", value: `${receiptForm.values.currency} ${formatProvisionalReceiptAmount(receiptTotals.vat)}` },
-            { label: "Less: Withholding Tax", value: `− ${receiptForm.values.currency} ${formatProvisionalReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Subtotal (Gross Amount)", value: formatProvisionalReceiptAmount(receiptTotals.grossReceipt) },
+            { label: "Net of VAT", value: formatProvisionalReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
+            { label: "Output VAT", value: formatProvisionalReceiptAmount(receiptTotals.vat) },
+            { label: "Less: Withholding Tax", value: `− ${formatProvisionalReceiptAmount(receiptTotals.ewt)}` },
           ]}
           totalLabel="Total Amount Received"
-          totalValue={`${receiptForm.values.currency} ${formatProvisionalReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
+          totalValue={formatProvisionalReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
         />
         <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
           <ProvisionalReceiptEntries

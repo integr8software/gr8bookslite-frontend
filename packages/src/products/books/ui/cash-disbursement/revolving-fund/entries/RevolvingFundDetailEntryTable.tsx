@@ -3,6 +3,7 @@ import {
   RevolvingFundDefaultItemColumnIds,
   RevolvingFundDefaultVisibleItemColumnIds,
   RevolvingFundDetailTablePreferencesStorageKey,
+  RevolvingFundFrozenItemColumnIds,
   RevolvingFundItemColumnLabels,
   RevolvingFundItemColumnWidths,
   RevolvingFundProtectedItemColumnIds,
@@ -56,7 +57,7 @@ export function RevolvingFundDetailEntryTable({
   vatOptions,
 }: RevolvingFundDetailEntryTableProps) {
   const {
-    columnOrder,
+    columnOrder: savedColumnOrder,
     visibleColumnIds,
     columnWidths,
     columnLabels,
@@ -74,6 +75,14 @@ export function RevolvingFundDetailEntryTable({
     defaultColumnLabels: RevolvingFundItemColumnLabels,
     protectedColumnIds: RevolvingFundProtectedItemColumnIds,
   });
+
+  const columnOrder = useMemo(
+    () => [
+      ...savedColumnOrder.filter((id) => RevolvingFundFrozenItemColumnIds.has(id)),
+      ...savedColumnOrder.filter((id) => !RevolvingFundFrozenItemColumnIds.has(id)),
+    ],
+    [savedColumnOrder],
+  );
 
   const allColumns = useMemo(
     () =>
@@ -145,6 +154,7 @@ export function RevolvingFundDetailEntryTable({
           return {
             ...col,
             header: columnLabels[columnId] || col.header,
+            stickyLeft: RevolvingFundFrozenItemColumnIds.has(columnId),
             width: columnWidths[columnId] ?? col.width,
           };
         })
@@ -165,7 +175,11 @@ export function RevolvingFundDetailEntryTable({
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
-    if (isItemColumnId(fromId) && isItemColumnId(toId)) {
+    if (
+      isItemColumnId(fromId) &&
+      isItemColumnId(toId) &&
+      RevolvingFundFrozenItemColumnIds.has(fromId) === RevolvingFundFrozenItemColumnIds.has(toId)
+    ) {
       moveColumn(fromId, toId);
     }
   }

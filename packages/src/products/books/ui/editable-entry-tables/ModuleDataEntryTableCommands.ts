@@ -239,11 +239,11 @@ function scrollModuleDataEntryCellIntoView(
 ) {
 	cell.scrollIntoView({ block: "nearest", inline: "nearest" });
 
-	if (!tableElement) {
+	if (!tableElement || cell.style.position === "sticky") {
 		return;
 	}
 
-	const stickyLeftOffset = getStickyRowNumberColumnWidth(tableElement);
+	const stickyLeftOffset = getFrozenPaneWidth(tableElement);
 
 	if (stickyLeftOffset <= 0) {
 		return;
@@ -264,22 +264,18 @@ function scrollModuleDataEntryCellIntoView(
 	}
 }
 
-function getStickyRowNumberColumnWidth(tableElement: HTMLDivElement) {
-	const header = tableElement.querySelector<HTMLElement>(
-		"[data-row-number-header]",
+function getFrozenPaneWidth(tableElement: HTMLDivElement) {
+	const headers = tableElement.querySelectorAll<HTMLElement>(
+		"thead [data-row-number-header], thead [data-sticky-left]",
 	);
-
-	if (!header || typeof window === "undefined") {
-		return 0;
+	let width = 0;
+	for (const header of headers) {
+		const style = window.getComputedStyle(header);
+		if (style.position === "sticky" && style.left !== "auto") {
+			width += header.getBoundingClientRect().width;
+		}
 	}
-
-	const style = window.getComputedStyle(header);
-
-	if (style.position !== "sticky" || style.left === "auto") {
-		return 0;
-	}
-
-	return header.getBoundingClientRect().width;
+	return width;
 }
 
 export function exitModuleDataEntryCellEditor(target: EventTarget | null) {

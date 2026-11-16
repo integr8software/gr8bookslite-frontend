@@ -2,6 +2,8 @@ import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigatio
 
 export const SalesOrderHref = getModuleRoute("SO");
 
+export const SalesOrderApprovedStatus = "Approved" as const;
+
 export const SalesOrderTablePaginationStorageKey = "sales.sales-order";
 
 export const DefaultVisibleSalesOrderColumnIds = ["itemCode", "itemName", "quantity", "itemPrice", "netAmount"] as const;

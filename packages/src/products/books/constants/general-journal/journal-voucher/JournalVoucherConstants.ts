@@ -35,6 +35,11 @@ export const JournalVoucherTableColumns = [
     className: "w-[11rem]",
   },
   {
+    key: "totalDebit",
+    label: "Amount",
+    className: "w-[11rem] text-right",
+  },
+  {
     key: "currencyType",
     label: "Currency",
     className: "w-[8rem]",
@@ -84,6 +89,7 @@ export const JournalVoucherTablePreferencesStorageKey = "gr8booksneo:general-jou
 export const JournalVoucherTablePreferencesModuleKey = "general-journal:journal-voucher";
 export const JournalVoucherDefaultColumnOrder = JournalVoucherTableColumns.map((column) => ("key" in column ? column.key : "actions"));
 export const JournalVoucherDefaultColumnVisibility: VisibilityState = {
+  currencyType: false,
   currencyRate: false,
   createdBy: false,
   createdAt: false,
@@ -135,11 +141,11 @@ export const JournalVoucherActionCopy = {
 } as const;
 
 export const JournalVoucherLineColumnIds = [
-  "partyName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
+  "partyName",
   "particulars",
   "refNo",
 ] as const;

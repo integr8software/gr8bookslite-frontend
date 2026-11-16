@@ -4,12 +4,12 @@ import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modul
 
 export const WarehouseInventoryStockHref = MODULE_ROUTE_MAP.WSI;
 
-export const WarehouseInventoryStockApiPath = "/maintenance/warehouse-inventory-stock";
+export const WarehouseInventoryStockApiPath = "/inventory/warehouse-stock";
 
 export const WarehouseInventoryStockTitle = "Warehouse Inventory Stock";
 
 export const WarehouseInventoryStockDescription =
-	"List warehouse stock by warehouse and location, review movement history, and manage stock adjustment visibility.";
+	"Review opening stock by item and warehouse, and quantities delivered through posted Delivery Receipts.";
 
 export const WarehouseInventoryStockActionLabel = "Refresh Inquiry";
 
@@ -19,8 +19,8 @@ export const WarehouseInventoryStockTableHeaders = [
 	"Category",
 	"UOM",
 	"On Hand",
-	"Reserved",
-	"Available",
+	"Delivered",
+	"Opening Qty",
 	"Inventory Value",
 	"Lot No.",
 	"Serial No.",
@@ -33,8 +33,8 @@ export const WarehouseInventoryStockTableColumns = [
 	{ id: "category", label: "Category", valueIndex: 2, className: "w-[11rem]" },
 	{ id: "uom", label: "UOM", valueIndex: 3, className: "w-[8rem]" },
 	{ id: "onHand", label: "On Hand", valueIndex: 4, className: "w-[9rem]" },
-	{ id: "reserved", label: "Reserved", valueIndex: 5, className: "w-[9rem]" },
-	{ id: "available", label: "Available", valueIndex: 6, className: "w-[9rem]" },
+	{ id: "delivered", label: "Delivered", valueIndex: 5, className: "w-[9rem]" },
+	{ id: "opening", label: "Opening Qty", valueIndex: 6, className: "w-[9rem]" },
 	{
 		id: "inventoryValue",
 		label: "Inventory Value",

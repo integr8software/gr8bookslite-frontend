@@ -100,7 +100,8 @@ export function applyCopyFromRecordToCollectionReceiptForm(
             vatPercent: record.vatPercent || "0",
             cwtCode: record.cwtCode || "",
             cwtPercent: record.cwtPercent || "0",
-            particulars: record.particulars || record.remarks || "",
+            particulars: record.source === "Sales Invoice" && /^service fees$/i.test((record.particulars || record.remarks || "").trim())
+              ? `Collection of ${record.sourceNo}` : record.particulars || record.remarks || "",
             responsibilityCenter: record.responsibilityCenter || "",
             vat: record.vat || "0.0000",
             vatExempt: record.vatExempt || "0.0000",
@@ -121,7 +122,7 @@ export function applyCopyFromRecordToCollectionReceiptForm(
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
     cashAdvanceRefundNo: record.cashAdvanceRefundNo ?? "",
-    remarks: record.remarks || `Copied from ${record.source} ${record.sourceNo}`,
+    remarks: record.source === "Sales Invoice" ? record.remarks ?? "" : record.remarks || `Copied from ${record.source} ${record.sourceNo}`,
     lineEntries,
   };
 }
@@ -146,7 +147,7 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
   const partyName = firstRecord.partyName || firstRecord.customerName || currentValues.customerName;
   const partyCode = firstRecord.partyCode || currentValues.partyCode;
   const combinedRefNo = records.map((record) => record.sourceNo).join(", ");
-  const combinedRemarks = records.map((record) => record.remarks || `Copied from ${record.source} ${record.sourceNo}`).join("\n");
+  const combinedRemarks = records.map((record) => record.source === "Sales Invoice" ? record.remarks?.trim() : record.remarks || `Copied from ${record.source} ${record.sourceNo}`).filter(Boolean).join("\n");
 
   const lineEntries: CollectionReceiptLineEntry[] = records.flatMap((record, index) => {
     if (record.lineEntries && record.lineEntries.length > 0) {
@@ -182,7 +183,8 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
         vatPercent: record.vatPercent || "0",
         cwtCode: record.cwtCode || "",
         cwtPercent: record.cwtPercent || "0",
-        particulars: record.particulars || record.remarks || "",
+        particulars: record.source === "Sales Invoice" && /^service fees$/i.test((record.particulars || record.remarks || "").trim())
+          ? `Collection of ${record.sourceNo}` : record.particulars || record.remarks || "",
         responsibilityCenter: record.responsibilityCenter || "",
         vat: record.vat || "0.0000",
         vatExempt: record.vatExempt || "0.0000",
@@ -240,6 +242,7 @@ export function createBlankCollectionReceiptLineEntry(overrides: Partial<Collect
 
 export function createCollectionReceiptFormValues(): CollectionReceiptFormValues {
   return {
+    discountAmount: 0,
     receiptNo: "",
     receiptDate: new Date().toLocaleDateString("en-CA"),
     referenceNo: "",
@@ -433,17 +436,15 @@ export function roundCollectionReceiptAmount(amount: number) {
 }
 
 export function formatCollectionReceiptAmount(amount: number) {
-  return amount.toLocaleString("en-US", {
+  const formatted = Math.abs(amount).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  return amount < 0 ? `(${formatted})` : formatted;
 }
 
 export function formatCollectionReceiptCurrency(amount: number) {
-  return new Intl.NumberFormat("en-PH", {
-    currency: "PHP",
-    style: "currency",
-  }).format(amount);
+  return formatCollectionReceiptAmount(amount);
 }
 
 export function formatCollectionReceiptDate(value: string) {

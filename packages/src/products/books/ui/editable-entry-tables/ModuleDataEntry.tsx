@@ -52,6 +52,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   collapseOnHeaderClick = false,
   stickySummaryRow = true,
   autoGrow = false,
+  maxVisibleRows,
   fitColumnsToContainer = false,
   isDraggable = false,
   isReadonly,
@@ -239,6 +240,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         canConfigureColumnsWhenReadonly={canConfigureColumnsWhenReadonly}
         stickySummaryRow={stickySummaryRow}
         autoGrow={autoGrow}
+        maxVisibleRows={maxVisibleRows}
         fitColumnsToContainer={fitColumnsToContainer}
         isDraggable={isDraggable}
         isReadonly={isReadonly}
@@ -252,7 +254,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         summaryEndContent={summaryEndContent}
         summaryEndColumnId={summaryEndColumnId}
         summaryRowHeader={summaryRowHeader}
-        onAddRows={handleAddRows}
+        onAddRows={hideAddButton ? undefined : handleAddRows}
         onAutoColumnWidth={onAutoColumnWidth}
         onClearCell={onClearCell}
         onSelectedRowChange={setSelectedRowId}

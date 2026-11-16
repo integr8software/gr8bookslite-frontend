@@ -8,7 +8,7 @@ import {
   canDisapproveJournalVoucherStatus,
   canEditJournalVoucherStatus,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { formatJournalVoucherAmount } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { formatJournalVoucherAmount, getJournalVoucherTotals } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import type {
   JournalVoucherRecord,
   JournalVoucherStatus,
@@ -129,6 +129,8 @@ function JournalVoucherCellContent({
       return <span className="font-semibold">{record.transactionNo}</span>;
     case "documentDate":
       return formatTransactionDisplayDate(record.documentDate);
+    case "totalDebit":
+      return <span className="font-semibold tabular-nums">{formatJournalVoucherAmount(getJournalVoucherTotals(record.lines, record).totalDebit)}</span>;
     case "remarks":
       return <JournalVoucherRemarksCell remarks={record.remarks} />;
     case "currencyType":

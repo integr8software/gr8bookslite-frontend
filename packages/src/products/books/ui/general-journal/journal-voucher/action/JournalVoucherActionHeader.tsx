@@ -5,7 +5,7 @@ import {
   JournalVoucherHref,
   canEditJournalVoucherStatus,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { JournalVoucherCopySources } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
+import { JournalVoucherCopySources, formatCopyFromAmount } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
 import {
   ModuleHeader,
@@ -27,7 +27,9 @@ export function JournalVoucherActionHeader({
   onPreview,
   page,
 }: JournalVoucherActionHeaderProps) {
-  const [pendingSaveStatus, setPendingSaveStatus] = useState<"Draft" | "For Approval" | null>(null);
+  const pendingSaveStatus = page.saveConfirmation?.status ?? null;
+  const [releaseChoice, setReleaseChoice] = useState<(typeof page.copyFromRecords)[number] | null>(null);
+  const [selectedReleaseKey, setSelectedReleaseKey] = useState("");
   const copy = JournalVoucherActionCopy[page.mode];
   const transactionLabel =
     page.existingRecord?.transactionNo ||
@@ -83,12 +85,30 @@ export function JournalVoucherActionHeader({
           {!page.isReadonly && page.mode !== "view" ? (
             <>
               <TransactionCopyFromDropdown
+                columnLabels={{ sourceNo: "Cash Advance No.", documentDate: "Release Date", amount: "Total Released Amount" }}
                 density="compact"
+                displayMode="cash-advance-disbursement"
                 isLoading={page.isCopyFromLoading}
                 records={page.copyFromRecords}
                 selectionMode="single"
                 sources={JournalVoucherCopySources}
-                onApply={page.copyFromPaymentVouchers}
+                targetLabel="Journal Voucher"
+                onApply={async (recordIds) => {
+                  const mode = await page.getCopyFromReleaseMode();
+                  if (!mode) return;
+                  if (mode === "COMBINED") {
+                    await page.copyFromPaymentVouchers(recordIds);
+                    return;
+                  }
+                  const record = page.copyFromRecords.find((item) => item.id === recordIds[0]);
+                  const releases = record?.releaseSources.filter((source) => source.availableAmount > 0) ?? [];
+                  if (releases.length === 1) {
+                    await page.copyFromPaymentVouchers([`${releases[0].source}:${releases[0].voucherId}`]);
+                  } else if (record && releases.length > 1) {
+                    setReleaseChoice(record);
+                    setSelectedReleaseKey(`${releases[0].source}:${releases[0].voucherId}`);
+                  }
+                }}
                 onRefresh={page.refreshCopyFromRecords}
               />
               {page.mode === "edit" ? (
@@ -104,10 +124,10 @@ export function JournalVoucherActionHeader({
               <ModuleActionButton
                 disabled={page.isMutating}
                 label={page.mode === "edit" ? "Update" : "Save"}
-                onAction={() => setPendingSaveStatus("For Approval")}
+                onAction={() => page.requestSave("For Approval")}
                 menuItems={page.mode === "add" || page.values.status === "Draft" ? [{
                   label: page.mode === "edit" ? "Update As Draft" : "Save As Draft",
-                  onSelect: () => setPendingSaveStatus("Draft"),
+                  onSelect: () => page.requestSave("Draft"),
                 }] : []}
               />
             </>
@@ -116,16 +136,38 @@ export function JournalVoucherActionHeader({
       }
     />
     <AppDialog
+      isOpen={releaseChoice !== null}
+      title="Choose a Cash Advance release"
+      description={`${releaseChoice?.sourceNo ?? "Cash Advance"} requires a separate Journal Voucher for each release.`}
+      confirmLabel="Copy release"
+      isConfirmDisabled={!selectedReleaseKey}
+      content={<fieldset className="grid gap-2">
+        <legend className="mb-2 text-sm font-medium">Available CV and DV releases</legend>
+        {releaseChoice?.releaseSources.filter((source) => source.availableAmount > 0).map((source) => {
+          const key = `${source.source}:${source.voucherId}`;
+          return <label key={key} className="flex items-center gap-3 border border-darknavy/15 p-3 text-sm">
+            <input type="radio" name="cash-advance-release" value={key} checked={selectedReleaseKey === key} onChange={() => setSelectedReleaseKey(key)} />
+            <span className="flex-1">{source.source} {source.voucherNo}</span>
+            <span className="tabular-nums">PHP {formatCopyFromAmount(source.availableAmount)}</span>
+          </label>;
+        })}
+      </fieldset>}
+      onCancel={() => setReleaseChoice(null)}
+      onConfirm={async () => {
+        if (selectedReleaseKey) await page.copyFromPaymentVouchers([selectedReleaseKey]);
+        setReleaseChoice(null);
+      }}
+    />
+    <AppDialog
       isOpen={pendingSaveStatus !== null}
       isPending={page.isMutating}
       title={pendingSaveStatus === "Draft" ? "Save Journal Voucher as Draft?" : page.hasApprovalSetup ? "Submit Journal Voucher for Approval?" : page.mode === "edit" ? "Update Journal Voucher?" : "Save Journal Voucher?"}
       description={pendingSaveStatus === "Draft" ? "This will save the voucher as a draft." : page.hasApprovalSetup ? "This will submit the voucher for approval." : "This will save and post the voucher."}
       confirmLabel={pendingSaveStatus === "Draft" ? "Save as Draft" : page.hasApprovalSetup ? "Submit for Approval" : page.mode === "edit" ? "Update" : "Save"}
       iconTone={pendingSaveStatus === "For Approval" && page.mode === "edit" ? "update" : "save"}
-      onCancel={() => setPendingSaveStatus(null)}
+      onCancel={page.cancelSaveConfirmation}
       onConfirm={async () => {
-        if (pendingSaveStatus) await page.saveVoucher(pendingSaveStatus);
-        setPendingSaveStatus(null);
+        if (page.saveConfirmation) await page.saveVoucher(page.saveConfirmation.status, page.saveConfirmation.nextDocumentHref);
       }}
     />
     </>

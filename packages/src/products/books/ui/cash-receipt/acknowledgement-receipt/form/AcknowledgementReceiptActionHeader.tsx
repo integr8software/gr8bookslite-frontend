@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Edit3 } from "lucide-react";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
+import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
 import {
   AcknowledgementReceiptCopyFromRecords,
   AcknowledgementReceiptCopySources,
@@ -18,12 +19,17 @@ type AcknowledgementReceiptActionHeaderProps = {
   baseHref: string;
   copyFromRecords?: AcknowledgementReceiptCopyFromRecord[];
   copyFromSources?: string[];
+  isCopyFromLoading?: boolean;
+  onCopyFromSourceOpen?: (source: string) => Promise<void> | void;
   mode: AcknowledgementReceiptActionMode;
+  hasDiscardableChanges: boolean;
   isSubmitting: boolean;
   recordId?: string;
   receiptLabel?: string;
   values: AcknowledgementReceiptFormValues;
   onCopyFrom: (recordIds: string[]) => void;
+  onBack: () => void;
+  onDiscard: () => void;
   onPreview: () => void;
   onSubmit: () => void;
   onSaveDraft: () => void;
@@ -33,9 +39,14 @@ export function AcknowledgementReceiptActionHeader({
   baseHref,
   copyFromRecords = AcknowledgementReceiptCopyFromRecords,
   copyFromSources = AcknowledgementReceiptCopySources,
+  isCopyFromLoading = false,
+  onCopyFromSourceOpen,
   mode,
+  hasDiscardableChanges,
   isSubmitting,
+  onBack,
   onCopyFrom,
+  onDiscard,
   onPreview,
   onSubmit,
   onSaveDraft,
@@ -64,10 +75,11 @@ export function AcknowledgementReceiptActionHeader({
       actionsClassName="items-center gap-1"
       actions={
         <>
-          <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
+          <Link href={baseHref} className={moduleHeaderActionClassNames.secondary} onClick={onBack}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back
           </Link>
+          {mode !== "view" ? <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={baseHref} mode={mode} onDiscard={onDiscard} /> : null}
           <ReportPreviewAction onPreview={onPreview} />
           {mode === "view" && recordId && values.status === "Draft" ? (
             <Link href={`${baseHref}/edit/${recordId}`} className={moduleHeaderActionClassNames.primary}>
@@ -77,7 +89,7 @@ export function AcknowledgementReceiptActionHeader({
           ) : null}
           {mode === "view" ? null : (
             <>
-              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
+              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} isLoading={isCopyFromLoading} onApply={onCopyFrom} onSourceOpen={onCopyFromSourceOpen} />
               <ModuleActionButton
                 disabled={isSubmitting}
                 label={mode === "edit" ? "Update" : "Save"}

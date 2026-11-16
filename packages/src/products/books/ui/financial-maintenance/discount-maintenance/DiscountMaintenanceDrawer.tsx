@@ -10,7 +10,7 @@ import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/Modul
 import { getModuleSavePendingLabel } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { DiscountMaintenanceFields } from "@gr8books/frontend/products/books/ui/financial-maintenance/discount-maintenance/DiscountMaintenanceFields";
 
-export function DiscountMaintenanceDrawer({ discount, isOpen, mode, onClose }: DiscountMaintenanceDrawerProps) {
+export function DiscountMaintenanceDrawer({ discount, isOpen, mode, onClose, onSaved, transactionType }: DiscountMaintenanceDrawerProps) {
   return (
     <DiscountMaintenanceDrawerPanel
       key={`${mode}-${discount?.id ?? "new"}`}
@@ -18,12 +18,14 @@ export function DiscountMaintenanceDrawer({ discount, isOpen, mode, onClose }: D
       isOpen={isOpen}
       mode={mode}
       onClose={onClose}
+      onSaved={onSaved}
+      transactionType={transactionType}
     />
   );
 }
 
-function DiscountMaintenanceDrawerPanel({ discount, isOpen, mode, onClose }: DiscountMaintenanceDrawerProps) {
-  const page = useDiscountMaintenanceFormPage({ existingDiscount: discount, isOpen, mode, onSaved: onClose });
+function DiscountMaintenanceDrawerPanel({ discount, isOpen, mode, onClose, onSaved, transactionType }: DiscountMaintenanceDrawerProps) {
+  const page = useDiscountMaintenanceFormPage({ existingDiscount: discount, isOpen, mode, transactionType, onSaved: onSaved ?? onClose });
   const copy = DiscountMaintenanceActionCopy[mode];
 
   function handleClose() {
@@ -55,6 +57,7 @@ function DiscountMaintenanceDrawerPanel({ discount, isOpen, mode, onClose }: Dis
           errors={page.errors}
           generatedAccount={page.generatedAccount}
           isReadonly={page.isReadonly}
+          isTransactionTypeLocked={Boolean(transactionType)}
           values={page.values}
           onInputChange={page.handleInputChange}
           onStatusChange={page.handleStatusChange}

@@ -6,8 +6,7 @@ import { usePartyLookup } from "@gr8books/frontend/products/books/hooks/party-ma
 import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
-import { createDisbursementVoucherPaymentTypeRecords } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
-import type { PaymentTypeRecord as AppPaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
+import { createDisbursementVoucherPaymentTypeRecords, createVoucherPaymentTypeOptions } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
 import type {
   DisbursementVoucherLookupValues,
   DisbursementVoucherPartyDropdownOption,
@@ -112,42 +111,4 @@ export function useDisbursementVoucherDetailsLookups(
     projectOptions,
     responsibilityCenterOptions,
   };
-}
-
-export function createVoucherPaymentTypeOptions({
-  currentPaymentType,
-  paymentTypeRecords,
-}: {
-  currentPaymentType?: string;
-  paymentTypeRecords: AppPaymentTypeRecord[];
-}): AppAdvancedDropdownOption[] {
-  const options: AppAdvancedDropdownOption[] = paymentTypeRecords
-    .filter(
-      (record) =>
-        record.status === "Active" &&
-        (record.type === "Bank Transfer" || record.type === "Check" || record.type === "Debit Memo"),
-    )
-    .map((record) => ({
-      label: record.type,
-      name: record.paymentType,
-      value: record.paymentType,
-    }));
-
-  const trimmedCurrent = (currentPaymentType ?? "").trim();
-  if (
-    trimmedCurrent &&
-    !options.some(
-      (opt) =>
-        opt.value.toLowerCase() === trimmedCurrent.toLowerCase() ||
-        opt.name.toLowerCase() === trimmedCurrent.toLowerCase(),
-    )
-  ) {
-    options.unshift({
-      label: trimmedCurrent,
-      name: trimmedCurrent,
-      value: trimmedCurrent,
-    });
-  }
-
-  return options;
 }

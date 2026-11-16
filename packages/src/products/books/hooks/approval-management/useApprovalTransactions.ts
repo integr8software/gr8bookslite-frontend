@@ -15,6 +15,7 @@ import { PurchaseRequestQueryKeys } from "@gr8books/frontend/products/books/serv
 import { BillingQueryKeys } from "@gr8books/frontend/products/books/services/sales/billing/BillingQueryKeys";
 import { SalesQuotationQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationQueryKeys";
 import { SalesOrderQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-order/SalesOrderQueryKeys";
+import { WarehouseInventoryStockQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockQueryKeys";
 import { DeliveryReceiptQueryKeys } from "@gr8books/frontend/products/books/services/inventory/delivery-receipt/DeliveryReceiptQueryKeys";
 import { ApprovalManagementHref } from "@gr8books/frontend/products/books/constants/approval-management/ApprovalManagementConstants";
 import {
@@ -39,6 +40,7 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { canSetCashAdvanceApprovalAmount } from "@gr8books/frontend/products/books/data/approval-management/ApprovalTransactionData";
 import { useCashAdvanceRowApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceRowApproval";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { CashAdvanceRelatedApprovalModules } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { CashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherQueryKeys";
 import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
@@ -64,12 +66,17 @@ export function useApprovalTransactions() {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const [query, setQuery] = useState("");
+  const [mobileTab, setMobileTab] = useState<"mine" | "all">("mine");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileVisibleCount, setMobileVisibleCount] = useState(20);
   const [selectedModuleCode, setSelectedModuleCode] = useState(AllModulesFilter);
   const [selectedRuleId, setSelectedRuleId] = useState(AllRulesFilter);
   const [selectedApproverId, setSelectedApproverId] = useState(AllApproversFilter);
   const [previewTransaction, setPreviewTransaction] = useState<ApprovalTransactionRow | null>(null);
   const [actionDialog, setActionDialog] = useState<ApprovalTransactionActionDialogState | null>(null);
-  const eligibleForAmountApproval = Boolean(actionDialog?.action === "approve" && canSetCashAdvanceApprovalAmount(actionDialog.record.transaction));
+  const eligibleForAmountApproval = Boolean(
+    actionDialog?.action === "approve" && canSetCashAdvanceApprovalAmount(actionDialog.record.transaction),
+  );
   const cashAdvanceApproval = useCashAdvanceRowApproval({
     referenceId: actionDialog?.record.referenceId,
     enabled: eligibleForAmountApproval,
@@ -98,9 +105,7 @@ export function useApprovalTransactions() {
     }
 
     handledDeepLinkRef.current = deepLinkKey;
-    const targetTransaction = rows.find(
-      (row) => row.moduleScope === deepLinkModuleCode && row.referenceId === deepLinkReferenceId,
-    );
+    const targetTransaction = rows.find((row) => row.moduleScope === deepLinkModuleCode && row.referenceId === deepLinkReferenceId);
 
     setSelectedModuleCode(deepLinkModuleCode);
     setQuery(targetTransaction?.referenceNo ?? deepLinkReferenceNo ?? "");
@@ -130,6 +135,15 @@ export function useApprovalTransactions() {
       ),
     [query, rows, selectedApproverId, selectedModuleCode, selectedRuleId],
   );
+  const mobileRows = useMemo(
+    () => (mobileTab === "mine" ? filteredRows.filter((row) => row.canAct) : filteredRows),
+    [filteredRows, mobileTab],
+  );
+  const mobilePendingCount = useMemo(() => filteredRows.filter((row) => row.canAct).length, [filteredRows]);
+
+  useEffect(() => {
+    setMobileVisibleCount(20);
+  }, [mobileTab, query, selectedModuleCode, selectedRuleId, selectedApproverId]);
   const approveMutation = useTransactionStatusMutation("approve", ApproveApprovalTransaction, closeAfterApproval);
   const disapproveMutation = useTransactionStatusMutation("disapprove", DisapproveApprovalTransaction, closeActionSurfaces);
 
@@ -161,7 +175,13 @@ export function useApprovalTransactions() {
     cancelActionDialog,
     confirmActionDialog,
     disapproveMutation,
+    filteredRows,
     moduleOptions,
+    mobileFiltersOpen,
+    mobilePendingCount,
+    mobileRows,
+    mobileTab,
+    mobileVisibleCount,
     openActionDialog,
     previewTransaction,
     query,
@@ -174,6 +194,9 @@ export function useApprovalTransactions() {
     setSelectedApproverId,
     setSelectedModuleCode,
     setSelectedRuleId,
+    setMobileFiltersOpen,
+    setMobileTab,
+    setMobileVisibleCount,
     table,
     transactionsQuery,
     updateActionRemarks,
@@ -191,16 +214,19 @@ export function useApprovalTransactions() {
       onSuccess: async (updatedTransaction) => {
         if (updatedTransaction.moduleScope === "CV" || updatedTransaction.moduleScope === "DV") {
           await Promise.all([
-            queryClient.invalidateQueries({ queryKey: updatedTransaction.moduleScope === "CV" ? CashVoucherQueryKeys.all : DisbursementVoucherQueryKeys.all }),
+            queryClient.invalidateQueries({
+              queryKey: updatedTransaction.moduleScope === "CV" ? CashVoucherQueryKeys.all : DisbursementVoucherQueryKeys.all,
+            }),
             queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId) }),
-            queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
           ]);
         }
-        if (updatedTransaction.moduleScope === "CA") {
+        if (CashAdvanceRelatedApprovalModules.includes(updatedTransaction.moduleScope)) {
           await queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
         }
-        queryClient.setQueryData<ApprovalTransactionApiRecord[]>(ApprovalManagementQueryKeys.transactions(activeCompanyId), (transactions = []) =>
-          transactions.map((transaction) => (transaction.id === updatedTransaction.id ? updatedTransaction : transaction)),
+        queryClient.setQueryData<ApprovalTransactionApiRecord[]>(
+          ApprovalManagementQueryKeys.transactions(activeCompanyId),
+          (transactions = []) =>
+            transactions.map((transaction) => (transaction.id === updatedTransaction.id ? updatedTransaction : transaction)),
         );
         if (action === "approve") {
           await Promise.all([
@@ -219,7 +245,11 @@ export function useApprovalTransactions() {
           await queryClient.invalidateQueries({ queryKey: SalesOrderQueryKeys.orders(activeCompanyId) });
         }
         if (updatedTransaction.moduleScope === "DR") {
-          await queryClient.invalidateQueries({ queryKey: DeliveryReceiptQueryKeys.receipts(activeCompanyId) });
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: DeliveryReceiptQueryKeys.receipts(activeCompanyId) }),
+            queryClient.invalidateQueries({ queryKey: SalesOrderQueryKeys.orders(activeCompanyId) }),
+            queryClient.invalidateQueries({ queryKey: WarehouseInventoryStockQueryKeys.list() }),
+          ]);
         }
         toast.success(
           action === "approve" && updatedTransaction.status !== ApprovedStatus

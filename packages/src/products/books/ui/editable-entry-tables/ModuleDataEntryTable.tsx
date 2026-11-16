@@ -39,6 +39,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   canConfigureColumnsWhenReadonly,
   stickySummaryRow = true,
   autoGrow = false,
+  maxVisibleRows = 8,
   fitColumnsToContainer = false,
   isDraggable,
   isReadonly,
@@ -91,7 +92,18 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   const canEditColumns =
     (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
   const shouldEnableVerticalScroll = !autoGrow && rows.length > 8;
-  const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer), [columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer]);
+  const displayColumns = useMemo(() => {
+    const sizedColumns = createFullWidthColumns(columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer);
+    const frozenWidth = sizedColumns.reduce(
+      (width, column) => width + (column.stickyLeft ? getColumnDisplayWidth(column) ?? 0 : 0),
+      0,
+    );
+    // Leave room for at least one scrollable column on narrow screens.
+    if (frozenWidth > 0 && containerWidth > 0 && containerWidth - rowNumberColumnWidth - frozenWidth < clampColumnWidth(0)) {
+      return sizedColumns.map((column) => column.stickyLeft ? { ...column, stickyLeft: false } : column);
+    }
+    return sizedColumns;
+  }, [columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer]);
 
   const updateRowMenuPosition = useCallback((rowId: string) => {
     const trigger = rowMenuTriggerRefs.current.get(rowId);
@@ -195,7 +207,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
     const nextLinearIndex = linearIndex + offset;
 
     if (nextLinearIndex >= cellCount) {
-      if (!canEditRows) {
+      if (!canEditRows || !onAddRows) {
         return;
       }
 
@@ -375,7 +387,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
     if (event.ctrlKey && isPlusKey(event.key, event.code)) {
       event.preventDefault();
 
-      if (!canEditRows) {
+      if (!canEditRows || !onInsertRow) {
         return;
       }
 
@@ -554,7 +566,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         tableRef.current = node;
         scrollContainerRef.current = node;
       }}
-      className={shouldEnableVerticalScroll ? "isolate max-h-[30rem] overflow-auto" : "isolate overflow-x-auto overflow-y-hidden"}
+      className={shouldEnableVerticalScroll ? `isolate overflow-auto ${maxVisibleRows === 5 ? "max-h-[17rem]" : "max-h-[30rem]"}` : "isolate overflow-x-auto overflow-y-hidden"}
       data-module-data-entry-table
       onKeyDown={handleGridKeyDown}
       onPaste={handleGridPaste}

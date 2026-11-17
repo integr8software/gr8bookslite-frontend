@@ -26,7 +26,6 @@ import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/book
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
-import { recordSalesQuotationAuditLog } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationAuditLog";
 import { getPurchaseTransactionNumberSetup } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
@@ -41,7 +40,6 @@ export function useSalesQuotationActionPage() {
   const { addRequest, isLoading, requests, updateRequest } = useSalesQuotationStore();
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const mode = getSalesQuotationFormMode(pathname);
   const isReadonly = mode === "view";
   const existingRequest = requests.find((request) => request.id === params.recordId);
@@ -268,17 +266,9 @@ export function useSalesQuotationActionPage() {
 
       if (mode === "edit") {
         nextRequest = await updateRequest(nextRequest, branchUnitId);
-        recordSalesQuotationAuditLog("UPDATE", nextRequest, {
-          branchId: activeBranchId,
-          branchName: activeBranchName,
-        });
         toast.success("Sales quotation updated.");
       } else {
         nextRequest = await addRequest(nextRequest, branchUnitId);
-        recordSalesQuotationAuditLog("CREATE", nextRequest, {
-          branchId: activeBranchId,
-          branchName: activeBranchName,
-        });
         toast.success("Sales quotation created.");
       }
 

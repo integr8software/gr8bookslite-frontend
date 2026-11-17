@@ -8,6 +8,8 @@ export type SalesQuotationDiscountValueType = "Percentage" | "Fixed";
 export type SalesQuotationStatus = "Draft" | "Open" | "For Approval" | "Approved" | "Disapproved" | "Closed" | "Cancelled";
 
 export type SalesQuotationItem = {
+  sourceQuotationEntryId?: string;
+  deliveredQuantity?: number;
   id: string;
   itemId?: string;
   itemCode: string;
@@ -32,6 +34,7 @@ export type SalesQuotationItem = {
 
 export type SalesQuotationRecord = {
   id: string;
+  approvedAt?: string | null;
   branchUnitId?: number;
   companyAddress: string;
   companyName: string;

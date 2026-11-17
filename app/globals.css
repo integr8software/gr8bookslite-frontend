@@ -906,6 +906,67 @@ select.app-select-control:not(:disabled) {
   padding-bottom: 1rem;
 }
 
+/* Item maintenance opens in a narrow side drawer, so its forms respond to the
+   drawer's width instead of the viewport breakpoint. */
+.item-maintenance-drawer {
+  container: item-maintenance-drawer / inline-size;
+  overflow-x: clip;
+}
+
+.item-maintenance-drawer > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.item-maintenance-drawer :is(section, .item-basic-information-grid, .item-pricing-grid, .item-basic-information-grid > *, .item-pricing-grid > *) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.item-maintenance-drawer :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea, .app-advanced-dropdown-control) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:root:not([data-app-theme="midnight-dark"]) .item-party-border-colors {
+  --input-border: #000000;
+}
+
+.item-party-border-colors :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea, .app-advanced-dropdown-control, [role="switch"]):not([aria-invalid="true"]):not(.border-red-300) {
+  border-color: var(--input-border) !important;
+}
+
+.item-maintenance-drawer .item-tab-field-wide {
+  grid-column: 1 / -1;
+}
+
+@container item-maintenance-drawer (min-width: 36rem) {
+  .item-maintenance-drawer :is(.item-basic-information-grid, .item-pricing-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container item-maintenance-drawer (min-width: 40rem) {
+  .item-maintenance-drawer :is(.item-basic-information-grid, .item-pricing-grid) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.item-price-lists-cards {
+  display: none;
+}
+
+@container item-maintenance-drawer (max-width: 63.999rem) {
+  .item-maintenance-drawer .item-price-lists-table {
+    display: none;
+  }
+
+  .item-maintenance-drawer .item-price-lists-cards {
+    display: grid;
+  }
+}
+
 .books-compact-drawer :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, .app-advanced-dropdown-control) {
   height: 2.5rem !important;
   min-height: 2.5rem !important;

@@ -13,8 +13,6 @@ import {
 } from "@tanstack/react-table";
 import type { SalesQuotationRecord } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
-import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { recordSalesQuotationAuditLog } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationAuditLog";
 import { SalesQuotationStatusFilterOptions } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { getSalesQuotationTotal } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
@@ -23,8 +21,6 @@ import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-pic
 
 export function useSalesQuotationOverviewPage() {
   const { deleteRequest, isMutating, lastSyncedAt, requests } = useSalesQuotationStore();
-  const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -119,10 +115,6 @@ export function useSalesQuotationOverviewPage() {
 
     try {
       await deleteRequest(pendingDeleteRequest.id);
-      recordSalesQuotationAuditLog("DELETE", pendingDeleteRequest, {
-        branchId: activeBranchId,
-        branchName: activeBranchName,
-      });
       setPendingDeleteRequest(null);
     } catch {
       toast.error("Could not delete the sales quotation. Please try again.");

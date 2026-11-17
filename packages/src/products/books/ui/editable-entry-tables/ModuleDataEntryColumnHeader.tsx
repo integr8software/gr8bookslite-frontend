@@ -35,7 +35,7 @@ export function ModuleDataEntryColumnHeader<TRow>({
           <GripVertical className="h-4 w-4" aria-hidden="true" />
         </span>
       ) : null}
-      <span className="min-w-0 flex-1 truncate">
+      <span className={joinClasses("min-w-0 flex-1", column.wrapHeader ? "break-words leading-tight" : "truncate")}>
         {column.header}
         {column.isRequired ? <span data-required-indicator aria-hidden="true"> *</span> : null}
       </span>

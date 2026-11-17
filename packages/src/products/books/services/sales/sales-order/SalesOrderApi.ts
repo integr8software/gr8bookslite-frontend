@@ -5,8 +5,12 @@ import { OrvalApiClient } from "@gr8books/frontend/shared/services/api/OrvalApiC
 type ApiSalesOrder = SalesOrderRecord & { branchUnitId: number; temporaryId?: string | null };
 
 export async function fetchSalesOrders() {
-  const response = await OrvalApiClient<{ orders: ApiSalesOrder[] }>({ url: "/sales/sales-order", method: "GET" });
-  return response.orders.map(normalizeSalesOrder);
+  const response = await OrvalApiClient<{ orders: ApiSalesOrder[]; canCreateDiscount?: boolean; canEditDiscount?: boolean }>({ url: "/sales/sales-order", method: "GET" });
+  return {
+    orders: response.orders.map(normalizeSalesOrder),
+    canCreateDiscount: response.canCreateDiscount === true,
+    canEditDiscount: response.canEditDiscount === true,
+  };
 }
 
 export async function createSalesOrder(values: SalesOrderFormValues, branchUnitId: number) {
@@ -57,5 +61,7 @@ function normalizeSalesOrder(record: ApiSalesOrder): SalesOrderRecord {
     contactNo: record.contactNo ?? "",
     contactPerson: record.contactPerson ?? "",
     referenceNo: record.referenceNo ?? "",
+    sourceQuotationId: record.sourceQuotationId ?? "",
+    hasPostedDeliveryReceipt: record.hasPostedDeliveryReceipt === true,
   };
 }

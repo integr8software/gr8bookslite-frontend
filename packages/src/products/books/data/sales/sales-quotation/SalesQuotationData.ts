@@ -1,3 +1,4 @@
+import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import type {
   SalesQuotationFormValues,
@@ -122,7 +123,7 @@ export function getSalesQuotationTotal(record: Pick<SalesQuotationRecord, "items
 }
 
 export function getSalesQuotationItemAmount(item: SalesQuotationItem) {
-  return (Number(item.quantity) || 0) * (Number(item.itemPrice) || 0);
+  return roundSalesQuotationMoney(roundSalesQuotationMoney(Number(item.quantity) || 0, 6) * roundSalesQuotationMoney(Number(item.itemPrice) || 0, 4), 4);
 }
 
 export function getSalesQuotationItemGrossOfVat(item: SalesQuotationItem) {
@@ -133,11 +134,11 @@ export function getSalesQuotationItemDiscountAmount(item: SalesQuotationItem) {
   const grossAmount = getSalesQuotationItemGrossOfVat(item);
   const discountValueType = item.discountValueType ?? (Number(item.discountPercent) > 0 ? "Percentage" : "Fixed");
   if (discountValueType === "Fixed") {
-    return Math.min(Math.max(Number(item.discountAmount) || 0, 0), grossAmount);
+    return roundSalesQuotationMoney(Math.min(Math.max(Number(item.discountAmount) || 0, 0), grossAmount), 4);
   }
 
   const discountPercent = Number(item.discountPercent);
-  return (grossAmount * Math.min(Math.max(Number.isFinite(discountPercent) ? discountPercent : 0, 0), 100)) / 100;
+  return roundSalesQuotationMoney((grossAmount * Math.min(Math.max(Number.isFinite(discountPercent) ? discountPercent : 0, 0), 100)) / 100, 4);
 }
 
 export function getSalesQuotationItemNetOfVatAmount(item: SalesQuotationItem) {
@@ -154,7 +155,7 @@ export function getSalesQuotationItemVatAmount(item: SalesQuotationItem) {
 }
 
 export function getSalesQuotationItemGrossAmount(item: SalesQuotationItem) {
-  return getSalesQuotationItemGrossOfVat(item) + (item.vatInclusive === "True" ? 0 : getSalesQuotationItemVatAmount(item));
+  return getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item) + (item.vatInclusive === "True" ? 0 : getSalesQuotationItemVatAmount(item));
 }
 
 export function getSalesQuotationItemNetAmount(item: SalesQuotationItem) {
@@ -215,42 +216,15 @@ export function getSalesQuotationTotals(record: Pick<SalesQuotationRecord, "item
 }
 
 export function formatSalesQuotationCurrency(amount: number) {
-  return amount.toLocaleString("en-US", {
+  const formatted = Math.abs(amount).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  return amount < 0 ? `(${formatted})` : formatted;
 }
 
-export function formatSalesQuotationMoney(amount: number, currency: string) {
-  const symbol = getSalesQuotationCurrencySymbol(currency);
-
-  return `${symbol}${formatSalesQuotationCurrency(amount)}`;
-}
-
-function getSalesQuotationCurrencySymbol(currency: string) {
-  const symbols: Record<string, string> = {
-    EUR: "\u20ac",
-    JPY: "\u00a5",
-    PHP: "\u20b1",
-    USD: "$",
-  };
-
-  if (symbols[currency]) {
-    return symbols[currency];
-  }
-
-  switch (currency) {
-    case "PHP":
-      return "\u20b1";
-    case "USD":
-      return "$";
-    case "JPY":
-      return "\u00a5";
-    case "EUR":
-      return "\u20ac";
-    default:
-      return currency ? `${currency} ` : "";
-  }
+export function formatSalesQuotationMoney(amount: number, _currency: string) {
+  return formatSalesQuotationCurrency(amount);
 }
 
 export function formatSalesQuotationDate(value: string) {
@@ -319,10 +293,35 @@ function getRecordVatMode(record: SalesQuotationRecord) {
   return record.items.some((item) => item.vatable === "True" && item.vatInclusive === "True") ? "VAT Inc" : "VAT Ex";
 }
 
-function roundSalesQuotationMoney(amount: number) {
-  return Math.round((amount + Number.EPSILON) * 100) / 100;
+function roundSalesQuotationMoney(amount: number, decimalPlaces = 2) {
+  return Math.round((amount + Number.EPSILON) * 10 ** decimalPlaces) / 10 ** decimalPlaces;
 }
 
 export function createSalesQuotationId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function getSalesQuotationItemUpdates(item: ItemRecord): Partial<SalesQuotationItem> {
+  return {
+    itemId: item.id,
+    itemCode: item.code,
+    barcode: item.barcode,
+    itemName: item.name,
+    itemCategory: item.category,
+    uom: item.uom || "PC",
+    itemPrice: item.sellingPrice,
+    vatable: isSalesQuotationItemVatable(item.taxTreatment) ? "True" : "False",
+    vatInclusive: isSalesQuotationItemVatInclusive(item.taxTreatment) ? "True" : "False",
+    responsibilityCenter: item.responsibilityCenter,
+  };
+}
+
+function isSalesQuotationItemVatable(taxTreatment: string) {
+  const normalized = taxTreatment.trim().toLowerCase();
+  if (!normalized) return false;
+  return !normalized.includes("non-vat") && !normalized.includes("exempt") && !normalized.includes("zero rated") && !normalized.includes("zero-rated");
+}
+
+function isSalesQuotationItemVatInclusive(taxTreatment: string) {
+  return taxTreatment.trim().toLowerCase().includes("inclusive");
 }

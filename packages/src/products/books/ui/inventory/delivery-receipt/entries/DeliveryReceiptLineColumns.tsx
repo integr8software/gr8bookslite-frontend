@@ -71,11 +71,11 @@ function DeliveryReceiptEntryCell({
 }) {
 	const value = String(row[column.id] ?? "");
 
-	if (column.id === "salesOrderQuantity" || column.id === "remainingQuantity") {
+	if (column.id === "salesOrderQuantity" || column.id === "remainingQuantity" || column.id === "stockQuantity") {
 		return (
 			<ModuleDataEntryReadonlyCell
 				align="right"
-				value={formatDeliveryReceiptQuantity(parseMoneyNumberInput(value))}
+				value={column.id === "stockQuantity" && !value ? "—" : formatDeliveryReceiptQuantity(parseMoneyNumberInput(value))}
 			/>
 		);
 	}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import {
   type ColumnDef,
@@ -14,18 +15,57 @@ import {
 import { normalizeLowercaseText } from "@gr8books/frontend/shared/utils/string.util";
 import { WarehouseInventoryStockTableColumns } from "@gr8books/frontend/products/books/constants/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockConstants";
 import { createWarehouseInventoryStockRows } from "@gr8books/frontend/products/books/data/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockData";
-import { createWarehouseStorageDemoWarehouses } from "@gr8books/frontend/products/books/data/warehouse-management/warehouse-storage/WarehouseStorageMockData";
+import { fetchWarehouseInventoryStock, saveWarehouseStockOpening } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockApi";
+import { WarehouseInventoryStockQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockQueryKeys";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useWarehousesStore } from "@gr8books/frontend/products/books/hooks/warehouse-management/warehouses/useWarehouses";
 import type { WarehouseModuleRecord } from "@gr8books/frontend/products/books/types/warehouse-management/warehouses/WarehouseModuleTypes";
 
 export function useWarehouseInventoryStockListPage() {
+  const queryClient = useQueryClient();
+  const companyId = useAppStore((state) => state.activeCompanyId);
+  const stockQuery = useQuery({ queryKey: [...WarehouseInventoryStockQueryKeys.list(), companyId], queryFn: fetchWarehouseInventoryStock, enabled: companyId !== null });
+  const openingMutation = useMutation({
+    mutationFn: saveWarehouseStockOpening,
+    onSuccess: (data) => queryClient.setQueryData([...WarehouseInventoryStockQueryKeys.list(), companyId], data),
+  });
   const searchParams = useSearchParams();
   const warehouseId = searchParams.get("warehouseId")?.trim() ?? "";
-  const { isLoading, isRefreshing, lastSyncedAt, refreshWarehouses, warehouses } =
+  const { isLoading: warehousesAreLoading, isRefreshing: warehousesAreRefreshing, refreshWarehouses, warehouses } =
     useWarehousesStore();
   const displayWarehouses = useMemo(
-    () => createWarehouseStorageDemoWarehouses(warehouses),
-    [warehouses],
+    () => warehouses.map((warehouse) => ({
+      ...warehouse,
+      items: (stockQuery.data?.stocks ?? []).filter((stock) => stock.warehouseId === warehouse.id).map((stock) => ({
+        id: stock.id,
+        itemId: stock.itemId,
+        itemCode: stock.itemCode,
+        itemName: stock.itemName,
+        category: stock.category,
+        uom: stock.uom,
+        onHand: stock.onHand,
+        openingQuantity: stock.openingQuantity,
+        deliveredQuantity: stock.deliveredQuantity,
+        reserved: 0,
+        allocated: 0,
+        lotNumber: "",
+        serialNumber: "",
+        storageLocation: "",
+        unitCost: stock.unitCost,
+      })),
+      movements: (stockQuery.data?.movements ?? []).filter((movement) => movement.warehouseId === warehouse.id).map((movement) => ({
+        id: movement.id,
+        date: movement.date,
+        referenceNumber: movement.referenceNumber,
+        transactionType: "Delivery Receipt",
+        item: stockQuery.data?.stocks.find((stock) => stock.itemId === movement.itemId && stock.warehouseId === warehouse.id)?.itemName ?? "Item",
+        quantityIn: 0,
+        quantityOut: movement.quantityOut,
+        balance: movement.balance,
+        user: "",
+      })),
+    })),
+    [warehouses, stockQuery.data],
   );
   const [query, setQueryState] = useState("");
   const [statusFilter, setStatusFilterState] = useState("Active");
@@ -81,12 +121,20 @@ export function useWarehouseInventoryStockListPage() {
 
   return {
     filteredRecords,
-    isLoading,
-    isRefreshing,
-    lastSyncedAt,
+    isLoading: warehousesAreLoading || stockQuery.isLoading,
+    isRefreshing: warehousesAreRefreshing || stockQuery.isFetching,
+    lastSyncedAt: stockQuery.dataUpdatedAt,
+    canEditOpening: stockQuery.data?.canEditOpening ?? false,
+    items: stockQuery.data?.itemOptions ?? [],
+    openingIsSaving: openingMutation.isPending,
+    saveOpening: openingMutation.mutateAsync,
+    stocks: stockQuery.data?.stocks ?? [],
     query,
     records,
-    refreshRecords: refreshWarehouses,
+    refreshRecords: () => {
+      refreshWarehouses();
+      void queryClient.invalidateQueries({ queryKey: WarehouseInventoryStockQueryKeys.list() });
+    },
     resetFilters,
     setQuery,
     setStatusFilter,

@@ -1,13 +1,6 @@
-export type AuditTrailAction =
-	| "Approve"
-	| "Cancel"
-	| "Delete"
-	| "Edit"
-	| "Export"
-	| "Disapproved"
-	| "Uncancel"
-	| "Save"
-	| "View";
+import type { WorkspaceAuditLogAction } from "@gr8books/frontend/platform/types/workspace/audit-logs/WorkspaceAuditLogTypes";
+
+export type AuditTrailAction = WorkspaceAuditLogAction;
 
 export type AuditTrailDateRange = "all" | "24h" | "7d" | "30d";
 

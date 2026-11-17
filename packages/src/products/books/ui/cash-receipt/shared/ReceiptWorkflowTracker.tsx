@@ -63,10 +63,12 @@ export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseH
     enabled: Boolean(invoice?.referenceNo),
     retry: false,
   });
-  const quotation = quotationsQuery.data?.find((candidate) => candidate.formValues.transNo === invoice?.referenceNo);
+  const quotationServices = quotationsQuery.data ?? [];
+  const quotation = quotationServices.find((candidate) => candidate.formValues.transNo === invoice?.referenceNo);
   const isLoadingQuotation = Boolean(invoice?.referenceNo && quotationsQuery.isLoading);
   const hasQuotationError = Boolean(invoice?.referenceNo && quotationsQuery.isError);
-  const hasNoLinkedQuotation = Boolean(invoice?.referenceNo && quotationsQuery.isSuccess && !quotation);
+  const hasNoQuotationServices = Boolean(invoice?.referenceNo && quotationsQuery.isSuccess && quotationServices.length === 0);
+  const hasNoMatchingQuotation = Boolean(invoice?.referenceNo && quotationsQuery.isSuccess && quotationServices.length > 0 && !quotation);
   const sourceSteps = invoice
     ? [
         { code: "SQS", label: "Service Quotation", documentNo: invoice.referenceNo, href: quotation ? `${SalesQuotationServicesHref}/view/${quotation.id}` : SalesQuotationServicesHref },
@@ -108,7 +110,8 @@ export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseH
           Could not load the linked Service Quotation. <button type="button" className="underline" onClick={() => void quotationsQuery.refetch()}>Retry</button>
         </p>
       ) : null}
-      {hasNoLinkedQuotation ? <p role="status" className="text-sm text-slate-500">No linked Service Quotation was found.</p> : null}
+      {hasNoQuotationServices ? <p role="status" className="text-sm text-slate-500">No linked Service Quotation was found.</p> : null}
+      {hasNoMatchingQuotation ? <p role="status" className="text-sm text-slate-500">No Service Quotation matched the linked reference.</p> : null}
       <ReceiptModuleWorkflowTracker
         code={code}
         label={label}

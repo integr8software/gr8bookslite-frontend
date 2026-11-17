@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServiceInvoiceStore } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoice";
 import { fetchSalesQuotationServices } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesApi";
+import { SalesQuotationServicesQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesQueryKeys";
 import { SalesQuotationServicesHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation-services/SalesQuotationServicesConstants";
 import { ServiceInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/service-invoice/ServiceInvoiceConstants";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
@@ -57,12 +58,15 @@ export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseH
   );
   const salesQuotation = salesQuotations.find((candidate) => candidate.transNo === salesOrder?.referenceNo || matchesReference(candidate.transNo));
   const quotationsQuery = useQuery({
-    queryKey: ["service-receipt", "quotation", invoice?.referenceNo],
+    queryKey: SalesQuotationServicesQueryKeys.byTransactionNo(invoice?.referenceNo),
     queryFn: fetchSalesQuotationServices,
     enabled: Boolean(invoice?.referenceNo),
     retry: false,
   });
   const quotation = quotationsQuery.data?.find((candidate) => candidate.formValues.transNo === invoice?.referenceNo);
+  const isLoadingQuotation = Boolean(invoice?.referenceNo && quotationsQuery.isLoading);
+  const hasQuotationError = Boolean(invoice?.referenceNo && quotationsQuery.isError);
+  const hasNoLinkedQuotation = Boolean(invoice?.referenceNo && quotationsQuery.isSuccess && !quotation);
   const sourceSteps = invoice
     ? [
         { code: "SQS", label: "Service Quotation", documentNo: invoice.referenceNo, href: quotation ? `${SalesQuotationServicesHref}/view/${quotation.id}` : SalesQuotationServicesHref },
@@ -96,12 +100,23 @@ export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseH
                   ? [{ code: "BS", label: "Billing Statement", documentNo: billingStatement.transNo, href: `${BillingStatementHref}/view/${billingStatement.id}` }]
                   : [];
 
-  return <ReceiptModuleWorkflowTracker
-    code={code}
-    label={label}
-    receiptNo={receiptNo}
-    recordId={recordId}
-    baseHref={baseHref}
-    sourceSteps={sourceSteps}
-  />;
+  return (
+    <>
+      {isLoadingQuotation ? <p role="status" className="text-sm text-slate-500">Loading the linked Service Quotation…</p> : null}
+      {hasQuotationError ? (
+        <p role="alert" className="text-sm text-red-700">
+          Could not load the linked Service Quotation. <button type="button" className="underline" onClick={() => void quotationsQuery.refetch()}>Retry</button>
+        </p>
+      ) : null}
+      {hasNoLinkedQuotation ? <p role="status" className="text-sm text-slate-500">No linked Service Quotation was found.</p> : null}
+      <ReceiptModuleWorkflowTracker
+        code={code}
+        label={label}
+        receiptNo={receiptNo}
+        recordId={recordId}
+        baseHref={baseHref}
+        sourceSteps={sourceSteps}
+      />
+    </>
+  );
 }

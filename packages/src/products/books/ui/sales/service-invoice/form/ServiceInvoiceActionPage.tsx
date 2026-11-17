@@ -15,8 +15,9 @@ import { useBillingMaintenanceOptions } from "@gr8books/frontend/products/books/
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ServiceInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/service-invoice/ServiceInvoiceConstants";
-import { SalesQuotationServicesHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation-services/SalesQuotationServicesConstants";
+import { SalesQuotationServicesApprovedStatus, SalesQuotationServicesHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation-services/SalesQuotationServicesConstants";
 import { fetchSalesQuotationServices, fetchSalesQuotationServicesById } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesApi";
+import { SalesQuotationServicesQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesQueryKeys";
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
@@ -66,18 +67,18 @@ function ServiceInvoiceActionContent() {
     router.push(mode === "add" ? `${ServiceInvoiceHref}/view/${saved.id}` : ServiceInvoiceHref);
   });
   const sourceQuotationQuery = useQuery({
-    queryKey: ["service-invoice", "source-quotation", sourceQuotationId],
+    queryKey: SalesQuotationServicesQueryKeys.byId(sourceQuotationId),
     queryFn: () => fetchSalesQuotationServicesById(sourceQuotationId ?? ""),
     enabled: Boolean(sourceQuotationId),
     retry: false,
   });
   const availableQuotationsQuery = useQuery({
-    queryKey: ["service-invoice", "approved-service-quotations"],
+    queryKey: SalesQuotationServicesQueryKeys.approved(),
     queryFn: fetchSalesQuotationServices,
     enabled: mode === "add" || mode === "edit",
     retry: false,
   });
-  const approvedQuotations = (availableQuotationsQuery.data ?? []).filter((quotation) => quotation.formValues.status === "Approved");
+  const approvedQuotations = (availableQuotationsQuery.data ?? []).filter((quotation) => quotation.formValues.status === SalesQuotationServicesApprovedStatus);
   const quotationCopyRecords = approvedQuotations.map((quotation) => ({
     id: quotation.id,
     source: "Service Quotation",
@@ -87,7 +88,7 @@ function ServiceInvoiceActionContent() {
     documentDate: quotation.formValues.prDate,
   }));
   const linkedQuotationQuery = useQuery({
-    queryKey: ["service-invoice", "quotation-by-number", invoiceForm.values.referenceNo],
+    queryKey: SalesQuotationServicesQueryKeys.byTransactionNo(invoiceForm.values.referenceNo),
     queryFn: fetchSalesQuotationServices,
     enabled: mode !== "add" && Boolean(invoiceForm.values.referenceNo),
     retry: false,
@@ -98,7 +99,7 @@ function ServiceInvoiceActionContent() {
   useEffect(() => {
     if (!sourceQuotationId || !sourceQuotationQuery.isFetched || appliedQuotationId.current === sourceQuotationId) return;
     appliedQuotationId.current = sourceQuotationId;
-    if (!sourceQuotationQuery.data || sourceQuotationQuery.data.formValues.status !== "Approved") {
+    if (!sourceQuotationQuery.data || sourceQuotationQuery.data.formValues.status !== SalesQuotationServicesApprovedStatus) {
       toast.error("The Service Quotation must be approved before it can be copied into a Service Invoice.");
       return;
     }

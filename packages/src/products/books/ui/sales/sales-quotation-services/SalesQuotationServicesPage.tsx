@@ -5,7 +5,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { ArrowLeft, ClipboardList, Edit3, FileText, Plus, ReceiptText, Save, Search } from "lucide-react";
-import { SalesQuotationServicesHref, SalesQuotationServicesStatusFilterOptions, SalesQuotationServicesTablePaginationStorageKey } from "@gr8books/frontend/products/books/constants/sales/sales-quotation-services/SalesQuotationServicesConstants";
+import { SalesQuotationServicesApprovedStatus, SalesQuotationServicesHref, SalesQuotationServicesStatusFilterOptions, SalesQuotationServicesTablePaginationStorageKey } from "@gr8books/frontend/products/books/constants/sales/sales-quotation-services/SalesQuotationServicesConstants";
 import {
 	createSalesQuotationServicesFormValues,
 	createSalesQuotationServicesLineEntry,
@@ -95,7 +95,7 @@ function SalesQuotationServicesTableRow({ record }: { record: SalesQuotationServ
 		<td className="px-4 py-4">{record.formValues.projectName || "—"}</td>
 		<td className="px-4 py-4 text-right font-semibold text-darknavy">{record.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
 		<td className="px-4 py-4"><span className="inline-flex rounded-md bg-skyblue/15 px-2.5 py-1 text-xs font-semibold text-darknavy">{record.formValues.status}</span></td>
-		<td className="px-4 py-4 text-center"><ModuleTableActions className="justify-center"><ModuleTableActionLink href={`${SalesQuotationServicesHref}/view/${record.id}`} label={`View ${record.formValues.transNo}`} variant="view" />{record.formValues.status !== "Approved" ? <ModuleTableActionLink href={`${SalesQuotationServicesHref}/edit/${record.id}`} label={`Edit ${record.formValues.transNo}`} variant="edit" /> : null}</ModuleTableActions></td>
+		<td className="px-4 py-4 text-center"><ModuleTableActions className="justify-center"><ModuleTableActionLink href={`${SalesQuotationServicesHref}/view/${record.id}`} label={`View ${record.formValues.transNo}`} variant="view" />{record.formValues.status !== SalesQuotationServicesApprovedStatus ? <ModuleTableActionLink href={`${SalesQuotationServicesHref}/edit/${record.id}`} label={`Edit ${record.formValues.transNo}`} variant="edit" /> : null}</ModuleTableActions></td>
 	</tr>;
 }
 
@@ -107,7 +107,7 @@ function SalesQuotationServicesActionPage() {
 	const mode = pathname.includes("/view/") ? "view" : pathname.includes("/edit/") ? "edit" : "add";
 	const [records, setRecords] = useState<SalesQuotationServicesRecord[]>([]);
 	const [loadedRecord, setLoadedRecord] = useState<SalesQuotationServicesRecord | null>(null);
-	const isApproved = loadedRecord?.formValues.status === "Approved";
+	const isApproved = loadedRecord?.formValues.status === SalesQuotationServicesApprovedStatus;
 	const isReadonly = mode === "view" || isApproved;
 	const [values, setValues] = useState<SalesQuotationServicesFormValues>(createSalesQuotationServicesFormValues);
 	const serviceInvoices = useServiceInvoiceStore((state) => state.invoices);
@@ -182,7 +182,7 @@ function SalesQuotationServicesActionPage() {
 	}
 	async function save(navigateToView = true) {
 		if (mode !== "add" && !loadedRecord) { toast.error("Wait for the Service Quotation to load before saving."); return null; }
-		if (loadedRecord?.formValues.status === "Approved") { toast.error("Approved Service Quotations are read-only."); return null; }
+		if (loadedRecord?.formValues.status === SalesQuotationServicesApprovedStatus) { toast.error("Approved Service Quotations are read-only."); return null; }
 		if (!values.partyName.trim() || !lineEntries.some((entry) => entry.itemName.trim() || entry.itemNo.trim())) { toast.error("Enter a customer and at least one service before saving."); return null; }
 		if (activeBranchId == null) { toast.error("Select an active branch before saving the Service Quotation."); return null; }
 		const savedValues = { ...values, transNo: values.transNo.trim() || getNextSalesQuotationServicesNumber(records) };
@@ -210,7 +210,7 @@ function SalesQuotationServicesActionPage() {
 		const quotation = isReadonly ? loadedRecord : await save(false);
 		if (!quotation) return;
 		const nextStepHref = `${ServiceInvoiceHref}/add?sourceServiceQuotationId=${encodeURIComponent(quotation.id)}&sourceServiceQuotationNo=${encodeURIComponent(quotation.formValues.transNo)}`;
-		if (quotation.formValues.status === "Approved") { router.push(nextStepHref); return; }
+		if (quotation.formValues.status === SalesQuotationServicesApprovedStatus) { router.push(nextStepHref); return; }
 		if (quotation.formValues.status === "For Approval") {
 			showApprovalRequiredToast({ moduleCode: "SQS", moduleLabel: "Service Quotation", documentNo: quotation.formValues.transNo, referenceId: quotation.id, returnTo: nextStepHref, navigate: router.push });
 			return;

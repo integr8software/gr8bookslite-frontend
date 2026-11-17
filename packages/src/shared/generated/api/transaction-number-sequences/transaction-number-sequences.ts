@@ -28,7 +28,9 @@ import type {
   GenerateTransactionNumberDto,
   ResetTransactionNumberSequenceDto,
   SaveTransactionNumberSequenceResponseDto,
+  TemporaryTransactionNumberPreviewResponseDto,
   TransactionNumberSequenceBootstrapResponseDto,
+  TransactionNumberSequencesControllerPreviewTemporaryV1Params,
   UpdateTransactionNumberSequenceDto
 } from '../gR8BooksNeoAPI.schemas';
 
@@ -135,6 +137,106 @@ export function useTransactionNumberSequencesControllerFindBootstrapV1<TData = A
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getTransactionNumberSequencesControllerFindBootstrapV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Preview the next temporary transaction number without reserving it
+ */
+export const transactionNumberSequencesControllerPreviewTemporaryV1 = (
+    moduleId: number,
+    params: TransactionNumberSequencesControllerPreviewTemporaryV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<TemporaryTransactionNumberPreviewResponseDto>(
+      {url: `/api/v1/system-administration/transaction-number-sequences/${moduleId}/temporary-preview`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getTransactionNumberSequencesControllerPreviewTemporaryV1QueryKey = (moduleId: number,
+    params?: TransactionNumberSequencesControllerPreviewTemporaryV1Params,) => {
+    return [
+    `/api/v1/system-administration/transaction-number-sequences/${moduleId}/temporary-preview`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getTransactionNumberSequencesControllerPreviewTemporaryV1QueryOptions = <TData = Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError = unknown>(moduleId: number,
+    params: TransactionNumberSequencesControllerPreviewTemporaryV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTransactionNumberSequencesControllerPreviewTemporaryV1QueryKey(moduleId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>> = ({ signal }) => transactionNumberSequencesControllerPreviewTemporaryV1(moduleId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: moduleId !== null && moduleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TransactionNumberSequencesControllerPreviewTemporaryV1QueryResult = NonNullable<Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>>
+export type TransactionNumberSequencesControllerPreviewTemporaryV1QueryError = unknown
+
+
+export function useTransactionNumberSequencesControllerPreviewTemporaryV1<TData = Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError = unknown>(
+ moduleId: number,
+    params: TransactionNumberSequencesControllerPreviewTemporaryV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>,
+          TError,
+          Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTransactionNumberSequencesControllerPreviewTemporaryV1<TData = Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError = unknown>(
+ moduleId: number,
+    params: TransactionNumberSequencesControllerPreviewTemporaryV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>,
+          TError,
+          Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTransactionNumberSequencesControllerPreviewTemporaryV1<TData = Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError = unknown>(
+ moduleId: number,
+    params: TransactionNumberSequencesControllerPreviewTemporaryV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Preview the next temporary transaction number without reserving it
+ */
+
+export function useTransactionNumberSequencesControllerPreviewTemporaryV1<TData = Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError = unknown>(
+ moduleId: number,
+    params: TransactionNumberSequencesControllerPreviewTemporaryV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerPreviewTemporaryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTransactionNumberSequencesControllerPreviewTemporaryV1QueryOptions(moduleId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -9,7 +9,7 @@ import toast, {
 
 type AppToasterProps = Pick<
 	ToasterProps,
-	"position" | "reverseOrder" | "toasterId"
+	"position" | "reverseOrder" | "toasterId" | "containerStyle"
 >;
 
 const VisibleToastLimit = 1;
@@ -23,6 +23,7 @@ export function AppToaster(props: AppToasterProps) {
 				position={props.position}
 				reverseOrder={props.reverseOrder}
 				toasterId={props.toasterId}
+				containerStyle={props.containerStyle}
 				toastOptions={{
 					duration: 3500,
 					removeDelay: ToastExitAnimationDelay,

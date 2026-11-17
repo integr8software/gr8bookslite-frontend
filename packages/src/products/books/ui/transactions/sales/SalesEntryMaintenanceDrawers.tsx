@@ -5,21 +5,25 @@ import { getSalesQuotationItemUpdates } from "@gr8books/frontend/products/books/
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import { DiscountMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/discount-maintenance/DiscountMaintenanceDrawer";
 import { ItemMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/item-management/items/form/ItemMaintenanceDrawer";
+import type { ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 
 export function SalesEntryMaintenanceDrawers({
   drawer,
   onClose,
   onUpdateEntry,
+  requiredItemType,
 }: {
   drawer?: { type: "item"; rowId: string } | { type: "discount"; rowId: string };
   onClose: () => void;
   onUpdateEntry: (rowId: string, updates: Partial<SalesQuotationItem>) => void;
+  requiredItemType?: ItemType;
 }) {
   const queryClient = useQueryClient();
   if (!drawer) return null;
   if (drawer.type === "item") {
     return (
       <ItemMaintenanceDrawer
+        requiredItemType={requiredItemType}
         onClose={onClose}
         onCreated={(item) => {
           if (item.status === "Active" && item.sellable) onUpdateEntry(drawer.rowId, getSalesQuotationItemUpdates(item));

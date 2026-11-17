@@ -2,12 +2,10 @@
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
 import { fetchJournalVouchers } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { createCashAdvanceJournalReferenceRow, findCashAdvanceReimbursementJournal } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 import type { SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
-import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -70,6 +68,7 @@ import {
   createCashAdvanceApi,
   deleteCashAdvanceApi,
   fetchCashAdvanceById,
+  fetchCashAdvanceEmployeeBalances,
   fetchCashAdvanceList,
   fetchCashAdvancePartyOptions,
   fetchNextCashAdvanceTransactionNo,
@@ -252,15 +251,42 @@ export function useCashAdvanceActionForm(
   const defaultPartyAppliedRef = useRef(false);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty = mode === CashAdvanceActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["transNo"]) : rawIsDirty;
-  const policySettings = useQuery({
-    queryKey: ModuleSettingsQueryKeys.settings(activeCompanyId, activeBranchId),
-    queryFn: () => fetchModuleSettings(activeBranchId),
-    enabled: activeCompanyId !== null,
+  // Cash Advance Balance comes from the backend: the applicable limit (type/employee/company per Module Settings)
+  // less outstanding advances (pending requests, plus unreleased and unliquidated posted advances).
+  const balancePartyCodes = useMemo(
+    () => [...new Set(values.items.map((item) => item.partyCode.trim()).filter(Boolean))].sort(),
+    [values.items],
+  );
+  const employeeBalancesQuery = useQuery({
+    queryKey: CashAdvanceQueryKeys.employeeBalances(activeCompanyId, activeBranchId, values.cashAdvanceTypeId ?? "", balancePartyCodes, recordId),
+    queryFn: () =>
+      fetchCashAdvanceEmployeeBalances({
+        partyCodes: balancePartyCodes,
+        cashAdvanceTypeId: values.cashAdvanceTypeId,
+        branchUnitId: activeBranchId,
+        excludeId: mode === CashAdvanceActionModes.Add ? undefined : recordId,
+      }),
+    enabled: mode !== CashAdvanceActionModes.View && balancePartyCodes.length > 0,
   });
-  const availabilityWarning = useMemo(() => policySettings.data
-    ? getCashAdvanceAvailabilityWarning(values, policySettings.data.cashAdvance, partyOptionsQuery.data ?? [],
-        loadedRecord && ["Saved", "For Approval"].includes(loadedRecord.status) ? loadedRecord.formValues?.items : [])
-    : null, [values, policySettings.data, partyOptionsQuery.data, loadedRecord]);
+  useEffect(() => {
+    if (!employeeBalancesQuery.data) return;
+    const balances = new Map(employeeBalancesQuery.data.map((row) => [row.partyCode, row]));
+    const applyBalances = (current: CashAdvanceFormValues) => {
+      let changed = false;
+      const items = current.items.map((item) => {
+        const balance = balances.get(item.partyCode.trim());
+        if (!balance) return item;
+        const next = { cashAdvanceBalance: balance.balance ?? "", cashAdvanceLimit: balance.limit ?? "" };
+        if (item.cashAdvanceBalance === next.cashAdvanceBalance && item.cashAdvanceLimit === next.cashAdvanceLimit) return item;
+        changed = true;
+        return { ...item, ...next };
+      });
+      return changed ? { ...current, items } : current;
+    };
+    setValues(applyBalances);
+    setInitialValues(applyBalances);
+  }, [employeeBalancesQuery.data]);
+  const availabilityWarning = useMemo(() => getCashAdvanceAvailabilityWarning(values), [values]);
   const draft = useModuleDraft({
     enabled: mode !== CashAdvanceActionModes.View,
     initialValues,

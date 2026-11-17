@@ -6,7 +6,7 @@ import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants
 import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { formatCashAdvanceAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
+import { formatCashAdvanceAmount, formatCashAdvanceDueAt } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import type { SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
@@ -120,6 +120,21 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
               {canCreateCv ? <button type="button" className="rounded-md border border-skyblue/40 px-3 py-2 font-semibold text-skyblue hover:bg-skyblue/10" onClick={() => onCreateRelease("CV")}>Create Cash Voucher release</button> : null}
               {canCreateDv ? <button type="button" className="rounded-md border border-skyblue/40 px-3 py-2 font-semibold text-skyblue hover:bg-skyblue/10" onClick={() => onCreateRelease("DV")}>Create Disbursement Voucher release</button> : null}
             </div>
+          </div>
+        ) : null}
+        {summary?.releaseConfirmations?.length ? (
+          <div className="mt-4 border-t border-darknavy/15 pt-3 text-sm text-darknavy">
+            <h3 className="mb-2 font-bold">Confirmed Installment Releases</h3>
+            <ul className="grid gap-1">
+              {summary.releaseConfirmations.map((confirmation) => (
+                <li key={`${confirmation.documentType}-${confirmation.documentId}`}>
+                  <strong>{confirmation.documentType}</strong> — {confirmation.reason}
+                  <span className="text-darknavy/60">
+                    {" "}({confirmation.confirmedBy ?? "Unknown user"}, {formatCashAdvanceDueAt(confirmation.confirmedAt)})
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
         <CashAdvanceSettlementActions currency={displayCurrency} summary={summary} transactionNo={transactionNo} />

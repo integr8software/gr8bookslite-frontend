@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { calculateCashAdvanceLiquidationDueDate } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
-import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { CalendarClock } from "lucide-react";
 import {
-  fetchCashAdvanceTypes,
-  fetchModuleSettings,
-  type CashAdvanceSettings,
-  type CashAdvanceType,
-} from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+  calculateCashAdvanceLiquidationDueDate,
+  describeCashAdvanceTypeDue,
+  toArrivalInputValue,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { fetchModuleSettings, type CashAdvanceSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import { fetchCashAdvanceTypes, type CashAdvanceType } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-type/CashAdvanceTypeApi";
+import { useCashAdvanceMaintenanceAccess } from "@gr8books/frontend/products/books/hooks/financial-maintenance/useCashAdvanceMaintenanceAccess";
 import { useCashAdvanceDetailsLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceDetailsLookups";
 import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
 import type {
@@ -24,6 +26,7 @@ import {
   TransactionDateField,
   TransactionTextField,
 } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
+import { CashAdvanceTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-type/CashAdvanceTypeDrawer";
 import { formatExchangeRateInput } from "@gr8books/frontend/shared/utils/number.util";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
@@ -78,8 +81,11 @@ export function CashAdvanceDetailsFields({
 }) {
   const [dueSettings, setDueSettings] = useState<CashAdvanceSettings | null>(null);
   const [cashAdvanceTypes, setCashAdvanceTypes] = useState<CashAdvanceType[]>([]);
-  const [actualEventDateDraft, setActualEventDateDraft] = useState(values.actualEventDate ?? "");
-  useEffect(() => setActualEventDateDraft(values.actualEventDate ?? ""), [values.actualEventDate]);
+  const [isTypeDialogOpen, setIsTypeDialogOpen] = useState(false);
+  const dateNeededPickerRef = useRef<HTMLInputElement>(null);
+  const typeMaintenanceAccess = useCashAdvanceMaintenanceAccess();
+  const [actualEventDateDraft, setActualEventDateDraft] = useState(toArrivalInputValue(values.actualEventDate));
+  useEffect(() => setActualEventDateDraft(toArrivalInputValue(values.actualEventDate)), [values.actualEventDate]);
   const lastAutomaticDueDate = useRef("");
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
@@ -116,8 +122,18 @@ export function CashAdvanceDetailsFields({
   const dateNeeded = dateNeededAt ? new Date(dateNeededAt) : null;
   const dateNeededDisplay =
     dateNeeded && !Number.isNaN(dateNeeded.getTime())
-      ? `${formatTransactionDisplayDate(dateNeeded)}, ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(dateNeeded)}`
+      ? `${formatTransactionDisplayDate(dateNeeded)}, ${new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(dateNeeded)}`
       : "";
+  const dateNeededLocalValue = dateNeeded && !Number.isNaN(dateNeeded.getTime()) ? toLocalDateTimeInputValue(dateNeeded) : "";
+  const latestDateNeeded = latestDateNeededAt ? new Date(latestDateNeededAt) : null;
+  function updateDateNeeded(value: string) {
+    if (!value) return onUpdateField("dateNeededAt", "");
+    const next = new Date(value);
+    if (Number.isNaN(next.getTime())) return;
+    const earliest = values.documentDate ? new Date(`${values.documentDate}T00:00`) : null;
+    const bounded = earliest && next < earliest ? earliest : latestDateNeeded && next > latestDateNeeded ? latestDateNeeded : next;
+    onUpdateField("dateNeededAt", bounded.toISOString());
+  }
   const { accountOptions, isPartyLookupLoading, isPaymentTypeLookupLoading, partyOptions, paymentTypeOptions, refreshPaymentTypes } =
     useCashAdvanceDetailsLookups(values);
   const requestorOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
@@ -138,9 +154,23 @@ export function CashAdvanceDetailsFields({
     }
     return options;
   }, [partyOptions, values.partyName]);
-  const termDropdown = useTermDropdownOptions();
+  const termDropdown = useTermDropdownOptions({ includeHours: true });
   const selectedCashAdvanceType = cashAdvanceTypes.find((item) => item.id === values.cashAdvanceTypeId);
-  const effectiveDueDateBasis = dueSettings?.defaultDueDateBasis ?? "CASH_RELEASE";
+  const cashAdvanceTypeOptions = cashAdvanceTypes
+    .filter((item) => item.status === "ACTIVE" || item.id === values.cashAdvanceTypeId)
+    .map((item) => ({ value: item.id, name: `${item.code} - ${item.name}`, label: item.status === "INACTIVE" ? "Inactive" : undefined }));
+  // Saved records keep their snapshotted basis; new ones follow the selected type, then Module Settings.
+  const effectiveDueDateBasis =
+    values.dueDateBasis || selectedCashAdvanceType?.dueDateBasis || dueSettings?.defaultDueDateBasis || "CASH_RELEASE";
+  const typeDue = selectedCashAdvanceType
+    ? describeCashAdvanceTypeDue({
+        basis: effectiveDueDateBasis,
+        expectedEventDate: values.expectedEventDate,
+        savedDueAt: values.liquidationDueAt,
+        term: selectedCashAdvanceType.term ?? dueSettings?.defaultLiquidationHours ?? 48,
+        termUnit: selectedCashAdvanceType.term != null ? (selectedCashAdvanceType.termUnit ?? "DAY") : "HOUR",
+      })
+    : null;
   const liquidationTermId = values.liquidationTermId ?? "";
   const selectedTerm = termDropdown.terms.find((term) => term.id === liquidationTermId);
   const liquidationTermName = selectedTerm?.name ?? values.liquidationTermName ?? "";
@@ -152,8 +182,9 @@ export function CashAdvanceDetailsFields({
       ? [{ value: liquidationTermId, name: liquidationTermName }, ...termDropdown.options]
       : termDropdown.options;
   const basisDate = effectiveDueDateBasis === "CASH_RELEASE" ? values.documentDate : values.expectedEventDate;
-  const automaticDueDate =
-    (basisDate || values.documentDate) && (!hasLiquidationTerm || liquidationTermDatemode)
+  const automaticDueDate = typeDue
+    ? typeDue.dueDate
+    : (basisDate || values.documentDate) && (!hasLiquidationTerm || liquidationTermDatemode)
       ? calculateCashAdvanceLiquidationDueDate(
           basisDate || values.documentDate,
           hasLiquidationTerm
@@ -172,12 +203,18 @@ export function CashAdvanceDetailsFields({
       : "";
 
   useEffect(() => {
-    if (isReadonly || !automaticDueDate) return;
+    if (isReadonly) return;
+    // A type-driven due date is computed by the backend; mirror it (including "not yet known") without user edits.
+    if (typeDue) {
+      if ((values.liquidationDueDate ?? "") !== automaticDueDate) onUpdateAutomaticDueDate(automaticDueDate);
+      return;
+    }
+    if (!automaticDueDate) return;
     if (hasLiquidationTerm || !values.liquidationDueDate || values.liquidationDueDate === lastAutomaticDueDate.current) {
       if (values.liquidationDueDate !== automaticDueDate) onUpdateAutomaticDueDate(automaticDueDate);
       lastAutomaticDueDate.current = automaticDueDate;
     }
-  }, [automaticDueDate, hasLiquidationTerm, isReadonly, onUpdateAutomaticDueDate, values.liquidationDueDate]);
+  }, [automaticDueDate, hasLiquidationTerm, isReadonly, onUpdateAutomaticDueDate, typeDue, values.liquidationDueDate]);
   const bankStore = useBankMasterfileStore();
   const canAddPaymentType = usePaymentTypeStore((state) => state.permissions.canCreate);
   const banks = bankStore.banks;
@@ -234,22 +271,22 @@ export function CashAdvanceDetailsFields({
         <div>
           <div className="grid min-w-0 gap-2.5">
             <TransactionField compact label="Cash Advance Type" isRequired error={errors.cashAdvanceTypeId}>
-              <select
+              <AppAdvancedDropdown
                 value={values.cashAdvanceTypeId ?? ""}
-                disabled={isReadonly}
-                className={TransactionFieldClassName}
-                onChange={(event) => onUpdateField("cashAdvanceTypeId", event.target.value)}
-              >
-                <option value="">Select Cash Advance Type</option>
-                {cashAdvanceTypes
-                  .filter((item) => item.status === "ACTIVE" || item.id === values.cashAdvanceTypeId)
-                  .map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                      {item.status === "INACTIVE" ? " (Inactive)" : ""}
-                    </option>
-                  ))}
-              </select>
+                options={cashAdvanceTypeOptions}
+                readOnly={isReadonly}
+                className="w-full min-w-0"
+                placeholder="Select Cash Advance Type"
+                searchPlaceholder="Search Cash Advance Type"
+                addAction={!isReadonly && typeMaintenanceAccess.canEdit ? { label: "Add Cash Advance Type", onClick: () => setIsTypeDialogOpen(true) } : undefined}
+                onChange={(value) => {
+                  const typeId = String(value ?? "");
+                  onUpdateField("cashAdvanceTypeId", typeId);
+                  // Default Payment Method: the Cash Advance Type default wins; otherwise keep the employee default already applied.
+                  const nextType = cashAdvanceTypes.find((item) => item.id === typeId);
+                  if (nextType?.defaultPaymentTypeName) onUpdateField("paymentMethod", nextType.defaultPaymentTypeName);
+                }}
+              />
             </TransactionField>
             {selectedCashAdvanceType && effectiveDueDateBasis !== "CASH_RELEASE" && (
               <TransactionDateField
@@ -278,8 +315,9 @@ export function CashAdvanceDetailsFields({
                     onSelectRequestor({
                       partyName: String(party.partyName),
                       partyCode: String(party.partyCode ?? ""),
-                      defaultPaymentTypeId: String(party.defaultPaymentTypeId ?? ""),
-                      defaultPaymentTypeName: String(party.defaultPaymentTypeName ?? ""),
+                      // CA Type default first, then the employee default.
+                      defaultPaymentTypeId: String(selectedCashAdvanceType?.defaultPaymentTypeId ?? party.defaultPaymentTypeId ?? ""),
+                      defaultPaymentTypeName: String(selectedCashAdvanceType?.defaultPaymentTypeName ?? party.defaultPaymentTypeName ?? ""),
                       defaultBankAccountId: String(party.defaultBankAccountId ?? ""),
                       defaultBank: String(party.defaultBank ?? ""),
                       defaultBankAccountNo: String(party.defaultBankAccountNo ?? ""),
@@ -375,9 +413,10 @@ export function CashAdvanceDetailsFields({
           {isReadonly && onUpdateActualEventDate && selectedCashAdvanceType && effectiveDueDateBasis !== "CASH_RELEASE" && (
             <div className="flex items-end gap-2">
               <label className="grid flex-1 gap-1 text-sm">
-                Actual {effectiveDueDateBasis === "ACTUAL_ARRIVAL" ? "Arrival" : "Completion"} Date
+                Actual {effectiveDueDateBasis === "ACTUAL_ARRIVAL" ? "Arrival" : "Completion"} Date &amp; Time
+                {/* Hour-based terms count from the exact arrival time. */}
                 <input
-                  type="date"
+                  type="datetime-local"
                   className={TransactionFieldClassName}
                   value={actualEventDateDraft}
                   onChange={(event) => setActualEventDateDraft(event.target.value)}
@@ -385,9 +424,9 @@ export function CashAdvanceDetailsFields({
               </label>
               <button
                 type="button"
-                disabled={!actualEventDateDraft || actualEventDateDraft === values.actualEventDate}
+                disabled={!actualEventDateDraft || actualEventDateDraft === toArrivalInputValue(values.actualEventDate)}
                 className="rounded border px-3 py-2 text-sm disabled:opacity-50"
-                onClick={() => void onUpdateActualEventDate(actualEventDateDraft)}
+                onClick={() => void onUpdateActualEventDate(new Date(actualEventDateDraft).toISOString())}
               >
                 Save
               </button>
@@ -469,23 +508,17 @@ export function CashAdvanceDetailsFields({
             {isReadonly || !dueSettings?.allowLiquidationTermOverride || selectedCashAdvanceType ? (
               <input
                 value={
-                  selectedCashAdvanceType
-                    ? (selectedCashAdvanceType.liquidationTermName ??
-                      `${selectedCashAdvanceType.term ?? dueSettings?.defaultLiquidationDueDays ?? 7} ${selectedCashAdvanceType.termUnit ?? "DAYS"}`)
-                    : isReadonly
-                      ? (values.liquidationTermName ?? "")
-                      : "Default"
+                  selectedCashAdvanceType?.liquidationTermName || (liquidationTermId ? liquidationTermName : "")
                 }
                 readOnly
                 className={TransactionReadOnlyFieldClassName}
-                placeholder="Default Liquidation Term"
               />
             ) : (
               <AppAdvancedDropdown
                 value={liquidationTermId}
                 options={liquidationTermOptions}
                 className="w-full min-w-0"
-                placeholder="Select Liquidation Term"
+                placeholder=""
                 searchPlaceholder="Search Liquidation Term"
                 emptyMessage="No Active Terms Found."
                 onChange={(value) => {
@@ -506,30 +539,66 @@ export function CashAdvanceDetailsFields({
               />
             )}
           </TransactionField>
-          <TransactionDateField
-            compact
-            value={values.liquidationDueDate ?? ""}
-            isReadonly={isReadonly || hasLiquidationTerm}
-            label="Due Date"
-            onValueChange={(value) => onUpdateField("liquidationDueDate", value)}
-          />
+          {typeDue ? (
+            <TransactionField compact controlId="ca-liquidation-due" label="Liquidation Due">
+              <input
+                id="ca-liquidation-due"
+                value={typeDue.label}
+                title={typeDue.hint}
+                readOnly
+                className={TransactionReadOnlyFieldClassName}
+              />
+            </TransactionField>
+          ) : (
+            <TransactionDateField
+              compact
+              value={values.liquidationDueDate ?? ""}
+              isReadonly={isReadonly || hasLiquidationTerm}
+              label="Due Date"
+              onValueChange={(value) => onUpdateField("liquidationDueDate", value)}
+            />
+          )}
           <TransactionField compact controlId="ca-date-needed" label="Date Needed">
             {isReadonly ? (
               <input id="ca-date-needed" value={dateNeededDisplay} readOnly className={TransactionReadOnlyFieldClassName} />
             ) : (
-              <input
-                id="ca-date-needed"
-                type="datetime-local"
-                value={
-                  dateNeeded
-                    ? `${dateNeeded.getFullYear()}-${String(dateNeeded.getMonth() + 1).padStart(2, "0")}-${String(dateNeeded.getDate()).padStart(2, "0")}T${String(dateNeeded.getHours()).padStart(2, "0")}:${String(dateNeeded.getMinutes()).padStart(2, "0")}`
-                    : ""
-                }
-                min={values.documentDate ? `${values.documentDate}T00:00` : undefined}
-                max={latestDateNeededAt ? new Date(latestDateNeededAt).toLocaleString("sv-SE").replace(" ", "T").slice(0, 16) : undefined}
-                onChange={(event) => onUpdateField("dateNeededAt", event.target.value ? new Date(event.target.value).toISOString() : "")}
-                className={TransactionFieldClassName}
-              />
+              <div className="relative min-w-0">
+                <input
+                  id="ca-date-needed"
+                  value={dateNeededDisplay}
+                  readOnly
+                  aria-label="Date Needed"
+                  onClick={() => dateNeededPickerRef.current?.showPicker?.()}
+                  className={`${TransactionFieldClassName} cursor-pointer pr-10`}
+                />
+                <input
+                  ref={dateNeededPickerRef}
+                  type="datetime-local"
+                  value={dateNeededLocalValue}
+                  min={values.documentDate ? `${values.documentDate}T00:00` : undefined}
+                  max={latestDateNeeded ? toLocalDateTimeInputValue(latestDateNeeded) : undefined}
+                  onChange={(event) => updateDateNeeded(event.target.value)}
+                  aria-label="Choose Date Needed"
+                  tabIndex={-1}
+                  className="pointer-events-none absolute right-3 top-1/2 h-px w-px -translate-y-1/2 opacity-0"
+                />
+                <button
+                  type="button"
+                  aria-label="Choose Date Needed"
+                  onClick={() => {
+                    const input = dateNeededPickerRef.current;
+                    if (!input) return;
+                    if (typeof input.showPicker === "function") input.showPicker();
+                    else {
+                      input.focus();
+                      input.click();
+                    }
+                  }}
+                  className="absolute inset-y-0 right-2 inline-flex items-center text-darknavy/55 hover:text-darknavy"
+                >
+                  <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             )}
           </TransactionField>
           <TransactionField compact controlId="ca-status" label="Status">
@@ -542,6 +611,26 @@ export function CashAdvanceDetailsFields({
           </TransactionField>
         </div>
       </TransactionSection>
+      {isTypeDialogOpen && (
+        <CashAdvanceTypeDrawer
+          mode="add"
+          onClose={() => setIsTypeDialogOpen(false)}
+          onSaved={(type) => {
+            setCashAdvanceTypes((current) => [...current.filter((item) => item.id !== type.id), type]);
+            if (type.status === "ACTIVE") onUpdateField("cashAdvanceTypeId", type.id);
+            setIsTypeDialogOpen(false);
+          }}
+        />
+      )}
     </div>
   );
+}
+
+function toLocalDateTimeInputValue(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hour = String(date.getHours()).padStart(2, "0");
+  const minute = String(date.getMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day}T${hour}:${minute}`;
 }

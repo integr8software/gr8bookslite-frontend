@@ -2,16 +2,16 @@ import { z } from "zod";
 import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 
 const dueOffsetMessage = "Enter a whole-number Date Needed offset from 1 to 8760.";
-const liquidationDaysMessage = "Enter a whole-number liquidation term from 0 to 3650 days.";
+const liquidationHoursMessage = "Enter whole-number default liquidation hours from 1 to 8760.";
 const reminderDaysMessage = "Enter a whole number of days before the due date from 1 to 365.";
 
 export const CashAdvanceSettingsNumericSchema = z.object({
   dueOffset: z.number({ error: dueOffsetMessage }).int(dueOffsetMessage).min(1, dueOffsetMessage).max(8760, dueOffsetMessage),
-  defaultLiquidationDueDays: z
-    .number({ error: liquidationDaysMessage })
-    .int(liquidationDaysMessage)
-    .min(0, liquidationDaysMessage)
-    .max(3650, liquidationDaysMessage),
+  defaultLiquidationHours: z
+    .number({ error: liquidationHoursMessage })
+    .int(liquidationHoursMessage)
+    .min(1, liquidationHoursMessage)
+    .max(8760, liquidationHoursMessage),
   reminderDaysBefore: z
     .number({ error: reminderDaysMessage })
     .int(reminderDaysMessage)

@@ -27,6 +27,8 @@ export function validateCashAdvanceRowApprovals(rows: CashAdvanceItem[], amounts
 }
 
 const CashAdvanceDraftSchema = z.object({
+  // Cash Advance Type is required on every save, drafts included.
+  cashAdvanceTypeId: z.string().trim().min(1, "Select a Cash Advance Type."),
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
   documentDate: z.string().trim().min(1, "Select a CA Date."),
   transNo: z.string().trim().min(1, "CA No. is required."),
@@ -83,12 +85,9 @@ export function validateCashAdvanceForm(values: CashAdvanceFormValues): CashAdva
   return errors;
 }
 
-export function getCashAdvanceAvailabilityWarning(
-  values: CashAdvanceFormValues,
-  policy?: { allowPartyLimitOverride: boolean; defaultLimit: number | null },
-  parties: Array<{ partyCode: string; cashAdvanceLimit: string; totalCashAdvance: string }> = [],
-  originalItems: CashAdvanceFormValues["items"] = [],
-): string | null {
+// Uses each row's server-computed Cash Advance Balance: the applicable limit less outstanding advances,
+// already excluding the record being edited. An empty balance means no limit applies.
+export function getCashAdvanceAvailabilityWarning(values: CashAdvanceFormValues): string | null {
   const balances = new Map<string, number>();
   const totals = new Map<string, number>();
 
@@ -96,16 +95,7 @@ export function getCashAdvanceAvailabilityWarning(
     const partyKey = item.partyCode.trim() || item.partyName.trim() || item.id;
     totals.set(partyKey, (totals.get(partyKey) ?? 0) + parseMoneyNumberInput(item.amount));
 
-    let available = item.cashAdvanceBalance;
-    if (policy) {
-      const party = parties.find((candidate) => candidate.partyCode === item.partyCode);
-      if (!party) return;
-      const limit = policy.allowPartyLimitOverride && party.cashAdvanceLimit.trim()
-        ? parseMoneyNumberInput(party.cashAdvanceLimit) : policy.defaultLimit;
-      const ownAmount = originalItems.filter((original) => original.partyCode === item.partyCode)
-        .reduce((sum, original) => sum + parseMoneyNumberInput(original.amount), 0);
-      available = limit === null ? "" : String(Math.max(0, limit - Math.max(0, parseMoneyNumberInput(party.totalCashAdvance) - ownAmount)));
-    }
+    const available = item.cashAdvanceBalance ?? "";
     if (!available.trim()) {
       return;
     }
@@ -128,11 +118,11 @@ export function getCashAdvanceAvailabilityWarning(
   }
 
   if (exceededEmployeeCount === 1) {
-    return "An employee has a Total Cash Advance Amount that exceeds the Available Cash Advance.";
+    return "An employee has a Total Cash Advance Amount that exceeds the Cash Advance Balance.";
   }
 
   if (exceededEmployeeCount > 1) {
-    return `Total Cash Advance Amount exceeds the Available Cash Advance for ${exceededEmployeeCount} employees.`;
+    return `Total Cash Advance Amount exceeds the Cash Advance Balance for ${exceededEmployeeCount} employees.`;
   }
 
   return null;

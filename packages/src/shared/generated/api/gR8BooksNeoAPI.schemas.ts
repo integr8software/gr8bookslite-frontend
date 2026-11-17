@@ -3706,6 +3706,7 @@ export const TermResponseDtoDateMode = {
   DAY: 'DAY',
   MONTH: 'MONTH',
   YEAR: 'YEAR',
+  HOUR: 'HOUR',
 } as const;
 
 export type TermResponseDtoDownpaymentType = typeof TermResponseDtoDownpaymentType[keyof typeof TermResponseDtoDownpaymentType];
@@ -3792,6 +3793,7 @@ export const TermLookupOptionResponseDtoDateMode = {
   DAY: 'DAY',
   MONTH: 'MONTH',
   YEAR: 'YEAR',
+  HOUR: 'HOUR',
 } as const;
 
 export type TermLookupOptionResponseDtoDownpaymentType = typeof TermLookupOptionResponseDtoDownpaymentType[keyof typeof TermLookupOptionResponseDtoDownpaymentType];
@@ -3844,6 +3846,7 @@ export const CreateTermDtoDateMode = {
   DAY: 'DAY',
   MONTH: 'MONTH',
   YEAR: 'YEAR',
+  HOUR: 'HOUR',
 } as const;
 
 export type CreateTermDtoDownpaymentType = typeof CreateTermDtoDownpaymentType[keyof typeof CreateTermDtoDownpaymentType];
@@ -3913,6 +3916,7 @@ export const UpdateTermDtoDateMode = {
   DAY: 'DAY',
   MONTH: 'MONTH',
   YEAR: 'YEAR',
+  HOUR: 'HOUR',
 } as const;
 
 export type UpdateTermDtoDownpaymentType = typeof UpdateTermDtoDownpaymentType[keyof typeof UpdateTermDtoDownpaymentType];
@@ -6311,6 +6315,17 @@ export interface UpdateBankAccountStatusDto {
   status: UpdateBankAccountStatusDtoStatus;
 }
 
+/**
+ * @nullable
+ */
+export type CashAdvanceTypeResponseDtoDueDateBasis = typeof CashAdvanceTypeResponseDtoDueDateBasis[keyof typeof CashAdvanceTypeResponseDtoDueDateBasis] | null;
+
+
+export const CashAdvanceTypeResponseDtoDueDateBasis = {
+  CASH_RELEASE: 'CASH_RELEASE',
+  ACTUAL_ARRIVAL: 'ACTUAL_ARRIVAL',
+} as const;
+
 export type CashAdvanceTypeResponseDtoStatus = typeof CashAdvanceTypeResponseDtoStatus[keyof typeof CashAdvanceTypeResponseDtoStatus];
 
 
@@ -6321,6 +6336,7 @@ export const CashAdvanceTypeResponseDtoStatus = {
 
 export interface CashAdvanceTypeResponseDto {
   id: string;
+  code: string;
   name: string;
   /** @nullable */
   description: string | null;
@@ -6330,6 +6346,12 @@ export interface CashAdvanceTypeResponseDto {
   liquidationTermName: string | null;
   /** @nullable */
   limit: number | null;
+  /** @nullable */
+  dueDateBasis: CashAdvanceTypeResponseDtoDueDateBasis;
+  /** @nullable */
+  defaultPaymentTypeId: string | null;
+  /** @nullable */
+  defaultPaymentTypeName: string | null;
   status: CashAdvanceTypeResponseDtoStatus;
   /** @nullable */
   term: number | null;
@@ -6347,7 +6369,24 @@ export interface CashAdvanceTypeListResponseDto {
   records: CashAdvanceTypeResponseDto[];
 }
 
+/**
+ * Liquidation clock start. CASH_RELEASE starts at the first posted fund release; ACTUAL_ARRIVAL starts at the recorded travel arrival. Null inherits Module Settings.
+ * @nullable
+ */
+export type SaveCashAdvanceTypeDtoDueDateBasis = typeof SaveCashAdvanceTypeDtoDueDateBasis[keyof typeof SaveCashAdvanceTypeDtoDueDateBasis] | null;
+
+
+export const SaveCashAdvanceTypeDtoDueDateBasis = {
+  CASH_RELEASE: 'CASH_RELEASE',
+  ACTUAL_ARRIVAL: 'ACTUAL_ARRIVAL',
+} as const;
+
 export interface SaveCashAdvanceTypeDto {
+  /**
+     * Required when Cash Advance Type Maintenance numbering is Manual; generated when Auto.
+     * @maxLength 120
+     */
+  code?: string;
   /** @maxLength 150 */
   name: string;
   /** @maxLength 500 */
@@ -6359,6 +6398,16 @@ export interface SaveCashAdvanceTypeDto {
      * @nullable
      */
   limit?: number | null;
+  /**
+     * Liquidation clock start. CASH_RELEASE starts at the first posted fund release; ACTUAL_ARRIVAL starts at the recorded travel arrival. Null inherits Module Settings.
+     * @nullable
+     */
+  dueDateBasis?: SaveCashAdvanceTypeDtoDueDateBasis;
+  /**
+     * Default Payment Method (Payment Type ID) prefilled on new Cash Advances of this type.
+     * @nullable
+     */
+  defaultPaymentTypeId?: string | null;
 }
 
 export interface SaveCashAdvanceTypeResponseDto {
@@ -8664,6 +8713,8 @@ export const TransactionNumberSequenceResponseDtoStatus = {
 } as const;
 
 export interface TransactionNumberSequenceResponseDto {
+  /** Whether numbering can be configured for selected branches. */
+  branchScoped: boolean;
   /** Current counter used to generate temporary transaction numbers. */
   temporaryCurrentNumber: number;
   id: number;
@@ -8867,6 +8918,8 @@ export interface CashAdvanceSettingsResponseDto {
   dueOffset: number;
   dueOffsetUnit: CashAdvanceSettingsResponseDtoDueOffsetUnit;
   defaultLiquidationDueDays: number;
+  /** Elapsed hours to liquidate when the Cash Advance Type has no Liquidation Term. */
+  defaultLiquidationHours: number;
   allowLiquidationTermOverride: boolean;
   /** @nullable */
   defaultLimit: number | null;
@@ -8989,6 +9042,12 @@ export interface SaveCashAdvanceSettingsDto {
      * @maximum 3650
      */
   defaultLiquidationDueDays?: number;
+  /**
+     * Default elapsed hours to liquidate when the Cash Advance Type has no Liquidation Term. Counted from the due date basis (fund release or travel arrival).
+     * @minimum 1
+     * @maximum 8760
+     */
+  defaultLiquidationHours?: number;
   /** Allow selecting a different Liquidation Term from the employee default on a Cash Advance. */
   allowLiquidationTermOverride?: boolean;
   /**
@@ -9405,47 +9464,6 @@ export interface UpdateDeliveryReceiptStatusDto {
   status: UpdateDeliveryReceiptStatusDtoStatus;
 }
 
-export interface WarehouseStockItemResponseDto {
-  id: string;
-  warehouseId: string;
-  warehouseCode: string;
-  warehouseName: string;
-  itemId: string;
-  itemCode: string;
-  itemName: string;
-  category: string;
-  uom: string;
-  unitCost: number;
-  onHand: number;
-  openingQuantity: number;
-  deliveredQuantity: number;
-  onHandExact: string;
-}
-
-export interface WarehouseStockMovementResponseDto {
-  id: string;
-  warehouseId: string;
-  itemId: string;
-  date: string;
-  referenceNumber: string;
-  quantityOut: number;
-  quantityOutExact: string;
-  balance: number;
-}
-
-export interface WarehouseStockItemOptionResponseDto {
-  id: string;
-  code: string;
-  name: string;
-}
-
-export interface WarehouseStockResponseDto {
-  stocks: WarehouseStockItemResponseDto[];
-  movements: WarehouseStockMovementResponseDto[];
-  canEditOpening: boolean;
-  itemOptions: WarehouseStockItemOptionResponseDto[];
-}
-
 export interface SaveWarehouseStockOpeningDto {
   /** @pattern ^\d+$ */
   warehouseId: string;
@@ -9687,8 +9705,44 @@ export interface AiAssistantTranscriptionUploadDto {
   audio: Blob;
 }
 
+/**
+ * @nullable
+ */
+export type CashAdvanceEmployeeBalanceDtoLimitSource = typeof CashAdvanceEmployeeBalanceDtoLimitSource[keyof typeof CashAdvanceEmployeeBalanceDtoLimitSource] | null;
+
+
+export const CashAdvanceEmployeeBalanceDtoLimitSource = {
+  TYPE: 'TYPE',
+  EMPLOYEE: 'EMPLOYEE',
+} as const;
+
+export interface CashAdvanceEmployeeBalanceDto {
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  /**
+     * Applicable Cash Advance limit, or null when none applies.
+     * @nullable
+     */
+  limit: string | null;
+  /** Outstanding advances counted against the limit. */
+  outstanding: string;
+  /**
+     * Cash Advance Balance: limit less outstanding, floored at zero.
+     * @nullable
+     */
+  balance: string | null;
+  /** @nullable */
+  limitSource: CashAdvanceEmployeeBalanceDtoLimitSource;
+  hasActiveAdvance: boolean;
+}
+
+export interface CashAdvanceEmployeeBalancesResponseDto {
+  records: CashAdvanceEmployeeBalanceDto[];
+}
+
 export interface UpdateCashAdvanceEventDateDto {
-  /** Actual arrival or activity completion date. */
+  /** Actual arrival or activity completion date (YYYY-MM-DD) or exact ISO date-time. */
   eventDate: string;
 }
 
@@ -9798,6 +9852,19 @@ export interface CreateCashAdvanceDto {
   accountingEntries?: CashAdvanceAccountingEntryDto[];
 }
 
+/**
+ * Due date basis snapshotted from the Cash Advance Type.
+ */
+export type CashAdvanceRecordResponseDtoDueDateBasis = typeof CashAdvanceRecordResponseDtoDueDateBasis[keyof typeof CashAdvanceRecordResponseDtoDueDateBasis];
+
+
+export const CashAdvanceRecordResponseDtoDueDateBasis = {
+  CASH_RELEASE: 'CASH_RELEASE',
+  ACTUAL_ARRIVAL: 'ACTUAL_ARRIVAL',
+  ACTIVITY_COMPLETION: 'ACTIVITY_COMPLETION',
+  '': '',
+} as const;
+
 export type CashAdvanceRecordResponseDtoExchangeRate = { [key: string]: unknown };
 
 export type CashAdvanceRecordResponseDtoStatus = typeof CashAdvanceRecordResponseDtoStatus[keyof typeof CashAdvanceRecordResponseDtoStatus];
@@ -9831,6 +9898,12 @@ export interface CashAdvanceRecordResponseDto {
   liquidationTermName?: string;
   /** Liquidation deadline. */
   liquidationDueDate?: string;
+  /** Exact liquidation due instant (ISO). Empty until the fund release posts for a fund-release basis. */
+  liquidationDueAt?: string;
+  /** Posting time of the first effective fund release (ISO). */
+  releasedAt?: string;
+  /** Due date basis snapshotted from the Cash Advance Type. */
+  dueDateBasis?: CashAdvanceRecordResponseDtoDueDateBasis;
   /** Requested Date Needed. */
   dateNeededAt?: string;
   /**
@@ -10037,6 +10110,8 @@ export interface CashAdvanceCopyFromCandidateDto {
   amount: number;
   consumedAmount: number;
   availableAmount: number;
+  /** Active CV/DV releases already prepared for this Cash Advance; another release needs installment confirmation. */
+  existingReleaseCount: number;
   grossAmount: number;
   consumedGrossAmount: number;
   availableGrossAmount: number;
@@ -17002,6 +17077,20 @@ export interface CashVoucherDetailDto {
   checkStatus?: string | null;
 }
 
+export interface CashAdvanceReleaseConfirmationDto {
+  /**
+     * Why this additional release is intentional (installment reason).
+     * @minLength 10
+     * @maxLength 500
+     */
+  reason: string;
+  /**
+     * Existing release documents the user reviewed, as TYPE:ID. Must match the current set or the user is asked again.
+     * @maxItems 100
+     */
+  acknowledgedDocumentIds: string[];
+}
+
 /**
  * Voucher Status
  */
@@ -17206,6 +17295,8 @@ export interface CreateCashVoucherDto {
   details?: CashVoucherDetailDto[];
   /** Journal Entries */
   journalEntries?: JournalEntryDto[];
+  /** Required when an Employee Advance already has another active release; confirms this is an intentional installment. */
+  cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
 }
 
 /**
@@ -17412,6 +17503,8 @@ export interface UpdateCashVoucherDto {
   details?: CashVoucherDetailDto[];
   /** Journal Entries */
   journalEntries?: JournalEntryDto[];
+  /** Required when an Employee Advance already has another active release; confirms this is an intentional installment. */
+  cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
 }
 
 export interface UpdateCashVoucherStatusDto {
@@ -18143,6 +18236,8 @@ export interface CreateDisbursementVoucherDto {
   details?: DisbursementVoucherDetailDto[];
   /** Journal Entries */
   journalEntries?: JournalEntryDto[];
+  /** Required when an Employee Advance already has another active release; confirms this is an intentional installment. */
+  cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
 }
 
 /**
@@ -18367,6 +18462,8 @@ export interface UpdateDisbursementVoucherDto {
   details?: DisbursementVoucherDetailDto[];
   /** Journal Entries */
   journalEntries?: JournalEntryDto[];
+  /** Required when an Employee Advance already has another active release; confirms this is an intentional installment. */
+  cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
 }
 
 export interface UpdateDisbursementVoucherStatusDto {
@@ -22718,6 +22815,7 @@ export const TermsMaintenanceControllerFindAllV1DateMode = {
   DAY: 'DAY',
   MONTH: 'MONTH',
   YEAR: 'YEAR',
+  HOUR: 'HOUR',
 } as const;
 
 export type TermsMaintenanceControllerFindAllV1Status = typeof TermsMaintenanceControllerFindAllV1Status[keyof typeof TermsMaintenanceControllerFindAllV1Status];
@@ -22763,6 +22861,10 @@ termType?: TermsMaintenanceControllerFindOptionsV1TermType;
  * Term date mode filter
  */
 dateMode?: TermsMaintenanceControllerFindOptionsV1DateMode;
+/**
+ * Include hour-based terms. Hour terms are only valid for Cash Advance liquidation, so credit-term pickers omit them by default.
+ */
+includeHours?: TermsMaintenanceControllerFindOptionsV1IncludeHours;
 };
 
 export type TermsMaintenanceControllerFindOptionsV1TermType = typeof TermsMaintenanceControllerFindOptionsV1TermType[keyof typeof TermsMaintenanceControllerFindOptionsV1TermType];
@@ -22779,6 +22881,15 @@ export const TermsMaintenanceControllerFindOptionsV1DateMode = {
   DAY: 'DAY',
   MONTH: 'MONTH',
   YEAR: 'YEAR',
+  HOUR: 'HOUR',
+} as const;
+
+export type TermsMaintenanceControllerFindOptionsV1IncludeHours = typeof TermsMaintenanceControllerFindOptionsV1IncludeHours[keyof typeof TermsMaintenanceControllerFindOptionsV1IncludeHours];
+
+
+export const TermsMaintenanceControllerFindOptionsV1IncludeHours = {
+  true: 'true',
+  false: 'false',
 } as const;
 
 export type ProjectMaintenanceControllerFindAllV1Params = {
@@ -24619,6 +24730,25 @@ export type CustomizedReportsControllerFindLayoutV1Params = {
  * @minimum 1
  */
 branchUnitId?: number;
+};
+
+export type CashAdvanceControllerEmployeeBalancesV1Params = {
+/**
+ * Comma-separated employee Party codes.
+ */
+partyCodes: string;
+/**
+ * Selected Cash Advance Type ID; required for TYPE-sourced limits.
+ */
+cashAdvanceTypeId?: string;
+/**
+ * Branch unit used to resolve Module Settings.
+ */
+branchUnitId?: string;
+/**
+ * Cash Advance being edited; excluded from outstanding usage.
+ */
+excludeId?: string;
 };
 
 export type CashAdvanceControllerVoucherSourceV1Params = {
@@ -28175,4 +28305,45 @@ page?: number;
  */
 limit?: number;
 };
+
+export interface WarehouseStockItemResponseDto {
+  id: string;
+  warehouseId: string;
+  warehouseCode: string;
+  warehouseName: string;
+  itemId: string;
+  itemCode: string;
+  itemName: string;
+  category: string;
+  uom: string;
+  unitCost: number;
+  onHand: number;
+  openingQuantity: number;
+  deliveredQuantity: number;
+  onHandExact: string;
+}
+
+export interface WarehouseStockMovementResponseDto {
+  id: string;
+  warehouseId: string;
+  itemId: string;
+  date: string;
+  referenceNumber: string;
+  quantityOut: number;
+  quantityOutExact: string;
+  balance: number;
+}
+
+export interface WarehouseStockItemOptionResponseDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface WarehouseStockResponseDto {
+  stocks: WarehouseStockItemResponseDto[];
+  movements: WarehouseStockMovementResponseDto[];
+  canEditOpening: boolean;
+  itemOptions: WarehouseStockItemOptionResponseDto[];
+}
 

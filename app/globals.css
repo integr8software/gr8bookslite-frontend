@@ -23,6 +23,15 @@
     color: #000000 !important;
   }
 
+  :root .books-ui table td button.module-settings-save-button {
+    color: #fff !important;
+  }
+
+  :root .books-ui table td button.module-settings-saved-button,
+  :root .books-ui table td button.module-settings-saved-button svg {
+    color: var(--input-placeholder) !important;
+  }
+
   .books-ui table :is(th, td) :is(input, select, textarea) {
     -webkit-text-fill-color: #000000 !important;
   }
@@ -1921,6 +1930,19 @@ button {
 
 .module-table-scrollbar-hidden::-webkit-scrollbar {
   display: none;
+}
+
+.module-settings-form :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"]) {
+  border-radius: 0;
+}
+
+.module-settings-form :is(input, textarea)::placeholder,
+.module-settings-form .app-advanced-dropdown-placeholder {
+  color: var(--input-placeholder) !important;
+}
+
+:root button.module-settings-save-button.theme-accent-contrast-text {
+  color: #fff !important;
 }
 
 .module-table-header th {

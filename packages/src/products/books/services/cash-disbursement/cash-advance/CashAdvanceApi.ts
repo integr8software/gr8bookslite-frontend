@@ -1,5 +1,6 @@
 import {
   cashAdvanceControllerCreateV1,
+  cashAdvanceControllerEmployeeBalancesV1,
   cashAdvanceControllerFindAllV1,
   cashAdvanceControllerFindCopyFromCandidatesV1,
   cashAdvanceControllerFindOneV1,
@@ -361,6 +362,9 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     expectedEventDate: String(record.expectedEventDate ?? formValues?.expectedEventDate ?? ""),
     actualEventDate: String(record.actualEventDate ?? formValues?.actualEventDate ?? ""),
     liquidationDueDate: String(record.liquidationDueDate ?? formValues?.liquidationDueDate ?? ""),
+    liquidationDueAt: String(record.liquidationDueAt ?? formValues?.liquidationDueAt ?? ""),
+    releasedAt: String(record.releasedAt ?? ""),
+    dueDateBasis: String(record.dueDateBasis ?? ""),
     liquidationTermId: String(record.liquidationTermId ?? formValues?.liquidationTermId ?? ""),
     liquidationTermName: String(record.liquidationTermName ?? formValues?.liquidationTermName ?? ""),
     dateNeededAt: String(record.dateNeededAt ?? formValues?.dateNeededAt ?? ""),
@@ -431,4 +435,34 @@ function mapCashAdvanceStatusToApi(status: string): ApiCashAdvanceStatus {
   };
 
   return statusMap[status] ?? (status as ApiCashAdvanceStatus);
+}
+
+export type CashAdvanceEmployeeBalance = {
+  partyCode: string;
+  limit: string | null;
+  outstanding: string;
+  // Cash Advance Balance: applicable limit less outstanding advances; null when no limit applies.
+  balance: string | null;
+};
+
+/** Backend source of truth for the Cash Advance Balance (same rules as the submit limit check). */
+export async function fetchCashAdvanceEmployeeBalances(query: {
+  partyCodes: string[];
+  cashAdvanceTypeId?: string;
+  branchUnitId?: number | null;
+  excludeId?: string;
+}): Promise<CashAdvanceEmployeeBalance[]> {
+  if (!query.partyCodes.length) return [];
+  const response = await cashAdvanceControllerEmployeeBalancesV1({
+    partyCodes: query.partyCodes.join(","),
+    ...(query.cashAdvanceTypeId ? { cashAdvanceTypeId: query.cashAdvanceTypeId } : {}),
+    ...(query.branchUnitId ? { branchUnitId: String(query.branchUnitId) } : {}),
+    ...(query.excludeId ? { excludeId: query.excludeId } : {}),
+  });
+  return response.records.map((record) => ({
+    partyCode: record.partyCode,
+    limit: record.limit ?? null,
+    outstanding: record.outstanding,
+    balance: record.balance ?? null,
+  }));
 }

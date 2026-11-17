@@ -7,8 +7,8 @@ import {
   CashAdvanceTypeDefaultColumnVisibility,
   CashAdvanceTypeDefaultSorting,
   CashAdvanceTypeTableColumns,
-} from "@gr8books/frontend/products/books/constants/system-administration/module-settings/ModuleSettingsConstants";
-import type { CashAdvanceType } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+} from "@gr8books/frontend/products/books/constants/financial-maintenance/cash-advance-type/CashAdvanceTypeConstants";
+import type { CashAdvanceType } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-type/CashAdvanceTypeApi";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
@@ -26,7 +26,7 @@ export function useCashAdvanceTypesTable(types: CashAdvanceType[], query: string
     const maximum = amountRange.to ? parseMoneyNumberInput(amountRange.to) : null;
     return types.filter(
       (row) =>
-        row.name.toLowerCase().includes(query.trim().toLowerCase()) &&
+        `${row.code} ${row.name}`.toLowerCase().includes(query.trim().toLowerCase()) &&
         (!status || row.status === status) &&
         (minimum === null || (row.limit !== null && row.limit >= minimum)) &&
         (maximum === null || (row.limit !== null && row.limit <= maximum)),

@@ -26,6 +26,7 @@ import type {
 
 import type {
   CancelCashAdvanceReleaseDto,
+  CashAdvanceControllerEmployeeBalancesV1Params,
   CashAdvanceControllerFindAllV1Params,
   CashAdvanceControllerFindCopyFromCandidatesV1Params,
   CashAdvanceControllerGetAuditTrailV1Params,
@@ -36,6 +37,7 @@ import type {
   CashAdvanceControllerVoucherSourceV1200,
   CashAdvanceControllerVoucherSourceV1Params,
   CashAdvanceCopyFromCandidatesResponseDto,
+  CashAdvanceEmployeeBalancesResponseDto,
   CashAdvanceListResponseDto,
   CashAdvanceSettlementCandidatesResponseDto,
   CashAdvanceSingleResponseDto,
@@ -67,6 +69,99 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+/**
+ * @summary Cash Advance Balance per employee: applicable limit less outstanding advances
+ */
+export const cashAdvanceControllerEmployeeBalancesV1 = (
+    params: CashAdvanceControllerEmployeeBalancesV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<CashAdvanceEmployeeBalancesResponseDto>(
+      {url: `/api/v1/cash-disbursement/cash-advance/employee-balances`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCashAdvanceControllerEmployeeBalancesV1QueryKey = (params?: CashAdvanceControllerEmployeeBalancesV1Params,) => {
+    return [
+    `/api/v1/cash-disbursement/cash-advance/employee-balances`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCashAdvanceControllerEmployeeBalancesV1QueryOptions = <TData = Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError = unknown>(params: CashAdvanceControllerEmployeeBalancesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCashAdvanceControllerEmployeeBalancesV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>> = ({ signal }) => cashAdvanceControllerEmployeeBalancesV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CashAdvanceControllerEmployeeBalancesV1QueryResult = NonNullable<Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>>
+export type CashAdvanceControllerEmployeeBalancesV1QueryError = unknown
+
+
+export function useCashAdvanceControllerEmployeeBalancesV1<TData = Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError = unknown>(
+ params: CashAdvanceControllerEmployeeBalancesV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>,
+          TError,
+          Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCashAdvanceControllerEmployeeBalancesV1<TData = Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError = unknown>(
+ params: CashAdvanceControllerEmployeeBalancesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>,
+          TError,
+          Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCashAdvanceControllerEmployeeBalancesV1<TData = Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError = unknown>(
+ params: CashAdvanceControllerEmployeeBalancesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Cash Advance Balance per employee: applicable limit less outstanding advances
+ */
+
+export function useCashAdvanceControllerEmployeeBalancesV1<TData = Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError = unknown>(
+ params: CashAdvanceControllerEmployeeBalancesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerEmployeeBalancesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCashAdvanceControllerEmployeeBalancesV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 /**
  * @summary Record the actual event date for an event-based Cash Advance Type

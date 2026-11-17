@@ -314,7 +314,7 @@ export const CashAdvanceItemColumnLabels: Record<string, string> = {
   amount: "Cash Advance Amount",
   cashAdvanceLimit: "Cash Advance Limit",
   totalCashAdvanced: "Total Cash Advances",
-  cashAdvanceBalance: "Available Cash Advance",
+  cashAdvanceBalance: "Cash Advance Balance",
   responsibilityCenter: "Responsibility Center",
   particulars: "Particulars",
 };

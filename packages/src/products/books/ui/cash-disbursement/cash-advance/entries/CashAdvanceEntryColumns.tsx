@@ -65,8 +65,9 @@ export function createCashAdvanceItemColumns({
               const partyCode = String(nextValue);
               const employee = employeeOptions?.find((opt) => opt.partyCode === partyCode);
               const partyName = employee?.partyName ?? "";
-              const cashAdvanceBalance = employee?.cashAdvanceBalance ?? "";
-              const cashAdvanceLimit = employee?.cashAdvanceLimit ?? "";
+              // Balance and limit are filled from the employee-balances endpoint once the employee is set.
+              const cashAdvanceBalance = "";
+              const cashAdvanceLimit = "";
               const defaultType = disbursementTypeOptions.find((option) => option.value === employee?.employeeAdvanceDisbursementTypeId);
               onUpdateEntry(row.id, { cashAdvanceBalance, cashAdvanceLimit, partyCode, partyName,
                 responsibilityCenter: employee?.defaultResponsibilityCenterName ?? "",
@@ -102,16 +103,11 @@ export function createCashAdvanceItemColumns({
       width: 140,
       widthClassName: "w-[8.75rem]",
       renderCell: (row, _index, context) => {
-        const employee = employeeOptions?.find((opt) => opt.partyCode === row.partyCode);
-        const effectiveBalance = row.cashAdvanceBalance?.trim() || employee?.cashAdvanceBalance?.trim() || "";
+        // Server-computed Cash Advance Balance (limit less outstanding advances, excluding this record).
+        const effectiveBalance = row.cashAdvanceBalance?.trim() || "";
         const rowAmount = parseMoneyNumberInput(row.amount);
         const hasBalance = Boolean(effectiveBalance);
-        const ownAmount = originalItems.filter((item) => item.partyCode === row.partyCode)
-          .reduce((sum, item) => sum + parseMoneyNumberInput(item.amount), 0);
-        const effectiveLimit = employee?.cashAdvanceLimit?.trim() || row.cashAdvanceLimit?.trim() || "";
-        const balance = employee?.totalCashAdvance !== undefined && effectiveLimit
-          ? Math.max(0, parseMoneyNumberInput(effectiveLimit) - Math.max(0, parseMoneyNumberInput(employee.totalCashAdvance) - ownAmount))
-          : parseMoneyNumberInput(effectiveBalance);
+        const balance = parseMoneyNumberInput(effectiveBalance);
         const partyKey = row.partyCode.trim() || row.partyName.trim();
         const employeeTotal = partyKey
           ? rows
@@ -120,7 +116,7 @@ export function createCashAdvanceItemColumns({
           : rowAmount;
         const isExceeded = !isReadonly && hasBalance && rowAmount > 0 && (rowAmount > balance || employeeTotal > balance);
         const warningMessage = isExceeded
-          ? `Total Cash Advance Amount for ${row.partyName.trim() || "the employee"} cannot exceed the Available Cash Advance of ${formatCashAdvanceAmount(balance)}.`
+          ? `Total Cash Advance Amount for ${row.partyName.trim() || "the employee"} cannot exceed the Cash Advance Balance of ${formatCashAdvanceAmount(balance)}.`
           : undefined;
 
         return (
@@ -144,8 +140,7 @@ export function createCashAdvanceItemColumns({
       width: 155,
       widthClassName: "w-[9.75rem]",
       renderCell: (row, _index, context) => {
-        const employee = employeeOptions?.find((opt) => opt.partyCode === row.partyCode);
-        const effectiveLimit = row.cashAdvanceLimit?.trim() || employee?.cashAdvanceLimit?.trim() || "";
+        const effectiveLimit = row.cashAdvanceLimit?.trim() || "";
 
         return (
           <ModuleDataEntryInputCell
@@ -164,9 +159,8 @@ export function createCashAdvanceItemColumns({
       width: 165,
       widthClassName: "w-[10.25rem]",
       renderCell: (row, _index, context) => {
-        const employee = employeeOptions?.find((opt) => opt.partyCode === row.partyCode);
-        const effectiveLimit = row.cashAdvanceLimit?.trim() || employee?.cashAdvanceLimit?.trim() || "";
-        const effectiveBalance = row.cashAdvanceBalance?.trim() || employee?.cashAdvanceBalance?.trim() || "";
+        const effectiveLimit = row.cashAdvanceLimit?.trim() || "";
+        const effectiveBalance = row.cashAdvanceBalance?.trim() || "";
 
         return (
           <ModuleDataEntryMoneyCell
@@ -182,13 +176,12 @@ export function createCashAdvanceItemColumns({
       },
     },
     cashAdvanceBalance: {
-      header: "Available Cash Advance",
+      header: "Cash Advance Balance",
       id: "cashAdvanceBalance",
       width: 155,
       widthClassName: "w-[9.75rem]",
       renderCell: (row, _index, context) => {
-        const employee = employeeOptions?.find((opt) => opt.partyCode === row.partyCode);
-        const effectiveBalance = row.cashAdvanceBalance?.trim() || employee?.cashAdvanceBalance?.trim() || "";
+        const effectiveBalance = row.cashAdvanceBalance?.trim() || "";
 
         return (
           <ModuleDataEntryInputCell

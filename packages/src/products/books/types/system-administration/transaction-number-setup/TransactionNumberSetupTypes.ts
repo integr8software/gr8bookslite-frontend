@@ -13,6 +13,7 @@ export type TransactionNumberSetupRecord = {
 	moduleId: number;
 	moduleCode: TransactionNumberModuleCode;
 	moduleName: string;
+	branchScoped: boolean;
 	inputMode: TransactionNumberInputMode;
 	prefix: string;
 	suffix: string;

@@ -17,6 +17,73 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseFiniteNumber } from "@gr8books/frontend/shared/utils/number.util";
 
+/** Manila date + 24h time, e.g. "Nov 22, 2026, 17:00". */
+export function formatCashAdvanceDueAt(value: string | Date) {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+}
+
+/** Value for a datetime-local input from a stored date (YYYY-MM-DD) or ISO date-time, in local time. */
+export function toArrivalInputValue(value?: string) {
+  if (!value) return "";
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/**
+ * Liquidation due for a Cash Advance Type, mirroring the backend:
+ * fund-release basis waits for the first posted release; arrival basis is provisional
+ * from the expected arrival until the actual arrival is recorded. Hour terms are elapsed hours.
+ */
+export function describeCashAdvanceTypeDue({
+  basis,
+  expectedEventDate,
+  savedDueAt,
+  term,
+  termUnit,
+}: {
+  basis: string;
+  expectedEventDate?: string;
+  savedDueAt?: string;
+  term: number;
+  termUnit: string;
+}): { label: string; hint: string; dueDate: string } {
+  const unit = termUnit === "HOURS" ? "HOUR" : termUnit;
+  const termLabel = `${term} ${unit.toLowerCase()}${term === 1 ? "" : "s"}`;
+  if (savedDueAt) {
+    const due = new Date(savedDueAt);
+    return { label: formatCashAdvanceDueAt(due), hint: `Liquidate within ${termLabel}.`, dueDate: due.toISOString().slice(0, 10) };
+  }
+  if (basis === "CASH_RELEASE") {
+    return { label: "Awaiting fund release", hint: `Due ${termLabel} after the first fund release posts.`, dueDate: "" };
+  }
+  if (!expectedEventDate) {
+    return { label: "Enter the expected arrival", hint: `Due ${termLabel} after arrival.`, dueDate: "" };
+  }
+  const start = new Date(`${expectedEventDate}T00:00:00.000Z`);
+  const due =
+    unit === "HOUR"
+      ? new Date(start.getTime() + term * 3600000)
+      : new Date(`${calculateCashAdvanceLiquidationDueDate(expectedEventDate, term, unit)}T00:00:00.000Z`);
+  if (Number.isNaN(due.getTime())) return { label: "", hint: "", dueDate: "" };
+  return {
+    label: `${formatCashAdvanceDueAt(due)} (provisional)`,
+    hint: `Provisional from the expected arrival; recalculated when the actual arrival is recorded (${termLabel}).`,
+    dueDate: due.toISOString().slice(0, 10),
+  };
+}
+
 export function replaceCashAdvanceRow<TRow extends { id: string }>(rows: TRow[], rowId: string, updates: Partial<TRow>) {
   return rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row));
 }
@@ -175,6 +242,9 @@ export function createCashAdvanceFormValuesFromRecord(
     expectedEventDate: record.expectedEventDate ?? "",
     dateNeededAt: record.dateNeededAt ?? "",
     liquidationDueDate: record.liquidationDueDate ?? "",
+    liquidationDueAt: record.liquidationDueAt ?? "",
+    releasedAt: record.releasedAt ?? "",
+    dueDateBasis: record.dueDateBasis ?? "",
     liquidationTermId: record.liquidationTermId ?? "",
     liquidationTermName: record.liquidationTermName ?? "",
     exchangeRate: String(record.exchangeRate ?? "1.00"),

@@ -1,4 +1,5 @@
 "use client";
+import { CashAdvanceDuplicateReleaseDialog } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceDuplicateReleaseDialog";
 
 import { Suspense, type ReactNode } from "react";
 
@@ -94,6 +95,11 @@ function CashVoucherActionInner() {
         <CashVoucherActionContent voucherAction={voucherAction} />
       </CashVoucherActionShell>
       <CashVoucherActionDialogs voucherAction={voucherAction} />
+      <CashAdvanceDuplicateReleaseDialog
+        conflict={voucherAction.cashAdvanceReleaseGuard.conflict}
+        onCancel={voucherAction.cashAdvanceReleaseGuard.cancel}
+        onConfirm={voucherAction.cashAdvanceReleaseGuard.confirm}
+      />
     </>
   );
 }

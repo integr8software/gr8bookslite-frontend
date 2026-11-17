@@ -15,6 +15,6 @@ export type TermLookupOption = AppAdvancedDropdownOption & {
 
 export type TermLookupQuery = {
   termType?: TermsMaintenanceType;
-  dateMode?: "DAY" | "MONTH" | "YEAR";
+  dateMode?: "DAY" | "MONTH" | "YEAR" | "HOUR";
   search?: string;
 };

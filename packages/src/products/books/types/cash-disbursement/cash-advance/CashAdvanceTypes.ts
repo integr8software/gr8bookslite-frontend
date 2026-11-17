@@ -79,6 +79,10 @@ export type CashAdvanceFormValues = {
   currency: string;
   documentDate: string;
   liquidationDueDate?: string;
+  // Exact liquidation due instant (ISO); empty until the fund release posts for a fund-release basis.
+  liquidationDueAt?: string;
+  releasedAt?: string;
+  dueDateBasis?: string;
   liquidationTermId?: string;
   liquidationTermName?: string;
   dateNeededAt?: string;
@@ -112,6 +116,10 @@ export type CashAdvanceRecord = {
   transNo: string;
   documentDate: string;
   liquidationDueDate?: string;
+  // Exact liquidation due instant (ISO); empty until the fund release posts for a fund-release basis.
+  liquidationDueAt?: string;
+  releasedAt?: string;
+  dueDateBasis?: string;
   liquidationTermId?: string;
   liquidationTermName?: string;
   dateNeededAt?: string;

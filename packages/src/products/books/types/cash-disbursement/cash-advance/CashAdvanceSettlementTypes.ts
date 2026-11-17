@@ -2,7 +2,17 @@ export type SettlementPurpose = "ADVANCE_RELEASE" | "REIMBURSEMENT" | "REFUND";
 export type CashAdvanceRefundDocumentType = "AR" | "CR" | "OR";
 export type CashAdvanceLiquidationProgress = "Not Started" | "For Liquidation" | "Partially Liquidated" | "For Settlement" | "Fully Liquidated";
 export type CashAdvanceFinancialStatus = "Open" | "Liquidated" | "Closed" | "Cancelled" | "Reconciliation Required";
+export type CashAdvanceReleaseConfirmation = {
+  documentType: string;
+  documentId: string;
+  reason: string;
+  confirmedBy: string | null;
+  confirmedAt: string;
+};
+
 export type SettlementSummary = {
+  // Additional fund releases explicitly confirmed as intentional installments.
+  releaseConfirmations?: CashAdvanceReleaseConfirmation[];
   approvalAmountEnabled?: boolean;
   id?: string;
   transactionNo?: string;

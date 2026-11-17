@@ -13,6 +13,7 @@ import { readModuleTableStoredPagination, writeModuleTableStoredPagination } fro
 const DefaultPageSizeOptions = [5, 10, 15, 20, 25, 50];
 
 export function ModuleTable<TData>({
+  columnWidths,
   emptyDescription = "Try adjusting your filters or add a new record.",
   emptyIcon,
   emptyTitle = "No records found",
@@ -21,6 +22,8 @@ export function ModuleTable<TData>({
   isLoading = false,
   isSyncing = false,
   lastSyncedAt,
+  showSyncDate = false,
+  syncTimestampLabel,
   maxHeightClassName = "max-h-[58vh]",
   minWidthClassName = "min-w-[78rem]",
   paginationLabel = "records",
@@ -122,7 +125,7 @@ export function ModuleTable<TData>({
         )}
         style={stickyToolbarAndHeader ? { top: stickyTopOffset } : undefined}
       >
-        <ModuleTableSyncStatus isSyncing={isSyncing} lastSyncedAt={lastSyncedAt} tableTitle={tableTitle} />
+        <ModuleTableSyncStatus isSyncing={isSyncing} lastSyncedAt={lastSyncedAt} showDate={showSyncDate} timestampLabel={syncTimestampLabel} tableTitle={tableTitle} />
         {toolbar ? <div className="border-b border-darknavy/10">{toolbar}</div> : null}
       </div>
       <div ref={scrollContainerRef} className={joinClasses(maxHeightClassName, scrollContainerClassName)}>
@@ -133,10 +136,10 @@ export function ModuleTable<TData>({
           )}
           style={useColumnSizing ? { minWidth: table.getTotalSize() } : undefined}
         >
-          {useColumnSizing ? (
+          {useColumnSizing || columnWidths ? (
             <colgroup>
               {visibleColumns.map((column) => (
-                <col key={column.id} style={{ width: column.getSize() }} />
+                <col key={column.id} style={{ width: columnWidths?.[column.id] ?? (useColumnSizing ? column.getSize() : undefined) }} />
               ))}
             </colgroup>
           ) : null}

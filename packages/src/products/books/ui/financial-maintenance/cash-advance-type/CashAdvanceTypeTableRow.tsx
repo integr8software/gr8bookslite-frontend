@@ -29,7 +29,7 @@ export function CashAdvanceTypeTableRow({
           className={`px-4 py-3 align-middle text-sm text-darknavy ${getColumnMetaClassName(cell.column.columnDef.meta) ?? ""}`}
         >
           {cell.column.id === "actions" ? (
-            <ModuleTableActions className="w-full flex-wrap !justify-center">
+            <ModuleTableActions className="w-full min-w-max flex-nowrap !justify-center">
               <ModuleTableActionButton variant="view" label={`View ${type.name}`} onClick={() => onView(type)} />
               {canEdit && <ModuleTableActionButton variant="edit" label={`Edit ${type.name}`} onClick={() => onEdit(type)} />}
               {canEdit && <ModuleTableActionButton
@@ -41,7 +41,8 @@ export function CashAdvanceTypeTableRow({
           ) : cell.column.id === "status" ? (
             <ModuleStatusBadge status={type.status === "ACTIVE" ? "Active" : "Inactive"} />
           ) : cell.column.id === "dueDateBasis" ? (
-            formatCashAdvanceTypeDueDateBasis(type.dueDateBasis)
+            // Blank when the type inherits the Module Settings default.
+            type.dueDateBasis ? formatCashAdvanceTypeDueDateBasis(type.dueDateBasis) : ""
           ) : cell.column.id === "limit" ? (
             formatMoneyNumberDisplayValue(type.limit)
           ) : cell.column.id === "createdAt" || cell.column.id === "updatedAt" ? (

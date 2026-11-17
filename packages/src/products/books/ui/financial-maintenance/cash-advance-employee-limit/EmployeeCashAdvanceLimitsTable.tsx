@@ -1,72 +1,89 @@
 "use client";
 
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useCallback, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import type { HeaderContext } from "@tanstack/react-table";
 import { useEmployeeCashAdvanceLimitsTable } from "@gr8books/frontend/products/books/hooks/financial-maintenance/cash-advance-employee-limit/useEmployeeCashAdvanceLimitsTable";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import type { EmployeeCashAdvanceLimitEditing } from "@gr8books/frontend/products/books/hooks/financial-maintenance/cash-advance-employee-limit/useEmployeeCashAdvanceLimitEditing";
 import { EmployeeCashAdvanceLimitTablePaginationStorageKey } from "@gr8books/frontend/products/books/constants/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitConstants";
 import type { EmployeeCashAdvanceLimit } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitApi";
+import { EmployeeCashAdvanceLimitSetLimitDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-employee-limit/EmployeeCashAdvanceLimitSetLimitDialog";
 import { EmployeeCashAdvanceLimitTableRow } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-employee-limit/EmployeeCashAdvanceLimitTableRow";
 import { AmountRangePicker } from "@gr8books/frontend/shared/ui/amount-range-picker/AmountRangePicker";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import { ModuleTableSyncStatus } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableSyncStatus";
-import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import {
   ModuleTableColumnVisibilityButton,
   ModuleTableSearch,
   ModuleTableResetButton,
   ModuleTableToolbar,
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
+import { ModuleTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleTooltip";
+import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
 export function EmployeeCashAdvanceLimitsTable({
   employees,
   canEdit,
+  showHeading,
+  isLoading,
   isRefreshing,
   lastFetchedAt,
+  editing,
   onRefresh,
-  onSave,
+  onApplyLimit,
 }: {
   employees: EmployeeCashAdvanceLimit[];
   canEdit: boolean;
+  /** Standalone page only; the embedded section header already shows the title and Live status. */
+  showHeading: boolean;
+  isLoading: boolean;
   isRefreshing: boolean;
   lastFetchedAt: number | null;
+  editing: EmployeeCashAdvanceLimitEditing;
   onRefresh: () => void;
-  onSave: (employee: EmployeeCashAdvanceLimit, limit: number | null) => Promise<boolean>;
+  /** Saves one limit for all checked employees; resolves true when the dialog can close. */
+  onApplyLimit: (limit: number | null) => Promise<boolean>;
 }) {
-  const page = useEmployeeCashAdvanceLimitsTable(employees, onSave);
-  const partyStore = usePartyManagementStore();
-  const [isAddEmployeeOpen, setIsAddEmployeeOpen] = useState(false);
+  const [isSetLimitOpen, setIsSetLimitOpen] = useState(false);
+  const { isApplying, selectedIds, setSelection } = editing;
+  const selectHeader = useCallback(
+    ({ table }: HeaderContext<EmployeeCashAdvanceLimit, unknown>) => {
+      // Select-all covers every employee matching the current filters, across pages.
+      const shownIds = table.getCoreRowModel().rows.map((row) => row.original.id);
+      const shownSelectedCount = shownIds.filter((id) => selectedIds.has(id)).length;
+      const isAllSelected = shownIds.length > 0 && shownSelectedCount === shownIds.length;
+      return (
+        <input
+          type="checkbox"
+          aria-label="Select all shown employees"
+          className="h-4 w-4 accent-darknavy"
+          checked={isAllSelected}
+          ref={(input) => {
+            if (input) input.indeterminate = shownSelectedCount > 0 && !isAllSelected;
+          }}
+          disabled={isApplying || shownIds.length === 0}
+          onChange={(event) => setSelection(shownIds, event.target.checked)}
+        />
+      );
+    },
+    [isApplying, selectedIds, setSelection],
+  );
+  const page = useEmployeeCashAdvanceLimitsTable(employees, canEdit, selectHeader);
+  const selectedCount = editing.selectedIds.size;
+
   return (
-    <>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h3 className="font-semibold">Employee Cash Advance Limits</h3>
-            <ModuleTableSyncStatus inline isSyncing={isRefreshing} lastSyncedAt={lastFetchedAt} showDate timestampLabel="Last fetched" />
-          </div>
-          <p className="mt-1 text-sm text-darknavy/60">
-            Manage each employee’s Cash Advance limit. Save each edited row to apply it company-wide.
-          </p>
+    <div className="grid min-w-0 gap-3">
+      {showHeading && (
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h3 className="font-semibold">Employee Cash Advance Limits</h3>
+          <ModuleTableSyncStatus inline isSyncing={isRefreshing} lastSyncedAt={lastFetchedAt} showDate timestampLabel="Last fetched" />
         </div>
-        <button
-          type="button"
-          className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-50`}
-          title={!canEdit ? "Requires Module Settings update permission" : !partyStore.isLoading && !partyStore.permissions.canCreate ? "Requires Party Management create permission" : undefined}
-          disabled={!canEdit || partyStore.isLoading || !partyStore.permissions.canCreate}
-          onClick={() => setIsAddEmployeeOpen(true)}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add Employee
-        </button>
-      </div>
+      )}
       <ModuleTable
         table={page.table}
-        columnWidths={
-          page.table.getColumn("code")?.getIsVisible()
-            ? { code: "14%", name: "36%", limit: "22%", actions: "28%" }
-            : { name: "50%", limit: "22%", actions: "28%" }
-        }
+        isLoading={isLoading}
+        enableColumnReorder={false}
+        columnWidths={{ select: "3.25rem", code: "18%", limit: "15rem", actions: "8rem" }}
         density="compact"
         variant="embedded"
         minWidthClassName="min-w-0"
@@ -77,8 +94,8 @@ export function EmployeeCashAdvanceLimitsTable({
         emptyDescription="Employees maintained in Party Management appear here with their Cash Advance limits."
         toolbar={
           <ModuleTableToolbar className="@container !grid-cols-1 !gap-2 !p-3 sm:!gap-2 sm:!p-3">
-            <div className="grid min-w-0 grid-cols-1 gap-2 @min-[28rem]:grid-cols-2 @min-[44rem]:grid-cols-[minmax(14rem,1fr)_minmax(10rem,0.8fr)_auto]">
-              <div className="@min-[28rem]:col-span-2 @min-[44rem]:col-span-1">
+            <div className="grid min-w-0 grid-cols-1 gap-2 @min-[28rem]:grid-cols-2 @min-[48rem]:grid-cols-[minmax(14rem,1fr)_minmax(10rem,0.8fr)_auto_auto]">
+              <div className="@min-[28rem]:col-span-2 @min-[48rem]:col-span-1">
                 <ModuleTableSearch
                   label="Search employees"
                   placeholder="Search employee name or code"
@@ -92,42 +109,45 @@ export function EmployeeCashAdvanceLimitsTable({
                 value={page.amountRange}
                 onChange={page.setAmountRange}
               />
+              {canEdit && (
+                <ModuleTooltip className="@min-[28rem]:self-end" position="top" title="Set one limit for the checked employees">
+                  <button
+                    type="button"
+                    className={`${moduleHeaderActionClassNames.secondary} h-12 w-full whitespace-nowrap`}
+                    disabled={selectedCount === 0 || editing.isApplying}
+                    onClick={() => setIsSetLimitOpen(true)}
+                  >
+                    <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                    Set Limit{selectedCount > 0 ? ` (${selectedCount})` : ""}
+                  </button>
+                </ModuleTooltip>
+              )}
               <div className="grid w-full grid-cols-2 gap-2 @min-[28rem]:w-[7rem] @min-[28rem]:self-end">
                 <ModuleTableColumnVisibilityButton table={page.table} />
-                <ModuleTableResetButton className="px-2" disabled={isRefreshing} isRefreshing={isRefreshing} onClick={onRefresh}>
+                <ModuleTableResetButton
+                  className="px-2"
+                  disabled={isLoading || isRefreshing || editing.isApplying}
+                  isRefreshing={isRefreshing}
+                  onClick={onRefresh}
+                >
                   <span className="sr-only">Refresh</span>
                 </ModuleTableResetButton>
               </div>
             </div>
           </ModuleTableToolbar>
         }
-        renderRow={(row) => (
-          <EmployeeCashAdvanceLimitTableRow
-            key={row.id}
-            row={row}
-            canEdit={canEdit}
-            value={page.getValue(row.original)}
-            isDirty={page.isDirty(row.original)}
-            isSaving={Boolean(page.saving[row.original.id])}
-            onValueChange={(value) => page.setValue(row.original.id, value)}
-            onDiscard={() => page.discard(row.original)}
-            onSave={() => void page.save(row.original)}
-          />
-        )}
+        renderRow={(row) => <EmployeeCashAdvanceLimitTableRow key={row.id} row={row} canEdit={canEdit} editing={editing} />}
       />
-      {isAddEmployeeOpen && (
-        <PartyManagementDrawer
-          isOpen
-          isPending={partyStore.isMutating}
-          records={partyStore.records}
-          suggestedPartyType="Employee"
-          title="Add Employee"
-          description="Create an employee Party record, then set their Cash Advance limit here."
-          onAddRecord={partyStore.addRecord}
-          onClose={() => setIsAddEmployeeOpen(false)}
-          onCreateParty={onRefresh}
+      {isSetLimitOpen && (
+        <EmployeeCashAdvanceLimitSetLimitDialog
+          employees={editing.selectedEmployees}
+          isPending={editing.isApplying}
+          onClose={() => setIsSetLimitOpen(false)}
+          onApply={async (limit) => {
+            if (await onApplyLimit(limit)) setIsSetLimitOpen(false);
+          }}
         />
       )}
-    </>
+    </div>
   );
 }

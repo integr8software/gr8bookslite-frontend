@@ -6361,6 +6361,10 @@ export interface CashAdvanceTypeResponseDto {
   createdByUserId: number | null;
   /** @nullable */
   updatedByUserId: number | null;
+  /** @nullable */
+  createdBy: string | null;
+  /** @nullable */
+  updatedBy: string | null;
   createdAt: string;
   updatedAt: string;
 }

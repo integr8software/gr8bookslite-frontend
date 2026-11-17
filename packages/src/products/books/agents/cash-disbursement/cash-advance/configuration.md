@@ -6,6 +6,8 @@ The Module Settings Cash Advance screen groups policy configuration into Limits,
 
 The CA Type supplies the liquidation requirement and due date basis and term. When the type has no term, the module default applies to due-date calculation without displaying "Default" in the Liquidation Term field. Arrival and completion types ask for an expected date on the request and allow an authorized actual date after approval. Party Management no longer owns a liquidation term. Posted Cash Advances retain their saved liquidation term and type policy snapshots.
 
+The two Financial Maintenance pages use module headers, table actions, and view/edit drawers. Cash Advance Type has an add drawer. Employee limits belong to existing active employee Party records, so Add Employee opens Party Management. Both pages accept reviewed Excel, CSV, TSV, or pasted imports. Cash Advance Type import creates types and resolves liquidation terms and payment methods by name or ID. Employee limit import matches existing Employee Codes and updates limits; a blank limit clears the override. Imports use the existing per-record APIs, so a server error can leave earlier rows saved; the dialog reports how many succeeded and the page refreshes.
+
 Salary deduction, deadline notifications, overdue notifications, and business-hours calculation are saved as future settings; they have no operational effect yet. The current due date field is date-only, so hour terms are restricted to multiples of 24.
 
 Owner: `gr8bookslite-backend/src/books/system-administration/module-settings/module-settings.service.ts` (`DefaultCashAdvanceSettings`, `getCashAdvanceSettings`, `saveCashAdvanceSettings`) and `save-cash-advance-settings.dto.ts`.

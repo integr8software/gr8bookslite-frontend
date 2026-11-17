@@ -9,6 +9,7 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/s
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
 import { ModuleInfoTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleInfoTooltip";
+import { CashAdvanceTypeListPage } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-type/CashAdvanceTypeListPage";
 import { CashAdvanceEmployeeLimitListPage } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitListPage";
 import {
   CashAdvanceLimitSourceOptions,
@@ -29,7 +30,7 @@ import {
   type ModuleSettingsData,
 } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
 
-const tabs = ["Limits", "Controls", "Liquidation", "Settlement", "Approval & Notifications"] as const;
+const tabs = ["Cash Advance Type", "Limits", "Controls", "Liquidation", "Settlement", "Approval & Notifications"] as const;
 type Tab = (typeof tabs)[number];
 const defaults: Partial<CashAdvanceSettings> = {
   approvalAmountEnabled: false,
@@ -231,6 +232,11 @@ export function ModuleSettingsPage() {
                 ))}
               </div>
               <div role="tabpanel" className="grid min-w-0 gap-3">
+                {tab === "Cash Advance Type" && (
+                  <div className={card}>
+                    <CashAdvanceTypeListPage embedded />
+                  </div>
+                )}
                 {tab === "Limits" && (
                   <>
                     <div className={card}>
@@ -400,7 +406,8 @@ export function ModuleSettingsPage() {
                       />
                     </label>
                     <p className="mt-2 text-xs text-darknavy/60">
-                      Used when the Cash Advance Type has no term. Counted in elapsed hours (default 48) from the due date basis; a Cash Advance Type can set its own basis.
+                      Used when the Cash Advance Type has no term. Counted in elapsed hours (default 48) from the due date basis; a Cash
+                      Advance Type can set its own basis.
                     </p>
                     <div className="mt-4 space-y-2">
                       <Check
@@ -532,7 +539,8 @@ export function ModuleSettingsPage() {
                   </>
                 )}
               </div>
-              <div className={`${card} flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between`}>
+              {tab !== "Cash Advance Type" && (
+                <div className={`${card} flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between`}>
                   <p className="min-w-0 flex-1 text-xs text-darknavy/60">
                     Saved policy changes apply to new Cash Advances. Existing posted transactions keep their recorded terms.
                   </p>
@@ -553,7 +561,8 @@ export function ModuleSettingsPage() {
                       {saving ? "Saving..." : "Save Changes"}
                     </button>
                   </div>
-              </div>
+                </div>
+              )}
             </>
           )}
         </main>

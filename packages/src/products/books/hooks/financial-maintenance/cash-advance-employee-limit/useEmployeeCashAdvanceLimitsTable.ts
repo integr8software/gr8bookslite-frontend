@@ -1,20 +1,32 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
+import { type ColumnDef, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
 import { EmployeeCashAdvanceLimitTableColumns } from "@gr8books/frontend/products/books/constants/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitConstants";
 import type { EmployeeCashAdvanceLimit } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitApi";
 import { EmptyAmountRange, type AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
-import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
+/**
+ * `selectHeader` renders the select-all checkbox in the selection column header (the UI owns the JSX).
+ * Without edit access the selection column is dropped, since checked rows only feed "Set Limit".
+ */
 export function useEmployeeCashAdvanceLimitsTable(
   employees: EmployeeCashAdvanceLimit[],
-  onSave: (employee: EmployeeCashAdvanceLimit, limit: number | null) => Promise<boolean>,
+  canEdit: boolean,
+  selectHeader?: ColumnDef<EmployeeCashAdvanceLimit>["header"],
 ) {
+  const columns = useMemo<ColumnDef<EmployeeCashAdvanceLimit>[]>(
+    () =>
+      canEdit
+        ? EmployeeCashAdvanceLimitTableColumns.map((column) =>
+            column.id === "select" && selectHeader ? ({ ...column, header: selectHeader } as ColumnDef<EmployeeCashAdvanceLimit>) : column,
+          )
+        : EmployeeCashAdvanceLimitTableColumns.filter((column) => column.id !== "select"),
+    [canEdit, selectHeader],
+  );
   const [query, setQuery] = useState("");
   const [amountRange, setAmountRange] = useState<AmountRangeValue>(EmptyAmountRange);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState<Record<string, boolean>>({});
   const filteredEmployees = useMemo(() => {
     const search = query.trim().toLowerCase();
     const minimum = amountRange.from ? parseMoneyNumberInput(amountRange.from) : null;
@@ -30,52 +42,17 @@ export function useEmployeeCashAdvanceLimitsTable(
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   const table = useReactTable({
     data: filteredEmployees,
-    columns: EmployeeCashAdvanceLimitTableColumns,
+    columns,
     initialState: { sorting: [{ id: "name", desc: false }], columnVisibility: { code: false } },
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
-  const getValue = (employee: EmployeeCashAdvanceLimit) => drafts[employee.id] ?? formatMoneyNumberDisplayValue(employee.limit);
-  const getLimit = (employee: EmployeeCashAdvanceLimit) => (getValue(employee).trim() ? parseMoneyNumberInput(getValue(employee)) : null);
-  const isDirty = (employee: EmployeeCashAdvanceLimit) => getLimit(employee) !== employee.limit;
-
-  function discard(employee: EmployeeCashAdvanceLimit) {
-    if (saving[employee.id]) return;
-    setDrafts((current) => {
-      const next = { ...current };
-      delete next[employee.id];
-      return next;
-    });
-  }
-
-  async function save(employee: EmployeeCashAdvanceLimit) {
-    if (saving[employee.id] || !isDirty(employee)) return;
-    setSaving((current) => ({ ...current, [employee.id]: true }));
-    try {
-      if (await onSave(employee, getLimit(employee))) {
-        setDrafts((current) => {
-          const next = { ...current };
-          delete next[employee.id];
-          return next;
-        });
-      }
-    } finally {
-      setSaving((current) => ({ ...current, [employee.id]: false }));
-    }
-  }
-
   return {
     table,
     query,
     setQuery,
     amountRange,
     setAmountRange,
-    getValue,
-    isDirty,
-    discard,
-    saving,
-    save,
-    setValue: (id: string, value: string) => setDrafts((current) => ({ ...current, [id]: value })),
   };
 }

@@ -18,8 +18,9 @@ export function useCashAdvanceTypesTable(types: CashAdvanceType[], query: string
     defaultColumnOrder: CashAdvanceTypeDefaultColumnOrder,
     defaultColumnVisibility: CashAdvanceTypeDefaultColumnVisibility,
     defaultSorting: CashAdvanceTypeDefaultSorting,
-    moduleKey: "system-administration:cash-advance-types",
-    storageKey: "gr8booksneo:cash-advance-types:table-preferences",
+    // v2: column order and default visibility changed; older saved layouts would hide the new defaults.
+    moduleKey: "system-administration:cash-advance-types:v2",
+    storageKey: "gr8booksneo:cash-advance-types:table-preferences:v2",
   });
   const filteredTypes = useMemo(() => {
     const minimum = amountRange.from ? parseMoneyNumberInput(amountRange.from) : null;
@@ -37,6 +38,12 @@ export function useCashAdvanceTypesTable(types: CashAdvanceType[], query: string
   return useReactTable({
     data: filteredTypes,
     columns: CashAdvanceTypeTableColumns,
+    // The column menu's "Default" resets to initialState, so it must hold the module defaults.
+    initialState: {
+      columnOrder: CashAdvanceTypeDefaultColumnOrder,
+      columnVisibility: CashAdvanceTypeDefaultColumnVisibility,
+      sorting: CashAdvanceTypeDefaultSorting,
+    },
     state: {
       columnOrder: preferences.columnOrder,
       columnVisibility: preferences.columnVisibility,

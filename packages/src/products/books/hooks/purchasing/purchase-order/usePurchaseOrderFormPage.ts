@@ -425,7 +425,7 @@ export function usePurchaseOrderFormPage() {
     const matchedParty = findVendorParty(sourcePartyCode, sourcePartyName);
     const sourceVceCode = matchedParty?.partyCodeNo || "";
     const sourceVceName = firstPurchaseRequest
-      ? (matchedParty ? getPartyDisplayName(matchedParty) : "")
+      ? (matchedParty ? getPartyDisplayName(matchedParty) : sourcePartyName)
       : (matchedParty ? getPartyDisplayName(matchedParty) : getCanvassSelectedSupplierName(firstCanvassForm));
 
     let copiedTerms = firstCanvassForm?.termsOfPayment || matchedParty?.termName || "";

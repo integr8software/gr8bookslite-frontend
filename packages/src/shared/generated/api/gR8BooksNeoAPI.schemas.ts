@@ -577,6 +577,250 @@ export interface UpdateCompanyUnitDto {
   parentUnitId?: number;
 }
 
+export interface WorkspaceBillingSubscriptionSummaryResponseDto {
+  companyCount: number;
+  upcomingBillingInCents: number;
+  outstandingInCents: number;
+  needsAttentionCount: number;
+  pastDueCount: number;
+  planSummaryLabel: string;
+}
+
+export interface WorkspaceBillingCompanyPlanResponseDto {
+  /** @nullable */
+  id: number | null;
+  code: string;
+  name: string;
+  currency: string;
+}
+
+export interface WorkspaceBillingCompanyPricingResponseDto {
+  baseAmountInCents: number;
+  baseListAmountInCents: number;
+  baseDiscountAmountInCents: number;
+  baseDiscountPercent: number;
+  addOnTotalInCents: number;
+  subtotalInCents: number;
+  totalDueInCents: number;
+}
+
+export interface WorkspaceBillingAddOnReductionTierResponseDto {
+  thresholdCount: number;
+  discountPercent: number;
+}
+
+export type WorkspaceBillingAddOnQuoteResponseDtoMetric = typeof WorkspaceBillingAddOnQuoteResponseDtoMetric[keyof typeof WorkspaceBillingAddOnQuoteResponseDtoMetric];
+
+
+export const WorkspaceBillingAddOnQuoteResponseDtoMetric = {
+  COMPANY: 'COMPANY',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+  USER: 'USER',
+} as const;
+
+export interface WorkspaceBillingAddOnQuoteResponseDto {
+  metric: WorkspaceBillingAddOnQuoteResponseDtoMetric;
+  actualCount: number;
+  includedCount: number;
+  extraCount: number;
+  monthlyUnitPriceInCents: number;
+  grossMonthlyAmountInCents: number;
+  netMonthlyAmountInCents: number;
+  grossBillingAmountInCents: number;
+  billingAmountInCents: number;
+  reductionAmountInCents: number;
+  reductionPercent: number;
+  reductionTiers: WorkspaceBillingAddOnReductionTierResponseDto[];
+}
+
+export type WorkspaceBillingCompanyRenewalResponseDtoState = typeof WorkspaceBillingCompanyRenewalResponseDtoState[keyof typeof WorkspaceBillingCompanyRenewalResponseDtoState];
+
+
+export const WorkspaceBillingCompanyRenewalResponseDtoState = {
+  OVERDUE: 'OVERDUE',
+  DUE_TODAY: 'DUE_TODAY',
+  DUE_SOON: 'DUE_SOON',
+  SCHEDULED: 'SCHEDULED',
+} as const;
+
+export interface WorkspaceBillingCompanyRenewalResponseDto {
+  /** @nullable */
+  date: string | null;
+  state: WorkspaceBillingCompanyRenewalResponseDtoState;
+  /** @nullable */
+  daysUntil: number | null;
+  statusLabel: string;
+  /** @nullable */
+  trialEndsAt: string | null;
+  /** @nullable */
+  trialDaysRemaining: number | null;
+  /** @nullable */
+  trialStatusLabel: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface WorkspaceBillingPaymentMethodItemResponseDto {
+  id: number;
+  externalPaymentMethodId: string;
+  type: string;
+  /** @nullable */
+  brand: string | null;
+  /** @nullable */
+  last4: string | null;
+  /** @nullable */
+  expMonth: number | null;
+  /** @nullable */
+  expYear: number | null;
+  isDefault: boolean;
+}
+
+export interface WorkspaceBillingInvoiceLineItemResponseDto {
+  label: string;
+  amountInCents: number;
+}
+
+export type WorkspaceBillingInvoiceItemResponseDtoBillingMode = typeof WorkspaceBillingInvoiceItemResponseDtoBillingMode[keyof typeof WorkspaceBillingInvoiceItemResponseDtoBillingMode];
+
+
+export const WorkspaceBillingInvoiceItemResponseDtoBillingMode = {
+  MANUAL: 'MANUAL',
+  AUTO: 'AUTO',
+} as const;
+
+export interface WorkspaceBillingInvoiceItemResponseDto {
+  id: number;
+  invoiceNo: string;
+  category: string;
+  description: string;
+  billingMode: WorkspaceBillingInvoiceItemResponseDtoBillingMode;
+  billingPeriodStart: string;
+  billingPeriodEnd: string;
+  issuedDate: string;
+  /** @nullable */
+  paidDate: string | null;
+  status: string;
+  amountInCents: number;
+  currencyCode: string;
+  /** @nullable */
+  paymentMethodDisplay: string | null;
+  /** @nullable */
+  provider: string | null;
+  /** @nullable */
+  providerReference: string | null;
+  lineItems: WorkspaceBillingInvoiceLineItemResponseDto[];
+}
+
+export type WorkspaceBillingPaymentItemResponseDtoBillingMode = typeof WorkspaceBillingPaymentItemResponseDtoBillingMode[keyof typeof WorkspaceBillingPaymentItemResponseDtoBillingMode];
+
+
+export const WorkspaceBillingPaymentItemResponseDtoBillingMode = {
+  MANUAL: 'MANUAL',
+  AUTO: 'AUTO',
+} as const;
+
+export interface WorkspaceBillingPaymentItemResponseDto {
+  id: number;
+  date: string;
+  paymentReference: string;
+  invoiceNo: string;
+  paymentMethodDisplay: string;
+  status: string;
+  amountInCents: number;
+  currencyCode: string;
+  billingMode: WorkspaceBillingPaymentItemResponseDtoBillingMode;
+  /** @nullable */
+  provider: string | null;
+  /** @nullable */
+  providerReference: string | null;
+}
+
+export type WorkspaceBillingCompanySubscriptionItemResponseDtoStatus = typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus[keyof typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus];
+
+
+export const WorkspaceBillingCompanySubscriptionItemResponseDtoStatus = {
+  INCOMPLETE: 'INCOMPLETE',
+  TRIALING: 'TRIALING',
+  ACTIVE: 'ACTIVE',
+  PAST_DUE: 'PAST_DUE',
+  UNPAID: 'UNPAID',
+  INCOMPLETE_CANCELED: 'INCOMPLETE_CANCELED',
+  EXPIRED: 'EXPIRED',
+  CANCELED: 'CANCELED',
+} as const;
+
+export type WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle = typeof WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle[keyof typeof WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle];
+
+
+export const WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle = {
+  MONTHLY: 'MONTHLY',
+  QUARTERLY: 'QUARTERLY',
+  YEARLY: 'YEARLY',
+} as const;
+
+export type WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode = typeof WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode[keyof typeof WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode];
+
+
+export const WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode = {
+  MANUAL: 'MANUAL',
+  AUTO: 'AUTO',
+} as const;
+
+export interface WorkspaceBillingCompanySubscriptionItemResponseDto {
+  companyId: number;
+  companyName: string;
+  /** @nullable */
+  subscriptionId: number | null;
+  status: WorkspaceBillingCompanySubscriptionItemResponseDtoStatus;
+  billingCycle: WorkspaceBillingCompanySubscriptionItemResponseDtoBillingCycle;
+  billingMode: WorkspaceBillingCompanySubscriptionItemResponseDtoBillingMode;
+  issuedDate: string;
+  subscriptionStartDate: string;
+  /** @nullable */
+  subscriptionEndDate: string | null;
+  branchCount: number;
+  userCount: number;
+  plan: WorkspaceBillingCompanyPlanResponseDto;
+  pricing: WorkspaceBillingCompanyPricingResponseDto;
+  addOns: WorkspaceBillingAddOnQuoteResponseDto[];
+  renewal: WorkspaceBillingCompanyRenewalResponseDto;
+  /** @nullable */
+  paymentMethod: WorkspaceBillingPaymentMethodItemResponseDto | null;
+  /** @nullable */
+  lastPaymentMethodDisplay: string | null;
+  outstandingInCents: number;
+  invoices: WorkspaceBillingInvoiceItemResponseDto[];
+  payments: WorkspaceBillingPaymentItemResponseDto[];
+}
+
+export interface WorkspaceBillingSubscriptionsResponseDto {
+  summary: WorkspaceBillingSubscriptionSummaryResponseDto;
+  companies: WorkspaceBillingCompanySubscriptionItemResponseDto[];
+  paymentMethods: WorkspaceBillingPaymentMethodItemResponseDto[];
+}
+
+export type UpdateWorkspaceBillingPaymentMethodDtoBillingMode = typeof UpdateWorkspaceBillingPaymentMethodDtoBillingMode[keyof typeof UpdateWorkspaceBillingPaymentMethodDtoBillingMode];
+
+
+export const UpdateWorkspaceBillingPaymentMethodDtoBillingMode = {
+  MANUAL: 'MANUAL',
+  AUTO: 'AUTO',
+} as const;
+
+export interface UpdateWorkspaceBillingPaymentMethodDto {
+  billingMode: UpdateWorkspaceBillingPaymentMethodDtoBillingMode;
+  paymentMethodId?: string;
+  brand?: string;
+  last4?: string;
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  expMonth?: number;
+  /** @minimum 2000 */
+  expYear?: number;
+}
+
 export interface WorkspaceAvailableEmployeePartyResponseDto {
   id: string;
   companyId: number;

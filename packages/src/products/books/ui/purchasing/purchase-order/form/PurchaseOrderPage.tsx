@@ -346,7 +346,7 @@ function PurchaseOrderActionPageInner() {
               page.updateField("contactNo", party?.contactNo ?? "");
               page.updateField("termId", termId);
               page.updateField("termsOfPayment", termName);
-              if (party?.purchaseType) {
+              if (party?.purchaseType && !page.values.copyFromSource) {
                 page.updateField("purchaseType", formatPurchaseTypesFromSelection(party.purchaseType));
               }
 

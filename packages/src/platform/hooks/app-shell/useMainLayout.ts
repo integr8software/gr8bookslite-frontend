@@ -590,11 +590,11 @@ export function useMainLayout() {
   }, [availableCompanies, routedCompanyId]);
 
   useEffect(() => {
-    const numericCompanyId = Number(currentCompany.id);
+    const sessionCompany = availableCompanies.find((company) => company.id === String(profileActiveCompanyId));
 
-    setStoredActiveCompanyId(Number.isInteger(numericCompanyId) && numericCompanyId > 0 ? numericCompanyId : null);
-    setStoredActiveCompanyName(currentCompany.name || null);
-  }, [currentCompany.id, currentCompany.name, setStoredActiveCompanyId, setStoredActiveCompanyName]);
+    setStoredActiveCompanyId(profileActiveCompanyId);
+    setStoredActiveCompanyName(sessionCompany?.name ?? null);
+  }, [availableCompanies, profileActiveCompanyId, setStoredActiveCompanyId, setStoredActiveCompanyName]);
 
   useEffect(() => {
     const numericBranchId = Number(currentBranch?.id);

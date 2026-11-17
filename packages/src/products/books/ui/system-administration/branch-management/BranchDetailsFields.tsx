@@ -239,9 +239,9 @@ function BranchTaxField({
         onChange={tinInput.onChange}
         readOnly={isReadonly}
         inputMode="numeric"
-        maxLength={18}
+        maxLength={17}
         className={branchFieldClassName}
-        placeholder="123-456-789-000000"
+        placeholder="123-456-789-00000"
       />
     </BranchField>
   );

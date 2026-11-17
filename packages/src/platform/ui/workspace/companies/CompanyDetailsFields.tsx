@@ -19,6 +19,7 @@ import {
   WorkspaceManagementFieldClassName,
   WorkspaceManagementSection,
 } from "@gr8books/frontend/platform/ui/workspace/WorkspaceManagementForm";
+import { OnboardingReportYearField } from "@gr8books/frontend/platform/ui/onboarding/OnboardingReportYearField";
 import { BillingMethodSelector } from "@gr8books/frontend/platform/ui/billing/BillingMethodSelector";
 
 const SetupLaterPaymentMethod = {
@@ -201,9 +202,9 @@ export function CompanyDetailsFields({
                 value={tinInput.value}
                 onChange={tinInput.onChange}
                 inputMode="numeric"
-                maxLength={18}
+                maxLength={17}
                 className={WorkspaceManagementFieldClassName}
-                placeholder="123-456-789-000000"
+                placeholder="123-456-789-00000"
               />
             </WorkspaceManagementField>
           </div>
@@ -259,7 +260,7 @@ export function CompanyDetailsFields({
         description="Workspace admins use these fields to identify the company owner and billing contact."
         className="mt-5"
       >
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <WorkspaceManagementField label="Email" error={errors.email} required>
             <input name="email" type="email" value={values.email} onChange={onInputChange} className={WorkspaceManagementFieldClassName} />
           </WorkspaceManagementField>
@@ -285,36 +286,22 @@ export function CompanyDetailsFields({
               <input name="address" value={values.address} onChange={onInputChange} className={WorkspaceManagementFieldClassName} />
             </WorkspaceManagementField>
           </div>
-          <WorkspaceManagementField label="Report Start Date" error={errors.reportStartDate} required>
+          <OnboardingReportYearField
+            startDate={values.reportStartDate}
+            endDate={values.reportEndDate}
+            errors={errors}
+            onStartDateChange={(value) => onUpdateField("reportStartDate", value)}
+          />
+          <WorkspaceManagementField label="Company Website (Optional)" error={errors.website}>
             <input
-              name="reportStartDate"
-              type="date"
-              value={values.reportStartDate}
+              name="website"
+              type="url"
+              value={values.website}
               onChange={onInputChange}
               className={WorkspaceManagementFieldClassName}
+              placeholder="https://acmecorp.com"
             />
           </WorkspaceManagementField>
-          <WorkspaceManagementField label="Report End Date" error={errors.reportEndDate} required>
-            <input
-              name="reportEndDate"
-              type="date"
-              value={values.reportEndDate}
-              onChange={onInputChange}
-              className={WorkspaceManagementFieldClassName}
-            />
-          </WorkspaceManagementField>
-          <div className="lg:col-span-2">
-            <WorkspaceManagementField label="Company Website (Optional)" error={errors.website}>
-              <input
-                name="website"
-                type="url"
-                value={values.website}
-                onChange={onInputChange}
-                className={WorkspaceManagementFieldClassName}
-                placeholder="https://acmecorp.com"
-              />
-            </WorkspaceManagementField>
-          </div>
         </div>
       </WorkspaceManagementSection>
 

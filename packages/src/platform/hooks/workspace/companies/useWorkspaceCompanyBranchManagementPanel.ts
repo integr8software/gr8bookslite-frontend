@@ -12,6 +12,16 @@ import {
 	FormatPhilippineContactNumber,
 } from "@gr8books/frontend/shared/data/contact/ContactData";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
+import type { AddOnQuote } from "@gr8books/frontend/platform/types/billing/AddOnBillingTypes";
+import { FormatAddOnAmount } from "@gr8books/frontend/platform/data/billing/AddOnBillingData";
+import {
+ClearAddOnPendingCheckoutDraft,
+SaveAddOnPendingCheckoutDraft,
+} from "@gr8books/frontend/platform/data/billing/AddOnPendingCheckoutData";
+import {
+GetAddOnQuote,
+RunAddOnDraft,
+} from "@gr8books/frontend/platform/services/billing/AddOnBillingApi";
 import {
 	createWorkspaceCompanyBranchFormValues,
 	createWorkspaceCompanyUnitPayload,
@@ -72,6 +82,36 @@ export function useWorkspaceCompanyBranchManagementPanel({
 		() => getWorkspaceCompanyHeadOfficeBranch(branches),
 		[branches],
 	);
+	const [isSaveBranchConfirmOpen, setIsSaveBranchConfirmOpen] =
+		useState(false);
+
+	function handleBranchCreated(branch?: WorkspaceCompanyBranchRecord) {
+		if (branch) {
+			queryClient.setQueryData<WorkspaceCompanyBranchRecord[]>(
+				WorkspaceCompanyQueryKeys.companyBranches(company.id),
+				(current = []) => [...current, branch],
+			);
+		} else {
+			void queryClient.invalidateQueries({
+				queryKey: WorkspaceCompanyQueryKeys.companyBranches(company.id),
+			});
+		}
+		void queryClient.invalidateQueries({
+			queryKey: WorkspaceCompanyQueryKeys.branches(),
+		});
+		void queryClient.invalidateQueries({
+			queryKey: WorkspaceCompanyQueryKeys.company(company.id),
+		});
+		void queryClient.invalidateQueries({
+			queryKey: WorkspaceCompanyQueryKeys.companies(),
+		});
+		setBranchValues(branchInitialValues);
+		setBranchErrors({});
+		setIsSaveBranchConfirmOpen(false);
+		setIsAddBranchOpen(false);
+		toast.success("Branch created.");
+	}
+
 	const createBranchMutation = useMutation({
 		mutationFn: async (payload: CreateCompanyUnitDto) => {
 			if (!accessToken) {
@@ -80,26 +120,7 @@ export function useWorkspaceCompanyBranchManagementPanel({
 
 			return createWorkspaceCompanyUnit(company.id, payload);
 		},
-		onSuccess: (branch) => {
-			queryClient.setQueryData<WorkspaceCompanyBranchRecord[]>(
-				WorkspaceCompanyQueryKeys.companyBranches(company.id),
-				(current = []) => [...current, branch],
-			);
-			void queryClient.invalidateQueries({
-				queryKey: WorkspaceCompanyQueryKeys.branches(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: WorkspaceCompanyQueryKeys.company(company.id),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: WorkspaceCompanyQueryKeys.companies(),
-			});
-			setBranchValues(branchInitialValues);
-			setBranchErrors({});
-			setIsSaveBranchConfirmOpen(false);
-			setIsAddBranchOpen(false);
-			toast.success("Branch created.");
-		},
+		onSuccess: (branch) => handleBranchCreated(branch),
 		onError: (error) => {
 			toast.error(
 				error instanceof Error
@@ -109,8 +130,55 @@ export function useWorkspaceCompanyBranchManagementPanel({
 		},
 	});
 
-	const [isSaveBranchConfirmOpen, setIsSaveBranchConfirmOpen] =
-		useState(false);
+	// Every branch is paid first (prorated); the quote loads as soon as the add form opens.
+	const addOnQuoteQuery = useQuery({
+		enabled: isAddBranchOpen && Boolean(accessToken),
+		gcTime: 0,
+		queryKey: ["add-on-quote", company.id, "ADDITIONAL_BRANCH"],
+		queryFn: () => GetAddOnQuote(company.id, "ADDITIONAL_BRANCH"),
+	});
+	const addOnQuote = addOnQuoteQuery.data?.requiresPayment
+		? addOnQuoteQuery.data
+		: null;
+	const addOnCheckoutMutation = useMutation({
+		mutationFn: async ({
+			payload,
+			quote,
+		}: {
+			payload: CreateCompanyUnitDto;
+			quote: AddOnQuote;
+		}) => {
+			const draft = {
+				amountLabel: FormatAddOnAmount(quote),
+				billingMode: quote.billingMode,
+				companyId: company.id,
+				companyName: company.name,
+				kind: "branch" as const,
+				paidAttemptId: quote.unusedPaymentAttemptId,
+				payload,
+				returnTo: `${window.location.pathname}${window.location.search}`,
+			};
+
+			SaveAddOnPendingCheckoutDraft(draft);
+
+			return RunAddOnDraft(draft);
+		},
+		onSuccess: (result) => {
+			if (result === "created") {
+				ClearAddOnPendingCheckoutDraft();
+				handleBranchCreated();
+			}
+		},
+		onError: (error) => {
+			// A payment may have gone through before the save failed; reload the quote so a retry reuses it.
+			void addOnQuoteQuery.refetch();
+			toast.error(
+				error instanceof Error
+					? error.message
+					: "Could not complete the payment. Please try again.",
+			);
+		},
+	});
 
 	function openAddBranchDrawer() {
 		setBranchValues(branchInitialValues);
@@ -120,7 +188,7 @@ export function useWorkspaceCompanyBranchManagementPanel({
 	}
 
 	function closeAddBranchDrawer() {
-		if (createBranchMutation.isPending) {
+		if (createBranchMutation.isPending || addOnCheckoutMutation.isPending) {
 			return;
 		}
 
@@ -182,16 +250,32 @@ export function useWorkspaceCompanyBranchManagementPanel({
 			return;
 		}
 
+		if (addOnQuoteQuery.isError) {
+			toast.error("Could not check the billing for this branch. Please try again.");
+			return;
+		}
+
 		setIsSaveBranchConfirmOpen(true);
 	}
 
 	function handleConfirmCreateBranch() {
-		createBranchMutation.mutate(
-			createWorkspaceCompanyUnitPayload(branchValues, headOfficeBranch),
+		const payload = createWorkspaceCompanyUnitPayload(
+			branchValues,
+			headOfficeBranch,
 		);
+
+		if (addOnQuote) {
+			addOnCheckoutMutation.mutate({ payload, quote: addOnQuote });
+			return;
+		}
+
+		createBranchMutation.mutate(payload);
 	}
 
 	return {
+		addOnQuote,
+		addOnSummaryQuote: addOnQuoteQuery.data ?? null,
+		isQuotingAddOn: addOnQuoteQuery.isFetching,
 		branchCount,
 		branchErrors,
 		branches,
@@ -201,7 +285,10 @@ export function useWorkspaceCompanyBranchManagementPanel({
 		handleConfirmCreateBranch,
 		handleCreateBranch,
 		isAddBranchOpen,
-		isCreatingBranch: createBranchMutation.isPending,
+		isCreatingBranch:
+			createBranchMutation.isPending ||
+			addOnCheckoutMutation.isPending ||
+			addOnQuoteQuery.isFetching,
 		isLoadingBranches: companyBranchesQuery.isLoading,
 		isSaveBranchConfirmOpen,
 		mainBranchOptions,

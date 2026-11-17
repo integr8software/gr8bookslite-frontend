@@ -8,13 +8,14 @@ import {
   GetSyncedReportEndDate,
   OnboardingMonthNames,
 } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
-import type { OnboardingFieldErrors, OnboardingReportYearBasis } from "@gr8books/frontend/platform/types/onboarding/OnboardingTypes";
+import type { OnboardingReportYearBasis } from "@gr8books/frontend/platform/types/onboarding/OnboardingTypes";
 
 type OnboardingReportYearFieldProps = {
-  basis: OnboardingReportYearBasis;
+  basis?: OnboardingReportYearBasis;
   startDate: string;
   endDate?: string;
-  errors: OnboardingFieldErrors;
+  // Onboarding passes string[] per field; workspace company form passes a single string.
+  errors: { reportStartDate?: string | string[]; reportEndDate?: string | string[] };
   className?: string;
   onStartDateChange: (value: string) => void;
   onEndDateChange?: (value: string) => void;
@@ -34,11 +35,12 @@ export function OnboardingReportYearField({
   const [openAbove, setOpenAbove] = useState(false);
 
   const errorId = "reportStartDate-error";
-  const errorMessage = errors.reportStartDate?.[0] || errors.reportEndDate?.[0];
+  const errorMessage = [errors.reportStartDate, errors.reportEndDate].flat().find(Boolean);
   const hasError = Boolean(errorMessage);
 
-  const currentYear = new Date().getFullYear();
   const dateParts = useMemo(() => GetOnboardingDateParts(startDate), [startDate]);
+  // Keep the saved year when editing an existing company; default to the current year.
+  const currentYear = dateParts?.year ?? new Date().getFullYear();
   const effectiveEndDate = endDate || GetSyncedReportEndDate(startDate);
   const startLabel = FormatOnboardingReportDateMonthDayLabel(startDate);
   const endLabel = FormatOnboardingReportDateMonthDayLabel(effectiveEndDate);
@@ -132,7 +134,7 @@ export function OnboardingReportYearField({
 
   return (
     <div ref={containerRef} className={className ?? ""}>
-      <input type="hidden" name="reportYearBasis" value={basis} />
+      {basis ? <input type="hidden" name="reportYearBasis" value={basis} /> : null}
       <input type="hidden" name="reportStartDate" value={startDate} />
       {effectiveEndDate ? <input type="hidden" name="reportEndDate" value={effectiveEndDate} /> : null}
 

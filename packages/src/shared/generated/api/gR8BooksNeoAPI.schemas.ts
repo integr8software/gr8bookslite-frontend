@@ -562,6 +562,7 @@ export interface CreateCompanyUnitDto {
   contactNumber?: string;
   email?: string;
   parentUnitId?: number;
+  paymentAttemptId?: number;
 }
 
 export interface UpdateCompanyUnitDto {
@@ -857,6 +858,13 @@ export interface WorkspaceUserPartyAssignmentDto {
   partyCodeNo?: string;
 }
 
+export interface WorkspaceUserAddOnPaymentDto {
+  /** @minimum 1 */
+  companyId: number;
+  /** @minimum 1 */
+  paymentAttemptId: number;
+}
+
 export interface WorkspaceUserUnitAssignmentDto {
   /** @minimum 1 */
   unitId: number;
@@ -888,6 +896,8 @@ export interface WorkspaceUserAssignmentDto {
 
 export interface CreateWorkspaceUserDto {
   partyAssignments?: WorkspaceUserPartyAssignmentDto[];
+  /** Paid prorated add-on checkouts, one per company that charges for an extra user. */
+  addOnPayments?: WorkspaceUserAddOnPaymentDto[];
   /** @minLength 2 */
   name: string;
   email: string;
@@ -907,6 +917,8 @@ export interface WorkspaceUserCancelInvitationResponseDto {
 
 export interface UpdateWorkspaceUserDto {
   partyAssignments?: WorkspaceUserPartyAssignmentDto[];
+  /** Paid prorated add-on checkouts, one per company that charges for an extra user. */
+  addOnPayments?: WorkspaceUserAddOnPaymentDto[];
   /** @minLength 2 */
   name: string;
   email: string;
@@ -1512,8 +1524,8 @@ export const CreateManualCheckoutSessionDtoBillingCycle = {
 
 export interface CreateManualCheckoutSessionDto {
   purpose: CreateManualCheckoutSessionDtoPurpose;
-  planCode: string;
-  billingCycle: CreateManualCheckoutSessionDtoBillingCycle;
+  planCode?: string;
+  billingCycle?: CreateManualCheckoutSessionDtoBillingCycle;
   /** @minimum 1 */
   companyId?: number;
   successUrl: string;
@@ -1538,6 +1550,99 @@ export interface ManualCheckoutSessionResponseDto {
   checkoutSessionId: string;
   checkoutUrl: string;
   status: ManualCheckoutSessionResponseDtoStatus;
+}
+
+export type AddOnQuoteDtoPurpose = typeof AddOnQuoteDtoPurpose[keyof typeof AddOnQuoteDtoPurpose];
+
+
+export const AddOnQuoteDtoPurpose = {
+  ADDITIONAL_USER: 'ADDITIONAL_USER',
+  ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
+} as const;
+
+export interface AddOnQuoteDto {
+  /** @minimum 1 */
+  companyId: number;
+  purpose: AddOnQuoteDtoPurpose;
+}
+
+export interface AddOnQuotePaymentMethodDto {
+  /** @nullable */
+  brand: string | null;
+  /** @nullable */
+  last4: string | null;
+}
+
+export type AddOnQuoteResponseDtoBillingMode = typeof AddOnQuoteResponseDtoBillingMode[keyof typeof AddOnQuoteResponseDtoBillingMode];
+
+
+export const AddOnQuoteResponseDtoBillingMode = {
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+} as const;
+
+/**
+ * @nullable
+ */
+export type AddOnQuoteResponseDtoNoChargeReason = typeof AddOnQuoteResponseDtoNoChargeReason[keyof typeof AddOnQuoteResponseDtoNoChargeReason] | null;
+
+
+export const AddOnQuoteResponseDtoNoChargeReason = {
+  NO_ACTIVE_SUBSCRIPTION: 'NO_ACTIVE_SUBSCRIPTION',
+  NO_ADD_ON_PRICE: 'NO_ADD_ON_PRICE',
+} as const;
+
+export interface AddOnQuoteResponseDto {
+  billingMode: AddOnQuoteResponseDtoBillingMode;
+  /** @nullable */
+  paymentMethod: AddOnQuotePaymentMethodDto | null;
+  requiresPayment: boolean;
+  /** @nullable */
+  noChargeReason: AddOnQuoteResponseDtoNoChargeReason;
+  /** @nullable */
+  unusedPaymentAttemptId: number | null;
+  amountInCents: number;
+  fullCycleAmountInCents: number;
+  currency: string;
+  /** @nullable */
+  billingCycle: string | null;
+  /** @nullable */
+  periodStartAt: string | null;
+  /** @nullable */
+  periodEndAt: string | null;
+  daysRemaining: number;
+  daysInPeriod: number;
+}
+
+export type AddOnChargeDtoPurpose = typeof AddOnChargeDtoPurpose[keyof typeof AddOnChargeDtoPurpose];
+
+
+export const AddOnChargeDtoPurpose = {
+  ADDITIONAL_USER: 'ADDITIONAL_USER',
+  ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
+} as const;
+
+export interface AddOnChargeDto {
+  /** @minimum 1 */
+  companyId: number;
+  purpose: AddOnChargeDtoPurpose;
+  returnUrl: string;
+}
+
+export type AddOnChargeResponseDtoStatus = typeof AddOnChargeResponseDtoStatus[keyof typeof AddOnChargeResponseDtoStatus];
+
+
+export const AddOnChargeResponseDtoStatus = {
+  FAILED: 'FAILED',
+  PAID: 'PAID',
+  REDIRECT: 'REDIRECT',
+} as const;
+
+export interface AddOnChargeResponseDto {
+  status: AddOnChargeResponseDtoStatus;
+  paymentAttemptId: number;
+  redirectUrl?: string;
+  message?: string;
 }
 
 export type BillingPaymentAttemptResponseDtoPurpose = typeof BillingPaymentAttemptResponseDtoPurpose[keyof typeof BillingPaymentAttemptResponseDtoPurpose];
@@ -5714,7 +5819,7 @@ export interface CreatePartyDto {
   defaultBankAccountNo?: string | null;
   /**
      * @nullable
-     * @pattern ^(?:\d{9}|\d{12,15}|\d{3}-\d{3}-\d{3}(?:-\d{3,6})?)$
+     * @pattern ^\d{3}-\d{3}-\d{3}(?:-\d{3}(?:\d{2})?)?$
      */
   tin?: string | null;
   /**
@@ -6002,7 +6107,7 @@ export interface UpdatePartyDto {
   defaultBankAccountNo?: string | null;
   /**
      * @nullable
-     * @pattern ^(?:\d{9}|\d{12,15}|\d{3}-\d{3}-\d{3}(?:-\d{3,6})?)$
+     * @pattern ^\d{3}-\d{3}-\d{3}(?:-\d{3}(?:\d{2})?)?$
      */
   tin?: string | null;
   /**
@@ -9241,7 +9346,16 @@ export interface UpdateDeliveryReceiptStatusDto {
   status: UpdateDeliveryReceiptStatusDtoStatus;
 }
 
-export interface WarehouseStockItemResponseDto {
+export interface SaveWarehouseStockOpeningDto {
+  /** @pattern ^\d+$ */
+  warehouseId: string;
+  /** @pattern ^\d+$ */
+  itemId: string;
+  /** @pattern ^\d{1,12}(\.\d{1,6})?$ */
+  quantity: string;
+}
+
+export interface WarehouseStockRecordDto {
   id: string;
   warehouseId: string;
   warehouseCode: string;
@@ -9252,13 +9366,13 @@ export interface WarehouseStockItemResponseDto {
   category: string;
   uom: string;
   unitCost: number;
-  onHand: number;
   openingQuantity: number;
   deliveredQuantity: number;
+  onHand: number;
   onHandExact: string;
 }
 
-export interface WarehouseStockMovementResponseDto {
+export interface WarehouseStockMovementDto {
   id: string;
   warehouseId: string;
   itemId: string;
@@ -9269,26 +9383,17 @@ export interface WarehouseStockMovementResponseDto {
   balance: number;
 }
 
-export interface WarehouseStockItemOptionResponseDto {
+export interface WarehouseStockItemOptionDto {
   id: string;
   code: string;
   name: string;
 }
 
 export interface WarehouseStockResponseDto {
-  stocks: WarehouseStockItemResponseDto[];
-  movements: WarehouseStockMovementResponseDto[];
+  stocks: WarehouseStockRecordDto[];
+  movements: WarehouseStockMovementDto[];
+  itemOptions: WarehouseStockItemOptionDto[];
   canEditOpening: boolean;
-  itemOptions: WarehouseStockItemOptionResponseDto[];
-}
-
-export interface SaveWarehouseStockOpeningDto {
-  /** @pattern ^\d+$ */
-  warehouseId: string;
-  /** @pattern ^\d+$ */
-  itemId: string;
-  /** @pattern ^\d{1,12}(\.\d{1,6})?$ */
-  quantity: string;
 }
 
 export type AiAssistantQueuedTranscriptionResponseDtoStatus = typeof AiAssistantQueuedTranscriptionResponseDtoStatus[keyof typeof AiAssistantQueuedTranscriptionResponseDtoStatus];

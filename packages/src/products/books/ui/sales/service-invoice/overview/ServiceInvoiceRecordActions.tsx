@@ -28,9 +28,9 @@ export function ServiceInvoiceRecordActions({
   const isDisapproved = record.status === ServiceInvoiceStatuses.disapproved;
   const isCancelled = record.status === ServiceInvoiceStatuses.cancelled;
   const canEdit = canEditServiceInvoiceStatus(record.status);
-  const postLabel = isPosted ? "Undo Posted" : "Post";
+  const postLabel = record.status === ServiceInvoiceStatuses.draft ? "Submit for Approval" : isPosted ? "Posted" : "Post";
   const disapproveLabel = isDisapproved ? "Undo Disapproved" : "Disapprove";
-  const cancelLabel = isCancelled ? "Uncancelled" : "Cancel";
+  const cancelLabel = isCancelled ? "Cancelled" : "Cancel";
   const undoStatus: ServiceInvoiceStatus = ServiceInvoiceStatuses.draft;
   const cancelStatus: ServiceInvoiceStatus = isCancelled
     ? ServiceInvoiceStatuses.draft
@@ -41,7 +41,7 @@ export function ServiceInvoiceRecordActions({
       icon: isPosted ? Undo2 : CheckCircle2,
       label: postLabel,
       onSelect: () =>
-        onUpdateStatus(record, isPosted ? undoStatus : ServiceInvoiceStatuses.posted),
+        onUpdateStatus(record, record.status === ServiceInvoiceStatuses.draft ? ServiceInvoiceStatuses.forApproval : isPosted ? undoStatus : ServiceInvoiceStatuses.posted),
       type: "button",
     },
     {
@@ -111,8 +111,7 @@ function canEditServiceInvoiceStatus(status: ServiceInvoiceStatus) {
 function canPostServiceInvoiceStatus(status: ServiceInvoiceStatus) {
   return (
     status === ServiceInvoiceStatuses.draft ||
-    status === ServiceInvoiceStatuses.forApproval ||
-    status === ServiceInvoiceStatuses.posted
+    status === ServiceInvoiceStatuses.forApproval
   );
 }
 
@@ -125,5 +124,5 @@ function canDisapproveServiceInvoiceStatus(status: ServiceInvoiceStatus) {
 }
 
 function canCancelServiceInvoiceStatus(status: ServiceInvoiceStatus) {
-  return status !== ServiceInvoiceStatuses.posted;
+  return status === ServiceInvoiceStatuses.draft || status === ServiceInvoiceStatuses.forApproval;
 }

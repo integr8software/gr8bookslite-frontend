@@ -18,6 +18,7 @@ export type BasicInformationProps = {
   isReadonly: boolean;
   isItemCodeReadonly: boolean;
   hidePanelTitle?: boolean;
+  lockItemType?: boolean;
   showQuickEntryLink?: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   uomOptions: AppAdvancedDropdownOption[];
@@ -35,6 +36,7 @@ export function BasicInformation({
   isReadonly,
   isItemCodeReadonly,
   hidePanelTitle,
+  lockItemType,
   showQuickEntryLink,
   responsibilityCenterOptions,
   uomOptions,
@@ -91,7 +93,7 @@ export function BasicInformation({
         <AppAdvancedDropdown
           options={ItemTypeOptions.map((option) => ({ name: option, value: option }))}
           placeholder="--Select Item Type--"
-          readOnly={isReadonly}
+          readOnly={isReadonly || lockItemType}
           value={values.itemType}
           onChange={(value) => onFieldChange("itemType", String(value) as ItemFormValues["itemType"])}
         />

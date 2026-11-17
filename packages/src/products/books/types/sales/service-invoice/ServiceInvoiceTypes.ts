@@ -1,4 +1,5 @@
 import type { ModuleFileAttachment } from "@gr8books/frontend/shared/types/module/ModuleFileAttachmentTypes";
+import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 
 export type ServiceInvoiceActionMode = "add" | "edit" | "view";
 
@@ -136,6 +137,9 @@ export type ServiceInvoiceTotals = {
 
 export type ServiceInvoiceFormHeaderProps = {
 	mode: ServiceInvoiceActionMode;
+	copyFromRecords: AppCopyFromRecord[];
+	onCopyFrom: (ids: string[]) => void;
+	isCopyFromLoading?: boolean;
 	onPreview: () => void;
 	onSaveDraft: () => void;
 	values: ServiceInvoiceFormValues;

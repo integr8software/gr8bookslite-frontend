@@ -10,6 +10,7 @@ const sourceCodes = {
   "Billing statement": "billing-statement",
   "Statement of account": "billing-statement",
   "Sales Invoice": "sales-invoice",
+  "Service Invoice": "service-invoice",
 } as const;
 
 type SourceCode = (typeof sourceCodes)[keyof typeof sourceCodes];

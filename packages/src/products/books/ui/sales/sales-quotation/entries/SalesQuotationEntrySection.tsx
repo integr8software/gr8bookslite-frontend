@@ -11,6 +11,7 @@ import {
 } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
 import {
   ModuleDataEntry,
@@ -28,6 +29,8 @@ type SalesQuotationEntrySectionProps = {
   cwtEnabled: boolean;
   itemOptions: ItemRecord[];
   discountOptions: Discount[];
+  title?: string;
+  requiredItemType?: ItemType;
   rows: SalesQuotationItem[];
   onCwtEnabledChange: (enabled: boolean) => void;
   onRowsChange: (rows: SalesQuotationItem[]) => void;
@@ -69,6 +72,8 @@ export function SalesQuotationEntrySection({
   cwtEnabled,
   itemOptions,
   discountOptions,
+  title = "Items",
+  requiredItemType,
   onCwtEnabledChange,
   onRowsChange,
   rows,
@@ -207,7 +212,7 @@ export function SalesQuotationEntrySection({
         columns={visibleColumns}
         columnOptions={columnOptions}
         description=""
-        emptyRowLabel="row"
+        emptyRowLabel={title === "Services" ? "service" : "row"}
         error={error}
         exportOptions={[
           { id: "csv", label: "CSV", onSelect: () => undefined },
@@ -228,7 +233,7 @@ export function SalesQuotationEntrySection({
           netAmount: formatSummaryAmount(totals.netAmount),
         }}
         summaryRowHeader="Totals"
-        title="Items"
+        title={title}
         onAddRows={addRows}
         onAutoColumnWidth={() => undefined}
         onClearRows={clearRows}
@@ -246,7 +251,7 @@ export function SalesQuotationEntrySection({
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
       />
-      <SalesEntryMaintenanceDrawers drawer={maintenance.drawer} onClose={() => setDrawer(undefined)} onUpdateEntry={updateEntry} />
+      <SalesEntryMaintenanceDrawers drawer={maintenance.drawer} onClose={() => setDrawer(undefined)} onUpdateEntry={updateEntry} requiredItemType={requiredItemType} />
     </div>
   );
 }

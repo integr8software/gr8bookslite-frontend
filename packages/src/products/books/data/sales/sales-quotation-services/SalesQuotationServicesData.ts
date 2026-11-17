@@ -60,6 +60,15 @@ export function getInitialSalesQuotationServices(): SalesQuotationServicesRecord
 	}
 }
 
+export function getNextSalesQuotationServicesNumber(records: SalesQuotationServicesRecord[]): string {
+	const highestNumber = records.reduce((highest, record) => {
+		const match = /^SQS(?:TMP)?-(\d+)$/i.exec(String(record.formValues.transNo ?? "").trim());
+		return match ? Math.max(highest, Number(match[1])) : highest;
+	}, 0);
+
+	return `SQSTMP-${String(highestNumber + 1).padStart(5, "0")}`;
+}
+
 export function writeSalesQuotationServices(records: SalesQuotationServicesRecord[]) {
 	if (typeof window !== "undefined") {
 		window.localStorage.setItem(SalesQuotationServicesStorageKey, JSON.stringify(records));

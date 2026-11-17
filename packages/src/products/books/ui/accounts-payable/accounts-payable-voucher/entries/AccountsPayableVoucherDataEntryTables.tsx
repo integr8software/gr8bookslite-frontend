@@ -3,7 +3,11 @@
 import type {
   AccountsPayableVoucherDataEntryTablesProps,
 } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableTypes";
-import { formatAccountsPayableVoucherAmount } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
+import { AccountsPayableVoucherTotalsRowLabels } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import {
+  formatAccountsPayableVoucherSignedAmount,
+  getAccountsPayableVoucherVisibleTotal,
+} from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import { AccountsPayableVoucherAccountingTable } from "@gr8books/frontend/products/books/ui/accounts-payable/accounts-payable-voucher/entries/AccountsPayableVoucherAccountingTable";
 import { AccountsPayableVoucherExpenseTable } from "@gr8books/frontend/products/books/ui/accounts-payable/accounts-payable-voucher/entries/AccountsPayableVoucherExpenseTable";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
@@ -16,6 +20,9 @@ export function AccountsPayableVoucherDataEntryTables({
   onAddPartyName,
   page,
 }: AccountsPayableVoucherDataEntryTablesProps) {
+  const { currency } = page.values;
+  const totals = page.expenseTotals;
+
   return (
     <div className="grid gap-4">
       <TransactionSection number={4} title="Payable Details" flush collapsible>
@@ -28,13 +35,23 @@ export function AccountsPayableVoucherDataEntryTables({
       </TransactionSection>
       <TransactionTotalsSummary
         title="AP Voucher Totals"
+        customizationKey="accounts-payable-voucher:visible-totals"
         rows={[
-          { label: "Invoice Total", value: `${page.values.currency} ${formatAccountsPayableVoucherAmount(page.expenseTotals.grossAmount)}` },
-          { label: "VAT (Included)", value: `${page.values.currency} ${formatAccountsPayableVoucherAmount(page.expenseTotals.vatAmount)}` },
-          { label: "Withholding Amount", value: `− ${page.values.currency} ${formatAccountsPayableVoucherAmount(page.expenseTotals.atcAmount)}` },
+          { label: AccountsPayableVoucherTotalsRowLabels.invoiceTotal, value: formatAccountsPayableVoucherSignedAmount(totals.grossAmount, currency) },
+          { label: AccountsPayableVoucherTotalsRowLabels.vatIncluded, value: formatAccountsPayableVoucherSignedAmount(totals.vatAmount, currency) },
+          // Withholding is a deduction, so it shows in parentheses.
+          { label: AccountsPayableVoucherTotalsRowLabels.withholding, value: formatAccountsPayableVoucherSignedAmount(-totals.atcAmount, currency) },
         ]}
-        totalLabel="Net Payable"
-        totalValue={`${page.values.currency} ${formatAccountsPayableVoucherAmount(page.expenseTotals.totalAmountDue)}`}
+        totalLabel="Totals"
+        totalValue={(visibleRowIds) =>
+          formatAccountsPayableVoucherSignedAmount(
+            getAccountsPayableVoucherVisibleTotal(totals, {
+              invoiceTotal: visibleRowIds.includes(AccountsPayableVoucherTotalsRowLabels.invoiceTotal),
+              withholding: visibleRowIds.includes(AccountsPayableVoucherTotalsRowLabels.withholding),
+            }),
+            currency,
+          )
+        }
       />
       <TransactionSection number={5} title="Accounting Entries" flush collapsible>
         <AccountsPayableVoucherAccountingTable

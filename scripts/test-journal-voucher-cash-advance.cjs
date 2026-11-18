@@ -287,3 +287,43 @@ test("liquidation warnings use the mockup copy", () => {
   assert.equal(getJournalVoucherOverLiquidationWarning("1,000.00"), "Liquidation amount exceeds available CA balance by 1,000.00. Please reduce the liquidation amount or record the excess under the proper reimbursement/expense workflow.");
   assert.equal(getJournalVoucherUnderLiquidationWarning("3,000.00"), "Remaining unliquidated CA of 3,000.00. Liquidate the remaining balance or return the unused fund through the Return Fund workflow.");
 });
+
+test("liquidation summary section shows the over-liquidation warning, formula and ledger link", () => {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const { JournalVoucherLiquidationSummarySection } = loadSource(path.join(sourceRoot, "products/books/ui/general-journal/journal-voucher/action/JournalVoucherLiquidationSummarySection.tsx"));
+  const render = (props) => renderToStaticMarkup(React.createElement(JournalVoucherLiquidationSummarySection, { number: 5, currency: "PHP", isLoading: false, isError: false, onRetry: () => {}, ...props }));
+  const over = render({ summary: summarize({ currentLiquidation: 7500 }) });
+  assert.ok(over.includes("Cash Advance Liquidation Summary"));
+  assert.ok(over.includes("Liquidation amount exceeds available CA balance by 1,000.00."));
+  assert.ok(over.includes("Over-Liquidated Amount = (Previously Liquidated + Current Liquidation) - Total CA Released"));
+  assert.ok(over.includes("(1,500.00 + 7,500.00) - 8,000.00 = 1,000.00"));
+  assert.ok(over.includes("Total Liquidated (B + C)") && over.includes("9,000.00"));
+  assert.match(over, /href="[^"]*\/view\/6#ca-accounting-entries"/);
+  assert.ok(over.includes("View CA Ledger") && over.includes("11 Nov 2026") && over.includes("13 Nov 2026"));
+  const under = render({ summary: summarize({ currentLiquidation: 3500 }) });
+  assert.ok(under.includes("Remaining unliquidated CA of 3,000.00."));
+  assert.ok(under.includes("Remaining Unliquidated CA") && under.includes("Partially Liquidated") && under.includes("This JV (Current)"));
+  assert.ok(!under.includes("Over-Liquidated Amount ="));
+  const exact = render({ summary: summarize({ currentLiquidation: 6500 }) });
+  assert.ok(exact.includes("Fully Liquidated"));
+  assert.ok(!exact.includes("Remaining unliquidated CA of") && !exact.includes("exceeds available CA balance"));
+});
+
+test("liquidation summary section shows loading and retry instead of zero balances", () => {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const { JournalVoucherLiquidationSummarySection } = loadSource(path.join(sourceRoot, "products/books/ui/general-journal/journal-voucher/action/JournalVoucherLiquidationSummarySection.tsx"));
+  const render = (props) => renderToStaticMarkup(React.createElement(JournalVoucherLiquidationSummarySection, { number: 5, currency: "PHP", summary: null, onRetry: () => {}, ...props }));
+  const loading = render({ isLoading: true, isError: false });
+  assert.ok(loading.includes("Loading Cash Advance liquidation summary") && !loading.includes("0.00"));
+  const failed = render({ isLoading: false, isError: true });
+  assert.ok(failed.includes("Could not load Cash Advance liquidation summary") && failed.includes("Retry") && !failed.includes("0.00"));
+});
+
+test("expenses to liquidate hide copied employee advance rows only in the Cash Advance process", () => {
+  const { getJournalVoucherVisibleDetails } = loadSource(path.join(sourceRoot, "products/books/data/general-journal/journal-voucher/JournalVoucherLiquidationSummaryData.ts"));
+  const details = [advance("EMP1", 8000), { ...advance("EMP1", 2000, "CV002"), source: "CV" }, expense("", 1000), expense("", 500)];
+  assert.deepEqual(getJournalVoucherVisibleDetails(details, true).map((detail) => detail.source), ["JV", "JV"]);
+  assert.equal(getJournalVoucherVisibleDetails(details, false), details);
+});

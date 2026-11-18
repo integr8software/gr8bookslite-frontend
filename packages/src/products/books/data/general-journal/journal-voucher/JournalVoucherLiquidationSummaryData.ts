@@ -3,9 +3,10 @@ import type { SettlementSummary } from "@gr8books/frontend/products/books/types/
 import type {
   JournalVoucherLiquidationHistoryRow,
   JournalVoucherLiquidationSummary,
+  JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 
-type LiquidationSettlement = Pick<SettlementSummary, "transactionNo" | "documentDate" | "amounts" | "journalVouchers">;
+type LiquidationSettlement = Pick<SettlementSummary, "id" | "transactionNo" | "documentDate" | "amounts" | "journalVouchers">;
 type LiquidationCashAdvance = Pick<CashAdvanceRecord, "id" | "transNo" | "partyName" | "cashAdvanceTypeName" | "documentDate" | "liquidationDueDate" | "liquidationDueAt">;
 
 const round = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
@@ -56,4 +57,9 @@ export function createJournalVoucherLiquidationSummary(input: {
       { id: input.currentJournalVoucherId ?? "current", date: input.currentJournalVoucherDate, documentNo: "This JV (Current)", amount: currentLiquidation, isCurrent: true },
     ],
   };
+}
+
+/** Copied CV/DV release rows stay in form state for accounting; the Cash Advance grid shows only expenses. */
+export function getJournalVoucherVisibleDetails(details: JournalVoucherSourceDetail[], isCashAdvanceProcess: boolean) {
+  return isCashAdvanceProcess ? details.filter((detail) => detail.source !== "CV" && detail.source !== "DV") : details;
 }

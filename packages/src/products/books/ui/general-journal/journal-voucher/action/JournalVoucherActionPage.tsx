@@ -3,7 +3,9 @@ import {
   JournalVoucherTotalsPreferencesStorageKey,
   JournalVoucherTotalsRowOptions,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { buildJournalVoucherApprovalTimeline, buildJournalVoucherAuditTimeline, createJournalVoucherPaymentReferenceRows, getJournalVoucherLiquidationPreview } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { buildJournalVoucherApprovalTimeline, buildJournalVoucherAuditTimeline, createJournalVoucherPaymentReferenceRows, getJournalVoucherDetailTotals, getJournalVoucherLiquidationPreview } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { createJournalVoucherLiquidationSummary } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherLiquidationSummaryData";
+import { JournalVoucherLiquidationSummarySection } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/action/JournalVoucherLiquidationSummarySection";
 import { useJournalVoucherSupportQueries } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherSupportQueries";
 import { recordJournalVoucherView } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 
@@ -58,6 +60,7 @@ import {
 import { formatExchangeRateDisplay, formatExchangeRateInput } from "@gr8books/frontend/shared/utils/number.util";
 import {
   useCashAdvanceWorkflowSource,
+  useJournalVoucherCashAdvanceRecord,
   useJournalVoucherLinkedReferences,
 } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherWorkflowSources";
 
@@ -195,7 +198,25 @@ function JournalVoucherActionInner() {
     (refundSummary?.outcome === "For Reimbursement" && Number(refundSummary.amounts.reimbursementOutstanding) > 0) ||
     Boolean(refundSummary?.classificationWarning || refundSummary?.reimbursementWarning || refundSummary?.historicalWarning)
   );
-  const hasSummarySection = !isCashAdvanceProcess || showCashAdvanceSettlement;
+  const cashAdvanceRecord = useJournalVoucherCashAdvanceRecord(isCashAdvanceProcess ? cashAdvanceId : undefined);
+  const currentLiquidation = getJournalVoucherDetailTotals(page.values.sourceDetails.filter((detail) => detail.source === "JV"), taxCodes).netDisbursement;
+  const liquidationSummary = useMemo(() => createJournalVoucherLiquidationSummary({
+    settlement: refundSummary,
+    cashAdvance: cashAdvanceRecord.data,
+    currentJournalVoucherId: page.existingRecord?.id,
+    currentJournalVoucherNo: page.values.transactionNo,
+    currentJournalVoucherDate: page.values.documentDate,
+    currentLiquidation,
+  }), [refundSummary, cashAdvanceRecord.data, page.existingRecord?.id, page.values.transactionNo, page.values.documentDate, currentLiquidation]);
+  const showLiquidationSummary = isCashAdvanceProcess && page.values.status !== "Cancelled" && page.values.status !== "Disapproved";
+  // A posted JV follows the backend settlement outcome; an unposted one previews its own.
+  const pendingLiquidationOutcome = showLiquidationSummary && page.values.status !== "Posted" ? liquidationSummary?.pendingOutcome ?? null : null;
+  let nextSectionNumber = 5;
+  const liquidationSummarySectionNumber = showLiquidationSummary ? nextSectionNumber++ : 0;
+  const settlementSectionNumber = showCashAdvanceSettlement ? nextSectionNumber++ : 0;
+  const totalsSectionNumber = !isCashAdvanceProcess ? nextSectionNumber++ : 0;
+  const accountingSectionNumber = nextSectionNumber++;
+  const attachmentsSectionNumber = nextSectionNumber;
   const cashAdvanceNo = cashAdvanceSource.data?.no;
   const receiptHrefs = { AR: AcknowledgementReceiptHref, CR: CollectionReceiptHref, OR: OfficialReceiptHref };
   const receiptPermissions = refundSummary && { AR: refundSummary.permissions.canCreateAr, CR: refundSummary.permissions.canCreateCr, OR: refundSummary.permissions.canCreateOr };
@@ -245,31 +266,7 @@ function JournalVoucherActionInner() {
         <JournalVoucherActionHeader page={page} onPreview={() => setIsReportPreviewOpen(true)} />
           {page.hasPaymentSource && (paymentSource.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading source voucher…</p> : paymentSource.isError ? <p role="alert" className="text-sm text-darknavy">Could not load the source voucher. <button type="button" className="underline" onClick={() => void paymentSource.refetch()}>Retry</button></p> : !paymentSource.data ? <p className="text-sm text-darknavy/60">No matching source voucher was found.</p> : null)}
         <JournalVoucherProcessTracker documentId={page.existingRecord?.id} voucherNo={page.values.transactionNo} paymentSource={paymentSource.data ?? undefined}
-          copiedSources={page.isReadonly ? undefined : page.cashAdvanceProcessSources} />
-        {!page.isReadonly && cashAdvanceNo && refundSummary && !refundSummary.classificationWarning && (previewRefund || previewReimbursement) ? <div className="flex flex-wrap justify-end gap-2">
-          {previewRefund ? refundChoices.map(({ value, label }) => <button key={value} type="button" className="rounded-md border border-skyblue/40 px-3 py-2 text-sm font-semibold text-skyblue" onClick={() => page.requestSave("For Approval", `${receiptHrefs[value]}/add?${new URLSearchParams({ sourceCaNo: cashAdvanceNo, settlement: "refund" })}`)}>Continue to {label}</button>) : null}
-          {previewReimbursement ? ([{ kind: "DV", allowed: refundSummary.permissions.canCreateReimbursementCheck, href: DisbursementVoucherAddLink }, { kind: "CV", allowed: refundSummary.permissions.canCreateReimbursementCash, href: CashVoucherAddLink }]).filter((choice) => choice.allowed).map((choice) => <button key={choice.kind} type="button" className="rounded-md border border-skyblue/40 px-3 py-2 text-sm font-semibold text-skyblue" onClick={() => page.requestSave("For Approval", `${choice.href}?${new URLSearchParams({ sourceCaNo: cashAdvanceNo, settlement: "reimbursement" })}`)}>Continue to Reimbursement {choice.kind}</button>) : null}
-        </div> : null}
-        {showLiquidationPreview && liquidationPreview.requiresEmployeeAssignment ? (
-          <p role="status" className="text-sm text-darknavy/65">
-            Assign each liquidation expense to the matching employee to calculate unused advances and required disbursements.
-          </p>
-        ) : null}
-        {previewRefund || previewReimbursement ? (
-          <p role="status" className="text-sm text-darknavy/65">
-            {previewRefund ? <>Estimated unused advance: {formatJournalVoucherSummaryMoney(liquidationPreview.refund, page.values.currencyType)}. </> : null}
-            {previewReimbursement ? <>Needs disbursement: {formatJournalVoucherSummaryMoney(liquidationPreview.reimbursement, page.values.currencyType)}. </> : null}
-            Post this Journal Voucher before creating {previewRefund && previewReimbursement ? "settlement documents" : previewRefund ? "a return receipt" : "a reimbursement voucher"}.
-          </p>
-        ) : null}
-        {showLiquidationPreview && liquidationPreview.employees.length > 1 ? (
-          <ul className="text-sm text-darknavy/65">
-            {liquidationPreview.employees.map((employee) => <li key={employee.partyCode || employee.partyName}>
-              {employee.partyName}: {employee.reimbursement > 0 ? `Needs disbursement: ${formatAmount(employee.reimbursement)}` : employee.refund > 0 ? `Unused advance: ${formatAmount(employee.refund)}` : "Exact liquidation"}
-            </li>)}
-          </ul>
-        ) : null}
-        {showLiquidationPreview && refundSummary?.classificationWarning ? <p role="alert" className="text-sm text-amber-700">{refundSummary.classificationWarning}</p> : null}
+          copiedSources={page.isReadonly ? undefined : page.cashAdvanceProcessSources} pendingOutcome={pendingLiquidationOutcome} />
 
         <div className="grid min-w-0 gap-3 xl:grid-cols-2">
           <TransactionSection number={1} title="General Information" className="transaction-form-panel transaction-compact-fields" collapsible>
@@ -364,9 +361,38 @@ function JournalVoucherActionInner() {
           number={3}
           matchDataEntrySizing
         />
-        <JournalVoucherDetailEntryTable details={page.values.sourceDetails} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} partyOptions={detailPartyOptions} responsibilityCenterOptions={detailResponsibilityCenterOptions} onAddPartyName={partyStore.permissions.canCreate ? (id) => setPartyAddTarget({ kind: "detail", id }) : undefined} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "detail", id }) : undefined} onAddDisbursementType={disbursementTypeStore.permissions.canCreate ? setDisbursementTypeAddTarget : undefined} page={page} />
+        <JournalVoucherDetailEntryTable details={page.values.sourceDetails} isCashAdvanceProcess={isCashAdvanceProcess} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} partyOptions={detailPartyOptions} responsibilityCenterOptions={detailResponsibilityCenterOptions} onAddPartyName={partyStore.permissions.canCreate ? (id) => setPartyAddTarget({ kind: "detail", id }) : undefined} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "detail", id }) : undefined} onAddDisbursementType={disbursementTypeStore.permissions.canCreate ? setDisbursementTypeAddTarget : undefined} page={page} />
+        {showLiquidationSummary ? (
+          <JournalVoucherLiquidationSummarySection
+            number={liquidationSummarySectionNumber}
+            summary={liquidationSummary}
+            currency={page.values.currencyType}
+            isLoading={cashAdvanceSource.isLoading || cashAdvanceSettlement.isLoading}
+            isError={cashAdvanceSource.isError || cashAdvanceSettlement.isError}
+            onRetry={() => { void cashAdvanceSource.refetch(); void cashAdvanceSettlement.refetch(); }}
+            notices={<>
+              {showLiquidationPreview && liquidationPreview.requiresEmployeeAssignment ? (
+                <p role="status" className="text-sm text-darknavy/65">
+                  Assign each liquidation expense to the matching employee to calculate unused advances and required disbursements.
+                </p>
+              ) : null}
+              {showLiquidationPreview && liquidationPreview.employees.length > 1 ? (
+                <ul className="text-sm text-darknavy/65">
+                  {liquidationPreview.employees.map((employee) => <li key={employee.partyCode || employee.partyName}>
+                    {employee.partyName}: {employee.reimbursement > 0 ? `Needs disbursement: ${formatAmount(employee.reimbursement)}` : employee.refund > 0 ? `Unused advance: ${formatAmount(employee.refund)}` : "Exact liquidation"}
+                  </li>)}
+                </ul>
+              ) : null}
+              {showLiquidationPreview && refundSummary?.classificationWarning ? <p role="alert" className="text-sm text-amber-700">{refundSummary.classificationWarning}</p> : null}
+            </>}
+            actions={!page.isReadonly && cashAdvanceNo && refundSummary && !refundSummary.classificationWarning && (previewRefund || previewReimbursement) ? <>
+              {previewRefund ? refundChoices.map(({ value, label }) => <button key={value} type="button" className="rounded-md border border-skyblue/40 px-3 py-2 text-sm font-semibold text-skyblue" onClick={() => page.requestSave("For Approval", `${receiptHrefs[value]}/add?${new URLSearchParams({ sourceCaNo: cashAdvanceNo, settlement: "refund" })}`)}>Continue to {label}</button>) : null}
+              {previewReimbursement ? ([{ kind: "DV", allowed: refundSummary.permissions.canCreateReimbursementCheck, href: DisbursementVoucherAddLink }, { kind: "CV", allowed: refundSummary.permissions.canCreateReimbursementCash, href: CashVoucherAddLink }]).filter((choice) => choice.allowed).map((choice) => <button key={choice.kind} type="button" className="rounded-md border border-skyblue/40 px-3 py-2 text-sm font-semibold text-skyblue" onClick={() => page.requestSave("For Approval", `${choice.href}?${new URLSearchParams({ sourceCaNo: cashAdvanceNo, settlement: "reimbursement" })}`)}>Continue to Reimbursement {choice.kind}</button>) : null}
+            </> : undefined}
+          />
+        ) : null}
         {showCashAdvanceSettlement ? (
-          <TransactionSection number={5} title="Cash Advance Settlement" flush collapsible>
+          <TransactionSection number={settlementSectionNumber} title="Cash Advance Settlement" flush collapsible>
             <div className="bg-offwhite/45 px-4 py-4 [&>div]:mt-0 [&>div]:border-t-0 [&>div]:pt-0">
               {cashAdvanceSettlement.isLoading ? (
                 <p role="status" className="text-right text-xs">
@@ -393,7 +419,7 @@ function JournalVoucherActionInner() {
         {!isCashAdvanceProcess ? <TransactionTotalsSummary
           customizationKey={JournalVoucherTotalsPreferencesStorageKey}
           defaultCollapsed
-          number={5}
+          number={totalsSectionNumber}
           title="Journal Voucher Totals"
           rowOptions={JournalVoucherTotalsRowOptions}
           rows={[
@@ -410,9 +436,9 @@ function JournalVoucherActionInner() {
           totalValue={formatJournalVoucherSummaryMoney(page.detailTotals.netDisbursement, page.values.currencyType)}
           className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
         /> : null}
-        <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} sectionNumber={hasSummarySection ? 6 : 5} />
+        <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={(id) => setPartyAddTarget({ kind: "line", id })} onAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate ? (id) => setResponsibilityCenterAddTarget({ kind: "line", id }) : undefined} page={page} sectionNumber={accountingSectionNumber} />
 
-        <TransactionSection number={hasSummarySection ? 7 : 6} title="Attachments, Approval & Audit" flush collapsible>
+        <TransactionSection number={attachmentsSectionNumber} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"

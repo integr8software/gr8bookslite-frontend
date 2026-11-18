@@ -9,6 +9,7 @@ export type ModuleTransactionTrackerStep = {
   href?: string;
   alternativeToPrevious?: boolean;
   references?: Array<{ label: string; href?: string }>;
+  referenceMenuLabel?: string;
 };
 
 type ModuleTransactionTrackerProps = {
@@ -133,7 +134,7 @@ export function ModuleTransactionTracker({
                   className="shrink-0"
                   icon={ChevronDown}
                   items={referenceItems}
-                  label={`View ${step.label} references`}
+                  label={step.referenceMenuLabel ?? `View ${step.label} references`}
                 />
               ) : null}
               {index < steps.length - 1 ? (

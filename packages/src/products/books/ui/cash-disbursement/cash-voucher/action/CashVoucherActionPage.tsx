@@ -204,9 +204,9 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           documentId={voucherAction.existingVoucher?.id}
           voucherNo={voucherAction.values.voucherNo}
           copiedSources={voucherAction.isReadonly ? undefined : copiedProcessSources}
+          onCreateJournal={(isCashAdvanceRelease || cashAdvanceProcess.source?.role === "ADVANCE_RELEASE") && !voucherAction.isSubmitting && !linkedJournal.isLoading && !linkedJournal.isError && !linkedJournal.data ? () => void handleCreateJournal() : undefined}
         />
       ) : null}
-      {isCashAdvanceRelease && !voucherAction.isReadonly && !voucherAction.isSubmitting && !linkedJournal.isLoading && !linkedJournal.isError && !linkedJournal.data ? <div className="flex justify-end"><button type="button" className="rounded-md border border-skyblue/40 px-3 py-2 text-sm font-semibold text-skyblue" onClick={() => void handleCreateJournal()}>Continue to Journal Voucher</button></div> : null}
       </ModuleStickyActionHeader>
       <CashVoucherDetailsSection voucherAction={voucherAction} isCashAdvanceFlow={isCashAdvanceFlow} cashAdvanceProcess={cashAdvanceProcess} />
       <CashVoucherApprovalAuditSection

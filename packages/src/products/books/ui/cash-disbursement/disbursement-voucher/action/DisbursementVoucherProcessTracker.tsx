@@ -5,6 +5,6 @@ import type { CashAdvanceProcessSource } from "@gr8books/frontend/products/books
 import { CashAdvanceProcessTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceProcessTracker";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 
-export function DisbursementVoucherProcessTracker({ documentId, voucherNo, copiedSources, tracker }: { documentId?: string; voucherNo: string; copiedSources?: CashAdvanceProcessSource[]; tracker?: CashAdvanceProcessState }) {
-  return <CashAdvanceProcessTracker tracker={tracker} documentType="DV" documentId={documentId} documentNo={voucherNo} copiedSources={copiedSources} fallback={documentId ? <ModuleTransactionTracker currentStep="DV" steps={[{ code: "DV", label: "Disbursement Voucher", documentNo: voucherNo, href: getDisbursementVoucherViewLink(documentId) }]} /> : undefined} />;
+export function DisbursementVoucherProcessTracker({ documentId, voucherNo, copiedSources, tracker, onCreateJournal }: { documentId?: string; voucherNo: string; copiedSources?: CashAdvanceProcessSource[]; tracker?: CashAdvanceProcessState; onCreateJournal?: () => void }) {
+  return <CashAdvanceProcessTracker tracker={tracker} documentType="DV" documentId={documentId} documentNo={voucherNo} copiedSources={copiedSources} onCreateJournal={onCreateJournal} fallback={documentId ? <ModuleTransactionTracker currentStep="DV" steps={[{ code: "DV", label: "Disbursement Voucher", documentNo: voucherNo, href: getDisbursementVoucherViewLink(documentId) }]} /> : undefined} />;
 }

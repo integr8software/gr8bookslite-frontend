@@ -13,6 +13,11 @@ export function CashAdvanceStatusPanels({ summary, isLoading, onRetry }: { summa
     ["Refunds Received", summary.amounts.refunded],
     ["Reimbursements Paid", summary.amounts.reimbursed],
   ];
+  const statusMessage = summary.needsReconciliation ? "Reconcile the linked transactions before continuing."
+    : summary.lifecycle === "Closed" ? "Closed. All liquidation and settlement transactions are completed."
+    : summary.canClose ? "Liquidation and settlement are complete. Ready to close."
+    : summary.overdue ? "Liquidation is overdue."
+    : null;
   return <div className="grid min-w-0 gap-4 xl:grid-cols-[3fr_2fr]">
     <TransactionSection number={4} title="Cash Advance Status & Balances" collapsible className="border-citron/70 bg-citron/5" actions={<span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-darknavy">{summary.displayStatus}</span>}>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -22,12 +27,12 @@ export function CashAdvanceStatusPanels({ summary, isLoading, onRetry }: { summa
         </div>
       </div>
     </TransactionSection>
-    <TransactionSection number={5} title="CA Status" collapsible>
+    <TransactionSection number={5} title="Cash Advance Status" collapsible>
       <ol className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">{createCashAdvanceStatusSteps(summary).map((step) => <li key={step.label} className="flex flex-col items-center gap-2">
         <span className={`grid h-8 w-8 place-items-center rounded-full ${step.complete ? "bg-emerald-600 text-white" : "bg-slate-100 text-darknavy/50"}`}>{step.complete ? <Check className="h-5 w-5" aria-hidden="true" /> : <CircleDashed className="h-5 w-5" aria-hidden="true" />}</span>
         <span className="text-sm font-bold">{step.label}</span><span className="text-xs text-darknavy/65">{step.detail}</span>
       </li>)}</ol>
-      <p role="status" className={`mt-4 rounded-md px-3 py-2 text-sm ${summary.needsReconciliation ? "bg-amber-50" : summary.lifecycle === "Closed" ? "bg-emerald-50" : "bg-slate-50"}`}>{summary.needsReconciliation ? "Reconcile the linked transactions before continuing." : summary.lifecycle === "Closed" ? "Closed. All liquidation and settlement transactions are completed." : summary.canClose ? "Liquidation and settlement are complete. Ready to close." : summary.overdue ? "Liquidation is overdue." : `${summary.liquidationProgress} · ${summary.settlementStatus}`}</p>
+      {statusMessage ? <p role="status" className={`mt-4 rounded-md px-3 py-2 text-sm ${summary.needsReconciliation ? "bg-amber-50" : summary.lifecycle === "Closed" ? "bg-emerald-50" : "bg-slate-50"}`}>{statusMessage}</p> : null}
     </TransactionSection>
   </div>;
 }

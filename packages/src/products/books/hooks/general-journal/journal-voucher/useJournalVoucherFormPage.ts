@@ -521,9 +521,15 @@ export function useJournalVoucherFormPage() {
         const partyTaxes = accountChanged || partyChanged
           ? normalizeJournalVoucherPartyTaxes(patched, taxAccountingContext.taxCodes, party, partyChanged || directionChanged, !suppressWithholding)
           : null;
+        // CA expenses are purchases: a new party fills its default Input VAT whatever its party type.
         const inputVat = partyTaxes && isCashAdvanceExpenseFlow
-          ? resolveJournalVoucherTaxCode(taxAccountingContext.taxCodes, partyTaxes.vatType, [JournalVoucherInputVatTaxType]) ??
-            resolveJournalVoucherTaxCode(taxAccountingContext.taxCodes, detail.vatType, [JournalVoucherInputVatTaxType])
+          ? partyChanged
+            ? resolveJournalVoucherTaxCode(
+              taxAccountingContext.taxCodes.filter((tax) => tax.status?.trim().toUpperCase() !== "INACTIVE"),
+              party?.defaultPurchaseInputVatTaxSourceKey,
+              [JournalVoucherInputVatTaxType],
+            )
+            : resolveJournalVoucherTaxCode(taxAccountingContext.taxCodes, detail.vatType, [JournalVoucherInputVatTaxType])
           : null;
         const next = partyTaxes
           ? { ...patched, ...partyTaxes, ...(isCashAdvanceExpenseFlow ? {

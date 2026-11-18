@@ -250,6 +250,35 @@ export function CashAdvanceDetailsFields({
       >
         <div>
           <div className="grid min-w-0 gap-2.5">
+            <TransactionField compact label="Requestor Name" error={errors.requestorName} isRequired>
+              <AppAdvancedDropdown
+                value={values.requestorName}
+                options={requestorOptions}
+                readOnly={isReadonly}
+                placeholder={isReadonly ? "" : "Select Requestor Name"}
+                searchPlaceholder="Search Requestor Name"
+                emptyMessage={isPartyLookupLoading ? "Loading Requestor Name options..." : "No Requestor Name options found."}
+                addAction={!isReadonly ? { label: "Add Requestor Name", onClick: onOpenPartyDrawer } : undefined}
+                onChange={(value) => {
+                  if (!value) onSelectRequestor({ partyName: "" });
+                }}
+                onSelectOption={(option) => {
+                  const party = partyOptions.find((item) => item.partyName === option.value);
+                  if (party)
+                    onSelectRequestor({
+                      partyName: String(party.partyName),
+                      partyCode: String(party.partyCode ?? ""),
+                      // CA Type default first, then the employee default.
+                      defaultPaymentTypeId: String(selectedCashAdvanceType?.defaultPaymentTypeId ?? party.defaultPaymentTypeId ?? ""),
+                      defaultPaymentTypeName: String(selectedCashAdvanceType?.defaultPaymentTypeName ?? party.defaultPaymentTypeName ?? ""),
+                      defaultBankAccountId: String(party.defaultBankAccountId ?? ""),
+                      defaultBank: String(party.defaultBank ?? ""),
+                      defaultBankAccountNo: String(party.defaultBankAccountNo ?? ""),
+                    });
+                  else onUpdateField("requestorName", String(option.value));
+                }}
+              />
+            </TransactionField>
             <TransactionField compact label="Cash Advance Type" isRequired error={errors.cashAdvanceTypeId}>
               <AppAdvancedDropdown
                 value={values.cashAdvanceTypeId ?? ""}
@@ -280,36 +309,6 @@ export function CashAdvanceDetailsFields({
                 </TransactionField>
               ) : <TransactionDateField compact label="Expected Completion Date" value={values.expectedEventDate ?? ""} isReadonly={isReadonly} onValueChange={(value) => onUpdateField("expectedEventDate", value)} />
             )}
-            <TransactionField compact label="Requestor Name" error={errors.requestorName} isRequired>
-              <AppAdvancedDropdown
-                value={values.requestorName}
-                options={requestorOptions}
-                readOnly={isReadonly}
-                placeholder={isReadonly ? "" : "Select Requestor Name"}
-                searchPlaceholder="Search Requestor Name"
-                emptyMessage={isPartyLookupLoading ? "Loading Requestor Name options..." : "No Requestor Name options found."}
-                addAction={!isReadonly ? { label: "Add Requestor Name", onClick: onOpenPartyDrawer } : undefined}
-                onChange={(value) => {
-                  if (!value) onSelectRequestor({ partyName: "" });
-                }}
-                onSelectOption={(option) => {
-                  const party = partyOptions.find((item) => item.partyName === option.value);
-                  if (party)
-                    onSelectRequestor({
-                      partyName: String(party.partyName),
-                      partyCode: String(party.partyCode ?? ""),
-                      // CA Type default first, then the employee default.
-                      defaultPaymentTypeId: String(selectedCashAdvanceType?.defaultPaymentTypeId ?? party.defaultPaymentTypeId ?? ""),
-                      defaultPaymentTypeName: String(selectedCashAdvanceType?.defaultPaymentTypeName ?? party.defaultPaymentTypeName ?? ""),
-                      defaultBankAccountId: String(party.defaultBankAccountId ?? ""),
-                      defaultBank: String(party.defaultBank ?? ""),
-                      defaultBankAccountNo: String(party.defaultBankAccountNo ?? ""),
-                    });
-                  else onUpdateField("requestorName", String(option.value));
-                }}
-              />
-            </TransactionField>
-
             <TransactionField compact label="Project Name">
               <AppLookupDropdown
                 value={values.projectName}

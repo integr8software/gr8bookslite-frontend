@@ -72,7 +72,7 @@ import {
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
+import { ModuleTransactionTracker, type ModuleTransactionTrackerStep } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
@@ -169,8 +169,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const paymentMethod = form.values.paymentMethod.trim().toLowerCase();
   const allowsCvRelease = !paymentMethod || paymentMethod === "cash";
   const allowsDvRelease = paymentMethod !== "cash";
-  const canCreateCvRelease = Boolean(canCreateRelease && allowsCvRelease && releaseSummary.data?.permissions.canCreateCv);
-  const canCreateDvRelease = Boolean(canCreateRelease && allowsDvRelease && releaseSummary.data?.permissions.canCreateDv);
   async function handleCreatePayment(kind: "CV" | "DV") {
     if (form.isSubmitting) return;
     if ((kind === "CV" && !allowsCvRelease) || (kind === "DV" && !allowsDvRelease)) return;
@@ -277,6 +275,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
         />
         <CashAdvanceEntrySection
           recordId={form.record?.id}
+          transactionNo={form.record?.transNo ?? form.values.transNo}
           isView={isReadonly}
           statusSection={isReadonly ? <CashAdvanceStatusPanels summary={releaseSummary.data} isLoading={releaseSummary.isLoading} onRetry={() => void releaseSummary.refetch()} /> : undefined}
           historySection={form.record ? <CashAdvanceSettlementHistory summary={releaseSummary.data} number={isReadonly ? 7 : 5} isLoading={releaseSummary.isLoading} onRetry={() => void releaseSummary.refetch()} /> : undefined}
@@ -313,7 +312,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             <>
               <CashAdvanceReleaseSection
                 number={isReadonly ? 6 : 4}
-                compact
                 currency={form.values.currency}
                 transactionNo={form.record?.transNo}
                 requestedAmount={(Number(form.values.amount.replaceAll(",", "")) || 0).toFixed(2)}
@@ -321,9 +319,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
                 isLoading={releaseSummary.isLoading}
                 isError={releaseSummary.isError}
                 onRetry={() => void releaseSummary.refetch()}
-                canCreateCv={mode === "view" && canCreateCvRelease}
-                canCreateDv={mode === "view" && canCreateDvRelease}
-                onCreateRelease={mode === "view" ? (kind) => void handleCreatePayment(kind) : undefined}
                 onClose={mode === "view" ? closure.requestClose : undefined}
                 isClosing={closure.isPending}
               />
@@ -519,23 +514,30 @@ function CashAdvanceWorkflowTracker({
       ? new URLSearchParams({ sourceVoucherKind: payment.kind, sourceVoucherId: payment.id, sourceVoucherNo: payment.no })
       : null;
 
-  if (currentStep === "CA" && summary) {
+  if (currentStep === "CA" && summary && (summary.documents.length > 0 || (summary.pendingReleaseDocuments?.length ?? 0) > 0 || (summary.journalVouchers?.length ?? 0) > 0)) {
     const releaseHref = (kind: "CV" | "DV") => `${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}`;
-    const [releaseStage, ...laterStages] = createCashAdvanceWorkflowStages(summary);
+    const [releaseStage, ...remainingStages] = createCashAdvanceWorkflowStages(summary);
+    const hasSettlement = summary.documents.some((document) => document.purpose !== "ADVANCE_RELEASE") ||
+      summary.outcome === "For Refund" || summary.outcome === "For Reimbursement";
+    const laterStages: ModuleTransactionTrackerStep[] = (hasSettlement ? remainingStages : remainingStages.filter((stage) => stage.code !== "SETTLEMENT"))
+      .map((stage) => stage.code === "LIQUIDATION" && stage.references.length === 0 ? { code: "JV", label: "Journal Voucher" } : stage);
     const firstReleaseOptions = nextReleaseAmount > 0 && !releaseStage.references.length ? [
       ...(canCreateDv ? [{ code: "DV", documentNo: "DV", label: "Disburse Cash (Disbursement Voucher)", href: releaseHref("DV") }] : []),
       ...(canCreateCv ? [{ code: "CV", documentNo: "CV", label: "Disburse Cash (Cash Voucher)", href: releaseHref("CV"), alternativeToPrevious: canCreateDv }] : []),
     ] : [];
+    const additionalReleaseOptions: NonNullable<ModuleTransactionTrackerStep["references"]> = nextReleaseAmount > 0 && releaseStage.references.length > 0 ? [
+      ...(canCreateDv ? [{ label: `Create Disbursement Voucher release · ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("DV") }] : []),
+      ...(canCreateCv ? [{ label: `Create Cash Voucher release · ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("CV") }] : []),
+    ] : [];
+    const releaseStep: ModuleTransactionTrackerStep = additionalReleaseOptions.length
+      ? { ...releaseStage, references: [...releaseStage.references, ...additionalReleaseOptions], referenceMenuLabel: "View releases or create another release" }
+      : releaseStage;
     return <ModuleTransactionTracker
       label="Cash advance workflow"
       currentStep={currentStep}
       steps={[
         { code: "CA", label: "Cash Advance", documentNo: cashAdvance?.no },
-        ...(firstReleaseOptions.length ? [...firstReleaseOptions, ...laterStages] : [releaseStage, ...laterStages]),
-        ...(nextReleaseAmount > 0 && !firstReleaseOptions.length ? [
-          ...(canCreateDv ? [{ code: "NEXT_DV", documentNo: "DV", label: `Release remaining ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("DV") }] : []),
-          ...(canCreateCv ? [{ code: "NEXT_CV", documentNo: "CV", label: `Release remaining ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("CV"), alternativeToPrevious: canCreateDv }] : []),
-        ] : []),
+        ...(firstReleaseOptions.length ? [...firstReleaseOptions, ...laterStages] : [releaseStep, ...laterStages]),
       ]}
     />;
   }
@@ -548,8 +550,6 @@ function CashAdvanceWorkflowTracker({
         (canCreatePayment && onCreatePayment) || (canCreateJournal && onCreateJournal)
           ? (step) => {
               if (step.code === "JV" && canCreateJournal && onCreateJournal && !journalVoucher?.id) onCreateJournal();
-              else if (step.code === "NEXT_DV" && canCreateDv && onCreatePayment) onCreatePayment("DV");
-              else if (step.code === "NEXT_CV" && canCreateCv && onCreatePayment) onCreatePayment("CV");
               else if (((step.code === "DV" && canCreateDv) || (step.code === "CV" && canCreateCv)) && onCreatePayment && !payment?.id)
                 onCreatePayment(step.code as "DV" | "CV");
               else if (step.href) router.push(step.href);
@@ -600,21 +600,6 @@ function CashAdvanceWorkflowTracker({
                   ? `${JournalVoucherHref}/add?${sourceVoucherQuery}`
                   : undefined,
         },
-        ...(nextReleaseAmount > 0 ? [
-          ...(canCreateDv ? [{
-            code: "NEXT_DV",
-            documentNo: "DV",
-            label: `Release remaining ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`,
-            href: `${DisbursementVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}`,
-          }] : []),
-          ...(canCreateCv ? [{
-            code: "NEXT_CV",
-            documentNo: "CV",
-            label: `Release remaining ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`,
-            href: `${CashVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}`,
-            alternativeToPrevious: canCreateDv,
-          }] : []),
-        ] : []),
       ]}
     />
   );

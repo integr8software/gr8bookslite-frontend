@@ -37,11 +37,15 @@ const renderCells: Record<CashAdvanceAccountingColumnId, ModuleDataEntryColumn<C
 export function CashAdvanceMemorandumEntryTable({
   accountCode,
   accountTitle,
+  columnActionsContainer,
+  embedded = false,
   items,
   remarks,
 }: {
   accountCode: string;
   accountTitle: string;
+  columnActionsContainer?: HTMLElement | null;
+  embedded?: boolean;
   items: CashAdvanceItem[];
   remarks: string;
 }) {
@@ -102,12 +106,15 @@ export function CashAdvanceMemorandumEntryTable({
     <ModuleDataEntry
       rowNumberColumnWidth={48}
       autoGrow
-      integratedHeader
-      bordered
-      collapsible
-      collapseOnHeaderClick
+      integratedHeader={!embedded}
+      bordered={!embedded}
+      collapsible={!embedded}
+      collapseOnHeaderClick={!embedded}
+      embedded={embedded}
+      hideHeader={embedded}
+      headerActionsPortalTarget={columnActionsContainer}
       hideAddButton
-      sectionNumber={4}
+      sectionNumber={embedded ? undefined : 4}
       title="Memorandum Entries"
       emptyRowLabel="row"
       summaryEndContent={<span className={`text-sm font-semibold ${variance < 0.001 ? "text-emerald-700" : "text-coralpink"}`}>Variance: {formatCashAdvanceAmount(variance)}</span>}

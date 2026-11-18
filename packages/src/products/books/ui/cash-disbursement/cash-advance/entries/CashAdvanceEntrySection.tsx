@@ -4,6 +4,7 @@ import { CashAdvanceMemorandumEntryTable } from "@gr8books/frontend/products/boo
 
 export function CashAdvanceEntrySection({
   recordId,
+  transactionNo,
   statusSection,
   historySection,
   isView,
@@ -18,9 +19,10 @@ export function CashAdvanceEntrySection({
     <div className="grid gap-5">
       {recipientSection}
       {statusSection}
-      {historySection ? <div className="grid min-w-0 gap-4 xl:grid-cols-[2fr_3fr]">{releaseSection}{historySection}</div> : releaseSection}
-      {/* Before save, preview the Advance Account postings; saved records show the linked vouchers' journals. */}
-      {recordId ? <CashAdvanceAccountingEntryTable recordId={recordId} number={isView ? 8 : 6} />
+      {releaseSection}
+      {historySection}
+      {/* Saved records show the memorandum preview alongside linked voucher journals. */}
+      {recordId ? <CashAdvanceAccountingEntryTable recordId={recordId} transactionNo={transactionNo} number={isView ? 8 : 6} accountCode={accountCode} accountTitle={accountTitle} item={line} remarks={remarks} />
         : <CashAdvanceMemorandumEntryTable accountCode={accountCode} accountTitle={accountTitle} items={[line]} remarks={remarks} />}
     </div>
   );

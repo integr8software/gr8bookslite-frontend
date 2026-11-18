@@ -202,6 +202,7 @@ export type CashAdvanceEntrySectionProps = {
   historySection?: ReactNode;
   isView?: boolean;
   recordId?: string;
+  transactionNo?: string;
   releaseSection?: ReactNode;
   recipientSection: ReactNode;
   accountCode?: string;

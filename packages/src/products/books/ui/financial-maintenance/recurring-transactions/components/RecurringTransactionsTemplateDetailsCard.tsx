@@ -77,11 +77,12 @@ export function RecurringTransactionsTemplateDetailsCard({
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* Template Name */}
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-darknavy">
+          <label htmlFor="recurring-templateName" className="text-xs font-semibold text-darknavy">
             Template Name <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
+            id="recurring-templateName"
             value={templateName}
             onChange={(e) => setTemplateName(e.target.value)}
             placeholder="e.g. Monthly Office Rent"
@@ -98,10 +99,11 @@ export function RecurringTransactionsTemplateDetailsCard({
 
         {/* Generation Mode */}
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-darknavy">
+          <label htmlFor="recurring-generationMode" className="text-xs font-semibold text-darknavy">
             Generation Mode <span className="text-red-500">*</span>
           </label>
           <select
+            id="recurring-generationMode"
             value={generationMode}
             onChange={(e) => setGenerationMode(e.target.value as RecurringGenerationMode)}
             className="h-10 rounded-md border border-darknavy/15 bg-white px-3 text-xs font-medium text-darknavy outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -112,6 +114,7 @@ export function RecurringTransactionsTemplateDetailsCard({
               </option>
             ))}
           </select>
+          {errors.generationMode && <span role="alert" className="text-[11px] text-red-600">{errors.generationMode}</span>}
         </div>
 
         {/* Transaction Type */}
@@ -154,15 +157,17 @@ export function RecurringTransactionsTemplateDetailsCard({
 
         {/* Party / Customer / Supplier */}
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-darknavy">
-            Party / Customer / Supplier <span className="text-red-500">*</span>
+          <label htmlFor="recurring-party" className="text-xs font-semibold text-darknavy">
+            Party / Customer / Supplier {transactionType !== "Journal Entry" && <span className="text-red-500">*</span>}
           </label>
           <div className="relative flex items-center">
             <select
+              id="recurring-party"
               value={party}
               onChange={(e) => setParty(e.target.value)}
               className="h-10 w-full rounded-md border border-darknavy/15 bg-white px-3 pr-8 text-xs font-medium text-darknavy outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
             >
+              <option value="">Select a party</option>
               {PartyLookupOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
@@ -179,6 +184,7 @@ export function RecurringTransactionsTemplateDetailsCard({
               </button>
             )}
           </div>
+          {errors.party && <span role="alert" className="text-[11px] text-red-600">{errors.party}</span>}
         </div>
 
         {/* Currency & Exchange Rate */}
@@ -242,7 +248,7 @@ export function RecurringTransactionsTemplateDetailsCard({
 
         {/* Amount */}
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-darknavy">
+          <label htmlFor="recurring-amount" className="text-xs font-semibold text-darknavy">
             Amount <span className="text-red-500">*</span>
           </label>
           <div className="flex">
@@ -259,26 +265,30 @@ export function RecurringTransactionsTemplateDetailsCard({
             </select>
             <input
               type="number"
+              id="recurring-amount"
               step="0.01"
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
               className="h-10 w-full rounded-r-md border border-darknavy/15 bg-white px-3 text-xs font-semibold text-darknavy outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
             />
           </div>
+          {errors.amount && <span role="alert" className="text-[11px] text-red-600">{errors.amount}</span>}
         </div>
 
         {/* Reference / Description */}
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <label className="text-xs font-semibold text-darknavy">
+          <label htmlFor="recurring-referenceDescription" className="text-xs font-semibold text-darknavy">
             Reference / Description <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
+            id="recurring-referenceDescription"
             value={referenceDescription}
             onChange={(e) => setReferenceDescription(e.target.value)}
             placeholder="e.g. Monthly office rental expense - Main Office"
             className="h-10 rounded-md border border-darknavy/15 bg-white px-3 text-xs font-medium text-darknavy outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
+          {errors.referenceDescription && <span role="alert" className="text-[11px] text-red-600">{errors.referenceDescription}</span>}
         </div>
 
         {/* Remarks */}

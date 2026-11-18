@@ -5,8 +5,6 @@ interface RecurringTransactionsValidationCardProps {
   setNotifyPreparer: (val: boolean) => void;
   routeForApproval: boolean;
   setRouteForApproval: (val: boolean) => void;
-  preventDuplicates: boolean;
-  setPreventDuplicates: (val: boolean) => void;
   sendAlertOnFailure: boolean;
   setSendAlertOnFailure: (val: boolean) => void;
 }
@@ -16,8 +14,6 @@ export function RecurringTransactionsValidationCard({
   setNotifyPreparer,
   routeForApproval,
   setRouteForApproval,
-  preventDuplicates,
-  setPreventDuplicates,
   sendAlertOnFailure,
   setSendAlertOnFailure,
 }: RecurringTransactionsValidationCardProps) {
@@ -68,14 +64,14 @@ export function RecurringTransactionsValidationCard({
         <label className="flex items-start gap-3 cursor-pointer">
           <input
             type="checkbox"
-            checked={preventDuplicates}
-            onChange={(e) => setPreventDuplicates(e.target.checked)}
+            checked
+            disabled
             className="mt-0.5 h-4 w-4 rounded border-darknavy/20 text-blue-600 focus:ring-blue-500"
           />
           <div>
             <span className="font-bold text-darknavy">Prevent duplicate generation</span>
             <p className="text-[11px] text-darknavy/60 mt-0.5">
-              System will check for existing transaction before generating.
+              Required for live execution; enforced by the server for each template and scheduled period.
             </p>
           </div>
         </label>

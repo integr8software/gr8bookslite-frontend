@@ -7,6 +7,7 @@ import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/
 import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { formatCashAdvanceAmount, formatCashAdvanceDueAt } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
+import { getCashAdvanceSettlementActionState } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceSettlementActionData";
 import type { SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
@@ -145,21 +146,12 @@ export function CashAdvanceReleaseSection({ number = 5, compact = false, currenc
 
 export function CashAdvanceSettlementActions({ summary, transactionNo, journalVoucherId }: { currency: string; summary?: SettlementSummary; transactionNo?: string; journalVoucherId?: string }) {
   const amount = (value: string) => formatCashAdvanceAmount(Number(value));
-  const pendingRefund = summary?.documents.some((document) => document.purpose === "REFUND" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
-  const pendingReimbursement = summary?.documents.some((document) => document.purpose === "REIMBURSEMENT" && !document.effective && !["CANCELLED", "DISAPPROVED"].includes(document.status));
+  const { needsRefund, needsReimbursement, pendingRefund, pendingReimbursement, showRefundActions, showReimbursementActions, refundTypes } = getCashAdvanceSettlementActionState(summary);
   const refundQuery = transactionNo ? new URLSearchParams({ sourceCaNo: transactionNo, settlement: "refund" }) : null;
   const reimbursementQuery = transactionNo && summary?.reimbursementJournalId
     ? new URLSearchParams({ sourceCaNo: transactionNo, sourceJvId: summary.reimbursementJournalId, settlement: "reimbursement" }) : null;
   const actionClass = "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-skyblue/40 px-3 py-1.5 text-center text-sm font-semibold text-skyblue hover:bg-skyblue/10";
-  const needsRefund = summary?.outcome === "For Refund" && Number(summary.amounts.advanceOutstanding) > 0;
-  const needsReimbursement = summary?.outcome === "For Reimbursement" && Number(summary.amounts.reimbursementOutstanding) > 0;
-  const showRefundActions = needsRefund && !pendingRefund && !summary?.classificationWarning;
-  const canRefundTo = (type: "AR" | "CR" | "OR") =>
-    summary?.allowedRefundDocumentTypes.includes(type) &&
-    (summary.allowMultipleRefundDestinations || !summary.refundDocumentType || summary.refundDocumentType === type);
   const reimbursementJournalId = summary?.reimbursementJournalId;
-  const showReimbursementActions = needsReimbursement && !pendingReimbursement && !summary.classificationWarning &&
-    reimbursementJournalId && (summary.permissions.canCreateReimbursementCash || summary.permissions.canCreateReimbursementCheck);
 
   return (summary && (needsRefund || needsReimbursement || summary.classificationWarning || summary.reimbursementWarning || summary.historicalWarning) ?
         <div className="mt-4 w-full border-t border-darknavy/15 pt-3 text-sm text-darknavy">
@@ -171,9 +163,9 @@ export function CashAdvanceSettlementActions({ summary, transactionNo, journalVo
           {summary.historicalWarning ? <p role="alert" className="mt-3 text-amber-700">{summary.historicalWarning}</p> : null}
           {showRefundActions || showReimbursementActions ? <div className="flex w-full flex-wrap justify-end gap-2">
             {showRefundActions ? <>
-              {summary.permissions.canCreateOr && canRefundTo("OR") ? <Link className={actionClass} href={`${OfficialReceiptHref}/add?${refundQuery}`}>Return unused advance through Official Receipt</Link> : null}
-              {summary.permissions.canCreateCr && canRefundTo("CR") ? <Link className={actionClass} href={`${CollectionReceiptHref}/add?${refundQuery}`}>Return unused advance through Collection Receipt</Link> : null}
-              {summary.permissions.canCreateAr && canRefundTo("AR") ? <Link className={actionClass} href={`${AcknowledgementReceiptHref}/add?${refundQuery}`}>Return unused advance through Acknowledgement Receipt</Link> : null}
+              {refundTypes.includes("OR") ? <Link className={actionClass} href={`${OfficialReceiptHref}/add?${refundQuery}`}>Return unused advance through Official Receipt</Link> : null}
+              {refundTypes.includes("CR") ? <Link className={actionClass} href={`${CollectionReceiptHref}/add?${refundQuery}`}>Return unused advance through Collection Receipt</Link> : null}
+              {refundTypes.includes("AR") ? <Link className={actionClass} href={`${AcknowledgementReceiptHref}/add?${refundQuery}`}>Return unused advance through Acknowledgement Receipt</Link> : null}
             </> : null}
             {showReimbursementActions ? (journalVoucherId ? (
               <>

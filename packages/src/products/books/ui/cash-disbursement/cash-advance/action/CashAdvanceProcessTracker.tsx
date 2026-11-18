@@ -10,8 +10,14 @@ import { useCashAdvanceProcessTracker } from "@gr8books/frontend/products/books/
 import type { CashAdvanceProcessTrackerProps } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceProcessTypes";
 import { ModuleTransactionTracker, type ModuleTransactionTrackerStep } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 
-// Opens the liquidation JV from the release voucher's tracker step.
-type CashAdvanceProcessTrackerViewProps = CashAdvanceProcessTrackerProps & { onCreateJournal?: () => void };
+export type CashAdvanceSettlementOption = { code: "DV" | "CV" | "AR" | "CR" | "OR"; label: string; onSelect: () => void };
+
+type CashAdvanceProcessTrackerViewProps = CashAdvanceProcessTrackerProps & {
+  // Opens the liquidation JV from the release voucher's tracker step.
+  onCreateJournal?: () => void;
+  // Replaces an empty Settlement step with clickable alternatives (DV or CV, or AR/CR/OR).
+  settlementOptions?: CashAdvanceSettlementOption[];
+};
 
 export function CashAdvanceProcessTracker(props: CashAdvanceProcessTrackerViewProps & { tracker?: CashAdvanceProcessState }) {
   return props.tracker ? <CashAdvanceProcessTrackerView {...props} tracker={props.tracker} /> : <CashAdvanceProcessTrackerWithQueries {...props} />;
@@ -40,27 +46,35 @@ function CashAdvanceProcessTrackerView({ tracker, ...props }: CashAdvanceProcess
     ? summary.journalVouchers.some((journal) => journal.id === props.documentId)
     : [...summary.documents, ...summary.pendingReleaseDocuments].some((document) => document.type === props.documentType && document.documentId === props.documentId));
   const outcome = props.pendingOutcome ?? summary.outcome;
+  const { onCreateJournal, settlementOptions } = props;
   const steps: ModuleTransactionTrackerStep[] = [
     { code: "CA", label: "Cash Advance", documentNo: summary.transactionNo || tracker.source.no, href: getCashAdvanceViewLink(tracker.source.id) },
     ...createCashAdvanceWorkflowStages(summary, props.pendingOutcome)
       // Settlement is unknown until liquidation decides a refund or reimbursement.
       .filter((stage) => stage.code !== "SETTLEMENT" || stage.code === currentStage || stage.references.length > 0 || outcome === "For Refund" || outcome === "For Reimbursement")
-      .map((stage): ModuleTransactionTrackerStep => {
+      .flatMap((stage): ModuleTransactionTrackerStep[] => {
         if (isNew && stage.code === currentStage) {
-          return { ...stage, documentNo: props.documentNo || props.documentType, label: processDocumentLabels[props.documentType], href: undefined, references: [...stage.references, { label: `${processDocumentLabels[props.documentType]} ${props.documentNo || ""} (Unsaved)`.replace(/\s+/g, " "), href: undefined }] };
+          return [{ ...stage, documentNo: props.documentNo || props.documentType, label: processDocumentLabels[props.documentType], href: undefined, references: [...stage.references, { label: `${processDocumentLabels[props.documentType]} ${props.documentNo || ""} (Unsaved)`.replace(/\s+/g, " "), href: undefined }] }];
         }
-        if (stage.code === "LIQUIDATION" && stage.code !== currentStage && stage.references.length === 0) return { code: "JV", label: "Journal Voucher" };
-        return stage;
+        if (stage.code === "LIQUIDATION" && stage.code !== currentStage && stage.references.length === 0) return [{ code: "JV", label: "Journal Voucher" }];
+        if (stage.code === "SETTLEMENT" && stage.code !== currentStage && stage.references.length === 0 && settlementOptions?.length) {
+          return settlementOptions.map((option, index) => ({ code: option.code, documentNo: option.code, label: option.label, alternativeToPrevious: index > 0 }));
+        }
+        return [stage];
       }),
   ];
-  const { onCreateJournal } = props;
   return <div className="grid gap-2">{selector}<ModuleTransactionTracker
     label="Cash advance workflow"
     currentStep={currentStage}
     steps={steps}
-    onStepClick={onCreateJournal ? (step) => {
-      if (step.code === "JV" && !step.href) {
+    onStepClick={onCreateJournal || settlementOptions?.length ? (step) => {
+      if (step.code === "JV" && !step.href && onCreateJournal) {
         onCreateJournal();
+        return;
+      }
+      const settlementOption = step.href ? undefined : settlementOptions?.find((option) => option.code === step.code);
+      if (settlementOption) {
+        settlementOption.onSelect();
         return;
       }
       if (step.href) router.push(step.href);

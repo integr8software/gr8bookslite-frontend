@@ -18,8 +18,8 @@ const renderCells: Record<CashAdvanceAccountingColumnId, ModuleDataEntryColumn<C
   partyName: (row) => <ModuleDataEntryReadonlyCell value={row.partyName} />,
   accountCode: (row) => <ModuleDataEntryReadonlyCell value={row.accountCode} />,
   accountTitle: (row) => <ModuleDataEntryReadonlyCell value={row.accountTitle} />,
-  debit: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.debit === "0.00" ? "" : formatCashAdvanceAmount(row.debit)} />,
-  credit: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.credit === "0.00" ? "" : formatCashAdvanceAmount(row.credit)} />,
+  debit: (row) => <ModuleDataEntryReadonlyCell align="right" value={Number(row.debit) === 0 ? "" : formatCashAdvanceAmount(row.debit)} />,
+  credit: (row) => <ModuleDataEntryReadonlyCell align="right" value={Number(row.credit) === 0 ? "" : formatCashAdvanceAmount(row.credit)} />,
   particulars: (row, _index, context) => (
     <ModuleDataEntryRemarksCell
       inputId={context.fieldId}
@@ -48,6 +48,44 @@ export function CashAdvanceMemorandumEntryTable({
   embedded?: boolean;
   items: CashAdvanceItem[];
   remarks: string;
+}) {
+  const accountingRows = useMemo(() => createCashAdvanceAccountingRows(items, accountCode, accountTitle, remarks), [items, accountCode, accountTitle, remarks]);
+  const totals = accountingRows.reduce((amount, row) => ({
+    debit: amount.debit + parseMoneyNumberInput(row.debit),
+    credit: amount.credit + parseMoneyNumberInput(row.credit),
+  }), { debit: 0, credit: 0 });
+  const rows = accountingRows.length ? accountingRows : [{
+    id: "ca-accounting-cash-placeholder", accountCode: "", accountTitle: "Cash", debit: "0.00", credit: "0.00",
+    partyCode: "", partyName: "", particulars: "", responsibilityCenter: "",
+  }];
+
+  return (
+    <CashAdvanceAccountingEntryGrid
+      columnActionsContainer={columnActionsContainer}
+      embedded={embedded}
+      rows={rows}
+      totalDebit={totals.debit}
+      totalCredit={totals.credit}
+      variance={Math.abs(totals.debit - totals.credit)}
+    />
+  );
+}
+
+/** Standard read-only accounting grid shared by the memorandum and the linked document tabs. */
+export function CashAdvanceAccountingEntryGrid({
+  columnActionsContainer,
+  embedded = false,
+  rows,
+  totalDebit,
+  totalCredit,
+  variance,
+}: {
+  columnActionsContainer?: HTMLElement | null;
+  embedded?: boolean;
+  rows: CashAdvanceAccountingEntry[];
+  totalDebit: number;
+  totalCredit: number;
+  variance: number;
 }) {
   const {
     columnOrder,
@@ -85,16 +123,6 @@ export function CashAdvanceMemorandumEntryTable({
     label: columnLabels[columnId],
     width: columnWidths[columnId],
   }));
-  const accountingRows = useMemo(() => createCashAdvanceAccountingRows(items, accountCode, accountTitle, remarks), [items, accountCode, accountTitle, remarks]);
-  const totals = accountingRows.reduce((amount, row) => ({
-    debit: amount.debit + parseMoneyNumberInput(row.debit),
-    credit: amount.credit + parseMoneyNumberInput(row.credit),
-  }), { debit: 0, credit: 0 });
-  const variance = Math.abs(totals.debit - totals.credit);
-  const rows = accountingRows.length ? accountingRows : [{
-    id: "ca-accounting-cash-placeholder", accountCode: "", accountTitle: "Cash", debit: "0.00", credit: "0.00",
-    partyCode: "", partyName: "", particulars: "", responsibilityCenter: "",
-  }];
 
   function handleFitColumnWidth(columnId: string) {
     if (isAccountingColumnId(columnId)) {
@@ -117,7 +145,7 @@ export function CashAdvanceMemorandumEntryTable({
       sectionNumber={embedded ? undefined : 4}
       title="Memorandum Entries"
       emptyRowLabel="row"
-      summaryEndContent={<span className={`text-sm font-semibold ${variance < 0.001 ? "text-emerald-700" : "text-coralpink"}`}>Variance: {formatCashAdvanceAmount(variance)}</span>}
+      summaryEndContent={<span className={`text-sm font-semibold ${Math.abs(variance) < 0.001 ? "text-emerald-700" : "text-coralpink"}`}>Variance: {formatCashAdvanceAmount(variance)}</span>}
       summaryEndColumnId="credit"
       columns={columns}
       columnOptions={columnOptions}
@@ -146,7 +174,7 @@ export function CashAdvanceMemorandumEntryTable({
       onFitColumnWidth={handleFitColumnWidth}
       onResetColumns={handleResetColumns}
       summaryRowHeader="Totals"
-      summaryCells={{ debit: formatCashAdvanceAmount(totals.debit), credit: formatCashAdvanceAmount(totals.credit) }}
+      summaryCells={{ debit: formatCashAdvanceAmount(totalDebit), credit: formatCashAdvanceAmount(totalCredit) }}
     />
   );
 }

@@ -3,9 +3,8 @@
 import { useId, useRef, useState } from "react";
 import { useCashAdvanceAccountingEntries } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceAccountingEntries";
 import { getCashAdvanceAccountingMessage } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAccountingData";
-import { formatCashAdvanceAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import type { CashAdvanceItem } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
-import { CashAdvanceMemorandumEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/entries/CashAdvanceMemorandumEntryTable";
+import { CashAdvanceAccountingEntryGrid, CashAdvanceMemorandumEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/entries/CashAdvanceMemorandumEntryTable";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 
 const memorandumTabId = "cash-advance-memorandum";
@@ -68,7 +67,7 @@ export function CashAdvanceAccountingEntryTable({ recordId, transactionNo, numbe
             >{tab.label}</button>)}
             </div>
           </div>
-          <div ref={setColumnActionsContainer} className={activeTabId === memorandumTabId ? "flex shrink-0 items-center justify-end" : "hidden"} />
+          <div ref={setColumnActionsContainer} className="flex shrink-0 items-center justify-end" />
         </div>
         <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${activeTabIndex}`} tabIndex={0} className="space-y-2">
           {activeTabId === memorandumTabId ? <>
@@ -85,32 +84,15 @@ export function CashAdvanceAccountingEntryTable({ recordId, transactionNo, numbe
             </div>
             : !document ? <p className="text-sm text-darknavy/60" role="status">No linked documents for this Cash Advance.</p>
             : <>
-              <p className="text-xs text-darknavy/60">{document.status.replaceAll("_", " ")} · {journal?.currencyCode ?? document.currencyCode}</p>
               {document.sharedVoucher ? <p className="text-xs text-darknavy/70">Shared voucher: entries and totals cover the full voucher, including other Cash Advances.</p> : null}
-              {message ? <p role="status" className="py-3 text-sm text-darknavy/60">{message}</p> : journal ? <div className="overflow-x-auto rounded-md border border-darknavy/20">
-                <table className="w-full min-w-[720px] border-collapse text-xs text-darknavy">
-                  <caption className="sr-only">Accounting entries for {document.number ?? document.type}, in {journal.currencyCode}</caption>
-                  <thead className="bg-skyblue/15">
-                    <tr>{["No.", "Account Code", "Account Title", "Debit", "Credit", "Particulars"].map((label) => <th key={label} scope="col" className="border-b border-r border-darknavy/15 px-3 py-1.5 text-left last:border-r-0">{label}</th>)}</tr>
-                  </thead>
-                  <tbody>{journal.rows.map((row, index) => <tr key={row.id} className="even:bg-offwhite/60">
-                    <td className="w-12 border-b border-r border-darknavy/15 px-3 py-1 text-center">{index + 1}</td>
-                    <td className="border-b border-r border-darknavy/15 px-3 py-1">{row.accountCode}</td>
-                    <td className="border-b border-r border-darknavy/15 px-3 py-1">{row.accountTitle}</td>
-                    <td className="w-32 border-b border-r border-darknavy/15 px-3 py-1 text-right tabular-nums">{Number(row.debit) === 0 ? "" : formatCashAdvanceAmount(row.debit)}</td>
-                    <td className="w-32 border-b border-r border-darknavy/15 px-3 py-1 text-right tabular-nums">{Number(row.credit) === 0 ? "" : formatCashAdvanceAmount(row.credit)}</td>
-                    <td className="border-b border-darknavy/15 px-3 py-1 whitespace-pre-wrap">{row.particulars}</td>
-                  </tr>)}</tbody>
-                  <tfoot className="bg-skyblue/10 font-bold">
-                    <tr>
-                      <th scope="row" colSpan={3} className="border-r border-darknavy/15 px-3 py-1.5 text-left">Totals</th>
-                      <td className="border-r border-darknavy/15 px-3 py-1.5 text-right tabular-nums">{formatCashAdvanceAmount(journal.totalDebit)}</td>
-                      <td className="border-r border-darknavy/15 px-3 py-1.5 text-right tabular-nums">{formatCashAdvanceAmount(journal.totalCredit)}</td>
-                      <td className={`px-3 py-1.5 ${Number(journal.variance) === 0 ? "text-emerald-700" : "text-coralpink"}`}>Variance: {formatCashAdvanceAmount(journal.variance)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div> : null}
+              {message ? <p role="status" className="py-3 text-sm text-darknavy/60">{message}</p> : journal ? <CashAdvanceAccountingEntryGrid
+                embedded
+                columnActionsContainer={columnActionsContainer}
+                rows={journal.rows.map((row) => ({ id: row.id, accountCode: row.accountCode, accountTitle: row.accountTitle, debit: row.debit, credit: row.credit, partyCode: "", partyName: "", particulars: row.particulars, responsibilityCenter: "" }))}
+                totalDebit={Number(journal.totalDebit)}
+                totalCredit={Number(journal.totalCredit)}
+                variance={Number(journal.variance)}
+              /> : null}
             </>}
         </div>
       </div>

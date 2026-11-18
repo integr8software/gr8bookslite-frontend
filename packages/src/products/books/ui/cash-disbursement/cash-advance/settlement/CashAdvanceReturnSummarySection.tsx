@@ -1,20 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { CircleAlert, CircleCheck, Coins, Info } from "lucide-react";
+import { CircleAlert, CircleCheck } from "lucide-react";
 import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
-import type { CashAdvanceReturnState, CashAdvanceReturnSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
+import type { CashAdvanceReturnSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
-const stateChipClassNames: Record<CashAdvanceReturnState, string> = {
-  "Fully Settled": "bg-emerald-600 text-white",
-  "Partially Settled": "bg-amber-400 text-darknavy",
-  "Over-Returned": "bg-coralpink text-white",
-};
-
+// Layout and colors follow CashAdvanceVoucherSummarySection (DV/CV) and the JV liquidation summary.
 export function CashAdvanceReturnSummarySection({
   number,
   summary,
@@ -34,21 +28,14 @@ export function CashAdvanceReturnSummarySection({
   return (
     <TransactionSection
       number={number}
-      title={
-        <span className="inline-flex items-center gap-2">
-          Cash Advance Return Summary
-          <span title="Remaining Unliquidated CA = Released (A) − Liquidated (B) − Previously Returned (C) − Current Cash Return (D)">
-            <Info aria-hidden className="size-4 text-darknavy/60" />
-          </span>
-        </span>
-      }
+      title="Cash Advance Return Summary"
       flush
       collapsible
-      className={isOver ? "border-coralpink/60 [&>header]:bg-coralpink/10" : "border-amber-300 [&>header]:bg-amber-50"}
+      className="border-skyblue/40 [&>header]:bg-skyblue/10"
       actions={caViewHref ? <Link href={`${caViewHref}#ca-accounting-entries`} className="text-xs font-semibold text-skyblue underline">View CA Ledger</Link> : undefined}
     >
       {!summary ? (
-        <div className="px-4 py-4 text-sm">
+        <div className="p-4 text-sm">
           {isError ? (
             <p role="alert">
               Could not load Cash Advance return summary.{" "}
@@ -59,53 +46,42 @@ export function CashAdvanceReturnSummarySection({
           )}
         </div>
       ) : (
-        <div className="grid min-w-0 gap-4 bg-amber-50/40 px-4 py-4 text-sm text-darknavy lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 gap-3">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-darknavy/10 bg-white text-skyblue">
-              <Coins aria-hidden className="size-6" />
-            </span>
-            <dl className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-4 gap-y-1">
-              <dt className="text-darknavy/70">CA No.</dt>
-              <dd className="font-semibold">{caViewHref ? <Link href={caViewHref} className="text-skyblue underline">{summary.cashAdvanceNo || "-"}</Link> : summary.cashAdvanceNo || "-"}</dd>
-              <dt className="text-darknavy/70">Employee</dt>
-              <dd className="break-words">{summary.employeeName || "-"}</dd>
-              <dt className="text-darknavy/70">CA Date</dt>
-              <dd>{formatTransactionDisplayDate(summary.cashAdvanceDate) || "-"}</dd>
-              <dt className="text-darknavy/70">CA Amount (Released)</dt>
-              <dd className="font-bold tabular-nums">{formatAmount(summary.released)}</dd>
+        <div className="space-y-3 bg-offwhite/30 p-3 text-sm text-black sm:p-4">
+          <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,4fr)_minmax(0,5fr)]">
+            <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-3">
+              <SummaryInfo label="CA No." value={summary.cashAdvanceNo} />
+              <SummaryInfo label="Employee" value={summary.employeeName} />
+              <SummaryInfo label="CA Date" value={formatTransactionDisplayDate(summary.cashAdvanceDate)} />
+              <SummaryInfo label="CA Amount (Released)" value={formatAmount(summary.released)} />
+              <SummaryInfo label="Status" value={summary.state} />
             </dl>
-          </div>
 
-          <dl className="grid content-start gap-1 lg:border-x lg:border-darknavy/15 lg:px-4">
-            <ReturnAmount label="Total CA Released (A)" value={summary.released} />
-            <ReturnAmount label="Total Liquidation (Expenses) (B)" value={summary.liquidated} />
-            <ReturnAmount label="Previously Returned (C)" value={summary.previouslyReturned} />
-            <ReturnAmount label="Current Cash Return (D)" value={summary.currentReturn} />
-            {isOver ? (
-              <ReturnAmount label="Over-Returned Amount" value={summary.overReturned} className="mt-1 bg-coralpink/15 text-base font-bold text-coralpink" />
-            ) : (
-              <ReturnAmount
-                label={<>Remaining Unliquidated CA <span className="text-xs font-normal">(A − B − C − D)</span></>}
-                value={summary.remaining}
-                className={`mt-1 bg-amber-100 text-base font-bold ${summary.remaining === 0 ? "[&>dd]:text-emerald-700" : ""}`}
-              />
-            )}
-            <p className="sr-only">Amounts in {summary.currencyCode}.</p>
-          </dl>
-
-          <div className="rounded-lg border border-darknavy/10 bg-white/70 p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-semibold">Settlement Status</h3>
-              <span className={`rounded-full px-3 py-1 text-sm font-bold ${stateChipClassNames[summary.state]}`}>{summary.state}</span>
+            <div className="min-w-0 tabular-nums xl:border-x xl:border-darknavy/15 xl:px-4">
+              <dl>
+                <ReturnAmount label="Total CA Released" value={summary.released} />
+                <ReturnAmount label="Total Liquidation (Expenses)" value={summary.liquidated} />
+                <ReturnAmount label="Previously Returned" value={summary.previouslyReturned} />
+                <ReturnAmount label="Current Cash Return" value={summary.currentReturn} />
+                {isOver ? (
+                  <ReturnAmount label="Over-Returned Amount" value={summary.overReturned} className="font-bold text-coralpink" />
+                ) : (
+                  <ReturnAmount label="Remaining Unliquidated CA" value={summary.remaining} className="font-bold" />
+                )}
+              </dl>
+              <p className="sr-only">Amounts in {summary.currencyCode}.</p>
             </div>
-            <ul className="grid gap-1.5">
-              {getStatusNotes(summary).map((note) => (
-                <li key={note.text} className="flex gap-2">
-                  {note.ok ? <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-600" /> : <CircleAlert aria-hidden className={`mt-0.5 size-4 shrink-0 ${isOver ? "text-coralpink" : "text-amber-600"}`} />}
-                  <span>{note.text}</span>
-                </li>
-              ))}
-            </ul>
+
+            <div className="min-w-0">
+              <h3 className="border-b border-darknavy/10 py-1.5 font-bold">Settlement Status</h3>
+              <ul>
+                {getStatusNotes(summary).map((note) => (
+                  <li key={note.text} className="flex gap-2 border-b border-darknavy/10 py-1.5">
+                    {note.ok ? <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-600" /> : <CircleAlert aria-hidden className={`mt-0.5 size-4 shrink-0 ${isOver ? "text-coralpink" : "text-amber-600"}`} />}
+                    <span>{note.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       )}
@@ -129,11 +105,20 @@ function getStatusNotes(summary: CashAdvanceReturnSummary) {
   ];
 }
 
-function ReturnAmount({ label, value, className = "" }: { label: ReactNode; value: number; className?: string }) {
+function SummaryInfo({ label, value }: { label: string; value: string }) {
   return (
-    <div className={`flex items-center justify-between gap-3 rounded px-2 py-1 ${className}`}>
+    <div className="col-span-2 grid grid-cols-subgrid border-b border-darknavy/10 py-1.5">
+      <dt>{label}:</dt>
+      <dd className="min-w-0 whitespace-pre-wrap break-words font-semibold">{value || "—"}</dd>
+    </div>
+  );
+}
+
+function ReturnAmount({ label, value, className = "" }: { label: string; value: number; className?: string }) {
+  return (
+    <div className={`grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-darknavy/10 py-1.5 ${className}`}>
       <dt>{label}</dt>
-      <dd className="tabular-nums">{formatAmount(value)}</dd>
+      <dd className="text-right">{formatAmount(value)}</dd>
     </div>
   );
 }

@@ -22,6 +22,7 @@ import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.uti
 
 export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
+    sectionOffset = 0,
     reimbursementReference,
     canAddDisbursementType,
     canAddPartyName,
@@ -158,6 +159,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   return (
     <div className="grid gap-5">
       <CashVoucherDetailEntryTable
+        sectionNumber={4 + sectionOffset}
         key={isCashAdvanceFlow ? "cash-advance" : "standard"}
         isCashAdvanceFlow={isCashAdvanceFlow}
         accountingColumns={detailColumns}
@@ -203,7 +205,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
       />}
       <CashVoucherAccountingEntryTable
-        sectionNumber={isCashAdvanceFlow ? 5 : 6}
+        sectionNumber={(isCashAdvanceFlow ? 5 : 6) + sectionOffset}
         accountingColumns={accountingColumns}
         accountingRows={entries}
         errors={errors}

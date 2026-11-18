@@ -34,7 +34,7 @@ export function createTransactionNumberSetupFormValues(
 		padding: record.padding,
 		startingNumber: record.startingNumber,
 		currentNumber: record.currentNumber,
-		scope: record.scope,
+		scope: record.branchScoped ? record.scope : "all",
 		branchIds: record.branchIds,
 		status: record.status,
 	};

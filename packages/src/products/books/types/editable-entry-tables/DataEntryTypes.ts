@@ -86,6 +86,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   exportOptions?: ModuleDataEntryExportOption[];
   footerDetails?: ReactNode;
   headerActions?: ReactNode;
+  headerActionsPortalTarget?: HTMLElement | null;
   summaryCells?: Record<string, ReactNode>;
   summaryEndContent?: ReactNode;
   summaryEndColumnId?: string;

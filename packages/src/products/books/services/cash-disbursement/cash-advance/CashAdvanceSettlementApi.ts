@@ -1,7 +1,17 @@
+import type { CashAdvanceProcessDocumentType, CashAdvanceProcessSource } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceProcessTypes";
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { cashAdvanceControllerCloseSettlementV1 } from "@gr8books/frontend/shared/generated/api/cash-advances/cash-advances";
 
 import type { SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
+import { cashAdvanceControllerAccountingEntriesV1 } from "@gr8books/frontend/shared/generated/api/cash-advances/cash-advances";
+
+export async function fetchCashAdvanceAccountingEntries(id: string) {
+  return cashAdvanceControllerAccountingEntriesV1(id);
+}
+
+export async function fetchCashAdvanceProcessSources(documentType: CashAdvanceProcessDocumentType, documentId: string) {
+  return (await ApiClient.get<{ sources: CashAdvanceProcessSource[] }>("/cash-disbursement/cash-advance/settlement/process-sources", { params: { documentType, documentId } })).data;
+}
 
 export async function fetchCashAdvanceReceiptSource(documentType: "OR" | "AR" | "CR", documentId: string) {
   return (await ApiClient.get<{ id: string; no: string } | null>("/cash-disbursement/cash-advance/settlement/receipt-source", { params: { documentType, documentId } })).data;

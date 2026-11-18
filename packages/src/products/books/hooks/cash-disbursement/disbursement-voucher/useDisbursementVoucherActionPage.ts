@@ -79,6 +79,7 @@ import type { BankMasterfile } from "@gr8books/frontend/products/books/types/fin
 import { mergeUniqueTextValues } from "@gr8books/frontend/shared/utils/string.util";
 import { AiAssistantDisbursementVoucherPrefillStorageKey } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { useCashAdvanceReleaseGuard } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceReleaseGuard";
 import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import type { GeneratedAccountingAccount } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
@@ -494,6 +495,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const [initialValues, setInitialValues] = useState(values);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty = mode === DisbursementVoucherActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["voucherNo"]) : rawIsDirty;
+  const cashAdvanceReleaseGuard = useCashAdvanceReleaseGuard();
   const draft = useModuleDraft({
     enabled: !isReadonly,
     initialValues,
@@ -1421,13 +1423,23 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         details: syncDisbursementReimbursementParticulars(valuesToSubmit.lineEntries, valuesToSubmit.remarks),
       };
 
-      if (mode === DisbursementVoucherActionModes.Edit && existingVoucher) {
-        savedWorkflowVoucherRef.current = await updateDisbursementVoucherApi(existingVoucher.id, payload);
-        toast.success("Disbursement Voucher updated successfully.");
-      } else {
-        savedWorkflowVoucherRef.current = await createDisbursementVoucherApi(payload);
-        toast.success("Disbursement Voucher created successfully.");
+      const isEdit = mode === DisbursementVoucherActionModes.Edit && existingVoucher;
+      const savedVoucher = await cashAdvanceReleaseGuard.run((cashAdvanceReleaseConfirmation) =>
+        isEdit
+          ? updateDisbursementVoucherApi(existingVoucher.id, { ...payload, cashAdvanceReleaseConfirmation })
+          : createDisbursementVoucherApi({ ...payload, cashAdvanceReleaseConfirmation }),
+      );
+      // The user cancelled the installment-release confirmation: nothing was saved.
+      if (!savedVoucher) {
+        setPendingSubmitValues(null);
+        isSubmittingRef.current = false;
+        setIsSubmitting(false);
+        submitLockReleaseRef.current?.();
+        submitLockReleaseRef.current = null;
+        return false;
       }
+      savedWorkflowVoucherRef.current = savedVoucher;
+      toast.success(isEdit ? "Disbursement Voucher updated successfully." : "Disbursement Voucher created successfully.");
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       draft.clearDraft();
@@ -2453,6 +2465,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
   useCashProcessAssistantPrefill("DV", mode === DisbursementVoucherActionModes.Add, setValues);
   return {
+    cashAdvanceReleaseGuard,
     discardDraft,
     hasDiscardableChanges: isDirty,
     saveDraft: draft.saveDraft,

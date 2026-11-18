@@ -295,7 +295,7 @@ export function validateTermImportRows(rows: TermImportPreviewRow[], existingTer
       if (!row.term.datemode.trim()) {
         cellErrors.datemode = ["Datemode is required. Choose a value from the list."];
       } else if (!isModuleImportOptionValue(row.term.datemode, TermsMaintenanceDatemodeOptions)) {
-        cellErrors.datemode = ["Choose Day, Month, or Year from the list."];
+        cellErrors.datemode = ["Choose Day, Month, Year, or Hour from the list."];
       }
 
       if (!row.term.period.trim() || !Number.isFinite(periodNumber) || periodNumber < 1) {
@@ -443,6 +443,10 @@ export function normalizeImportedDatemode(value: string): TermsMaintenanceDatemo
 
   if (normalized === "year" || normalized === "years") {
     return "Year";
+  }
+
+  if (normalized === "hour" || normalized === "hours") {
+    return "Hour";
   }
 
   return value as TermsMaintenanceDatemode;

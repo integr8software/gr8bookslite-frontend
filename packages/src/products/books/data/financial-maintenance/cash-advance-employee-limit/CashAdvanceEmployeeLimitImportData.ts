@@ -1,0 +1,38 @@
+import { CashAdvanceEmployeeLimitImportHeaders } from "@gr8books/frontend/products/books/constants/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitConstants";
+import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
+
+export function downloadCashAdvanceEmployeeLimitImportTemplate() {
+  const csv = `${CashAdvanceEmployeeLimitImportHeaders.join(",")}\n`;
+  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "employee-cash-advance-limits-import-template.csv");
+}
+
+export async function readCashAdvanceEmployeeLimitImportFile(file: File): Promise<string> {
+  if (file.size > AppMaxFileUploadSizeBytes) {
+    throw new Error(`File size must not exceed ${AppMaxFileUploadSizeLabel}.`);
+  }
+
+  if (file.name.toLowerCase().endsWith(".xlsx")) {
+    const ExcelJS = await import("exceljs");
+    const workbook = new ExcelJS.default.Workbook();
+    await workbook.xlsx.load(await file.arrayBuffer());
+    const worksheet = workbook.worksheets[0];
+    if (!worksheet) throw new Error("No worksheet was found in the Excel file.");
+
+    const rows: string[][] = [];
+    worksheet.eachRow({ includeEmpty: false }, (row) => {
+      const cells: string[] = [];
+      row.eachCell({ includeEmpty: true }, (cell, column) => {
+        cells[column - 1] = cell.text ?? "";
+      });
+      rows.push(cells);
+    });
+    return rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(",")).join("\n");
+  }
+
+  if (/\.(csv|tsv|txt)$/i.test(file.name)) {
+    return (await file.text()).replace(/^\uFEFF/, "");
+  }
+
+  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+}

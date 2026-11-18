@@ -24,7 +24,7 @@ The CA README previously cited `packages/src/products/books/services/cash-disbur
 
 ## K12 — Settlement restriction and historical overpayments
 
-CA requests allow multiple employee rows, but current explicit settlement/linking requires exactly one matching employee detail. Closed and multi-CA/multiemployee legacy sources require careful attribution. Historical gross-based reimbursements may be greater than recalculated net outstanding; negative balances prevent readiness/closure rather than silently repairing posted journals.
+Each CA now has exactly one Advance Recipient (multi-employee rows were removed on 2026-11-18 and old development data was deleted by migration). Closed and multi-CA legacy sources still require careful attribution. Historical gross-based reimbursements may be greater than recalculated net outstanding; negative balances prevent readiness/closure rather than silently repairing posted journals.
 
 **Evidence:** CA settlement `reserveCopiedSettlement`, `linkDocument`, `state`, settlement utility and specs. Recommended browser/database cases: multiemployee request through release/liquidation, ambiguous combined release, historical overpayment, close/reopen. Correct drafts by recopy/edit; posted corrections require reviewed accounting controls.
 

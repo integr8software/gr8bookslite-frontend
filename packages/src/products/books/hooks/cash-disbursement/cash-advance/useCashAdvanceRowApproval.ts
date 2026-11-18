@@ -1,3 +1,4 @@
+import { getCashAdvanceRecipientLine } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchCashAdvanceById } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
@@ -18,7 +19,8 @@ export function useCashAdvanceRowApproval({ referenceId, enabled, items, approva
     queryFn: () => fetchCashAdvanceById(referenceId!),
     enabled: enabled && Boolean(referenceId) && items === undefined,
   });
-  const rows = items ?? query.data?.formValues?.items ?? [];
+  // One Advance Recipient per Cash Advance: its approval row ID is the Cash Advance ID.
+  const rows = items ?? (query.data?.formValues ? [getCashAdvanceRecipientLine(query.data.formValues, query.data.id)] : []);
   const amountApprovalEnabled = approvalAmountEnabled ?? query.data?.approvalAmountEnabled ?? false;
   const amounts = Object.fromEntries(rows.map((row) => [row.id, (entered[`${referenceId}:${row.id}`] ?? row.approvedAmount ?? row.amount).replaceAll(",", "").trim()]));
   const validation = validateCashAdvanceRowApprovals(rows, amounts);

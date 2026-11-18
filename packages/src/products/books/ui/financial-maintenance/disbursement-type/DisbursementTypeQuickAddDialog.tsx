@@ -32,6 +32,7 @@ export function DisbursementTypeQuickAddDialog({ isOpen, onClose, onSaved }: Dis
 
   return (
     <QuickAddDialog
+      className="sm:max-w-3xl sm:p-6"
       isOpen={isOpen}
       isPending={page.isSubmitting}
       title="Add Disbursement Type"

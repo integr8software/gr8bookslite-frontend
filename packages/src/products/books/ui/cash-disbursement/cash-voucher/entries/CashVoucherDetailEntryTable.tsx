@@ -26,6 +26,7 @@ import type { ModuleDataEntryColumnOption } from "@gr8books/frontend/products/bo
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 export function CashVoucherDetailEntryTable({
+  sectionNumber = 4,
   accountingColumns,
   canAddDisbursementType,
   canAddResponsibilityCenter,
@@ -209,7 +210,7 @@ export function CashVoucherDetailEntryTable({
   return (
     <ModuleDataEntry rowNumberColumnWidth={48} bordered
       isRowReadonly={isPaymentVoucherSourceLockedEntry}
-      sectionNumber={4}
+      sectionNumber={sectionNumber}
       integratedHeader
       collapsible
       collapseOnHeaderClick

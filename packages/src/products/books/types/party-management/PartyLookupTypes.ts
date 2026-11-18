@@ -19,10 +19,6 @@ export type PartyLookupOption = AppAdvancedDropdownOption & {
   tin?: string;
   cashAdvanceLimit?: string;
   cashAdvanceBalance?: string;
-  liquidationTermId?: string;
-  liquidationTermName?: string;
-  liquidationTermPeriod?: number;
-  liquidationTermDatemode?: string;
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
   defaultPurchaseFwtTaxSourceKey?: string;
@@ -34,7 +30,6 @@ export type PartyLookupOption = AppAdvancedDropdownOption & {
   customerAdvanceAccount?: string;
   defaultPayableAccount?: string;
   vendorAdvanceAccount?: string;
-  employeeAdvanceAccount?: string;
   employeePayableAccount?: string;
   defaultResponsibilityCenterId?: string;
   defaultResponsibilityCenterName?: string;
@@ -47,7 +42,6 @@ export type PartyLookupOption = AppAdvancedDropdownOption & {
     customerAdvanceAccount?: PartyLookupOptionAccountingAccount;
     defaultPayableAccount?: PartyLookupOptionAccountingAccount;
     vendorAdvanceAccount?: PartyLookupOptionAccountingAccount;
-    employeeAdvanceAccount?: PartyLookupOptionAccountingAccount;
     employeePayableAccount?: PartyLookupOptionAccountingAccount;
   };
   [key: string]: unknown;

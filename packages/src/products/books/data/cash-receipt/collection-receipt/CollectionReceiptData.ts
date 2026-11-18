@@ -123,6 +123,7 @@ export function applyCopyFromRecordToCollectionReceiptForm(
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
     cashAdvanceRefundNo: record.cashAdvanceRefundNo ?? "",
+    cashAdvanceRefundId: record.cashAdvanceRefundId,
     remarks: record.source === "Sales Invoice" ? record.remarks ?? "" : record.remarks || `Copied from ${record.source} ${record.sourceNo}`,
     lineEntries,
   };

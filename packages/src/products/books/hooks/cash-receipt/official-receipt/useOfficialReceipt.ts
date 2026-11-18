@@ -309,6 +309,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
         ...current,
         referenceNo: recordIds.join(", "),
         cashAdvanceRefundNo: "",
+        cashAdvanceRefundId: "",
         lineEntries: current.lineEntries.length ? current.lineEntries : [createBlankOfficialReceiptLineEntry()],
       }));
     }

@@ -20,6 +20,7 @@ export const CashAdvanceRefundDocumentOptions = [
   { value: "OR", label: "Official Receipt (OR)" },
 ] as const satisfies ReadonlyArray<{ value: CashAdvanceRefundDocumentType; label: string }>;
 export const CashAdvanceAddLink = `${CashAdvanceLink}/add`;
+export const CashAdvanceQuickEntryLink = `${CashAdvanceLink}/quick-entry`;
 export const getCashAdvanceEditLink = (recordId: string) => `${CashAdvanceLink}/edit/${recordId}`;
 export const getCashAdvanceViewLink = (recordId: string) => `${CashAdvanceLink}/view/${recordId}`;
 
@@ -296,47 +297,6 @@ export const CashAdvanceEntryTabs: {
   { id: "items", label: "Item Details" },
   { id: "accounting", label: "Accounting Entries" },
 ];
-
-export const CashAdvanceItemColumnOrder = [
-  "partyName",
-  "disbursementTypeId",
-  "amount",
-  "cashAdvanceLimit",
-  "totalCashAdvanced",
-  "cashAdvanceBalance",
-  "responsibilityCenter",
-  "particulars",
-];
-
-export const CashAdvanceItemColumnLabels: Record<string, string> = {
-  partyName: "Employee Name",
-  disbursementTypeId: "Disbursement Type",
-  amount: "Cash Advance Amount",
-  cashAdvanceLimit: "Cash Advance Limit",
-  totalCashAdvanced: "Total Cash Advances",
-  cashAdvanceBalance: "Available Cash Advance",
-  responsibilityCenter: "Responsibility Center",
-  particulars: "Particulars",
-};
-
-export const CashAdvanceItemColumnWidths: Record<string, number> = {
-  partyName: 220,
-  disbursementTypeId: 220,
-  amount: 140,
-  cashAdvanceLimit: 155,
-  totalCashAdvanced: 165,
-  cashAdvanceBalance: 155,
-  responsibilityCenter: 165,
-  particulars: 300,
-};
-
-export const CashAdvanceDetailTablePreferencesStorageKey = "gr8books:cash-advance:detail-table-preferences";
-
-export const CashAdvanceDefaultItemColumnIds = CashAdvanceItemColumnOrder.filter(
-  (columnId) => columnId !== "disbursementTypeId" && columnId !== "responsibilityCenter",
-);
-
-export const CashAdvanceProtectedItemColumnIds = new Set(["partyName", "amount"]);
 
 export const CashAdvanceAccountingTablePreferencesStorageKey = "gr8books:cash-advance:accounting-table-preferences";
 

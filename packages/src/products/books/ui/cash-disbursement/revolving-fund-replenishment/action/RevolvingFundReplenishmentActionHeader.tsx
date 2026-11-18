@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft, Edit3, FileText, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowLeft, FileText, ThumbsDown, ThumbsUp } from "lucide-react";
 import {
   RevolvingFundReplenishmentConfirmationDialogConfirmLabels,
   RevolvingFundReplenishmentConfirmationDialogTitles,
@@ -25,6 +24,7 @@ import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/a
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
+import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionViewActions";
 
 export function RevolvingFundReplenishmentActionHeader({
   canDecideApproval = false,
@@ -93,25 +93,38 @@ export function RevolvingFundReplenishmentActionHeader({
         actionsClassName="items-center justify-end gap-2"
         actions={
           <>
-            <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onBack} disabled={page.isSubmitting}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back
-            </button>
-            {page.mode !== "view" ? (
-              <ModuleDraftDiscardAction
-                hasChanges={page.hasDiscardableChanges}
-                href={RevolvingFundReplenishmentLink}
-                mode={page.mode}
-                onDiscard={page.discardDraft}
-              />
-            ) : null}
-            <ReportPreviewAction onPreview={onPreview} />
-            {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canApproveRevolvingFundReplenishment(page.record.status) ? (
-              <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("approve")} />
-            ) : null}
-            {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canDisapproveRevolvingFundReplenishment(page.record.status) ? (
-              <ModuleActionButton variant="secondary" icon={ThumbsDown} label="Disapprove" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("disapprove")} />
-            ) : null}
+            {page.mode === "view" ? (
+              <ModuleTransactionViewActions
+                backHref={RevolvingFundReplenishmentLink}
+                backAction={onBack}
+                backDisabled={page.isSubmitting}
+                onPreview={onPreview}
+                editHref={page.record && canEditRevolvingFundReplenishment(page.record.status)
+                  ? getRevolvingFundReplenishmentEditLink(page.record.id)
+                  : undefined}
+              >
+                {page.record && hasApprovalSetup && canDecideApproval && canApproveRevolvingFundReplenishment(page.record.status) ? (
+                  <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("approve")} />
+                ) : null}
+                {page.record && hasApprovalSetup && canDecideApproval && canDisapproveRevolvingFundReplenishment(page.record.status) ? (
+                  <ModuleActionButton variant="secondary" icon={ThumbsDown} label="Disapprove" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("disapprove")} />
+                ) : null}
+              </ModuleTransactionViewActions>
+            ) : (
+              <>
+                <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onBack} disabled={page.isSubmitting}>
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Back
+                </button>
+                <ModuleDraftDiscardAction
+                  hasChanges={page.hasDiscardableChanges}
+                  href={RevolvingFundReplenishmentLink}
+                  mode={page.mode}
+                  onDiscard={page.discardDraft}
+                />
+                <ReportPreviewAction onPreview={onPreview} />
+              </>
+            )}
             {page.mode === "add" ? (
               <TransactionCopyFromDropdown
                 density="compact"
@@ -130,19 +143,11 @@ export function RevolvingFundReplenishmentActionHeader({
               />
             ) : null}
             {page.mode === "view" && page.record ? (
-              <>
-                {canEditRevolvingFundReplenishment(page.record.status) ? (
-                  <Link href={getRevolvingFundReplenishmentEditLink(page.record.id)} className={moduleHeaderActionClassNames.primary}>
-                    <Edit3 className="h-4 w-4" aria-hidden="true" />
-                    Edit
-                  </Link>
-                ) : null}
-                <RevolvingFundReplenishmentStatusActions
-                  hasApprovalSetup={hasApprovalSetup}
-                  record={page.record}
-                  onRequestConfirmation={onConfirmationChange}
-                />
-              </>
+              <RevolvingFundReplenishmentStatusActions
+                hasApprovalSetup={hasApprovalSetup}
+                record={page.record}
+                onRequestConfirmation={onConfirmationChange}
+              />
             ) : null}
             {page.mode !== "view" ? (
               <ModuleActionButton

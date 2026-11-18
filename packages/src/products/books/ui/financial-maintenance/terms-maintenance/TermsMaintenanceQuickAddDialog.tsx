@@ -77,7 +77,7 @@ export function TermsMaintenanceQuickAddDialog({ isOpen, onClose, onSaved }: Ter
   }, [onSaved, values]);
 
   return (
-    <QuickAddDialog error={error} isOpen={isOpen} isPending={isSaving} title="Add Terms" onClose={onClose} onSave={handleSave}>
+    <QuickAddDialog className="module-settings-form" error={error} isOpen={isOpen} isPending={isSaving} title="Add Terms" onClose={onClose} onSave={handleSave}>
       <label className="grid gap-2">
         <span className="text-sm font-semibold text-darknavy">
           Term Name

@@ -102,6 +102,8 @@ export function TransactionDateInput({
 	disabled = false,
 	id,
 	label,
+	max,
+	min,
 	name,
 	onChange,
 	readOnly = false,
@@ -111,6 +113,8 @@ export function TransactionDateInput({
 	disabled?: boolean;
 	id: string;
 	label: string;
+	max?: string;
+	min?: string;
 	name?: string;
 	onChange: (value: string) => void;
 	readOnly?: boolean;
@@ -136,6 +140,8 @@ export function TransactionDateInput({
 						ref={dateInputRef}
 						name={name}
 						type="date"
+						min={min}
+						max={max}
 						value={value?.slice(0, 10) ?? ""}
 						onChange={(event) => onChange(event.target.value)}
 						aria-label={`Choose ${label.toLowerCase()}`}

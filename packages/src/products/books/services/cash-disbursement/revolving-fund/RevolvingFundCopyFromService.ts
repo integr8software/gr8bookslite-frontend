@@ -1,3 +1,4 @@
+import { getCashAdvanceRecipientLine } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { fetchPettyCashVoucherCopyDocument, fetchPettyCashVoucherCopyDocuments } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherCopyFromService";
 import { fetchCashAdvanceById, fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import type { CashAdvanceRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
@@ -19,7 +20,7 @@ function cashAdvance(record: CashAdvanceRecord): RevolvingFundCopyDocument {
     projectCode: record.projectCode,
     projectName: record.projectName,
     responsibilityCenterName: record.costCenter,
-    lines: record.formValues?.items.map((item) => ({
+    lines: (record.formValues ? [getCashAdvanceRecipientLine(record.formValues, record.id)] : undefined)?.map((item) => ({
       amount: Number(item.amount) || 0,
       particulars: item.particulars || record.remarks,
       disbursementType: item.disbursementType,

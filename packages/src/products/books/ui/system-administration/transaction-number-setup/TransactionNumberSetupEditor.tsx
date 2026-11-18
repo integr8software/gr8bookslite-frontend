@@ -98,6 +98,7 @@ export function TransactionNumberSetupEditor({
 
       <div className="flex flex-col gap-4">
         <TransactionNumberSetupNumberingSection
+          companyWideOnly={!selectedSetup.branchScoped}
           actualNextNumberPreview={actualNextNumberPreview}
           errors={errors}
           nextNumberPreview={nextNumberPreview}
@@ -106,18 +107,19 @@ export function TransactionNumberSetupEditor({
           onStartingNumberBlur={onStartingNumberBlur}
         />
 
-        <TransactionNumberSetupBranchPicker
+        {selectedSetup.branchScoped && <TransactionNumberSetupBranchPicker
           branchOptions={branchOptions}
           scope={values.scope}
           selectedBranchIds={values.branchIds}
           onToggleBranch={onToggleBranch}
-        />
+        />}
       </div>
     </form>
   );
 }
 
 function TransactionNumberSetupNumberingSection({
+  companyWideOnly,
   actualNextNumberPreview,
   errors,
   nextNumberPreview,
@@ -125,6 +127,7 @@ function TransactionNumberSetupNumberingSection({
   onInputChange,
   onStartingNumberBlur,
 }: {
+  companyWideOnly: boolean;
   actualNextNumberPreview: string;
   errors: TransactionNumberSetupFormErrors;
   nextNumberPreview: string;
@@ -145,11 +148,12 @@ function TransactionNumberSetupNumberingSection({
           <select
             name="scope"
             value={values.scope}
+            disabled={companyWideOnly}
             onChange={onInputChange}
             onBlur={onStartingNumberBlur}
             className={transactionNumberFieldClassName}
           >
-            {TransactionNumberScopeOptions.map((option) => (
+            {TransactionNumberScopeOptions.filter((option) => !companyWideOnly || option.value === "all").map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

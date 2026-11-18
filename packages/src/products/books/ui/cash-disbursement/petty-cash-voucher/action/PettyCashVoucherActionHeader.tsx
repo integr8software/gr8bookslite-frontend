@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Ban, Edit3, FileText, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, FileText, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
   getPettyCashVoucherEditLink,
   PettyCashVoucherConfirmationDialogCopy,
@@ -29,6 +29,7 @@ import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
 import { PettyCashVoucherCopySources } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherCopyFromData";
+import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionViewActions";
 
 export function PettyCashVoucherActionHeader({
   canDecideApproval = false,
@@ -114,19 +115,30 @@ export function PettyCashVoucherActionHeader({
         actionsClassName="items-center justify-end gap-2"
         actions={
           <>
-            <Link href={PettyCashVoucherLink} className={moduleHeaderActionClassNames.secondary} onClick={page.saveDraft}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back
-            </Link>
-            {page.mode !== "view" ? (
-              <ModuleDraftDiscardAction
-                hasChanges={page.hasDiscardableChanges}
-                href={PettyCashVoucherLink}
-                mode={page.mode}
-                onDiscard={page.discardDraft}
+            {page.mode === "view" ? (
+              <ModuleTransactionViewActions
+                backHref={PettyCashVoucherLink}
+                onBack={page.saveDraft}
+                onPreview={onPreview}
+                editHref={page.record && canEditPettyCashVoucher(page.record.status)
+                  ? getPettyCashVoucherEditLink(page.record.id)
+                  : undefined}
               />
-            ) : null}
-            <ReportPreviewAction onPreview={onPreview} />
+            ) : (
+              <>
+                <Link href={PettyCashVoucherLink} className={moduleHeaderActionClassNames.secondary} onClick={page.saveDraft}>
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Back
+                </Link>
+                <ModuleDraftDiscardAction
+                  hasChanges={page.hasDiscardableChanges}
+                  href={PettyCashVoucherLink}
+                  mode={page.mode}
+                  onDiscard={page.discardDraft}
+                />
+                <ReportPreviewAction onPreview={onPreview} />
+              </>
+            )}
             {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canApprovePettyCashVoucher(page.record.status) ? (
               <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("approve")} />
             ) : null}
@@ -187,12 +199,6 @@ export function PettyCashVoucherActionHeader({
                 disabled={page.isSubmitting}
                 onAction={() => onConfirmationChange("undoDisapproval")}
               />
-            ) : null}
-            {page.mode === "view" && page.record && canEditPettyCashVoucher(page.record.status) ? (
-              <Link href={getPettyCashVoucherEditLink(page.record.id)} className={moduleHeaderActionClassNames.primary}>
-                <Edit3 className="h-4 w-4" aria-hidden="true" />
-                Edit
-              </Link>
             ) : null}
             {page.mode !== "view" ? (
               <ModuleActionButton

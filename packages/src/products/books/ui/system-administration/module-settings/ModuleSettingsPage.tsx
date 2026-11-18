@@ -1,14 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Search } from "lucide-react";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
+import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
+import { ModuleInfoTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleInfoTooltip";
+import { CashAdvanceTypeListPage } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-type/CashAdvanceTypeListPage";
+import { CashAdvanceEmployeeLimitListPage } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitListPage";
+import {
+  CashAdvanceLimitSourceOptions,
+  ModuleSettingsChoiceInputClassName,
+  ModuleSettingsChoiceLabelClassName,
+} from "@gr8books/frontend/products/books/constants/system-administration/module-settings/ModuleSettingsConstants";
+import { FormField, ModuleInputDefaultClassName } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { isWholeNumberText, preventNonWholeNumberInput, preventNonWholeNumberPaste } from "@gr8books/frontend/shared/utils/number.util";
+import { validateCashAdvanceSettingsNumbers } from "@gr8books/frontend/products/books/validations/system-administration/module-settings/ModuleSettingsValidation";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
-import { CashAdvanceRefundDocumentTypesSchema } from "@gr8books/frontend/products/books/validations/system-administration/module-settings/ModuleSettingsValidation";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import {
   fetchModuleSettings,
   saveCashAdvanceSettings,
@@ -16,7 +30,37 @@ import {
   type ModuleSettingsData,
 } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
 
-const inputClass = "h-10 w-full rounded-none border border-darknavy/70 bg-white px-3 text-sm outline-none focus:border-darknavy";
+const tabs = ["Cash Advance Type", "Limits", "Controls", "Liquidation", "Settlement", "Approval & Notifications"] as const;
+type Tab = (typeof tabs)[number];
+const defaults: Partial<CashAdvanceSettings> = {
+  approvalAmountEnabled: false,
+  autoCloseEnabled: true,
+  journalVoucherReleaseMode: "COMBINED",
+  dueOffset: 24,
+  dueOffsetUnit: "HOURS",
+  defaultLiquidationDueDays: 7,
+  defaultLiquidationHours: 48,
+  defaultDueDateBasis: "CASH_RELEASE",
+  allowLiquidationTermOverride: false,
+  defaultLimit: null,
+  limitSource: "TYPE",
+  allowPartyLimitOverride: true,
+  allowConcurrentRequests: false,
+  requestPolicy: "WITHIN_LIMIT",
+  allowPartialReturns: true,
+  allowExcessReimbursement: true,
+  allowMultipleLiquidationJvs: true,
+  allowMultipleRefundDestinations: false,
+  allowedRefundDocumentTypes: ["AR"],
+  autoSalaryDeduction: false,
+  reminderEnabled: false,
+  reminderDaysBefore: 2,
+  overdueAlertsEnabled: false,
+  useBusinessHours: false,
+};
+const field =
+  "w-full min-w-0 rounded-md border border-darknavy/25 bg-white px-3 py-2 text-sm text-darknavy focus:border-darknavy focus:outline-none";
+const card = "min-w-0 rounded-lg border border-darknavy/15 bg-white p-3 sm:p-5";
 
 export function ModuleSettingsPage() {
   const queryClient = useQueryClient();
@@ -24,53 +68,46 @@ export function ModuleSettingsPage() {
   const [settings, setSettings] = useState<CashAdvanceSettings | null>(null);
   const [selectedCode, setSelectedCode] = useState("CA");
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedBranchUnitId, setSelectedBranchUnitId] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>("Limits");
+  const [branchId, setBranchId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    let mounted = true;
+    let active = true;
     setLoading(true);
-    setError("");
-    fetchModuleSettings(selectedBranchUnitId)
+    fetchModuleSettings(branchId)
       .then((result) => {
-        if (!mounted) return;
+        if (!active) return;
         setData(result);
         setSettings(result.cashAdvance);
-        setSelectedCode((current) => result.modules.some((module) => module.code === current) ? current : result.modules[0]?.code ?? "");
+        setError("");
+        setSelectedCode((code) => (result.modules.some((module) => module.code === code) ? code : (result.modules[0]?.code ?? "")));
       })
-      .catch((cause) => { if (mounted) setError(cause instanceof Error ? cause.message : "Could not load module settings."); })
-      .finally(() => { if (mounted) setLoading(false); });
-    return () => { mounted = false; };
-  }, [selectedBranchUnitId]);
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Could not load module settings.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [branchId]);
 
-  const selected = data?.modules.find((module) => module.code === selectedCode);
-  const visibleModules = data?.modules.filter((module) => `${module.name} ${module.code}`.toLowerCase().includes(searchTerm.trim().toLowerCase())) ?? [];
-  const dirty = settings && data && JSON.stringify(settings) !== JSON.stringify(data.cashAdvance);
+  function update<Key extends keyof CashAdvanceSettings>(key: Key, value: CashAdvanceSettings[Key]) {
+    setSettings((current) => (current ? { ...current, [key]: value } : current));
+  }
 
   async function save() {
     if (!settings || !data) return;
-    const refundDocumentTypes = CashAdvanceRefundDocumentTypesSchema.safeParse(settings.allowedRefundDocumentTypes);
-    if (!refundDocumentTypes.success) {
-      toast.error(refundDocumentTypes.error.issues[0].message);
-      return;
-    }
-    if (!Number.isInteger(settings.dueOffset) || settings.dueOffset < 1 || settings.dueOffset > 8760) {
-      toast.error("Enter a due offset from 1 to 8760.");
-      return;
-    }
-    if (!Number.isInteger(settings.defaultLiquidationDueDays) || (settings.defaultLiquidationDueDays ?? -1) < 0 || (settings.defaultLiquidationDueDays ?? 3651) > 3650) {
-      toast.error("Enter a default Due Date offset from 0 to 3650 days.");
-      return;
-    }
-    if (settings.defaultLimit !== null && (!Number.isFinite(settings.defaultLimit) || settings.defaultLimit < 0)) {
-      toast.error("Enter a valid default limit.");
-      return;
-    }
+    if (!settings.allowedRefundDocumentTypes.length) return toast.error("Select at least one receipt module.");
+    const numericError = validateCashAdvanceSettingsNumbers(settings);
+    if (numericError) return toast.error(numericError);
     setSaving(true);
     try {
-      const saved = await saveCashAdvanceSettings(settings, selectedBranchUnitId);
+      const saved = await saveCashAdvanceSettings(settings, branchId);
       setData({ ...data, cashAdvance: saved });
       setSettings(saved);
       await Promise.all([
@@ -87,146 +124,463 @@ export function ModuleSettingsPage() {
 
   if (loading) return <div className="p-6">Loading module settings...</div>;
   if (error || !data || !settings) return <div className="p-6">{error || "Could not load module settings."}</div>;
+  const selected = data.modules.find((module) => module.code === selectedCode);
+  const visibleModules = data.modules.filter((module) =>
+    `${module.name} ${module.code}`.toLowerCase().includes(searchTerm.trim().toLowerCase()),
+  );
+  const dirty = JSON.stringify(settings) !== JSON.stringify(data.cashAdvance);
 
   return (
-    <section className="grid h-[calc(100vh-4rem)] min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-5 overflow-hidden text-darknavy">
-      <ModuleHeader
-        variant="panel"
-        title="Module Settings"
-        titleAs="h1"
-        description="Configure rules for each module."
-        actions={selected?.code === "CA" ? (
-          <button type="button" className={moduleHeaderActionClassNames.primary} disabled={!dirty || saving} onClick={save}>
-            {saving ? "Saving..." : "Save"}
-          </button>
-        ) : undefined}
-      />
-      <div className="grid min-h-0 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-darknavy/10 bg-white">
-          <div className="shrink-0 border-b border-darknavy/10 p-3">
+    <section className="module-settings-form grid min-h-0 min-w-0 gap-3 text-darknavy">
+      <ModuleHeader variant="panel" title="Module Settings" titleAs="h1" description="Configure rules for each module." />
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 xl:grid-cols-[240px_minmax(0,1fr)] xl:items-start">
+        <nav
+          className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-darknavy/10 bg-white xl:h-[min(38rem,calc(100dvh-15rem))] xl:contain-[size]"
+          aria-label="Available modules"
+        >
+          <div className="grid gap-3 p-4 xl:hidden">
+            <div>
+              <h2 className="text-sm font-semibold">Available modules</h2>
+              <p className="mt-1 text-xs text-darknavy/55">Choose a module to configure.</p>
+            </div>
+            <AppAdvancedDropdown
+              className="w-full min-w-0"
+              isClearable={false}
+              options={data.modules.map((module) => ({ name: module.name, value: module.code }))}
+              placeholder="Select module"
+              searchPlaceholder="Search module"
+              emptyMessage="No modules match your search."
+              value={selectedCode}
+              onChange={(value) => {
+                if (typeof value === "string" && value) setSelectedCode(value);
+              }}
+            />
+          </div>
+          <div className="hidden shrink-0 border-b border-darknavy/10 p-3 xl:block">
             <div className="mb-2 flex items-center justify-between gap-2 px-1">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-darknavy/70">Available modules</h2>
               <span className="text-xs tabular-nums text-darknavy/50">{data.modules.length}</span>
             </div>
-            <label className="flex items-center gap-2 border border-darknavy/70 bg-white px-3 focus-within:border-darknavy focus-within:ring-1 focus-within:ring-darknavy">
+            <label className="flex items-center gap-2 border border-darknavy/70 bg-white px-3 focus-within:border-darknavy">
               <Search className="h-4 w-4 shrink-0 text-darknavy/60" aria-hidden="true" />
-              <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search modules" aria-label="Search modules" className="h-10 min-w-0 flex-1 rounded-none bg-transparent text-sm outline-none placeholder:text-darknavy/50" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Search modules"
+                aria-label="Search modules"
+                className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none"
+              />
             </label>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-2" aria-label="Available modules">
+          <div className="hidden min-h-0 flex-1 overflow-y-auto p-2 xl:block">
             {visibleModules.map((module) => (
               <button
-                type="button"
                 key={module.code}
+                type="button"
                 onClick={() => setSelectedCode(module.code)}
                 aria-current={selectedCode === module.code ? "true" : undefined}
-                className={`mb-0.5 w-full rounded-none px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-skyblue ${selectedCode === module.code ? "bg-darknavy font-semibold text-white" : "text-darknavy hover:bg-darknavy/5"}`}
+                className={`mb-0.5 w-full px-3 py-2.5 text-left text-sm ${selectedCode === module.code ? "bg-darknavy font-semibold text-white" : "hover:bg-darknavy/5"}`}
               >
                 {module.name}
               </button>
             ))}
-            {visibleModules.length === 0 ? <p className="px-3 py-4 text-sm text-darknavy/60">{searchTerm.trim() ? "No modules match your search." : "No modules are available in this company's subscription."}</p> : null}
+            {visibleModules.length === 0 && <p className="px-3 py-4 text-sm text-darknavy/60">No modules match your search.</p>}
           </div>
-        </aside>
-        <div className="min-w-0 overflow-y-auto rounded-lg border border-darknavy/10 bg-white p-6">
-          <h2 className="mb-1 text-lg font-semibold">{selected?.name ?? "Module Settings"}</h2>
-          {!selected ? (
-            <p className="text-sm text-darknavy/60">No subscribed module is available to configure.</p>
-          ) : selectedCode !== "CA" ? (
-            <p className="text-sm text-darknavy/60">No settings are available for this module yet.</p>
-          ) : (
-            <div className="grid gap-6 xl:grid-cols-2">
-              <div className="grid gap-2 xl:col-span-2">
-                <label className="grid gap-1 text-sm font-medium">Settings scope
-                  <select className={inputClass} value={selectedBranchUnitId ?? ""} onChange={(event) => setSelectedBranchUnitId(event.target.value ? Number(event.target.value) : null)}>
-                    <option value="">Company default</option>
-                    {data.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.code ? ` (${branch.code})` : ""}</option>)}
-                  </select>
-                </label>
-                <p className="text-sm text-darknavy/60">Branch settings override the company default. Return settings apply when creating a new return receipt. Unsaved changes are discarded when switching scope.</p>
-              </div>
-              <div className="grid min-w-0 content-start gap-6">
-                <label className="flex items-center gap-3 text-sm">
-                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-darknavy" checked={settings.autoCloseEnabled} aria-describedby="cash-advance-auto-close-help" onChange={(event) => setSettings({ ...settings, autoCloseEnabled: event.target.checked })} />
-                  <span>Auto Close Cash Advance</span>
-                </label>
-                <p id="cash-advance-auto-close-help" className="-mt-4 text-xs text-darknavy/60">On by default. Closes the Cash Advance after liquidation and any required refund or reimbursement reconcile. Turn it off to use Close Cash Advance manually.</p>
-                <label className="grid gap-1 text-sm font-medium">Journal Voucher release handling
-                  <select className={inputClass} value={settings.journalVoucherReleaseMode} onChange={(event) => setSettings({ ...settings, journalVoucherReleaseMode: event.target.value as CashAdvanceSettings["journalVoucherReleaseMode"] })}>
-                    <option value="COMBINED">Allow combined releases (default)</option>
-                    <option value="SEPARATE">Require a separate JV per release</option>
-                  </select>
-                </label>
-                <p className="-mt-4 text-xs text-darknavy/60">The Cash Advance picker combines available releases by default. Separate mode prompts for one CV or DV and blocks multi-release JVs. Existing posted JVs are unchanged.</p>
-                <label className="flex items-center gap-3 text-sm">
-                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-darknavy" checked={settings.approvalAmountEnabled ?? false} onChange={(event) => setSettings({ ...settings, approvalAmountEnabled: event.target.checked })} />
-                  <span>Approval of Amount</span>
-                </label>
-                <p className="-mt-4 text-xs text-darknavy/60">Off by default. Enable this to let approvers authorize an amount for each employee row. When off, approval uses the requested amounts.</p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="grid gap-1 text-sm font-medium">Date Needed offset
-                    <input className={inputClass} type="number" min="1" max="8760" value={settings.dueOffset} onChange={(event) => setSettings({ ...settings, dueOffset: Number(event.target.value) })} />
-                  </label>
-                  <label className="grid gap-1 text-sm font-medium">Unit
-                    <select className={inputClass} value={settings.dueOffsetUnit} onChange={(event) => setSettings({ ...settings, dueOffsetUnit: event.target.value as CashAdvanceSettings["dueOffsetUnit"] })}>
-                      <option value="HOURS">Hours</option><option value="DAYS">Days</option>
-                    </select>
-                  </label>
-                </div>
-                <p className="-mt-4 text-xs text-darknavy/60">Date Needed is calculated from the CA Date plus this offset. The default is 24 hours.</p>
-                <label className="grid gap-1 text-sm font-medium">Default Due Date (days after CA Date)
-                  <input className={inputClass} type="number" min="0" max="3650" value={settings.defaultLiquidationDueDays ?? 7} onChange={(event) => setSettings({ ...settings, defaultLiquidationDueDays: Number(event.target.value) })} />
-                </label>
-                <p className="-mt-4 text-xs text-darknavy/60">Used when the employee has no Liquidation Term. The Due Date can then be edited on the Cash Advance.</p>
-                <label className="flex items-center gap-3 text-sm">
-                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-darknavy" checked={settings.allowLiquidationTermOverride} onChange={(event) => setSettings({ ...settings, allowLiquidationTermOverride: event.target.checked })} />
-                  <span>Allow overriding the employee Liquidation Term</span>
-                </label>
-              </div>
-              <div className="grid min-w-0 content-start gap-6">
-                <label className="grid gap-1 text-sm font-medium">Default Cash Advance limit
-                  <input className={inputClass} type="number" min="0" step="0.01" placeholder="No default limit" value={settings.defaultLimit ?? ""} onChange={(event) => setSettings({ ...settings, defaultLimit: event.target.value === "" ? null : Number(event.target.value) })} />
-                </label>
-                <label className="flex items-center gap-3 text-sm">
-                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-darknavy" checked={settings.allowPartyLimitOverride} onChange={(event) => setSettings({ ...settings, allowPartyLimitOverride: event.target.checked })} />
-                  <span>Use a party’s Cash Advance limit when one is set</span>
-                </label>
-                <label className="flex items-center gap-3 text-sm">
-                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-darknavy" checked={settings.allowConcurrentRequests} onChange={(event) => setSettings({ ...settings, allowConcurrentRequests: event.target.checked })} />
-                  <span>Allow another request while a Cash Advance is in progress</span>
-                </label>
-                <fieldset className="grid min-w-0 gap-3" aria-describedby="cash-advance-return-modules-help">
-                  <legend className="mb-3 text-sm font-medium">Allowed receipt modules for unused advance returns *</legend>
-                  {CashAdvanceRefundDocumentOptions.map((option) => (
-                    <label key={option.value} className="flex items-center gap-3 text-sm">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 shrink-0 accent-darknavy"
-                        checked={settings.allowedRefundDocumentTypes.includes(option.value)}
-                        disabled={saving || (settings.allowedRefundDocumentTypes.length === 1 && settings.allowedRefundDocumentTypes.includes(option.value))}
-                        onChange={(event) => setSettings({
-                          ...settings,
-                          allowedRefundDocumentTypes: event.target.checked
-                            ? [...settings.allowedRefundDocumentTypes, option.value]
-                            : settings.allowedRefundDocumentTypes.filter((type) => type !== option.value),
-                        })}
-                      />
-                      <span>{option.label}</span>
-                    </label>
-                  ))}
-                  <p id="cash-advance-return-modules-help" className="text-xs text-darknavy/60">Select one, two, or all three receipt modules. At least one must remain selected.</p>
-                </fieldset>
-                <label className="flex items-center gap-3 text-sm">
-                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-darknavy" checked={settings.allowMultipleRefundDestinations ?? false} onChange={(event) => setSettings({ ...settings, allowMultipleRefundDestinations: event.target.checked })} />
-                  <span>Allow partial unused advance returns across the selected receipt modules</span>
-                </label>
-                <p className="-mt-4 text-xs text-darknavy/60">Off by default. The first refund selects the receipt module for subsequent partial returns. Enable this to split returns across the allowed receipt modules. Post each pending receipt before creating the next return.</p>
-                <p className="text-xs text-darknavy/60">The limit includes the requested amount and other active Cash Advances for the same party. Leave the default limit blank for no company-wide limit.</p>
-              </div>
+        </nav>
+        <main className="min-w-0 space-y-3 rounded-lg border border-darknavy/10 bg-white p-3 sm:p-4">
+          {selectedCode !== "CA" ? (
+            <div className={card}>
+              <h2 className="text-lg font-semibold">{selected?.name}</h2>
+              <p className="text-sm text-darknavy/60">No settings are available for this module yet.</p>
             </div>
+          ) : (
+            <>
+              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-semibold">Cash Advance Settings</h2>
+                  <p className="text-sm text-darknavy/60">Configure types, limits, controls, and settlement policies.</p>
+                </div>
+                <label className="grid w-full min-w-0 gap-1 text-sm font-medium sm:w-auto sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3">
+                  <span className="whitespace-nowrap">Branch Scope:</span>
+                  <select
+                    className={`${field} sm:w-48`}
+                    value={branchId ?? ""}
+                    onChange={(event) => setBranchId(event.target.value ? Number(event.target.value) : null)}
+                  >
+                    <option value="">Company default</option>
+                    {data.branches.map((branch) => (
+                      <option key={branch.id} value={branch.id}>
+                        {branch.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cash Advance settings">
+                {tabs.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === item}
+                    onClick={() => setTab(item)}
+                    className={`rounded-md border px-3 py-2 text-sm sm:px-4 ${tab === item ? "border-darknavy bg-darknavy text-white" : "border-darknavy/20 bg-white hover:bg-darknavy/5"}`}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              <div role="tabpanel" className="grid min-w-0 gap-3">
+                {tab === "Cash Advance Type" && (
+                  <div className={card}>
+                    <CashAdvanceTypeListPage embedded />
+                  </div>
+                )}
+                {tab === "Limits" && (
+                  <>
+                    <div className={card}>
+                      <h3 className="mb-3 flex items-center gap-2 font-semibold">
+                        Cash Advance Limits
+                        <ModuleInfoTooltip
+                          label="How Cash Advance limits are applied"
+                          title={
+                            settings.limitSource
+                              ? "The selected source supplies the Cash Advance limit. If it has no limit, the company default is used; the other source is not used. If neither has a limit, another request is blocked while an existing Cash Advance is open. Available capacity increases as advances are liquidated or cash is returned."
+                              : "Current settings use the Cash Advance Type limit first, then the employee limit when enabled, then the company default. Select and save a limit source to use only that source, with the company default when it is blank. Available capacity increases as advances are liquidated or cash is returned."
+                          }
+                        />
+                      </h3>
+                      <FormField
+                        label="Company Default Cash Advance Limit"
+                        className="max-w-sm"
+                        htmlFor="company-default-cash-advance-limit"
+                      >
+                        <MoneyNumberField
+                          id="company-default-cash-advance-limit"
+                          className={`${ModuleInputDefaultClassName} text-right`}
+                          placeholder="No default limit"
+                          value={settings.defaultLimit?.toString() ?? ""}
+                          showZero={settings.defaultLimit !== null}
+                          onValueChange={(value) => update("defaultLimit", value.trim() ? parseMoneyNumberInput(value) : null)}
+                        />
+                      </FormField>
+                      <fieldset className="mt-4 space-y-2">
+                        <legend className="mb-2 text-sm font-semibold">Cash Advance Limit Source</legend>
+                        {CashAdvanceLimitSourceOptions.map((option) => (
+                          <label key={option.value} className={ModuleSettingsChoiceLabelClassName}>
+                            <input
+                              type="radio"
+                              name="cashAdvanceLimitSource"
+                              className={ModuleSettingsChoiceInputClassName}
+                              value={option.value}
+                              checked={settings.limitSource === option.value}
+                              onChange={() => update("limitSource", option.value)}
+                            />
+                            <span className="min-w-0">{option.label}</span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    </div>
+                    <div className={card}>
+                      <CashAdvanceEmployeeLimitListPage embedded />
+                    </div>
+                  </>
+                )}
+                {tab === "Controls" && (
+                  <>
+                    <div className={card}>
+                      <h3 className="mb-3 font-semibold">General Controls</h3>
+                      <Check
+                        label="Auto Close Cash Advance"
+                        checked={settings.autoCloseEnabled}
+                        onChange={(value) => update("autoCloseEnabled", value)}
+                      />
+                    </div>
+                    <div className={card}>
+                      <h3 className="mb-3 font-semibold">New Cash Advance Request Policy</h3>
+                      <div className="grid gap-2">
+                        {(
+                          [
+                            ["BLOCK_ANY", "Block if any released Cash Advance remains unliquidated"],
+                            ["BLOCK_OVERDUE", "Block only if an existing Cash Advance is overdue"],
+                            ["SPECIAL_APPROVAL", "Allow subject to existing Cash Advance approval"],
+                            ["WITHIN_LIMIT", "Allow multiple advances within the remaining limit"],
+                          ] as const
+                        ).map(([value, label]) => (
+                          <label key={value} className={ModuleSettingsChoiceLabelClassName}>
+                            <input
+                              type="radio"
+                              className={ModuleSettingsChoiceInputClassName}
+                              name="requestPolicy"
+                              checked={settings.requestPolicy === value}
+                              onChange={() => update("requestPolicy", value)}
+                            />
+                            <span className="min-w-0">{label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div className={card}>
+                      <h3 className="mb-3 font-semibold">Voucher and date controls</h3>
+                      <label className="grid max-w-sm gap-1 text-sm">
+                        Journal Voucher release handling
+                        <select
+                          className={field}
+                          value={settings.journalVoucherReleaseMode}
+                          onChange={(event) =>
+                            update("journalVoucherReleaseMode", event.target.value as CashAdvanceSettings["journalVoucherReleaseMode"])
+                          }
+                        >
+                          <option value="COMBINED">Allow combined releases</option>
+                          <option value="SEPARATE">Require a separate JV per release</option>
+                        </select>
+                      </label>
+                      <div className="mt-3 grid max-w-sm grid-cols-2 gap-3">
+                        <label className="grid gap-1 text-sm">
+                          Date Needed offset
+                          <input
+                            className={field}
+                            type="number"
+                            inputMode="numeric"
+                            step="1"
+                            min="1"
+                            max="8760"
+                            value={settings.dueOffset}
+                            onKeyDown={preventNonWholeNumberInput}
+                            onPaste={preventNonWholeNumberPaste}
+                            onChange={(event) => {
+                              if (!event.target.value || isWholeNumberText(event.target.value))
+                                update("dueOffset", Number(event.target.value));
+                            }}
+                          />
+                        </label>
+                        <label className="grid gap-1 text-sm">
+                          Unit
+                          <select
+                            className={field}
+                            value={settings.dueOffsetUnit}
+                            onChange={(event) => update("dueOffsetUnit", event.target.value as CashAdvanceSettings["dueOffsetUnit"])}
+                          >
+                            <option value="HOURS">Hours</option>
+                            <option value="DAYS">Days</option>
+                          </select>
+                        </label>
+                      </div>
+                    </div>
+                  </>
+                )}
+                {tab === "Liquidation" && (
+                  <div className={card}>
+                    <h3 className="mb-3 font-semibold">Liquidation Rules</h3>
+                    <label className="grid max-w-sm gap-1 text-sm">
+                      Default Due Date Basis
+                      <select
+                        className={field}
+                        value={settings.defaultDueDateBasis}
+                        onChange={(event) =>
+                          update("defaultDueDateBasis", event.target.value as CashAdvanceSettings["defaultDueDateBasis"])
+                        }
+                      >
+                        <option value="CASH_RELEASE">After Fund Release</option>
+                        <option value="ACTUAL_ARRIVAL">After Travel Arrival</option>
+                        <option value="ACTIVITY_COMPLETION">After Activity Completion</option>
+                      </select>
+                    </label>
+                    <label className="mt-3 grid max-w-sm gap-1 text-sm">
+                      Default Liquidation Hours (elapsed)
+                      <input
+                        className={field}
+                        type="number"
+                        inputMode="numeric"
+                        step="1"
+                        min="1"
+                        max="8760"
+                        value={settings.defaultLiquidationHours}
+                        onKeyDown={preventNonWholeNumberInput}
+                        onPaste={preventNonWholeNumberPaste}
+                        onChange={(event) => {
+                          if (!event.target.value || isWholeNumberText(event.target.value))
+                            update("defaultLiquidationHours", Number(event.target.value));
+                        }}
+                      />
+                    </label>
+                    <p className="mt-2 text-xs text-darknavy/60">
+                      Used when the Cash Advance Type has no term. Counted in elapsed hours (default 48) from the due date basis; a Cash
+                      Advance Type can set its own basis.
+                    </p>
+                    <div className="mt-4 space-y-2">
+                      <Check
+                        label="Allow overriding the Cash Advance Type liquidation term"
+                        checked={settings.allowLiquidationTermOverride}
+                        onChange={(value) => update("allowLiquidationTermOverride", value)}
+                      />
+                      <Check
+                        label="Use business hours in computing due dates"
+                        checked={settings.useBusinessHours}
+                        onChange={(value) => update("useBusinessHours", value)}
+                      />
+                    </div>
+                    <p className="mt-2 text-xs text-darknavy/60">
+                      Business-hours calculation is a saved setting; it does not change due dates yet.
+                    </p>
+                  </div>
+                )}
+                {tab === "Settlement" && (
+                  <>
+                    <div className={card}>
+                      <h3 className="mb-3 font-semibold">Settlement Options</h3>
+                      <div className="space-y-2">
+                        <Check
+                          label="Allow partial cash returns"
+                          checked={settings.allowPartialReturns}
+                          onChange={(value) => update("allowPartialReturns", value)}
+                        />
+                        <Check
+                          label="Allow excess expense reimbursement"
+                          checked={settings.allowExcessReimbursement}
+                          onChange={(value) => update("allowExcessReimbursement", value)}
+                        />
+                        <Check
+                          label="Allow multiple liquidation Journal Vouchers per Cash Advance"
+                          checked={settings.allowMultipleLiquidationJvs}
+                          onChange={(value) => update("allowMultipleLiquidationJvs", value)}
+                        />
+                        <Check
+                          label="Allow partial returns across receipt modules"
+                          checked={settings.allowMultipleRefundDestinations}
+                          onChange={(value) => update("allowMultipleRefundDestinations", value)}
+                        />
+                      </div>
+                      <fieldset className="mt-4 space-y-2">
+                        <legend className="font-medium">Allowed Receipt Modules for Cash Return</legend>
+                        {CashAdvanceRefundDocumentOptions.map((option) => (
+                          <Check
+                            key={option.value}
+                            label={option.label}
+                            checked={settings.allowedRefundDocumentTypes.includes(option.value)}
+                            onChange={(checked) =>
+                              update(
+                                "allowedRefundDocumentTypes",
+                                checked
+                                  ? [...settings.allowedRefundDocumentTypes, option.value]
+                                  : settings.allowedRefundDocumentTypes.filter((item) => item !== option.value),
+                              )
+                            }
+                          />
+                        ))}
+                      </fieldset>
+                    </div>
+                    <div className={card}>
+                      <Check
+                        label="Automatically deduct unsettled advances from salary"
+                        checked={settings.autoSalaryDeduction}
+                        onChange={(value) => update("autoSalaryDeduction", value)}
+                      />
+                      <p className="mt-2 text-xs text-darknavy/60">
+                        Saved for future payroll integration; no salary is deducted by this setting yet.
+                      </p>
+                    </div>
+                  </>
+                )}
+                {tab === "Approval & Notifications" && (
+                  <>
+                    <div className={card}>
+                      <h3 className="mb-3 font-semibold">Approval</h3>
+                      <Check
+                        label="Require Cash Advance Amount Approval"
+                        checked={settings.approvalAmountEnabled}
+                        onChange={(value) => update("approvalAmountEnabled", value)}
+                      />
+                      <p className="mt-2 text-sm">
+                        Cash Advance approval limits are configured in{" "}
+                        <Link className="underline" href="/books/system-administration/approval-management">
+                          Approval Management
+                        </Link>
+                        .
+                      </p>
+                    </div>
+                    <div className={card}>
+                      <h3 className="mb-3 font-semibold">Notifications</h3>
+                      <Check
+                        label="Send reminder before liquidation deadline"
+                        checked={settings.reminderEnabled}
+                        onChange={(value) => update("reminderEnabled", value)}
+                      />
+                      <label className="mt-3 grid max-w-xs gap-1 text-sm">
+                        Days before due date
+                        <input
+                          className={field}
+                          type="number"
+                          inputMode="numeric"
+                          step="1"
+                          min="1"
+                          max="365"
+                          value={settings.reminderDaysBefore}
+                          onKeyDown={preventNonWholeNumberInput}
+                          onPaste={preventNonWholeNumberPaste}
+                          onChange={(event) => {
+                            if (!event.target.value || isWholeNumberText(event.target.value))
+                              update("reminderDaysBefore", Number(event.target.value));
+                          }}
+                        />
+                      </label>
+                      <div className="mt-3">
+                        <Check
+                          label="Notify approvers for overdue Cash Advances"
+                          checked={settings.overdueAlertsEnabled}
+                          onChange={(value) => update("overdueAlertsEnabled", value)}
+                        />
+                      </div>
+                      <p className="mt-2 text-xs text-darknavy/60">
+                        Email and app delivery are future behavior. These settings do not send notifications yet.
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+              {tab !== "Cash Advance Type" && (
+                <div className={`${card} flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between`}>
+                  <p className="min-w-0 flex-1 text-xs text-darknavy/60">
+                    Saved policy changes apply to new Cash Advances. Existing posted transactions keep their recorded terms.
+                  </p>
+                  <div className="grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap">
+                    <button
+                      type="button"
+                      className="rounded-md border border-darknavy/25 px-4 py-2 text-sm"
+                      onClick={() => setSettings({ ...settings, ...defaults })}
+                    >
+                      Reset to Defaults
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!dirty || saving}
+                      onClick={() => void save()}
+                      className={`${moduleHeaderActionClassNames.primary} module-settings-save-button disabled:cursor-not-allowed disabled:opacity-55`}
+                    >
+                      {saving ? "Saving..." : "Save Changes"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
-        </div>
+        </main>
       </div>
     </section>
+  );
+}
+
+function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <label className={ModuleSettingsChoiceLabelClassName}>
+      <input
+        type="checkbox"
+        className={ModuleSettingsChoiceInputClassName}
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="min-w-0">{label}</span>
+    </label>
   );
 }

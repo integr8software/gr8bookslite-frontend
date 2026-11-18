@@ -601,7 +601,6 @@ const AccountingImportFields: PartyAccountingAccountField[] = [
   "customerAdvanceAccount",
   "defaultPayableAccount",
   "defaultReceivableAccount",
-  "employeeAdvanceAccount",
   "employeePayableAccount",
   "vendorAdvanceAccount",
 ];

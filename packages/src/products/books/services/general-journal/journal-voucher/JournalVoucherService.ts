@@ -373,10 +373,13 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
       responsibilityCenter: cleanOptional(line.responsibilityCenter),
       vatType: cleanOptional(line.vatType),
     })),
-    sourceDetails: (record.sourceDetails ?? []).map((detail) => ({
-      ...detail,
-      atcTreatment: cleanOptional(detail.atcTreatment) ?? "None",
-    })),
+    sourceDetails: (record.sourceDetails ?? []).map((detail) => {
+      // Process identities are local form context; posting resolves saved voucher allocations.
+      const payload = { ...detail, atcTreatment: cleanOptional(detail.atcTreatment) ?? "None" };
+      delete payload.cashAdvanceId;
+      delete payload.cashAdvanceNo;
+      return payload;
+    }),
     attachments: record.attachments ?? [],
     status: mapStatusToApi(record.status),
     remarks,

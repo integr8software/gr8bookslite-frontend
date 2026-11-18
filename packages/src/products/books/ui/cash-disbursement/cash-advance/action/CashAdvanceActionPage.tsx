@@ -8,7 +8,8 @@ import { useCashAdvanceOverviewApproval } from "@gr8books/frontend/products/book
 import { Suspense, useMemo, useState } from "react";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
-import { createCashAdvanceReferenceRows, createCashAdvanceWorkflowStages } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import { updateCashAdvanceActualEventDate } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { createCashAdvanceWorkflowStages } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -20,10 +21,10 @@ import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services
 import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 
 import {
-  calculateCashAdvanceTotal,
   formatCashAdvanceAmount,
   createCashAdvanceResponsibilityCenterDropdownOptions,
   createCashAdvanceResponsibilityCenterInitialValues,
+  getCashAdvanceRecipientLine,
   replaceCashAdvanceRow,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
@@ -32,7 +33,6 @@ import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/part
 import { useCashAdvanceActionForm, useCashAdvanceClosure } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
-import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import type {
   CashAdvanceActionMode,
@@ -45,8 +45,10 @@ import { CashAdvanceDetailsFields } from "@gr8books/frontend/products/books/ui/c
 import { CashAdvanceActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceActionHeader";
 import { CashAdvanceReleaseSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceReleaseSection";
 
-import { CashAdvanceReferenceSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceReferenceSection";
+import { CashAdvanceStatusPanels } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceStatusPanels";
+import { CashAdvanceSettlementHistory } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceSettlementHistory";
 import { CashAdvanceEntrySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/entries/CashAdvanceEntrySection";
+import { CashAdvanceRecipientFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceRecipientFields";
 import { CashAdvanceReportPreview } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/reports/CashAdvanceReportPreview";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useFormSignatories } from "@gr8books/frontend/shared/hooks/form-signatory/useFormSignatories";
@@ -56,7 +58,6 @@ import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
-import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
@@ -71,7 +72,7 @@ import {
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
+import { ModuleTransactionTracker, type ModuleTransactionTrackerStep } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
@@ -89,16 +90,18 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [pendingAccountingPartyRowId, setPendingAccountingPartyRowId] = useState<string | null>(null);
   const [pendingAccountingResponsibilityCenterRowId, setPendingAccountingResponsibilityCenterRowId] = useState<string | null>(null);
-  const [pendingItemResponsibilityCenterRowId, setPendingItemResponsibilityCenterRowId] = useState<string | null>(null);
-  const [pendingItemPartyRowId, setPendingItemPartyRowId] = useState<string | null>(null);
+  const [isRecipientResponsibilityCenterPending, setIsRecipientResponsibilityCenterPending] = useState(false);
+  const [isRecipientPartyPending, setIsRecipientPartyPending] = useState(false);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
   const [isPaymentTypeDrawerOpen, setIsPaymentTypeDrawerOpen] = useState(false);
-  const [disbursementTypeRowId, setDisbursementTypeRowId] = useState<string | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const form = useCashAdvanceActionForm(mode, recordId, () => router.push(CashAdvanceLink));
   const closure = useCashAdvanceClosure(form.record?.id, form.reloadRecord);
-  const approval = useCashAdvanceOverviewApproval({ enabled: mode === "view" && form.hasApprovalSetup, referenceId: form.record?.id, referenceNo: form.record?.transNo }, form.values.items, true, form.record?.approvalAmountEnabled ?? false);
+  // The approval amount row is the Cash Advance itself (one Advance Recipient per request).
+  const approvalRowId = form.record?.id ?? "ca-recipient";
+  const recipientLine = getCashAdvanceRecipientLine(form.values, approvalRowId);
+  const approval = useCashAdvanceOverviewApproval({ enabled: mode === "view" && form.hasApprovalSetup, referenceId: form.record?.id, referenceNo: form.record?.transNo }, [recipientLine], true, form.record?.approvalAmountEnabled ?? false);
   const approvalHistoryQuery = useTransactionApprovalHistory("CA", form.record?.id);
   const approvalHistory = approvalHistoryQuery.isFetching && !approvalHistoryQuery.data
     ? [{ label: "Loading approval history", detail: "Please wait while approval activity loads." }]
@@ -121,7 +124,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     enabled: Boolean(recordId && form.record),
     refetchOnMount: "always",
   });
-  const referenceRows = releaseSummary.data ? createCashAdvanceReferenceRows(releaseSummary.data) : [];
   const releaseDocuments = releaseSummary.data?.documents.filter((document): document is typeof document & { type: "CV" | "DV" } =>
     document.purpose === "ADVANCE_RELEASE" && (document.type === "CV" || document.type === "DV") &&
     !["CANCELLED", "DISAPPROVED"].includes(document.status)) ?? [];
@@ -141,7 +143,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories("CA");
   const responsibilityCenterStore = useResponsibilityCenterStore();
-  const disbursementTypeStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const partyStore = usePartyManagementStore();
   const projectQuery = useProjectMaintenanceLookup();
   const projectOptions = useMemo(
@@ -168,8 +169,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const paymentMethod = form.values.paymentMethod.trim().toLowerCase();
   const allowsCvRelease = !paymentMethod || paymentMethod === "cash";
   const allowsDvRelease = paymentMethod !== "cash";
-  const canCreateCvRelease = Boolean(canCreateRelease && allowsCvRelease && releaseSummary.data?.permissions.canCreateCv);
-  const canCreateDvRelease = Boolean(canCreateRelease && allowsDvRelease && releaseSummary.data?.permissions.canCreateDv);
   async function handleCreatePayment(kind: "CV" | "DV") {
     if (form.isSubmitting) return;
     if ((kind === "CV" && !allowsCvRelease) || (kind === "DV" && !allowsDvRelease)) return;
@@ -195,9 +194,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
       return;
     }
     router.push(nextHref);
-  }
-  if (form.isLoading) {
-    return <p role="status" className="text-sm">Loading Cash Advance...</p>;
   }
   if (form.isRecordMissing) {
     return <CashAdvanceNotFound />;
@@ -235,7 +231,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             cashAdvance={{ id: form.record?.id, no: form.record?.transNo ?? form.values.transNo }}
             payment={latestRelease ? { kind: latestRelease.type, id: latestRelease.documentId, no: latestRelease.number ?? undefined } : undefined}
             journalVoucher={linkedJournal ? { id: linkedJournal.id, no: linkedJournal.number } : undefined}
-            summary={mode === "view" ? releaseSummary.data : undefined}
+            summary={releaseSummary.data}
             nextReleaseAmount={mode === "view" && canCreateRelease ? remainingReleaseAmount : 0}
             releaseCurrency={form.values.currency}
             canCreatePayment={canStartPayment}
@@ -255,7 +251,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           projectOptions={projectOptions}
           values={form.values}
           onOpenPartyDrawer={() => {
-            setPendingItemPartyRowId(null);
+            setIsRecipientPartyPending(false);
             setPendingAccountingPartyRowId(null);
             setIsPartyDrawerOpen(true);
           }}
@@ -267,41 +263,62 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           onUpdateField={form.updateField}
           onSelectRequestor={form.selectRequestor}
           onUpdateAutomaticDueDate={form.updateAutomaticDueDate}
-        />
-        <CashAdvanceReferenceSection
-          emptyState={
-            !releaseSummary.isLoading && !releaseSummary.isError && referenceRows.length === 0
-              ? <p role="status">No linked releases or settlements for this Cash Advance.</p>
-              : undefined
-          }
-          transactionNo={form.record?.transNo}
-          summary={releaseSummary.data}
-          isLoading={releaseSummary.isLoading}
-          isError={releaseSummary.isError}
-          onRetry={() => void releaseSummary.refetch()}
+          onUpdateActualEventDate={form.record?.status === CashAdvanceStatuses.Saved ? async (eventDate) => {
+            if (!form.record) return;
+            try {
+              await updateCashAdvanceActualEventDate(form.record.id, eventDate);
+              await form.reloadRecord();
+              await queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+              toast.success("Actual event date saved.");
+            } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Could not save event date."); }
+          } : undefined}
         />
         <CashAdvanceEntrySection
-          rowApproval={mode === "view" && form.record?.approvalAmountEnabled ? approval.canSetApprovedAmount ? approval.rowApproval : {
-            amounts: Object.fromEntries(form.values.items.map((row) => [row.id, row.approvedAmount ?? ""])),
-            errors: {},
-            disabled: false,
-            readOnly: true,
-            onChange: () => undefined,
-          } : undefined}
-          originalItems={form.record && ["Saved", "For Approval"].includes(form.record.status) ? form.record.formValues?.items : undefined}
-          releaseSection={
+          recordId={form.record?.id}
+          transactionNo={form.record?.transNo ?? form.values.transNo}
+          isView={isReadonly}
+          statusSection={isReadonly ? <CashAdvanceStatusPanels summary={releaseSummary.data} isLoading={releaseSummary.isLoading} onRetry={() => void releaseSummary.refetch()} /> : undefined}
+          historySection={form.record ? <CashAdvanceSettlementHistory summary={releaseSummary.data} number={isReadonly ? 7 : 5} isLoading={releaseSummary.isLoading} onRetry={() => void releaseSummary.refetch()} /> : undefined}
+          line={recipientLine}
+          recipientSection={
+            <CashAdvanceRecipientFields
+              values={form.values}
+              errors={form.errors}
+              isReadonly={isReadonly}
+              approvalRowId={approvalRowId}
+              rowApproval={mode === "view" && form.record?.approvalAmountEnabled ? approval.canSetApprovedAmount ? approval.rowApproval : {
+                amounts: { [approvalRowId]: form.values.approvedAmount ?? "" },
+                errors: {},
+                disabled: false,
+                readOnly: true,
+                onChange: () => undefined,
+              } : undefined}
+              responsibilityCenterOptions={responsibilityCenterOptions}
+              onSelectRecipient={form.selectRecipient}
+              onUpdateField={form.updateField}
+              onOpenRecipientDrawer={() => {
+                setPendingAccountingPartyRowId(null);
+                setIsRecipientPartyPending(true);
+                setIsPartyDrawerOpen(true);
+              }}
+              onOpenResponsibilityCenterDrawer={() => {
+                setPendingAccountingResponsibilityCenterRowId(null);
+                setIsRecipientResponsibilityCenterPending(true);
+                setIsResponsibilityCenterDrawerOpen(true);
+              }}
+            />
+          }
+          releaseSection={form.record ?
             <>
               <CashAdvanceReleaseSection
+                number={isReadonly ? 6 : 4}
                 currency={form.values.currency}
                 transactionNo={form.record?.transNo}
-                requestedAmount={calculateCashAdvanceTotal(form.values.items).toFixed(2)}
+                requestedAmount={(Number(form.values.amount.replaceAll(",", "")) || 0).toFixed(2)}
                 summary={releaseSummary.data}
                 isLoading={releaseSummary.isLoading}
                 isError={releaseSummary.isError}
                 onRetry={() => void releaseSummary.refetch()}
-                canCreateCv={mode === "view" && canCreateCvRelease}
-                canCreateDv={mode === "view" && canCreateDvRelease}
-                onCreateRelease={mode === "view" ? (kind) => void handleCreatePayment(kind) : undefined}
                 onClose={mode === "view" ? closure.requestClose : undefined}
                 isClosing={closure.isPending}
               />
@@ -316,44 +333,13 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
                 onConfirm={closure.confirmClose}
                 onCancel={closure.cancelClose}
               /> : null}
-            </>
+            </> : undefined
           }
-          canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
           accountCode={form.values.accountCode}
           accountTitle={form.values.accountTitle}
           remarks={form.values.remarks}
-          error={form.errors.accountTitle ?? form.errors.items ?? form.errors.partyName ?? form.errors.partyCode}
-          itemError={form.errors.items}
-          disbursementTypeError={form.errors.accountTitle}
-          accountingRows={form.values.accountingEntries}
-          isReadonly={isReadonly}
-          rows={form.values.items}
-          onAddAccountingRows={form.addAccountingEntries}
-          onAddRows={form.addItems}
-          onAddDisbursementType={setDisbursementTypeRowId}
-          onAccountingRowsChange={form.updateAccountingEntries}
-          onOpenAccountingPartyDrawer={(rowId) => {
-            setPendingAccountingPartyRowId(rowId);
-            setIsPartyDrawerOpen(true);
-          }}
-          onOpenAccountingResponsibilityCenterDrawer={(rowId) => {
-            setPendingAccountingResponsibilityCenterRowId(rowId);
-            setPendingItemResponsibilityCenterRowId(null);
-            setIsResponsibilityCenterDrawerOpen(true);
-          }}
-          onOpenItemResponsibilityCenterDrawer={(rowId) => {
-            setPendingAccountingResponsibilityCenterRowId(null);
-            setPendingItemResponsibilityCenterRowId(rowId);
-            setIsResponsibilityCenterDrawerOpen(true);
-          }}
-          onOpenItemPartyDrawer={(rowId) => {
-            setPendingItemPartyRowId(rowId);
-            setIsPartyDrawerOpen(true);
-          }}
-          responsibilityCenterOptions={responsibilityCenterOptions}
-          onRowsChange={form.updateItems}
         />
-        <TransactionSection collapsible number={7} title="Attachments, Approval & Audit" flush>
+        <TransactionSection collapsible number={isReadonly ? 9 : form.record ? 7 : 5} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
@@ -377,11 +363,11 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           isPending={partyStore.isMutating}
           records={partyStore.records}
           suggestedPartyType="Employee"
-          title={pendingItemPartyRowId || pendingAccountingPartyRowId ? "Add Employee" : "Add Requestor Name"}
+          title={isRecipientPartyPending || pendingAccountingPartyRowId ? "Add Employee" : "Add Requestor Name"}
           onAddRecord={partyStore.addRecord}
           onClose={() => {
             setPendingAccountingPartyRowId(null);
-            setPendingItemPartyRowId(null);
+            setIsRecipientPartyPending(false);
             setIsPartyDrawerOpen(false);
           }}
           onCreateParty={(record: PartyInformationRecord) => {
@@ -393,16 +379,14 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
                   partyName,
                 }),
               );
-            } else if (pendingItemPartyRowId) {
-              form.updateItems(
-                replaceCashAdvanceRow(form.values.items, pendingItemPartyRowId, {
-                  partyCode: record.partyCodeNo,
-                  partyName,
-                  cashAdvanceBalance: record.cashAdvanceLimit ?? "",
-                  cashAdvanceLimit: record.cashAdvanceLimit ?? "",
-                  responsibilityCenter: record.defaultResponsibilityCenterName ?? "",
-                }),
-              );
+            } else if (isRecipientPartyPending) {
+              form.setRecipient({
+                partyCode: record.partyCodeNo,
+                partyName,
+                cashAdvanceBalance: record.cashAdvanceLimit ?? "",
+                cashAdvanceLimit: record.cashAdvanceLimit ?? "",
+                responsibilityCenter: record.defaultResponsibilityCenterName ?? "",
+              });
             } else {
               form.selectRequestor({
                 partyName,
@@ -411,18 +395,15 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
                 availableCashAdvance: record.cashAdvanceLimit ?? "",
                 cashAdvanceLimit: record.cashAdvanceLimit ?? "",
                 defaultResponsibilityCenterName: record.defaultResponsibilityCenterName,
-                employeeAdvanceDisbursementTypeId: record.employeeAdvanceAccount,
                 defaultPaymentTypeId: record.defaultPaymentTypeId,
                 defaultPaymentTypeName: record.defaultPaymentTypeName,
                 defaultBankAccountId: record.defaultBankAccountId,
                 defaultBank: record.defaultBank,
                 defaultBankAccountNo: record.defaultBankAccountNo,
-                liquidationTermId: record.liquidationTermId,
-                liquidationTermName: record.liquidationTermName,
               });
             }
             setPendingAccountingPartyRowId(null);
-            setPendingItemPartyRowId(null);
+            setIsRecipientPartyPending(false);
             setIsPartyDrawerOpen(false);
           }}
         />
@@ -451,30 +432,13 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
         mode="add"
         onClose={() => setIsPaymentTypeDrawerOpen(false)}
       />
-      <DisbursementTypeDrawer
-        isOpen={!isReadonly && disbursementTypeRowId !== null}
-        kind="disbursement"
-        mode="add"
-        permissions={disbursementTypeStore.permissions}
-        onClose={() => setDisbursementTypeRowId(null)}
-        onSaved={(record) => {
-          if (record && disbursementTypeRowId) {
-            form.updateItems(replaceCashAdvanceRow(form.values.items, disbursementTypeRowId, {
-              disbursementTypeId: record.id,
-              disbursementType: record.disbursementTypeName,
-            }));
-            void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.disbursementTypeOptions() });
-          }
-          setDisbursementTypeRowId(null);
-        }}
-      />
       <ResponsibilityCenterDrawer
         initialValues={responsibilityCenterInitialValues}
         isOpen={!isReadonly && isResponsibilityCenterDrawerOpen}
         mode="add"
         onClose={() => {
           setPendingAccountingResponsibilityCenterRowId(null);
-          setPendingItemResponsibilityCenterRowId(null);
+          setIsRecipientResponsibilityCenterPending(false);
           setIsResponsibilityCenterDrawerOpen(false);
         }}
         onSaved={(center) => {
@@ -484,15 +448,11 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
                 responsibilityCenter: center.name,
               }),
             );
-          } else if (pendingItemResponsibilityCenterRowId) {
-            form.updateItems(
-              replaceCashAdvanceRow(form.values.items, pendingItemResponsibilityCenterRowId, {
-                responsibilityCenter: center.name,
-              }),
-            );
+          } else if (isRecipientResponsibilityCenterPending) {
+            form.updateField("responsibilityCenter", center.name);
           }
           setPendingAccountingResponsibilityCenterRowId(null);
-          setPendingItemResponsibilityCenterRowId(null);
+          setIsRecipientResponsibilityCenterPending(false);
           setIsResponsibilityCenterDrawerOpen(false);
         }}
       />
@@ -554,23 +514,30 @@ function CashAdvanceWorkflowTracker({
       ? new URLSearchParams({ sourceVoucherKind: payment.kind, sourceVoucherId: payment.id, sourceVoucherNo: payment.no })
       : null;
 
-  if (currentStep === "CA" && summary) {
+  if (currentStep === "CA" && summary && (summary.documents.length > 0 || (summary.pendingReleaseDocuments?.length ?? 0) > 0 || (summary.journalVouchers?.length ?? 0) > 0)) {
     const releaseHref = (kind: "CV" | "DV") => `${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}`;
-    const [releaseStage, ...laterStages] = createCashAdvanceWorkflowStages(summary);
+    const [releaseStage, ...remainingStages] = createCashAdvanceWorkflowStages(summary);
+    const hasSettlement = summary.documents.some((document) => document.purpose !== "ADVANCE_RELEASE") ||
+      summary.outcome === "For Refund" || summary.outcome === "For Reimbursement";
+    const laterStages: ModuleTransactionTrackerStep[] = (hasSettlement ? remainingStages : remainingStages.filter((stage) => stage.code !== "SETTLEMENT"))
+      .map((stage) => stage.code === "LIQUIDATION" && stage.references.length === 0 ? { code: "JV", label: "Journal Voucher" } : stage);
     const firstReleaseOptions = nextReleaseAmount > 0 && !releaseStage.references.length ? [
       ...(canCreateDv ? [{ code: "DV", documentNo: "DV", label: "Disburse Cash (Disbursement Voucher)", href: releaseHref("DV") }] : []),
       ...(canCreateCv ? [{ code: "CV", documentNo: "CV", label: "Disburse Cash (Cash Voucher)", href: releaseHref("CV"), alternativeToPrevious: canCreateDv }] : []),
     ] : [];
+    const additionalReleaseOptions: NonNullable<ModuleTransactionTrackerStep["references"]> = nextReleaseAmount > 0 && releaseStage.references.length > 0 ? [
+      ...(canCreateDv ? [{ label: `Create Disbursement Voucher release · ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("DV") }] : []),
+      ...(canCreateCv ? [{ label: `Create Cash Voucher release · ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("CV") }] : []),
+    ] : [];
+    const releaseStep: ModuleTransactionTrackerStep = additionalReleaseOptions.length
+      ? { ...releaseStage, references: [...releaseStage.references, ...additionalReleaseOptions], referenceMenuLabel: "View releases or create another release" }
+      : releaseStage;
     return <ModuleTransactionTracker
       label="Cash advance workflow"
       currentStep={currentStep}
       steps={[
         { code: "CA", label: "Cash Advance", documentNo: cashAdvance?.no },
-        ...(firstReleaseOptions.length ? [...firstReleaseOptions, ...laterStages] : [releaseStage, ...laterStages]),
-        ...(nextReleaseAmount > 0 && !firstReleaseOptions.length ? [
-          ...(canCreateDv ? [{ code: "NEXT_DV", documentNo: "DV", label: `Release remaining ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("DV") }] : []),
-          ...(canCreateCv ? [{ code: "NEXT_CV", documentNo: "CV", label: `Release remaining ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("CV"), alternativeToPrevious: canCreateDv }] : []),
-        ] : []),
+        ...(firstReleaseOptions.length ? [...firstReleaseOptions, ...laterStages] : [releaseStep, ...laterStages]),
       ]}
     />;
   }
@@ -583,8 +550,6 @@ function CashAdvanceWorkflowTracker({
         (canCreatePayment && onCreatePayment) || (canCreateJournal && onCreateJournal)
           ? (step) => {
               if (step.code === "JV" && canCreateJournal && onCreateJournal && !journalVoucher?.id) onCreateJournal();
-              else if (step.code === "NEXT_DV" && canCreateDv && onCreatePayment) onCreatePayment("DV");
-              else if (step.code === "NEXT_CV" && canCreateCv && onCreatePayment) onCreatePayment("CV");
               else if (((step.code === "DV" && canCreateDv) || (step.code === "CV" && canCreateCv)) && onCreatePayment && !payment?.id)
                 onCreatePayment(step.code as "DV" | "CV");
               else if (step.href) router.push(step.href);
@@ -635,21 +600,6 @@ function CashAdvanceWorkflowTracker({
                   ? `${JournalVoucherHref}/add?${sourceVoucherQuery}`
                   : undefined,
         },
-        ...(nextReleaseAmount > 0 ? [
-          ...(canCreateDv ? [{
-            code: "NEXT_DV",
-            documentNo: "DV",
-            label: `Release remaining ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`,
-            href: `${DisbursementVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}`,
-          }] : []),
-          ...(canCreateCv ? [{
-            code: "NEXT_CV",
-            documentNo: "CV",
-            label: `Release remaining ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`,
-            href: `${CashVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}`,
-            alternativeToPrevious: canCreateDv,
-          }] : []),
-        ] : []),
       ]}
     />
   );

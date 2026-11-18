@@ -183,3 +183,16 @@ export const JournalVoucherCwtTaxType = "CWT";
 export const JournalVoucherFwtTaxType = "FWT";
 
 export const JournalVoucherDefaultStatus = ["ACTIVE"] as const;
+
+export const JournalVoucherExpensesToLiquidateTitle = "Expenses to Liquidate";
+
+export const JournalVoucherLiquidationSummaryTitle = "Cash Advance Liquidation Summary";
+
+export const JournalVoucherOverLiquidationFormula =
+  "Over-Liquidated Amount = (Previously Liquidated + Current Liquidation) - Total CA Released";
+
+export const getJournalVoucherOverLiquidationWarning = (amount: string) =>
+  `Liquidation amount exceeds available CA balance by ${amount}. Please reduce the liquidation amount or record the excess under the proper reimbursement/expense workflow.`;
+
+export const getJournalVoucherUnderLiquidationWarning = (amount: string) =>
+  `Remaining unliquidated CA of ${amount}. Liquidate the remaining balance or return the unused fund through the Return Fund workflow.`;

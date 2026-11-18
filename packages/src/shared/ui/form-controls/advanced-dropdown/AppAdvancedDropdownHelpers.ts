@@ -13,6 +13,7 @@ const DropdownMenuMaxHeight = 320;
 const DropdownMenuMinHeight = 96;
 const DropdownPointerBoundaryPadding = 24;
 const DropdownMenuViewportPadding = 8;
+const DropdownMenuDefaultZIndex = 130;
 
 export function getPortalStyle(
 	root: HTMLDivElement | null,
@@ -23,6 +24,14 @@ export function getPortalStyle(
 	}
 
 	const rect = root.getBoundingClientRect();
+	// The body portal must sit above the control's owning drawer or modal.
+	let zIndex = DropdownMenuDefaultZIndex;
+	for (let ancestor: HTMLElement | null = root; ancestor; ancestor = ancestor.parentElement) {
+		const ancestorZIndex = Number.parseInt(window.getComputedStyle(ancestor).zIndex, 10);
+		if (Number.isFinite(ancestorZIndex)) {
+			zIndex = Math.max(zIndex, ancestorZIndex + 1);
+		}
+	}
 	const viewportHeight = window.innerHeight;
 	const viewportWidth = window.innerWidth;
 	const availableWidth = Math.max(0, viewportWidth - DropdownMenuViewportPadding * 2);
@@ -47,6 +56,7 @@ export function getPortalStyle(
 			left,
 			maxHeight,
 			width,
+			zIndex,
 		};
 	}
 
@@ -55,6 +65,7 @@ export function getPortalStyle(
 		maxHeight,
 		top: rect.bottom + DropdownMenuGap,
 		width,
+		zIndex,
 	};
 }
 

@@ -5,14 +5,20 @@ import { RefreshCw } from "lucide-react";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 
 type ModuleTableSyncStatusProps = {
+	inline?: boolean;
 	isSyncing?: boolean;
 	lastSyncedAt?: number | string | Date | null;
+	showDate?: boolean;
+	timestampLabel?: string;
 	tableTitle?: ReactNode;
 };
 
 export function ModuleTableSyncStatus({
+	inline = false,
 	isSyncing = false,
 	lastSyncedAt,
+	showDate = false,
+	timestampLabel = "Updated",
 	tableTitle,
 }: ModuleTableSyncStatusProps) {
 	const syncedDate = lastSyncedAt ? new Date(lastSyncedAt) : null;
@@ -24,12 +30,12 @@ export function ModuleTableSyncStatus({
 	}
 
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-2 border-b border-darknavy/10 px-3 py-2">
+		<div className={joinClasses("flex flex-wrap items-center gap-2", inline ? "" : "justify-between border-b border-darknavy/10 px-3 py-2")}>
 			{tableTitle ? (
 				<p className="text-sm font-semibold text-darknavy">{tableTitle}</p>
-			) : (
+			) : !inline ? (
 				<span aria-hidden="true" />
-			)}
+			) : null}
 			<div className="flex items-center gap-2 text-xs font-semibold text-darknavy/58">
 				<RefreshCw
 					className={joinClasses(
@@ -41,7 +47,7 @@ export function ModuleTableSyncStatus({
 				<span>{isSyncing ? "Syncing" : "Live"}</span>
 				{syncedDate && !Number.isNaN(syncedDate.getTime()) ? (
 					<span className="font-medium text-darknavy/42">
-						Updated {formatModuleTableSyncTime(syncedDate)}
+						{timestampLabel} {formatModuleTableSyncTime(syncedDate, showDate)}
 					</span>
 				) : null}
 			</div>
@@ -49,8 +55,9 @@ export function ModuleTableSyncStatus({
 	);
 }
 
-function formatModuleTableSyncTime(value: Date) {
+function formatModuleTableSyncTime(value: Date, showDate: boolean) {
 	return new Intl.DateTimeFormat(undefined, {
+		...(showDate ? { day: "numeric" as const, month: "short" as const, year: "numeric" as const } : {}),
 		hour: "numeric",
 		minute: "2-digit",
 		second: "2-digit",

@@ -7,8 +7,8 @@ import { CashAdvanceProcessTracker } from "@gr8books/frontend/products/books/ui/
 import type { CashAdvanceProcessSource } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceProcessTypes";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 
-export function JournalVoucherProcessTracker({ documentId, voucherNo, paymentSource, copiedSources }: { documentId?: string; voucherNo: string; paymentSource?: { kind: "CV" | "DV"; id: string; no: string }; copiedSources?: CashAdvanceProcessSource[] }) {
-  return <CashAdvanceProcessTracker documentType="JV" documentId={documentId} documentNo={voucherNo} copiedSources={copiedSources} fallback={<ModuleTransactionTracker
+export function JournalVoucherProcessTracker({ documentId, voucherNo, paymentSource, copiedSources, pendingOutcome }: { documentId?: string; voucherNo: string; paymentSource?: { kind: "CV" | "DV"; id: string; no: string }; copiedSources?: CashAdvanceProcessSource[]; pendingOutcome?: "For Refund" | "For Reimbursement" | null }) {
+  return <CashAdvanceProcessTracker documentType="JV" documentId={documentId} documentNo={voucherNo} copiedSources={copiedSources} pendingOutcome={pendingOutcome} fallback={<ModuleTransactionTracker
     label="Journal voucher workflow"
     currentStep="JV"
     steps={[

@@ -62,7 +62,7 @@ export function createCashAdvanceReferenceRows(summary: SettlementSummary, inclu
   return Array.from(new Map(rows.map((row) => [row.href ?? row.moduleRefNo, row])).values());
 }
 
-export function createCashAdvanceWorkflowStages(summary: SettlementSummary) {
+export function createCashAdvanceWorkflowStages(summary: SettlementSummary, pendingOutcome?: "For Refund" | "For Reimbursement" | null) {
   const documents = [...summary.documents, ...(summary.pendingReleaseDocuments ?? []).map((document) => ({ ...document, purpose: "ADVANCE_RELEASE" as const }))];
   const uniqueDocuments = Array.from(new Map(documents.map((document) => [`${document.type}:${document.documentId}`, document])).values());
   const documentReference = (document: typeof uniqueDocuments[number]) => ({
@@ -92,7 +92,8 @@ export function createCashAdvanceWorkflowStages(summary: SettlementSummary) {
   return [
     stage("RELEASE", "Release (CV/DV)", releases),
     stage("LIQUIDATION", "Liquidation (JV)", liquidations),
-    stage("SETTLEMENT", uniqueDocuments.some((document) => document.purpose === "REFUND") && uniqueDocuments.some((document) => document.purpose === "REIMBURSEMENT") ? "Settlement" : uniqueDocuments.some((document) => document.purpose === "REFUND") || summary.outcome === "For Refund" ? "Refund (AR/CR/OR)" : "Reimbursement (CV/DV)", settlements),
+    // An unposted liquidation JV previews its own outcome until settlement documents exist.
+    stage("SETTLEMENT", uniqueDocuments.some((document) => document.purpose === "REFUND") && uniqueDocuments.some((document) => document.purpose === "REIMBURSEMENT") ? "Settlement" : uniqueDocuments.some((document) => document.purpose === "REFUND") || (settlements.length === 0 && pendingOutcome ? pendingOutcome : summary.outcome) === "For Refund" ? "Return Fund (AR/CR/OR)" : "Reimbursement (CV/DV)", settlements),
   ];
 }
 

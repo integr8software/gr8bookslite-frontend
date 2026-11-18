@@ -8,4 +8,6 @@ export type CashAdvanceProcessTrackerProps = {
   documentNo: string;
   copiedSources?: CashAdvanceProcessSource[];
   fallback?: ReactNode;
+  // Liquidation JV preview outcome shown before settlement documents exist.
+  pendingOutcome?: "For Refund" | "For Reimbursement" | null;
 };

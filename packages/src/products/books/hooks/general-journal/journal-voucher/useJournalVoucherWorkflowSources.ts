@@ -3,7 +3,7 @@
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { fetchCashAdvanceById, fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import {
   fetchCashAdvanceVoucherSource,
   fetchCashAdvanceSettlement,
@@ -94,4 +94,13 @@ export function useJournalVoucherLinkedReferences({
       if (sourceId) void settlement.refetch();
     },
   };
+}
+
+/** Cash Advance header details (employee, type, due date) for the JV Liquidation Summary. */
+export function useJournalVoucherCashAdvanceRecord(cashAdvanceId?: string) {
+  return useQuery({
+    queryKey: CashAdvanceQueryKeys.record(cashAdvanceId ?? ""),
+    queryFn: () => fetchCashAdvanceById(cashAdvanceId ?? ""),
+    enabled: Boolean(cashAdvanceId),
+  });
 }

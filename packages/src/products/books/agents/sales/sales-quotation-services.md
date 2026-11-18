@@ -56,6 +56,8 @@ The new feature owns its own:
 
 Use Services Maintenance as the source of selectable services. Normal selection must show active services only. The backend must resolve the service's revenue account; the quotation frontend must not recreate revenue-account logic or generated account titles.
 
+Implemented behavior: the Service grid reuses `SalesQuotationEntrySection` with `itemSource="services-maintenance"`. Options come from `useSalesQuotationServiceOptions` (active `SALES` records from `fetchServicesMaintenanceOptions`, adapted by `mapServiceToQuotationOption`). The line **Add Service** action opens `ServicesMaintenanceDrawer` (gated by the `SM` create permission) and fills the row with the saved service when it is an active Sale of Service. Item Master (`ItemMaintenanceDrawer`) remains the add action for the goods Sales Quotation. Saved lines store the service name in `itemName`; older lines that referenced Item Master services still display their stored code and name.
+
 ## Frontend File Layout
 
 Mirror the Sales Quotation structure with service-specific names:

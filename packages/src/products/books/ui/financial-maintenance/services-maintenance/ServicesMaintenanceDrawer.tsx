@@ -27,13 +27,14 @@ import { ModuleDrawer, getModuleSavePendingLabel } from "@gr8books/frontend/shar
 import { getAccountLevelLabel } from "@gr8books/frontend/shared/utils/accounts.util";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@gr8books/frontend/shared/utils/status.util";
 
-export function ServicesMaintenanceDrawer({ isOpen, mode, onClose, service }: ServicesMaintenanceDrawerProps) {
+export function ServicesMaintenanceDrawer({ isOpen, mode, onClose, onSaved, service }: ServicesMaintenanceDrawerProps) {
   return (
     <ServicesMaintenanceDrawerPanel
       key={`${mode}-${service?.id ?? "new"}`}
       isOpen={isOpen}
       mode={mode}
       onClose={onClose}
+      onSaved={onSaved}
       service={service}
     />
   );
@@ -48,11 +49,13 @@ function ServicesMaintenanceDrawerPanel({
   isOpen,
   mode,
   onClose,
+  onSaved,
   service,
 }: {
   isOpen: boolean;
   mode: ServicesMaintenanceDrawerProps["mode"];
   onClose: () => void;
+  onSaved?: (service: ServicesMaintenance) => void;
   service?: ServicesMaintenance;
 }) {
   const [isAccountTitleDialogOpen, setIsAccountTitleDialogOpen] = useState(false);
@@ -61,7 +64,10 @@ function ServicesMaintenanceDrawerPanel({
     existingService: service,
     isOpen,
     mode,
-    onSaved: onClose,
+    onSaved: (savedService) => {
+      if (onSaved) onSaved(savedService);
+      else onClose();
+    },
   });
   const copy = ServicesMaintenanceActionCopy[mode];
   const serviceRevenueParentAccount = createServiceRevenueParentAccount(page.nextAccountCode);

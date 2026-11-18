@@ -50,8 +50,7 @@ import { calculateBillingInvoiceTotals, createBlankBillingInvoiceLineEntry } fro
 import { SalesQuotationEntrySection } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/entries/SalesQuotationEntrySection";
 import { emptySalesQuotationItem, getSalesQuotationItemUpdates } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
-import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
-import { ItemActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { useSalesQuotationServiceOptions } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation-services/useSalesQuotationServiceOptions";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
 import { DiscountMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
@@ -119,7 +118,7 @@ function SalesQuotationServicesActionPage() {
 	const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 	const [cwtEnabled, setCwtEnabled] = useState(false);
 	const activeBranchId = useAppStore((state) => state.activeBranchId);
-	const serviceOptions = useItemManagementStore(selectSellableServices);
+	const serviceOptions = useSalesQuotationServiceOptions();
 	const { discounts } = useDiscountMaintenanceStore();
 	const discountOptions = useMemo(() => discounts.filter((discount) => discount.type === "Sales" && discount.status === DiscountMaintenanceStatuses.Active), [discounts]);
 	const quotationItems = useMemo(() => lineEntries.map((entry) => billingLineToQuotationItem(entry, serviceOptions)), [lineEntries, serviceOptions]);
@@ -253,7 +252,7 @@ function SalesQuotationServicesActionPage() {
 		]} />
 		<SalesQuotationServicesDetailsForm isReadonly={isReadonly} isTransactionNumberReadonly={false} partyOptions={partyOptions} values={values} onAddParty={!isReadonly && partyStore.permissions.canCreate ? () => setIsPartyDrawerOpen(true) : undefined} onSelectParty={(code, name) => selectParty(code, name)} onUpdateField={updateField} />
 		<TransactionSection number={3} title="Quotation Services" collapsible flush>
-			<SalesQuotationEntrySection title="Services" requiredItemType="Services" isReadonly={isReadonly} isCwtRateFromParty={false} cwtEnabled={cwtEnabled} itemOptions={serviceOptions} discountOptions={discountOptions} rows={quotationItems} onCwtEnabledChange={setCwtEnabled} onRowsChange={(rows) => setLineEntries(rows.map((row) => quotationItemToBillingLine(row, serviceOptions)))} />
+			<SalesQuotationEntrySection title="Services" requiredItemType="Services" itemSource="services-maintenance" isReadonly={isReadonly} isCwtRateFromParty={false} cwtEnabled={cwtEnabled} itemOptions={serviceOptions} discountOptions={discountOptions} rows={quotationItems} onCwtEnabledChange={setCwtEnabled} onRowsChange={(rows) => setLineEntries(rows.map((row) => quotationItemToBillingLine(row, serviceOptions)))} />
 		</TransactionSection>
 		<TransactionTotalsSummary customizationKey="service-quotation:visible-totals" title="Service Quotation Totals" rows={[
 			{ label: "Service Quantity", value: lineEntries.reduce((sum, entry) => sum + Number(entry.quantity || 0), 0).toLocaleString("en-US", { maximumFractionDigits: 6 }) },
@@ -282,12 +281,16 @@ function formatQuotationMoney(amount: number, currency: string) {
 	return new Intl.NumberFormat("en-US", { style: "currency", currency: currency || "PHP", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number.isFinite(amount) ? amount : 0);
 }
 
-function selectSellableServices({ items }: { items: ItemRecord[] }) {
-	return items.filter((item) => item.status === ItemActiveStatus && item.sellable && item.itemType === "Services");
+/** Services Maintenance options have no code, so blank codes/names must never match. */
+function findQuotationService(services: ItemRecord[], code: string, name: string) {
+	const trimmedCode = code.trim();
+	const trimmedName = name.trim().toLowerCase();
+	return services.find((service) =>
+		(trimmedCode !== "" && service.code === trimmedCode) || (trimmedName !== "" && service.name.trim().toLowerCase() === trimmedName));
 }
 
 function billingLineToQuotationItem(entry: BillingInvoiceLineEntry, services: ItemRecord[]): SalesQuotationItem {
-	const match = services.find((service) => service.code === entry.itemNo || service.name === entry.itemName);
+	const match = findQuotationService(services, entry.itemNo, entry.itemName);
 	const quantity = parseLineNumber(entry.quantity, 1);
 	const price = parseLineNumber(entry.amount);
 	const discountAmount = parseLineNumber(entry.discountAmount);
@@ -317,7 +320,7 @@ function billingLineToQuotationItem(entry: BillingInvoiceLineEntry, services: It
 }
 
 function quotationItemToBillingLine(item: SalesQuotationItem, services: ItemRecord[]): BillingInvoiceLineEntry {
-	const service = services.find((candidate) => candidate.id === item.itemId || candidate.code === item.itemCode);
+	const service = services.find((candidate) => Boolean(item.itemId) && candidate.id === item.itemId) ?? findQuotationService(services, item.itemCode, item.itemName);
 	const amount = item.itemPrice;
 	const netAmount = amount * item.quantity;
 	const grossAmount = getSalesQuotationItemGrossAmount(item);

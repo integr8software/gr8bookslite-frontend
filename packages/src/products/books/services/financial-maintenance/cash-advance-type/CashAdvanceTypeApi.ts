@@ -13,7 +13,7 @@ export async function fetchCashAdvanceTypes(): Promise<CashAdvanceType[]> {
 }
 
 export async function saveCashAdvanceType(
-  value: Pick<CashAdvanceType, "name" | "description" | "liquidationTermId" | "limit" | "dueDateBasis" | "defaultPaymentTypeId"> & { code?: string },
+  value: Pick<CashAdvanceType, "advanceDisbursementTypeId" | "name" | "description" | "liquidationTermId" | "limit" | "dueDateBasis" | "defaultPaymentTypeId"> & { code?: string },
   id?: string,
 ): Promise<CashAdvanceType> {
   const payload = { ...value, description: value.description ?? undefined };

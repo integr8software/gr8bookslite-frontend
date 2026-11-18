@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CalendarClock } from "lucide-react";
 import {
   calculateCashAdvanceLiquidationDueDate,
   describeCashAdvanceTypeDue,
+  formatCashAdvanceDueAt,
   toArrivalInputValue,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -28,7 +29,6 @@ import {
 } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 import { CashAdvanceTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-type/CashAdvanceTypeDrawer";
 import { formatExchangeRateInput } from "@gr8books/frontend/shared/utils/number.util";
-import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
@@ -84,8 +84,8 @@ export function CashAdvanceDetailsFields({
   const [isTypeDialogOpen, setIsTypeDialogOpen] = useState(false);
   const dateNeededPickerRef = useRef<HTMLInputElement>(null);
   const typeMaintenanceAccess = useCashAdvanceMaintenanceAccess();
-  const [actualEventDateDraft, setActualEventDateDraft] = useState(toArrivalInputValue(values.actualEventDate));
-  useEffect(() => setActualEventDateDraft(toArrivalInputValue(values.actualEventDate)), [values.actualEventDate]);
+  const [actualEventDateDraft, setActualEventDateDraft] = useState(toArrivalInputValue(values.actualEventAt));
+  useEffect(() => setActualEventDateDraft(toArrivalInputValue(values.actualEventAt)), [values.actualEventAt]);
   const lastAutomaticDueDate = useRef("");
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
@@ -122,7 +122,7 @@ export function CashAdvanceDetailsFields({
   const dateNeeded = dateNeededAt ? new Date(dateNeededAt) : null;
   const dateNeededDisplay =
     dateNeeded && !Number.isNaN(dateNeeded.getTime())
-      ? `${formatTransactionDisplayDate(dateNeeded)}, ${new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(dateNeeded)}`
+      ? formatCashAdvanceDueAt(dateNeeded)
       : "";
   const dateNeededLocalValue = dateNeeded && !Number.isNaN(dateNeeded.getTime()) ? toLocalDateTimeInputValue(dateNeeded) : "";
   const latestDateNeeded = latestDateNeededAt ? new Date(latestDateNeededAt) : null;
@@ -134,7 +134,7 @@ export function CashAdvanceDetailsFields({
     const bounded = earliest && next < earliest ? earliest : latestDateNeeded && next > latestDateNeeded ? latestDateNeeded : next;
     onUpdateField("dateNeededAt", bounded.toISOString());
   }
-  const { accountOptions, isPartyLookupLoading, isPaymentTypeLookupLoading, partyOptions, paymentTypeOptions, refreshPaymentTypes } =
+  const { isPartyLookupLoading, isPaymentTypeLookupLoading, partyOptions, paymentTypeOptions, refreshPaymentTypes } =
     useCashAdvanceDetailsLookups(values);
   const requestorOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = [
@@ -149,24 +149,27 @@ export function CashAdvanceDetailsFields({
         ]),
       ).values(),
     ].filter((option) => option.value);
-    if (values.partyName && !options.some((option) => option.value === values.partyName)) {
-      options.unshift({ value: values.partyName, name: values.partyName, label: "" });
+    if (values.requestorName && !options.some((option) => option.value === values.requestorName)) {
+      options.unshift({ value: values.requestorName, name: values.requestorName, label: values.requestorCode });
     }
     return options;
-  }, [partyOptions, values.partyName]);
+  }, [partyOptions, values.requestorCode, values.requestorName]);
   const termDropdown = useTermDropdownOptions({ includeHours: true });
   const selectedCashAdvanceType = cashAdvanceTypes.find((item) => item.id === values.cashAdvanceTypeId);
   const cashAdvanceTypeOptions = cashAdvanceTypes
     .filter((item) => item.status === "ACTIVE" || item.id === values.cashAdvanceTypeId)
-    .map((item) => ({ value: item.id, name: `${item.code} - ${item.name}`, label: item.status === "INACTIVE" ? "Inactive" : undefined }));
+    .map((item) => ({ value: item.id, name: item.name, label: item.status === "INACTIVE" ? "Inactive" : !item.advanceDisbursementTypeId ? "Advance Account required" : undefined }));
   // Saved records keep their snapshotted basis; new ones follow the selected type, then Module Settings.
   const effectiveDueDateBasis =
-    values.dueDateBasis || selectedCashAdvanceType?.dueDateBasis || dueSettings?.defaultDueDateBasis || "CASH_RELEASE";
+    (isReadonly ? values.dueDateBasis : "") || selectedCashAdvanceType?.dueDateBasis || dueSettings?.defaultDueDateBasis || "CASH_RELEASE";
+  useEffect(() => {
+    if (!isReadonly && values.dueDateBasis !== effectiveDueDateBasis) onUpdateField("dueDateBasis", effectiveDueDateBasis);
+  }, [isReadonly, values.dueDateBasis, effectiveDueDateBasis, onUpdateField]);
   const typeDue = selectedCashAdvanceType
     ? describeCashAdvanceTypeDue({
         basis: effectiveDueDateBasis,
-        expectedEventDate: values.expectedEventDate,
-        savedDueAt: values.liquidationDueAt,
+        expectedEventDate: values.expectedEventAt || values.expectedEventDate,
+        savedDueAt: isReadonly ? values.liquidationDueAt : undefined,
         term: selectedCashAdvanceType.term ?? dueSettings?.defaultLiquidationHours ?? 48,
         termUnit: selectedCashAdvanceType.term != null ? (selectedCashAdvanceType.termUnit ?? "DAY") : "HOUR",
       })
@@ -230,38 +233,15 @@ export function CashAdvanceDetailsFields({
   );
 
   useEffect(() => {
-    if (isReadonly) return;
-    const selectedEmployee = values.items[0];
-    if (!selectedEmployee?.partyCode || (!selectedEmployee.disbursementTypeId && values.disbursementTypeId)) return;
-    const selectedParty = partyOptions.find((option) => option.partyCode === selectedEmployee.partyCode);
-    const matchingType = accountOptions.find(
-      (option) => option.disbursementTypeId === (selectedEmployee.disbursementTypeId || selectedParty?.employeeAdvanceDisbursementTypeId),
-    );
-    if (!matchingType) return;
-    if (
-      values.disbursementTypeId !== matchingType.disbursementTypeId ||
-      values.accountCode !== matchingType.accountCode ||
-      values.accountTitle !== matchingType.disbursementTypeName
-    ) {
-      onSyncAccountFromDisbursementType(
-        String(matchingType.disbursementTypeId),
-        String(matchingType.accountCode),
-        String(matchingType.disbursementTypeName),
-      );
-    }
-  }, [
-    accountOptions,
-    isReadonly,
-    onSyncAccountFromDisbursementType,
-    partyOptions,
-    values.accountCode,
-    values.accountTitle,
-    values.disbursementTypeId,
-    values.items,
-  ]);
+    if (isReadonly || (values.cashAdvanceTypeId && !selectedCashAdvanceType)) return;
+    const id = selectedCashAdvanceType?.advanceDisbursementTypeId ?? "";
+    const code = selectedCashAdvanceType?.advanceAccountCode ?? "";
+    const title = selectedCashAdvanceType?.advanceAccountTitle ?? "";
+    if (values.disbursementTypeId !== id || values.accountCode !== code || values.accountTitle !== title) onSyncAccountFromDisbursementType(id, code, title);
+  }, [isReadonly, selectedCashAdvanceType, values.cashAdvanceTypeId, values.disbursementTypeId, values.accountCode, values.accountTitle, onSyncAccountFromDisbursementType]);
 
   return (
-    <div className="grid gap-2.5 xl:grid-cols-2">
+    <div className="grid gap-2.5 xl:grid-cols-[minmax(0,0.45fr)_minmax(0,0.55fr)]">
       <TransactionSection
         collapsible
         number={1}
@@ -288,18 +268,21 @@ export function CashAdvanceDetailsFields({
                 }}
               />
             </TransactionField>
-            {selectedCashAdvanceType && effectiveDueDateBasis !== "CASH_RELEASE" && (
-              <TransactionDateField
-                compact
-                label={effectiveDueDateBasis === "ACTUAL_ARRIVAL" ? "Expected Arrival Date" : "Expected Completion Date"}
-                value={values.expectedEventDate ?? ""}
-                isReadonly={isReadonly}
-                onValueChange={(value) => onUpdateField("expectedEventDate", value)}
-              />
+            {effectiveDueDateBasis !== "CASH_RELEASE" && (
+              effectiveDueDateBasis === "ACTUAL_ARRIVAL" ? (
+                <TransactionField compact controlId="ca-expected-arrival" label="Expected Arrival Date & Time" isRequired error={errors.expectedEventAt}>
+                  {isReadonly ? <input id="ca-expected-arrival" readOnly className={TransactionReadOnlyFieldClassName} value={values.expectedEventAt ? formatCashAdvanceDueAt(values.expectedEventAt) : values.expectedEventDate ? `${values.expectedEventDate} · Time unspecified` : ""} /> :
+                    <input id="ca-expected-arrival" type="datetime-local" className={TransactionFieldClassName} value={toArrivalInputValue(values.expectedEventAt)} onChange={(event) => {
+                      const local = event.target.value;
+                      onUpdateField("expectedEventAt", local ? new Date(`${local}+08:00`).toISOString() : "");
+                      onUpdateField("expectedEventDate", local.slice(0, 10));
+                    }} />}
+                </TransactionField>
+              ) : <TransactionDateField compact label="Expected Completion Date" value={values.expectedEventDate ?? ""} isReadonly={isReadonly} onValueChange={(value) => onUpdateField("expectedEventDate", value)} />
             )}
-            <TransactionField compact label="Requestor Name" error={errors.partyName} isRequired>
+            <TransactionField compact label="Requestor Name" error={errors.requestorName} isRequired>
               <AppAdvancedDropdown
-                value={values.partyName}
+                value={values.requestorName}
                 options={requestorOptions}
                 readOnly={isReadonly}
                 placeholder={isReadonly ? "" : "Select Requestor Name"}
@@ -322,7 +305,7 @@ export function CashAdvanceDetailsFields({
                       defaultBank: String(party.defaultBank ?? ""),
                       defaultBankAccountNo: String(party.defaultBankAccountNo ?? ""),
                     });
-                  else onUpdateField("partyName", String(option.value));
+                  else onUpdateField("requestorName", String(option.value));
                 }}
               />
             </TransactionField>
@@ -390,7 +373,10 @@ export function CashAdvanceDetailsFields({
         title="Transaction Information"
         className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields"
       >
-        <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
+        <div
+          className="transaction-form-columns grid min-w-0 content-start gap-2.5"
+          style={{ "--transaction-form-label-width": "9rem" } as CSSProperties}
+        >
           <TransactionTextField
             compact
             value={values.transNo}
@@ -410,8 +396,11 @@ export function CashAdvanceDetailsFields({
             error={errors.documentDate}
             onValueChange={(value) => onUpdateField("documentDate", value)}
           />
-          {isReadonly && onUpdateActualEventDate && selectedCashAdvanceType && effectiveDueDateBasis !== "CASH_RELEASE" && (
-            <div className="flex items-end gap-2">
+          {isReadonly && effectiveDueDateBasis !== "CASH_RELEASE" && <TransactionField compact label={`Actual ${effectiveDueDateBasis === "ACTUAL_ARRIVAL" ? "Arrival" : "Completion"}`}>
+            <input readOnly className={TransactionReadOnlyFieldClassName} value={values.actualEventAt ? formatCashAdvanceDueAt(values.actualEventAt) : values.actualEventDate ? `${values.actualEventDate} · Time unspecified` : "Not recorded"} />
+          </TransactionField>}
+          {isReadonly && onUpdateActualEventDate && effectiveDueDateBasis !== "CASH_RELEASE" && (
+            <div className="col-span-full flex items-end gap-2">
               <label className="grid flex-1 gap-1 text-sm">
                 Actual {effectiveDueDateBasis === "ACTUAL_ARRIVAL" ? "Arrival" : "Completion"} Date &amp; Time
                 {/* Hour-based terms count from the exact arrival time. */}
@@ -424,9 +413,9 @@ export function CashAdvanceDetailsFields({
               </label>
               <button
                 type="button"
-                disabled={!actualEventDateDraft || actualEventDateDraft === toArrivalInputValue(values.actualEventDate)}
+                disabled={!actualEventDateDraft || actualEventDateDraft === toArrivalInputValue(values.actualEventAt)}
                 className="rounded border px-3 py-2 text-sm disabled:opacity-50"
-                onClick={() => void onUpdateActualEventDate(new Date(actualEventDateDraft).toISOString())}
+                onClick={() => void onUpdateActualEventDate(new Date(`${actualEventDateDraft}+08:00`).toISOString())}
               >
                 Save
               </button>
@@ -539,25 +528,29 @@ export function CashAdvanceDetailsFields({
               />
             )}
           </TransactionField>
-          {typeDue ? (
-            <TransactionField compact controlId="ca-liquidation-due" label="Liquidation Due">
-              <input
-                id="ca-liquidation-due"
-                value={typeDue.label}
-                title={typeDue.hint}
-                readOnly
-                className={TransactionReadOnlyFieldClassName}
-              />
-            </TransactionField>
-          ) : (
-            <TransactionDateField
-              compact
-              value={values.liquidationDueDate ?? ""}
-              isReadonly={isReadonly || hasLiquidationTerm}
-              label="Due Date"
-              onValueChange={(value) => onUpdateField("liquidationDueDate", value)}
+          <TransactionField compact controlId="ca-status" label="Status">
+            <input
+              id="ca-status"
+              value={isReadonly ? statusLabel || values.status : values.status}
+              readOnly
+              className={TransactionReadOnlyFieldClassName}
             />
-          )}
+          </TransactionField>
+          <TransactionField compact controlId="ca-liquidation-due" label="Due Date">
+            <input
+              id="ca-liquidation-due"
+              value={typeDue?.label ?? (
+                values.liquidationDueAt
+                  ? formatCashAdvanceDueAt(values.liquidationDueAt)
+                  : values.liquidationDueDate
+                    ? formatCashAdvanceDueAt(`${values.liquidationDueDate}T00:00:00.000Z`)
+                    : ""
+              )}
+              title={typeDue?.hint}
+              readOnly
+              className={TransactionReadOnlyFieldClassName}
+            />
+          </TransactionField>
           <TransactionField compact controlId="ca-date-needed" label="Date Needed">
             {isReadonly ? (
               <input id="ca-date-needed" value={dateNeededDisplay} readOnly className={TransactionReadOnlyFieldClassName} />
@@ -600,14 +593,6 @@ export function CashAdvanceDetailsFields({
                 </button>
               </div>
             )}
-          </TransactionField>
-          <TransactionField compact controlId="ca-status" label="Status">
-            <input
-              id="ca-status"
-              value={isReadonly ? statusLabel || values.status : values.status}
-              readOnly
-              className={TransactionReadOnlyFieldClassName}
-            />
           </TransactionField>
         </div>
       </TransactionSection>

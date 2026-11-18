@@ -24,6 +24,7 @@ import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modul
 export function EmployeeCashAdvanceLimitsTable({
   employees,
   canEdit,
+  canEditEmployee,
   showHeading,
   isLoading,
   isRefreshing,
@@ -31,9 +32,11 @@ export function EmployeeCashAdvanceLimitsTable({
   editing,
   onRefresh,
   onApplyLimit,
+  onEditEmployee,
 }: {
   employees: EmployeeCashAdvanceLimit[];
   canEdit: boolean;
+  canEditEmployee: boolean;
   /** Standalone page only; the embedded section header already shows the title and Live status. */
   showHeading: boolean;
   isLoading: boolean;
@@ -43,6 +46,7 @@ export function EmployeeCashAdvanceLimitsTable({
   onRefresh: () => void;
   /** Saves one limit for all checked employees; resolves true when the dialog can close. */
   onApplyLimit: (limit: number | null) => Promise<boolean>;
+  onEditEmployee: (employee: EmployeeCashAdvanceLimit) => void;
 }) {
   const [isSetLimitOpen, setIsSetLimitOpen] = useState(false);
   const { isApplying, selectedIds, setSelection } = editing;
@@ -56,7 +60,7 @@ export function EmployeeCashAdvanceLimitsTable({
         <input
           type="checkbox"
           aria-label="Select all shown employees"
-          className="h-4 w-4 accent-darknavy"
+          className="m-0 block h-4 w-4 accent-darknavy"
           checked={isAllSelected}
           ref={(input) => {
             if (input) input.indeterminate = shownSelectedCount > 0 && !isAllSelected;
@@ -83,7 +87,8 @@ export function EmployeeCashAdvanceLimitsTable({
         table={page.table}
         isLoading={isLoading}
         enableColumnReorder={false}
-        columnWidths={{ select: "3.25rem", code: "18%", limit: "15rem", actions: "8rem" }}
+        columnWidths={{ select: "3.25rem", code: "18%", name: "38%", actions: "10.5rem" }}
+        rootClassName="employee-cash-advance-limit-table"
         density="compact"
         variant="embedded"
         minWidthClassName="min-w-0"
@@ -136,7 +141,7 @@ export function EmployeeCashAdvanceLimitsTable({
             </div>
           </ModuleTableToolbar>
         }
-        renderRow={(row) => <EmployeeCashAdvanceLimitTableRow key={row.id} row={row} canEdit={canEdit} editing={editing} />}
+        renderRow={(row) => <EmployeeCashAdvanceLimitTableRow key={row.id} row={row} canEdit={canEdit} canEditEmployee={canEditEmployee} onEditEmployee={onEditEmployee} editing={editing} />}
       />
       {isSetLimitOpen && (
         <EmployeeCashAdvanceLimitSetLimitDialog

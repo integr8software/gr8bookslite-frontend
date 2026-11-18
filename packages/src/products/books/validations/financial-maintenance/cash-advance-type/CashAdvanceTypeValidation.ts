@@ -23,6 +23,7 @@ export function createCashAdvanceTypeFormSchema({ requireCode }: { requireCode: 
       .max(500, "Description must be 500 characters or fewer.")
       .nullable()
       .transform((value) => value ?? ""),
+    advanceDisbursementTypeId: z.string({ error: "Select an Advance Account." }).trim().min(1, "Select an Advance Account."),
     liquidationTermId: NullableIdSchema,
     limitText: CashAdvanceLimitTextSchema,
     dueDateBasis: CashAdvanceTypeDueDateBasisSchema.nullable(),

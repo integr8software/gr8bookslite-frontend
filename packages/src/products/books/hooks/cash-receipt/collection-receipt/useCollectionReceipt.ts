@@ -312,6 +312,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
         ...current,
         referenceNo: recordIds.join(", "),
         cashAdvanceRefundNo: "",
+        cashAdvanceRefundId: "",
         lineEntries: current.lineEntries.length ? current.lineEntries : [createBlankCollectionReceiptLineEntry()],
       }));
     }

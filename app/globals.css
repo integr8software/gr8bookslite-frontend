@@ -1936,6 +1936,19 @@ button {
   border-radius: 0;
 }
 
+.module-settings-form input.module-table-search-input:not([type="checkbox"]):not([type="radio"]) {
+  border-radius: 0.5rem;
+}
+
+.module-settings-form #company-default-cash-advance-limit {
+  border-radius: 0.375rem;
+}
+
+.employee-cash-advance-limit-table .module-table-header th:first-child {
+  padding-right: 1rem;
+  padding-left: 1rem;
+}
+
 .module-settings-form :is(input, textarea)::placeholder,
 .module-settings-form .app-advanced-dropdown-placeholder {
   color: var(--input-placeholder) !important;

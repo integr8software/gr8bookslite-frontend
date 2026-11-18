@@ -15,7 +15,7 @@ export function useCashAdvanceMaintenanceAccess() {
   const canEdit = isAdmin || hasCashAdvanceTypePermission(permissions, "update");
   const canView = canEdit || hasCashAdvanceTypePermission(permissions, "view");
 
-  return { canEdit, canView, isLoading: !isAuthSessionReady || (Boolean(accessToken) && profileQuery.isPending) };
+  return { canEdit, canView, canExport: isAdmin || hasCashAdvanceTypePermission(permissions, "export"), isLoading: !isAuthSessionReady || (Boolean(accessToken) && profileQuery.isPending) };
 }
 
 function hasCashAdvanceTypePermission(permissions: unknown[] | undefined, action: string) {

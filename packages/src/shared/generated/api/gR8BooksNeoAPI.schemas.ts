@@ -5101,8 +5101,6 @@ export interface PartyAccountingAccountsResponseDto {
   /** @nullable */
   vendorAdvanceAccount: PartyAccountingAccountSummaryResponseDto | null;
   /** @nullable */
-  employeeAdvanceAccount: PartyAccountingAccountSummaryResponseDto | null;
-  /** @nullable */
   employeePayableAccount: PartyAccountingAccountSummaryResponseDto | null;
 }
 
@@ -5195,8 +5193,6 @@ export interface PartyResponseDto {
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
   purchaseType: string[];
-  /** Employee advance Disbursement Type ID. */
-  employeeAdvanceAccount: string;
   /** Employee payable Disbursement Type ID, linked to a posting account. */
   employeePayableAccount: string;
   cashAdvanceLimit: string;
@@ -5272,8 +5268,6 @@ export interface PartyAccountingAccountIdsResponseDto {
   customerAdvanceAccount: string;
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
-  /** Default employee advance Disbursement Type ID. */
-  employeeAdvanceAccount: string;
   /** Default employee payable Disbursement Type ID, linked to a posting account. */
   employeePayableAccount: string;
 }
@@ -5312,7 +5306,6 @@ export interface PartyAccountingAccountOptionsResponseDto {
   customerAdvanceAccount: PartyAccountingAccountOptionResponseDto[];
   defaultPayableAccount: PartyAccountingAccountOptionResponseDto[];
   vendorAdvanceAccount: PartyAccountingAccountOptionResponseDto[];
-  employeeAdvanceAccount: PartyAccountingAccountOptionResponseDto[];
   employeePayableAccount: PartyAccountingAccountOptionResponseDto[];
 }
 
@@ -5421,8 +5414,6 @@ export interface PartyOptionResponseDto {
   customerAdvanceAccount?: string;
   defaultPayableAccount?: string;
   vendorAdvanceAccount?: string;
-  /** Employee advance Disbursement Type ID. */
-  employeeAdvanceAccount?: string;
   /** Employee payable Disbursement Type ID, linked to a posting account. */
   employeePayableAccount?: string;
   accountingAccounts?: PartyAccountingAccountsResponseDto;
@@ -5677,12 +5668,6 @@ export interface CreatePartyDto {
   vendorAdvanceAccount?: string | null;
   /** @nullable */
   purchaseType?: CreatePartyDtoPurchaseTypeItem[] | null;
-  /**
-     * Employee advance Disbursement Type ID.
-     * @maxLength 80
-     * @nullable
-     */
-  employeeAdvanceAccount?: string | null;
   /**
      * Employee payable Disbursement Type ID, linked to a posting account.
      * @maxLength 80
@@ -5963,12 +5948,6 @@ export interface UpdatePartyDto {
   vendorAdvanceAccount?: string | null;
   /** @nullable */
   purchaseType?: UpdatePartyDtoPurchaseTypeItem[] | null;
-  /**
-     * Employee advance Disbursement Type ID.
-     * @maxLength 80
-     * @nullable
-     */
-  employeeAdvanceAccount?: string | null;
   /**
      * Employee payable Disbursement Type ID, linked to a posting account.
      * @maxLength 80
@@ -6315,6 +6294,17 @@ export interface UpdateBankAccountStatusDto {
   status: UpdateBankAccountStatusDtoStatus;
 }
 
+export interface CashAdvanceTypeAccountOptionDto {
+  disbursementTypeId: string;
+  disbursementTypeName: string;
+  accountCode: string;
+  accountTitle: string;
+}
+
+export interface CashAdvanceTypeAccountOptionsDto {
+  options: CashAdvanceTypeAccountOptionDto[];
+}
+
 /**
  * @nullable
  */
@@ -6335,6 +6325,14 @@ export const CashAdvanceTypeResponseDtoStatus = {
 } as const;
 
 export interface CashAdvanceTypeResponseDto {
+  /** @nullable */
+  advanceDisbursementTypeId: string | null;
+  /** @nullable */
+  advanceDisbursementTypeName: string | null;
+  /** @nullable */
+  advanceAccountCode: string | null;
+  /** @nullable */
+  advanceAccountTitle: string | null;
   id: string;
   code: string;
   name: string;
@@ -6386,6 +6384,11 @@ export const SaveCashAdvanceTypeDtoDueDateBasis = {
 } as const;
 
 export interface SaveCashAdvanceTypeDto {
+  /**
+     * Advance Account Disbursement Type ID. Required for active types.
+     * @nullable
+     */
+  advanceDisbursementTypeId?: string | null;
   /**
      * Required when Cash Advance Type Maintenance numbering is Manual; generated when Auto.
      * @maxLength 120
@@ -9750,23 +9753,6 @@ export interface UpdateCashAdvanceEventDateDto {
   eventDate: string;
 }
 
-export interface CashAdvanceItemDto {
-  id?: string;
-  partyCode?: string;
-  partyName?: string;
-  /** Employee Advances disbursement type ID */
-  disbursementTypeId?: string;
-  /** Disbursement type name snapshot */
-  disbursementType?: string;
-  cashAdvanceLimit?: string;
-  cashAdvanceBalance?: string;
-  particulars?: string;
-  responsibilityCenter?: string;
-  /** Responsibility center ID */
-  responsibilityCenterId?: string;
-  amount?: string;
-}
-
 export interface CashAdvanceAccountingEntryDto {
   id?: string;
   accountCode?: string;
@@ -9814,6 +9800,8 @@ export interface CreateCashAdvanceDto {
   cashAdvanceTypeId?: string;
   /** Expected arrival or activity completion date for event-based types. */
   expectedEventDate?: string;
+  /** Exact expected arrival/completion instant, including timezone. */
+  expectedEventAt?: string;
   /** Liquidation Term ID selected for this Cash Advance. */
   liquidationTermId?: string;
   /** Liquidation Term name used when the due date was set. */
@@ -9825,8 +9813,18 @@ export interface CreateCashAdvanceDto {
   transactionNo?: string;
   /** Legacy alias for transactionNo */
   transNo?: string;
+  /** Advance Recipient: employee Party code accountable for the funds. */
   partyCode?: string;
+  /** Advance Recipient name. */
   partyName?: string;
+  /** Requestor Party code (who files the request). */
+  requestorCode?: string;
+  /** Requestor name. */
+  requestorName?: string;
+  /** Requested Cash Advance amount. */
+  amount?: string;
+  /** @maxLength 500 */
+  particulars?: string;
   projectName?: string;
   projectCode?: string;
   /** Project ID */
@@ -9852,7 +9850,6 @@ export interface CreateCashAdvanceDto {
   /** To Account No. for bank transfer */
   toAccountNo?: string;
   status?: CreateCashAdvanceDtoStatus;
-  items?: CashAdvanceItemDto[];
   accountingEntries?: CashAdvanceAccountingEntryDto[];
 }
 
@@ -9888,7 +9885,10 @@ export interface CashAdvanceRecordResponseDto {
   cashAdvanceTypeId?: string | null;
   cashAdvanceTypeName?: string;
   expectedEventDate?: string;
+  /** Exact expected arrival/completion instant, including timezone. */
+  expectedEventAt?: string;
   actualEventDate?: string;
+  actualEventAt?: string;
   id: string;
   transactionNo: string;
   /** @nullable */
@@ -9923,6 +9923,17 @@ export interface CashAdvanceRecordResponseDto {
   documentDate: string;
   partyCode: string;
   partyName: string;
+  /** Requestor Party code. */
+  requestorCode?: string;
+  /** Requestor name. */
+  requestorName?: string;
+  /** Particulars. */
+  particulars?: string;
+  /**
+     * Approved amount when approval amounts are enabled.
+     * @nullable
+     */
+  approvedAmount?: string | null;
   projectCode?: string;
   projectName?: string;
   projectRef?: string;
@@ -10030,6 +10041,79 @@ export interface CashAdvanceSettlementCandidateDto {
 
 export interface CashAdvanceSettlementCandidatesResponseDto {
   records: CashAdvanceSettlementCandidateDto[];
+}
+
+export interface CashAdvanceJournalRowDto {
+  id: string;
+  lineNumber: number;
+  accountCode: string;
+  accountTitle: string;
+  particulars: string;
+  /** Amount in journal currency, as a decimal string. */
+  debit: string;
+  credit: string;
+}
+
+export interface CashAdvancePostedJournalDto {
+  currencyCode: string;
+  rows: CashAdvanceJournalRowDto[];
+  totalDebit: string;
+  totalCredit: string;
+  variance: string;
+}
+
+export type CashAdvanceAccountingDocumentDtoType = typeof CashAdvanceAccountingDocumentDtoType[keyof typeof CashAdvanceAccountingDocumentDtoType];
+
+
+export const CashAdvanceAccountingDocumentDtoType = {
+  CV: 'CV',
+  DV: 'DV',
+  JV: 'JV',
+  AR: 'AR',
+  CR: 'CR',
+  OR: 'OR',
+} as const;
+
+export type CashAdvanceAccountingDocumentDtoPurpose = typeof CashAdvanceAccountingDocumentDtoPurpose[keyof typeof CashAdvanceAccountingDocumentDtoPurpose];
+
+
+export const CashAdvanceAccountingDocumentDtoPurpose = {
+  ADVANCE_RELEASE: 'ADVANCE_RELEASE',
+  LIQUIDATION: 'LIQUIDATION',
+  REIMBURSEMENT: 'REIMBURSEMENT',
+  REFUND: 'REFUND',
+} as const;
+
+export type CashAdvanceAccountingDocumentDtoAvailability = typeof CashAdvanceAccountingDocumentDtoAvailability[keyof typeof CashAdvanceAccountingDocumentDtoAvailability];
+
+
+export const CashAdvanceAccountingDocumentDtoAvailability = {
+  AVAILABLE: 'AVAILABLE',
+  UNPOSTED: 'UNPOSTED',
+  MISSING_JOURNAL: 'MISSING_JOURNAL',
+  MISSING_DOCUMENT: 'MISSING_DOCUMENT',
+  FORBIDDEN: 'FORBIDDEN',
+} as const;
+
+export interface CashAdvanceAccountingDocumentDto {
+  key: string;
+  type: CashAdvanceAccountingDocumentDtoType;
+  documentId: string;
+  /** @nullable */
+  number: string | null;
+  /** @nullable */
+  documentDate: string | null;
+  purpose: CashAdvanceAccountingDocumentDtoPurpose;
+  status: string;
+  currencyCode: string;
+  sharedVoucher: boolean;
+  availability: CashAdvanceAccountingDocumentDtoAvailability;
+  /** @nullable */
+  journal: CashAdvancePostedJournalDto | null;
+}
+
+export interface CashAdvanceAccountingEntriesResponseDto {
+  documents: CashAdvanceAccountingDocumentDto[];
 }
 
 export type LinkCashAdvanceDocumentDtoDocumentType = typeof LinkCashAdvanceDocumentDtoDocumentType[keyof typeof LinkCashAdvanceDocumentDtoDocumentType];
@@ -10161,6 +10245,24 @@ export interface CashAdvanceCopyFromCandidatesResponseDto {
   pagination: PaginationMetaDto;
 }
 
+export interface CreateCashAdvanceQuickEntryDto {
+  /**
+     * Branch Unit ID applied to every entry
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * One Cash Advance draft is created per entry.
+     * @minItems 1
+     */
+  entries: CreateCashAdvanceDto[];
+}
+
+export interface CashAdvanceQuickEntryResponseDto {
+  /** Transaction numbers of the created drafts, in entry order. */
+  transactionNos: string[];
+}
+
 export type UpdateCashAdvanceDtoStatus = typeof UpdateCashAdvanceDtoStatus[keyof typeof UpdateCashAdvanceDtoStatus];
 
 
@@ -10196,6 +10298,8 @@ export interface UpdateCashAdvanceDto {
   cashAdvanceTypeId?: string;
   /** Expected arrival or activity completion date for event-based types. */
   expectedEventDate?: string;
+  /** Exact expected arrival/completion instant, including timezone. */
+  expectedEventAt?: string;
   /** Liquidation Term ID selected for this Cash Advance. */
   liquidationTermId?: string;
   /** Liquidation Term name used when the due date was set. */
@@ -10207,8 +10311,18 @@ export interface UpdateCashAdvanceDto {
   transactionNo?: string;
   /** Legacy alias for transactionNo */
   transNo?: string;
+  /** Advance Recipient: employee Party code accountable for the funds. */
   partyCode?: string;
+  /** Advance Recipient name. */
   partyName?: string;
+  /** Requestor Party code (who files the request). */
+  requestorCode?: string;
+  /** Requestor name. */
+  requestorName?: string;
+  /** Requested Cash Advance amount. */
+  amount?: string;
+  /** @maxLength 500 */
+  particulars?: string;
   projectName?: string;
   projectCode?: string;
   /** Project ID */
@@ -10234,7 +10348,6 @@ export interface UpdateCashAdvanceDto {
   /** To Account No. for bank transfer */
   toAccountNo?: string;
   status?: UpdateCashAdvanceDtoStatus;
-  items?: CashAdvanceItemDto[];
   accountingEntries?: CashAdvanceAccountingEntryDto[];
 }
 
@@ -16691,7 +16804,7 @@ export interface CashVoucherDetailResponseDto {
      */
   referenceId?: string | null;
   /**
-     * Cash Advance source detail ID
+     * Copy From source: the Cash Advance ID (one source per Cash Advance). Name kept for client compatibility.
      * @nullable
      */
   cashAdvanceDetailId?: string | null;
@@ -17058,7 +17171,7 @@ export interface CashVoucherDetailDto {
      */
   referenceId?: string | null;
   /**
-     * Cash Advance source detail ID
+     * Copy From source: the Cash Advance ID (one source per Cash Advance). Name kept for client compatibility.
      * @nullable
      */
   cashAdvanceDetailId?: string | null;
@@ -17626,7 +17739,7 @@ export interface DisbursementVoucherDetailResponseDto {
      */
   referenceId?: string | null;
   /**
-     * Cash Advance source detail ID
+     * Copy From source: the Cash Advance ID (one source per Cash Advance). Name kept for client compatibility.
      * @nullable
      */
   cashAdvanceDetailId?: string | null;
@@ -17995,7 +18108,7 @@ export interface DisbursementVoucherDetailDto {
      */
   referenceId?: string | null;
   /**
-     * Cash Advance source detail ID
+     * Copy From source: the Cash Advance ID (one source per Cash Advance). Name kept for client compatibility.
      * @nullable
      */
   cashAdvanceDetailId?: string | null;

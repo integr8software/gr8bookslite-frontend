@@ -73,7 +73,6 @@ export type PartyInformationRecord = {
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
   purchaseType?: PartyPurchaseType[];
-  employeeAdvanceAccount: string;
   employeePayableAccount: string;
   cashAdvanceLimit?: string;
   termId: string;
@@ -132,7 +131,6 @@ export type PartyInformationFormValues = {
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
   purchaseType: PartyPurchaseType[];
-  employeeAdvanceAccount: string;
   employeePayableAccount: string;
   cashAdvanceLimit: string;
   termId: string;
@@ -198,7 +196,6 @@ export type PartyInformationFormErrors = Partial<{
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
   purchaseType: string;
-  employeeAdvanceAccount: string;
   employeePayableAccount: string;
   cashAdvanceLimit: string;
   termId: string;
@@ -358,7 +355,7 @@ export type PartyInformationDetailsFieldsProps = {
   canAddPaymentType?: boolean;
   onAddBank?: () => void;
   onAddAccountTitle?: (field: PartyAccountingAccountField) => void;
-  onAddDisbursementType?: (field?: "employeeAdvanceAccount" | "employeePayableAccount") => void;
+  onAddDisbursementType?: (field?: "employeePayableAccount") => void;
   onAddTerm?: (field: "termId" | "liquidationTermId") => void;
   onAddResponsibilityCenter?: () => void;
   onAddPaymentType?: () => void;
@@ -395,11 +392,14 @@ export type PartyAddressContainerProps = {
 
 export type PartyManagementDrawerProps = {
   description?: string;
+  editRecord?: PartyInformationRecord;
   isOpen: boolean;
   isPending: boolean;
   onAddRecord: (record: PartyInformationRecord) => Promise<PartyInformationRecord>;
   onClose: () => void;
   onCreateParty: (record: PartyInformationRecord) => void;
+  onUpdateRecord?: (record: PartyInformationRecord) => Promise<PartyInformationRecord>;
+  onUpdateParty?: (record: PartyInformationRecord) => void;
   records: PartyInformationRecord[];
   suggestedPartyType?: PartyType;
   title?: string;
@@ -481,7 +481,6 @@ export type PartyAccountingAccountField =
   | "customerAdvanceAccount"
   | "defaultPayableAccount"
   | "defaultReceivableAccount"
-  | "employeeAdvanceAccount"
   | "employeePayableAccount"
   | "vendorAdvanceAccount";
 
@@ -549,7 +548,6 @@ export type PartyImportColumnId =
   | "customerAdvanceAccount"
   | "defaultPayableAccount"
   | "vendorAdvanceAccount"
-  | "employeeAdvanceAccount"
   | "employeePayableAccount"
   | "cashAdvanceLimit"
   | "defaultResponsibilityCenterName"

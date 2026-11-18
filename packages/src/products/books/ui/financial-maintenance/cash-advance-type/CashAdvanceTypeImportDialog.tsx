@@ -1,5 +1,8 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { fetchCashAdvanceDisbursementTypeOptions } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import {
@@ -49,13 +52,15 @@ export function CashAdvanceTypeImportDialog({
   onImport: (rows: CashAdvanceTypeImport[]) => Promise<void>;
 }) {
   const [numberingMode, setNumberingMode] = useState<"Auto" | "Manual">("Auto");
+  const advanceAccountsQuery = useQuery({ queryKey: CashAdvanceQueryKeys.disbursementTypeOptions(), queryFn: fetchCashAdvanceDisbursementTypeOptions });
+  const advanceAccounts = advanceAccountsQuery.data;
   const termsQuery = useTermDropdownOptions({ includeHours: true });
   const paymentTypesQuery = usePaymentTypeLookup();
   const terms = termsQuery.terms;
   const paymentTypes = paymentTypesQuery.data;
   const lookups = useMemo(
-    () => ({ existing, terms, paymentTypes: paymentTypes ?? [], numberingMode }),
-    [existing, terms, paymentTypes, numberingMode],
+    () => ({ advanceAccounts: (advanceAccounts ?? []).map((item) => ({ value: item.disbursementTypeId, name: item.disbursementTypeName })), existing, terms, paymentTypes: paymentTypes ?? [], numberingMode }),
+    [advanceAccounts, existing, terms, paymentTypes, numberingMode],
   );
   const termOptions = useMemo(() => ["", ...termsQuery.options.map((option) => option.name)], [termsQuery.options]);
   const paymentMethodOptions = useMemo(() => ["", ...(paymentTypes ?? []).map((option) => option.name)], [paymentTypes]);
@@ -185,6 +190,7 @@ export function CashAdvanceTypeImportDialog({
                       key={row.id}
                       row={row}
                       isSelected={importDialog.selectedRowIds.has(row.id)}
+                      advanceAccountOptions={(advanceAccounts ?? []).map((item) => item.disbursementTypeName)}
                       termOptions={termOptions}
                       paymentMethodOptions={paymentMethodOptions}
                       onUpdateCell={importDialog.updatePreviewCell}

@@ -191,7 +191,7 @@ function OfficialReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
-        {isReadonly && recordId ? <OfficialReceiptProcessTracker documentId={recordId} receiptNo={receiptForm.values.receiptNo} /> : null}
+        {recordId || receiptForm.values.cashAdvanceRefundId ? <OfficialReceiptProcessTracker documentId={recordId} receiptNo={receiptForm.values.receiptNo} copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]} /> : null}
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <OfficialReceiptDetailsForm

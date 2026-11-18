@@ -12,7 +12,6 @@ const EmptyPartyAccountingAccountIds: PartyAccountingAccountIds = {
   customerAdvanceAccount: "",
   defaultPayableAccount: "",
   defaultReceivableAccount: "",
-  employeeAdvanceAccount: "",
   employeePayableAccount: "",
   vendorAdvanceAccount: "",
 };
@@ -21,7 +20,6 @@ const EmptyPartyAccountingAccountOptions: PartyAccountingAccountOptions = {
   customerAdvanceAccount: [],
   defaultPayableAccount: [],
   defaultReceivableAccount: [],
-  employeeAdvanceAccount: [],
   employeePayableAccount: [],
   vendorAdvanceAccount: [],
 };

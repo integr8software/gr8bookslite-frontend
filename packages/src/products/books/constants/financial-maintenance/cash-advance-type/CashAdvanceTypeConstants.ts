@@ -1,4 +1,5 @@
-import type { ColumnDef, SortingState, VisibilityState } from "@tanstack/react-table";
+import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/types/module/module-table/ModuleTableExportTypes";
+import type { ColumnDef, ColumnSizingState, SortingState, VisibilityState } from "@tanstack/react-table";
 import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type { CashAdvanceType } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-type/CashAdvanceTypeApi";
 import type {
@@ -10,6 +11,9 @@ import type {
 export const CashAdvanceTypeHref = MODULE_ROUTE_MAP.CATM;
 
 export const CashAdvanceTypeTableColumns: ColumnDef<CashAdvanceType>[] = [
+  { accessorKey: "advanceDisbursementTypeName", header: "Advance Disbursement Type", size: 240, meta: { label: "Advance Disbursement Type" } },
+  { accessorKey: "advanceAccountTitle", header: "Advance Account", size: 240, meta: { label: "Advance Account" } },
+  { accessorKey: "advanceAccountCode", header: "Account Code", size: 160, meta: { label: "Account Code" } },
   { accessorKey: "code", header: "CA Type Code", size: 150, meta: { label: "CA Type Code" } },
   { accessorKey: "name", header: "Cash Advance Type Name", size: 280, meta: { label: "Cash Advance Type Name" } },
   { accessorKey: "liquidationTermName", header: "Liquidation Term", size: 220, meta: { label: "Liquidation Term" } },
@@ -26,9 +30,10 @@ export const CashAdvanceTypeTableColumns: ColumnDef<CashAdvanceType>[] = [
     id: "actions",
     header: "Action",
     size: 168,
+    minSize: 168,
     enableSorting: false,
     enableHiding: false,
-    meta: { label: "Action", className: "text-center" },
+    meta: { label: "Action", className: "text-center", preserveWidth: true },
   },
 ];
 
@@ -37,6 +42,10 @@ export const CashAdvanceTypeDefaultColumnOrder = CashAdvanceTypeTableColumns.map
 );
 export const CashAdvanceTypeDefaultColumnVisibility: VisibilityState = {
   code: false,
+  advanceAccountTitle: false,
+  advanceAccountCode: false,
+  advanceDisbursementTypeName: false,
+  dueDateBasis: false,
   defaultPaymentTypeName: false,
   description: false,
   createdBy: false,
@@ -44,6 +53,7 @@ export const CashAdvanceTypeDefaultColumnVisibility: VisibilityState = {
   updatedBy: false,
   updatedAt: false,
 };
+export const CashAdvanceTypeDefaultColumnSizing: ColumnSizingState = {};
 // Liquidation clock start for a Cash Advance Type. Empty inherits the Module Settings default.
 export const CashAdvanceTypeDueDateBasisOptions = [
   { value: "", label: "Use Module Settings default" },
@@ -66,6 +76,7 @@ export const CashAdvanceTypeImportHeaders = [
   "Due Date Basis",
   "Default Payment Method",
   "Status",
+  "Advance Account",
 ] as const;
 
 export const CashAdvanceTypeImportFieldOrder: CashAdvanceTypeImportColumnId[] = [
@@ -77,6 +88,7 @@ export const CashAdvanceTypeImportFieldOrder: CashAdvanceTypeImportColumnId[] = 
   "dueDateBasis",
   "defaultPaymentMethod",
   "status",
+  "advanceAccount",
 ];
 
 export const CashAdvanceTypeImportDefaultColumnIndexes = Object.fromEntries(
@@ -92,6 +104,7 @@ export const CashAdvanceTypeImportDefaultColumnWidths: CashAdvanceTypeImportColu
   dueDateBasis: 210,
   defaultPaymentMethod: 200,
   status: 130,
+  advanceAccount: 240,
 };
 
 export const CashAdvanceTypeImportColumnHeaders: CashAdvanceTypeImportColumnHeader[] = [
@@ -103,6 +116,7 @@ export const CashAdvanceTypeImportColumnHeaders: CashAdvanceTypeImportColumnHead
   { className: "px-3", id: "dueDateBasis", label: "Due Date Basis" },
   { className: "px-3", id: "defaultPaymentMethod", label: "Default Payment Method" },
   { className: "px-3", id: "status", label: "Status" },
+  { className: "px-3", id: "advanceAccount", label: "Advance Account *" },
 ];
 
 export const CashAdvanceTypeImportPreviewColumnCount = CashAdvanceTypeImportFieldOrder.length + 1;
@@ -113,3 +127,17 @@ export const CashAdvanceTypeImportStatusLabels: Record<(typeof CashAdvanceTypeIm
   ACTIVE: "Active",
   INACTIVE: "Inactive",
 };
+
+export const CashAdvanceTypeExportColumns: ModuleTableExportColumn<CashAdvanceType>[] = [
+  { header: "Code", value: "code" },
+  { header: "Name", value: "name" },
+  { header: "Description", value: "description" },
+  { header: "Liquidation Term", value: "liquidationTermName" },
+  { header: "Limit", value: "limit" },
+  { header: "Due Date Basis", value: "dueDateBasis" },
+  { header: "Default Payment Method", value: "defaultPaymentTypeName" },
+  { header: "Status", value: "status" },
+  { header: "Advance Account", value: "advanceDisbursementTypeName" },
+  { header: "Account Code", value: "advanceAccountCode" },
+  { header: "Account Title", value: "advanceAccountTitle" },
+];

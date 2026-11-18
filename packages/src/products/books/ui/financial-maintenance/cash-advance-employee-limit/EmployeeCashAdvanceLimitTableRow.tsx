@@ -1,13 +1,11 @@
 import type { Row } from "@tanstack/react-table";
 import { Check, UserPen, X } from "lucide-react";
-import { PartyManagementHref } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import type { EmployeeCashAdvanceLimitEditing } from "@gr8books/frontend/products/books/hooks/financial-maintenance/cash-advance-employee-limit/useEmployeeCashAdvanceLimitEditing";
 import type { EmployeeCashAdvanceLimit } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitApi";
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
 import { ModuleTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleTooltip";
 import {
   ModuleTableActionButton,
-  ModuleTableActionLink,
   ModuleTableActions,
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
 import { getColumnMetaClassName, joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
@@ -16,10 +14,14 @@ import { formatMoneyNumberDisplayValue } from "@gr8books/frontend/shared/utils/m
 export function EmployeeCashAdvanceLimitTableRow({
   row,
   canEdit,
+  canEditEmployee,
+  onEditEmployee,
   editing,
 }: {
   row: Row<EmployeeCashAdvanceLimit>;
   canEdit: boolean;
+  canEditEmployee: boolean;
+  onEditEmployee: (employee: EmployeeCashAdvanceLimit) => void;
   editing: EmployeeCashAdvanceLimitEditing;
 }) {
   const employee = row.original;
@@ -34,7 +36,7 @@ export function EmployeeCashAdvanceLimitTableRow({
       {row.getVisibleCells().map((cell) => (
         <td
           key={cell.id}
-          className={`px-4 py-2 align-middle text-sm text-darknavy ${getColumnMetaClassName(cell.column.columnDef.meta) ?? ""}`}
+          className={`px-4 py-2 align-middle text-sm text-darknavy ${cell.column.id === "limit" ? "text-left" : ""} ${getColumnMetaClassName(cell.column.columnDef.meta) ?? ""}`}
         >
           {cell.column.id === "select" ? (
             <input
@@ -43,11 +45,11 @@ export function EmployeeCashAdvanceLimitTableRow({
               disabled={editing.isApplying}
               onChange={(event) => editing.toggleSelected(employee.id, event.target.checked)}
               aria-label={`Select ${employee.name}`}
-              className="h-4 w-4 accent-darknavy"
+              className="mx-auto my-0 block h-4 w-4 accent-darknavy"
             />
           ) : cell.column.id === "limit" ? (
             isEditing ? (
-              <div className="grid justify-items-end gap-1">
+              <div className="grid justify-items-start gap-1">
                 <MoneyNumberField
                   autoFocus
                   aria-label={`Cash Advance limit for ${employee.name}`}
@@ -78,7 +80,7 @@ export function EmployeeCashAdvanceLimitTableRow({
               <span>{employee.limit === null ? "No limit set" : formatMoneyNumberDisplayValue(employee.limit)}</span>
             )
           ) : cell.column.id === "actions" ? (
-            <ModuleTableActions className="w-full min-w-max flex-nowrap !justify-center">
+            <ModuleTableActions className="w-full flex-nowrap !justify-center">
               {isEditing ? (
                 <>
                   <ModuleTooltip position="top" title="Save">
@@ -113,14 +115,16 @@ export function EmployeeCashAdvanceLimitTableRow({
                       />
                     </ModuleTooltip>
                   )}
-                  <ModuleTooltip align="end" position="top" title="Edit Employee">
-                    <ModuleTableActionLink
-                      variant="neutral"
-                      icon={UserPen}
-                      href={`${PartyManagementHref}/edit/${employee.id}`}
-                      label={`Edit employee ${employee.name}`}
-                    />
-                  </ModuleTooltip>
+                  {canEditEmployee && (
+                    <ModuleTooltip align="end" position="top" title="Edit Employee">
+                      <ModuleTableActionButton
+                        variant="neutral"
+                        icon={UserPen}
+                        label={`Edit employee ${employee.name}`}
+                        onClick={() => onEditEmployee(employee)}
+                      />
+                    </ModuleTooltip>
+                  )}
                 </>
               )}
             </ModuleTableActions>

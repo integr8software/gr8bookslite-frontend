@@ -12,6 +12,8 @@ import {
   type EmployeeCashAdvanceLimit,
 } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitApi";
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { fetchPartyManagementRecord } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { EmployeeCashAdvanceLimitsTable } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-employee-limit/EmployeeCashAdvanceLimitsTable";
 import { CashAdvanceEmployeeLimitHeader } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitHeader";
@@ -33,6 +35,7 @@ export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedde
   const [error, setError] = useState("");
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isAddEmployeeOpen, setIsAddEmployeeOpen] = useState(false);
+  const [editEmployee, setEditEmployee] = useState<PartyInformationRecord | null>(null);
   // Limits are edited inline in the table; CashAdvanceEmployeeLimitDrawer is kept but no longer opened from this list.
   const editing = useEmployeeCashAdvanceLimitEditing({ employees, onSaved: applySavedLimits });
 
@@ -101,6 +104,15 @@ export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedde
     }
   }
 
+  async function openEditEmployee(employee: EmployeeCashAdvanceLimit) {
+    if (!partyStore.permissions.canUpdate) return;
+    try {
+      setEditEmployee(await fetchPartyManagementRecord(employee.id));
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Could not load this employee.");
+    }
+  }
+
   if (!access.isLoading && !access.canView) {
     return <div className="p-6">You do not have permission to view employee Cash Advance limits.</div>;
   }
@@ -149,6 +161,7 @@ export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedde
         <EmployeeCashAdvanceLimitsTable
           employees={employees}
           canEdit={access.canEdit}
+          canEditEmployee={!partyStore.isLoading && partyStore.permissions.canUpdate}
           showHeading={!embedded}
           isLoading={loading || access.isLoading}
           isRefreshing={refreshing && !loading}
@@ -156,6 +169,7 @@ export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedde
           editing={editing}
           onRefresh={() => void refresh()}
           onApplyLimit={applyLimitToSelected}
+          onEditEmployee={(employee) => void openEditEmployee(employee)}
         />
       </div>
       {isAddEmployeeOpen && (
@@ -169,6 +183,22 @@ export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedde
           onAddRecord={partyStore.addRecord}
           onClose={() => setIsAddEmployeeOpen(false)}
           onCreateParty={() => void refresh()}
+        />
+      )}
+      {editEmployee && (
+        <PartyManagementDrawer
+          key={editEmployee.id}
+          isOpen
+          isPending={partyStore.isMutating}
+          editRecord={editEmployee}
+          records={partyStore.records}
+          title="Edit Employee"
+          description="Update this employee's Party Management details."
+          onAddRecord={partyStore.addRecord}
+          onUpdateRecord={partyStore.updateRecord}
+          onClose={() => setEditEmployee(null)}
+          onCreateParty={() => {}}
+          onUpdateParty={() => void refresh()}
         />
       )}
       {access.canEdit && isImportOpen && (

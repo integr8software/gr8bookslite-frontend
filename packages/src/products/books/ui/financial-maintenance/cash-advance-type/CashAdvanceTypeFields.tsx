@@ -1,5 +1,7 @@
 "use client";
 
+import { useCashAdvanceTypeAdvanceAccount } from "@gr8books/frontend/products/books/hooks/financial-maintenance/cash-advance-type/useCashAdvanceTypeAdvanceAccount";
+import { DisbursementTypeQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeQuickAddDialog";
 import { useState } from "react";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
@@ -33,17 +35,11 @@ export function CashAdvanceTypeFields({
   const [isPaymentTypeDialogOpen, setIsPaymentTypeDialogOpen] = useState(false);
   const canAddPaymentType = usePaymentTypeStore((state) => state.permissions.canCreate);
   const isReadonly = mode === "view";
+  const advanceAccount = useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly });
+
   return (
     <>
       <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
-        <FormField label="Cash Advance Type Code" required={mode === "add" && numberingMode === "Manual"}>
-          <input
-            value={draft.code}
-            readOnly={mode !== "add" || numberingMode === "Auto"}
-            placeholder={mode === "add" && numberingMode === "Auto" ? "Generated on save" : "Enter Cash Advance Type Code"}
-            onChange={(event) => setDraft({ ...draft, code: event.target.value })}
-          />
-        </FormField>
         <FormField label="Cash Advance Type Name" required>
           <input
             value={draft.name}
@@ -51,6 +47,34 @@ export function CashAdvanceTypeFields({
             placeholder="Enter Cash Advance Type Name"
             onChange={(event) => setDraft({ ...draft, name: event.target.value })}
           />
+        </FormField>
+        <FormField label="Cash Advance Type Code" required={mode === "add" && numberingMode === "Manual"}>
+          <input
+            value={mode === "add" && numberingMode === "Auto" ? "" : draft.code}
+            readOnly={mode !== "add" || numberingMode === "Auto"}
+            placeholder={mode === "add" && numberingMode === "Auto" ? "Auto-generated on save" : "Enter Cash Advance Type Code"}
+            onChange={(event) => setDraft({ ...draft, code: event.target.value })}
+          />
+        </FormField>
+        <FormField label="Advance Account" required>
+          <AppAdvancedDropdown
+            readOnly={isReadonly}
+            value={draft.advanceDisbursementTypeId ?? ""}
+            options={advanceAccount.options}
+            addAction={advanceAccount.canAdd ? { label: "Add Disbursement Type", onClick: advanceAccount.openDialog } : undefined}
+            emptyMessage={advanceAccount.isError ? "Unable to load Advance Accounts." : "No active Advance Accounts found."}
+            placeholder="Select Advance Account"
+            searchPlaceholder="Search Disbursement Type"
+            onChange={advanceAccount.selectAccount}
+          />
+          {advanceAccount.isError && !isReadonly && (
+            <button type="button" className="text-left text-sm text-coralpink underline" onClick={advanceAccount.retry}>
+              Unable to load Advance Accounts. Retry
+            </button>
+          )}
+        </FormField>
+        <FormField label="Account Title">
+          <input value={draft.advanceAccountTitle ?? ""} readOnly />
         </FormField>
         <FormField label="Liquidation Term">
           <AppAdvancedDropdown
@@ -145,6 +169,13 @@ export function CashAdvanceTypeFields({
           />
         </FormField>
       </div>
+      {advanceAccount.isDialogOpen && (
+        <DisbursementTypeQuickAddDialog
+          isOpen
+          onClose={advanceAccount.closeDialog}
+          onSaved={advanceAccount.handleSaved}
+        />
+      )}
       {isTermDialogOpen && termDropdown.permissions.canCreate && (
         <TermsMaintenanceQuickAddDialog
           isOpen

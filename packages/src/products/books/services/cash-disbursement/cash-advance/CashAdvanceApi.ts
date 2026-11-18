@@ -1,4 +1,5 @@
 import {
+  cashAdvanceControllerCreateQuickEntryV1,
   cashAdvanceControllerCreateV1,
   cashAdvanceControllerEmployeeBalancesV1,
   cashAdvanceControllerFindAllV1,
@@ -16,11 +17,11 @@ import type {
   CashAdvanceListResponseDto,
   CashAdvanceSingleResponseDto,
   CreateCashAdvanceDto,
+  CreateCashAdvanceQuickEntryDto,
   UpdateCashAdvanceDto,
   UpdateCashAdvanceStatusDtoStatus,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
-import { fetchDisbursementTypeOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeApi";
 import { fetchResponsibilityCenterLookupOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
 import { cleanCopyFromQueryParams } from "@gr8books/frontend/shared/utils/query.util";
@@ -79,6 +80,7 @@ export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementC
     remarks: candidate.remarks?.trim() ? candidate.remarks : `Refund of Cash Advance ${candidate.transactionNo}`,
     paymentType: "Cash",
     cashAdvanceRefundNo: candidate.transactionNo,
+    cashAdvanceRefundId: candidate.id,
   };
 }
 
@@ -114,21 +116,6 @@ export async function fetchCashAdvancePartyOptions() {
   const options = await fetchPartyLookupOptions({ detail: "complete" });
 
   return options.map((party) => {
-    const rawAccountingAccounts = party.accountingAccounts as
-      | {
-          employeeAdvanceAccount?: {
-            id?: string;
-            accountCode?: string;
-            accountTitle?: string;
-          } | null;
-        }
-      | undefined;
-
-    const employeeAdvance = rawAccountingAccounts?.employeeAdvanceAccount;
-    const employeeAdvanceDisbursementTypeId = party.employeeAdvanceAccount ? String(party.employeeAdvanceAccount) : undefined;
-    const employeeAdvanceAccountCode = employeeAdvance?.accountCode ?? undefined;
-    const employeeAdvanceAccountTitle = employeeAdvance?.accountTitle ?? undefined;
-
     return {
       name: party.partyName,
       label: party.partyCode,
@@ -141,39 +128,19 @@ export async function fetchCashAdvancePartyOptions() {
       cashAdvanceLimit: String(party.cashAdvanceLimit ?? ""),
       totalCashAdvance: String(party.totalCashAdvance ?? "0.00"),
       availableCashAdvance: String(party.availableCashAdvance ?? ""),
-      employeeAdvanceDisbursementTypeId,
       defaultResponsibilityCenterName: party.defaultResponsibilityCenterName ?? "",
       defaultPaymentTypeId: party.defaultPaymentTypeId,
       defaultPaymentTypeName: party.defaultPaymentTypeName,
       defaultBankAccountId: party.defaultBankAccountId,
       defaultBank: party.defaultBank,
       defaultBankAccountNo: party.defaultBankAccountNo,
-      employeeAdvanceAccountCode,
-      employeeAdvanceAccountTitle,
     };
   });
 }
 
 export async function fetchCashAdvanceDisbursementTypeOptions() {
-  const options = await fetchDisbursementTypeOptions("disbursement");
-
-  return options
-    .filter(
-      (option) =>
-        Boolean(option.chartAccountId) &&
-        Boolean(option.accountCode) &&
-        Boolean(option.accountTitle),
-    )
-    .map((option) => ({
-      name: option.defaultAccountName,
-      label: option.defaultAccountName,
-      value: option.id,
-      accountId: option.chartAccountId ?? undefined,
-      accountCode: option.accountCode ?? "",
-      accountTitle: option.accountTitle ?? "",
-      disbursementTypeId: option.id,
-      disbursementTypeName: option.defaultAccountName,
-    }));
+  const { options } = (await ApiClient.get<{ options: { disbursementTypeId: string; disbursementTypeName: string; accountCode: string; accountTitle: string }[] }>("/maintenance/cash-advance-type/advance-accounts")).data;
+  return options.map((option) => ({ ...option, name: option.disbursementTypeName, label: option.disbursementTypeName, value: option.disbursementTypeId }));
 }
 
 export async function fetchCashAdvanceResponsibilityCenters() {
@@ -263,6 +230,16 @@ export async function updateCashAdvanceApi(
   return mapCashAdvanceResponseFromApi(response);
 }
 
+/** Quick Entry: one draft Cash Advance per entry, all-or-nothing. Errors are prefixed with "Row N:". */
+export async function createCashAdvanceQuickEntryApi(
+  entries: CreateCashAdvanceDto[],
+  options?: CashAdvanceApiOptions,
+): Promise<string[]> {
+  const payload: CreateCashAdvanceQuickEntryDto = { branchUnitId: options?.branchUnitId, entries };
+  const response = await cashAdvanceControllerCreateQuickEntryV1(payload);
+  return (response as unknown as { transactionNos?: string[] }).transactionNos ?? [];
+}
+
 export async function deleteCashAdvanceApi(id: string): Promise<void> {
   await cashAdvanceControllerRemoveV1(id);
 }
@@ -306,25 +283,19 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     documentDate: values.documentDate,
     cashAdvanceTypeId: values.cashAdvanceTypeId || undefined,
     expectedEventDate: values.expectedEventDate || undefined,
+    expectedEventAt: values.expectedEventAt || undefined,
     liquidationDueDate: values.liquidationDueDate || undefined,
     liquidationTermId: values.liquidationTermId,
     dateNeededAt: values.dateNeededAt || undefined,
     exchangeRate: values.exchangeRate,
-    items: (values.items || []).filter((item) => item.partyCode.trim() || item.partyName.trim() || item.amount.trim())
-      .map((item) => ({
-        id: item.id,
-        partyCode: item.partyCode,
-        partyName: item.partyName,
-        disbursementTypeId: item.disbursementTypeId,
-        disbursementType: item.disbursementType,
-        cashAdvanceBalance: item.cashAdvanceBalance,
-        cashAdvanceLimit: item.cashAdvanceLimit,
-        particulars: withCashAdvanceRemarksFallback(item, values.remarks).particulars,
-        amount: item.amount,
-        responsibilityCenter: item.responsibilityCenter,
-      })),
+    // Advance Recipient (employee accountable for the funds) and Requestor.
     partyCode: values.partyCode,
     partyName: values.partyName,
+    requestorCode: values.requestorCode,
+    requestorName: values.requestorName,
+    amount: values.amount.replaceAll(",", "").trim() || "0",
+    particulars: withCashAdvanceRemarksFallback({ particulars: values.particulars }, values.remarks).particulars,
+    responsibilityCenter: values.responsibilityCenter,
     paymentMethod: values.paymentMethod,
     fromBankId: values.fromBankId,
     fromAccountNo: values.fromAccountNo,
@@ -361,6 +332,8 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     cashAdvanceTypeName: String(record.cashAdvanceTypeName ?? ""),
     expectedEventDate: String(record.expectedEventDate ?? formValues?.expectedEventDate ?? ""),
     actualEventDate: String(record.actualEventDate ?? formValues?.actualEventDate ?? ""),
+    expectedEventAt: String(record.expectedEventAt ?? formValues?.expectedEventAt ?? ""),
+    actualEventAt: String(record.actualEventAt ?? formValues?.actualEventAt ?? ""),
     liquidationDueDate: String(record.liquidationDueDate ?? formValues?.liquidationDueDate ?? ""),
     liquidationDueAt: String(record.liquidationDueAt ?? formValues?.liquidationDueAt ?? ""),
     releasedAt: String(record.releasedAt ?? ""),
@@ -370,6 +343,10 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     dateNeededAt: String(record.dateNeededAt ?? formValues?.dateNeededAt ?? ""),
     partyCode: String(record.partyCode ?? ""),
     partyName: String(record.partyName ?? ""),
+    requestorCode: String(record.requestorCode ?? ""),
+    requestorName: String(record.requestorName ?? ""),
+    particulars: String(record.particulars ?? ""),
+    approvedAmount: record.approvedAmount == null ? null : String(record.approvedAmount),
     paymentMethod: String(record.paymentMethod ?? formValues?.paymentMethod ?? ""),
     fromBankId: String(record.fromBankId ?? formValues?.fromBankId ?? ""),
     fromAccountNo: String(record.fromAccountNo ?? formValues?.fromAccountNo ?? ""),

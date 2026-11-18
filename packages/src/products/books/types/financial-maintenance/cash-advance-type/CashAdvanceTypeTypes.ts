@@ -2,6 +2,10 @@ import type { CashAdvanceType } from "@gr8books/frontend/products/books/services
 
 export type CashAdvanceTypeDraft = Pick<
   CashAdvanceType,
+  | "advanceDisbursementTypeId"
+  | "advanceDisbursementTypeName"
+  | "advanceAccountCode"
+  | "advanceAccountTitle"
   | "code"
   | "name"
   | "description"
@@ -15,6 +19,7 @@ export type CashAdvanceTypeDraft = Pick<
 > & { limitText: string };
 
 export type CashAdvanceTypeImport = {
+  advanceDisbursementTypeId: string | null;
   code: string;
   name: string;
   description: string;
@@ -26,6 +31,7 @@ export type CashAdvanceTypeImport = {
 };
 
 export type CashAdvanceTypeImportColumnId =
+  | "advanceAccount"
   | "code"
   | "name"
   | "description"
@@ -68,6 +74,7 @@ export type CashAdvanceTypeImportProgress = {
 };
 
 export type CashAdvanceTypeImportLookups = {
+  advanceAccounts: { value: string; name: string }[];
   existing: CashAdvanceType[];
   terms: { id: string; name: string }[];
   paymentTypes: { value: string | number; name: string }[];

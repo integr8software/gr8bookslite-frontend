@@ -745,6 +745,7 @@ export function useJournalVoucherFormPage() {
           const releaseAmount = selectedAmounts.get(`${prefix}:${voucher.id}`) ?? getJournalVoucherPaymentSourceBalance(prefix, voucher, usages, existingRecord?.id);
           const originalDebit = detailEntries.reduce((sum, entry) => sum + Math.max(0, Number(entry.debit || 0)), 0);
           let allocated = 0;
+          const advanceSource = usages.find((usage) => usage.id === `source:${prefix}:${voucher.id}`);
           return detailEntries.map((entry, entryIndex) => {
             const disbursementTypeId = "disbursementTypeId" in entry ? entry.disbursementTypeId : undefined;
             const maintenanceType = resolveJournalVoucherCopiedDisbursementType({
@@ -769,6 +770,8 @@ export function useJournalVoucherFormPage() {
             const grossAmount = availableAmount ?? Number(taxDetails?.grossAmount ?? Math.max(Number(entry.debit || 0), Number(entry.credit || 0)));
             return createJournalVoucherDetail({
               source: prefix,
+              cashAdvanceId: advanceSource?.cashAdvanceId,
+              cashAdvanceNo: advanceSource?.cashAdvanceNo,
               voucherNo: voucher.voucherNo,
               maintenanceTypeId: maintenanceType?.id ?? "",
               maintenanceTypeSource: maintenanceType?.source ?? "",
@@ -1073,7 +1076,15 @@ export function useJournalVoucherFormPage() {
   }
 
   useCashProcessAssistantPrefill("JV", mode === JournalVoucherAddMode, setValues);
+  const cashAdvanceProcessSources = Array.from(new Map(displayValues.sourceDetails.flatMap((detail) => {
+    if (detail.source !== "CV" && detail.source !== "DV") return [];
+    if (detail.cashAdvanceId) return [{ id: detail.cashAdvanceId, no: detail.cashAdvanceNo, role: "LIQUIDATION" as const }];
+    // Reloaded detail rows keep voucher references; resolve their saved CA allocation from usage data.
+    return (paymentSourceUsageQuery.data ?? []).filter((usage) => usage.id.startsWith("source:") && usage.cashAdvanceId && usage.sources.some((source) => source.source === detail.source && source.voucherNo === detail.voucherNo))
+      .map((usage) => ({ id: usage.cashAdvanceId!, no: usage.cashAdvanceNo, role: "LIQUIDATION" as const }));
+  }).map((source) => [source.id, source])).values());
   return {
+    cashAdvanceProcessSources,
     addDetails,
     isCashAdvanceExpenseFlow,
     hasPaymentSource: Boolean(paymentSourceId || paymentSourceNo),

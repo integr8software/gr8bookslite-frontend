@@ -12,6 +12,8 @@ import { TransactionSection } from "@gr8books/frontend/products/books/ui/transac
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 type Props = {
+  number?: number;
+  compact?: boolean;
   currency: string;
   isError: boolean;
   isLoading: boolean;
@@ -26,7 +28,7 @@ type Props = {
   onCreateRelease?: (kind: "CV" | "DV") => void;
 };
 
-export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetry, onClose, isClosing, requestedAmount, summary, transactionNo, canCreateCv, canCreateDv, onCreateRelease }: Props) {
+export function CashAdvanceReleaseSection({ number = 5, compact = false, currency, isError, isLoading, onRetry, onClose, isClosing, requestedAmount, summary, transactionNo, canCreateCv, canCreateDv, onCreateRelease }: Props) {
   const displayCurrency = (summary?.currencyCode || currency).trim() || "PHP";
   const requested = Number(summary?.amounts.requested ?? requestedAmount);
   const approved = Number(summary?.amounts.approved ?? 0);
@@ -79,7 +81,7 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
   ];
 
   if (transactionNo && (isLoading || isError || !summary)) {
-    return <TransactionSection number={5} title="Release and Settlement Summary" collapsible>
+    return <TransactionSection number={number} title="Release and Settlement Summary" collapsible>
       {isLoading ? <p role="status" className="text-sm">Loading release information…</p>
         : <p role="alert" className="text-sm">Could not load release information. <button type="button" className="underline" onClick={onRetry}>Retry</button></p>}
     </TransactionSection>;
@@ -87,16 +89,16 @@ export function CashAdvanceReleaseSection({ currency, isError, isLoading, onRetr
 
   return (
     <TransactionSection
-      number={5}
+      number={number}
       title="Release and Settlement Summary"
       className="[&_h2]:text-black"
       flush
       collapsible
     >
       <div className="bg-offwhite/45 px-4 py-4">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
+        <div className={compact ? "grid grid-cols-1 gap-4" : "grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6"}>
           {groups.map((group) => (
-            <div key={group.title} className="min-w-0 border-b border-darknavy/15 pb-4 last:border-0 last:pb-0 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-6 lg:last:pr-0">
+            <div key={group.title} className={`min-w-0 border-b border-darknavy/15 pb-4 last:border-0 last:pb-0 ${compact ? "" : "lg:border-b-0 lg:border-r lg:pb-0 lg:pr-6 lg:last:pr-0"}`}>
               <h3 className="mb-3 text-sm font-bold text-darknavy">{group.title}</h3>
               <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 text-sm tabular-nums text-black">
                 {group.rows.map((row) => (

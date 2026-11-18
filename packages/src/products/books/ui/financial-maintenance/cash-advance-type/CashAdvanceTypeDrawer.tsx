@@ -29,6 +29,10 @@ export function CashAdvanceTypeDrawer({
   onSaved: (type: CashAdvanceType) => void;
 }) {
   const [initialDraft] = useState<CashAdvanceTypeDraft>(() => ({
+    advanceDisbursementTypeId: record?.advanceDisbursementTypeId ?? null,
+    advanceDisbursementTypeName: record?.advanceDisbursementTypeName ?? null,
+    advanceAccountCode: record?.advanceAccountCode ?? null,
+    advanceAccountTitle: record?.advanceAccountTitle ?? null,
     code: record?.code ?? "",
     name: record?.name ?? "",
     description: record?.description ?? "",
@@ -102,6 +106,7 @@ export function CashAdvanceTypeDrawer({
         {
           ...(requireCode ? { code: values.code } : {}),
           name: values.name,
+          advanceDisbursementTypeId: values.advanceDisbursementTypeId,
           description: values.description,
           liquidationTermId: values.liquidationTermId,
           limit: values.limitText,

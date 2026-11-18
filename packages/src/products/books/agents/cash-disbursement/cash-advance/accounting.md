@@ -1,5 +1,15 @@
 # Cash Advance accounting
 
+## Linked accounting entries display
+
+The Cash Advance add/edit/view screen displays **Accounting Entries** in place of the calculated Memorandum Entries preview. The read-only `GET /cash-disbursement/cash-advance/:id/accounting-entries` endpoint discovers explicit settlement links, release source allocations, and liquidation JVs using the existing release linkage rules (including legacy JV source-detail references).
+
+Each linked document has its own tab: Original Release, Additional Release, Liquidation, Reimbursement, or Refund. Only a posted source document with a posted journal displays rows. Saved account/particulars snapshots and journal currency are preserved; totals and absolute variance use the stored rows and decimal arithmetic. Draft/approval/cancelled documents, missing documents, and missing posted journals show explicit states rather than calculated replacement entries. Unsaved requests have an empty state.
+
+CA View, company access, and CA branch membership apply to the endpoint. Source-module View permission is additionally required for journal rows. Source documents and journals must match the CA company/branch. Full shared-voucher journals remain balanced and carry a note that their totals include other Cash Advances; they are not prorated to the CA allocation. Existing settlement arithmetic, posting, reports, and persistence are unchanged.
+
+Frontend regression: `node scripts/test-cash-advance-accounting-entries.cjs`. Backend regression: `cash-advance-accounting-entries.spec.ts` in the owning module.
+
 Approval authorizes funding; no CA-owned payment journal is written. Effective CV/DV release debits Employee Advance and credits cash/bank. Posted JV liquidates expenses and clears advance/recognizes employee payable. AR/CR/OR refund debits cash/bank and credits advance; reimbursement CV/DV debits employee payable and credits cash/bank. Reimbursement is excluded from Released.
 
 ## CA settlement arithmetic

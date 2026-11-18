@@ -68,27 +68,31 @@ export function createCashAdvanceWorkflowStages(summary: SettlementSummary) {
   const documentReference = (document: typeof uniqueDocuments[number]) => ({
     label: `${moduleNames[document.type]} ${document.number ?? `#${document.documentId}`} · ${summary.currencyCode} ${formatCashAdvanceAmount(Number(document.amount))} · ${document.status}`,
     href: documentHref(document),
+    documentNo: document.number ?? `${document.type} #${document.documentId}`,
+    moduleLabel: moduleNames[document.type],
   });
   const releases = uniqueDocuments.filter((document) => document.purpose === "ADVANCE_RELEASE").map(documentReference);
-  const liquidations = (summary.journalVouchers ?? []).map((journal) => ({
+  const liquidations = Array.from(new Map((summary.journalVouchers ?? []).map((journal) => [journal.id, journal])).values()).map((journal) => ({
     label: `Journal Voucher ${journal.number} · ${journal.amount == null ? "Amount unavailable" : `${summary.currencyCode} ${formatCashAdvanceAmount(Number(journal.amount))}`} · ${journal.status}`,
     href: `${JournalVoucherHref}/view/${journal.id}`,
+    documentNo: journal.number,
+    moduleLabel: "Journal Voucher",
   }));
   const settlements = uniqueDocuments.filter((document) => document.purpose !== "ADVANCE_RELEASE").map((document) => {
     const reference = documentReference(document);
     return { ...reference, label: `${document.purpose === "REFUND" ? "Refund" : "Reimbursement"} · ${reference.label}` };
   });
-  const stage = (code: string, label: string, references: Array<{ label: string; href: string }>) => ({
+  const stage = (code: string, label: string, references: Array<{ label: string; href: string; documentNo: string; moduleLabel: string }>) => ({
     code,
-    label,
-    documentNo: references.length ? `${references.length} ${references.length === 1 ? "transaction" : "transactions"}` : undefined,
+    label: references.length === 1 ? references[0].moduleLabel : label,
+    documentNo: references.length === 1 ? references[0].documentNo : references.length ? `${references.length} transactions` : undefined,
     href: references.length === 1 ? references[0].href : undefined,
     references,
   });
   return [
-    stage("DV/CV", "Releases (CV/DV)", releases),
-    stage("JV", "Liquidations (JV)", liquidations),
-    stage("SETTLEMENT", "Settlements (CV/DV/AR/CR/OR)", settlements),
+    stage("RELEASE", "Release (CV/DV)", releases),
+    stage("LIQUIDATION", "Liquidation (JV)", liquidations),
+    stage("SETTLEMENT", uniqueDocuments.some((document) => document.purpose === "REFUND") && uniqueDocuments.some((document) => document.purpose === "REIMBURSEMENT") ? "Settlement" : uniqueDocuments.some((document) => document.purpose === "REFUND") || summary.outcome === "For Refund" ? "Refund (AR/CR/OR)" : "Reimbursement (CV/DV)", settlements),
   ];
 }
 

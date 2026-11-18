@@ -12,6 +12,7 @@ import {
 } from "@gr8books/frontend/products/books/validations/financial-maintenance/cash-advance-type/CashAdvanceTypeValidation";
 
 export const CashAdvanceTypeImportSchema = z.object({
+  advanceAccount: z.string().trim().min(1, "Advance Account is required."),
   code: z.string().trim().max(120, "Code is too long."),
   name: z.string().trim().min(1, "Name is required.").max(150, "Name is too long."),
   description: z.string().trim().max(500, "Description is too long."),
@@ -75,10 +76,14 @@ export function validateCashAdvanceTypeImportRows(
       : null;
     if (payment === undefined) addError("defaultPaymentMethod", `Payment Method "${row.values.defaultPaymentMethod}" was not found.`);
 
+    const advanceAccounts = lookups.advanceAccounts.filter((account) =>
+      account.value === row.values.advanceAccount.trim() || normalize(account.name) === normalize(row.values.advanceAccount));
+    if (advanceAccounts.length !== 1) addError("advanceAccount", "Select a unique active Advance Account by name or ID.");
     const hasErrors = Object.values(cellErrors).some((errors) => Boolean(errors?.length));
     const value =
       parsed.success && !hasErrors
         ? {
+            advanceDisbursementTypeId: advanceAccounts[0]?.value ?? null,
             code: parsed.data.code,
             name: parsed.data.name,
             description: parsed.data.description,

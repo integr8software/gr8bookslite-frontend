@@ -4,6 +4,7 @@ import {
   partyMaintenanceControllerCreateV1,
   partyMaintenanceControllerFindAccountingOptionsV1,
   partyMaintenanceControllerFindAllV1,
+  partyMaintenanceControllerFindOneV1,
   partyMaintenanceControllerFindOptionsV1,
   partyMaintenanceControllerImportPartiesV1,
   partyMaintenanceControllerUpdateV1,
@@ -87,6 +88,11 @@ export async function fetchPartyManagementRecords(): Promise<{
     statistics: response.statistics ?? EmptyPartyStatistics,
     totalRows: response.totalRows,
   };
+}
+
+export async function fetchPartyManagementRecord(id: string): Promise<PartyInformationRecord> {
+  const response = await partyMaintenanceControllerFindOneV1(id);
+  return mapApiParty(response.party);
 }
 
 export async function createPartyManagementRecord(
@@ -218,7 +224,6 @@ function mapApiParty(party: PartyResponseDto): PartyInformationRecord {
     defaultPayableAccount: party.defaultPayableAccount ?? "",
     vendorAdvanceAccount: party.vendorAdvanceAccount ?? "",
     purchaseType: mapPartyPurchaseTypesFromApi(party.purchaseType),
-    employeeAdvanceAccount: party.employeeAdvanceAccount ?? "",
     employeePayableAccount: party.employeePayableAccount ?? "",
     cashAdvanceLimit: party.cashAdvanceLimit ?? "",
     termId: party.termId ?? "",
@@ -300,7 +305,6 @@ function toApiPartyPayload(record: PartyInformationRecord, options: { branchUnit
     defaultPayableAccount: record.partyTypes.includes(VendorPartyType) ? normalizeOptionalText(record.defaultPayableAccount) : null,
     vendorAdvanceAccount: record.partyTypes.includes(VendorPartyType) ? normalizeOptionalText(record.vendorAdvanceAccount) : null,
     purchaseType: record.partyTypes.includes(VendorPartyType) ? record.purchaseType : null,
-    employeeAdvanceAccount: record.partyTypes.includes(EmployeePartyType) ? normalizeOptionalText(record.employeeAdvanceAccount) : null,
     employeePayableAccount: record.partyTypes.includes(EmployeePartyType) ? normalizeOptionalText(record.employeePayableAccount) : null,
     cashAdvanceLimit:
       record.partyTypes.includes(EmployeePartyType) && record.cashAdvanceLimit ? parseMoneyNumberInput(record.cashAdvanceLimit) : null,

@@ -5,7 +5,7 @@ import { CheckCircle2, CirclePause, List } from "lucide-react";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  CashAdvanceTypeDefaultColumnVisibility,
+  CashAdvanceTypeExportColumns,
   CashAdvanceTypeTablePaginationStorageKey,
 } from "@gr8books/frontend/products/books/constants/financial-maintenance/cash-advance-type/CashAdvanceTypeConstants";
 import { useCashAdvanceTypesTable } from "@gr8books/frontend/products/books/hooks/financial-maintenance/cash-advance-type/useCashAdvanceTypesTable";
@@ -28,6 +28,7 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import {
   ModuleTableColumnVisibilityButton,
+  ModuleTableExportButton,
   ModuleTableFilterSelect,
   ModuleTableResetButton,
   ModuleTableSearch,
@@ -51,7 +52,6 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
   const [pendingStatusType, setPendingStatusType] = useState<CashAdvanceType | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const table = useCashAdvanceTypesTable(types, query, status, amountRange);
-  const hasExtraColumns = Object.keys(CashAdvanceTypeDefaultColumnVisibility).some((id) => table.getColumn(id)?.getIsVisible());
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -93,6 +93,7 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
         const saved = await saveCashAdvanceType({
           ...(row.code ? { code: row.code } : {}),
           name: row.name,
+          advanceDisbursementTypeId: row.advanceDisbursementTypeId,
           description: row.description,
           limit: row.limit,
           liquidationTermId: row.liquidationTermId,
@@ -160,17 +161,14 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
           lastSyncedAt={embedded ? null : fetchedAt}
           showSyncDate
           syncTimestampLabel="Last fetched"
-          columnWidths={
-            hasExtraColumns
-              ? undefined
-              : { liquidationTermName: "18%", dueDateBasis: "16%", limit: "11%", status: "11%", actions: "10.5rem" }
-          }
           density="compact"
           variant="embedded"
-          minWidthClassName={hasExtraColumns ? "min-w-[48rem]" : "min-w-0"}
-          useColumnSizing={hasExtraColumns}
+          minWidthClassName="min-w-0"
+          useColumnSizing
+          enableColumnResizing
+          fitColumnsToContainer
           maxHeightClassName=""
-          scrollContainerClassName={hasExtraColumns ? "overflow-x-auto" : "overflow-visible"}
+          scrollContainerClassName="overflow-x-auto"
           paginationStorageKey={CashAdvanceTypeTablePaginationStorageKey}
           emptyTitle={error ? "Cash Advance Types could not be loaded" : "No Cash Advance Types"}
           emptyDescription={error || "Add a Cash Advance Type to define its limit and liquidation rules."}
@@ -196,8 +194,10 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
                     { label: "Inactive", value: "INACTIVE" },
                   ]}
                 />
-                <div className="grid w-full grid-cols-2 gap-2 @min-[28rem]:w-[7rem] @min-[28rem]:self-end">
+                <div className="grid w-full grid-cols-3 gap-2 @min-[28rem]:w-[10.75rem] @min-[28rem]:self-end">
                   <ModuleTableColumnVisibilityButton table={table} />
+                  {access.canExport ? <ModuleTableExportButton allRows={types} filteredRows={table.getPrePaginationRowModel().rows.map((row) => row.original)} columns={CashAdvanceTypeExportColumns} fileName="cash-advance-types" title="Cash Advance Types" table={table} isFiltered={Boolean(query.trim() || status || amountRange.from || amountRange.to)} /> : <span />}
+
                   <ModuleTableResetButton
                     className="px-2"
                     disabled={loading || access.isLoading || refreshing}

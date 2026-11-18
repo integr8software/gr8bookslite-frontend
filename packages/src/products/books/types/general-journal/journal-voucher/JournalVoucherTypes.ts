@@ -77,6 +77,8 @@ export type JournalVoucherMaintenanceType = {
 };
 
 export type JournalVoucherSourceDetail = {
+  cashAdvanceId?: string;
+  cashAdvanceNo?: string;
   detailId?: string;
   date?: string;
   partyId?: string;

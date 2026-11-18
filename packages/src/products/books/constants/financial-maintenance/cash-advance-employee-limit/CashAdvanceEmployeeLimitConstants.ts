@@ -16,7 +16,7 @@ export const EmployeeCashAdvanceLimitTableColumns: ColumnDef<EmployeeCashAdvance
   },
   { accessorKey: "code", header: "Employee Code", size: 180, meta: { label: "Employee Code" } },
   { accessorKey: "name", header: "Employee Name", size: 360, meta: { label: "Employee Name" } },
-  { accessorKey: "limit", header: "Cash Advance Limit", size: 240, meta: { label: "Cash Advance Limit", className: "text-right" } },
+  { accessorKey: "limit", header: "Cash Advance Limit", size: 240, meta: { label: "Cash Advance Limit" } },
   {
     id: "actions",
     header: "Action",

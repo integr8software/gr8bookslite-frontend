@@ -23,6 +23,7 @@ const TemplateValidationRowCount = 100;
 
 export function createEmptyCashAdvanceTypeImportValues(): CashAdvanceTypeImportValues {
   return {
+    advanceAccount: "",
     code: "",
     name: "",
     description: "",
@@ -158,6 +159,7 @@ function normalizeCashAdvanceTypeImportHeader(value: string): CashAdvanceTypeImp
   if (["limit", "cashadvancelimit", "amountlimit"].includes(normalized)) return "limit";
   if (["duedatebasis", "duebasis", "basis"].includes(normalized)) return "dueDateBasis";
   if (["defaultpaymentmethod", "paymentmethod", "defaultpaymenttype", "paymenttype"].includes(normalized)) return "defaultPaymentMethod";
+  if (normalized === "advanceaccount") return "advanceAccount";
   if (normalized === "status") return "status";
   return null;
 }
@@ -208,7 +210,7 @@ export async function downloadCashAdvanceTypeImportTemplate() {
         type: "list",
       };
     }
-    worksheet.columns = [{ width: 16 }, { width: 28 }, { width: 32 }, { width: 22 }, { width: 14 }, { width: 18 }, { width: 24 }, { width: 12 }];
+    worksheet.columns = [{ width: 16 }, { width: 28 }, { width: 32 }, { width: 22 }, { width: 14 }, { width: 18 }, { width: 24 }, { width: 12 }, { width: 28 }];
 
     const buffer = await workbook.xlsx.writeBuffer();
     downloadBlob(

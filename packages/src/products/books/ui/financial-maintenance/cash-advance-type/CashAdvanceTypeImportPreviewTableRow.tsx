@@ -23,6 +23,7 @@ import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-ta
 export function CashAdvanceTypeImportPreviewTableRow({
   row,
   isSelected,
+  advanceAccountOptions,
   termOptions,
   paymentMethodOptions,
   onUpdateCell,
@@ -33,6 +34,7 @@ export function CashAdvanceTypeImportPreviewTableRow({
   row: CashAdvanceTypeImportPreviewRow;
   isSelected: boolean;
   /** Term names, with "" first for "no term". */
+  advanceAccountOptions: readonly string[];
   termOptions: readonly string[];
   /** Payment Method names, with "" first for "no default". */
   paymentMethodOptions: readonly string[];
@@ -107,12 +109,15 @@ export function CashAdvanceTypeImportPreviewTableRow({
             getOptionLabel={formatCashAdvanceTypeImportStatus}
           />
         </td>
+        <td className="px-3 py-2 align-middle">
+          <ModuleImportEditableSelect {...cellProps("advanceAccount")} options={advanceAccountOptions} />
+        </td>
       </tr>
       {row.rowErrors.length > 0 ? (
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
           <td />
           <td />
-          <td colSpan={8} className="px-3 pb-3 text-xs font-semibold text-coralpink">
+          <td colSpan={9} className="px-3 pb-3 text-xs font-semibold text-coralpink">
             {row.rowErrors.join(" ")}
           </td>
         </tr>

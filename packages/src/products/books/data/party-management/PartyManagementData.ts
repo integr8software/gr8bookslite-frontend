@@ -52,7 +52,6 @@ export const PartyDefaultAccountingAccounts = {
   customerAdvanceAccount: "",
   defaultPayableAccount: "",
   defaultReceivableAccount: "",
-  employeeAdvanceAccount: "",
   employeePayableAccount: "",
   vendorAdvanceAccount: "",
 } as const;
@@ -71,7 +70,6 @@ type PartyDefaultAccountingAccountValues = {
   customerAdvanceAccount: string;
   defaultPayableAccount: string;
   defaultReceivableAccount: string;
-  employeeAdvanceAccount: string;
   employeePayableAccount: string;
   vendorAdvanceAccount: string;
 };
@@ -101,7 +99,6 @@ export const PartyInformationInitialFormValues: PartyInformationFormValues = {
   defaultPayableAccount: "",
   vendorAdvanceAccount: "",
   purchaseType: [],
-  employeeAdvanceAccount: "",
   employeePayableAccount: "",
   cashAdvanceLimit: "",
   termId: "",
@@ -147,7 +144,6 @@ export function createPartyInformationFormValues(
       customerAdvanceAccount: record.customerAdvanceAccount ?? "",
       defaultPayableAccount: record.defaultPayableAccount ?? "",
       vendorAdvanceAccount: record.vendorAdvanceAccount ?? "",
-      employeeAdvanceAccount: record.employeeAdvanceAccount ?? "",
       employeePayableAccount: record.employeePayableAccount ?? "",
     },
     record.partyTypes,
@@ -181,7 +177,6 @@ export function createPartyInformationFormValues(
     defaultPayableAccount: accountingAccounts.defaultPayableAccount,
     vendorAdvanceAccount: accountingAccounts.vendorAdvanceAccount,
     purchaseType: [...(record.purchaseType ?? [])],
-    employeeAdvanceAccount: accountingAccounts.employeeAdvanceAccount,
     employeePayableAccount: accountingAccounts.employeePayableAccount,
     cashAdvanceLimit: record.cashAdvanceLimit ?? "",
     termId: record.termId ?? "",
@@ -275,9 +270,6 @@ export function createPartySubmitPayload(values: PartyInformationFormValues) {
       ? accountingAccounts.vendorAdvanceAccount
       : "",
     purchaseType: partyTypes.includes("Vendor") ? [...values.purchaseType] : [],
-    employeeAdvanceAccount: partyTypes.includes("Employee")
-      ? accountingAccounts.employeeAdvanceAccount
-      : "",
     employeePayableAccount: partyTypes.includes("Employee")
       ? accountingAccounts.employeePayableAccount
       : "",
@@ -365,7 +357,6 @@ export function createPartyInformationRecordFromTableRecord(
     defaultPayableAccount: record.defaultPayableAccount,
     defaultReceivableAccount: record.defaultReceivableAccount,
     email: record.email,
-    employeeAdvanceAccount: record.employeeAdvanceAccount,
     employeePayableAccount: record.employeePayableAccount,
     cashAdvanceLimit: record.cashAdvanceLimit ?? "",
     firstName: record.firstName,
@@ -522,7 +513,6 @@ export function createBlankPartyImportRow(rowNumber: number): PartyImportPreview
       defaultPayableAccount: PartyDefaultAccountingAccounts.defaultPayableAccount,
       vendorAdvanceAccount: PartyDefaultAccountingAccounts.vendorAdvanceAccount,
       purchaseType: [],
-      employeeAdvanceAccount: "",
       employeePayableAccount: "",
       cashAdvanceLimit: "",
       termId: "",
@@ -760,7 +750,6 @@ function createPartyImportPreviewRow(
       customerAdvanceAccount: getImportedPartyValue(row, indexes.customerAdvanceAccount),
       defaultPayableAccount: getImportedPartyValue(row, indexes.defaultPayableAccount),
       defaultReceivableAccount: getImportedPartyValue(row, indexes.defaultReceivableAccount),
-      employeeAdvanceAccount: getImportedPartyValue(row, indexes.employeeAdvanceAccount),
       employeePayableAccount: getImportedPartyValue(row, indexes.employeePayableAccount),
       vendorAdvanceAccount: getImportedPartyValue(row, indexes.vendorAdvanceAccount),
     },
@@ -1270,9 +1259,6 @@ export function createPartyImportRecord(
     vendorAdvanceAccount: partyTypes.includes("Vendor")
       ? accountingAccounts.vendorAdvanceAccount
       : "",
-    employeeAdvanceAccount: partyTypes.includes("Employee")
-      ? accountingAccounts.employeeAdvanceAccount
-      : "",
     employeePayableAccount: partyTypes.includes("Employee")
       ? accountingAccounts.employeePayableAccount
       : "",
@@ -1312,7 +1298,6 @@ export function applyPartyDefaultAccountingAccounts<
     | "customerAdvanceAccount"
     | "defaultPayableAccount"
     | "defaultReceivableAccount"
-    | "employeeAdvanceAccount"
     | "employeePayableAccount"
     | "vendorAdvanceAccount"
   >,
@@ -1334,9 +1319,6 @@ export function applyPartyDefaultAccountingAccounts<
       : "",
     vendorAdvanceAccount: partyTypes.includes("Vendor")
       ? values.vendorAdvanceAccount || defaults.vendorAdvanceAccount
-      : "",
-    employeeAdvanceAccount: partyTypes.includes("Employee")
-      ? values.employeeAdvanceAccount || defaults.employeeAdvanceAccount
       : "",
     employeePayableAccount: partyTypes.includes("Employee")
       ? values.employeePayableAccount || defaults.employeePayableAccount
@@ -1397,9 +1379,6 @@ function normalizePartyRecordValues(
       ? accountingAccounts.vendorAdvanceAccount
       : "",
     purchaseType: partyTypes.includes("Vendor") ? [...values.purchaseType] : [],
-    employeeAdvanceAccount: partyTypes.includes("Employee")
-      ? accountingAccounts.employeeAdvanceAccount
-      : "",
     employeePayableAccount: partyTypes.includes("Employee")
       ? accountingAccounts.employeePayableAccount
       : "",
@@ -1626,16 +1605,6 @@ function normalizePartyImportHeader(value: string): PartyImportColumnId | null {
     ].includes(normalized)
   )
     return "vendorAdvanceAccount";
-  if (
-    [
-      "defaultemployeeadvanceaccount",
-      "defaultemployeeadvanceaccounttitle",
-      "defaultemployeeadvancedisbursementtype",
-      "employeeadvanceaccount",
-      "employeeadvanceaccounttitle",
-    ].includes(normalized)
-  )
-    return "employeeAdvanceAccount";
   if (
     [
       "defaultemployeepayableaccount",

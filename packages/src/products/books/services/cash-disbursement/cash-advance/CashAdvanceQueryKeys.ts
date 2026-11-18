@@ -1,4 +1,6 @@
 export const CashAdvanceQueryKeys = {
+  accountingEntries: (companyId: number | null, branchId: number | null, userId: number | undefined, id: string) =>
+    ["cash-advance", "accounting-entries", companyId, branchId, userId, id] as const,
   cashAdvanceSource: (activeCompanyId: number | null, activeBranchId: number | null, cashAdvanceNo: string) =>
     ["cash-advance-workflow", "source", activeCompanyId, activeBranchId, cashAdvanceNo] as const,
   settlement: (id: string) => ["cash-advance", id, "settlement"] as const,

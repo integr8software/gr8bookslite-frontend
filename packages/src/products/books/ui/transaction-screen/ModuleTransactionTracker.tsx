@@ -21,6 +21,10 @@ type ModuleTransactionTrackerProps = {
 
 const stepIcons: Record<string, LucideIcon> = {
   B: FileText,
+  CA: FileText,
+  RELEASE: WalletCards,
+  LIQUIDATION: ClipboardList,
+  SETTLEMENT: ReceiptText,
   CR: ReceiptText,
   AR: ReceiptText,
   OR: ReceiptText,
@@ -50,7 +54,7 @@ export function ModuleTransactionTracker({
   const isFund = variant === "fund";
   const viewOnlySteps = steps.map((step) => ({
     ...step,
-    href: getViewOnlyHref(step.href),
+    href: getViewOnlyHref(step.href ?? (step.references?.length === 1 ? step.references[0].href : undefined)),
   }));
 
   return (
@@ -91,7 +95,7 @@ export function ModuleTransactionTracker({
             isCurrent ? "bg-skyblue/12" : isFund ? "rounded-lg border border-slate-200 bg-white" : "rounded-md"
           } ${step.href || onStepClick ? "cursor-pointer transition hover:bg-skyblue/8" : ""}`;
           const referenceItems: ModuleActionMenuItem[] = (step.references ?? []).map((reference) => reference.href
-            ? { type: "link", icon: WalletCards, label: reference.label, href: reference.href }
+            ? { type: "link", icon: WalletCards, label: reference.label, href: getViewOnlyHref(reference.href)! }
             : { type: "button", icon: WalletCards, label: reference.label, disabled: true, onSelect: () => undefined });
 
           return (
@@ -124,7 +128,7 @@ export function ModuleTransactionTracker({
                   {content}
                 </div>
               )}
-              {referenceItems.length > 0 ? (
+              {referenceItems.length > 1 ? (
                 <ModuleActionMenu
                   className="shrink-0"
                   icon={ChevronDown}

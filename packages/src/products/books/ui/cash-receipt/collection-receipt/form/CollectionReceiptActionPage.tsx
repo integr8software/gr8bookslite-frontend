@@ -286,8 +286,9 @@ function CollectionReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
-        {showSalesInvoiceFlow || (isReadonly && recordId) ? <CollectionReceiptProcessTracker
-          documentId={isReadonly ? recordId : undefined}
+        {showSalesInvoiceFlow || recordId || receiptForm.values.cashAdvanceRefundId ? <CollectionReceiptProcessTracker
+          documentId={recordId}
+          copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]}
           receiptNo={receiptForm.values.receiptNo}
           salesInvoiceFlow={showSalesInvoiceFlow ? {
             references: salesInvoiceSourceReferences,

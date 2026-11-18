@@ -8,6 +8,9 @@ import { DiscountMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/
 import { ServicesMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/services-maintenance/ServicesMaintenanceDrawer";
 import { ItemMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/item-management/items/form/ItemMaintenanceDrawer";
 import type { ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import { ItemActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { DiscountMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
+import { ServicesMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/services-maintenance/ServicesMaintenanceConstants";
 
 export type SalesEntryItemSource = "item-master" | "services-maintenance";
 
@@ -33,7 +36,7 @@ export function SalesEntryMaintenanceDrawers({
         mode="add"
         onClose={onClose}
         onSaved={(service) => {
-          if (service.status === "Active" && service.serviceType === "Sale of Service") {
+          if (service.status === ServicesMaintenanceStatuses.Active && service.serviceType === "Sale of Service") {
             onUpdateEntry(drawer.rowId, getSalesQuotationItemUpdates(mapServiceToQuotationOption(service)));
           } else toast("Only active Sale of Service records can be selected here.");
           onClose();
@@ -47,7 +50,7 @@ export function SalesEntryMaintenanceDrawers({
         requiredItemType={requiredItemType}
         onClose={onClose}
         onCreated={(item) => {
-          if (item.status === "Active" && item.sellable) onUpdateEntry(drawer.rowId, getSalesQuotationItemUpdates(item));
+          if (item.status === ItemActiveStatus && item.sellable) onUpdateEntry(drawer.rowId, getSalesQuotationItemUpdates(item));
           else toast("Only active, sellable items can be selected here.");
           onClose();
         }}
@@ -62,7 +65,7 @@ export function SalesEntryMaintenanceDrawers({
       onClose={onClose}
       onSaved={(discount) => {
         void queryClient.invalidateQueries({ queryKey: getDiscountMaintenanceControllerFindOptionsByTypeV1QueryKey("SALES") });
-        if (discount.status === "Active") {
+        if (discount.status === DiscountMaintenanceStatuses.Active) {
           onUpdateEntry(drawer.rowId, {
             discountMaintenanceId: discount.id,
             discountValueType: discount.discountType,

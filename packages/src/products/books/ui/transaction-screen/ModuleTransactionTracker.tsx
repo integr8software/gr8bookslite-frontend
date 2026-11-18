@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Banknote, ClipboardList, FileText, ReceiptText, ShoppingCart, Wallet, WalletCards, ChevronDown, ChevronRight, PackageCheck, FileCheck2, type LucideIcon } from "lucide-react";
+import { Banknote, BookOpen, ClipboardList, ListChecks, FileText, ReceiptText, ShoppingCart, Wallet, WalletCards, ChevronDown, ChevronRight, PackageCheck, FileCheck2, type LucideIcon } from "lucide-react";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 
 export type ModuleTransactionTrackerStep = {
@@ -10,6 +10,8 @@ export type ModuleTransactionTrackerStep = {
   alternativeToPrevious?: boolean;
   references?: Array<{ label: string; href?: string }>;
   dropdownItems?: ModuleActionMenuItem[];
+  /** When set, the step is a choice point: a menu lets the user pick one of these steps. */
+  choices?: ModuleTransactionTrackerStep[];
 };
 
 type ModuleTransactionTrackerProps = {
@@ -29,6 +31,9 @@ const stepIcons: Record<string, LucideIcon> = {
   PVR: ReceiptText,
   PO: ShoppingCart,
   APV: FileText,
+  PJ: BookOpen,
+  NEXT: ListChecks,
+  PAY: Wallet,
   DV: WalletCards,
   CV: WalletCards,
   PCV: ReceiptText,
@@ -97,10 +102,26 @@ export function ModuleTransactionTracker({
           const referenceItems: ModuleActionMenuItem[] = (step.references ?? []).map((reference) => reference.href
             ? { type: "link", icon: WalletCards, label: reference.label, href: reference.href }
             : { type: "button", icon: WalletCards, label: reference.label, disabled: true, onSelect: () => undefined });
+          const choiceItems: ModuleActionMenuItem[] = (step.choices ?? []).map((choice) => {
+            const ChoiceIcon = stepIcons[choice.code] ?? FileText;
+            if (onStepClick) return { type: "button", icon: ChoiceIcon, label: choice.label, onSelect: () => onStepClick(choice) };
+            const choiceHref = getViewOnlyHref(choice.href);
+            return choiceHref
+              ? { type: "link", icon: ChoiceIcon, label: choice.label, href: choiceHref }
+              : { type: "button", icon: ChoiceIcon, label: choice.label, disabled: true, onSelect: () => undefined };
+          });
 
           return (
             <li key={step.code} className={`flex min-w-0 items-center gap-1 ${isFund && step.code === "DV/CV" ? "flex-[1.4]" : "flex-1"}`}>
-              {onStepClick ? (
+              {choiceItems.length > 0 ? (
+                <div
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={stepClasses}
+                  style={activeShape ? { clipPath: activeShape } : undefined}
+                >
+                  {content}
+                </div>
+              ) : onStepClick ? (
                 <button
                   type="button"
                   aria-current={isCurrent ? "step" : undefined}
@@ -135,7 +156,15 @@ export function ModuleTransactionTracker({
                   items={step.dropdownItems}
                   label={`Choose ${step.label}`}
                 />
-              ) : referenceItems.length > 0 ? (
+              ) : choiceItems.length > 0 ? (
+                <ModuleActionMenu
+                  className="shrink-0"
+                  icon={ChevronDown}
+                  items={choiceItems}
+                  label={`Choose ${step.label}`}
+                />
+              ) : null}
+              {!step.dropdownItems?.length && referenceItems.length > 0 ? (
                 <ModuleActionMenu
                   className="shrink-0"
                   icon={ChevronDown}
@@ -192,7 +221,7 @@ function TransactionTrackerSeparator({
   const targetStep = currentStep === nextStep.code ? previousStep : nextStep;
   const icon = <ChevronRight className="h-5 w-5 shrink-0 text-darknavy/55" aria-hidden="true" />;
 
-  if (!targetStep) return icon;
+  if (!targetStep || targetStep.choices?.length) return icon;
 
   if (nextStep.alternativeToPrevious) {
     return <span className="shrink-0 px-2 text-xs text-darknavy/55">or</span>;

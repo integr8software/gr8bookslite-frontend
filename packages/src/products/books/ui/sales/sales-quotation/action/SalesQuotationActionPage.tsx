@@ -232,6 +232,7 @@ function SalesQuotationActionPageInner() {
           error={page.errors.items}
           isReadonly={page.isReadonly}
           requiredItemType="Goods"
+          useSummaryColumnOrder
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
           discountReadonly={page.values.status === SalesQuotationApprovedStatus}
@@ -244,17 +245,17 @@ function SalesQuotationActionPageInner() {
       </TransactionSection>
 
       <TransactionTotalsSummary
-        customizationKey="sales-quotation:visible-totals"
+        customizationKey="sales-quotation:visible-totals:v4"
         title="Sales Quotation Totals"
         rows={[
           { label: "SQ Quantity", value: page.effectiveItems.reduce((sum, item) => sum + Number(item.quantity), 0).toLocaleString("en-US", { maximumFractionDigits: 6 }) },
-          { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
-          ...(totals.discountAmount > 0 ? [{ label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) }] : []),
-          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
+          { label: "DISCT AMT", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
+          { label: "LESS DISCR", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) },
+          { label: "NET AMT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
           { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
         ]}
-        totalLabel="Total SQ Amount"
-        totalValue={formatSummaryMoney(totals.netAmount + totals.ewtAmount, page.values.currency)}
+        totalLabel="TOTAL AMT"
+        totalValue={formatSummaryMoney(totals.totalAmount, page.values.currency)}
       />
 
       <SalesDocumentSupportSections

@@ -67,6 +67,21 @@ export function AiAssistantChat() {
     missingItemWholesalePrice,
     setMissingItemWholesalePrice,
     itemUomOptions,
+    itemRegistrationMissingCategory,
+    itemRegistrationMissingUom,
+    itemRegistrationRefreshing,
+    itemManagementHref,
+    itemCategoryManagementHref,
+    unitOfMeasureManagementHref,
+    isMissingUomFormActive,
+    missingUomValues,
+    missingUomQuantityModeOptions,
+    missingUomBusy,
+    missingUomError,
+    openMissingUomForm,
+    closeMissingUomForm,
+    updateMissingUomValue,
+    saveMissingUom,
     itemRegistrationLoading,
     itemRegistrationCompanyUnavailable,
     itemRegistrationReferenceError,
@@ -99,6 +114,14 @@ export function AiAssistantChat() {
     partyRegistrationCodeRequired,
     partyRegistrationCodePreview,
     partyCreateOptionVisible,
+    projectCreateOptionVisible,
+    isMissingProjectFormActive,
+    missingProjectValues,
+    updateMissingProjectValue,
+    missingProjectBusy,
+    missingProjectError,
+    saveMissingProject,
+    closeMissingProjectForm,
     isDvPartyPickerActive,
     saveMissingParty,
     setIsMissingPartyFormActive,
@@ -284,7 +307,7 @@ export function AiAssistantChat() {
                           : `Showing matching active ${guidedLookupLabels.plural}. Search by ${guidedLookupLabels.search} to narrow the list.`}
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label={guidedLookupLabels.group}>
-                  {[...guidedLookupChoices, ...suggestedChoices].slice(0, 4).map((choice) => (
+                  {[...guidedLookupChoices, ...suggestedChoices].slice(0, 5).map((choice) => (
                     <button
                       key={`${choice.value}-${choice.label}`}
                       type="button"
@@ -304,6 +327,16 @@ export function AiAssistantChat() {
                     className="rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Add “{guidedLookupSearchText.trim()}” to Party Management
+                  </button>
+                ) : null}
+                {projectCreateOptionVisible && !isMissingProjectFormActive ? (
+                  <button
+                    type="button"
+                    onClick={() => selectSuggestedChoice({ label: `Add ${guidedLookupSearchText.trim()}`, value: "__create_project__" })}
+                    disabled={isSending}
+                    className="rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Add “{guidedLookupSearchText.trim()}” to Project Maintenance
                   </button>
                 ) : null}
               </div>
@@ -368,7 +401,10 @@ export function AiAssistantChat() {
                 <div>
                   <h3 className="text-xs font-semibold">Add item to Item Management</h3>
                   <p className="mt-0.5 text-[11px] text-[color-mix(in_srgb,var(--foreground)_62%,transparent)]">
-                    Review the details before saving this item to your company catalog.
+                    Review the details before saving this item to your company catalog. Need full product setup?{" "}
+                    <a href={itemManagementHref} target="_blank" rel="noopener noreferrer" className="font-medium text-skyblue underline">
+                      Open Item Management
+                    </a>
                   </p>
                 </div>
                 <label className="block space-y-1 text-xs font-medium">
@@ -412,6 +448,81 @@ export function AiAssistantChat() {
                     </select>
                   </label>
                 </div>
+                {isMissingUomFormActive ? (
+                  <div
+                    role="group"
+                    aria-label="Add unit of measure"
+                    className="space-y-2 rounded-md border border-[color-mix(in_srgb,var(--skyblue)_28%,transparent)] bg-[var(--background)] p-2.5"
+                  >
+                    <div>
+                      <h4 className="text-xs font-semibold">Add unit of measure</h4>
+                      <p className="mt-0.5 text-[11px] text-[color-mix(in_srgb,var(--foreground)_62%,transparent)]">
+                        Saved to Unit of Measurement and selected for this item.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="block space-y-1 text-xs font-medium">
+                        <span>Unit name *</span>
+                        <input
+                          value={missingUomValues.name}
+                          onChange={(event) => updateMissingUomValue("name", event.target.value)}
+                          placeholder="Piece"
+                          className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs outline-none focus:border-skyblue"
+                        />
+                      </label>
+                      <label className="block space-y-1 text-xs font-medium">
+                        <span>Symbol *</span>
+                        <input
+                          value={missingUomValues.symbol}
+                          onChange={(event) => updateMissingUomValue("symbol", event.target.value)}
+                          placeholder="PC"
+                          className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs uppercase outline-none focus:border-skyblue"
+                        />
+                      </label>
+                    </div>
+                    <label className="block space-y-1 text-xs font-medium">
+                      <span>Quantity type *</span>
+                      <select
+                        value={missingUomValues.quantityMode}
+                        onChange={(event) => updateMissingUomValue("quantityMode", event.target.value as typeof missingUomValues.quantityMode)}
+                        className="app-theme-field min-h-9 w-full rounded-md border px-2 text-xs outline-none focus:border-skyblue"
+                      >
+                        {missingUomQuantityModeOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {missingUomError ? (
+                      <p role="alert" className="text-xs text-red-600">
+                        {missingUomError}
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void saveMissingUom()}
+                        disabled={missingUomBusy}
+                        className="rounded-full bg-skyblue px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                      >
+                        {missingUomBusy ? "Saving unit…" : "Save unit"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={closeMissingUomForm}
+                        disabled={missingUomBusy}
+                        className="rounded-full border px-3 py-1.5 text-xs disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : itemRegistrationCompanyUnavailable ? null : (
+                  <button type="button" onClick={openMissingUomForm} className="text-[11px] font-medium text-skyblue underline">
+                    + Add a new unit of measure
+                  </button>
+                )}
                 <label className="block space-y-1 text-xs font-medium">
                   <span>Item category *</span>
                   <select
@@ -482,10 +593,46 @@ export function AiAssistantChat() {
                     </button>
                   </div>
                 ) : null}
-                {!itemRegistrationCompanyUnavailable && !itemRegistrationLoading && !itemRegistrationReferenceError && (!itemCategoryOptions.length || !itemUomOptions.length) ? (
-                  <p className="text-xs text-amber-700">
-                    Add an active category and unit of measure in Item Management before registering this item.
-                  </p>
+                {itemRegistrationMissingCategory || itemRegistrationMissingUom ? (
+                  <div role="status" className="space-y-1.5 rounded-md border border-amber-300 bg-amber-50/60 p-2 text-xs text-amber-800">
+                    {itemRegistrationMissingCategory ? (
+                      <p>
+                        No active purchasable item category yet.{" "}
+                        <a href={itemCategoryManagementHref} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+                          Open Item Management
+                        </a>{" "}
+                        to create or manage one.
+                      </p>
+                    ) : null}
+                    {itemRegistrationMissingUom ? (
+                      <p>
+                        No active unit of measure yet.{" "}
+                        {isMissingUomFormActive ? null : (
+                          <>
+                            <button type="button" onClick={openMissingUomForm} className="font-medium underline">
+                              Add one here
+                            </button>{" "}
+                            or{" "}
+                          </>
+                        )}
+                        <a href={unitOfMeasureManagementHref} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+                          Open Unit of Measure Management
+                        </a>
+                        .
+                      </p>
+                    ) : null}
+                    <p className="text-[11px]">
+                      These open in a new tab so this draft stays here. Options refresh when you return.{" "}
+                      <button
+                        type="button"
+                        onClick={retryItemRegistrationReferences}
+                        disabled={itemRegistrationRefreshing}
+                        className="font-medium underline disabled:opacity-50"
+                      >
+                        {itemRegistrationRefreshing ? "Refreshing…" : "Refresh options"}
+                      </button>
+                    </p>
+                  </div>
                 ) : null}
                 {itemRegistrationError ? (
                   <p role="alert" className="text-xs text-red-600">
@@ -630,6 +777,83 @@ export function AiAssistantChat() {
                     type="button"
                     onClick={() => setIsMissingPartyFormActive(false)}
                     disabled={partyRegistrationBusy}
+                    className="rounded-full border px-3 py-1.5 text-xs disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : null}
+            {isMissingProjectFormActive ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void saveMissingProject();
+                }}
+                className="space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_28%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_7%,var(--background))] p-3"
+              >
+                <div>
+                  <h3 className="text-xs font-semibold">Add project to Project Maintenance</h3>
+                  <p className="mt-0.5 text-[11px] text-[color-mix(in_srgb,var(--foreground)_62%,transparent)]">
+                    The project code is generated when saved.
+                  </p>
+                </div>
+                <label className="block space-y-1 text-xs font-medium">
+                  <span>Project name *</span>
+                  <input
+                    value={missingProjectValues.projectName}
+                    onChange={(event) => updateMissingProjectValue("projectName", event.target.value)}
+                    maxLength={150}
+                    className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs outline-none focus:border-skyblue"
+                  />
+                </label>
+                <label className="block space-y-1 text-xs font-medium">
+                  <span>Project budget</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={missingProjectValues.projectBudget}
+                    onChange={(event) => updateMissingProjectValue("projectBudget", event.target.value)}
+                    placeholder="0.00"
+                    className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs outline-none focus:border-skyblue"
+                  />
+                </label>
+                <label className="block space-y-1 text-xs font-medium">
+                  <span>Address</span>
+                  <input
+                    value={missingProjectValues.address}
+                    onChange={(event) => updateMissingProjectValue("address", event.target.value)}
+                    maxLength={500}
+                    className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs outline-none focus:border-skyblue"
+                  />
+                </label>
+                <label className="block space-y-1 text-xs font-medium">
+                  <span>Description</span>
+                  <input
+                    value={missingProjectValues.description}
+                    onChange={(event) => updateMissingProjectValue("description", event.target.value)}
+                    maxLength={500}
+                    className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs outline-none focus:border-skyblue"
+                  />
+                </label>
+                {missingProjectError ? (
+                  <p role="alert" className="text-xs text-red-600">
+                    {missingProjectError}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="submit"
+                    disabled={missingProjectBusy}
+                    className="rounded-full bg-skyblue px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    {missingProjectBusy ? "Saving project…" : "Save project and use in draft"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeMissingProjectForm}
+                    disabled={missingProjectBusy}
                     className="rounded-full border px-3 py-1.5 text-xs disabled:opacity-50"
                   >
                     Cancel

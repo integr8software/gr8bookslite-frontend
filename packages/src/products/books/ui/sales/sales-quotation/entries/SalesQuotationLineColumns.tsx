@@ -42,6 +42,9 @@ type SalesQuotationEntryColumnConfig = {
 type SalesLineControls = {
   isItemLocked?: boolean;
   isDiscountLocked?: boolean;
+  addItemLabel?: string;
+  /** Order and name amount columns like the SQ totals summary: DISCT AMT, LESS DISCR, NET AMT, VAT, TOTAL AMT. */
+  useSummaryColumnOrder?: boolean;
   onAddItem?: (rowId: string) => void;
   onAddDiscount?: (rowId: string) => void;
 };
@@ -57,7 +60,8 @@ export function createSalesQuotationLineColumns(
   showQuotationLayout = false,
   controls: SalesLineControls = {},
 ): ModuleDataEntryColumn<SalesQuotationItem>[] {
-  return getSalesQuotationEntryConfigs(showQuotationLayout).map((column) => ({
+  const configs = getSalesQuotationEntryConfigs(showQuotationLayout);
+  return (controls.useSummaryColumnOrder ? orderBySalesQuotationSummary(configs) : configs).map((column) => ({
     header: column.header,
     id: column.id,
     width: column.width,
@@ -214,10 +218,12 @@ function SalesQuotationEntryCell({
   if (column.id === "itemName") {
     const selectedItem = itemOptions.find(
       (item) =>
-        item.id === row.itemId || item.code === row.itemCode || item.name.trim().toLowerCase() === row.itemName.trim().toLowerCase(),
+        (Boolean(row.itemId) && item.id === row.itemId) ||
+        (Boolean(row.itemCode) && item.code === row.itemCode) ||
+        (Boolean(row.itemName.trim()) && item.name.trim().toLowerCase() === row.itemName.trim().toLowerCase()),
     );
     const options: AppAdvancedDropdownOption[] = itemOptions.map((item) => ({
-      label: `${item.code} · ${item.name}`,
+      label: [item.code, item.name].filter(Boolean).join(" · "),
       name: item.name,
       value: item.id,
     }));
@@ -236,7 +242,7 @@ function SalesQuotationEntryCell({
         options={options}
         addAction={
           !isReadonly && !controls.isItemLocked && controls.onAddItem
-            ? { label: "Add Item", onClick: () => controls.onAddItem?.(row.id) }
+            ? { label: controls.addItemLabel ?? "Add Item", onClick: () => controls.onAddItem?.(row.id) }
             : undefined
         }
         placeholder="Select item"
@@ -407,6 +413,47 @@ function getSalesQuotationEntryConfigs(showQuotationLayout: boolean): SalesQuota
         return [entry];
     }
   });
+}
+
+const SalesQuotationSummaryColumnOrder = [
+  "itemCode",
+  "barcode",
+  "itemName",
+  "itemCategory",
+  "uom",
+  "quantity",
+  "itemPrice",
+  "grossAmount",
+  "discountMaintenanceId",
+  "discountValue",
+  "discountAmount",
+  "netOfVatAmount",
+  "vatAmount",
+  "grossWithVatAmount",
+  "ewtRate",
+  "ewtAmount",
+  "netAmount",
+];
+
+const SalesQuotationSummaryColumnHeaders: Record<string, string> = {
+  grossAmount: "DISCT AMT",
+  discountAmount: "LESS DISCR",
+  netOfVatAmount: "NET AMT",
+  vatAmount: "VAT",
+  grossWithVatAmount: "TOTAL AMT",
+  netAmount: "Net of CWT",
+};
+
+/** Puts the line amount columns in the same order and with the same names as the SQ totals summary. */
+function orderBySalesQuotationSummary(configs: SalesQuotationEntryColumnConfig[]): SalesQuotationEntryColumnConfig[] {
+  const rank = (id: string) => {
+    const index = SalesQuotationSummaryColumnOrder.indexOf(id);
+    return index < 0 ? SalesQuotationSummaryColumnOrder.length : index;
+  };
+  return configs
+    .map((config, index) => ({ config, index }))
+    .sort((left, right) => rank(left.config.id) - rank(right.config.id) || left.index - right.index)
+    .map(({ config }) => ({ ...config, header: SalesQuotationSummaryColumnHeaders[config.id] ?? config.header }));
 }
 
 function column(

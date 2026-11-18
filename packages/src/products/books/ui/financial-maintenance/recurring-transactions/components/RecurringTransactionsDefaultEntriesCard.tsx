@@ -1,4 +1,4 @@
-import { Copy, FileSpreadsheet, FileText, Plus, Trash2 } from "lucide-react";
+import { Copy, FileSpreadsheet, Plus, Trash2 } from "lucide-react";
 import {
   DefaultParticularAccountOptions,
   EwtCodeOptions,
@@ -33,13 +33,6 @@ export function RecurringTransactionsDefaultEntriesCard({
           <h2 className="text-sm font-bold text-darknavy">Default Entries</h2>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 rounded-md border border-darknavy/15 bg-white px-3 py-1.5 text-xs font-semibold text-darknavy hover:bg-darknavy/5"
-          >
-            <FileText className="h-3.5 w-3.5 text-darknavy/60" />
-            <span>Import from Template</span>
-          </button>
           <button
             type="button"
             onClick={handleAddLine}

@@ -437,6 +437,27 @@ export function useWorkspaceBillingSubscriptionPage() {
 		await renewSubscription(companyId, options);
 	}
 
+	/** Pays the open renewal add-on invoice (extras that AUTO renewals could not charge to the card). */
+	async function payCompanyAddOns(companyId: string) {
+		const account = accounts.find((current) => current.id === companyId);
+
+		if (!account || account.openAddOnDue <= 0) {
+			return;
+		}
+
+		const session = await CreateManualCheckout({
+			amountLabel: formatWorkspaceBillingCurrency(account.openAddOnDue),
+			companyId: account.id,
+			companyName: account.name,
+			planName: `${account.planName} add-ons`,
+			purpose: "RENEWAL_ADDON",
+			returnTo: `/workspace/billing-and-subscription/${account.id}`,
+		});
+
+		toast.success(`Opening PayMongo hosted checkout for ${account.name} add-ons.`);
+		window.location.assign(session.checkoutUrl);
+	}
+
 	async function saveCompanyBillingMethod({
 		companyId,
 		billingMode,
@@ -558,6 +579,7 @@ export function useWorkspaceBillingSubscriptionPage() {
 		addPaymentMethod,
 		cancelSubscription,
 		payCompany,
+		payCompanyAddOns,
 		reactivateSubscription,
 		renewSubscription,
 		saveCompanyBillingMethod,

@@ -1,4 +1,4 @@
-import { GetCalendarYearReportDates } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
+import { GetTodayReportDates } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import type {
 	WorkspaceCompanyFormValues,
@@ -7,7 +7,7 @@ import type {
 	WorkspaceCompanyUserFormValues,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 
-const DefaultWorkspaceCompanyReportYear = GetCalendarYearReportDates();
+const DefaultWorkspaceCompanyReportYear = GetTodayReportDates();
 
 export const InitialWorkspaceCompanyFormValues: WorkspaceCompanyFormValues = {
 	address: "",

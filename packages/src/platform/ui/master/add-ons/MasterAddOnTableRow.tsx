@@ -81,7 +81,7 @@ function MasterAddOnCellContent({
 		case "modules":
 			return (
 				<span className="inline-flex items-center rounded-md bg-offwhite px-2.5 py-1 text-xs font-bold text-darknavy/65">
-					{record.featureIds.length} module{record.featureIds.length === 1 ? "" : "s"}
+					{record.moduleCodes.length} module{record.moduleCodes.length === 1 ? "" : "s"}
 				</span>
 			);
 		case "actions":

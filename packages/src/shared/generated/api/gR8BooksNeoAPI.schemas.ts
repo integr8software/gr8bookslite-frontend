@@ -562,6 +562,7 @@ export interface CreateCompanyUnitDto {
   contactNumber?: string;
   email?: string;
   parentUnitId?: number;
+  paymentAttemptId?: number;
 }
 
 export interface UpdateCompanyUnitDto {
@@ -632,6 +633,12 @@ export interface WorkspaceBillingAddOnQuoteResponseDto {
   reductionAmountInCents: number;
   reductionPercent: number;
   reductionTiers: WorkspaceBillingAddOnReductionTierResponseDto[];
+}
+
+export interface WorkspaceBillingModuleAddOnResponseDto {
+  addOnId: number;
+  name: string;
+  billingAmountInCents: number;
 }
 
 export type WorkspaceBillingCompanyRenewalResponseDtoState = typeof WorkspaceBillingCompanyRenewalResponseDtoState[keyof typeof WorkspaceBillingCompanyRenewalResponseDtoState];
@@ -778,17 +785,23 @@ export interface WorkspaceBillingCompanySubscriptionItemResponseDto {
   subscriptionStartDate: string;
   /** @nullable */
   subscriptionEndDate: string | null;
+  /** Active branches and satellites. */
   branchCount: number;
+  /** Active satellites (included in branchCount). */
+  satelliteCount: number;
   userCount: number;
   plan: WorkspaceBillingCompanyPlanResponseDto;
   pricing: WorkspaceBillingCompanyPricingResponseDto;
   addOns: WorkspaceBillingAddOnQuoteResponseDto[];
+  moduleAddOns: WorkspaceBillingModuleAddOnResponseDto[];
   renewal: WorkspaceBillingCompanyRenewalResponseDto;
   /** @nullable */
   paymentMethod: WorkspaceBillingPaymentMethodItemResponseDto | null;
   /** @nullable */
   lastPaymentMethodDisplay: string | null;
   outstandingInCents: number;
+  /** Unpaid renewal add-on charges (branches, satellites, users, module add-ons) payable via a RENEWAL_ADDON checkout. */
+  openAddOnDueInCents: number;
   invoices: WorkspaceBillingInvoiceItemResponseDto[];
   payments: WorkspaceBillingPaymentItemResponseDto[];
 }
@@ -857,6 +870,13 @@ export interface WorkspaceUserPartyAssignmentDto {
   partyCodeNo?: string;
 }
 
+export interface WorkspaceUserAddOnPaymentDto {
+  /** @minimum 1 */
+  companyId: number;
+  /** @minimum 1 */
+  paymentAttemptId: number;
+}
+
 export interface WorkspaceUserUnitAssignmentDto {
   /** @minimum 1 */
   unitId: number;
@@ -888,6 +908,8 @@ export interface WorkspaceUserAssignmentDto {
 
 export interface CreateWorkspaceUserDto {
   partyAssignments?: WorkspaceUserPartyAssignmentDto[];
+  /** Paid prorated add-on checkouts, one per company that charges for an extra user. */
+  addOnPayments?: WorkspaceUserAddOnPaymentDto[];
   /** @minLength 2 */
   name: string;
   email: string;
@@ -907,6 +929,8 @@ export interface WorkspaceUserCancelInvitationResponseDto {
 
 export interface UpdateWorkspaceUserDto {
   partyAssignments?: WorkspaceUserPartyAssignmentDto[];
+  /** Paid prorated add-on checkouts, one per company that charges for an extra user. */
+  addOnPayments?: WorkspaceUserAddOnPaymentDto[];
   /** @minLength 2 */
   name: string;
   email: string;
@@ -1499,6 +1523,8 @@ export const CreateManualCheckoutSessionDtoPurpose = {
   RENEWAL: 'RENEWAL',
   ADDITIONAL_USER: 'ADDITIONAL_USER',
   ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
+  RENEWAL_ADDON: 'RENEWAL_ADDON',
+  ADDITIONAL_SATELLITE: 'ADDITIONAL_SATELLITE',
 } as const;
 
 export type CreateManualCheckoutSessionDtoBillingCycle = typeof CreateManualCheckoutSessionDtoBillingCycle[keyof typeof CreateManualCheckoutSessionDtoBillingCycle];
@@ -1512,8 +1538,8 @@ export const CreateManualCheckoutSessionDtoBillingCycle = {
 
 export interface CreateManualCheckoutSessionDto {
   purpose: CreateManualCheckoutSessionDtoPurpose;
-  planCode: string;
-  billingCycle: CreateManualCheckoutSessionDtoBillingCycle;
+  planCode?: string;
+  billingCycle?: CreateManualCheckoutSessionDtoBillingCycle;
   /** @minimum 1 */
   companyId?: number;
   successUrl: string;
@@ -1540,6 +1566,101 @@ export interface ManualCheckoutSessionResponseDto {
   status: ManualCheckoutSessionResponseDtoStatus;
 }
 
+export type AddOnQuoteDtoPurpose = typeof AddOnQuoteDtoPurpose[keyof typeof AddOnQuoteDtoPurpose];
+
+
+export const AddOnQuoteDtoPurpose = {
+  ADDITIONAL_USER: 'ADDITIONAL_USER',
+  ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
+  ADDITIONAL_SATELLITE: 'ADDITIONAL_SATELLITE',
+} as const;
+
+export interface AddOnQuoteDto {
+  /** @minimum 1 */
+  companyId: number;
+  purpose: AddOnQuoteDtoPurpose;
+}
+
+export interface AddOnQuotePaymentMethodDto {
+  /** @nullable */
+  brand: string | null;
+  /** @nullable */
+  last4: string | null;
+}
+
+export type AddOnQuoteResponseDtoBillingMode = typeof AddOnQuoteResponseDtoBillingMode[keyof typeof AddOnQuoteResponseDtoBillingMode];
+
+
+export const AddOnQuoteResponseDtoBillingMode = {
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+} as const;
+
+/**
+ * @nullable
+ */
+export type AddOnQuoteResponseDtoNoChargeReason = typeof AddOnQuoteResponseDtoNoChargeReason[keyof typeof AddOnQuoteResponseDtoNoChargeReason] | null;
+
+
+export const AddOnQuoteResponseDtoNoChargeReason = {
+  NO_ACTIVE_SUBSCRIPTION: 'NO_ACTIVE_SUBSCRIPTION',
+  NO_ADD_ON_PRICE: 'NO_ADD_ON_PRICE',
+} as const;
+
+export interface AddOnQuoteResponseDto {
+  billingMode: AddOnQuoteResponseDtoBillingMode;
+  /** @nullable */
+  paymentMethod: AddOnQuotePaymentMethodDto | null;
+  requiresPayment: boolean;
+  /** @nullable */
+  noChargeReason: AddOnQuoteResponseDtoNoChargeReason;
+  /** @nullable */
+  unusedPaymentAttemptId: number | null;
+  amountInCents: number;
+  fullCycleAmountInCents: number;
+  currency: string;
+  /** @nullable */
+  billingCycle: string | null;
+  /** @nullable */
+  periodStartAt: string | null;
+  /** @nullable */
+  periodEndAt: string | null;
+  daysRemaining: number;
+  daysInPeriod: number;
+}
+
+export type AddOnChargeDtoPurpose = typeof AddOnChargeDtoPurpose[keyof typeof AddOnChargeDtoPurpose];
+
+
+export const AddOnChargeDtoPurpose = {
+  ADDITIONAL_USER: 'ADDITIONAL_USER',
+  ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
+  ADDITIONAL_SATELLITE: 'ADDITIONAL_SATELLITE',
+} as const;
+
+export interface AddOnChargeDto {
+  /** @minimum 1 */
+  companyId: number;
+  purpose: AddOnChargeDtoPurpose;
+  returnUrl: string;
+}
+
+export type AddOnChargeResponseDtoStatus = typeof AddOnChargeResponseDtoStatus[keyof typeof AddOnChargeResponseDtoStatus];
+
+
+export const AddOnChargeResponseDtoStatus = {
+  FAILED: 'FAILED',
+  PAID: 'PAID',
+  REDIRECT: 'REDIRECT',
+} as const;
+
+export interface AddOnChargeResponseDto {
+  status: AddOnChargeResponseDtoStatus;
+  paymentAttemptId: number;
+  redirectUrl?: string;
+  message?: string;
+}
+
 export type BillingPaymentAttemptResponseDtoPurpose = typeof BillingPaymentAttemptResponseDtoPurpose[keyof typeof BillingPaymentAttemptResponseDtoPurpose];
 
 
@@ -1549,6 +1670,8 @@ export const BillingPaymentAttemptResponseDtoPurpose = {
   ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
   ADDITIONAL_USER: 'ADDITIONAL_USER',
   ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
+  RENEWAL_ADDON: 'RENEWAL_ADDON',
+  ADDITIONAL_SATELLITE: 'ADDITIONAL_SATELLITE',
 } as const;
 
 export type BillingPaymentAttemptResponseDtoStatus = typeof BillingPaymentAttemptResponseDtoStatus[keyof typeof BillingPaymentAttemptResponseDtoStatus];
@@ -2486,6 +2609,151 @@ export const UpdateMasterPlanAndPackageStatusDtoStatus = {
 export interface UpdateMasterPlanAndPackageStatusDto {
   status?: UpdateMasterPlanAndPackageStatusDtoStatus;
   isActive?: boolean;
+}
+
+export interface MasterAddOnModuleResponseDto {
+  id: number;
+  code: string;
+  name: string;
+  system: string;
+}
+
+export type MasterAddOnResponseDtoStatus = typeof MasterAddOnResponseDtoStatus[keyof typeof MasterAddOnResponseDtoStatus];
+
+
+export const MasterAddOnResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  DRAFT: 'DRAFT',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+/**
+ * BRANCH, SATELLITE or USER for the built-in usage add-ons; null for module add-ons.
+ * @nullable
+ */
+export type MasterAddOnResponseDtoUsageMetric = typeof MasterAddOnResponseDtoUsageMetric[keyof typeof MasterAddOnResponseDtoUsageMetric] | null;
+
+
+export const MasterAddOnResponseDtoUsageMetric = {
+  COMPANY: 'COMPANY',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+  USER: 'USER',
+} as const;
+
+export interface MasterAddOnResponseDto {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  currency: string;
+  status: MasterAddOnResponseDtoStatus;
+  isActive: boolean;
+  /**
+     * BRANCH, SATELLITE or USER for the built-in usage add-ons; null for module add-ons.
+     * @nullable
+     */
+  usageMetric: MasterAddOnResponseDtoUsageMetric;
+  monthlyPriceInCents: number;
+  yearlyPriceInCents: number;
+  modules: MasterAddOnModuleResponseDto[];
+  subscribedCompanyCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MasterAddOnsResponseDto {
+  /** Built-in Branch, Satellite and User add-ons. */
+  usageAddOns: MasterAddOnResponseDto[];
+  /** Module add-ons. */
+  addOns: MasterAddOnResponseDto[];
+}
+
+export type CreateMasterAddOnDtoStatus = typeof CreateMasterAddOnDtoStatus[keyof typeof CreateMasterAddOnDtoStatus];
+
+
+export const CreateMasterAddOnDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  DRAFT: 'DRAFT',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface CreateMasterAddOnDto {
+  /** @maxLength 80 */
+  code?: string;
+  /**
+     * @minLength 3
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  description?: string | null;
+  status: CreateMasterAddOnDtoStatus;
+  /** @minimum 0 */
+  monthlyPriceInCents: number;
+  /** @minimum 0 */
+  yearlyPriceInCents: number;
+  /** @minItems 1 */
+  moduleCodes: string[];
+}
+
+export interface MasterAddOnMutationResponseDto {
+  message: string;
+  addOn: MasterAddOnResponseDto;
+}
+
+export type UpdateMasterAddOnDtoStatus = typeof UpdateMasterAddOnDtoStatus[keyof typeof UpdateMasterAddOnDtoStatus];
+
+
+export const UpdateMasterAddOnDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  DRAFT: 'DRAFT',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface UpdateMasterAddOnDto {
+  /** @maxLength 80 */
+  code?: string;
+  /**
+     * @minLength 3
+     * @maxLength 120
+     */
+  name?: string;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  description?: string | null;
+  status?: UpdateMasterAddOnDtoStatus;
+  /** @minimum 0 */
+  monthlyPriceInCents?: number;
+  /** @minimum 0 */
+  yearlyPriceInCents?: number;
+  /** @minItems 1 */
+  moduleCodes?: string[];
+}
+
+export type UpdateMasterAddOnStatusDtoStatus = typeof UpdateMasterAddOnStatusDtoStatus[keyof typeof UpdateMasterAddOnStatusDtoStatus];
+
+
+export const UpdateMasterAddOnStatusDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  DRAFT: 'DRAFT',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface UpdateMasterAddOnStatusDto {
+  status?: UpdateMasterAddOnStatusDtoStatus;
+  isActive?: boolean;
+}
+
+export interface MasterAddOnCompanyGrantResponseDto {
+  message: string;
+  companyId: number;
+  addOnId: number;
 }
 
 export interface MasterDefaultRoleModuleItemDto {
@@ -5699,7 +5967,7 @@ export interface CreatePartyDto {
   defaultBankAccountNo?: string | null;
   /**
      * @nullable
-     * @pattern ^(?:\d{9}|\d{12,15}|\d{3}-\d{3}-\d{3}(?:-\d{3,6})?)$
+     * @pattern ^\d{3}-\d{3}-\d{3}(?:-\d{3}(?:\d{2})?)?$
      */
   tin?: string | null;
   /**
@@ -5979,7 +6247,7 @@ export interface UpdatePartyDto {
   defaultBankAccountNo?: string | null;
   /**
      * @nullable
-     * @pattern ^(?:\d{9}|\d{12,15}|\d{3}-\d{3}-\d{3}(?:-\d{3,6})?)$
+     * @pattern ^\d{3}-\d{3}-\d{3}(?:-\d{3}(?:\d{2})?)?$
      */
   tin?: string | null;
   /**
@@ -9083,12 +9351,34 @@ export interface SaveCashAdvanceSettingsResponseDto {
   cashAdvance: CashAdvanceSettingsResponseDto;
 }
 
+export interface EmployeeCashAdvanceLimitResponseDto {
+  /** Employee party ID. */
+  id: string;
+  /** Employee party code. */
+  code: string;
+  /** Employee full name, falling back to the party name or code. */
+  name: string;
+  /**
+     * Employee Cash Advance limit, or null when none is set.
+     * @nullable
+     */
+  limit: number | null;
+}
+
+export interface EmployeeCashAdvanceLimitListResponseDto {
+  records: EmployeeCashAdvanceLimitResponseDto[];
+}
+
 export interface SaveEmployeeCashAdvanceLimitDto {
   /**
      * @minimum 0
      * @nullable
      */
   limit?: number | null;
+}
+
+export interface SaveEmployeeCashAdvanceLimitResponseDto {
+  record: EmployeeCashAdvanceLimitResponseDto;
 }
 
 export type OcrFieldRuleDtoDataType = typeof OcrFieldRuleDtoDataType[keyof typeof OcrFieldRuleDtoDataType];
@@ -9800,7 +10090,10 @@ export interface CreateCashAdvanceDto {
   cashAdvanceTypeId?: string;
   /** Expected arrival or activity completion date for event-based types. */
   expectedEventDate?: string;
-  /** Exact expected arrival/completion instant, including timezone. */
+  /**
+     * Exact expected arrival/completion instant, including timezone.
+     * @pattern T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$
+     */
   expectedEventAt?: string;
   /** Liquidation Term ID selected for this Cash Advance. */
   liquidationTermId?: string;
@@ -9885,9 +10178,8 @@ export interface CashAdvanceRecordResponseDto {
   cashAdvanceTypeId?: string | null;
   cashAdvanceTypeName?: string;
   expectedEventDate?: string;
-  /** Exact expected arrival/completion instant, including timezone. */
-  expectedEventAt?: string;
   actualEventDate?: string;
+  expectedEventAt?: string;
   actualEventAt?: string;
   id: string;
   transactionNo: string;
@@ -10004,6 +10296,26 @@ export interface CashAdvanceRecordResponseDto {
 
 export interface CashAdvanceSingleResponseDto {
   data: CashAdvanceRecordResponseDto;
+}
+
+export type CashAdvanceProcessSourceDtoRole = typeof CashAdvanceProcessSourceDtoRole[keyof typeof CashAdvanceProcessSourceDtoRole];
+
+
+export const CashAdvanceProcessSourceDtoRole = {
+  ADVANCE_RELEASE: 'ADVANCE_RELEASE',
+  LIQUIDATION: 'LIQUIDATION',
+  REFUND: 'REFUND',
+  REIMBURSEMENT: 'REIMBURSEMENT',
+} as const;
+
+export interface CashAdvanceProcessSourceDto {
+  id: string;
+  no: string;
+  role: CashAdvanceProcessSourceDtoRole;
+}
+
+export interface CashAdvanceProcessSourcesResponseDto {
+  sources: CashAdvanceProcessSourceDto[];
 }
 
 export type CashAdvanceSettlementCandidateDtoPurpose = typeof CashAdvanceSettlementCandidateDtoPurpose[keyof typeof CashAdvanceSettlementCandidateDtoPurpose];
@@ -10298,7 +10610,10 @@ export interface UpdateCashAdvanceDto {
   cashAdvanceTypeId?: string;
   /** Expected arrival or activity completion date for event-based types. */
   expectedEventDate?: string;
-  /** Exact expected arrival/completion instant, including timezone. */
+  /**
+     * Exact expected arrival/completion instant, including timezone.
+     * @pattern T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$
+     */
   expectedEventAt?: string;
   /** Liquidation Term ID selected for this Cash Advance. */
   liquidationTermId?: string;
@@ -10572,7 +10887,10 @@ export interface AccountsPayableVoucherDetailsDto {
      * @nullable
      */
   vat?: string | null;
-  /** @minimum 0 */
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
   vatPercent: number;
   vatAmount: number;
   /**
@@ -10581,7 +10899,10 @@ export interface AccountsPayableVoucherDetailsDto {
      */
   atc?: string | null;
   atcTreatment?: AccountsPayableVoucherDetailsDtoAtcTreatment;
-  /** @minimum 0 */
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
   atcPercent: number;
   atcAmount: number;
   totalAmountDue: number;
@@ -24868,6 +25189,26 @@ branchUnitId?: string;
 excludeId?: string;
 };
 
+export type CashAdvanceControllerProcessSourcesV1Params = {
+documentType: CashAdvanceControllerProcessSourcesV1DocumentType;
+/**
+ * @pattern ^[1-9]\d*$
+ */
+documentId: string;
+};
+
+export type CashAdvanceControllerProcessSourcesV1DocumentType = typeof CashAdvanceControllerProcessSourcesV1DocumentType[keyof typeof CashAdvanceControllerProcessSourcesV1DocumentType];
+
+
+export const CashAdvanceControllerProcessSourcesV1DocumentType = {
+  CV: 'CV',
+  DV: 'DV',
+  JV: 'JV',
+  AR: 'AR',
+  CR: 'CR',
+  OR: 'OR',
+} as const;
+
 export type CashAdvanceControllerVoucherSourceV1Params = {
 documentType: CashAdvanceControllerVoucherSourceV1DocumentType;
 /**
@@ -28463,4 +28804,3 @@ export interface WarehouseStockResponseDto {
   canEditOpening: boolean;
   itemOptions: WarehouseStockItemOptionResponseDto[];
 }
-

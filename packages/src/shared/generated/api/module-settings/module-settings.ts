@@ -25,11 +25,13 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  EmployeeCashAdvanceLimitListResponseDto,
   ModuleSettingsControllerListV1Params,
   ModuleSettingsResponseDto,
   SaveCashAdvanceSettingsDto,
   SaveCashAdvanceSettingsResponseDto,
-  SaveEmployeeCashAdvanceLimitDto
+  SaveEmployeeCashAdvanceLimitDto,
+  SaveEmployeeCashAdvanceLimitResponseDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/frontend/shared/services/api/OrvalApiClient';
@@ -212,13 +214,17 @@ export const useModuleSettingsControllerSaveCashAdvanceV1 = <TError = unknown,
       > => {
       return useMutation(getModuleSettingsControllerSaveCashAdvanceV1MutationOptions(options), queryClient);
     }
-    export const moduleSettingsControllerListEmployeeLimitsV1 = (
+    /**
+ * Returns active company employees with their Cash Advance limit, sorted by name.
+ * @summary List employee Cash Advance limits
+ */
+export const moduleSettingsControllerListEmployeeLimitsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<EmployeeCashAdvanceLimitListResponseDto>(
       {url: `/api/v1/system-administration/module-settings/cash-advance/employee-limits`, method: 'GET', signal
     },
       options);
@@ -280,6 +286,9 @@ export function useModuleSettingsControllerListEmployeeLimitsV1<TData = Awaited<
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List employee Cash Advance limits
+ */
 
 export function useModuleSettingsControllerListEmployeeLimitsV1<TData = Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerListEmployeeLimitsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -298,6 +307,10 @@ export function useModuleSettingsControllerListEmployeeLimitsV1<TData = Awaited<
 
 
 
+/**
+ * Sets or clears (null) the Cash Advance limit of a company employee. Requires Module Settings update permission.
+ * @summary Save an employee Cash Advance limit
+ */
 export const moduleSettingsControllerSaveEmployeeLimitV1 = (
     id: string,
     saveEmployeeCashAdvanceLimitDto: SaveEmployeeCashAdvanceLimitDto,
@@ -305,7 +318,7 @@ export const moduleSettingsControllerSaveEmployeeLimitV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<SaveEmployeeCashAdvanceLimitResponseDto>(
       {url: `/api/v1/system-administration/module-settings/cash-advance/employee-limits/${id}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: saveEmployeeCashAdvanceLimitDto, signal
@@ -346,7 +359,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ModuleSettingsControllerSaveEmployeeLimitV1MutationBody = SaveEmployeeCashAdvanceLimitDto
     export type ModuleSettingsControllerSaveEmployeeLimitV1MutationError = unknown
 
-    export const useModuleSettingsControllerSaveEmployeeLimitV1 = <TError = unknown,
+    /**
+ * @summary Save an employee Cash Advance limit
+ */
+export const useModuleSettingsControllerSaveEmployeeLimitV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSettingsControllerSaveEmployeeLimitV1>>, TError,{id: string;data: SaveEmployeeCashAdvanceLimitDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof moduleSettingsControllerSaveEmployeeLimitV1>>,

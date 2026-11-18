@@ -51,7 +51,7 @@ export function PartyTaxInformationTab({
       <input
         name="tin"
         inputMode="numeric"
-        maxLength={18}
+        maxLength={17}
         value={tinInput.value}
         onChange={handleTinChange}
         onBlur={handleTinBlur}

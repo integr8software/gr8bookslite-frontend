@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchCashAdvanceDisbursementTypeOptions } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import {
   CashAdvanceTypeImportColumnHeaders,
   CashAdvanceTypeImportFieldOrder,
@@ -65,7 +65,13 @@ export function CashAdvanceTypeImportDialog({
   const termOptions = useMemo(() => ["", ...termsQuery.options.map((option) => option.name)], [termsQuery.options]);
   const paymentMethodOptions = useMemo(() => ["", ...(paymentTypes ?? []).map((option) => option.name)], [paymentTypes]);
   const importDialog = useCashAdvanceTypeImportDialog({ lookups, onImport, onClose });
+  const lookupQueries = [advanceAccountsQuery, termsQuery, paymentTypesQuery];
+  // Rows are validated against these lookups, so block uploads until they resolve to avoid false validation errors.
+  const isLookupsLoading = lookupQueries.some((query) => query.isLoading);
+  const hasLookupsError = lookupQueries.some((query) => query.isError);
+  const retryLookups = () => lookupQueries.filter((query) => query.isError).forEach((query) => void query.refetch());
   const isBusy = Boolean(importDialog.progress);
+  const isUploadDisabled = isBusy || isLookupsLoading || hasLookupsError;
   const totalColumnWidth = Object.values(importDialog.columnWidths).reduce((total, width) => total + width, 0);
 
   useEffect(() => {
@@ -91,7 +97,7 @@ export function CashAdvanceTypeImportDialog({
       onClose={onClose}
       actions={
         <ModuleImportHeaderActions
-          disabled={isBusy}
+          disabled={isUploadDisabled}
           isParsing={importDialog.isParsing}
           onDownloadTemplate={() => void downloadCashAdvanceTypeImportTemplate()}
           onFileSelect={(file) => void importDialog.handleFileUpload(file)}
@@ -119,6 +125,21 @@ export function CashAdvanceTypeImportDialog({
       }
     >
       <div className="flex h-full min-h-0 flex-col gap-3">
+        {hasLookupsError ? (
+          <div role="alert" className="flex items-center gap-2 rounded-md border border-coralpink/25 bg-coralpink/8 px-3 py-2 text-sm font-medium text-coralpink">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="flex-1">Unable to load advance accounts, terms, or payment methods. Uploads are disabled until they load.</span>
+            <button type="button" className="shrink-0 font-semibold underline underline-offset-2" onClick={retryLookups}>
+              Retry
+            </button>
+          </div>
+        ) : isLookupsLoading ? (
+          <div role="status" className="flex items-center gap-2 rounded-md border border-darknavy/10 bg-darknavy/4 px-3 py-2 text-sm font-medium text-darknavy/60">
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+            <span>Loading advance accounts, terms, and payment methods...</span>
+          </div>
+        ) : null}
+
         {importDialog.importError ? (
           <div className="flex gap-2 rounded-md border border-coralpink/25 bg-coralpink/8 px-3 py-2 text-sm font-medium text-coralpink">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -133,7 +154,7 @@ export function CashAdvanceTypeImportDialog({
           }}
           onDrop={(event) => {
             event.preventDefault();
-            if (!isBusy) void importDialog.handleFileUpload(event.dataTransfer.files[0]);
+            if (!isUploadDisabled) void importDialog.handleFileUpload(event.dataTransfer.files[0]);
           }}
           onPaste={(event) => {
             if (!isCashAdvanceTypeImportGridPasteTarget(event.target)) return;
@@ -206,7 +227,7 @@ export function CashAdvanceTypeImportDialog({
                       className="module-import-empty-cell px-3 py-10 text-center text-sm font-medium text-darknavy/45"
                     >
                       <ModuleImportEmptyDropzone
-                        disabled={isBusy}
+                        disabled={isUploadDisabled}
                         isParsing={importDialog.isParsing}
                         onFileSelect={(file) => void importDialog.handleFileUpload(file)}
                       />

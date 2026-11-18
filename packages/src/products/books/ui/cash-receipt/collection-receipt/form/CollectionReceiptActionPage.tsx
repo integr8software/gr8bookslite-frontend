@@ -121,10 +121,13 @@ function CollectionReceiptActionInner<TReceipt>({
   const availableCopyFromSources = [...(copyFromSources ?? CollectionReceiptCopySources), "Cash Advance Refund"];
   const appliedSourceId = useRef<string | null>(null);
   const [selectedCopyFromIds, setSelectedCopyFromIds] = useState<string[]>([]);
+  // Add mode has no recordId until navigation; without the saved id the refetched CA settlement counts this receipt twice (flashes Over-Returned).
+  const [savedReceiptId, setSavedReceiptId] = useState<string>();
   const receiptForm = useCollectionReceiptActionForm(
     mode,
     recordId,
     (savedReceipt) => {
+      setSavedReceiptId(savedReceipt.id);
       if (savedReceipt.status === "For Approval") {
         showApprovalRequiredToast({
           moduleCode: "CR", moduleLabel: receiptLabel, documentNo: savedReceipt.transactionNo || savedReceipt.receiptNo, referenceId: savedReceipt.id,
@@ -168,7 +171,7 @@ function CollectionReceiptActionInner<TReceipt>({
   const cashAdvanceReturn = useCashAdvanceReturnSummary({
     sourceCashAdvanceNo: receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : ""),
     receiptType: "CR",
-    receiptId: recordId,
+    receiptId: recordId ?? savedReceiptId,
     currentReturn: receiptTotals.grossReceipt - receiptTotals.ewt,
   });
   const caSectionOffset = cashAdvanceReturn.hasSource ? 1 : 0;

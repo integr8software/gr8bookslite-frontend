@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { CashAdvanceLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { CashAdvanceTypeResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import {
   CashAdvanceQuickEntryInitialRows,
   CashAdvanceQuickEntryMaxRows,
@@ -56,7 +57,7 @@ export function useCashAdvanceQuickEntryPage() {
   const paymentTypes = usePaymentTypeStore((state) => state.paymentTypes);
   const banks = useBankMasterfileStore((state) => state.banks);
 
-  const cashAdvanceTypes = useMemo(() => (typesQuery.data ?? []).filter((type) => type.status === "ACTIVE"), [typesQuery.data]);
+  const cashAdvanceTypes = useMemo(() => (typesQuery.data ?? []).filter((type) => type.status === CashAdvanceTypeResponseDtoStatus.ACTIVE), [typesQuery.data]);
   const lookups = useMemo<CashAdvanceQuickEntryLookups>(
     () => ({
       cashAdvanceTypes: cashAdvanceTypes.map((type) => ({ value: type.id, name: type.name, code: type.code })),

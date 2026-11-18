@@ -33,6 +33,10 @@ import { TransactionSection } from "@gr8books/frontend/products/books/ui/transac
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
 import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
+import { CashAdvanceTypeResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+
+const DefaultTermUnit = "DAY";
+const HourTermUnit = "HOUR";
 
 export function CashAdvanceDetailsFields({
   currencyOptions,
@@ -157,8 +161,8 @@ export function CashAdvanceDetailsFields({
   const termDropdown = useTermDropdownOptions({ includeHours: true });
   const selectedCashAdvanceType = cashAdvanceTypes.find((item) => item.id === values.cashAdvanceTypeId);
   const cashAdvanceTypeOptions = cashAdvanceTypes
-    .filter((item) => item.status === "ACTIVE" || item.id === values.cashAdvanceTypeId)
-    .map((item) => ({ value: item.id, name: item.name, label: item.status === "INACTIVE" ? "Inactive" : !item.advanceDisbursementTypeId ? "Advance Account required" : undefined }));
+    .filter((item) => item.status === CashAdvanceTypeResponseDtoStatus.ACTIVE || item.id === values.cashAdvanceTypeId)
+    .map((item) => ({ value: item.id, name: item.name, label: item.status === CashAdvanceTypeResponseDtoStatus.INACTIVE ? "Inactive" : !item.advanceDisbursementTypeId ? "Advance Account required" : undefined }));
   // Saved records keep their snapshotted basis; new ones follow the selected type, then Module Settings.
   const effectiveDueDateBasis =
     (isReadonly ? values.dueDateBasis : "") || selectedCashAdvanceType?.dueDateBasis || dueSettings?.defaultDueDateBasis || "CASH_RELEASE";
@@ -171,7 +175,7 @@ export function CashAdvanceDetailsFields({
         expectedEventDate: values.expectedEventAt || values.expectedEventDate,
         savedDueAt: isReadonly ? values.liquidationDueAt : undefined,
         term: selectedCashAdvanceType.term ?? dueSettings?.defaultLiquidationHours ?? 48,
-        termUnit: selectedCashAdvanceType.term != null ? (selectedCashAdvanceType.termUnit ?? "DAY") : "HOUR",
+        termUnit: selectedCashAdvanceType.term != null ? (selectedCashAdvanceType.termUnit ?? DefaultTermUnit) : HourTermUnit,
       })
     : null;
   const liquidationTermId = values.liquidationTermId ?? "";
@@ -201,7 +205,7 @@ export function CashAdvanceDetailsFields({
             ? liquidationTermDatemode
             : selectedCashAdvanceType?.termUnit === "MONTH" || selectedCashAdvanceType?.termUnit === "YEAR"
               ? selectedCashAdvanceType.termUnit
-              : "DAY",
+              : DefaultTermUnit,
         )
       : "";
 
@@ -516,7 +520,7 @@ export function CashAdvanceDetailsFields({
                     ? calculateCashAdvanceLiquidationDueDate(
                         values.documentDate,
                         term ? Number(term.period) : dueSettings.defaultLiquidationDueDays,
-                        term?.datemode.toUpperCase() ?? "DAY",
+                        term?.datemode.toUpperCase() ?? DefaultTermUnit,
                       )
                     : "";
                   lastAutomaticDueDate.current = nextDueDate;
@@ -601,7 +605,7 @@ export function CashAdvanceDetailsFields({
           onClose={() => setIsTypeDialogOpen(false)}
           onSaved={(type) => {
             setCashAdvanceTypes((current) => [...current.filter((item) => item.id !== type.id), type]);
-            if (type.status === "ACTIVE") onUpdateField("cashAdvanceTypeId", type.id);
+            if (type.status === CashAdvanceTypeResponseDtoStatus.ACTIVE) onUpdateField("cashAdvanceTypeId", type.id);
             setIsTypeDialogOpen(false);
           }}
         />

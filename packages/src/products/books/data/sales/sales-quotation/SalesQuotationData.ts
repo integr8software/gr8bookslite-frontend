@@ -122,47 +122,54 @@ export function getSalesQuotationTotal(record: Pick<SalesQuotationRecord, "items
   return getSalesQuotationTotals(record).netAmount;
 }
 
+// Every line amount is rounded to whole centavos at each step, so the shown
+// DISCT AMT - LESS DISCR = NET AMT (VAT-exclusive), NET AMT + VAT = TOTAL AMT,
+// and the grid column sums equal the summary totals.
+
+/** DISCT AMT for a line: quantity x price, in centavos. */
 export function getSalesQuotationItemAmount(item: SalesQuotationItem) {
-  return roundSalesQuotationMoney(roundSalesQuotationMoney(Number(item.quantity) || 0, 6) * roundSalesQuotationMoney(Number(item.itemPrice) || 0, 4), 4);
+  return roundSalesQuotationMoney((Number(item.quantity) || 0) * (Number(item.itemPrice) || 0));
 }
 
 export function getSalesQuotationItemGrossOfVat(item: SalesQuotationItem) {
   return getSalesQuotationItemAmount(item);
 }
 
+/** LESS DISCR for a line, deducted once from DISCT AMT. */
 export function getSalesQuotationItemDiscountAmount(item: SalesQuotationItem) {
   const grossAmount = getSalesQuotationItemGrossOfVat(item);
   const discountValueType = item.discountValueType ?? (Number(item.discountPercent) > 0 ? "Percentage" : "Fixed");
   if (discountValueType === "Fixed") {
-    return roundSalesQuotationMoney(Math.min(Math.max(Number(item.discountAmount) || 0, 0), grossAmount), 4);
+    return roundSalesQuotationMoney(Math.min(Math.max(Number(item.discountAmount) || 0, 0), grossAmount));
   }
 
   const discountPercent = Number(item.discountPercent);
-  return roundSalesQuotationMoney((grossAmount * Math.min(Math.max(Number.isFinite(discountPercent) ? discountPercent : 0, 0), 100)) / 100, 4);
+  return roundSalesQuotationMoney((grossAmount * Math.min(Math.max(Number.isFinite(discountPercent) ? discountPercent : 0, 0), 100)) / 100);
 }
 
+function getSalesQuotationItemAmountAfterDiscount(item: SalesQuotationItem) {
+  return Math.max(0, roundSalesQuotationMoney(getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item)));
+}
+
+/** NET AMT for a line: after discount, without VAT. */
 export function getSalesQuotationItemNetOfVatAmount(item: SalesQuotationItem) {
-  const grossAfterDiscount = getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item);
-  const isVatInclusive = item.vatInclusive === "True";
-  return Math.max(0, grossAfterDiscount - (isVatInclusive ? getSalesQuotationItemVatAmount(item) : 0));
+  const amountAfterDiscount = getSalesQuotationItemAmountAfterDiscount(item);
+  return item.vatInclusive === "True" ? roundSalesQuotationMoney(amountAfterDiscount - getSalesQuotationItemVatAmount(item)) : amountAfterDiscount;
 }
 
 export function getSalesQuotationItemVatAmount(item: SalesQuotationItem) {
   if (item.vatable !== "True") return 0;
-  const grossAfterDiscount = Math.max(0, getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item));
-  const isVatInclusive = item.vatInclusive === "True";
-  return roundSalesQuotationMoney(isVatInclusive ? grossAfterDiscount - grossAfterDiscount / 1.12 : grossAfterDiscount * 0.12);
+  const amountAfterDiscount = getSalesQuotationItemAmountAfterDiscount(item);
+  return roundSalesQuotationMoney(item.vatInclusive === "True" ? amountAfterDiscount - amountAfterDiscount / 1.12 : amountAfterDiscount * 0.12);
 }
 
+/** TOTAL AMT for a line: NET AMT + VAT. */
 export function getSalesQuotationItemGrossAmount(item: SalesQuotationItem) {
-  return getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item) + (item.vatInclusive === "True" ? 0 : getSalesQuotationItemVatAmount(item));
+  return roundSalesQuotationMoney(getSalesQuotationItemNetOfVatAmount(item) + getSalesQuotationItemVatAmount(item));
 }
 
 export function getSalesQuotationItemNetAmount(item: SalesQuotationItem) {
-  const grossAfterDiscount = Math.max(0, getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item));
-  const isVatInclusive = item.vatInclusive === "True";
-  const amountBeforeEwt = isVatInclusive ? grossAfterDiscount : grossAfterDiscount + getSalesQuotationItemVatAmount(item);
-  return amountBeforeEwt - getSalesQuotationItemEwtAmount(item);
+  return roundSalesQuotationMoney(getSalesQuotationItemGrossAmount(item) - getSalesQuotationItemEwtAmount(item));
 }
 
 export function getSalesQuotationItemEwtAmount(item: SalesQuotationItem) {
@@ -212,6 +219,8 @@ export function getSalesQuotationTotals(record: Pick<SalesQuotationRecord, "item
     discountAmount: roundSalesQuotationMoney(totals.discountAmount),
     netOfVatAmount: roundSalesQuotationMoney(totals.netOfVatAmount),
     netAmount: roundSalesQuotationMoney(totals.netAmount),
+    /** TOTAL AMT on the SQ summary: NET AMT (after discount, ex-VAT) + VAT. Discount is deducted once, EWT is not deducted. */
+    totalAmount: roundSalesQuotationMoney(totals.netOfVatAmount + totals.vatAmount),
   };
 }
 

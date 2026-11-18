@@ -46,10 +46,12 @@ export function createSalesQuotationReportData(record: SalesQuotationRecord | nu
     totalQuantity: record ? money(record.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)) : "",
     grossAmount: money(totals?.grossAmount),
     discountAmount: money(totals?.discountAmount),
+    netAmount: money(totals?.netOfVatAmount),
     vatAmount: money(totals?.vatAmount),
+    // Kept for saved custom layouts that still bind EWT; the standard summary no longer shows it.
     ewtAmount: money(totals?.ewtAmount),
-    totalAmount: money(totals?.netAmount),
-    amountInWords: totals && totals.netAmount > 0 ? formatAccountsPayableVoucherAmountInWords(totals.netAmount, currency) : "",
+    totalAmount: money(totals?.totalAmount),
+    amountInWords: totals && totals.totalAmount > 0 ? formatAccountsPayableVoucherAmountInWords(totals.totalAmount, currency) : "",
     footerText: "",
     referenceCodeImage: "",
     items: record?.items.map((item, index) => ({

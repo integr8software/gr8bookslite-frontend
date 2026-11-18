@@ -84,6 +84,7 @@ function CreateTransactionNumberSetupPayload(setup: TransactionNumberSetupRecord
 
 function MapTransactionNumberSequence(sequence: TransactionNumberSequenceResponseDto): TransactionNumberSetupRecord {
   return {
+    branchScoped: sequence.branchScoped,
     branchIds: sequence.scope === "all" ? [] : sequence.branchUnitIds.map((branchUnitId) => String(branchUnitId)),
     currentNumber: sequence.currentNumber,
     temporaryCurrentNumber: sequence.temporaryCurrentNumber,

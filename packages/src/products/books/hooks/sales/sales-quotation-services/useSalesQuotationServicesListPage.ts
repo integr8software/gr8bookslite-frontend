@@ -8,6 +8,7 @@ import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.uti
 import type { SalesQuotationServicesRecord } from "@gr8books/frontend/products/books/types/sales/sales-quotation-services/SalesQuotationServicesTypes";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
+import { fetchSalesQuotationServices } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesApi";
 
 export function useSalesQuotationServicesListPage() {
 	const [records, setRecords] = useState<SalesQuotationServicesRecord[]>([]);
@@ -21,7 +22,13 @@ export function useSalesQuotationServicesListPage() {
 
 	useEffect(() => {
 		// Browser storage is intentionally read after hydration.
-		setRecords(getInitialSalesQuotationServices());
+		let isActive = true;
+		fetchSalesQuotationServices().then((remoteRecords) => {
+			if (isActive) setRecords(remoteRecords);
+		}).catch(() => {
+			if (isActive) setRecords(getInitialSalesQuotationServices());
+		});
+		return () => { isActive = false; };
 	}, []);
 
 	const filteredRecords = useMemo(() => records.filter((record) => {

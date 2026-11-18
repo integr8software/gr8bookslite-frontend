@@ -15,6 +15,8 @@ import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/b
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { CashAdvanceRelatedApprovalModules } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { SalesOrderQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-order/SalesOrderQueryKeys";
+import { WarehouseInventoryStockQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockQueryKeys";
 import type { CashAdvanceRowApproval } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 
 export type ApprovalDecisionReference = {
@@ -66,6 +68,8 @@ export function useApprovalDecision({
         queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(companyId) }),
         queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory(moduleScope, referenceId) }),
         queryClient.invalidateQueries({ queryKey }),
+        ...(moduleScope === "DR" ? [queryClient.invalidateQueries({ queryKey: SalesOrderQueryKeys.orders(companyId) })] : []),
+        ...(moduleScope === "DR" ? [queryClient.invalidateQueries({ queryKey: WarehouseInventoryStockQueryKeys.list() })] : []),
         ...(moduleScope === "CV" || moduleScope === "DV" ? [
           queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.all(companyId, branchId) }),
         ] : []),

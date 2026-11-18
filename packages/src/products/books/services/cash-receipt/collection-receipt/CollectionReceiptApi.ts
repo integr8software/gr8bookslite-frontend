@@ -33,7 +33,7 @@ import type {
   CollectionReceiptCopyFromRecord,
 } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 
-type CollectionReceiptCopyFromSource = "billing" | "billing-invoice" | "billing-statement" | "sales-invoice";
+type CollectionReceiptCopyFromSource = "billing" | "billing-invoice" | "billing-statement" | "sales-invoice" | "service-invoice";
 
 type CollectionReceiptCopyFromCandidatesResponse = {
   records: Array<{
@@ -49,10 +49,10 @@ type CollectionReceiptCopyFromCandidatesResponse = {
     responsibilityCenter?: string | null;
     remarks: string | null;
     sourceReferences?: Array<{
-      moduleCode: "SQ" | "SO" | "DR";
+      moduleCode: "SQ" | "SO" | "DR" | "SQS";
       moduleRefNo: string;
       referenceDate?: string;
-      sourceModule: "Sales Quotation" | "Sales Order" | "Delivery Receipt";
+      sourceModule: "Sales Quotation" | "Sales Order" | "Delivery Receipt" | "Service Quotation";
       sourceRecordId?: string;
     }>;
     source: string;
@@ -85,9 +85,9 @@ export async function fetchCollectionReceiptCopyFromCandidates(
     grossReceipt: record.amount.toFixed(4),
     accountCode: record.accountCode,
     accountTitle: record.accountTitle,
-    collectionType: source === "sales-invoice" ? record.accountTitle : undefined,
-    currency: source === "sales-invoice" ? record.currency : undefined,
-    exchangeRate: source === "sales-invoice" ? String(record.exchangeRate) : undefined,
+    collectionType: source === "sales-invoice" || source === "service-invoice" ? record.accountTitle : undefined,
+    currency: source === "sales-invoice" || source === "service-invoice" ? record.currency : undefined,
+    exchangeRate: source === "sales-invoice" || source === "service-invoice" ? String(record.exchangeRate) : undefined,
     remarks: record.remarks ?? "",
   }));
 }
@@ -218,6 +218,7 @@ export function mapApiCollectionReceipt(receipt: CollectionReceiptResponseDto): 
 
 function createFormValuesFromApi(receipt: CollectionReceiptResponseDto): CollectionReceiptFormValues {
   return {
+    discountAmount: receipt.discountAmount,
     currency: receipt.currency,
     customerName: receipt.customerName,
     exchangeRate: receipt.exchangeRate.toFixed(4),
@@ -317,7 +318,7 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
         vatType: cleanOptional(line.vatType),
       };
     }),
-    discountAmount: 0,
+    discountAmount: syncedValues.discountAmount ?? 0,
     documentDate: syncedValues.receiptDate,
     dueDate: syncedValues.receiptDate,
     ewtAmount: roundCollectionReceiptAmount(totals.ewt),

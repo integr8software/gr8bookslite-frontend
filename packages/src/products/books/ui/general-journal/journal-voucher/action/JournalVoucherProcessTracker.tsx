@@ -1,0 +1,24 @@
+"use client";
+
+import { getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { CashAdvanceProcessTracker, type CashAdvanceSettlementOption } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceProcessTracker";
+import type { CashAdvanceProcessSource } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceProcessTypes";
+import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
+
+export function JournalVoucherProcessTracker({ documentId, voucherNo, paymentSource, copiedSources, pendingOutcome, settlementOptions }: { documentId?: string; voucherNo: string; paymentSource?: { kind: "CV" | "DV"; id: string; no: string }; copiedSources?: CashAdvanceProcessSource[]; pendingOutcome?: "For Refund" | "For Reimbursement" | null; settlementOptions?: CashAdvanceSettlementOption[] }) {
+  return <CashAdvanceProcessTracker documentType="JV" documentId={documentId} documentNo={voucherNo} copiedSources={copiedSources} pendingOutcome={pendingOutcome} settlementOptions={settlementOptions} fallback={<ModuleTransactionTracker
+    label="Journal voucher workflow"
+    currentStep="JV"
+    steps={[
+      ...(paymentSource ? [{
+        code: paymentSource.kind,
+        label: paymentSource.kind === "CV" ? "Cash Voucher" : "Disbursement Voucher",
+        documentNo: paymentSource.no,
+        href: paymentSource.kind === "CV" ? getCashVoucherViewLink(paymentSource.id) : getDisbursementVoucherViewLink(paymentSource.id),
+      }] : []),
+      { code: "JV", label: "Journal Voucher", documentNo: voucherNo, href: documentId ? `${JournalVoucherHref}/view/${documentId}` : undefined },
+    ]}
+  />} />;
+}

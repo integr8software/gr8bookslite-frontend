@@ -16,7 +16,7 @@ export function useBillingMaintenanceOptions({
   termFallbackOptions: AppAdvancedDropdownOption[];
 }) {
   const termsQuery = useQuery({
-    queryFn: fetchTermOptions,
+    queryFn: () => fetchTermOptions(),
     queryKey: TermsMaintenanceQueryKeys.options(),
     retry: false,
     staleTime: 5 * 60 * 1000,

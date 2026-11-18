@@ -10,6 +10,8 @@ import {
 } from "@gr8books/frontend/platform/hooks/workspace/users-management/useWorkspaceUserActionForm";
 import type { WorkspaceCompanyUserRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+import { AddOnPaymentNotice } from "@gr8books/frontend/platform/ui/billing/AddOnPaymentNotice";
+import { AddOnQuoteSummary } from "@gr8books/frontend/platform/ui/billing/AddOnQuoteSummary";
 import { BillingNoticeDialog } from "@gr8books/frontend/shared/ui/dialogs/BillingNoticeDialog";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 
@@ -120,7 +122,11 @@ function WorkspaceUserDrawerPanel({
 								) : (
 									<Save className="h-4 w-4" aria-hidden="true" />
 								)}
-								{form.isSaving ? "Saving..." : "Save User"}
+								{form.isSaving
+									? "Saving..."
+									: form.addOnQuotes.length > 0
+										? "Pay & Save User"
+										: "Save User"}
 							</button>
 						) : null}
 					</div>
@@ -175,6 +181,12 @@ function WorkspaceUserDrawerPanel({
 						/>
 					</div>
 
+					{form.mode === "add" ? (
+						<AddOnQuoteSummary
+							isLoading={form.isCheckingAddOns}
+							quotes={form.addOnSummaryQuotes}
+						/>
+					) : null}
 				</form>
 
 			</ModuleDrawer>
@@ -195,6 +207,9 @@ function WorkspaceUserDrawerPanel({
 				isPending={form.isSaving}
 				targetType="user"
 				targetName={form.values.name}
+				confirmLabel={form.addOnQuotes.length > 0 ? "Pay & Save User" : undefined}
+				pendingLabel={form.addOnQuotes.length > 0 ? "Processing payment..." : undefined}
+				content={form.addOnQuotes.length > 0 ? <AddOnPaymentNotice quotes={form.addOnQuotes} /> : undefined}
 				onCancel={() => setIsSaveUserConfirmOpen(false)}
 				onConfirm={handleConfirmSaveUser}
 			/>

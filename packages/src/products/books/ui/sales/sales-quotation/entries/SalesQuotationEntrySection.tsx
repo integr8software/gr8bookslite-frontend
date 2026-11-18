@@ -1,3 +1,5 @@
+import { SalesEntryMaintenanceDrawers, type SalesEntryItemSource } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesEntryMaintenanceDrawers";
+import { useSalesEntryMaintenance } from "@gr8books/frontend/products/books/hooks/sales/useSalesEntryMaintenance";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createSalesQuotationId,
@@ -9,6 +11,7 @@ import {
 } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
 import {
   ModuleDataEntry,
@@ -21,10 +24,17 @@ import { createSalesQuotationLineColumns } from "@gr8books/frontend/products/boo
 type SalesQuotationEntrySectionProps = {
   error?: string;
   isReadonly: boolean;
+  discountReadonly?: boolean;
   isCwtRateFromParty: boolean;
   cwtEnabled: boolean;
   itemOptions: ItemRecord[];
   discountOptions: Discount[];
+  title?: string;
+  requiredItemType?: ItemType;
+  /** Master record the line "Add" action creates: Item Master (goods, default) or Services Maintenance. */
+  itemSource?: SalesEntryItemSource;
+  /** Show amount columns in the SQ totals order (DISCT AMT, LESS DISCR, NET AMT, VAT, TOTAL AMT). */
+  useSummaryColumnOrder?: boolean;
   rows: SalesQuotationItem[];
   onCwtEnabledChange: (enabled: boolean) => void;
   onRowsChange: (rows: SalesQuotationItem[]) => void;
@@ -37,11 +47,26 @@ const DefaultVisibleSalesQuotationColumnIds = [
   "quantity",
   "itemPrice",
   "grossAmount",
-  "vatAmount",
-  "grossWithVatAmount",
   "discountMaintenanceId",
   "discountValue",
+  "discountAmount",
+  "vatAmount",
   "netAmount",
+];
+
+const SummaryVisibleSalesQuotationColumnIds = [
+  "itemCode",
+  "itemName",
+  "uom",
+  "quantity",
+  "itemPrice",
+  "grossAmount",
+  "discountMaintenanceId",
+  "discountValue",
+  "discountAmount",
+  "netOfVatAmount",
+  "vatAmount",
+  "grossWithVatAmount",
 ];
 
 const DefaultSalesQuotationColumnWidths: Record<string, number> = {
@@ -61,15 +86,25 @@ const DefaultSalesQuotationColumnWidths: Record<string, number> = {
 export function SalesQuotationEntrySection({
   error,
   isReadonly,
+  discountReadonly = false,
   isCwtRateFromParty,
   cwtEnabled,
   itemOptions,
   discountOptions,
+  title = "Items",
+  requiredItemType,
+  itemSource = "item-master",
+  useSummaryColumnOrder = false,
   onCwtEnabledChange,
   onRowsChange,
   rows,
 }: SalesQuotationEntrySectionProps) {
-  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(DefaultVisibleSalesQuotationColumnIds);
+  const defaultVisibleColumnIds = useSummaryColumnOrder ? SummaryVisibleSalesQuotationColumnIds : DefaultVisibleSalesQuotationColumnIds;
+  const maintenance = useSalesEntryMaintenance();
+  const { canCreateDiscount, setDrawer } = maintenance;
+  const isServiceSource = itemSource === "services-maintenance";
+  const canCreateItem = isServiceSource ? maintenance.canCreateService : maintenance.canCreateItem;
+  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(defaultVisibleColumnIds);
   useEffect(() => {
     setVisibleColumnIds((current) => cwtEnabled
       ? [...new Set([...current, "ewtRate", "ewtAmount"])]
@@ -80,7 +115,9 @@ export function SalesQuotationEntrySection({
       onRowsChange(rows.map((row) => {
         if (row.id !== rowId) return row;
         const nextRow = { ...row, ...updates };
-        const discount = discountOptions.find((option) => option.id === nextRow.discountMaintenanceId);
+        const hasDiscountValues = updates.discountMaintenanceId !== undefined &&
+          (updates.discountValueType !== undefined || updates.discountPercent !== undefined || updates.discountAmount !== undefined);
+        const discount = hasDiscountValues ? undefined : discountOptions.find((option) => option.id === nextRow.discountMaintenanceId);
         return recalculateSalesQuotationItem(discount
           ? {
               ...nextRow,
@@ -95,8 +132,14 @@ export function SalesQuotationEntrySection({
   );
   const totals = useMemo(() => getSalesQuotationTotals({ items: rows }), [rows]);
   const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(
-    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, true),
-    [discountOptions, isCwtRateFromParty, isReadonly, itemOptions, updateEntry],
+    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, true, {
+      isDiscountLocked: discountReadonly,
+      addItemLabel: isServiceSource ? "Add Service" : undefined,
+      useSummaryColumnOrder,
+      onAddItem: canCreateItem ? (rowId) => setDrawer({ rowId, type: "item" }) : undefined,
+      onAddDiscount: canCreateDiscount && !discountReadonly ? (rowId) => setDrawer({ rowId, type: "discount", mode: "add" }) : undefined,
+    }),
+    [canCreateDiscount, canCreateItem, discountOptions, discountReadonly, isCwtRateFromParty, isReadonly, isServiceSource, itemOptions, setDrawer, updateEntry, useSummaryColumnOrder],
   );
   const visibleColumns = useMemo(
     () =>
@@ -195,7 +238,7 @@ export function SalesQuotationEntrySection({
         columns={visibleColumns}
         columnOptions={columnOptions}
         description=""
-        emptyRowLabel="row"
+        emptyRowLabel={title === "Services" ? "service" : "row"}
         error={error}
         exportOptions={[
           { id: "csv", label: "CSV", onSelect: () => undefined },
@@ -206,6 +249,7 @@ export function SalesQuotationEntrySection({
         isReadonly={isReadonly}
         rows={rows}
         summaryCells={{
+          quantity: rows.reduce((sum, row) => sum + Number(row.quantity), 0).toLocaleString("en-US", { maximumFractionDigits: 6 }),
           grossAmount: formatSummaryAmount(totals.grossAmount),
           vatAmount: formatSummaryAmount(totals.vatAmount),
           grossWithVatAmount: formatSummaryAmount(rows.reduce((total, item) => total + getSalesQuotationItemGrossAmount(item), 0)),
@@ -215,7 +259,7 @@ export function SalesQuotationEntrySection({
           netAmount: formatSummaryAmount(totals.netAmount),
         }}
         summaryRowHeader="Totals"
-        title="Items"
+        title={title}
         onAddRows={addRows}
         onAutoColumnWidth={() => undefined}
         onClearRows={clearRows}
@@ -227,12 +271,13 @@ export function SalesQuotationEntrySection({
         onRemoveRow={removeRow}
         onResetColumns={() => {
           onCwtEnabledChange(false);
-          setVisibleColumnIds(DefaultVisibleSalesQuotationColumnIds);
+          setVisibleColumnIds(defaultVisibleColumnIds);
         }}
         onToggleColumnVisibility={toggleColumnVisibility}
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
       />
+      <SalesEntryMaintenanceDrawers drawer={maintenance.drawer} onClose={() => setDrawer(undefined)} onUpdateEntry={updateEntry} requiredItemType={requiredItemType} itemSource={itemSource} />
     </div>
   );
 }

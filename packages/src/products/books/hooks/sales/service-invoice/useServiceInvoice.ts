@@ -39,6 +39,7 @@ import type {
 	ServiceInvoiceRecord,
 	ServiceInvoiceStatus,
 } from "@gr8books/frontend/products/books/types/sales/service-invoice/ServiceInvoiceTypes";
+import type { SalesQuotationServicesRecord } from "@gr8books/frontend/products/books/types/sales/sales-quotation-services/SalesQuotationServicesTypes";
 import {
 	validateServiceInvoiceForm,
 	type ServiceInvoiceValidationResult,
@@ -278,6 +279,51 @@ export function useServiceInvoiceActionForm(
 		}));
 	}
 
+	function copyFromServiceQuotation(quotation: SalesQuotationServicesRecord) {
+		if (mode === "view" || quotation.formValues.status !== "Approved") return;
+		const lineEntries = quotation.lineEntries
+			.filter((line) => line.itemName.trim() || line.itemNo.trim())
+			.map((line) => createBlankServiceInvoiceLineEntry({
+				description: line.itemName || line.description,
+				particulars: line.particulars || line.description,
+				amount: line.amount,
+				quantity: line.quantity,
+				netAmount: line.netAmount,
+				vatAmount: line.vatAmount,
+				wvatAmount: line.wvatAmount,
+				ewtAmount: line.ewtAmount,
+				discountPercent: line.discountPercent,
+				discountAmount: line.discountAmount,
+				grossAfterDiscount: line.grossAfterDiscount,
+				netOfVatAmount: line.netOfVatAmount,
+				grossAmount: line.grossAmount,
+				vatType: line.vatType,
+				vatable: line.vatable,
+				vatInclusive: line.vatInclusive,
+				withWvat: line.withWvat,
+				wvatType: line.wvatType,
+				withEwt: line.withEwt,
+				ewtType: line.ewtType,
+				responsibilityCenter: line.responsibilityCenter,
+			}));
+		setValues((current) => ({
+			...current,
+			name: quotation.formValues.partyName,
+			code: quotation.formValues.partyCode,
+			address: quotation.formValues.partyAddress,
+			contactPerson: quotation.formValues.contactPerson,
+			contactNo: quotation.formValues.contactNo,
+			currency: quotation.formValues.currency,
+			exchangeRate: String(quotation.formValues.exchangeRate),
+			projectName: quotation.formValues.projectName,
+			referenceNo: quotation.formValues.transNo,
+			lineEntries,
+			...calculateHeaderAmounts(lineEntries),
+			accountingEntries: createServiceInvoiceAccountingEntries({ defaultAccount: current.defaultAccount, lineEntries }),
+		}));
+		setErrors({ isValid: true });
+	}
+
 	function updateAccountingEntries(
 		accountingEntries: ServiceInvoiceAccountingEntry[],
 	) {
@@ -316,6 +362,7 @@ export function useServiceInvoiceActionForm(
 		updateAccountingEntries,
 		updateField,
 		updateLineEntries,
+		copyFromServiceQuotation,
 		errors,
 		values,
 	};

@@ -66,11 +66,13 @@ export type CollectionReceiptLineEntry = {
 };
 
 export type CollectionReceiptFormValues = {
+  discountAmount?: number;
   receiptNo: string;
   transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
   cashAdvanceRefundNo?: string;
+  cashAdvanceRefundId?: string;
   customerName: string;
   partyCode: string;
   paymentType: string;
@@ -103,15 +105,16 @@ export type CollectionReceiptTotals = {
 };
 
 export type CollectionReceiptSourceReference = {
-  moduleCode: "SQ" | "SO" | "DR";
+  moduleCode: "SQ" | "SO" | "DR" | "SQS";
   moduleRefNo: string;
   referenceDate?: string;
-  sourceModule: "Sales Quotation" | "Sales Order" | "Delivery Receipt";
+  sourceModule: "Sales Quotation" | "Sales Order" | "Delivery Receipt" | "Service Quotation";
   sourceRecordId?: string;
 };
 
 export type CollectionReceiptCopyFromRecord = AppCopyFromRecord & {
   cashAdvanceRefundNo?: string;
+  cashAdvanceRefundId?: string;
   sourceRecordId?: string;
   sourceReferences?: CollectionReceiptSourceReference[];
   customerName?: string;

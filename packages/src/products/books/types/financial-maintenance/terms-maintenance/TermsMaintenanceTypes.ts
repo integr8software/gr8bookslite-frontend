@@ -3,7 +3,7 @@ import type { Row, Table } from "@tanstack/react-table";
 
 export type TermsMaintenanceType = "CREDIT";
 
-export type TermsMaintenanceDatemode = "Day" | "Month" | "Year";
+export type TermsMaintenanceDatemode = "Day" | "Month" | "Year" | "Hour";
 
 export type TermsMaintenanceStatus = "Active" | "Inactive";
 export type TermsMaintenanceDownpaymentType = "PERCENTAGE" | "AMOUNT";

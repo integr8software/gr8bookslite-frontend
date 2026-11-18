@@ -195,7 +195,7 @@ export function CashAdvanceActionHeader({
       {isAvailabilityWarningOpen ? (
         <AppDialog
           isOpen
-          title="Available Cash Advance Warning"
+          title="Cash Advance Balance Warning"
           description={`${availabilityWarning ?? ""} Do you still want to proceed with saving?`}
           confirmLabel="Proceed"
           cancelLabel="Cancel"

@@ -15,6 +15,7 @@ import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/Report
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
+import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionViewActions";
 import { useState } from "react";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 
@@ -57,31 +58,36 @@ export function JournalVoucherActionHeader({
       actionsClassName="items-center justify-end gap-2"
       actions={
         <>
-          <Link
-            href={JournalVoucherHref}
-            className={moduleHeaderActionClassNames.secondary}
-            onClick={page.saveDraft}
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back
-          </Link>
-          {!page.isReadonly && page.mode !== "view" ? (
-            <ModuleDraftDiscardAction
-              hasChanges={page.hasDiscardableChanges}
-              href={JournalVoucherHref}
-              mode={page.mode}
-              onDiscard={page.discardDraft}
+          {page.mode === "view" ? (
+            <ModuleTransactionViewActions
+              backHref={JournalVoucherHref}
+              onBack={page.saveDraft}
+              onPreview={onPreview}
+              editHref={page.existingRecord && canEditJournalVoucherStatus(page.existingRecord.status)
+                ? `${JournalVoucherHref}/edit/${page.existingRecord.id}`
+                : undefined}
             />
-          ) : null}
-          {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
-          {page.mode === "view" && page.existingRecord && canEditJournalVoucherStatus(page.existingRecord.status) ? (
-            <Link
-              href={`${JournalVoucherHref}/edit/${page.existingRecord.id}`}
-              className={moduleHeaderActionClassNames.primary}
-            >
-              Edit
-            </Link>
-          ) : null}
+          ) : (
+            <>
+              <Link
+                href={JournalVoucherHref}
+                className={moduleHeaderActionClassNames.secondary}
+                onClick={page.saveDraft}
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
+              </Link>
+              {!page.isReadonly ? (
+                <ModuleDraftDiscardAction
+                  hasChanges={page.hasDiscardableChanges}
+                  href={JournalVoucherHref}
+                  mode={page.mode}
+                  onDiscard={page.discardDraft}
+                />
+              ) : null}
+              {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
+            </>
+          )}
           {!page.isReadonly && page.mode !== "view" ? (
             <>
               <TransactionCopyFromDropdown

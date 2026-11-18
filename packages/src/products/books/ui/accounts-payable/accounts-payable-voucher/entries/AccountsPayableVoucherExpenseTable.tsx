@@ -359,7 +359,8 @@ function renderExpenseCell(
           options={lineVatOptions}
           placeholder="Select VAT"
           searchPlaceholder="Search VAT rate or description"
-          className={entryDropdownClassName()}
+          className={entryDropdownClassName(lineErrors.vat)}
+          ariaInvalid={Boolean(lineErrors.vat)}
           onChange={(value) => {
             const vat = String(value);
             const taxRate = getVatRateFromCode(vat, taxCodes ?? []);
@@ -388,7 +389,8 @@ function renderExpenseCell(
           options={lineEwtOptions}
           placeholder="Select EWT"
           searchPlaceholder="Search EWT code, rate, or description"
-          className={entryDropdownClassName()}
+          className={entryDropdownClassName(lineErrors.atc)}
+          ariaInvalid={Boolean(lineErrors.atc)}
           onChange={(value) => {
             const ewt = String(value);
 

@@ -10,7 +10,6 @@ import {
   GitBranch,
   ReceiptText,
   RotateCw,
-  Search,
   Unlink,
 } from "lucide-react";
 import Link from "next/link";
@@ -41,9 +40,14 @@ import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/Modul
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { ModuleTabs } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleTabs";
+import {
+  ModuleTableFilterSelect,
+  ModuleTableResetButton,
+  ModuleTableSearch,
+  ModuleTableToolbar,
+} from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import {
-  AddOnDetail,
   BillingPaymentCardForm,
   EmptyTableRow,
   InfoLine,
@@ -51,6 +55,7 @@ import {
   PriceLine,
   SectionTitle,
   getAddOnAmount,
+  getCompanyStatusClassName,
 } from "@gr8books/frontend/platform/ui/workspace/billing-and-subscription/WorkspaceBillingSubscriptionParts";
 import { validateBillingPaymentForm } from "@gr8books/frontend/platform/validations/billing/BillingValidation";
 
@@ -65,18 +70,18 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
   const page = useWorkspaceBillingSubscriptionPage();
   const account = page.accounts.find((current) => current.id === companyId);
   const selectedPaymentMethod = account
-    ? (page.paymentMethods.find((method) => method.id === page.getSelectedPaymentMethodId(account.id)) ?? page.paymentMethods[0])
+    ? (page.paymentMethods.find((method) => method.id === page.getSelectedPaymentMethodId(account.id)) ?? account.paymentMethod ?? undefined)
     : undefined;
 
   if (!account) {
     return (
-      <section className="grid gap-5">
+      <section className="grid min-w-0 gap-5">
         <ModuleHeader
           variant="card"
           titleAs="h1"
           eyebrow="Workspace billing"
           title="Company billing not found"
-          description="The selected company billing record does not exist in the current mock workspace data."
+          description="The selected company billing record does not exist in the current workspace data."
           actions={
             <Link
               href={WorkspaceBillingSubscriptionHref}
@@ -92,7 +97,7 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
   }
 
   return (
-    <section className="grid gap-5">
+    <section className="grid min-w-0 gap-5">
       <ModuleHeader
         variant="card"
         titleAs="h1"
@@ -119,9 +124,10 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
         selectedPaymentMethod={selectedPaymentMethod}
         payments={page.getFilteredPayments(account.id)}
         onCancelSubscription={() => page.cancelSubscription(account.id)}
-        onPayNow={() => page.payCompany(account.id)}
+        onPayNow={(options) => page.payCompany(account.id, options)}
+        onPayAddOns={() => page.payCompanyAddOns(account.id)}
         onReactivateSubscription={() => page.reactivateSubscription(account.id)}
-        onRenewSubscription={() => page.renewSubscription(account.id)}
+        onRenewSubscription={(options) => page.renewSubscription(account.id, options)}
         onSaveBillingMethod={page.saveCompanyBillingMethod}
         onSelectInvoice={page.setSelectedInvoice}
         onTabChange={(tab) => page.updateActiveCompanyTab(account.id, tab)}
@@ -137,6 +143,12 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
   );
 }
 
+type PaymentExecutionOptions = {
+  billingMode?: BillingMode;
+  paymentMethodId?: string;
+  newCardValues?: BillingPaymentFormValues;
+};
+
 type ExpandedCompanyBillingProps = {
   activeTab: WorkspaceBillingCompanyTab;
   account: WorkspaceBillingCompanyAccount;
@@ -146,10 +158,11 @@ type ExpandedCompanyBillingProps = {
   paymentMethods: WorkspaceBillingPaymentMethodRecord[];
   selectedBillingMode: BillingMode;
   selectedPaymentMethod?: WorkspaceBillingPaymentMethodRecord;
-  onCancelSubscription: () => void;
-  onPayNow: () => void;
-  onReactivateSubscription: () => void;
-  onRenewSubscription: () => Promise<void> | void;
+  onCancelSubscription: () => Promise<void> | void;
+  onPayNow: (options?: PaymentExecutionOptions) => Promise<void> | void;
+  onPayAddOns: () => Promise<void> | void;
+  onReactivateSubscription: () => Promise<void> | void;
+  onRenewSubscription: (options?: PaymentExecutionOptions) => Promise<void> | void;
   onSaveBillingMethod: (payload: {
     companyId: string;
     billingMode: BillingMode;
@@ -160,7 +173,7 @@ type ExpandedCompanyBillingProps = {
   onTabChange: (tab: WorkspaceBillingCompanyTab) => void;
   onTransactionQueryChange: (query: string) => void;
   onTransactionStatusFilterChange: (status: WorkspaceBillingStatusFilterValue) => void;
-  onUnlinkPaymentMethod: () => void;
+  onUnlinkPaymentMethod: () => Promise<void> | void;
   outstandingAmount: number;
   transactionQuery: string;
   transactionStatusFilter: WorkspaceBillingStatusFilterValue;
@@ -177,6 +190,7 @@ export function ExpandedCompanyBilling({
   selectedPaymentMethod,
   onCancelSubscription,
   onPayNow,
+  onPayAddOns,
   onReactivateSubscription,
   onRenewSubscription,
   onSaveBillingMethod,
@@ -197,14 +211,16 @@ export function ExpandedCompanyBilling({
   ] as const;
 
   return (
-    <div className="grid gap-4">
-      <div className="rounded-lg border border-darknavy/10 bg-white p-3">
+    <div className="grid min-w-0 gap-4">
+      <div className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white p-3">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-darknavy">{account.name}</p>
-            <p className="text-xs text-darknavy/55">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-darknavy">{account.name}</p>
+            <p className="break-words text-xs text-darknavy/55">
               {account.planName} · {selectedBillingMode} ·{" "}
-              {selectedPaymentMethod ? `${selectedPaymentMethod.brand} ending ${selectedPaymentMethod.last4}` : "No saved payment method"}
+              {selectedBillingMode === AutoBillingMode && selectedPaymentMethod
+                ? `${selectedPaymentMethod.brand} ending ${selectedPaymentMethod.last4}`
+                : (account.lastPaymentMethodDisplay ?? "No saved payment method")}
             </p>
           </div>
           {outstandingAmount > 0 ? (
@@ -219,6 +235,7 @@ export function ExpandedCompanyBilling({
       {activeTab === "overview" ? (
         <CompanyOverviewTab
           account={account}
+          onPayAddOns={() => void onPayAddOns()}
           outstandingAmount={outstandingAmount}
           selectedBillingMode={selectedBillingMode}
           selectedPaymentMethod={selectedPaymentMethod}
@@ -264,11 +281,13 @@ export function ExpandedCompanyBilling({
 
 export function CompanyOverviewTab({
   account,
+  onPayAddOns,
   outstandingAmount,
   selectedBillingMode,
   selectedPaymentMethod,
 }: {
   account: WorkspaceBillingCompanyAccount;
+  onPayAddOns: () => void;
   outstandingAmount: number;
   selectedBillingMode: BillingMode;
   selectedPaymentMethod?: WorkspaceBillingPaymentMethodRecord;
@@ -276,18 +295,18 @@ export function CompanyOverviewTab({
   const statusDotClassName =
     account.status === "Active"
       ? "bg-emerald-500"
-      : account.status === "Trial"
+      : account.status === "Trialing"
         ? "bg-skyblue"
-        : account.status === "Past Due"
+        : account.status === "Past Due" || account.status === "Unpaid"
           ? "bg-coralpink"
           : "bg-darknavy/40";
 
   const outstandingClassName = outstandingAmount > 0 ? "text-amber-600" : "text-darknavy";
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.75fr)]">
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.75fr)]">
       {/* Current Bill */}
-      <section className="relative overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
+      <section className="relative min-w-0 overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
         <div className="px-5 pb-3 pt-5">
           <SectionTitle icon={ReceiptText} title="Current Bill" />
           <p className="mt-4 text-3xl font-bold tracking-tight text-darknavy">
@@ -310,20 +329,41 @@ export function CompanyOverviewTab({
             tooltip={account.planPrice.tooltip}
           />
           <PriceLine label="Branches" value={getAddOnAmount(account, "branch")} />
+          {account.addOns.some((addOn) => addOn.key === "satellite") ? (
+            <PriceLine label="Satellites" value={getAddOnAmount(account, "satellite")} />
+          ) : null}
           <PriceLine label="Users" value={getAddOnAmount(account, "user")} />
+          {account.moduleAddOns.map((addOn) => (
+            <PriceLine key={addOn.addOnId} label={addOn.name} value={addOn.billingAmount} />
+          ))}
           {account.discountAmount > 0 ? (
             <PriceLine label="Discount" value={-account.discountAmount} tone="discount" />
           ) : null}
           <PriceLine label="Total" value={account.totalDue} tone="strong" />
         </dl>
+        {account.openAddOnDue > 0 ? (
+          <div className="flex items-center justify-between gap-3 border-t border-darknavy/8 bg-amber-50 px-5 py-3 text-sm">
+            <p className="font-medium text-darknavy/70">
+              Add-on charges from the last renewal are unpaid:{" "}
+              <span className="font-semibold text-darknavy">{formatWorkspaceBillingCurrency(account.openAddOnDue)}</span>
+            </p>
+            <button
+              type="button"
+              onClick={onPayAddOns}
+              className="shrink-0 rounded-lg bg-coralpink px-3 py-1.5 text-xs font-semibold text-white hover:bg-coralpink/90"
+            >
+              Pay add-ons
+            </button>
+          </div>
+        ) : null}
         <div className="h-1 bg-gradient-to-r from-skyblue to-skyblue/50" />
       </section>
 
       {/* Billing Status */}
-      <section className="overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
+      <section className="min-w-0 overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
         <div className="p-5">
           <SectionTitle icon={CalendarClock} title="Billing Status" />
-          <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5">
+          <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 sm:gap-y-5">
             <div>
               <p className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-darknavy/40">Plan</p>
               <p className="mt-1 text-sm font-semibold text-darknavy">{account.planName}</p>
@@ -336,19 +376,19 @@ export function CompanyOverviewTab({
               </p>
             </div>
             <div>
-              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-darknavy/40">Plan Started</p>
-              <p className="mt-1 text-sm font-semibold text-darknavy">{formatWorkspaceBillingDate(account.issuedDate)}</p>
+              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-darknavy/40">Subscription Start</p>
+              <p className="mt-1 text-sm font-semibold text-darknavy">{formatWorkspaceBillingDate(account.subscriptionStartDate)}</p>
             </div>
             <div>
-              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-darknavy/40">Next Billing</p>
-              <p className="mt-1 text-sm font-semibold text-darknavy">{formatWorkspaceBillingDate(account.renewalDate)}</p>
+              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-darknavy/40">Subscription End</p>
+              <p className="mt-1 text-sm font-semibold text-darknavy">{formatWorkspaceBillingDate(account.subscriptionEndDate)}</p>
             </div>
 
             <div>
               <p className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-darknavy/40">Billing Mode</p>
               <div className="mt-1">
                 <span className="inline-flex rounded-md bg-offwhite px-2 py-0.5 text-xs font-semibold text-darknavy/70 ring-1 ring-darknavy/10">
-                  {selectedBillingMode}
+                  {selectedBillingMode === AutoBillingMode ? "Auto renewal" : "Manual payment"}
                 </span>
               </div>
             </div>
@@ -356,8 +396,8 @@ export function CompanyOverviewTab({
               <p className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-darknavy/40">Payment Method</p>
               <p className="mt-1 text-sm font-semibold text-darknavy">
                 {selectedBillingMode === AutoBillingMode && selectedPaymentMethod
-                  ? `${selectedPaymentMethod.brand} ending ${selectedPaymentMethod.last4}`
-                  : "Hosted checkout"}
+                  ? `${selectedPaymentMethod.brand} •••• •••• •••• ${selectedPaymentMethod.last4}`
+                  : (account.lastPaymentMethodDisplay ?? "Hosted checkout")}
               </p>
             </div>
             <div>
@@ -371,7 +411,7 @@ export function CompanyOverviewTab({
       </section>
 
       {/* Usage */}
-      <section className="overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
+      <section className="min-w-0 overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
         <div className="p-5">
           <SectionTitle icon={GitBranch} title="Usage" />
           <div className="mt-4 grid gap-5">
@@ -416,7 +456,7 @@ export function CompanyInvoicesTab({
   statusFilter: WorkspaceBillingStatusFilterValue;
 }) {
   return (
-    <section className="rounded-lg border border-darknavy/10 bg-white">
+    <section className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white">
       <TransactionFilters
         query={query}
         statusFilter={statusFilter}
@@ -424,7 +464,47 @@ export function CompanyInvoicesTab({
         onStatusFilterChange={onStatusFilterChange}
         placeholder="Search invoice, description, or reference"
       />
-      <div className="overflow-x-auto">
+      <div className="divide-y divide-darknavy/10 md:hidden">
+        {invoices.length > 0 ? (
+          invoices.map((invoice) => (
+            <article key={invoice.id} className="grid gap-3 p-4 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-darknavy">{invoice.invoiceNo}</p>
+                  <p className="mt-0.5 text-xs text-darknavy/55">{formatWorkspaceBillingRecordCategory(invoice.category)}</p>
+                </div>
+                <ModuleStatusBadge status={invoice.status} />
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-darknavy/45">Billing Period</p>
+                  <p className="mt-0.5 text-darknavy/75">
+                    {formatWorkspaceBillingDate(invoice.billingPeriodStart)} - {formatWorkspaceBillingDate(invoice.billingPeriodEnd)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-darknavy/45">Issued Date</p>
+                  <p className="mt-0.5 text-darknavy/75">{formatWorkspaceBillingDate(invoice.issuedDate)}</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-darknavy/8 pt-3">
+                <span className="font-semibold text-darknavy">{formatWorkspaceBillingCurrency(invoice.amount)}</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectInvoice(invoice)}
+                  className="inline-flex h-8 items-center rounded-md border border-darknavy/10 px-3 text-xs font-semibold text-darknavy transition hover:border-skyblue hover:bg-skyblue/10"
+                >
+                  View
+                </button>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p className="px-4 py-8 text-center text-sm font-medium text-darknavy/55">No invoices yet.</p>
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[58rem] text-left text-sm">
           <thead className="bg-offwhite text-xs font-bold uppercase tracking-[0.08em] text-darknavy/55">
             <tr>
@@ -487,7 +567,7 @@ export function CompanyPaymentsTab({
   statusFilter: WorkspaceBillingStatusFilterValue;
 }) {
   return (
-    <section className="rounded-lg border border-darknavy/10 bg-white">
+    <section className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white">
       <TransactionFilters
         query={query}
         statusFilter={statusFilter}
@@ -495,7 +575,39 @@ export function CompanyPaymentsTab({
         onStatusFilterChange={onStatusFilterChange}
         placeholder="Search payment reference, invoice, or method"
       />
-      <div className="overflow-x-auto">
+      <div className="divide-y divide-darknavy/10 md:hidden">
+        {payments.length > 0 ? (
+          payments.map((payment) => (
+            <article key={payment.id} className="grid gap-3 p-4 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="break-all font-semibold text-darknavy">{payment.paymentReference}</p>
+                  <p className="mt-0.5 text-xs text-darknavy/55">{formatWorkspaceBillingDate(payment.date)}</p>
+                </div>
+                <ModuleStatusBadge status={payment.status} />
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-darknavy/45">Invoice No.</p>
+                  <p className="mt-0.5 text-darknavy/75">{payment.invoiceNo}</p>
+                </div>
+                <div>
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-darknavy/45">Payment Method</p>
+                  <p className="mt-0.5 break-words text-darknavy/75">{payment.paymentMethodDisplay}</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between border-t border-darknavy/8 pt-3">
+                <span className="text-xs font-semibold uppercase tracking-[0.08em] text-darknavy/45">Amount</span>
+                <span className="font-semibold text-darknavy">{formatWorkspaceBillingCurrency(payment.amount)}</span>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p className="px-4 py-8 text-center text-sm font-medium text-darknavy/55">No payments yet.</p>
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[58rem] text-left text-sm">
           <thead className="bg-offwhite text-xs font-bold uppercase tracking-[0.08em] text-darknavy/55">
             <tr>
@@ -549,18 +661,19 @@ export function CompanySubscriptionTab({
   paymentMethods: WorkspaceBillingPaymentMethodRecord[];
   selectedBillingMode: BillingMode;
   selectedPaymentMethod?: WorkspaceBillingPaymentMethodRecord;
-  onCancelSubscription: () => void;
-  onPayNow: () => void;
-  onReactivateSubscription: () => void;
-  onRenewSubscription: () => Promise<void> | void;
+  onCancelSubscription: () => Promise<void> | void;
+  onPayNow: (options?: PaymentExecutionOptions) => Promise<void> | void;
+  onReactivateSubscription: () => Promise<void> | void;
+  onRenewSubscription: (options?: PaymentExecutionOptions) => Promise<void> | void;
   onSaveBillingMethod: (payload: {
     companyId: string;
     billingMode: BillingMode;
     paymentMethodId?: string;
     newCardValues?: BillingPaymentFormValues;
   }) => Promise<void>;
-  onUnlinkPaymentMethod: () => void;
+  onUnlinkPaymentMethod: () => Promise<void> | void;
 }) {
+  const [activeSubView, setActiveSubView] = useState<"summary" | "change-method" | "pay">("summary");
   const [stagedBillingMode, setStagedBillingMode] = useState<BillingMode>(selectedBillingMode);
   const [stagedPaymentMethodId, setStagedPaymentMethodId] = useState<string>(
     selectedPaymentMethod?.id ?? paymentMethods[0]?.id ?? NewPayMongoCardPaymentMethodId,
@@ -574,8 +687,35 @@ export function CompanySubscriptionTab({
   const [isSaving, setIsSaving] = useState(false);
   const [isRenewing, setIsRenewing] = useState(false);
 
-  const isExpired = account.status === "Past Due" || account.renewalState === "Overdue";
+  const isExpired =
+    account.status === "Expired" ||
+    account.status === "Past Due" ||
+    account.status === "Unpaid" ||
+    account.renewalState === "Overdue";
   const isAddingNewCard = stagedBillingMode === AutoBillingMode && stagedPaymentMethodId === NewPayMongoCardPaymentMethodId;
+  const activeCard = selectedPaymentMethod ?? account.paymentMethod ?? undefined;
+  const selectedSavedCard = paymentMethods.find((m) => m.id === stagedPaymentMethodId);
+
+  function resetStagedSelection() {
+    setStagedBillingMode(selectedBillingMode);
+    setStagedPaymentMethodId(selectedPaymentMethod?.id ?? paymentMethods[0]?.id ?? NewPayMongoCardPaymentMethodId);
+    setNewCardErrors({});
+  }
+
+  function handleOpenChangePaymentMethod() {
+    resetStagedSelection();
+    setActiveSubView("change-method");
+  }
+
+  function handleOpenPayFlow() {
+    resetStagedSelection();
+    setActiveSubView("pay");
+  }
+
+  function handleBackToSummary() {
+    resetStagedSelection();
+    setActiveSubView("summary");
+  }
 
   function handleStagedModeChange(mode: BillingMode) {
     setStagedBillingMode(mode);
@@ -602,6 +742,17 @@ export function CompanySubscriptionTab({
     setIsConfirmDialogOpen(true);
   }
 
+  function handlePayAttempt() {
+    if (isAddingNewCard) {
+      const validation = validateBillingPaymentForm(newCardValues);
+      if (Object.keys(validation.errors).length > 0) {
+        setNewCardErrors(validation.errors);
+        return;
+      }
+    }
+    setIsRenewDialogOpen(true);
+  }
+
   async function handleConfirmSave() {
     setIsSaving(true);
     try {
@@ -612,6 +763,7 @@ export function CompanySubscriptionTab({
         newCardValues: isAddingNewCard ? newCardValues : undefined,
       });
       setIsConfirmDialogOpen(false);
+      setActiveSubView("summary");
       if (isAddingNewCard) {
         setNewCardValues(InitialBillingPaymentFormValues);
       }
@@ -620,8 +772,8 @@ export function CompanySubscriptionTab({
     }
   }
 
-  function handleConfirmUnlink() {
-    onUnlinkPaymentMethod();
+  async function handleConfirmUnlink() {
+    await onUnlinkPaymentMethod();
     setStagedBillingMode(ManualBillingMode);
     setIsUnlinkDialogOpen(false);
   }
@@ -629,19 +781,30 @@ export function CompanySubscriptionTab({
   async function handleConfirmRenew() {
     setIsRenewing(true);
     try {
-      await onRenewSubscription();
+      const payload: PaymentExecutionOptions = {
+        billingMode: stagedBillingMode,
+        paymentMethodId: stagedPaymentMethodId,
+        newCardValues: isAddingNewCard ? newCardValues : undefined,
+      };
+      if (isExpired) {
+        await onRenewSubscription(payload);
+      } else {
+        await onPayNow(payload);
+      }
       setIsRenewDialogOpen(false);
+      setActiveSubView("summary");
+      if (isAddingNewCard) {
+        setNewCardValues(InitialBillingPaymentFormValues);
+      }
     } finally {
       setIsRenewing(false);
     }
   }
 
-  function handleConfirmCancel() {
-    onCancelSubscription();
+  async function handleConfirmCancel() {
+    await onCancelSubscription();
     setIsCancelDialogOpen(false);
   }
-
-  const selectedSavedCard = paymentMethods.find((m) => m.id === stagedPaymentMethodId);
 
   const confirmDescription =
     stagedBillingMode === AutoBillingMode
@@ -650,173 +813,342 @@ export function CompanySubscriptionTab({
         : `This will set ${selectedSavedCard?.label ?? "the selected card"} as the default payment method for automatic renewal for ${account.name}.`
       : `This will switch ${account.name} to manual hosted checkout. Automatic recurring deductions will be disabled and renewals must be settled via PayMongo.`;
 
+  const payConfirmDescription =
+    stagedBillingMode === AutoBillingMode
+      ? isAddingNewCard
+        ? `This will save your new card with PayMongo, enable automatic renewal, and charge ${formatWorkspaceBillingCurrency(account.totalDue)} for ${account.name}.`
+        : `This will charge ${formatWorkspaceBillingCurrency(account.totalDue)} to ${selectedSavedCard ? `${selectedSavedCard.brand} •••• ${selectedSavedCard.last4}` : "your selected card"} and extend access for ${account.name}.`
+      : `This will launch PayMongo hosted checkout to settle ${formatWorkspaceBillingCurrency(account.totalDue)} (${account.billingCycle}) for ${account.name}.`;
+
   return (
-    <div className="grid gap-4">
-      {/* Billing Method Section */}
-      <section className="rounded-xl border border-darknavy/10 bg-white p-5 shadow-sm shadow-darknavy/[0.04]">
-        <SectionTitle icon={CreditCard} title="Billing Method" />
-        <p className="mt-1 text-xs text-darknavy/55">
-          Select how you want subscription renewals and invoices for {account.name} to be processed.
-        </p>
-
-        <div className="mt-4">
-          <BillingMethodSelector mode={stagedBillingMode} onChange={handleStagedModeChange} />
-        </div>
-
-        {stagedBillingMode === AutoBillingMode ? (
-          <div className="mt-4 grid gap-3">
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-darknavy/70">
-                Payment Method <span className="text-coralpink">*</span>
-              </span>
-              <select
-                value={stagedPaymentMethodId}
-                onChange={handlePaymentMethodSelectChange}
-                className="h-10 w-full rounded-md border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy shadow-sm outline-none transition focus:border-skyblue focus:ring-4 focus:ring-skyblue/15"
+    <div className="grid min-w-0 gap-4">
+      {activeSubView === "summary" ? (
+        <>
+          {/* 1. Subscription Dates & Payment Method Summary */}
+          <section className="min-w-0 rounded-xl border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/[0.04] sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-darknavy/10 pb-4">
+              <div>
+                <SectionTitle icon={CalendarClock} title="Subscription Setup" />
+                <p className="mt-1 text-xs text-darknavy/55">
+                  {account.planName} · {account.billingCycle} billing cycle
+                </p>
+              </div>
+              <span
+                className={joinClasses(
+                  "inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold",
+                  getCompanyStatusClassName(account.status),
+                )}
               >
-                {paymentMethods.map((method) => (
-                  <option key={method.id} value={method.id}>
-                    {method.label ? `${method.label} (Expires ${method.expiryLabel})` : `${method.brand} ending ${method.last4}`}
-                  </option>
-                ))}
-                <option value={NewPayMongoCardPaymentMethodId}>+ Add new PayMongo card</option>
-              </select>
-            </label>
+                {account.status}
+              </span>
+            </div>
 
-            {isAddingNewCard ? (
-              <BillingPaymentCardForm
-                errors={newCardErrors}
-                values={newCardValues}
-                onChange={handleNewCardFieldChange}
-              />
-            ) : selectedSavedCard ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-darknavy/10 bg-offwhite/50 p-3.5 text-xs text-darknavy/65">
+            {/* Subscription Start and End Date */}
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-lg border border-darknavy/10 bg-offwhite/40 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-darknavy/45">
+                  Subscription Start Date
+                </p>
+                <p className="mt-1.5 text-base font-semibold text-darknavy">
+                  {formatWorkspaceBillingDate(account.subscriptionStartDate)}
+                </p>
+              </div>
+              <div className="rounded-lg border border-darknavy/10 bg-offwhite/40 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-darknavy/45">
+                  Subscription End Date
+                </p>
+                <p className="mt-1.5 text-base font-semibold text-darknavy">
+                  {formatWorkspaceBillingDate(account.subscriptionEndDate)}
+                </p>
+              </div>
+            </div>
+
+            {/* Subscription Payment Method Used */}
+            <div className="mt-4 rounded-lg border border-darknavy/10 bg-white p-4">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.1em] text-darknavy/45">
+                      Subscription Payment Method
+                    </p>
+                    <span className="inline-flex rounded-full bg-skyblue/12 px-2.5 py-0.5 text-xs font-semibold text-darknavy">
+                      {selectedBillingMode === AutoBillingMode ? "Auto renewal" : "Manual payment"}
+                    </span>
+                  </div>
+
+                  {selectedBillingMode === AutoBillingMode ? (
+                    activeCard ? (
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <div className="inline-flex items-center gap-2.5 rounded-md border border-darknavy/10 bg-offwhite/60 px-3 py-2">
+                          <CreditCard className="h-4 w-4 text-skyblue" aria-hidden="true" />
+                          <div>
+                            <p className="font-mono text-sm font-semibold tracking-wider text-darknavy">
+                              {activeCard.brand} •••• •••• •••• {activeCard.last4}
+                            </p>
+                            <p className="text-xs text-darknavy/55">Expires {activeCard.expiryLabel}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-sm font-medium text-darknavy/65">
+                        Auto renewal selected · No saved card attached yet
+                      </p>
+                    )
+                  ) : (
+                    <p className="text-sm font-semibold text-darknavy">
+                      {account.lastPaymentMethodDisplay ?? "Manual Payment (PayMongo Hosted Checkout)"}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                  {selectedBillingMode === AutoBillingMode && activeCard ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsUnlinkDialogOpen(true)}
+                      className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-1.5 rounded-md border border-coralpink/30 bg-white px-3 text-xs font-semibold text-coralpink shadow-sm transition hover:bg-coralpink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coralpink/20 sm:w-auto"
+                    >
+                      <Unlink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Unlink card</span>
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={handleOpenChangePaymentMethod}
+                    className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-2 rounded-md border border-darknavy/15 bg-white px-3.5 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue hover:bg-skyblue/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 sm:w-auto"
+                  >
+                    <CreditCard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Change Payment Method</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenPayFlow}
+                    className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-2 rounded-md bg-darknavy px-4 text-xs font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 sm:w-auto"
+                  >
+                    <ReceiptText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{isExpired ? "Renew" : "Pay"}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Expired / Renewal Status & Action */}
+          {isExpired || isCancelled ? (
+            <section
+              className={joinClasses(
+                "rounded-xl border p-5 shadow-sm shadow-darknavy/[0.04]",
+                isExpired ? "border-coralpink/30 bg-coralpink/[0.04]" : "border-darknavy/10 bg-white",
+              )}
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="font-semibold text-darknavy">Active Card On File</p>
-                  <p className="mt-0.5">
-                    {selectedSavedCard.brand} ending in {selectedSavedCard.last4} · Expires {selectedSavedCard.expiryLabel}
+                  <div className="flex items-center gap-2">
+                    <SectionTitle icon={RotateCw} title={isExpired ? "Subscription Expired" : "Subscription Renewal"} />
+                    {isExpired ? (
+                      <span className="inline-flex rounded-md bg-coralpink/15 px-2 py-0.5 text-xs font-semibold text-coralpink">
+                        Expired
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1.5 text-xs text-darknavy/65">
+                    {isCancelled
+                      ? `Subscription cancellation is scheduled for ${formatWorkspaceBillingDate(account.subscriptionEndDate)}. Reactivate now to keep uninterrupted access.`
+                      : `Subscription ended on ${formatWorkspaceBillingDate(account.subscriptionEndDate)}. Renew now (${formatWorkspaceBillingCurrency(account.totalDue)} / ${account.billingCycle}) to restore active workspace access.`}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsUnlinkDialogOpen(true)}
-                  className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-coralpink/30 bg-white px-3 text-xs font-semibold text-coralpink shadow-sm transition hover:bg-coralpink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coralpink/20"
-                >
-                  <Unlink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Unlink card</span>
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  {isCancelled ? (
+                    <button
+                      type="button"
+                      onClick={() => void onReactivateSubscription()}
+                      className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-citron/40 px-4 text-xs font-semibold text-darknavy shadow-sm transition hover:bg-citron/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-citron/20"
+                    >
+                      <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Reactivate Subscription</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleOpenPayFlow}
+                      className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-darknavy px-4 text-xs font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+                    >
+                      <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Renew Subscription</span>
+                    </button>
+                  )}
+                </div>
               </div>
-            ) : null}
-          </div>
-        ) : (
-          <div className="mt-4 rounded-lg border border-skyblue/20 bg-skyblue/5 p-4 text-xs leading-relaxed text-darknavy/75">
-            <p className="font-semibold text-darknavy">Manual Hosted Checkout</p>
-            <p className="mt-1 text-darknavy/60">
-              No card will be automatically charged on renewal dates. You can initiate hosted checkout payments directly via PayMongo when invoices are issued.
-            </p>
-            <div className="mt-3">
-              <button
-                type="button"
-                onClick={onPayNow}
-                className="inline-flex items-center gap-1.5 rounded-md bg-darknavy px-3 py-1.5 text-xs font-semibold text-offwhite transition hover:bg-darknavy/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
-              >
-                <span>Pay via PayMongo Hosted Checkout</span>
-              </button>
-            </div>
-          </div>
-        )}
+            </section>
+          ) : null}
 
-        <div className="mt-5 flex items-center justify-end border-t border-darknavy/8 pt-4">
-          <button
-            type="button"
-            onClick={handleSubmitAttempt}
-            disabled={isSaving}
-            className="inline-flex h-10 items-center justify-center rounded-md bg-darknavy px-4 text-sm font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isSaving ? "Saving..." : "Save Billing Method"}
-          </button>
-        </div>
-      </section>
-
-      {/* Subscription Renewal Section (Only shown if expired, past due, or cancelled) */}
-      {isExpired || isCancelled ? (
+          {/* 3. Cancel Subscription Section */}
+          {!isExpired ? (
+            <section className="rounded-xl border border-coralpink/20 bg-coralpink/[0.03] p-5 shadow-sm shadow-darknavy/[0.04]">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-coralpink">
+                    <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                    <span>Cancel Subscription</span>
+                  </div>
+                  <p className="mt-1 text-xs text-darknavy/60">
+                    {isCancelled
+                      ? `Subscription cancellation has been scheduled. Your workspace for ${account.name} remains active until ${formatWorkspaceBillingDate(account.subscriptionEndDate)}.`
+                      : `Cancelling will disable auto-renewal for ${account.name}. Your workspace remains active until the end of your billing cycle on ${formatWorkspaceBillingDate(account.subscriptionEndDate)}.`}
+                  </p>
+                </div>
+                {!isCancelled ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsCancelDialogOpen(true)}
+                    className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-coralpink/30 bg-white px-4 text-xs font-semibold text-coralpink shadow-sm transition hover:bg-coralpink/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-coralpink/15"
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Cancel Subscription</span>
+                  </button>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+        </>
+      ) : (
+        /* Change Payment Method OR Pay Subscription View */
         <section className="rounded-xl border border-darknavy/10 bg-white p-5 shadow-sm shadow-darknavy/[0.04]">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-darknavy/10 pb-4">
             <div>
-              <SectionTitle icon={RotateCw} title="Subscription Renewal" />
+              <SectionTitle
+                icon={activeSubView === "pay" ? ReceiptText : CreditCard}
+                title={activeSubView === "pay" ? (isExpired ? "Renew Subscription" : "Pay Subscription") : "Change Payment Method"}
+              />
               <p className="mt-1 text-xs text-darknavy/55">
-                {isCancelled
-                  ? `Subscription cancellation is scheduled for ${formatWorkspaceBillingDate(account.renewalDate)}. Renew now to restore uninterrupted access.`
-                  : `Your subscription expired on ${formatWorkspaceBillingDate(account.renewalDate)}. Renew now to reactivate workspace access for ${formatWorkspaceBillingCurrency(account.totalDue)} (${account.billingCycle}).`}
+                {activeSubView === "pay"
+                  ? `Select your preferred payment method type to settle ${formatWorkspaceBillingCurrency(account.totalDue)} (${account.billingCycle}) for ${account.name}.`
+                  : `Select Auto Renewal or Manual Payment for ${account.name}.`}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {isCancelled ? (
-                <button
-                  type="button"
-                  onClick={onReactivateSubscription}
-                  className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-citron/40 px-4 text-xs font-semibold text-darknavy shadow-sm transition hover:bg-citron/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-citron/20"
-                >
-                  <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Reactivate Subscription</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsRenewDialogOpen(true)}
-                  className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-darknavy px-4 text-xs font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
-                >
-                  <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Renew Subscription</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {/* Usage and Add-ons Section */}
-      <section className="rounded-xl border border-darknavy/10 bg-white p-5 shadow-sm shadow-darknavy/[0.04]">
-        <SectionTitle icon={GitBranch} title="Usage and add-ons" />
-        <div className="mt-4 grid gap-3 lg:grid-cols-2">
-          {account.addOns.map((addOn) => (
-            <AddOnDetail key={addOn.key} addOn={addOn} />
-          ))}
-        </div>
-      </section>
-
-      {/* Cancel Subscription Section */}
-      <section className="rounded-xl border border-coralpink/20 bg-coralpink/[0.03] p-5 shadow-sm shadow-darknavy/[0.04]">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-sm font-semibold text-coralpink">
-              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-              <span>Cancel Subscription</span>
-            </div>
-            <p className="mt-1 text-xs text-darknavy/60">
-              {isCancelled
-                ? `Subscription cancellation has been scheduled. Your workspace for ${account.name} remains active until ${formatWorkspaceBillingDate(account.renewalDate)}.`
-                : `Cancelling will disable auto-renewal for ${account.name}. Your workspace remains active until the end of your billing cycle on ${formatWorkspaceBillingDate(account.renewalDate)}.`}
-            </p>
-          </div>
-          {!isCancelled ? (
             <button
               type="button"
-              onClick={() => setIsCancelDialogOpen(true)}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-coralpink/30 bg-white px-4 text-xs font-semibold text-coralpink shadow-sm transition hover:bg-coralpink/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-coralpink/15"
+              onClick={handleBackToSummary}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-darknavy/10 px-3 text-xs font-semibold text-darknavy transition hover:border-skyblue hover:bg-skyblue/10"
             >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Cancel Subscription</span>
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back to Subscription</span>
             </button>
+          </div>
+
+          {activeSubView === "pay" ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-darknavy/10 bg-offwhite/60 p-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-darknavy/45">
+                  Subscription Payment Summary
+                </p>
+                <p className="mt-1 text-sm font-semibold text-darknavy">
+                  {account.planName} · {account.billingCycle}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-darknavy/45">Amount Due</p>
+                <p className="mt-0.5 text-xl font-bold text-darknavy">
+                  {formatWorkspaceBillingCurrency(account.totalDue)}
+                </p>
+              </div>
+            </div>
           ) : null}
-        </div>
-      </section>
+
+          <div className="mt-4">
+            <BillingMethodSelector mode={stagedBillingMode} onChange={handleStagedModeChange} />
+          </div>
+
+          {stagedBillingMode === AutoBillingMode ? (
+            <div className="mt-4 grid gap-3">
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-darknavy/70">
+                  Card for Auto Renewal <span className="text-coralpink">*</span>
+                </span>
+                <select
+                  value={stagedPaymentMethodId}
+                  onChange={handlePaymentMethodSelectChange}
+                  className="h-10 w-full rounded-md border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy shadow-sm outline-none transition focus:border-skyblue focus:ring-4 focus:ring-skyblue/15"
+                >
+                  {paymentMethods.map((method) => (
+                    <option key={method.id} value={method.id}>
+                      {method.brand} •••• •••• •••• {method.last4} (Expires {method.expiryLabel})
+                    </option>
+                  ))}
+                  <option value={NewPayMongoCardPaymentMethodId}>+ Add new PayMongo card</option>
+                </select>
+              </label>
+
+              {isAddingNewCard ? (
+                <BillingPaymentCardForm
+                  errors={newCardErrors}
+                  values={newCardValues}
+                  onChange={handleNewCardFieldChange}
+                />
+              ) : selectedSavedCard ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-darknavy/10 bg-offwhite/50 p-3.5 text-xs text-darknavy/65">
+                  <div>
+                    <p className="font-semibold text-darknavy">Selected Card On File</p>
+                    <p className="mt-0.5 font-mono text-sm font-semibold text-darknavy">
+                      {selectedSavedCard.brand} •••• •••• •••• {selectedSavedCard.last4}
+                    </p>
+                    <p className="mt-0.5">Expires {selectedSavedCard.expiryLabel}</p>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="mt-4 rounded-lg border border-skyblue/20 bg-skyblue/5 p-4 text-xs leading-relaxed text-darknavy/75">
+              <p className="font-semibold text-darknavy">Manual Payment (PayMongo Hosted Checkout)</p>
+              <p className="mt-1 text-darknavy/60">
+                {activeSubView === "pay"
+                  ? `You will be redirected to PayMongo Hosted Checkout to pay ${formatWorkspaceBillingCurrency(account.totalDue)} using GCash, Maya, QRPh, Card, or Direct Debit. No card will be saved for automatic deduction.`
+                  : "No card will be automatically charged on renewal dates. You can initiate hosted checkout payments directly via PayMongo when invoices are due."}
+              </p>
+            </div>
+          )}
+
+          <div className="mt-5 flex flex-col-reverse gap-2 border-t border-darknavy/8 pt-4 sm:flex-row sm:items-center sm:justify-end">
+            <button
+              type="button"
+              onClick={handleBackToSummary}
+              disabled={isSaving || isRenewing}
+              className="inline-flex h-10 w-full items-center justify-center rounded-md border border-darknavy/10 bg-white px-4 text-sm font-semibold text-darknavy transition hover:bg-offwhite disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            >
+              Cancel
+            </button>
+            {activeSubView === "pay" ? (
+              <button
+                type="button"
+                onClick={handlePayAttempt}
+                disabled={isRenewing}
+                className="inline-flex h-10 w-full items-center justify-center rounded-md bg-darknavy px-4 text-sm font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              >
+                {isRenewing
+                  ? "Processing..."
+                  : stagedBillingMode === AutoBillingMode
+                    ? `Pay ${formatWorkspaceBillingCurrency(account.totalDue)} & Enable Auto Renewal`
+                    : `Pay ${formatWorkspaceBillingCurrency(account.totalDue)} via Hosted Checkout`}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSubmitAttempt}
+                disabled={isSaving}
+                className="inline-flex h-10 w-full items-center justify-center rounded-md bg-darknavy px-4 text-sm font-semibold text-offwhite shadow-sm transition hover:bg-skyblue hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              >
+                {isSaving ? "Saving..." : "Save Payment Method"}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Save Billing Method Dialog */}
       <AppDialog
         isOpen={isConfirmDialogOpen}
         isPending={isSaving}
-        title="Save billing method changes?"
+        title="Save payment method changes?"
         description={confirmDescription}
         confirmLabel={stagedBillingMode === "MANUAL" ? "Confirm & Set Manual" : "Confirm & Save Card"}
         onCancel={() => setIsConfirmDialogOpen(false)}
@@ -827,23 +1159,19 @@ export function CompanySubscriptionTab({
       <AppDialog
         isOpen={isUnlinkDialogOpen}
         title="Unlink card from subscription?"
-        description={`This will remove ${selectedSavedCard?.brand ?? "your card"} ending in ${selectedSavedCard?.last4 ?? ""} from ${account.name} and switch the billing mode to Manual Hosted Checkout. Automatic renewals will be disabled.`}
+        description={`This will remove ${activeCard?.brand ?? "your card"} ending in ${activeCard?.last4 ?? ""} from ${account.name} and switch the payment method to Manual Hosted Checkout. Automatic renewals will be disabled.`}
         confirmLabel="Unlink Card"
         onCancel={() => setIsUnlinkDialogOpen(false)}
-        onConfirm={handleConfirmUnlink}
+        onConfirm={() => void handleConfirmUnlink()}
       />
 
-      {/* Renew Subscription Dialog */}
+      {/* Pay / Renew Subscription Dialog */}
       <AppDialog
         isOpen={isRenewDialogOpen}
         isPending={isRenewing}
-        title={`Renew subscription for ${account.name}?`}
-        description={
-          stagedBillingMode === AutoBillingMode && selectedSavedCard
-            ? `This will charge ${formatWorkspaceBillingCurrency(account.totalDue)} to ${selectedSavedCard.brand} ending in ${selectedSavedCard.last4} and extend access for ${account.name}.`
-            : `This will launch PayMongo hosted checkout to settle the renewal payment of ${formatWorkspaceBillingCurrency(account.totalDue)} for ${account.name}.`
-        }
-        confirmLabel={stagedBillingMode === AutoBillingMode ? "Confirm & Renew" : "Proceed to Hosted Checkout"}
+        title={`${isExpired ? "Renew" : "Pay"} subscription for ${account.name}?`}
+        description={payConfirmDescription}
+        confirmLabel={stagedBillingMode === AutoBillingMode ? "Confirm & Pay" : "Proceed to Hosted Checkout"}
         onCancel={() => setIsRenewDialogOpen(false)}
         onConfirm={handleConfirmRenew}
       />
@@ -852,10 +1180,10 @@ export function CompanySubscriptionTab({
       <AppDialog
         isOpen={isCancelDialogOpen}
         title={`Cancel subscription for ${account.name}?`}
-        description={`Are you sure you want to cancel the subscription for ${account.name}? Your company will retain full access until the current billing period ends on ${formatWorkspaceBillingDate(account.renewalDate)}. After this date, company access will be suspended unless renewed.`}
+        description={`Are you sure you want to cancel the subscription for ${account.name}? Your company will retain full access until the current billing period ends on ${formatWorkspaceBillingDate(account.subscriptionEndDate)}. After this date, company access will be suspended unless renewed.`}
         confirmLabel="Yes, Cancel Subscription"
         onCancel={() => setIsCancelDialogOpen(false)}
-        onConfirm={handleConfirmCancel}
+        onConfirm={() => void handleConfirmCancel()}
       />
     </div>
   );
@@ -875,30 +1203,34 @@ export function TransactionFilters({
   statusFilter: WorkspaceBillingStatusFilterValue;
 }) {
   return (
-    <div className="grid gap-3 border-b border-darknavy/10 p-3 lg:grid-cols-[1fr_14rem]">
-      <label className="relative block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/42" aria-hidden="true" />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder={placeholder}
-          className="h-10 w-full rounded-md border border-darknavy/10 bg-white pl-9 pr-3 text-sm font-semibold text-darknavy outline-none transition placeholder:font-medium placeholder:text-darknavy/35 focus:border-skyblue focus:ring-4 focus:ring-skyblue/15"
-        />
-      </label>
-      <select
+    <ModuleTableToolbar className="border-b border-darknavy/10 lg:grid-cols-[minmax(18rem,2.5fr)_minmax(12rem,1fr)_minmax(9rem,0.7fr)]">
+      <ModuleTableSearch
+        label="Search billing transactions"
+        value={query}
+        onChange={onQueryChange}
+        placeholder={placeholder}
+      />
+      <ModuleTableFilterSelect
+        label="Status"
         value={statusFilter}
-        onChange={(event) => onStatusFilterChange(event.target.value as WorkspaceBillingStatusFilterValue)}
-        className="h-10 rounded-md border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy outline-none transition focus:border-skyblue focus:ring-4 focus:ring-skyblue/15"
+        options={[
+          { label: "All statuses", value: AllTransactionStatusFilter },
+          ...TransactionStatusOptions.map((status) => ({
+            label: status,
+            value: status,
+          })),
+        ]}
+        onChange={(value) => onStatusFilterChange(value as WorkspaceBillingStatusFilterValue)}
+      />
+      <ModuleTableResetButton
+        onClick={() => {
+          onQueryChange("");
+          onStatusFilterChange(AllTransactionStatusFilter);
+        }}
       >
-        <option value={AllTransactionStatusFilter}>All statuses</option>
-        {TransactionStatusOptions.map((status) => (
-          <option key={status} value={status}>
-            {status}
-          </option>
-        ))}
-      </select>
-    </div>
+        Reset
+      </ModuleTableResetButton>
+    </ModuleTableToolbar>
   );
 }
 

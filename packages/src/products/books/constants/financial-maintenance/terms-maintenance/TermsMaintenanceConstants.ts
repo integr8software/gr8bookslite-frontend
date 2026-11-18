@@ -112,7 +112,7 @@ export const TermsMaintenanceExportColumns: ModuleTableExportColumn<TermsMainten
   ),
 ];
 
-export const TermsMaintenanceDatemodeOptions = ["Day", "Month", "Year"] as const satisfies readonly TermsMaintenanceDatemode[];
+export const TermsMaintenanceDatemodeOptions = ["Day", "Month", "Year", "Hour"] as const satisfies readonly TermsMaintenanceDatemode[];
 
 export const TermsMaintenanceStatuses = {
   Active: "Active",

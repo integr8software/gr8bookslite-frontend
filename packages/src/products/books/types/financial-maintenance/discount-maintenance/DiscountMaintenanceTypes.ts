@@ -43,7 +43,8 @@ export type DiscountMaintenanceFormPageOptions = {
   existingDiscount?: Discount;
   isOpen?: boolean;
   mode?: DiscountMaintenanceActionMode;
-  onSaved?: () => void;
+  onSaved?: (discount: Discount) => void;
+  transactionType?: DiscountMaintenanceFormValues["type"];
 };
 
 export type DiscountStoreOptions = {
@@ -61,6 +62,8 @@ export type DiscountMaintenanceDrawerProps = {
   isOpen: boolean;
   mode: DiscountMaintenanceActionMode;
   onClose: () => void;
+  onSaved?: (discount: Discount) => void;
+  transactionType?: DiscountMaintenanceFormValues["type"];
 };
 
 export type DiscountMaintenanceTableColumnKey =
@@ -133,6 +136,7 @@ export type DiscountMaintenanceStatisticCardsProps = {
 };
 
 export type DiscountMaintenanceFieldsProps = {
+  isTransactionTypeLocked?: boolean;
   errors: DiscountMaintenanceFormErrors;
   generatedAccount: {
     accountCode: string;

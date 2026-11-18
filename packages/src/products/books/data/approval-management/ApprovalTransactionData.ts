@@ -151,6 +151,8 @@ export function matchesTransactionFilters(row: ApprovalTransactionRow, filters: 
 }
 
 export function getApprovalTransactionSourceHref(record: Pick<ApprovalTransactionRow, "moduleScope" | "referenceId">) {
+	if (record.moduleScope === "SI") return null;
+
   const baseHref = ApprovalTransactionSourceRoutes[record.moduleScope];
 
   return baseHref && record.referenceId ? `${baseHref}/view/${record.referenceId}` : null;

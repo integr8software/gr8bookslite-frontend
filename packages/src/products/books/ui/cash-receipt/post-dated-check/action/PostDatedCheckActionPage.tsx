@@ -9,13 +9,6 @@ import { PostDatedCheckEntrySection } from "@gr8books/frontend/products/books/ui
 export function PostDatedCheckActionPage() {
   const page = usePostDatedCheckActionPage();
 
-  if (page.isLoading) {
-    return (
-      <div className="rounded-lg border border-darknavy/10 bg-white p-8 text-sm font-semibold text-darknavy/65">
-        Loading Post Dated Check...
-      </div>
-    );
-  }
   if (page.loadError) {
     return (
       <ModuleNotFound

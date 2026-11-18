@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ModuleDataEntryActionGroup } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryActionGroup";
 import { ModuleDataEntryError } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryError";
 import { ModuleDataEntryFooter } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryFooter";
@@ -36,6 +37,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   exportOptions = [],
   footerDetails,
   headerActions,
+  headerActionsPortalTarget,
   summaryCells,
   summaryEndContent,
   summaryEndColumnId,
@@ -254,7 +256,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         summaryEndContent={summaryEndContent}
         summaryEndColumnId={summaryEndColumnId}
         summaryRowHeader={summaryRowHeader}
-        onAddRows={handleAddRows}
+        onAddRows={hideAddButton ? undefined : handleAddRows}
         onAutoColumnWidth={onAutoColumnWidth}
         onClearCell={onClearCell}
         onSelectedRowChange={setSelectedRowId}
@@ -287,7 +289,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
     >
       {!hideHeader ? (
         <ModuleDataEntryHeader
-          actions={headerActions || shouldShowActions ? <>{headerActions}{renderActions("header")}</> : undefined}
+          actions={!headerActionsPortalTarget && (headerActions || shouldShowActions) ? <>{headerActions}{renderActions("header")}</> : undefined}
           contentId={hasInlineCollapse ? contentId : undefined}
           description={description}
           entryCountLabel={entryCountLabel}
@@ -310,20 +312,26 @@ export function ModuleDataEntry<TRow extends { id: string }>({
       ) : entryContent}
     </section>
   );
+  const portaledHeaderActions = headerActionsPortalTarget && (headerActions || shouldShowActions)
+    ? createPortal(<>{headerActions}{renderActions("header")}</>, headerActionsPortalTarget)
+    : null;
 
   if (hasSectionWrapper) {
     return (
-      <TransactionSection
-        number={sectionNumber}
-        title={title}
-        flush
-        collapsible
-        defaultCollapsed={defaultCollapsed}
-      >
-        {content}
-      </TransactionSection>
+      <>
+        {portaledHeaderActions}
+        <TransactionSection
+          number={sectionNumber}
+          title={title}
+          flush
+          collapsible
+          defaultCollapsed={defaultCollapsed}
+        >
+          {content}
+        </TransactionSection>
+      </>
     );
   }
 
-  return content;
+  return <>{portaledHeaderActions}{content}</>;
 }

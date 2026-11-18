@@ -9,18 +9,24 @@ import { ModuleTableSyncStatus } from "@gr8books/frontend/shared/ui/modules/reco
 import type { ModuleTableProps } from "@gr8books/frontend/shared/types/module/module-table/ModuleTable.types";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { readModuleTableStoredPagination, writeModuleTableStoredPagination } from "@gr8books/frontend/shared/data/module/ModuleTablePaginationData";
+import { fitModuleTableColumnWidths } from "@gr8books/frontend/shared/data/module/ModuleTableColumnSizingData";
 
 const DefaultPageSizeOptions = [5, 10, 15, 20, 25, 50];
 
 export function ModuleTable<TData>({
+  columnWidths,
   emptyDescription = "Try adjusting your filters or add a new record.",
   emptyIcon,
   emptyTitle = "No records found",
   density = "default",
   enableColumnReorder = true,
+  enableColumnResizing = false,
+  fitColumnsToContainer = false,
   isLoading = false,
   isSyncing = false,
   lastSyncedAt,
+  showSyncDate = false,
+  syncTimestampLabel,
   maxHeightClassName = "max-h-[58vh]",
   minWidthClassName = "min-w-[78rem]",
   paginationLabel = "records",
@@ -44,8 +50,19 @@ export function ModuleTable<TData>({
   const pathname = usePathname();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [hasLoadedPagination, setHasLoadedPagination] = useState(false);
+  const [containerWidth, setContainerWidth] = useState(0);
   const rows = table.getRowModel().rows;
   const visibleColumns = table.getVisibleLeafColumns();
+  const fitColumnSizing = fitColumnsToContainer && useColumnSizing;
+  const displayColumnSizing = fitColumnSizing && containerWidth > 0
+    ? fitModuleTableColumnWidths(visibleColumns.map((column) => ({
+        id: column.id,
+        width: column.getSize(),
+        minWidth: column.columnDef.minSize ?? 20,
+        preserveWidth: (column.columnDef.meta as { preserveWidth?: boolean } | undefined)?.preserveWidth,
+      })), containerWidth)
+    : undefined;
+  const displayTableWidth = displayColumnSizing ? Object.values(displayColumnSizing).reduce((total, width) => total + width, 0) : 0;
   const visibleColumnCount = table.getVisibleLeafColumns().length;
   const pagination = table.getState().pagination;
   const fallbackPageSize = pageSizeOptions.includes(10) ? 10 : pageSizeOptions[0];
@@ -59,6 +76,21 @@ export function ModuleTable<TData>({
     () => `gr8booksneo:module-table:${paginationStorageKey ?? pathname}:pagination`,
     [paginationStorageKey, pathname],
   );
+
+  useEffect(() => {
+    if (!fitColumnSizing) return;
+    const element = scrollContainerRef.current;
+    if (!element) return;
+    const updateWidth = () => setContainerWidth(element.clientWidth);
+    updateWidth();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", updateWidth);
+      return () => window.removeEventListener("resize", updateWidth);
+    }
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fitColumnSizing]);
 
   useEffect(() => {
     if (hasLoadedPagination) {
@@ -122,7 +154,7 @@ export function ModuleTable<TData>({
         )}
         style={stickyToolbarAndHeader ? { top: stickyTopOffset } : undefined}
       >
-        <ModuleTableSyncStatus isSyncing={isSyncing} lastSyncedAt={lastSyncedAt} tableTitle={tableTitle} />
+        <ModuleTableSyncStatus isSyncing={isSyncing} lastSyncedAt={lastSyncedAt} showDate={showSyncDate} timestampLabel={syncTimestampLabel} tableTitle={tableTitle} />
         {toolbar ? <div className="border-b border-darknavy/10">{toolbar}</div> : null}
       </div>
       <div ref={scrollContainerRef} className={joinClasses(maxHeightClassName, scrollContainerClassName)}>
@@ -131,17 +163,22 @@ export function ModuleTable<TData>({
             "w-full table-fixed border-collapse text-left text-sm text-darknavy",
             minWidthClassName,
           )}
-          style={useColumnSizing ? { minWidth: table.getTotalSize() } : undefined}
+          style={fitColumnSizing
+            ? { width: displayTableWidth || "100%", minWidth: displayTableWidth }
+            : useColumnSizing ? { minWidth: table.getTotalSize(), ...(enableColumnResizing ? { width: table.getTotalSize() } : {}) } : undefined}
         >
-          {useColumnSizing ? (
+          {useColumnSizing || columnWidths ? (
             <colgroup>
               {visibleColumns.map((column) => (
-                <col key={column.id} style={{ width: column.getSize() }} />
+                <col key={column.id} style={{ width: displayColumnSizing?.[column.id]
+                  ?? (fitColumnSizing ? `${column.getSize() / table.getTotalSize() * 100}%` : columnWidths?.[column.id] ?? (useColumnSizing ? column.getSize() : undefined)) }} />
               ))}
             </colgroup>
           ) : null}
           <ModuleTableHeader
             enableColumnReorder={enableColumnReorder}
+            enableColumnResizing={enableColumnResizing && useColumnSizing}
+            displayColumnSizing={displayColumnSizing}
             isLoading={isLoading}
             stickyTop={stickyToolbarAndHeader ? stickyTopOffset : undefined}
             scrollContainerRef={scrollContainerRef}

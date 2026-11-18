@@ -267,6 +267,27 @@ export function formatAccountsPayableVoucherAmount(value: number) {
   }).format(value);
 }
 
+/** Currency amount with negatives in parentheses, e.g. `PHP (1,250.00)`. */
+export function formatAccountsPayableVoucherSignedAmount(value: number, currency: string) {
+  const formatted = formatAccountsPayableVoucherAmount(Math.abs(value));
+  return value < 0 ? `${currency} (${formatted})` : `${currency} ${formatted}`;
+}
+
+/**
+ * Display-only total for the AP Voucher Totals box when rows are hidden.
+ * Starts from the saved amount due so it matches exactly when every row is visible.
+ * VAT (Included) is already inside the invoice total, so hiding it changes nothing.
+ */
+export function getAccountsPayableVoucherVisibleTotal(
+  totals: { atcAmount: number; grossAmount: number; totalAmountDue: number },
+  visible: { invoiceTotal: boolean; withholding: boolean },
+) {
+  let total = totals.totalAmountDue;
+  if (!visible.invoiceTotal) total -= totals.grossAmount;
+  if (!visible.withholding) total += totals.atcAmount;
+  return roundCurrency(total);
+}
+
 export function accountsPayableVoucherExpenseLinesHaveItems(lines: AccountsPayableVoucherExpenseLine[]) {
   return lines.some(accountsPayableVoucherExpenseLineHasItem);
 }

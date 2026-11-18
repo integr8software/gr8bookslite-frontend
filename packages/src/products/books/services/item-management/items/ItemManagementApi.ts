@@ -5,11 +5,12 @@ import {
   itemsControllerCreateV1,
   itemsControllerCreateQuickEntryV1,
   itemsControllerFindAllV1,
+  itemsControllerFindOptionsV1,
   itemsControllerGetPricingV1,
   itemsControllerUpdateV1,
   itemsControllerUpsertPricingV1,
 } from "@gr8books/frontend/shared/generated/api/items/items";
-import type { CreateItemBasicInfoDto, CreateItemBasicInfoDtoItemType, CreateItemsQuickEntryDto, ItemBasicInfoResponseDto, QuickEntryItemDtoItemType, UpsertItemPricingDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type { CreateItemBasicInfoDto, CreateItemBasicInfoDtoItemType, CreateItemsQuickEntryDto, ItemBasicInfoOptionResponseDto, ItemBasicInfoResponseDto, QuickEntryItemDtoItemType, UpsertItemPricingDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { ItemInitialFormValues } from "@gr8books/frontend/products/books/data/item-management/items/ItemManagementData";
 import {
   ItemActiveStatus,
@@ -38,8 +39,12 @@ export async function fetchItems(): Promise<ItemRecord[]> {
   return (await itemsControllerFindAllV1()).items.map(mapItem);
 }
 
+export async function fetchPurchasableItemOptions(): Promise<ItemRecord[]> {
+  return (await itemsControllerFindOptionsV1()).items.map(mapItem);
+}
+
 export async function createItem(item: ItemRecord, branchUnitId?: number): Promise<ItemRecord> {
-  const created = await itemsControllerCreateV1(toPayload(item, branchUnitId));
+  const created = await itemsControllerCreateV1({ ...toPayload(item, branchUnitId), pricing: toPricingPayload(item) });
   return mapItem(created);
 }
 
@@ -85,7 +90,7 @@ function toPricingPayload(item: ItemRecord): UpsertItemPricingDto {
   };
 }
 
-function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfoDto {
+function toPayload(item: ItemRecord, branchUnitId?: number): Omit<CreateItemBasicInfoDto, "pricing"> {
   return {
     suppliers: item.suppliers.map((row) => ({ supplierId: row.supplier, supplierCode: row.supplierItemCode.trim(), leadTime: row.leadTime.trim(), cost: row.lastCost, isDefault: row.isDefault })),
     code: item.code.trim(), skuCode: item.skuCode.trim(), name: item.name.trim(),
@@ -99,15 +104,14 @@ function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfo
     description: item.description.trim(),
     tags: item.tags.map((tag) => tag.trim()),
     status: item.status === ItemActiveStatus ? "ACTIVE" : "INACTIVE",
-    pricing: toPricingPayload(item),
     ...(branchUnitId ? { branchUnitId } : {}),
   };
 }
 
-function mapItem(item: ItemBasicInfoResponseDto): ItemRecord {
+function mapItem(item: ItemBasicInfoResponseDto | ItemBasicInfoOptionResponseDto): ItemRecord {
   return {
     ...ItemInitialFormValues, id: item.id, code: item.code, skuCode: item.skuCode ?? "", name: item.name,
-    itemType: item.itemType ?? "",
+    itemType: "itemType" in item ? item.itemType ?? "" : "",
     barcode: item.barcode ?? "", primaryCategory: item.categoryId, category: item.categoryName,
     categories: [item.categoryName], uom: item.unitOfMeasurementSymbol,
     unitOfMeasurementId: item.unitOfMeasurementId,
@@ -127,8 +131,8 @@ function mapItem(item: ItemBasicInfoResponseDto): ItemRecord {
     sellingPrice: item.sellingPrice ?? 0,
     suggestedPrice: item.suggestedPrice ?? 0,
     taxTreatment: item.taxTreatment ?? "",
-    supplier: item.suppliers?.find((row) => row.isDefault)?.supplierName ?? "",
-    suppliers: (item.suppliers ?? []).map((row) => ({
+    supplier: ("suppliers" in item ? item.suppliers : undefined)?.find((row) => row.isDefault)?.supplierName ?? "",
+    suppliers: ("suppliers" in item ? item.suppliers ?? [] : []).map((row) => ({
       id: row.id,
       supplier: row.supplierId,
       supplierName: row.supplierName,
@@ -146,6 +150,7 @@ export function itemSaveError(error: unknown) {
     if (typeof message === "string") return message;
     if (Array.isArray(message)) return message.filter((value) => typeof value === "string").join(" ");
   }
+  if (error instanceof Error && error.message.trim()) return error.message;
   return "Could not save the item. Please try again.";
 }
 
@@ -155,6 +160,11 @@ export async function fetchItemReferenceOptions() {
     centers: centers.responsibilityCenters.map((center) => ({ name: center.name, value: center.id, description: center.code })),
     units: units.units.map((unit) => ({ name: unit.name, value: unit.id, description: unit.symbol })),
   };
+}
+
+export async function fetchItemUnitOptions() {
+  const response = await unitOfMeasurementControllerFindOptionsV1();
+  return response.units.map((unit) => ({ name: unit.name, value: unit.id, description: unit.symbol }));
 }
 
 export async function importItems(

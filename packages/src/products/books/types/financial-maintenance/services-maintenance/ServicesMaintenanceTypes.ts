@@ -48,7 +48,7 @@ export type ServicesMaintenanceFormPageOptions = {
   existingService?: ServicesMaintenance;
   isOpen?: boolean;
   mode?: ServicesMaintenanceActionMode;
-  onSaved?: () => void;
+  onSaved?: (service: ServicesMaintenance) => void;
 };
 
 export type ServicesMaintenanceStoreOptions = {
@@ -100,6 +100,7 @@ export type ServicesMaintenanceDrawerProps = {
   isOpen: boolean;
   mode: ServicesMaintenanceActionMode;
   onClose: () => void;
+  onSaved?: (service: ServicesMaintenance) => void;
   service?: ServicesMaintenance;
 };
 

@@ -12,7 +12,8 @@ import { useDataEntryTablePreferences } from "@gr8books/frontend/shared/hooks/mo
 import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
-import { JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { getJournalVoucherVisibleDetails } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherLiquidationSummaryData";
+import { JournalVoucherExpensesToLiquidateTitle, JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 type DetailRow = JournalVoucherSourceDetail & { id: string; transactionDetail: string };
@@ -35,7 +36,9 @@ const widths: Record<DetailColumnId, number> = {
 };
 const amountColumns = new Set<DetailColumnId>(["grossAmount", "vatAmount", "netOfVat", "atcAmount", "netPayableAmount"]);
 
-export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxCodes, partyOptions, responsibilityCenterOptions, onAddPartyName, onAddResponsibilityCenter, onAddDisbursementType, page }: { details: JournalVoucherSourceDetail[]; maintenanceTypes: JournalVoucherMaintenanceType[]; taxCodes: JournalVoucherLookupTax[]; partyOptions: AppAdvancedDropdownOption[]; responsibilityCenterOptions: AppAdvancedDropdownOption[]; onAddPartyName?: (detailId: string) => void; onAddResponsibilityCenter?: (detailId: string) => void; onAddDisbursementType?: (detailId: string) => void; page: ReturnType<typeof useJournalVoucherFormPage> }) {
+export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdvanceProcess, maintenanceTypes, taxCodes, partyOptions, responsibilityCenterOptions, onAddPartyName, onAddResponsibilityCenter, onAddDisbursementType, page }: { details: JournalVoucherSourceDetail[]; isCashAdvanceProcess: boolean; maintenanceTypes: JournalVoucherMaintenanceType[]; taxCodes: JournalVoucherLookupTax[]; partyOptions: AppAdvancedDropdownOption[]; responsibilityCenterOptions: AppAdvancedDropdownOption[]; onAddPartyName?: (detailId: string) => void; onAddResponsibilityCenter?: (detailId: string) => void; onAddDisbursementType?: (detailId: string) => void; page: ReturnType<typeof useJournalVoucherFormPage> }) {
+  // Employee advance rows are shown in the Liquidation Summary; keep them in form state for accounting.
+  const details = useMemo(() => getJournalVoucherVisibleDetails(allDetails, isCashAdvanceProcess), [allDetails, isCashAdvanceProcess]);
   const preferences = useDataEntryTablePreferences<DetailColumnId>({
     storageKey: "journal-voucher-detail-columns-v6",
     defaultColumnOrder: columnIds,
@@ -171,7 +174,7 @@ export function JournalVoucherDetailEntryTable({ details, maintenanceTypes, taxC
       collapseOnHeaderClick
       sectionNumber={4}
       addButtonLabel="Add Entry"
-      title="Transaction Details"
+      title={isCashAdvanceProcess ? JournalVoucherExpensesToLiquidateTitle : "Transaction Details"}
       emptyRowLabel="row"
       error={page.errors.sourceDetails ?? page.errors.lines ?? page.errors.balance}
       columns={columns}

@@ -8,12 +8,15 @@ export type SalesOrderFormValues = SalesQuotationFormValues & {
 	contactNo: string;
 	contactPerson: string;
 	referenceNo: string;
+	sourceQuotationId?: string;
 };
 
 export type SalesOrderRecord = SalesQuotationRecord & {
+	hasPostedDeliveryReceipt?: boolean;
 	contactNo: string;
 	contactPerson: string;
 	referenceNo: string;
+	sourceQuotationId?: string;
 };
 
 export type SalesOrderFormMode = "add" | "edit" | "view";

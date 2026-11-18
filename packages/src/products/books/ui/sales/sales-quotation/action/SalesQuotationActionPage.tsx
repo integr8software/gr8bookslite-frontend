@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { FileText } from "lucide-react";
+import { FileText, ReceiptText } from "lucide-react";
 import { SalesQuotationActionPageCopy } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { useSalesQuotationActionPage } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotationActionPage";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -13,11 +13,16 @@ import { SalesQuotationReportPreview } from "@gr8books/frontend/products/books/u
 import { SalesQuotationDetailsFields } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/action/SalesQuotationDetailsFields";
 import { SalesQuotationActionHeader } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/action/SalesQuotationActionHeader";
 import { SalesQuotationFileAttachmentFields } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/action/SalesQuotationFileAttachmentFields";
-import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
-import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { SalesQuotationApprovedStatus, SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
+import { SalesOrderApprovedStatus, SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { ItemActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
+import { DiscountMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
@@ -27,6 +32,10 @@ import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-ma
 import { formatSalesQuotationMoney, getSalesQuotationTotals } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
 
 export function SalesQuotationActionPage() {
   return (
@@ -40,16 +49,18 @@ function SalesQuotationActionPageInner() {
   const page = useSalesQuotationActionPage();
   const router = useRouter();
   const { orders: salesOrders, isLoading: salesOrdersAreLoading, isFetching: salesOrdersAreFetching } = useSalesOrderStore();
-  const parties = usePartyManagementStore((state) => state.records);
+  const partyStore = usePartyManagementStore();
+  const parties = partyStore.records;
+  const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const sellableItems = useItemManagementStore(selectSellableItems);
   const { discounts: discountMaintenanceRecords } = useDiscountMaintenanceStore();
   const salesDiscountOptions = useMemo(
-    () => discountMaintenanceRecords.filter((discount) => discount.type === "Sales" && discount.status === "Active"),
+    () => discountMaintenanceRecords.filter((discount) => discount.type === "Sales" && discount.status === DiscountMaintenanceStatuses.Active),
     [discountMaintenanceRecords],
   );
   const partyOptions = useMemo(() => {
     const options = parties
-      .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
+      .filter((party) => party.status === PartyInformationActiveStatus && party.partyCodeNo.trim())
       .map((party) => ({
         label: party.partyCodeNo,
         name: getPartyDisplayName(party),
@@ -72,11 +83,11 @@ function SalesQuotationActionPageInner() {
   const totals = getSalesQuotationTotals({ items: page.effectiveItems });
   const linkedSalesOrder = useMemo(() => {
     const relatedOrders = salesOrders.filter((order) => order.referenceNo === page.values.transNo);
-    return relatedOrders.find((order) => order.status === "Approved") ?? relatedOrders[0];
+    return relatedOrders.find((order) => order.status === SalesOrderApprovedStatus) ?? relatedOrders[0];
   }, [page.values.transNo, salesOrders]);
 
-  function selectParty(partyCode: string, partyName: string) {
-    const party = parties.find((record) => record.partyCodeNo === partyCode);
+  function selectParty(partyCode: string, partyName: string, createdParty?: PartyInformationRecord) {
+    const party = createdParty ?? parties.find((record) => record.partyCodeNo === partyCode);
     const address = party?.addresses.find((item) => item.isBilling) ?? party?.addresses.find((item) => item.isDefault) ?? party?.address;
 
     page.updateField("partyCode", partyCode);
@@ -121,7 +132,7 @@ function SalesQuotationActionPageInner() {
       nextStepHref = `${nextStep.pathname}${nextStep.search}`;
     }
 
-    if (quotation.status === "Approved") {
+    if (quotation.status === SalesQuotationApprovedStatus) {
       router.push(nextStepHref);
       return;
     }
@@ -178,7 +189,17 @@ function SalesQuotationActionPageInner() {
           },
           { code: "DR", label: "Delivery Receipt" },
           { code: "SI", label: "Sales Invoice" },
-          { code: "CR", label: "Collection Receipt" },
+          {
+            code: "RECEIPTS",
+            label: "Receipts",
+            documentNo: "Choose",
+            dropdownItems: ([
+              ["CR", "Collection Receipt", CollectionReceiptHref],
+              ["OR", "Official Receipt", OfficialReceiptHref],
+              ["AR", "Acknowledgement Receipt", AcknowledgementReceiptHref],
+              ["PVR", "Provisional Receipt", ProvisionalReceiptHref],
+            ] as const).map(([, label, href]) => ({ type: "link" as const, icon: ReceiptText, label: `Create ${label}`, href: `${href}/add` })),
+          },
         ]}
       />
 
@@ -190,6 +211,7 @@ function SalesQuotationActionPageInner() {
             partyOptions={partyOptions}
             values={page.values}
             onSelectParty={selectParty}
+            onAddParty={!page.isReadonly && partyStore.permissions.canCreate ? () => setIsPartyDrawerOpen(true) : undefined}
             onUpdateField={page.updateField}
           />
         </TransactionSection>
@@ -209,8 +231,11 @@ function SalesQuotationActionPageInner() {
         <SalesQuotationEntrySection
           error={page.errors.items}
           isReadonly={page.isReadonly}
+          requiredItemType="Goods"
+          useSummaryColumnOrder
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
+          discountReadonly={page.values.status === SalesQuotationApprovedStatus}
           isCwtRateFromParty={page.isCwtRateFromParty}
           cwtEnabled={page.cwtEnabled}
           rows={page.effectiveItems}
@@ -220,16 +245,17 @@ function SalesQuotationActionPageInner() {
       </TransactionSection>
 
       <TransactionTotalsSummary
-        customizationKey="sales-quotation:visible-totals"
+        customizationKey="sales-quotation:visible-totals:v4"
         title="Sales Quotation Totals"
         rows={[
-          { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
-          ...(totals.discountAmount > 0 ? [{ label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) }] : []),
+          { label: "SQ Quantity", value: page.effectiveItems.reduce((sum, item) => sum + Number(item.quantity), 0).toLocaleString("en-US", { maximumFractionDigits: 6 }) },
+          { label: "DISCT AMT", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
+          { label: "LESS DISCR", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) },
+          { label: "NET AMT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
           { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
-          ...(totals.ewtAmount > 0 ? [{ label: "CWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) }] : []),
         ]}
-        totalLabel="Total SQ Amount"
-        totalValue={formatSummaryMoney(totals.netAmount, page.values.currency)}
+        totalLabel="TOTAL AMT"
+        totalValue={formatSummaryMoney(totals.totalAmount, page.values.currency)}
       />
 
       <SalesDocumentSupportSections
@@ -246,13 +272,27 @@ function SalesQuotationActionPageInner() {
         }
       />
 
+      {isPartyDrawerOpen ? (
+        <PartyManagementDrawer
+          isOpen
+          isPending={partyStore.isMutating}
+          records={parties}
+          suggestedPartyType="Customer"
+          onAddRecord={partyStore.addRecord}
+          onClose={() => setIsPartyDrawerOpen(false)}
+          onCreateParty={(party) => {
+            selectParty(party.partyCodeNo, getPartyDisplayName(party), party);
+            setIsPartyDrawerOpen(false);
+          }}
+        />
+      ) : null}
       <SalesQuotationReportPreview isOpen={page.showPreview} onClose={() => page.setShowPreview(false)} record={page.previewRecord} />
     </section>
   );
 }
 
 function selectSellableItems({ items }: { items: ItemRecord[] }) {
-  return items.filter((item) => item.status === "Active" && item.sellable);
+  return items.filter((item) => item.status === ItemActiveStatus && item.sellable && item.itemType === "Goods");
 }
 
 function SalesQuotationFormSkeleton() {
@@ -281,6 +321,5 @@ function getSalesQuotationTitle(mode: string, transNo?: string) {
 
 function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
   if (amount === 0) return "";
-  const formatted = formatSalesQuotationMoney(amount, currency);
-  return isDeduction ? `− ${formatted}` : formatted;
+  return formatSalesQuotationMoney(isDeduction ? -Math.abs(amount) : amount, currency);
 }

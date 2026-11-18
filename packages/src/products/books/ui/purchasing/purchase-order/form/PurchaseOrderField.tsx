@@ -92,7 +92,7 @@ export function PurchaseOrderSupplierFields({
       <TransactionSection number={1} title="Supplier Information" collapsible>
         <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5 md:grid-cols-2" data-po-copy-locked={isCopyLocked || undefined}>
           <div className="md:col-span-2">
-            {sourceReadOnly ? (
+            {isReadonly || (isCopyLocked && Boolean(values.vceCode)) ? (
               <TextField
                 id="purchase-order-party-name"
                 label="Party Name"
@@ -109,11 +109,14 @@ export function PurchaseOrderSupplierFields({
                   value={values.vceCode}
                   readOnly={false}
                   options={partyOptions}
-                  placeholder="Select Party Name"
+                  placeholder={isCopyLocked && values.vceName ? `${values.vceName} — select a Vendor` : "Select Party Name"}
                   searchPlaceholder="Search Party Name"
                   showSelectedDetails
                   onChange={(value) => onSelectParty(String(value))}
                 />
+                {isCopyLocked && values.vceName && !values.vceCode ? (
+                  <p className="mt-1 text-xs text-amber-700">PR suggested supplier: {values.vceName}. Select an active Vendor for this PO.</p>
+                ) : null}
               </FieldShell>
             )}
           </div>
@@ -189,7 +192,6 @@ export function PurchaseOrderSupplierFields({
             >
               <AppAdvancedDropdown
                 id="purchase-order-purchase-type"
-                centerContent
                 controlStyle={{ display: "flex", alignItems: "center" }}
                 readOnly={isReadonly}
                 isSearchable={false}

@@ -170,6 +170,7 @@ function getAccessKey(item: AuthUserModuleItem): MainAccessKey {
   if (item.key.includes("disbursement-type") || item.key.includes("collection-type")) {
     return "maintenance.defaultAccount";
   }
+  if (item.key.includes("cash-advance-type")) return "cashDisbursement";
   if (item.key.includes("credit-debit-maintenance")) return "maintenance.creditDebitMaintenance";
   if (item.key.includes("services-maintenance")) return "maintenance.servicesMaintenance";
   if (item.key.includes("discount-maintenance")) return "maintenance.discount";

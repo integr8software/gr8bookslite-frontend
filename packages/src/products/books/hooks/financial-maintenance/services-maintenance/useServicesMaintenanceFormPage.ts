@@ -18,6 +18,7 @@ import { ChartsOfAccountsQueryKeys } from "@gr8books/frontend/products/books/ser
 import { fetchDisbursementTypeExpenseParentOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeApi";
 import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
 import type {
+  ServicesMaintenance,
   ServicesMaintenanceAccountSetupMode,
   ServicesMaintenanceFormErrors,
   ServicesMaintenanceFormPageOptions,
@@ -152,8 +153,9 @@ export function useServicesMaintenanceFormPage(options: ServicesMaintenanceFormP
 
   async function saveService(releaseSubmitLock: () => void) {
     try {
+      let savedService: ServicesMaintenance;
       if (mode === "edit" && existingService) {
-        await updateService(updateServicesMaintenanceFromForm(existingService, values));
+        savedService = await updateService(updateServicesMaintenanceFromForm(existingService, values));
       } else if (mode === "edit") {
         toast.error("Could not find the service to update.");
         isSubmittingRef.current = false;
@@ -161,7 +163,7 @@ export function useServicesMaintenanceFormPage(options: ServicesMaintenanceFormP
         releaseSubmitLock();
         return;
       } else {
-        await addService(values);
+        savedService = await addService(values);
         setValues(ServicesMaintenanceInitialFormValues);
         setErrors({});
         refreshSetup();
@@ -171,7 +173,7 @@ export function useServicesMaintenanceFormPage(options: ServicesMaintenanceFormP
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
-      options.onSaved?.();
+      options.onSaved?.(savedService);
     } catch {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

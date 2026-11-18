@@ -15,6 +15,7 @@ export function createSalesOrderFormValues(
 		contactNo: record?.contactNo ?? "",
 		contactPerson: record?.contactPerson ?? "",
 		referenceNo: record?.referenceNo ?? "",
+		sourceQuotationId: record?.sourceQuotationId ?? "",
 		transNo: record?.transNo ?? "",
 		status: record?.status ?? "Draft",
 	};

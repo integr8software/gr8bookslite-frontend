@@ -26,12 +26,12 @@ const ReservedRoleTermPermissions: TermsMaintenancePermissions = {
   canView: true,
 };
 
-export function useTermDropdownOptions() {
+export function useTermDropdownOptions({ includeHours = false }: { includeHours?: boolean } = {}) {
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const termsQuery = useQuery({
-    queryKey: TermsMaintenanceQueryKeys.options(),
-    queryFn: fetchTermOptions,
+    queryKey: TermsMaintenanceQueryKeys.options(includeHours),
+    queryFn: () => fetchTermOptions(includeHours),
     retry: false,
     staleTime: 5 * 60 * 1000,
   });

@@ -122,6 +122,7 @@ export function useItemManagementStore<TSelected = ItemManagementStoreState>(
     const nextItems = updater(currentItems);
 
     queryClient.setQueryData<ItemRecord[]>(queryKey, nextItems);
+    void queryClient.invalidateQueries({ queryKey: ItemManagementQueryKeys.transactionOptions(activeCompanyId) });
   }
 
   function updateCachedItemBundles(updater: (bundles: ItemBundleRecord[]) => ItemBundleRecord[]) {
@@ -411,6 +412,9 @@ export function useItemManagementStore<TSelected = ItemManagementStoreState>(
     refreshSetupRecords: () => {
       void queryClient.invalidateQueries({
         queryKey: ItemManagementQueryKeys.items(activeCompanyId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ItemManagementQueryKeys.transactionOptions(activeCompanyId),
       });
       (["category", "subcategory", "type", "subtype"] as ItemSetupKind[]).forEach((kind) => {
         void queryClient.invalidateQueries({

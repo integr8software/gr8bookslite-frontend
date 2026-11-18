@@ -169,7 +169,6 @@ function AppPartyDialogContent({
           customerAdvanceAccount: accountingAccounts.customerAdvanceAccount,
           defaultPayableAccount: accountingAccounts.defaultPayableAccount,
           vendorAdvanceAccount: accountingAccounts.vendorAdvanceAccount,
-          employeeAdvanceAccount: accountingAccounts.employeeAdvanceAccount,
           employeePayableAccount: accountingAccounts.employeePayableAccount,
         };
       }
@@ -254,7 +253,6 @@ function AppPartyDialogContent({
         customerAdvanceAccount: accountingAccounts.customerAdvanceAccount,
         defaultPayableAccount: accountingAccounts.defaultPayableAccount,
         vendorAdvanceAccount: accountingAccounts.vendorAdvanceAccount,
-        employeeAdvanceAccount: accountingAccounts.employeeAdvanceAccount,
         employeePayableAccount: accountingAccounts.employeePayableAccount,
       };
     });
@@ -417,7 +415,6 @@ function AppPartyDialogContent({
         customerAdvanceAccount: accountingAccounts.customerAdvanceAccount,
         defaultPayableAccount: accountingAccounts.defaultPayableAccount,
         vendorAdvanceAccount: accountingAccounts.vendorAdvanceAccount,
-        employeeAdvanceAccount: accountingAccounts.employeeAdvanceAccount,
         employeePayableAccount: accountingAccounts.employeePayableAccount,
       };
     });

@@ -115,7 +115,7 @@ export function ModuleDataEntryTableHeader<TRow>({
               />
             ) : (
               <div className="relative flex min-h-8 w-full items-center gap-1.5">
-                <span className="min-w-0 flex-1 truncate">
+                <span className={joinClasses("min-w-0 flex-1", column.wrapHeader ? "break-words leading-tight" : "truncate")}>
                   {column.header}
                   {column.isRequired ? <span data-required-indicator aria-hidden="true"> *</span> : null}
                 </span>

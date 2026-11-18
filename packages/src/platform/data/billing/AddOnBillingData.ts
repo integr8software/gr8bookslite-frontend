@@ -20,7 +20,9 @@ export function FormatAddOnPeriod(quote: AddOnQuote) {
 }
 
 export function GetAddOnPlanName(purpose: AddOnPurpose) {
-  return purpose === "ADDITIONAL_USER" ? "Additional user (prorated)" : "Additional branch (prorated)";
+  if (purpose === "ADDITIONAL_USER") return "Additional user (prorated)";
+
+  return purpose === "ADDITIONAL_SATELLITE" ? "Additional satellite (prorated)" : "Additional branch (prorated)";
 }
 
 /** How an add-on will be paid, e.g. "Visa •••• 4242 will be charged". */

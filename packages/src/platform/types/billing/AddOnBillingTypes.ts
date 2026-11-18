@@ -4,7 +4,7 @@ import type {
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { WorkspaceCompanyUserFormValues } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 
-export type AddOnPurpose = "ADDITIONAL_USER" | "ADDITIONAL_BRANCH";
+export type AddOnPurpose = "ADDITIONAL_USER" | "ADDITIONAL_BRANCH" | "ADDITIONAL_SATELLITE";
 
 export type AddOnQuote = AddOnQuoteResponseDto;
 

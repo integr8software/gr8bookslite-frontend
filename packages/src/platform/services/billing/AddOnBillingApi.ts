@@ -69,7 +69,8 @@ async function StartAddOnPayment(item: AddOnPayable, purpose: AddOnPurpose, retu
 /** Pays the draft's current company, then creates the branch/user (or moves on to the next company). */
 export async function RunAddOnDraft(draft: AddOnCheckoutDraft): Promise<"created" | "redirected"> {
   const item = draft.kind === "branch" ? draft : draft.queue[0];
-  const purpose = draft.kind === "branch" ? "ADDITIONAL_BRANCH" : "ADDITIONAL_USER";
+  const purpose =
+    draft.kind === "user" ? "ADDITIONAL_USER" : draft.payload.type === "SATELLITE" ? "ADDITIONAL_SATELLITE" : "ADDITIONAL_BRANCH";
   const paymentAttemptId = await StartAddOnPayment(item, purpose, draft.returnTo);
 
   return paymentAttemptId === null ? "redirected" : CompleteAddOnCheckoutDraft(draft, paymentAttemptId);

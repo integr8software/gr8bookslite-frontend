@@ -5,16 +5,33 @@ export type MasterAddOnPricing = {
 	yearlyPrice: number;
 };
 
+export type MasterAddOnModule = {
+	code: string;
+	name: string;
+	system: string;
+};
+
+export type MasterUsageMetric = "BRANCH" | "SATELLITE" | "USER";
+
 export type MasterAddOnRecord = {
 	id: string;
+	/** Set for the built-in Branch/Satellite/User add-ons that price extra units (prorated per company cycle). */
+	usageMetric: MasterUsageMetric | null;
 	code: string;
 	name: string;
 	description: string;
 	status: MasterAddOnStatus;
-	featureIds: string[];
+	moduleCodes: string[];
+	modules: MasterAddOnModule[];
 	pricing: MasterAddOnPricing;
+	subscribedCompanyCount: number;
 	createdAt: string;
 	updatedAt: string;
+};
+
+export type MasterAddOnsListModel = {
+	addOns: MasterAddOnRecord[];
+	usageAddOns: MasterAddOnRecord[];
 };
 
 export type MasterAddOnFormValues = {
@@ -23,11 +40,10 @@ export type MasterAddOnFormValues = {
 	name: string;
 	description: string;
 	status: MasterAddOnStatus;
-	featureIds: string[];
+	moduleCodes: string[];
 	monthlyPrice: number;
 	yearlyPrice: number;
 };
-
 
 export type MasterAddOnFormErrors = Partial<
 	Record<keyof MasterAddOnFormValues, string>

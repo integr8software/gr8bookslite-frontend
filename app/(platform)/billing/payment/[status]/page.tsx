@@ -112,7 +112,7 @@ export default function ManualPaymentResultPage() {
   const hasStartedAdditionalCompanyCreationRef = useRef(false);
   const isOnboardingReturn = IsOnboardingReturnUrl(returnTo);
   const isAdditionalCompanyReturn = purpose === "ADDITIONAL_COMPANY";
-  const isAddOnReturn = purpose === "ADDITIONAL_USER" || purpose === "ADDITIONAL_BRANCH";
+  const isAddOnReturn = purpose === "ADDITIONAL_USER" || purpose === "ADDITIONAL_BRANCH" || purpose === "ADDITIONAL_SATELLITE";
   const isApplied = applicationStatus === "APPLIED";
   const continueUrl = isAdditionalCompanyReturn ? WorkspaceCompaniesHref : GetAppliedReturnUrl(returnTo);
   const isPayMongoTerminal =

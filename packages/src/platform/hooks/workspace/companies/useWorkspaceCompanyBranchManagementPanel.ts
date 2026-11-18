@@ -130,12 +130,14 @@ export function useWorkspaceCompanyBranchManagementPanel({
 		},
 	});
 
-	// Every branch is paid first (prorated); the quote loads as soon as the add form opens.
+	// Every branch/satellite is paid first (prorated); satellites have their own Add-Ons price.
+	const addOnPurpose =
+		branchValues.classification === "satellite" ? "ADDITIONAL_SATELLITE" : "ADDITIONAL_BRANCH";
 	const addOnQuoteQuery = useQuery({
 		enabled: isAddBranchOpen && Boolean(accessToken),
 		gcTime: 0,
-		queryKey: ["add-on-quote", company.id, "ADDITIONAL_BRANCH"],
-		queryFn: () => GetAddOnQuote(company.id, "ADDITIONAL_BRANCH"),
+		queryKey: ["add-on-quote", company.id, addOnPurpose],
+		queryFn: () => GetAddOnQuote(company.id, addOnPurpose),
 	});
 	const addOnQuote = addOnQuoteQuery.data?.requiresPayment
 		? addOnQuoteQuery.data

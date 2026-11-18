@@ -125,6 +125,7 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
         payments={page.getFilteredPayments(account.id)}
         onCancelSubscription={() => page.cancelSubscription(account.id)}
         onPayNow={(options) => page.payCompany(account.id, options)}
+        onPayAddOns={() => page.payCompanyAddOns(account.id)}
         onReactivateSubscription={() => page.reactivateSubscription(account.id)}
         onRenewSubscription={(options) => page.renewSubscription(account.id, options)}
         onSaveBillingMethod={page.saveCompanyBillingMethod}
@@ -159,6 +160,7 @@ type ExpandedCompanyBillingProps = {
   selectedPaymentMethod?: WorkspaceBillingPaymentMethodRecord;
   onCancelSubscription: () => Promise<void> | void;
   onPayNow: (options?: PaymentExecutionOptions) => Promise<void> | void;
+  onPayAddOns: () => Promise<void> | void;
   onReactivateSubscription: () => Promise<void> | void;
   onRenewSubscription: (options?: PaymentExecutionOptions) => Promise<void> | void;
   onSaveBillingMethod: (payload: {
@@ -188,6 +190,7 @@ export function ExpandedCompanyBilling({
   selectedPaymentMethod,
   onCancelSubscription,
   onPayNow,
+  onPayAddOns,
   onReactivateSubscription,
   onRenewSubscription,
   onSaveBillingMethod,
@@ -232,6 +235,7 @@ export function ExpandedCompanyBilling({
       {activeTab === "overview" ? (
         <CompanyOverviewTab
           account={account}
+          onPayAddOns={() => void onPayAddOns()}
           outstandingAmount={outstandingAmount}
           selectedBillingMode={selectedBillingMode}
           selectedPaymentMethod={selectedPaymentMethod}
@@ -277,11 +281,13 @@ export function ExpandedCompanyBilling({
 
 export function CompanyOverviewTab({
   account,
+  onPayAddOns,
   outstandingAmount,
   selectedBillingMode,
   selectedPaymentMethod,
 }: {
   account: WorkspaceBillingCompanyAccount;
+  onPayAddOns: () => void;
   outstandingAmount: number;
   selectedBillingMode: BillingMode;
   selectedPaymentMethod?: WorkspaceBillingPaymentMethodRecord;
@@ -323,12 +329,33 @@ export function CompanyOverviewTab({
             tooltip={account.planPrice.tooltip}
           />
           <PriceLine label="Branches" value={getAddOnAmount(account, "branch")} />
+          {account.addOns.some((addOn) => addOn.key === "satellite") ? (
+            <PriceLine label="Satellites" value={getAddOnAmount(account, "satellite")} />
+          ) : null}
           <PriceLine label="Users" value={getAddOnAmount(account, "user")} />
+          {account.moduleAddOns.map((addOn) => (
+            <PriceLine key={addOn.addOnId} label={addOn.name} value={addOn.billingAmount} />
+          ))}
           {account.discountAmount > 0 ? (
             <PriceLine label="Discount" value={-account.discountAmount} tone="discount" />
           ) : null}
           <PriceLine label="Total" value={account.totalDue} tone="strong" />
         </dl>
+        {account.openAddOnDue > 0 ? (
+          <div className="flex items-center justify-between gap-3 border-t border-darknavy/8 bg-amber-50 px-5 py-3 text-sm">
+            <p className="font-medium text-darknavy/70">
+              Add-on charges from the last renewal are unpaid:{" "}
+              <span className="font-semibold text-darknavy">{formatWorkspaceBillingCurrency(account.openAddOnDue)}</span>
+            </p>
+            <button
+              type="button"
+              onClick={onPayAddOns}
+              className="shrink-0 rounded-lg bg-coralpink px-3 py-1.5 text-xs font-semibold text-white hover:bg-coralpink/90"
+            >
+              Pay add-ons
+            </button>
+          </div>
+        ) : null}
         <div className="h-1 bg-gradient-to-r from-skyblue to-skyblue/50" />
       </section>
 

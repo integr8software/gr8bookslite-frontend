@@ -16,7 +16,9 @@ export type ManualBillingPurpose =
   | "RENEWAL"
   | "ADDITIONAL_COMPANY"
   | "ADDITIONAL_USER"
-  | "ADDITIONAL_BRANCH";
+  | "ADDITIONAL_BRANCH"
+  | "ADDITIONAL_SATELLITE"
+  | "RENEWAL_ADDON";
 
 export type ManualBillingCheckoutStatus =
   | "pending"

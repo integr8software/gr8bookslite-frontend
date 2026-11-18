@@ -55,6 +55,8 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { useCashAdvanceReturnSummary } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceReturnSummary";
+import { CashAdvanceReturnSummarySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/settlement/CashAdvanceReturnSummarySection";
 
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
@@ -160,6 +162,13 @@ function CollectionReceiptActionInner<TReceipt>({
   }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCandidatesQuery.isFetchedAfterMount, refundCandidatesQuery.isFetching, refundCopyRecords, receiptForm.applyCopyFrom, receiptForm.values.cashAdvanceRefundNo]);
   const receiptCurrency = useCollectionReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateCollectionReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
+  const cashAdvanceReturn = useCashAdvanceReturnSummary({
+    sourceCashAdvanceNo: receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : ""),
+    receiptType: "CR",
+    receiptId: recordId,
+    currentReturn: receiptTotals.grossReceipt - receiptTotals.ewt,
+  });
+  const caSectionOffset = cashAdvanceReturn.hasSource ? 1 : 0;
   const { invoices: salesInvoices } = useSalesInvoiceStore();
   const paymentTypeStore = usePaymentTypeStore();
   const bankStore = useBankMasterfileStore();
@@ -338,9 +347,18 @@ function CollectionReceiptActionInner<TReceipt>({
             />
           </TransactionSection>
         </div>
+        {cashAdvanceReturn.hasSource ? (
+          <CashAdvanceReturnSummarySection
+            number={3}
+            summary={cashAdvanceReturn.summary}
+            isLoading={cashAdvanceReturn.isLoading}
+            isError={cashAdvanceReturn.isError}
+            onRetry={cashAdvanceReturn.retry}
+          />
+        ) : null}
         <CollectionReceiptLinkedReferenceTable referenceText="" sourceCashAdvanceNo={receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : "")} receiptType="CR" receiptId={recordId} currentDocumentNo={receiptForm.values.receiptNo}
           maxVisibleRows={5}
-          number={3}
+          number={3 + caSectionOffset}
           collapsible
           rows={referenceNumbers.flatMap((referenceNo) => {
             const record = selectedSourceRecords.find((candidate) => candidate.sourceNo === referenceNo);
@@ -357,7 +375,7 @@ function CollectionReceiptActionInner<TReceipt>({
             ];
           })}
         />
-        <TransactionSection number={4} title="Collection Details" collapsible flush className="overflow-hidden">
+        <TransactionSection number={4 + caSectionOffset} title="Collection Details" collapsible flush className="overflow-hidden">
           <CollectionReceiptEntries
             entryView="collection"
             isReadonly={isReadonly}
@@ -370,7 +388,7 @@ function CollectionReceiptActionInner<TReceipt>({
         <TransactionTotalsSummary
           customizationKey="collection-receipt:visible-totals"
           className="[&_dt]:text-black [&_dd]:text-black"
-          number={5}
+          number={5 + caSectionOffset}
           title="Collection Receipt Totals"
           rows={[
             { label: "Subtotal (Gross Amount)", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt) },
@@ -394,7 +412,7 @@ function CollectionReceiptActionInner<TReceipt>({
           ) : null}
         <SalesDocumentSupportSections
           moduleCode="CR"
-          number={6}
+          number={6 + caSectionOffset}
           moduleName={receiptLabel}
           apiPath="/cash-receipt/collection-receipt"
           recordId={recordId}

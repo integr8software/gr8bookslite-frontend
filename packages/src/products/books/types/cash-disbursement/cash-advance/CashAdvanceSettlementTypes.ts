@@ -90,3 +90,25 @@ export type SettlementSummary = {
     sources?: Array<{ type: "CV" | "DV"; documentId: string }>;
   }>;
 };
+
+export type CashAdvanceReturnState = "Fully Settled" | "Partially Settled" | "Over-Returned";
+
+/** Cash Advance balance shown on AR/CR/OR receipts that return unused cash: A − B − C − D. */
+export type CashAdvanceReturnSummary = {
+  cashAdvanceId: string;
+  cashAdvanceNo: string;
+  employeeName: string;
+  cashAdvanceDate: string;
+  currencyCode: string;
+  /** A */
+  released: number;
+  /** B */
+  liquidated: number;
+  /** C — effective refund receipts other than the current one. */
+  previouslyReturned: number;
+  /** D */
+  currentReturn: number;
+  remaining: number;
+  overReturned: number;
+  state: CashAdvanceReturnState;
+};

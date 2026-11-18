@@ -212,3 +212,78 @@ test("save controls request validation and confirmation before writing, preservi
   await saveDialog.onConfirm();
   assert.deepEqual(writes, [["For Approval", page.saveConfirmation.nextReceiptHref]]);
 });
+
+// Cash Advance Liquidation Summary (A released, B previously liquidated, C current).
+const { createJournalVoucherLiquidationSummary } =
+  loadSource(path.join(sourceRoot, "products/books/data/general-journal/journal-voucher/JournalVoucherLiquidationSummaryData.ts"));
+const { getJournalVoucherOverLiquidationWarning, getJournalVoucherUnderLiquidationWarning } =
+  loadSource(path.join(sourceRoot, "products/books/constants/general-journal/journal-voucher/JournalVoucherConstants.ts"));
+const postedJv = (id, number, amount, status = "Posted", documentDate = "2026-11-05") =>
+  ({ id, number, documentDate, status, amount, sourceType: "DV", sourceDocumentId: "D6" });
+const liquidationSettlement = (journalVouchers = [postedJv("J998", "JV000998", "1500")]) => ({
+  transactionNo: "CA000006", documentDate: "2026-11-11", currencyCode: "PHP",
+  amounts: { released: "8000", liquidated: "1500" }, journalVouchers,
+});
+const summarize = (overrides = {}) => createJournalVoucherLiquidationSummary({
+  settlement: liquidationSettlement(),
+  cashAdvance: { id: "6", transNo: "CA000006", partyName: "Anjomar Topacio", cashAdvanceTypeName: "On-site Visit", documentDate: "2026-11-11", liquidationDueDate: "2026-11-13" },
+  currentJournalVoucherNo: "JVTMP-000001", currentJournalVoucherDate: "2026-11-11", currentLiquidation: 0,
+  ...overrides,
+});
+
+test("partial liquidation matches the mockup", () => {
+  const s = summarize({ currentLiquidation: 3500 });
+  assert.equal(s.released, 8000); assert.equal(s.previouslyLiquidated, 1500);
+  assert.equal(s.currentLiquidation, 3500); assert.equal(s.totalLiquidated, 5000);
+  assert.equal(s.remaining, 3000); assert.equal(s.overLiquidated, 0);
+  assert.equal(s.state, "Partially Liquidated"); assert.equal(s.pendingOutcome, "For Refund");
+  assert.equal(s.employeeName, "Anjomar Topacio"); assert.equal(s.cashAdvanceType, "On-site Visit");
+  assert.equal(s.liquidationDueDate, "2026-11-13");
+  assert.deepEqual(s.history.map((r) => [r.documentNo, r.amount, r.isCurrent]), [["JV000998 (Liquidation)", 1500, false], ["This JV (Current)", 3500, true]]);
+});
+
+test("over-liquidation matches the mockup", () => {
+  const s = summarize({ currentLiquidation: 7500 });
+  assert.equal(s.totalLiquidated, 9000); assert.equal(s.overLiquidated, 1000); assert.equal(s.remaining, 0);
+  assert.equal(s.state, "Over-Liquidated"); assert.equal(s.pendingOutcome, "For Reimbursement");
+});
+
+test("exact liquidation", () => {
+  const s = summarize({ currentLiquidation: 6500 });
+  assert.equal(s.state, "Fully Liquidated"); assert.equal(s.pendingOutcome, null);
+  assert.equal(s.remaining, 0); assert.equal(s.overLiquidated, 0);
+});
+
+test("current JV is excluded from previously liquidated", () => {
+  const s = summarize({ currentJournalVoucherId: "J998", currentJournalVoucherNo: "JV000998", currentLiquidation: 1500 });
+  assert.equal(s.previouslyLiquidated, 0); assert.equal(s.history.length, 1); assert.equal(s.history[0].isCurrent, true);
+});
+
+test("only posted journal vouchers count as previously liquidated", () => {
+  const s = summarize({
+    settlement: liquidationSettlement([postedJv("J998", "JV000998", "1500"), postedJv("J1", "JV1", "1000", "Cancelled"),
+      postedJv("J2", "JV2", "1000", "Disapproved"), postedJv("J3", "JV3", "1000", "Draft"), postedJv("J4", "JV4", null)]),
+    currentLiquidation: 100,
+  });
+  assert.equal(s.previouslyLiquidated, 1500); assert.equal(s.history.length, 2);
+});
+
+test("empty expenses give remaining equal to available", () => {
+  const s = summarize({ currentLiquidation: 0 });
+  assert.equal(s.remaining, 6500); assert.equal(s.state, "Partially Liquidated"); assert.equal(s.history.at(-1).amount, 0);
+});
+
+test("summary is null without settlement", () => {
+  assert.equal(summarize({ settlement: null }), null);
+  assert.equal(summarize({ settlement: undefined }), null);
+});
+
+test("summary falls back to settlement CA fields without the CA record", () => {
+  const s = summarize({ cashAdvance: null, currentLiquidation: 3500 });
+  assert.equal(s.cashAdvanceNo, "CA000006"); assert.equal(s.cashAdvanceDate, "2026-11-11"); assert.equal(s.employeeName, "");
+});
+
+test("liquidation warnings use the mockup copy", () => {
+  assert.equal(getJournalVoucherOverLiquidationWarning("1,000.00"), "Liquidation amount exceeds available CA balance by 1,000.00. Please reduce the liquidation amount or record the excess under the proper reimbursement/expense workflow.");
+  assert.equal(getJournalVoucherUnderLiquidationWarning("3,000.00"), "Remaining unliquidated CA of 3,000.00. Liquidate the remaining balance or return the unused fund through the Return Fund workflow.");
+});

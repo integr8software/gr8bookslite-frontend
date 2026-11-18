@@ -88,6 +88,8 @@ export function useOfficialReceiptLinkedReferences({
     isLoading,
     isError,
     hasLinkedRows: linkedRows.length > 0,
+    // Only Cash Advance flows should surface Cash Advance wording in the reference table.
+    hasCashAdvanceSource: Boolean(sourceId),
     retry: () => {
       if (source.isError) void source.refetch();
       if (receiptType && receiptId) void receiptSource.refetch();

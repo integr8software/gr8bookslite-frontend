@@ -277,7 +277,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
     "/books/cash-receipt",
     "Record collections, official receipts, acknowledgement receipts, and related cash-in activity.",
     [
-      "Cash Receipt modules capture incoming payments and collection documents tied to customers, invoices, payment references, or other records.",
+      "Cash Receipt modules capture incoming payments and collection documents tied to customers, invoices, payment references, or other records. Bank Deposit records posted cash and check receipt items deposited into a company bank account.",
       "Receipt records support cash monitoring, reconciliation, audit review, and accounting reports.",
     ],
     ["help-system-transaction-numbering", "help-sales", "help-general-journal"],

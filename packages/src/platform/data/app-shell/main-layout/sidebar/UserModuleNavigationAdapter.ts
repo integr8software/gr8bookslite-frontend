@@ -46,7 +46,8 @@ const SectionIcons = new Set<MainIconName>([
 ]);
 
 export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNavigationSection[] {
-  const sections = items.filter((item) => !isHiddenModuleItem(item)).flatMap((item): MainNavigationSection[] => {
+  const fallbackBankDeposits = items.filter((item) => item.itemType === "LINK" && item.moduleCode === "BD");
+  const sections = items.filter((item) => !isHiddenModuleItem(item) && !fallbackBankDeposits.includes(item)).flatMap((item): MainNavigationSection[] => {
     const accessKey = getAccessKey(item);
     const icon = SectionIcons.has(item.iconName as MainIconName) ? (item.iconName as MainIconName) : "settings";
     if (item.itemType === "SECTION") {
@@ -80,6 +81,23 @@ export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNav
       },
     ];
   });
+
+  for (const item of fallbackBankDeposits) {
+    const bankDeposit = { ...mapItem(item), accessKey: "cashReceipt" as const };
+    const cashReceiptSection = sections.find((section) => section.title.toLowerCase() === "cash receipt");
+    if (cashReceiptSection) {
+      cashReceiptSection.items.push(bankDeposit);
+      continue;
+    }
+
+    sections.push({
+      key: "cash-receipt",
+      title: "Cash Receipt",
+      icon: "cashIn",
+      accessKey: "cashReceipt",
+      items: [bankDeposit],
+    });
+  }
 
   return sections;
 }

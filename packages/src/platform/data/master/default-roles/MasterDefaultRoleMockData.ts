@@ -51,6 +51,14 @@ export const MockMasterSystems: readonly MasterSystemOption[] = [
 				supportedActions: ["view", "create", "update", "export"],
 			},
 			{
+				id: 110,
+				code: "BD",
+				name: "Bank Deposit",
+				systemCode: "ACCOUNTING",
+				description: "Record cash and check receipts deposited into a company bank account.",
+				supportedActions: ["view", "create", "update", "cancel", "export"],
+			},
+			{
 				id: 106,
 				code: "JV",
 				name: "General Ledger",
@@ -300,10 +308,10 @@ export const InitialMasterDefaultRoles: MasterDefaultRoleRecord[] = [
 	{
 		id: "def-role-001",
 		name: "Accountant",
-		description: "Default accounting role for company accounting staff with full ledger, voucher, and reconciliation access.",
+		description: "Default accounting role for company accounting staff with ledger, vouchers, deposits, and reconciliation access.",
 		systemCodes: ["ACCOUNTING"],
 		systemNames: ["Accounting"],
-		moduleCount: 8,
+		moduleCount: 9,
 		modules: [
 			{
 				moduleId: 101,
@@ -339,6 +347,13 @@ export const InitialMasterDefaultRoles: MasterDefaultRoleRecord[] = [
 				moduleName: "Bank Reconciliation",
 				systemCode: "ACCOUNTING",
 				actions: ["view", "create", "update", "export"],
+			},
+			{
+				moduleId: 110,
+				moduleCode: "BD",
+				moduleName: "Bank Deposit",
+				systemCode: "ACCOUNTING",
+				actions: ["view", "create", "update", "cancel", "export"],
 			},
 			{
 				moduleId: 106,

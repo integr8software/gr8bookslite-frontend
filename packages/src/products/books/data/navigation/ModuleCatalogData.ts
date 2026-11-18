@@ -69,6 +69,7 @@ export const MODULE_ROUTE_MAP = {
   AR: "/books/cash-receipt/acknowledgement-receipt",
   PVR: "/books/cash-receipt/provisional-receipt",
   BR: "/books/cash-receipt/bank-reconciliation",
+  BD: "/books/cash-receipt/bank-deposit",
   PDCW: "/books/cash-receipt/post-dated-check",
   CV: "/books/cash-disbursement/cash-voucher",
   DV: "/books/cash-disbursement/disbursement-voucher",
@@ -193,6 +194,7 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "cash-receipt-acknowledgement-receipt": "Acknowledge received payments before official posting.",
   "cash-receipt-provisional-receipt": "Record temporary receipts pending final confirmation.",
   "cash-receipt-bank-reconciliation": "Match bank transactions against company records.",
+  "cash-receipt-bank-deposit": "Record cash and check receipt items deposited into a company bank account.",
   "cash-receipt-post-dated-check": "Register and monitor customer post-dated checks and their current status.",
   "cash-disbursement-disbursement-voucher": "Prepare and track payment vouchers.",
   "cash-disbursement-voucher": "Prepare and track payment vouchers.",
@@ -336,6 +338,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
     moduleItem("cash-receipt-acknowledgement-receipt", "Acknowledgement Receipt", "AR", "cashReceipt"),
     moduleItem("cash-receipt-provisional-receipt", "Provisional Receipt", "PVR", "cashReceipt"),
     moduleItem("cash-receipt-bank-reconciliation", "Bank Reconciliation", "BR", "cashReceipt"),
+    moduleItem("cash-receipt-bank-deposit", "Bank Deposit", "BD", "cashReceipt"),
     moduleItem("cash-receipt-post-dated-check", "Post Dated Check", "PDCW", "cashReceipt"),
   ]),
   section("cash-disbursement", "Cash Disbursement", "/books/cash-disbursement", "cashOut", "cashDisbursement", [

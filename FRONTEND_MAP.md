@@ -56,6 +56,7 @@ graph TD
 ```
 
 - `app/books`: Books routes under `/books`, including financial maintenance, inventory, sales, purchasing, and reports.
+- `app/books/cash-receipt/bank-deposit`: Bank Deposit screens; source, service, type, constants, and UI files live under the matching `packages/src/products/books` cash-receipt feature folders.
 - `app/crm` and `app/payroll`: product entry routes. `/payroll/dashboard` links to mock Company Information (`/payroll/company-information`) and Payroll Setup (`/payroll/payroll-setup`). Their UI, hooks, data, types, constants, and validation live under `packages/src/products/payroll/`; local drafts use browser storage. The Payroll sidebar uses the shared Accounting sidebar pattern: direct Dashboard, expandable Company Setup, Payroll Setup, and Timekeeping Setup sections. Its entries live in `packages/src/products/payroll/data/PayrollPreviewNavigationData.ts`; setup child links select tabs through the `tab` query parameter without adding separate route files.
 - `packages/src/products/crm` and `packages/src/products/payroll`: each has `ui`, `hooks`, `data`, `types`, `services`, `constants`, and `validations`. Empty layers are tracked placeholders until a feature needs them.
 - `app/(platform)`: auth, workspace, master administration, account, billing, settings, and onboarding routes; route group does not appear in URLs.

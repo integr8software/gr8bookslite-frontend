@@ -57,7 +57,7 @@ export function JournalVoucherLiquidationSummarySection({
           )}
         </div>
       ) : (
-        <div className="space-y-3 bg-offwhite/30 p-3 text-sm text-darknavy sm:p-4">
+        <div className="space-y-3 bg-offwhite/30 p-3 text-sm text-black sm:p-4">
           {isOver ? (
             <p role="alert" className="rounded border border-coralpink/40 bg-coralpink/10 p-2 text-coralpink">
               {getJournalVoucherOverLiquidationWarning(formatAmount(summary.overLiquidated))}

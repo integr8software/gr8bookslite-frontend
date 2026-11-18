@@ -27,7 +27,7 @@ export function CashAdvanceVoucherSummarySection({ tracker, ...context }: CashAd
     {!model || !summary ? <div className="p-4">
       {tracker.summary.isError ? <p role="alert">Could not load Cash Advance summary. <button type="button" className="underline" onClick={() => void tracker.summary.refetch()}>Retry</button></p>
         : <p role="status">Loading Cash Advance summary…</p>}
-    </div> : <div className="space-y-3 bg-offwhite/30 p-3 text-sm text-darknavy sm:p-4">
+    </div> : <div className="space-y-3 bg-offwhite/30 p-3 text-sm text-black sm:p-4">
       {tracker.summary.isError ? <p role="alert">Could not refresh balances. Showing the last loaded values. <button type="button" className="underline" onClick={() => void tracker.summary.refetch()}>Retry</button></p> : null}
       {model.warnings.map((warning) => <p role="alert" key={warning} className="rounded border border-citron bg-citron/15 p-2">{warning}</p>)}
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,4fr)_minmax(0,5fr)]">
@@ -43,7 +43,7 @@ export function CashAdvanceVoucherSummarySection({ tracker, ...context }: CashAd
             <dt>{row.label}</dt><dd className="text-right">{money(row.amount)}</dd>
           </div>)}
           </dl>
-          <p className="mt-2 text-xs text-darknavy/70">{model.isReimbursement ? "Pending vouchers are unpaid; posted reimbursements reduce payable." : "Pending vouchers reserve funds; posted releases count as cash."}</p>
+          <p className="mt-2 text-xs text-black">{model.isReimbursement ? "Pending vouchers are unpaid; posted reimbursements reduce payable." : "Pending vouchers reserve funds; posted releases count as cash."}</p>
         </div>
         <div className="min-w-0">
           <h3 className="border-b border-darknavy/10 py-1.5 font-bold">{model.isReimbursement ? "Liquidation Details" : "Release History"} ({model.history.length})</h3>
@@ -51,11 +51,11 @@ export function CashAdvanceVoucherSummarySection({ tracker, ...context }: CashAd
             <caption className="sr-only">{model.isReimbursement ? "Linked liquidation Journal Vouchers. Amounts are full JV document totals." : "Linked Cash Advance release vouchers and allocated amounts."}</caption>
             <thead className="bg-skyblue/10"><tr className="border-b border-darknavy/10"><th scope="col" className="px-2 py-1.5">{model.isReimbursement ? "JV No." : "Voucher No."}</th><th scope="col" className="px-2 py-1.5">Date</th><th scope="col" className="px-2 py-1.5">Status</th><th scope="col" className="px-2 py-1.5 text-right">{model.isReimbursement ? "JV Total" : "Amount"}</th></tr></thead>
             <tbody>{model.history.map((document) => <tr key={document.key} className="border-b border-darknavy/10 align-top">
-              <td className="px-2 py-1.5"><Link href={document.href} className="font-semibold text-skyblue underline" aria-label={`View ${document.number}`}>{document.number}</Link>{document.note ? <p className="mt-1 text-darknavy/70">{document.note}</p> : null}</td>
+              <td className="px-2 py-1.5"><Link href={document.href} className="font-semibold text-skyblue underline" aria-label={`View ${document.number}`}>{document.number}</Link>{document.note ? <p className="mt-1">{document.note}</p> : null}</td>
               <td className="whitespace-nowrap px-2 py-1.5">{formatTransactionDisplayDate(document.date)}</td><td className="px-2 py-1.5">{document.status}</td><td className="px-2 py-1.5 text-right tabular-nums">{money(document.amount)}</td>
             </tr>)}</tbody>
-          </table></div> : <p className="border-b border-darknavy/10 py-1.5 text-darknavy/70">{model.isReimbursement ? "No linked liquidation Journal Vouchers." : "No previous release vouchers. This voucher has not been released."}</p>}
-          {model.isReimbursement ? <p className="mt-2 text-xs text-darknavy/70">JV totals can include other Cash Advances. CA balances use its attributed settlement amounts.</p> : null}
+          </table></div> : <p className="border-b border-darknavy/10 py-1.5">{model.isReimbursement ? "No linked liquidation Journal Vouchers." : "No previous release vouchers. This voucher has not been released."}</p>}
+          {model.isReimbursement ? <p className="mt-2 text-xs text-black">JV totals can include other Cash Advances. CA balances use its attributed settlement amounts.</p> : null}
         </div>
       </div>
     </div>}

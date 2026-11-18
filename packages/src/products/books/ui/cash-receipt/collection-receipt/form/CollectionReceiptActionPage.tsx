@@ -18,6 +18,8 @@ import {
 } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
 import { useCollectionReceiptCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptCopyFrom";
 import { useSalesInvoiceStore } from "@gr8books/frontend/products/books/hooks/sales/sales-invoice/useSalesInvoice";
+import { ServiceInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/service-invoice/ServiceInvoiceConstants";
+import { SalesQuotationServicesHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation-services/SalesQuotationServicesConstants";
 import { calculateSalesInvoiceTotals } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
@@ -58,6 +60,7 @@ import { TransactionSection } from "@gr8books/frontend/products/books/ui/transac
 import { useCashAdvanceReturnSummary } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceReturnSummary";
 import { CashAdvanceReturnSummarySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/settlement/CashAdvanceReturnSummarySection";
 
+import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/shared/ReceiptWorkflowTracker";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 
@@ -238,8 +241,6 @@ function CollectionReceiptActionInner<TReceipt>({
       : [];
   });
   const recordedDiscount = receiptForm.values.discountAmount ?? 0;
-  const showSalesInvoiceFlow = Boolean(linkedSourceRecord?.source === "Sales Invoice" || selectedSalesInvoiceRecord || (sourceKey === "sales invoice" && (sourceId || sourceNo)));
-  const salesInvoiceSourceReferences = isSalesInvoiceSource ? (linkedSourceRecord?.sourceReferences ?? []) : [];
 
   useEffect(() => {
     if (mode !== "add" || !sourceId || !sourceKey || appliedSourceId.current === sourceId) return;
@@ -295,20 +296,13 @@ function CollectionReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
-        {showSalesInvoiceFlow || recordId || receiptForm.values.cashAdvanceRefundId ? <CollectionReceiptProcessTracker
+        {/* Cash Advance refunds use the CA process; sales and billing receipts use the shared receipt workflow. */}
+        {recordId || receiptForm.values.cashAdvanceRefundId ? <CollectionReceiptProcessTracker
           documentId={recordId}
           copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]}
           receiptNo={receiptForm.values.receiptNo}
-          salesInvoiceFlow={showSalesInvoiceFlow ? {
-            references: salesInvoiceSourceReferences,
-            invoiceNo: linkedSourceRecord?.source === "Sales Invoice"
-              ? linkedSourceRecord.sourceNo
-              : receiptForm.values.referenceNo || sourceNo || undefined,
-            invoiceId: linkedSourceRecord?.source === "Sales Invoice" ? linkedSourceRecord.sourceRecordId : undefined,
-            receiptLabel,
-            receiptHref: recordId ? `${baseHref}/view/${recordId}` : undefined,
-          } : undefined}
-        /> : null}
+          fallback={<ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
+        /> : <ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <CollectionReceiptDetailsForm
@@ -362,15 +356,15 @@ function CollectionReceiptActionInner<TReceipt>({
           collapsible
           rows={referenceNumbers.flatMap((referenceNo) => {
             const record = selectedSourceRecords.find((candidate) => candidate.sourceNo === referenceNo);
-            if (!record) return [{ moduleRefNo: referenceNo, sourceModule: sourceKey === "sales invoice" ? "Sales Invoice" : "Billing" }];
+            if (!record) return [{ moduleRefNo: referenceNo, sourceModule: sourceKey === "sales invoice" ? "Sales Invoice" : sourceKey === "service invoice" ? "Service Invoice" : "Billing" }];
             return [
-              ...(record.source === "Sales Invoice" ? (record.sourceReferences ?? []).map((reference) => ({
+              ...(["Sales Invoice", "Service Invoice"].includes(record.source) ? (record.sourceReferences ?? []).map((reference) => ({
                 moduleRefNo: reference.moduleRefNo, sourceModule: reference.sourceModule,
                 referenceDate: reference.referenceDate, href: getSalesInvoiceSourceHref(reference),
               })) : []),
               {
                 moduleRefNo: record.sourceNo, sourceModule: record.source, referenceDate: record.documentDate,
-                href: record.sourceRecordId ? `${record.source === "Sales Invoice" ? SalesInvoiceHref : BillingHref}/view/${record.sourceRecordId}` : undefined,
+                href: record.sourceRecordId ? `${record.source === "Sales Invoice" ? SalesInvoiceHref : record.source === "Service Invoice" ? ServiceInvoiceHref : BillingHref}/view/${record.sourceRecordId}` : undefined,
               },
             ];
           })}
@@ -492,6 +486,7 @@ function getSalesInvoiceSourceHref(reference: CollectionReceiptSourceReference) 
     DR: DeliveryReceiptHref,
     SO: SalesOrderHref,
     SQ: SalesQuotationHref,
+    SQS: SalesQuotationServicesHref,
   }[reference.moduleCode];
   return `${route}/view/${reference.sourceRecordId}`;
 }

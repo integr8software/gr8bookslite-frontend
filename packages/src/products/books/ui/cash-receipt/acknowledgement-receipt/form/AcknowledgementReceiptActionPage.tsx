@@ -11,6 +11,8 @@ import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState, type Co
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useServiceInvoiceReceiptCopy } from "@gr8books/frontend/products/books/hooks/cash-receipt/shared/useServiceInvoiceReceiptCopy";
+import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/shared/ReceiptWorkflowTracker";
 import { fetchCashAdvanceSettlementCandidates, mapCashAdvanceRefundCopyRecord } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { JournalVoucherCopyFromSource } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
@@ -91,18 +93,21 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const autoCopiedRefundRef = useRef("");
+  const appliedServiceInvoiceRef = useRef<string | null>(null);
   const [activeCopyFromSource, setActiveCopyFromSource] = useState<string | null>(null);
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
+  const sourceServiceInvoiceId = mode === "add" && searchParams.get("source") === "service-invoice" ? searchParams.get("sourceId") : null;
+  const serviceInvoiceSource = useServiceInvoiceReceiptCopy(sourceServiceInvoiceId, mode === "add");
   const refundCandidatesQuery = useQuery({
     queryKey: CashAdvanceQueryKeys.settlementCandidates("REFUND", activeCompanyId, activeBranchId, "AR"),
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId, "AR"),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add" && Boolean(sourceCaNo),
   });
   const refundCopyRecords = useMemo(() => (refundCandidatesQuery.data ?? []).map(mapCashAdvanceRefundCopyRecord), [refundCandidatesQuery.data]);
-  const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...refundCopyRecords];
-  const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), "Cash Advance Refund"];
+  const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...refundCopyRecords, ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : [])];
+  const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), "Cash Advance Refund", ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : [])];
   const receiptForm = useAcknowledgementReceiptActionForm(
     mode,
     recordId,
@@ -122,6 +127,12 @@ function AcknowledgementReceiptActionInner<TReceipt>({
       storageKey,
     },
   );
+  useEffect(() => {
+    if (!sourceServiceInvoiceId || !serviceInvoiceSource.isFetched || appliedServiceInvoiceRef.current === sourceServiceInvoiceId) return;
+    appliedServiceInvoiceRef.current = sourceServiceInvoiceId;
+    if (serviceInvoiceSource.copyRecord) receiptForm.applyCopyFrom([serviceInvoiceSource.copyRecord.id]);
+    else toast.error(serviceInvoiceSource.isUnposted ? "Post the Service Invoice before preparing a receipt." : "Could not load the Service Invoice.");
+  }, [sourceServiceInvoiceId, serviceInvoiceSource.copyRecord, serviceInvoiceSource.isFetched, serviceInvoiceSource.isUnposted, receiptForm.applyCopyFrom]);
   useEffect(() => {
     if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || !refundCandidatesQuery.isFetchedAfterMount || refundCandidatesQuery.isFetching || autoCopiedRefundRef.current === sourceCaNo) return;
     if (receiptForm.restoredLocalDraftRef.current || receiptForm.values.cashAdvanceRefundNo?.toLowerCase() === sourceCaNo.toLowerCase()) {
@@ -204,7 +215,13 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
-        {recordId || receiptForm.values.cashAdvanceRefundId ? <AcknowledgementReceiptProcessTracker documentId={recordId} receiptNo={receiptForm.values.receiptNo} copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]} /> : null}
+        {/* Cash Advance refunds use the CA process; other receipts use the shared receipt workflow. */}
+        {recordId || receiptForm.values.cashAdvanceRefundId ? <AcknowledgementReceiptProcessTracker
+          documentId={recordId}
+          receiptNo={receiptForm.values.receiptNo}
+          copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]}
+          fallback={<ReceiptWorkflowTracker code="AR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
+        /> : <ReceiptWorkflowTracker code="AR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <AcknowledgementReceiptDetailsForm

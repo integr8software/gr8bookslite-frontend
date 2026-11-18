@@ -1,20 +1,14 @@
-"use client";
+﻿"use client";
 
 import { Edit2 } from "lucide-react";
 import Link from "next/link";
 import { RecurringTransactionsEditHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/recurring-transactions/RecurringTransactionsConstants";
 import type { RecurringTransactionTemplate } from "@gr8books/frontend/products/books/types/financial-maintenance/recurring-transactions/RecurringTransactionsTypes";
+import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 
 interface RecurringTransactionsPreviewCardProps {
   template: RecurringTransactionTemplate | null;
   onEdit?: (id: string) => void;
-}
-
-function formatPhpAmount(amount: number): string {
-  return `PHP ${amount.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
 }
 
 export function RecurringTransactionsPreviewCard({
@@ -108,7 +102,7 @@ export function RecurringTransactionsPreviewCard({
           <div>
             <span className="text-darknavy/50 font-medium">Amount</span>
             <p className="mt-0.5 font-bold text-darknavy">
-              {formatPhpAmount(template.amount)}
+              {formatCurrency(template.amount, template.currency)}
             </p>
           </div>
           <div>

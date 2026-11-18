@@ -42,6 +42,11 @@ import {
   calculateDeliveryReceiptTotalQuantity,
   formatDeliveryReceiptQuantity,
 } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
+import { ReceiptText } from "lucide-react";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
 
 export function DeliveryReceiptActionPage() {
   const companyId = useAppStore((state) => state.activeCompanyId);
@@ -348,7 +353,17 @@ export function DeliveryReceiptActionPage() {
               documentNo: linkedInvoice?.invoiceNo,
               href: linkedInvoice ? `${SalesInvoiceHref}/view/${linkedInvoice.id}` : SalesInvoiceHref,
             },
-            { code: "CR", label: "Collection Receipt" },
+            {
+              code: "RECEIPTS",
+              label: "Receipts",
+              documentNo: "Choose",
+              dropdownItems: ([
+                ["CR", "Collection Receipt", CollectionReceiptHref],
+                ["OR", "Official Receipt", OfficialReceiptHref],
+                ["AR", "Acknowledgement Receipt", AcknowledgementReceiptHref],
+                ["PVR", "Provisional Receipt", ProvisionalReceiptHref],
+              ] as const).map(([, label, href]) => ({ type: "link" as const, icon: ReceiptText, label: `Create ${label}`, href: `${href}/add` })),
+            },
           ]}
         />
         <div className="grid min-w-0 gap-5 xl:grid-cols-2">

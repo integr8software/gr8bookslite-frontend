@@ -61,6 +61,7 @@ export const CollectionReceiptCopyFromRecords: CollectionReceiptCopyFromRecord[]
 export const CollectionReceiptCopySources = [
   "Billing",
   "Sales Invoice",
+  "Service Invoice",
   "Statement of account",
   "Billing statement",
   "Billing invoice",

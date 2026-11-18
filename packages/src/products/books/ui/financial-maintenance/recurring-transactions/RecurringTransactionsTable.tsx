@@ -1,10 +1,11 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Check, Copy, Edit2, MoreVertical, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { RecurringTransactionsEditHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/recurring-transactions/RecurringTransactionsConstants";
+import { RecurringTransactionsEditHref, RecurringTransactionsViewHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/recurring-transactions/RecurringTransactionsConstants";
 import type { RecurringTransactionTemplate } from "@gr8books/frontend/products/books/types/financial-maintenance/recurring-transactions/RecurringTransactionsTypes";
+import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 
 interface RecurringTransactionsTableProps {
   templates: RecurringTransactionTemplate[];
@@ -21,13 +22,6 @@ interface RecurringTransactionsTableProps {
   onRowsPerPageChange: (val: number) => void;
   currentPage: number;
   onPageChange: (val: number) => void;
-}
-
-function formatPhpAmount(amount: number): string {
-  return `PHP ${amount.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
 }
 
 export function RecurringTransactionsTable({
@@ -47,15 +41,24 @@ export function RecurringTransactionsTable({
   onPageChange,
 }: RecurringTransactionsTableProps) {
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [sort, setSort] = useState<{ key: "name" | "nextRun" | "amount"; direction: 1 | -1 }>({ key: "name", direction: 1 });
+  const changeSort = (key: typeof sort.key) => setSort((current) => ({ key, direction: current.key === key && current.direction === 1 ? -1 : 1 }));
 
-  const isAllSelected = templates.length > 0 && selectedIds.size === templates.length;
-  const isIndeterminate = selectedIds.size > 0 && selectedIds.size < templates.length;
+  const selectedInView = templates.filter((template) => selectedIds.has(template.id)).length;
+  const isAllSelected = templates.length > 0 && selectedInView === templates.length;
+  const isIndeterminate = selectedInView > 0 && selectedInView < templates.length;
 
   const totalEntries = templates.length;
   const totalPages = Math.max(1, Math.ceil(totalEntries / rowsPerPage));
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = Math.min(startIndex + rowsPerPage, totalEntries);
-  const currentItems = templates.slice(startIndex, endIndex);
+  const currentItems = [...templates].sort((a, b) => {
+    if (sort.key === "name") return a.templateName.localeCompare(b.templateName) * sort.direction;
+    if (sort.key === "amount") return (a.amount - b.amount) * sort.direction;
+    const first = Date.parse(a.nextRunDate);
+    const second = Date.parse(b.nextRunDate);
+    return ((Number.isNaN(first) ? Number.MAX_SAFE_INTEGER : first) - (Number.isNaN(second) ? Number.MAX_SAFE_INTEGER : second)) * sort.direction;
+  }).slice(startIndex, endIndex);
 
   return (
     <div className="w-full min-w-0 max-w-full overflow-hidden border-t border-darknavy/10 bg-white">
@@ -66,6 +69,7 @@ export function RecurringTransactionsTable({
               <th className="w-10 px-2 py-2">
                 <input
                   type="checkbox"
+                  aria-label="Select all visible templates"
                   checked={isAllSelected}
                   ref={(input) => {
                     if (input) {
@@ -76,13 +80,13 @@ export function RecurringTransactionsTable({
                   className="h-4 w-4 rounded border-darknavy/20 text-blue-600 focus:ring-blue-500"
                 />
               </th>
-              <th className="px-2 py-2">Template Name ↕</th>
+              <th className="px-2 py-2"><button type="button" onClick={() => changeSort("name")}>Template Name â†•</button></th>
               <th className="px-2 py-2">Transaction Type</th>
               <th className="px-2 py-2">Party</th>
               <th className="px-2 py-2">Frequency</th>
-              <th className="px-2 py-2">Next Run ↓</th>
+              <th className="px-2 py-2"><button type="button" onClick={() => changeSort("nextRun")}>Next Run â†•</button></th>
               <th className="px-2 py-2">Generation Mode</th>
-              <th className="px-2 py-2">Amount ↓</th>
+              <th className="px-2 py-2"><button type="button" onClick={() => changeSort("amount")}>Amount â†•</button></th>
               <th className="px-2 py-2">Status</th>
               <th className="px-2 py-2">Last Generated</th>
               <th className="w-24 px-2 py-2 text-center">Actions</th>
@@ -103,7 +107,10 @@ export function RecurringTransactionsTable({
                 return (
                   <tr
                     key={item.id}
+                    tabIndex={0}
+                    aria-selected={isSelected}
                     onClick={() => onSelectPreview(item)}
+                    onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onSelectPreview(item); } }}
                     className={`cursor-pointer transition hover:bg-sky-50/30 ${
                       isSelected ? "bg-sky-50/50" : "bg-white"
                     }`}
@@ -111,13 +118,11 @@ export function RecurringTransactionsTable({
                     {/* Checkbox */}
                     <td
                       className="px-2 py-2"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleSelectRow(item.id);
-                      }}
+                  onClick={(e) => e.stopPropagation()}
                     >
                       <input
                         type="checkbox"
+                        aria-label={`Select ${item.templateName}`}
                         checked={isChecked}
                         onChange={() => onToggleSelectRow(item.id)}
                         className="h-4 w-4 rounded border-darknavy/20 text-blue-600 focus:ring-blue-500"
@@ -127,7 +132,7 @@ export function RecurringTransactionsTable({
                     {/* Template Name */}
                     <td className="px-2 py-2 font-semibold text-blue-600 hover:underline">
                       <Link
-                        href={RecurringTransactionsEditHref(item.id)}
+                        href={RecurringTransactionsViewHref(item.id)}
                         onClick={(e) => e.stopPropagation()}
                       >
                         {item.templateName}
@@ -175,7 +180,7 @@ export function RecurringTransactionsTable({
 
                     {/* Amount */}
                     <td className="px-2 py-2 font-semibold text-darknavy">
-                      {formatPhpAmount(item.amount)}
+                      {formatCurrency(item.amount, item.currency)}
                     </td>
 
                     {/* Status */}
@@ -205,7 +210,7 @@ export function RecurringTransactionsTable({
                     {/* Last Generated */}
                     <td className="px-2 py-2">
                       <div>
-                        <div className="text-darknavy">{item.lastGeneratedDate || "—"}</div>
+                        <div className="text-darknavy">{item.lastGeneratedDate || "â€”"}</div>
                         {item.lastGeneratedStatus ? (
                           <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-medium">
                             <Check className="h-3.5 w-3.5 stroke-[2.5]" />
@@ -248,7 +253,7 @@ export function RecurringTransactionsTable({
                         {/* Dropdown menu */}
                         {activeMenuId === item.id ? (
                           <div className="absolute right-0 top-8 z-20 w-44 rounded-md border border-darknavy/10 bg-white py-1 shadow-lg">
-                            <button
+                            {(item.status === "Active" || item.status === "Paused") && <button
                               type="button"
                               onClick={() => {
                                 onToggleStatus(item.id);
@@ -256,8 +261,9 @@ export function RecurringTransactionsTable({
                               }}
                               className="flex w-full items-center px-3 py-1.5 text-xs text-darknavy hover:bg-darknavy/5"
                             >
-                              {item.status === "Active" ? "Pause Template" : "Activate Template"}
+                              {item.status === "Active" ? "Pause Template" : "Resume Template"}
                             </button>
+                            }
                             <button
                               type="button"
                               onClick={() => {
@@ -309,7 +315,7 @@ export function RecurringTransactionsTable({
               onClick={() => onPageChange(currentPage - 1)}
               className="flex h-6 w-6 items-center justify-center rounded-md border border-darknavy/15 bg-white font-bold text-darknavy/60 hover:bg-darknavy/5 disabled:opacity-30"
             >
-              ‹
+              â€¹
             </button>
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-600 text-xs font-bold text-white shadow-sm">
               {currentPage}
@@ -320,7 +326,7 @@ export function RecurringTransactionsTable({
               onClick={() => onPageChange(currentPage + 1)}
               className="flex h-6 w-6 items-center justify-center rounded-md border border-darknavy/15 bg-white font-bold text-darknavy/60 hover:bg-darknavy/5 disabled:opacity-30"
             >
-              ›
+              â€º
             </button>
           </div>
         </div>

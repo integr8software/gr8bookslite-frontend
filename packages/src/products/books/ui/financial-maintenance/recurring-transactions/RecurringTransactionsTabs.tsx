@@ -9,10 +9,10 @@ interface RecurringTransactionsTabsProps {
 }
 
 const tabs: readonly ModuleTabItem<RecurringTransactionsTab>[] = [
+  { id: "dashboard", label: "Dashboard" },
   { id: "templates", label: "Recurring Templates" },
-  { id: "scheduled", label: "Scheduled Transactions" },
   { id: "generated", label: "Generated Transactions" },
-  { id: "exceptions", label: "Exceptions & Alerts" },
+  { id: "history", label: "Execution History" },
 ];
 
 export function RecurringTransactionsTabs({ activeTab, onTabChange }: RecurringTransactionsTabsProps) {

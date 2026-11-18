@@ -105,10 +105,10 @@ export type CollectionReceiptTotals = {
 };
 
 export type CollectionReceiptSourceReference = {
-  moduleCode: "SQ" | "SO" | "DR";
+  moduleCode: "SQ" | "SO" | "DR" | "SQS";
   moduleRefNo: string;
   referenceDate?: string;
-  sourceModule: "Sales Quotation" | "Sales Order" | "Delivery Receipt";
+  sourceModule: "Sales Quotation" | "Sales Order" | "Delivery Receipt" | "Service Quotation";
   sourceRecordId?: string;
 };
 

@@ -9,7 +9,9 @@ import type {
 import { AppMaxFileUploadSizeBytes } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
+import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 
+export const UnitOfMeasurementHref = MODULE_ROUTE_MAP.UOM;
 export const UnitOfMeasurementTitle = "Unit of Measurement";
 export const UnitOfMeasurementDescription =
 	"Maintain units used by item records, purchasing, sales, and inventory quantities.";

@@ -36,13 +36,16 @@ export function TransactionTotalsSummary({
   summaryAside?: ReactNode;
   title: string;
   totalLabel: string;
-  totalValue: ReactNode;
+  /** A function receives the ids of the visible rows, so the total can follow hidden rows. */
+  totalValue: ReactNode | ((visibleRowIds: string[]) => ReactNode);
 }) {
   const [settings, setSettings] = useState<TotalsSettings | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const rowIds = [...new Set([...(rowOptions ?? []), ...rows.map((row) => row.label)])];
   const orderedIds = [...new Set([...(settings?.order ?? []).filter((id) => rowIds.includes(id)), ...rowIds])];
   const visibleIds = settings?.visible ?? rowIds;
+  const visibleRowIds = orderedIds.filter((id) => visibleIds.includes(id));
+  const resolvedTotalValue = typeof totalValue === "function" ? totalValue(visibleRowIds) : totalValue;
 
   useEffect(() => {
     if (!customizationKey) {
@@ -121,8 +124,7 @@ export function TransactionTotalsSummary({
       >
         {summaryAside}
         <dl className="ml-auto grid w-full max-w-xl grid-cols-2 gap-x-6 gap-y-1 text-sm tabular-nums">
-          {orderedIds
-            .filter((id) => visibleIds.includes(id))
+          {visibleRowIds
             .map((id) => {
               const row = rows.find((candidate) => candidate.label === id);
               return row ? (
@@ -133,7 +135,7 @@ export function TransactionTotalsSummary({
               ) : null;
             })}
           <dt className="border-t border-darknavy/15 pt-2 font-bold text-black">{totalLabel}</dt>
-          <dd className="border-t border-darknavy/15 pt-2 text-right text-sm font-bold text-black">{totalValue}</dd>
+          <dd className="border-t border-darknavy/15 pt-2 text-right text-sm font-bold text-black">{resolvedTotalValue}</dd>
         </dl>
         {children}
       </div>

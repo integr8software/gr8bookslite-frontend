@@ -72,6 +72,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import toast from "react-hot-toast";
+import { getEwtPercentFromCode } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 const PurchaseTaxCodeQuery = {
   transactionType: AccountsPayableVoucherPurchaseTransactionType,
@@ -190,6 +191,7 @@ export function useAccountsPayableVoucherFormPage() {
   const hasAppliedTemporaryNoPreviewRef = useRef(false);
   const hasAppliedBaseCurrencyRef = useRef(false);
   const hydratedExistingRecordRef = useRef<AccountsPayableVoucherRecord | undefined>(undefined);
+  const healedEwtPercentRecordIdRef = useRef<string | null>(null);
   const exchangeRateRequestIdRef = useRef(0);
   const journalVoucherCopyFromCandidatesQuery = useQuery({
     queryKey: JournalVoucherQueryKeys.copyFromCandidates(
@@ -336,6 +338,37 @@ export function useAccountsPayableVoucherFormPage() {
     setErrors({});
     hydratedExistingRecordRef.current = existingRecord;
   }, [existingRecord, isReadonly, mode]);
+
+  // Self-heal lines saved with an impossible EWT % (e.g. 1202 for "W1202 (10%)"):
+  // on edit, re-derive the rate from the EWT code so amounts and accounting entries rebalance.
+  useEffect(() => {
+    if (mode !== AccountsPayableVoucherEditMode || isReadonly || !existingRecord || !taxCodesQuery.isSuccess) return;
+    if (hydratedExistingRecordRef.current !== existingRecord || healedEwtPercentRecordIdRef.current === existingRecord.id) return;
+    healedEwtPercentRecordIdRef.current = existingRecord.id;
+
+    const taxCodes = taxCodesQuery.data ?? [];
+    const getCorrectedEwtPercent = (line: AccountsPayableVoucherRecord["expenseLines"][number]) => {
+      if (!line.atc.trim() || Number(line.atcPercent || 0) <= 100) return null;
+      const percent = getEwtPercentFromCode(line.atc, taxCodes);
+      return percent > 0 ? percent : null;
+    };
+    const correctedLineCount = existingRecord.expenseLines.filter((line) => getCorrectedEwtPercent(line) !== null).length;
+    if (correctedLineCount === 0) return;
+
+    setValues((current) =>
+      syncAccountsPayableVoucherWithGeneratedAccountingEntries(
+        {
+          ...current,
+          expenseLines: current.expenseLines.map((line) => {
+            const percent = getCorrectedEwtPercent(line);
+            return percent === null ? line : normalizeExpenseLineUpdate(line, "atcPercent", percent);
+          }),
+        },
+        taxAccountingContext,
+      ),
+    );
+    toast(`EWT % corrected from the EWT code on ${correctedLineCount} line${correctedLineCount > 1 ? "s" : ""}. Review and save.`);
+  }, [existingRecord, isReadonly, mode, taxAccountingContext, taxCodesQuery.data, taxCodesQuery.isSuccess]);
 
   useEffect(() => {
     hasEditedCurrencyRef.current = false;

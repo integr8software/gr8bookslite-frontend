@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useItemsFormPage } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemsFormPage";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import { BasicInformation } from "@gr8books/frontend/products/books/ui/item-management/items/tabs/BasicInformation";
 import { Pricing } from "@gr8books/frontend/products/books/ui/item-management/items/tabs/Pricing";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
@@ -10,14 +11,17 @@ import { ModuleTabs } from "@gr8books/frontend/shared/ui/modules/screen-elements
 
 type ItemDrawerTab = "basic-information" | "pricing";
 
-export function ItemMaintenanceDrawer({ onClose, onCreated }: { onClose: () => void; onCreated: (item: ItemRecord) => void }) {
+export function ItemMaintenanceDrawer({ onClose, onCreated, requiredItemType }: { onClose: () => void; onCreated: (item: ItemRecord) => void; requiredItemType?: ItemType }) {
   const formId = useId();
   const [activeTab, setActiveTab] = useState<ItemDrawerTab>("basic-information");
   const page = useItemsFormPage(onCreated);
+  useEffect(() => {
+    if (requiredItemType && page.values.itemType !== requiredItemType) page.updateField("itemType", requiredItemType);
+  }, [page, requiredItemType]);
   const fields = {
     errors: page.errors,
     isReadonly: page.isReadonly,
-    values: page.values,
+    values: requiredItemType ? { ...page.values, itemType: requiredItemType } : page.values,
     onFieldChange: page.updateField,
   };
   const tabs = [
@@ -46,6 +50,7 @@ export function ItemMaintenanceDrawer({ onClose, onCreated }: { onClose: () => v
           categoryOptions={page.categoryOptions}
           defaultAccountEntries={page.defaultAccountEntries}
           isItemCodeReadonly={page.isItemCodeReadonly}
+          lockItemType={Boolean(requiredItemType)}
           responsibilityCenterOptions={page.responsibilityCenterOptions}
           uomOptions={page.uomOptions}
           onAddTag={page.addTag}

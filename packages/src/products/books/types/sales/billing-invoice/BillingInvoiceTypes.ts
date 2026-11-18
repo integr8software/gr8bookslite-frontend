@@ -33,6 +33,8 @@ export type BillingInvoiceLineEntry = {
 	id: string;
 	itemNo: string;
 	itemName: string;
+	discountMaintenanceId?: string;
+	discountValueType?: "Percentage" | "Fixed";
 	description: string;
 	particulars: string;
 	amount: string;

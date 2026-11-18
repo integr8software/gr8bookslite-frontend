@@ -3,7 +3,7 @@
 import { Suspense, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { FileText } from "lucide-react";
+import { FileText, ReceiptText } from "lucide-react";
 import { SalesQuotationActionPageCopy } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { useSalesQuotationActionPage } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotationActionPage";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -32,6 +32,10 @@ import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-ma
 import { formatSalesQuotationMoney, getSalesQuotationTotals } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
 
 export function SalesQuotationActionPage() {
   return (
@@ -185,7 +189,17 @@ function SalesQuotationActionPageInner() {
           },
           { code: "DR", label: "Delivery Receipt" },
           { code: "SI", label: "Sales Invoice" },
-          { code: "CR", label: "Collection Receipt" },
+          {
+            code: "RECEIPTS",
+            label: "Receipts",
+            documentNo: "Choose",
+            dropdownItems: ([
+              ["CR", "Collection Receipt", CollectionReceiptHref],
+              ["OR", "Official Receipt", OfficialReceiptHref],
+              ["AR", "Acknowledgement Receipt", AcknowledgementReceiptHref],
+              ["PVR", "Provisional Receipt", ProvisionalReceiptHref],
+            ] as const).map(([, label, href]) => ({ type: "link" as const, icon: ReceiptText, label: `Create ${label}`, href: `${href}/add` })),
+          },
         ]}
       />
 
@@ -217,6 +231,8 @@ function SalesQuotationActionPageInner() {
         <SalesQuotationEntrySection
           error={page.errors.items}
           isReadonly={page.isReadonly}
+          requiredItemType="Goods"
+          useSummaryColumnOrder
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
           discountReadonly={page.values.status === SalesQuotationApprovedStatus}
@@ -229,17 +245,17 @@ function SalesQuotationActionPageInner() {
       </TransactionSection>
 
       <TransactionTotalsSummary
-        customizationKey="sales-quotation:visible-totals"
+        customizationKey="sales-quotation:visible-totals:v4"
         title="Sales Quotation Totals"
         rows={[
           { label: "SQ Quantity", value: page.effectiveItems.reduce((sum, item) => sum + Number(item.quantity), 0).toLocaleString("en-US", { maximumFractionDigits: 6 }) },
-          { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
-          ...(totals.discountAmount > 0 ? [{ label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) }] : []),
-          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
+          { label: "DISCT AMT", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
+          { label: "LESS DISCR", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) },
+          { label: "NET AMT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
           { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
         ]}
-        totalLabel="Total SQ Amount"
-        totalValue={formatSummaryMoney(totals.netAmount + totals.ewtAmount, page.values.currency)}
+        totalLabel="TOTAL AMT"
+        totalValue={formatSummaryMoney(totals.totalAmount, page.values.currency)}
       />
 
       <SalesDocumentSupportSections
@@ -276,7 +292,7 @@ function SalesQuotationActionPageInner() {
 }
 
 function selectSellableItems({ items }: { items: ItemRecord[] }) {
-  return items.filter((item) => item.status === ItemActiveStatus && item.sellable);
+  return items.filter((item) => item.status === ItemActiveStatus && item.sellable && item.itemType === "Goods");
 }
 
 function SalesQuotationFormSkeleton() {

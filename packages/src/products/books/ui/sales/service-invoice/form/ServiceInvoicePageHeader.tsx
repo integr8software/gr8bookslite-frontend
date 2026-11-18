@@ -8,10 +8,9 @@ import type {
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
-import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
 
-export function ServiceInvoiceFormHeader({ mode, onPreview, onSaveDraft, onSubmit, values }: ServiceInvoiceFormHeaderProps) {
+export function ServiceInvoiceFormHeader({ mode, copyFromRecords, onCopyFrom, isCopyFromLoading, onPreview, onSaveDraft, onSubmit, values }: ServiceInvoiceFormHeaderProps) {
   const title =
     mode === "view"
       ? `View Service Invoice | ${values.transactionNo}`
@@ -31,18 +30,23 @@ export function ServiceInvoiceFormHeader({ mode, onPreview, onSaveDraft, onSubmi
           : "Complete customer details, billing references, taxes, and service entries before saving."
       }
       actionsClassName="items-center justify-start gap-2 sm:shrink-0 sm:justify-end [&>a]:shrink-0 [&>button]:shrink-0"
-      actions={<ServiceInvoiceHeaderActions mode={mode} onPreview={onPreview} onSaveDraft={onSaveDraft} onSubmit={onSubmit} />}
+      actions={<ServiceInvoiceHeaderActions mode={mode} copyFromRecords={copyFromRecords} onCopyFrom={onCopyFrom} isCopyFromLoading={isCopyFromLoading} onPreview={onPreview} onSaveDraft={onSaveDraft} onSubmit={onSubmit} />}
     />
   );
 }
-
 function ServiceInvoiceHeaderActions({
   mode,
+  copyFromRecords,
+  onCopyFrom,
+  isCopyFromLoading,
   onPreview,
   onSaveDraft,
   onSubmit,
 }: {
   mode: ServiceInvoiceActionMode;
+  copyFromRecords: ServiceInvoiceFormHeaderProps["copyFromRecords"];
+  onCopyFrom: ServiceInvoiceFormHeaderProps["onCopyFrom"];
+  isCopyFromLoading?: boolean;
   onPreview: () => void;
   onSaveDraft: () => void;
   onSubmit: () => void;
@@ -58,7 +62,7 @@ function ServiceInvoiceHeaderActions({
       <ReportPreviewAction onPreview={onPreview} />
       {mode === "view" ? null : (
         <>
-          <TransactionCopyFromDropdown records={ServiceInvoiceCopyFromRecords} sources={["Sales Quotation"]} onApply={() => undefined} />
+          <TransactionCopyFromDropdown records={copyFromRecords} sources={["Service Quotation"]} isLoading={isCopyFromLoading} onApply={onCopyFrom} />
           <div className="flex lg:hidden">
             <ModuleActionMenu className="[&>button]:h-10 [&>button]:w-10" items={overflowItems} label="Service invoice actions" />
           </div>
@@ -90,5 +94,3 @@ function createOverflowItems(onSubmit: () => void, onSaveDraft: () => void): Mod
     },
   ];
 }
-
-const ServiceInvoiceCopyFromRecords: AppCopyFromRecord[] = [];

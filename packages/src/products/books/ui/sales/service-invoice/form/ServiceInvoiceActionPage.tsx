@@ -1,8 +1,10 @@
 "use client";
 
-import { useParams, usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { ReceiptText } from "lucide-react";
 import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
@@ -13,6 +15,15 @@ import { useBillingMaintenanceOptions } from "@gr8books/frontend/products/books/
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ServiceInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/service-invoice/ServiceInvoiceConstants";
+import { SalesQuotationServicesApprovedStatus, SalesQuotationServicesHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation-services/SalesQuotationServicesConstants";
+import { fetchSalesQuotationServices, fetchSalesQuotationServicesById } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesApi";
+import { SalesQuotationServicesQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesQueryKeys";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { useServiceInvoiceLinkedReceipts } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoiceLinkedReceipts";
+import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useServiceInvoiceActionForm } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoice";
 import type { ServiceInvoiceActionMode } from "@gr8books/frontend/products/books/types/sales/service-invoice/ServiceInvoiceTypes";
 import { ServiceInvoiceCustomerFields } from "@gr8books/frontend/products/books/ui/sales/service-invoice/form/ServiceInvoiceCustomerFields";
@@ -30,12 +41,19 @@ import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.uti
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 
 export function ServiceInvoiceActionPage() {
+  return <Suspense fallback={null}><ServiceInvoiceActionContent /></Suspense>;
+}
+
+function ServiceInvoiceActionContent() {
   const params = useParams<{ recordId?: string }>();
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
+  const sourceQuotationId = mode === "add" ? searchParams.get("sourceServiceQuotationId") : null;
+  const appliedQuotationId = useRef<string | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const partyStore = usePartyManagementStore();
@@ -45,9 +63,66 @@ export function ServiceInvoiceActionPage() {
     responsibilityCenterFallbackOptions: EmptyLookupOptions,
     termFallbackOptions: EmptyLookupOptions,
   });
-  const invoiceForm = useServiceInvoiceActionForm(mode, recordId, () => {
-    router.push(ServiceInvoiceHref);
+  const invoiceForm = useServiceInvoiceActionForm(mode, recordId, (saved) => {
+    router.push(mode === "add" ? `${ServiceInvoiceHref}/view/${saved.id}` : ServiceInvoiceHref);
   });
+  const sourceQuotationQuery = useQuery({
+    queryKey: SalesQuotationServicesQueryKeys.byId(sourceQuotationId),
+    queryFn: () => fetchSalesQuotationServicesById(sourceQuotationId ?? ""),
+    enabled: Boolean(sourceQuotationId),
+    retry: false,
+  });
+  const availableQuotationsQuery = useQuery({
+    queryKey: SalesQuotationServicesQueryKeys.approved(),
+    queryFn: fetchSalesQuotationServices,
+    enabled: mode === "add" || mode === "edit",
+    retry: false,
+  });
+  const approvedQuotations = (availableQuotationsQuery.data ?? []).filter((quotation) => quotation.formValues.status === SalesQuotationServicesApprovedStatus);
+  const quotationCopyRecords = approvedQuotations.map((quotation) => ({
+    id: quotation.id,
+    source: "Service Quotation",
+    sourceNo: quotation.formValues.transNo,
+    partyName: quotation.formValues.partyName,
+    amount: quotation.amount.toFixed(2),
+    documentDate: quotation.formValues.prDate,
+  }));
+  const linkedQuotationQuery = useQuery({
+    queryKey: SalesQuotationServicesQueryKeys.byTransactionNo(invoiceForm.values.referenceNo),
+    queryFn: fetchSalesQuotationServices,
+    enabled: mode !== "add" && Boolean(invoiceForm.values.referenceNo),
+    retry: false,
+  });
+  const linkedQuotation = sourceQuotationQuery.data ?? linkedQuotationQuery.data?.find((quotation) => quotation.formValues.transNo === invoiceForm.values.referenceNo);
+  const invoiceNo = invoiceForm.values.transactionNo;
+  const linkedReceipts = useServiceInvoiceLinkedReceipts(invoiceNo);
+  useEffect(() => {
+    if (!sourceQuotationId || !sourceQuotationQuery.isFetched || appliedQuotationId.current === sourceQuotationId) return;
+    appliedQuotationId.current = sourceQuotationId;
+    if (!sourceQuotationQuery.data || sourceQuotationQuery.data.formValues.status !== SalesQuotationServicesApprovedStatus) {
+      toast.error("The Service Quotation must be approved before it can be copied into a Service Invoice.");
+      return;
+    }
+    invoiceForm.copyFromServiceQuotation(sourceQuotationQuery.data);
+  }, [sourceQuotationId, sourceQuotationQuery.data, sourceQuotationQuery.isFetched, invoiceForm.copyFromServiceQuotation]);
+  const continueToReceipt = useCallback((code: string) => {
+    const receipt = linkedReceipts[code as keyof typeof linkedReceipts]?.find((candidate) => candidate.status !== "Posted");
+    if (receipt) {
+      const baseHref = { CR: CollectionReceiptHref, OR: OfficialReceiptHref, AR: AcknowledgementReceiptHref, PVR: ProvisionalReceiptHref }[code as keyof typeof linkedReceipts];
+      router.push(`${baseHref}/view/${receipt.id}`);
+      return;
+    }
+    if (!recordId) {
+      toast("Save the Service Invoice first, then submit and post it to create a receipt.");
+      invoiceForm.submitInvoice();
+      return;
+    }
+    if (invoiceForm.values.status !== "Posted") {
+      toast.error("Submit and post the Service Invoice before creating a receipt.");
+      return;
+    }
+    router.push(getServiceReceiptHref(code, recordId, invoiceForm.values.transactionNo));
+  }, [invoiceForm.submitInvoice, invoiceForm.values.status, invoiceForm.values.transactionNo, linkedReceipts, recordId, router]);
   const partyOptions = useMemo<AppAdvancedDropdownOption[]>(
     () => {
       const options = (partyQuery.data ?? []).map((party) => ({ label: party.code, name: party.name, value: party.name, selectedDetails: party.code }));
@@ -89,11 +164,34 @@ export function ServiceInvoiceActionPage() {
       <section className="grid gap-5">
         <ServiceInvoiceFormHeader
           mode={mode}
+          copyFromRecords={quotationCopyRecords}
+          isCopyFromLoading={availableQuotationsQuery.isFetching}
+          onCopyFrom={(ids) => {
+            const quotation = approvedQuotations.find((candidate) => candidate.id === ids[0]);
+            if (quotation) invoiceForm.copyFromServiceQuotation(quotation);
+          }}
           onPreview={() => setIsReportPreviewOpen(true)}
           onSaveDraft={invoiceForm.saveAsDraft}
           values={invoiceForm.values}
           onSubmit={invoiceForm.submitInvoice}
         />
+        <ModuleTransactionTracker currentStep="SVI" label="Service invoice workflow" onStepClick={(step) => {
+          if (["CR", "OR", "AR", "PVR"].includes(step.code)) continueToReceipt(step.code);
+          else if (step.href) router.push(step.href);
+        }} steps={[
+          { code: "SQS", label: "Service Quotation", documentNo: linkedQuotation?.formValues.transNo ?? invoiceForm.values.referenceNo, href: linkedQuotation ? `${SalesQuotationServicesHref}/view/${linkedQuotation.id}` : SalesQuotationServicesHref },
+          { code: "SVI", label: "Service Invoice", documentNo: invoiceForm.values.transactionNo, href: recordId ? `${ServiceInvoiceHref}/view/${recordId}` : undefined },
+          { code: "RECEIPTS", label: "Receipts", documentNo: "Choose", dropdownItems: [
+            ...(["CR", "OR", "AR", "PVR"] as const).map((code) => {
+              const receipt = linkedReceipts[code].find((candidate) => candidate.status !== "Posted") ?? linkedReceipts[code][0];
+              const baseHref = { CR: CollectionReceiptHref, OR: OfficialReceiptHref, AR: AcknowledgementReceiptHref, PVR: ProvisionalReceiptHref }[code];
+              const label = { CR: "Collection Receipt", OR: "Official Receipt", AR: "Acknowledgement Receipt", PVR: "Provisional Receipt" }[code];
+              return receipt
+                ? { type: "link" as const, icon: ReceiptText, label: `${label} · ${receipt.receiptNo}`, href: `${baseHref}/view/${receipt.id}` }
+                : { type: "button" as const, icon: ReceiptText, label: `Create ${label}`, onSelect: () => continueToReceipt(code) };
+            }),
+          ] },
+        ]} />
         <ServiceInvoiceCustomerFields
           isReadonly={isReadonly}
           values={invoiceForm.values}
@@ -190,6 +288,12 @@ export function ServiceInvoiceActionPage() {
     </>
   );
 }
+
+function getServiceReceiptHref(code: string, invoiceId: string, invoiceNo: string) {
+  const baseHref = { CR: CollectionReceiptHref, OR: OfficialReceiptHref, AR: AcknowledgementReceiptHref, PVR: ProvisionalReceiptHref }[code as "CR" | "OR" | "AR" | "PVR"] ?? CollectionReceiptHref;
+  return `${baseHref}/add?${new URLSearchParams({ source: "service-invoice", sourceId: invoiceId, sourceNo: invoiceNo })}`;
+}
+
 
 const EmptyLookupOptions: AppAdvancedDropdownOption[] = [];
 

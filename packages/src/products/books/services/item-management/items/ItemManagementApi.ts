@@ -44,7 +44,7 @@ export async function fetchPurchasableItemOptions(): Promise<ItemRecord[]> {
 }
 
 export async function createItem(item: ItemRecord, branchUnitId?: number): Promise<ItemRecord> {
-  const created = await itemsControllerCreateV1(toPayload(item, branchUnitId));
+  const created = await itemsControllerCreateV1({ ...toPayload(item, branchUnitId), pricing: toPricingPayload(item) });
   return mapItem(created);
 }
 
@@ -90,7 +90,7 @@ function toPricingPayload(item: ItemRecord): UpsertItemPricingDto {
   };
 }
 
-function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfoDto {
+function toPayload(item: ItemRecord, branchUnitId?: number): Omit<CreateItemBasicInfoDto, "pricing"> {
   return {
     suppliers: item.suppliers.map((row) => ({ supplierId: row.supplier, supplierCode: row.supplierItemCode.trim(), leadTime: row.leadTime.trim(), cost: row.lastCost, isDefault: row.isDefault })),
     code: item.code.trim(), skuCode: item.skuCode.trim(), name: item.name.trim(),
@@ -104,7 +104,6 @@ function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfo
     description: item.description.trim(),
     tags: item.tags.map((tag) => tag.trim()),
     status: item.status === ItemActiveStatus ? "ACTIVE" : "INACTIVE",
-    pricing: toPricingPayload(item),
     ...(branchUnitId ? { branchUnitId } : {}),
   };
 }

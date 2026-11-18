@@ -444,9 +444,15 @@ export function useItemsFormPage(onCreated?: (item: ItemRecord) => void) {
       return;
     }
 
+    let savedItem: ItemRecord;
     try {
-      await addItem(createItemRecord(submittedValues), activeBranchId);
+      savedItem = await addItem(createItemRecord(submittedValues), activeBranchId);
     } catch {
+      return;
+    }
+    if (onCreated) {
+      // Quick-add drawer on a transaction: hand the item back and stay on the current screen.
+      onCreated(savedItem);
       return;
     }
     router.push(ItemsHref);

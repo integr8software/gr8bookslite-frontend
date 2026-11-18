@@ -43,6 +43,10 @@ import type { CollectionReceiptRecord } from "@gr8books/frontend/products/books/
 import type { SalesInvoiceRecord } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { ReceiptText } from "lucide-react";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
 
 export function SalesInvoiceFormPage() {
   const params = useParams<{ recordId?: string }>();
@@ -357,12 +361,34 @@ export function SalesInvoiceFormPage() {
               href: recordId ? `${SalesInvoiceHref}/view/${recordId}` : undefined,
             },
             {
-              code: "CR",
-              label: "Collection Receipt",
-              documentNo: linkedCollectionReceipt?.receiptNo,
-              href: linkedCollectionReceipt
-                ? `${CollectionReceiptHref}/view/${linkedCollectionReceipt.id}`
-                : recordId ? getCollectionReceiptHref(recordId, invoiceForm.values.transNo) : CollectionReceiptHref,
+              code: "RECEIPTS",
+              label: "Receipts",
+              documentNo: "Choose",
+              dropdownItems: [
+                linkedCollectionReceipt
+                  ? {
+                      type: "link" as const,
+                      icon: ReceiptText,
+                      label: `Collection Receipt · ${linkedCollectionReceipt.receiptNo}`,
+                      href: `${CollectionReceiptHref}/view/${linkedCollectionReceipt.id}`,
+                    }
+                  : {
+                      type: "button" as const,
+                      icon: ReceiptText,
+                      label: "Create Collection Receipt",
+                      onSelect: () => { void handleTrackerStepClick({ code: "CR" }); },
+                    },
+                ...([
+                  ["Official Receipt", OfficialReceiptHref],
+                  ["Acknowledgement Receipt", AcknowledgementReceiptHref],
+                  ["Provisional Receipt", ProvisionalReceiptHref],
+                ] as const).map(([label, href]) => ({
+                  type: "link" as const,
+                  icon: ReceiptText,
+                  label: `Create ${label}`,
+                  href: `${href}/add`,
+                })),
+              ],
             },
           ]}
         />

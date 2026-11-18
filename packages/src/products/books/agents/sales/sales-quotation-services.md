@@ -25,10 +25,10 @@ This is not a rename or replacement of Sales Quotation. Keep the existing item-b
 | Display label | `Service Quotation` |
 | Feature slug | `sales-quotation-services` |
 | Route | `/sales/sales-quotation-services` |
-| Backend path | `/api/v1/sales/sales-quotation-services` |
+| Backend path | `/api/v1/sales/service-quotation` |
 | Recommended module code | `SQS` |
 | Sidebar key | `sales-sales-quotation-services` |
-| Local-storage key while unwired | `gr8books.salesQuotationServices` |
+| Legacy local-storage key | `gr8books.salesQuotationServices` |
 
 Use `SQS` only if it is not already reserved in the backend module catalog. If the platform uses a different stable code, use that code consistently in the frontend route map, permissions, backend catalog, transaction numbering, and form-signatory configuration.
 
@@ -55,6 +55,8 @@ The new feature owns its own:
 - service-line validation and service option loading.
 
 Use Services Maintenance as the source of selectable services. Normal selection must show active services only. The backend must resolve the service's revenue account; the quotation frontend must not recreate revenue-account logic or generated account titles.
+
+Implemented behavior: the Service grid reuses `SalesQuotationEntrySection` with `itemSource="services-maintenance"`. Options come from `useSalesQuotationServiceOptions` (active `SALES` records from `fetchServicesMaintenanceOptions`, adapted by `mapServiceToQuotationOption`). The line **Add Service** action opens `ServicesMaintenanceDrawer` (gated by the `SM` create permission) and fills the row with the saved service when it is an active Sale of Service. Item Master (`ItemMaintenanceDrawer`) remains the add action for the goods Sales Quotation. Saved lines store the service name in `itemName`; older lines that referenced Item Master services still display their stored code and name.
 
 ## Frontend File Layout
 
@@ -106,10 +108,10 @@ Keep the existing Sales Quotation header fields and behavior, including customer
 
 Change every customer-facing and accessible label from `Sales Quotation` to `Service Quotation` where it identifies this document. The printable document title should be `SERVICE QUOTATION`.
 
-Use the same statuses as Sales Quotation unless the backend contract establishes a shared transaction status enum:
+Use the shared approval lifecycle statuses exposed by the backend:
 
 ```text
-Draft | Open | Approved | Closed | Cancelled
+Draft | For Approval | Approved | Disapproved | Closed | Cancelled
 ```
 
 ## Service Lines
@@ -169,17 +171,21 @@ Define Zod validation in `SalesQuotationServicesValidation.ts`.
 - Preserve existing image-size validation for the company logo and signatures.
 - The backend remains authoritative for service availability, tenant ownership, document numbering, price policy, tax treatment, status transitions, permissions, and audit history.
 
-## Local Data Before API Wiring
+## Persistence and Approval Workflow
 
-Until the backend endpoint exists, use a separate local-storage key:
+Persist SQS records through the backend API. Existing browser records may be read as legacy data and are migrated to a backend record when saved. The backend owns transaction numbering, approval status, and audit history.
+
+Before creating a Service Invoice, submit the SQS record to Approval Management using the `SQS` module scope. The SVI step is available only after the backend reports `Approved`. While the record is `For Approval`, open the matching Approval Management transaction and return to the intended SVI step after approval. A draft without a configured approval route and a disapproved quotation must remain blocked from SVI.
+
+The SQS tracker leads to SVI using `sourceServiceQuotationId`; the SVI add page reloads the approved quotation and copies its customer, service lines, amounts, and quotation number into the invoice. The invoice stores the quotation number in `referenceNo`. Its tracker offers Collection Receipt, Official Receipt, Acknowledgement Receipt, or Provisional Receipt (`PVR` is the module code; `PR` is Purchase Request). Receipt links carry `source=service-invoice`, `sourceId`, and `sourceNo`. Collection Receipt Copy From accepts posted SVI records and subtracts posted CR allocations from its available amount. The other three receipt pages copy a posted SVI when opened through the workflow link. Their existing receipt modules still own approval, posting, and settlement rules.
+
+Keep the legacy local-storage key only for backwards compatibility:
 
 ```text
 gr8books.salesQuotationServices
 ```
 
-Seed records, blank-line defaults, ID creation, normalization, totals, and document-number helpers must be feature-local under `data/modules/sales/sales-quotation-services`. Do not share browser storage with item-based Sales Quotation.
-
-Once the API is available, remove the local-storage CRUD fallback rather than allowing it to silently diverge from server records.
+Do not share browser storage with item-based Sales Quotation. Do not treat the browser copy as authoritative after server persistence is available.
 
 ## Backend Integration Contract
 
@@ -188,11 +194,11 @@ Create the backend feature in the existing Sales domain. Controllers stay thin; 
 Recommended endpoints:
 
 ```text
-GET    /api/v1/sales/sales-quotation-services
-GET    /api/v1/sales/sales-quotation-services/:id
-POST   /api/v1/sales/sales-quotation-services
-PATCH  /api/v1/sales/sales-quotation-services/:id
-GET    /api/v1/sales/sales-quotation-services/service-options
+GET    /api/v1/sales/service-quotation
+GET    /api/v1/sales/service-quotation/:id
+POST   /api/v1/sales/service-quotation
+PATCH  /api/v1/sales/service-quotation/:id
+GET    /api/v1/sales/service-quotation/:id/approval-history
 ```
 
 `service-options` must be tenant-scoped and return active Services Maintenance records suitable for quotation selection. It should include the stable service ID, name, optional description, and backend-resolved revenue-account reference needed for future posting, without making the frontend rebuild accounting rules.

@@ -9,6 +9,7 @@ export type ModuleTransactionTrackerStep = {
   href?: string;
   alternativeToPrevious?: boolean;
   references?: Array<{ label: string; href?: string }>;
+  dropdownItems?: ModuleActionMenuItem[];
 };
 
 type ModuleTransactionTrackerProps = {
@@ -25,6 +26,7 @@ const stepIcons: Record<string, LucideIcon> = {
   AR: ReceiptText,
   OR: ReceiptText,
   PR: ClipboardList,
+  PVR: ReceiptText,
   PO: ShoppingCart,
   APV: FileText,
   DV: WalletCards,
@@ -35,9 +37,11 @@ const stepIcons: Record<string, LucideIcon> = {
   RFR: ClipboardList,
   "DV/CV": WalletCards,
   SQ: FileText,
+  SQS: FileText,
   SO: ShoppingCart,
   DR: PackageCheck,
   SI: FileCheck2,
+  SVI: FileCheck2,
 };
 
 export function ModuleTransactionTracker({
@@ -124,7 +128,14 @@ export function ModuleTransactionTracker({
                   {content}
                 </div>
               )}
-              {referenceItems.length > 0 ? (
+              {step.dropdownItems?.length ? (
+                <ModuleActionMenu
+                  className="shrink-0"
+                  icon={ChevronDown}
+                  items={step.dropdownItems}
+                  label={`Choose ${step.label}`}
+                />
+              ) : referenceItems.length > 0 ? (
                 <ModuleActionMenu
                   className="shrink-0"
                   icon={ChevronDown}

@@ -1,39 +1,16 @@
 import type {
+	MasterAddOnResponseDto,
+	MasterAddOnResponseDtoStatus,
+	MasterAddOnsResponseDto,
+} from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type {
 	MasterAddOnFormValues,
 	MasterAddOnRecord,
 	MasterAddOnsListModel,
 	MasterAddOnStatus,
-	MasterUsageMetric,
 } from "@gr8books/frontend/platform/types/master/add-ons/MasterAddOnTypes";
 
-type ApiStatus = "ACTIVE" | "DRAFT" | "INACTIVE";
-
-export type MasterAddOnApiRecord = {
-	id: number;
-	code: string;
-	name: string;
-	description: string;
-	status: ApiStatus;
-	usageMetric: MasterUsageMetric | null;
-	monthlyPriceInCents: number;
-	yearlyPriceInCents: number;
-	modules: { code: string; name: string; system: string }[];
-	subscribedCompanyCount: number;
-	createdAt: string;
-	updatedAt: string;
-};
-
-export type MasterAddOnsApiResponse = {
-	addOns: MasterAddOnApiRecord[];
-	usageAddOns: MasterAddOnApiRecord[];
-};
-
-export type MasterAddOnMutationApiResponse = {
-	message: string;
-	addOn: MasterAddOnApiRecord;
-};
-
-export function mapMasterAddOnRecord(addOn: MasterAddOnApiRecord): MasterAddOnRecord {
+export function mapMasterAddOnRecord(addOn: MasterAddOnResponseDto): MasterAddOnRecord {
 	return {
 		id: String(addOn.id),
 		code: addOn.code,
@@ -53,7 +30,7 @@ export function mapMasterAddOnRecord(addOn: MasterAddOnApiRecord): MasterAddOnRe
 	};
 }
 
-export function mapMasterAddOnsResponse(response: MasterAddOnsApiResponse): MasterAddOnsListModel {
+export function mapMasterAddOnsResponse(response: MasterAddOnsResponseDto): MasterAddOnsListModel {
 	return {
 		addOns: response.addOns.map(mapMasterAddOnRecord),
 		usageAddOns: response.usageAddOns.map(mapMasterAddOnRecord),
@@ -76,7 +53,7 @@ export function mapMasterAddOnDto(values: MasterAddOnFormValues, isUsageAddOn = 
 export const ApiStatusByStatus = {
 	Active: "ACTIVE",
 	Inactive: "INACTIVE",
-} as const satisfies Record<MasterAddOnStatus, ApiStatus>;
+} as const satisfies Record<MasterAddOnStatus, MasterAddOnResponseDtoStatus>;
 
 function centsToAmount(value: number) {
 	return value / 100;

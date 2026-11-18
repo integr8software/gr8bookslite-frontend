@@ -2611,6 +2611,64 @@ export interface UpdateMasterPlanAndPackageStatusDto {
   isActive?: boolean;
 }
 
+export interface MasterAddOnModuleResponseDto {
+  id: number;
+  code: string;
+  name: string;
+  system: string;
+}
+
+export type MasterAddOnResponseDtoStatus = typeof MasterAddOnResponseDtoStatus[keyof typeof MasterAddOnResponseDtoStatus];
+
+
+export const MasterAddOnResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  DRAFT: 'DRAFT',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+/**
+ * BRANCH, SATELLITE or USER for the built-in usage add-ons; null for module add-ons.
+ * @nullable
+ */
+export type MasterAddOnResponseDtoUsageMetric = typeof MasterAddOnResponseDtoUsageMetric[keyof typeof MasterAddOnResponseDtoUsageMetric] | null;
+
+
+export const MasterAddOnResponseDtoUsageMetric = {
+  COMPANY: 'COMPANY',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+  USER: 'USER',
+} as const;
+
+export interface MasterAddOnResponseDto {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  currency: string;
+  status: MasterAddOnResponseDtoStatus;
+  isActive: boolean;
+  /**
+     * BRANCH, SATELLITE or USER for the built-in usage add-ons; null for module add-ons.
+     * @nullable
+     */
+  usageMetric: MasterAddOnResponseDtoUsageMetric;
+  monthlyPriceInCents: number;
+  yearlyPriceInCents: number;
+  modules: MasterAddOnModuleResponseDto[];
+  subscribedCompanyCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MasterAddOnsResponseDto {
+  /** Built-in Branch, Satellite and User add-ons. */
+  usageAddOns: MasterAddOnResponseDto[];
+  /** Module add-ons. */
+  addOns: MasterAddOnResponseDto[];
+}
+
 export type CreateMasterAddOnDtoStatus = typeof CreateMasterAddOnDtoStatus[keyof typeof CreateMasterAddOnDtoStatus];
 
 
@@ -2640,6 +2698,11 @@ export interface CreateMasterAddOnDto {
   yearlyPriceInCents: number;
   /** @minItems 1 */
   moduleCodes: string[];
+}
+
+export interface MasterAddOnMutationResponseDto {
+  message: string;
+  addOn: MasterAddOnResponseDto;
 }
 
 export type UpdateMasterAddOnDtoStatus = typeof UpdateMasterAddOnDtoStatus[keyof typeof UpdateMasterAddOnDtoStatus];
@@ -2685,6 +2748,12 @@ export const UpdateMasterAddOnStatusDtoStatus = {
 export interface UpdateMasterAddOnStatusDto {
   status?: UpdateMasterAddOnStatusDtoStatus;
   isActive?: boolean;
+}
+
+export interface MasterAddOnCompanyGrantResponseDto {
+  message: string;
+  companyId: number;
+  addOnId: number;
 }
 
 export interface MasterDefaultRoleModuleItemDto {
@@ -9282,12 +9351,34 @@ export interface SaveCashAdvanceSettingsResponseDto {
   cashAdvance: CashAdvanceSettingsResponseDto;
 }
 
+export interface EmployeeCashAdvanceLimitResponseDto {
+  /** Employee party ID. */
+  id: string;
+  /** Employee party code. */
+  code: string;
+  /** Employee full name, falling back to the party name or code. */
+  name: string;
+  /**
+     * Employee Cash Advance limit, or null when none is set.
+     * @nullable
+     */
+  limit: number | null;
+}
+
+export interface EmployeeCashAdvanceLimitListResponseDto {
+  records: EmployeeCashAdvanceLimitResponseDto[];
+}
+
 export interface SaveEmployeeCashAdvanceLimitDto {
   /**
      * @minimum 0
      * @nullable
      */
   limit?: number | null;
+}
+
+export interface SaveEmployeeCashAdvanceLimitResponseDto {
+  record: EmployeeCashAdvanceLimitResponseDto;
 }
 
 export type OcrFieldRuleDtoDataType = typeof OcrFieldRuleDtoDataType[keyof typeof OcrFieldRuleDtoDataType];
@@ -9999,7 +10090,10 @@ export interface CreateCashAdvanceDto {
   cashAdvanceTypeId?: string;
   /** Expected arrival or activity completion date for event-based types. */
   expectedEventDate?: string;
-  /** Exact expected arrival/completion instant, including timezone. */
+  /**
+     * Exact expected arrival/completion instant, including timezone.
+     * @pattern T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$
+     */
   expectedEventAt?: string;
   /** Liquidation Term ID selected for this Cash Advance. */
   liquidationTermId?: string;
@@ -10084,9 +10178,8 @@ export interface CashAdvanceRecordResponseDto {
   cashAdvanceTypeId?: string | null;
   cashAdvanceTypeName?: string;
   expectedEventDate?: string;
-  /** Exact expected arrival/completion instant, including timezone. */
-  expectedEventAt?: string;
   actualEventDate?: string;
+  expectedEventAt?: string;
   actualEventAt?: string;
   id: string;
   transactionNo: string;
@@ -10203,6 +10296,26 @@ export interface CashAdvanceRecordResponseDto {
 
 export interface CashAdvanceSingleResponseDto {
   data: CashAdvanceRecordResponseDto;
+}
+
+export type CashAdvanceProcessSourceDtoRole = typeof CashAdvanceProcessSourceDtoRole[keyof typeof CashAdvanceProcessSourceDtoRole];
+
+
+export const CashAdvanceProcessSourceDtoRole = {
+  ADVANCE_RELEASE: 'ADVANCE_RELEASE',
+  LIQUIDATION: 'LIQUIDATION',
+  REFUND: 'REFUND',
+  REIMBURSEMENT: 'REIMBURSEMENT',
+} as const;
+
+export interface CashAdvanceProcessSourceDto {
+  id: string;
+  no: string;
+  role: CashAdvanceProcessSourceDtoRole;
+}
+
+export interface CashAdvanceProcessSourcesResponseDto {
+  sources: CashAdvanceProcessSourceDto[];
 }
 
 export type CashAdvanceSettlementCandidateDtoPurpose = typeof CashAdvanceSettlementCandidateDtoPurpose[keyof typeof CashAdvanceSettlementCandidateDtoPurpose];
@@ -10497,7 +10610,10 @@ export interface UpdateCashAdvanceDto {
   cashAdvanceTypeId?: string;
   /** Expected arrival or activity completion date for event-based types. */
   expectedEventDate?: string;
-  /** Exact expected arrival/completion instant, including timezone. */
+  /**
+     * Exact expected arrival/completion instant, including timezone.
+     * @pattern T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$
+     */
   expectedEventAt?: string;
   /** Liquidation Term ID selected for this Cash Advance. */
   liquidationTermId?: string;
@@ -25073,6 +25189,26 @@ branchUnitId?: string;
 excludeId?: string;
 };
 
+export type CashAdvanceControllerProcessSourcesV1Params = {
+documentType: CashAdvanceControllerProcessSourcesV1DocumentType;
+/**
+ * @pattern ^[1-9]\d*$
+ */
+documentId: string;
+};
+
+export type CashAdvanceControllerProcessSourcesV1DocumentType = typeof CashAdvanceControllerProcessSourcesV1DocumentType[keyof typeof CashAdvanceControllerProcessSourcesV1DocumentType];
+
+
+export const CashAdvanceControllerProcessSourcesV1DocumentType = {
+  CV: 'CV',
+  DV: 'DV',
+  JV: 'JV',
+  AR: 'AR',
+  CR: 'CR',
+  OR: 'OR',
+} as const;
+
 export type CashAdvanceControllerVoucherSourceV1Params = {
 documentType: CashAdvanceControllerVoucherSourceV1DocumentType;
 /**
@@ -28668,4 +28804,3 @@ export interface WarehouseStockResponseDto {
   canEditOpening: boolean;
   itemOptions: WarehouseStockItemOptionResponseDto[];
 }
-

@@ -54,6 +54,10 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * Returns active expense Disbursement Types whose account is an active posting account. Requires Cash Advance Type or Cash Advance view permission.
+ * @summary List Cash Advance account options
+ */
 export const cashAdvanceTypeControllerAdvanceAccountsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -122,6 +126,9 @@ export function useCashAdvanceTypeControllerAdvanceAccountsV1<TData = Awaited<Re
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceTypeControllerAdvanceAccountsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List Cash Advance account options
+ */
 
 export function useCashAdvanceTypeControllerAdvanceAccountsV1<TData = Awaited<ReturnType<typeof cashAdvanceTypeControllerAdvanceAccountsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceTypeControllerAdvanceAccountsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}

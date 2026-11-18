@@ -4,28 +4,30 @@ import {
 	mapMasterAddOnDto,
 	mapMasterAddOnRecord,
 	mapMasterAddOnsResponse,
-	type MasterAddOnMutationApiResponse,
-	type MasterAddOnsApiResponse,
 } from "@gr8books/frontend/platform/services/master/add-ons/MasterAddOnApiMappers";
+import type {
+	MasterAddOnMutationResponseDto,
+	MasterAddOnsResponseDto,
+} from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
 	MasterAddOnFormValues,
 	MasterAddOnStatus,
 } from "@gr8books/frontend/platform/types/master/add-ons/MasterAddOnTypes";
 
 export async function getMasterAddOns() {
-	const response = await ApiClient.get<MasterAddOnsApiResponse>("/master/add-ons");
+	const response = await ApiClient.get<MasterAddOnsResponseDto>("/master/add-ons");
 
 	return mapMasterAddOnsResponse(response.data);
 }
 
 export async function createMasterAddOn(formValues: MasterAddOnFormValues) {
-	const response = await ApiClient.post<MasterAddOnMutationApiResponse>("/master/add-ons", mapMasterAddOnDto(formValues));
+	const response = await ApiClient.post<MasterAddOnMutationResponseDto>("/master/add-ons", mapMasterAddOnDto(formValues));
 
 	return { message: response.data.message, addOn: mapMasterAddOnRecord(response.data.addOn) };
 }
 
 export async function updateMasterAddOn(model: { recordId: string; formValues: MasterAddOnFormValues; isUsageAddOn?: boolean }) {
-	const response = await ApiClient.patch<MasterAddOnMutationApiResponse>(
+	const response = await ApiClient.patch<MasterAddOnMutationResponseDto>(
 		`/master/add-ons/${model.recordId}`,
 		mapMasterAddOnDto(model.formValues, model.isUsageAddOn),
 	);
@@ -34,7 +36,7 @@ export async function updateMasterAddOn(model: { recordId: string; formValues: M
 }
 
 export async function updateMasterAddOnStatus(model: { recordId: string; status: MasterAddOnStatus }) {
-	const response = await ApiClient.patch<MasterAddOnMutationApiResponse>(`/master/add-ons/${model.recordId}/status`, {
+	const response = await ApiClient.patch<MasterAddOnMutationResponseDto>(`/master/add-ons/${model.recordId}/status`, {
 		status: ApiStatusByStatus[model.status],
 	});
 

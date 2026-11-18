@@ -46,6 +46,7 @@ import type {
 import {
 	validateWorkspaceCompanyBranchForm,
 } from "@gr8books/frontend/platform/validations/workspace/companies/WorkspaceCompanyBranchValidation";
+import { AddOnBillingQueryKeys } from "@gr8books/frontend/platform/services/billing/AddOnBillingQueryKeys";
 
 export function useWorkspaceCompanyBranchManagementPanel({
 	cachedBranches,
@@ -136,7 +137,7 @@ export function useWorkspaceCompanyBranchManagementPanel({
 	const addOnQuoteQuery = useQuery({
 		enabled: isAddBranchOpen && Boolean(accessToken),
 		gcTime: 0,
-		queryKey: ["add-on-quote", company.id, addOnPurpose],
+		queryKey: AddOnBillingQueryKeys.quote(company.id, addOnPurpose),
 		queryFn: () => GetAddOnQuote(company.id, addOnPurpose),
 	});
 	const addOnQuote = addOnQuoteQuery.data?.requiresPayment

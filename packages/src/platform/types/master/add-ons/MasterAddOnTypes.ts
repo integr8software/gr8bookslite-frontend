@@ -1,3 +1,5 @@
+import type { MasterAddOnResponseDtoUsageMetric } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+
 export type MasterAddOnStatus = "Active" | "Inactive";
 
 export type MasterAddOnPricing = {
@@ -11,7 +13,7 @@ export type MasterAddOnModule = {
 	system: string;
 };
 
-export type MasterUsageMetric = "BRANCH" | "SATELLITE" | "USER";
+export type MasterUsageMetric = NonNullable<MasterAddOnResponseDtoUsageMetric>;
 
 export type MasterAddOnRecord = {
 	id: string;

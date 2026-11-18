@@ -26,6 +26,9 @@ import type {
 
 import type {
   CreateMasterAddOnDto,
+  MasterAddOnCompanyGrantResponseDto,
+  MasterAddOnMutationResponseDto,
+  MasterAddOnsResponseDto,
   UpdateMasterAddOnDto,
   UpdateMasterAddOnStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -61,7 +64,7 @@ export const masterAddOnsControllerListAddOnsV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<MasterAddOnsResponseDto>(
       {url: `/api/v1/master/add-ons`, method: 'GET', signal
     },
       options);
@@ -153,7 +156,7 @@ export const masterAddOnsControllerCreateAddOnV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<MasterAddOnMutationResponseDto>(
       {url: `/api/v1/master/add-ons`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createMasterAddOnDto, signal
@@ -217,7 +220,7 @@ export const masterAddOnsControllerUpdateAddOnV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<MasterAddOnMutationResponseDto>(
       {url: `/api/v1/master/add-ons/${addOnId}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateMasterAddOnDto, signal
@@ -281,7 +284,7 @@ export const masterAddOnsControllerUpdateStatusV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<MasterAddOnMutationResponseDto>(
       {url: `/api/v1/master/add-ons/${addOnId}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateMasterAddOnStatusDto, signal
@@ -345,7 +348,7 @@ export const masterAddOnsControllerGrantToCompanyV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<MasterAddOnCompanyGrantResponseDto>(
       {url: `/api/v1/master/add-ons/${addOnId}/companies/${companyId}`, method: 'POST', signal
     },
       options);
@@ -407,7 +410,7 @@ export const masterAddOnsControllerRevokeFromCompanyV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<MasterAddOnCompanyGrantResponseDto>(
       {url: `/api/v1/master/add-ons/${addOnId}/companies/${companyId}`, method: 'DELETE', signal
     },
       options);

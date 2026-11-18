@@ -14,6 +14,9 @@ import { useAddOnCheckoutCompletion } from "@gr8books/frontend/platform/hooks/bi
 import { GetManualPaymentAttemptStatus } from "@gr8books/frontend/platform/services/billing/ManualBillingApi";
 import { CreateWorkspaceCompany } from "@gr8books/frontend/platform/services/workspace/companies/WorkspaceCompanyApi";
 
+// Provider and invoice status reported by GetManualPaymentAttemptStatus once payment settles.
+const PaidStatus = "PAID";
+
 const ManualPaymentStatus = {
   cancelled: "cancelled",
   expired: "expired",
@@ -119,7 +122,7 @@ export default function ManualPaymentResultPage() {
     providerStatus === "FAILED" || providerStatus === "EXPIRED" || providerStatus === "CANCELED" || providerStatus === "CANCELLED";
   const addOnCompletion = useAddOnCheckoutCompletion({
     isAddOn: isAddOnReturn,
-    isPaid: (status === ManualPaymentStatus.success || status === ManualPaymentStatus.pending) && providerStatus === "PAID" && invoiceStatus === "PAID",
+    isPaid: (status === ManualPaymentStatus.success || status === ManualPaymentStatus.pending) && providerStatus === PaidStatus && invoiceStatus === PaidStatus,
     isTerminal:
       status === ManualPaymentStatus.failed ||
       status === ManualPaymentStatus.cancelled ||
@@ -195,7 +198,7 @@ export default function ManualPaymentResultPage() {
       return;
     }
 
-    if (providerStatus !== "PAID" || invoiceStatus !== "PAID" || !paymentAttemptId || hasStartedAdditionalCompanyCreationRef.current) {
+    if (providerStatus !== PaidStatus || invoiceStatus !== PaidStatus || !paymentAttemptId || hasStartedAdditionalCompanyCreationRef.current) {
       return;
     }
 

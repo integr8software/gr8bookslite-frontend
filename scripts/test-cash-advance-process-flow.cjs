@@ -197,3 +197,26 @@ test("Quick Entry and imports preserve entered arrival time", () => {
   const record = { cashAdvanceTypeId: "Travel", requestorCode: "E1", recipientCode: "E1", amount: "100", documentDate: "2026-11-20", dateNeeded: "", expectedEventDate: "2026-11-20T16:30:00Z", responsibilityCenter: "", projectName: "", paymentMethod: "", fromBankId: "", toBank: "", toAccountNo: "", particulars: "", remarks: "" };
   assert.equal(quickValidation.mapCashAdvanceQuickEntryImportRows([record], lookups)[0].expectedEventDate, "2026-11-21T00:30");
 });
+
+test("pending refund labels the settlement stage Return Fund", () => {
+  const stages = ref.createCashAdvanceWorkflowStages(summary({ outcome: null }), "For Refund");
+  assert.equal(stages.at(-1).code, "SETTLEMENT");
+  assert.equal(stages.at(-1).label, "Return Fund (AR/CR/OR)");
+  assert.ok(!stages.at(-1).href);
+});
+
+test("pending reimbursement labels the settlement stage Reimbursement", () => {
+  const stages = ref.createCashAdvanceWorkflowStages(summary({ outcome: "For Refund" }), "For Reimbursement");
+  assert.equal(stages.at(-1).label, "Reimbursement (CV/DV)");
+});
+
+test("no pending outcome keeps default stage label", () => {
+  assert.equal(ref.createCashAdvanceWorkflowStages(summary({ outcome: null }), null).at(-1).label, "Reimbursement (CV/DV)");
+  assert.equal(ref.createCashAdvanceWorkflowStages(summary({ outcome: "For Refund" })).at(-1).label, "Return Fund (AR/CR/OR)");
+});
+
+test("existing settlement documents win over pending outcome", () => {
+  const stages = ref.createCashAdvanceWorkflowStages(summary({ documents: [release("9", "AR", { purpose: "REFUND" })] }), "For Reimbursement");
+  assert.equal(stages.at(-1).references.length, 1);
+  assert.notEqual(stages.at(-1).label, "Reimbursement (CV/DV)");
+});

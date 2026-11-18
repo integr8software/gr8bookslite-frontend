@@ -39,7 +39,7 @@ function CashAdvanceProcessTrackerView({ tracker, ...props }: CashAdvanceProcess
     currentStep={currentStage}
     steps={[
       { code: "CA", label: "Cash Advance", documentNo: summary.transactionNo || tracker.source.no, href: getCashAdvanceViewLink(tracker.source.id) },
-      ...createCashAdvanceWorkflowStages(summary).map((stage) => isNew && stage.code === currentStage
+      ...createCashAdvanceWorkflowStages(summary, props.pendingOutcome).map((stage) => isNew && stage.code === currentStage
         ? { ...stage, documentNo: `New ${props.documentType}`, label: `${props.documentNo || "Unsaved"} · ${tracker.source.role === "REIMBURSEMENT" ? "Reimbursement" : tracker.source.role === "REFUND" ? "Refund" : tracker.source.role === "LIQUIDATION" ? "Liquidation" : "Release"}`, href: undefined, references: [...stage.references, { label: `New ${props.documentType} (Unsaved)`, href: undefined }] }
         : stage),
     ]}

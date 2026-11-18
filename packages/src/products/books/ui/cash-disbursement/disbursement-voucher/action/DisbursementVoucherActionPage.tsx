@@ -29,7 +29,7 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
 import { DisbursementVoucherActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherActionHeader";
-import { getCopiedCashAdvanceVoucherSources } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceProcessData";
+import { getCashAdvanceVoucherTrackerSources } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceProcessData";
 import { DisbursementVoucherProcessTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherProcessTracker";
 import { DisbursementVoucherBankInformationFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherBankInformationFields";
 import { getPaymentTypeDetailKind } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherPaymentFields";
@@ -150,11 +150,11 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isReimbursement = voucherAction.values.referenceModule === "Cash Advance Reimbursement";
   const isCashAdvanceRelease = !isReimbursement && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
-  const copiedProcessSources = getCopiedCashAdvanceVoucherSources(voucherAction.values.lineEntries);
+  const copiedProcessSources = getCashAdvanceVoucherTrackerSources(voucherAction.values.lineEntries, { isReadonly: voucherAction.isReadonly, documentId: voucherAction.existingVoucher?.id });
   const cashAdvanceProcess = useCashAdvanceProcessTracker({
     documentType: "DV", documentId: voucherAction.existingVoucher?.id,
     documentNo: voucherAction.values.voucherNo,
-    copiedSources: voucherAction.isReadonly ? undefined : copiedProcessSources,
+    copiedSources: copiedProcessSources,
   });
   const hasCashAdvanceSummary = cashAdvanceProcess.sources.length > 0;
   const isCashAdvanceFlow = isCashAdvanceRelease || isReimbursement || hasCashAdvanceSummary;
@@ -378,7 +378,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           tracker={cashAdvanceProcess}
           documentId={voucherAction.existingVoucher?.id}
           voucherNo={voucherAction.values.voucherNo}
-          copiedSources={voucherAction.isReadonly ? undefined : copiedProcessSources}
+          copiedSources={copiedProcessSources}
         />
       ) : hasPurchaseWorkflowSource ? (
       <ModuleTransactionTracker

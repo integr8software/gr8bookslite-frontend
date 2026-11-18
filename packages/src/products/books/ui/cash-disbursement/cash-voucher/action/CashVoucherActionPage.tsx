@@ -22,7 +22,7 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
 import { CashVoucherActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherActionHeader";
-import { getCopiedCashAdvanceVoucherSources } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceProcessData";
+import { getCashAdvanceVoucherTrackerSources } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceProcessData";
 import { CashVoucherProcessTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherProcessTracker";
 import { CashVoucherReferenceSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherReferenceSection";
 import { CashVoucherApprovalAuditSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherApprovalAuditSection";
@@ -127,11 +127,11 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isReimbursement = voucherAction.values.referenceModule === "Cash Advance Reimbursement";
   const isCashAdvanceRelease = !isReimbursement && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
-  const copiedProcessSources = getCopiedCashAdvanceVoucherSources(voucherAction.values.lineEntries);
+  const copiedProcessSources = getCashAdvanceVoucherTrackerSources(voucherAction.values.lineEntries, { isReadonly: voucherAction.isReadonly, documentId: voucherAction.existingVoucher?.id });
   const cashAdvanceProcess = useCashAdvanceProcessTracker({
     documentType: "CV", documentId: voucherAction.existingVoucher?.id,
     documentNo: voucherAction.values.voucherNo,
-    copiedSources: voucherAction.isReadonly ? undefined : copiedProcessSources,
+    copiedSources: copiedProcessSources,
   });
   const hasCashAdvanceSummary = cashAdvanceProcess.sources.length > 0;
   const isCashAdvanceFlow = isCashAdvanceRelease || isReimbursement || hasCashAdvanceSummary;
@@ -203,7 +203,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           tracker={cashAdvanceProcess}
           documentId={voucherAction.existingVoucher?.id}
           voucherNo={voucherAction.values.voucherNo}
-          copiedSources={voucherAction.isReadonly ? undefined : copiedProcessSources}
+          copiedSources={copiedProcessSources}
         />
       ) : null}
       {isCashAdvanceRelease && !voucherAction.isReadonly && !voucherAction.isSubmitting && !linkedJournal.isLoading && !linkedJournal.isError && !linkedJournal.data ? <div className="flex justify-end"><button type="button" className="rounded-md border border-skyblue/40 px-3 py-2 text-sm font-semibold text-skyblue" onClick={() => void handleCreateJournal()}>Continue to Journal Voucher</button></div> : null}

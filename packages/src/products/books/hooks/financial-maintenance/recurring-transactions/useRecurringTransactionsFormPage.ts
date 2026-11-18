@@ -20,7 +20,6 @@ import type {
   RecurringGenerationMode,
   RecurringScheduleItem,
   RecurringTransactionEntryLine,
-  RecurringTransactionFormTab,
   RecurringTransactionTemplate,
   RecurringTransactionType,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/recurring-transactions/RecurringTransactionsTypes";
@@ -32,7 +31,8 @@ export function useRecurringTransactionsFormPage() {
   const recordId = params?.recordId as string | undefined;
 
   const isEdit = Boolean(recordId);
-  const [activeTab, setActiveTab] = useState<RecurringTransactionFormTab>("details");
+  const [recordMissing, setRecordMissing] = useState(false);
+  const [templateStatus, setTemplateStatus] = useState<RecurringTransactionTemplate["status"]>("Draft");
 
   // Form State
   const [templateName, setTemplateName] = useState(BlankNewTemplate.templateName);
@@ -61,7 +61,6 @@ export function useRecurringTransactionsFormPage() {
   // Validation & Notifications
   const [notifyPreparer, setNotifyPreparer] = useState<boolean>(BlankNewTemplate.notifyPreparer);
   const [routeForApproval, setRouteForApproval] = useState<boolean>(BlankNewTemplate.routeForApproval);
-  const [preventDuplicates, setPreventDuplicates] = useState<boolean>(BlankNewTemplate.preventDuplicates);
   const [sendAlertOnFailure, setSendAlertOnFailure] = useState<boolean>(BlankNewTemplate.sendAlertOnFailure);
 
   // Default Line Entries
@@ -75,7 +74,9 @@ export function useRecurringTransactionsFormPage() {
   useEffect(() => {
     if (recordId) {
       const existing = getRecurringTemplateById(recordId);
+      setRecordMissing(!existing);
       if (existing) {
+        setTemplateStatus(existing.status);
         setTemplateName(existing.templateName);
         setGenerationMode(existing.generationMode);
         setTransactionType(existing.transactionType);
@@ -98,7 +99,6 @@ export function useRecurringTransactionsFormPage() {
         setAutoPauseOnFailure(existing.autoPauseOnFailure);
         setNotifyPreparer(existing.notifyPreparer);
         setRouteForApproval(existing.routeForApproval);
-        setPreventDuplicates(existing.preventDuplicates);
         setSendAlertOnFailure(existing.sendAlertOnFailure);
         if (existing.entries && existing.entries.length > 0) {
           setEntries(existing.entries);
@@ -107,21 +107,11 @@ export function useRecurringTransactionsFormPage() {
     }
   }, [recordId]);
 
-  // Derived next run date
-  const nextRunDate = useMemo(() => {
-    if (!startDate) return "Oct 01, 2025";
-    try {
-      const d = new Date(startDate);
-      return d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
-    } catch {
-      return startDate;
-    }
-  }, [startDate]);
-
-  // Auto-calculated upcoming schedules
+  // Preview only. The server remains responsible for authoritative execution dates.
   const upcomingSchedules = useMemo<RecurringScheduleItem[]>(() => {
-    return generateUpcomingSchedules(amount, startDate, frequency, dayOfMonth);
-  }, [amount, startDate, frequency, dayOfMonth]);
+    return generateUpcomingSchedules(amount, startDate, frequency, dayOfMonth, repeatEvery, noEndDate ? undefined : endDate, skipWeekendsHolidays);
+  }, [amount, startDate, frequency, dayOfMonth, repeatEvery, noEndDate, endDate, skipWeekendsHolidays]);
+  const nextRunDate = upcomingSchedules[0]?.transactionDate ?? "No upcoming run";
 
   // Entry Line Handlers
   const handleAddLine = useCallback(() => {
@@ -184,10 +174,6 @@ export function useRecurringTransactionsFormPage() {
   );
 
   // Navigation
-  const handleBack = useCallback(() => {
-    router.push(RecurringTransactionsHref);
-  }, [router]);
-
   // Save / Submit
   const handleSave = useCallback(
     (asDraft = false) => {
@@ -205,9 +191,17 @@ export function useRecurringTransactionsFormPage() {
         repeatEvery: Number(repeatEvery),
         dayOfMonth: Number(dayOfMonth),
         startDate,
+        endDate,
+        noEndDate,
+        entries,
       };
 
       if (!asDraft) {
+        if (upcomingSchedules.length === 0) {
+          setErrors({ startDate: "This schedule has no upcoming run" });
+          toast.error("This schedule has no upcoming run.");
+          return;
+        }
         const result = recurringTransactionTemplateSchema.safeParse(validationPayload);
         if (!result.success) {
           const fieldErrors: Record<string, string> = {};
@@ -257,7 +251,7 @@ export function useRecurringTransactionsFormPage() {
         autoPauseOnFailure,
         notifyPreparer,
         routeForApproval,
-        preventDuplicates,
+        preventDuplicates: true,
         sendAlertOnFailure,
         entries,
         upcomingSchedules,
@@ -302,7 +296,6 @@ export function useRecurringTransactionsFormPage() {
       autoPauseOnFailure,
       notifyPreparer,
       routeForApproval,
-      preventDuplicates,
       sendAlertOnFailure,
       entries,
       upcomingSchedules,
@@ -315,8 +308,8 @@ export function useRecurringTransactionsFormPage() {
 
   return {
     isEdit,
-    activeTab,
-    setActiveTab,
+    recordMissing,
+    templateStatus,
     templateName,
     setTemplateName,
     generationMode,
@@ -362,8 +355,6 @@ export function useRecurringTransactionsFormPage() {
     setNotifyPreparer,
     routeForApproval,
     setRouteForApproval,
-    preventDuplicates,
-    setPreventDuplicates,
     sendAlertOnFailure,
     setSendAlertOnFailure,
     entries,
@@ -374,7 +365,6 @@ export function useRecurringTransactionsFormPage() {
     upcomingSchedules,
     errors,
     isSubmitting,
-    handleBack,
     handleSave,
   };
 }

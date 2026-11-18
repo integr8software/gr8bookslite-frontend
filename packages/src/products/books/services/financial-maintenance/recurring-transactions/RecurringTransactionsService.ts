@@ -15,7 +15,7 @@ export function loadRecurringTemplates(): RecurringTransactionTemplate[] {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           const normalized = parsed.map((item: RecurringTransactionTemplate) => {
             if (item.templateName === "Internet Subcription") {
               return { ...item, templateName: "Internet Subscription" };
@@ -75,7 +75,7 @@ export function upsertRecurringTemplate(template: RecurringTransactionTemplate):
 export function toggleRecurringTemplateStatus(id: string): RecurringTransactionTemplate[] {
   const all = loadRecurringTemplates();
   const updated = all.map((t) => {
-    if (t.id === id) {
+    if (t.id === id && (t.status === "Active" || t.status === "Paused")) {
       const newStatus: RecurringTransactionTemplate["status"] = t.status === "Active" ? "Paused" : "Active";
       return {
         ...t,

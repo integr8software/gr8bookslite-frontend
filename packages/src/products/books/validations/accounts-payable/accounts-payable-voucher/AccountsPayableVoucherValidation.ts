@@ -38,11 +38,31 @@ const accountsPayableVoucherHeaderSchema = z.object({
   status: z.string().trim().min(1, "Enter a status."),
 });
 
-const accountsPayableVoucherExpenseLineSchema = z.object({
-  expenseAccountCode: z.string().trim().min(1, "Enter an account code."),
-  expenseType: z.string().trim().min(1, "Enter an expense type."),
-  amount: z.number().refine((value) => Math.abs(value) > 0, "Enter a non-zero amount."),
-});
+const AccountsPayableVoucherInvalidEwtPercentMessage = "EWT % must be between 0 and 100. Re-select the EWT code.";
+const AccountsPayableVoucherInvalidVatPercentMessage = "VAT % must be between 0 and 100. Re-select the VAT code.";
+
+function isValidTaxPercent(value: number | undefined) {
+  const percent = Number(value || 0);
+  return Number.isFinite(percent) && percent >= 0 && percent <= 100;
+}
+
+const accountsPayableVoucherExpenseLineSchema = z
+  .object({
+    expenseAccountCode: z.string().trim().min(1, "Enter an account code."),
+    expenseType: z.string().trim().min(1, "Enter an expense type."),
+    amount: z.number().refine((value) => Math.abs(value) > 0, "Enter a non-zero amount."),
+    atcPercent: z.number().optional(),
+    vatPercent: z.number().optional(),
+  })
+  // Tax rates are reported on the code dropdowns, which are where the user fixes them.
+  .superRefine((line, context) => {
+    if (!isValidTaxPercent(line.atcPercent)) {
+      context.addIssue({ code: "custom", path: ["atc"], message: AccountsPayableVoucherInvalidEwtPercentMessage });
+    }
+    if (!isValidTaxPercent(line.vatPercent)) {
+      context.addIssue({ code: "custom", path: ["vat"], message: AccountsPayableVoucherInvalidVatPercentMessage });
+    }
+  });
 
 const accountsPayableVoucherAccountingEntrySchema = z.object({
   accountCode: z.string().trim().min(1, "Enter an account code."),
@@ -105,6 +125,13 @@ function validateExpenseLines(values: AccountsPayableVoucherFormValues, errors: 
 
   if (Math.abs(expenseTotals.totalAmountDue - values.amount) >= 0.001) {
     errors.expenseLines = "Expense total payable must match the voucher amount.";
+  }
+
+  const lineErrors = Object.values(errors.expenseLineErrors ?? {});
+  if (lineErrors.some((lineError) => lineError.atc === AccountsPayableVoucherInvalidEwtPercentMessage)) {
+    errors.expenseLines = AccountsPayableVoucherInvalidEwtPercentMessage;
+  } else if (lineErrors.some((lineError) => lineError.vat === AccountsPayableVoucherInvalidVatPercentMessage)) {
+    errors.expenseLines = AccountsPayableVoucherInvalidVatPercentMessage;
   }
 }
 

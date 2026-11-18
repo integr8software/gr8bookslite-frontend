@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,11 +7,10 @@ import {
   RecurringTransactionsAddHref,
   RecurringTransactionsEditHref,
 } from "@gr8books/frontend/products/books/constants/financial-maintenance/recurring-transactions/RecurringTransactionsConstants";
-import { getInitialStatistics } from "@gr8books/frontend/products/books/data/financial-maintenance/recurring-transactions/RecurringTransactionsData";
+import { generateUpcomingSchedules } from "@gr8books/frontend/products/books/data/financial-maintenance/recurring-transactions/RecurringTransactionsData";
 import {
   deleteRecurringTemplate,
   loadRecurringTemplates,
-  saveRecurringTemplates,
   toggleRecurringTemplateStatus,
   upsertRecurringTemplate,
 } from "@gr8books/frontend/products/books/services/financial-maintenance/recurring-transactions/RecurringTransactionsService";
@@ -25,14 +24,15 @@ const initialFilterValues: RecurringTransactionsFilterValues = {
   transactionType: "All Types",
   frequency: "All Frequencies",
   status: "All Statuses",
-  dateRangeStart: "Sep 01, 2025",
-  dateRangeEnd: "Sep 30, 2025",
+  generationMode: "All Modes",
+  dateRangeStart: "",
+  dateRangeEnd: "",
   searchQuery: "",
 };
 
 export function useRecurringTransactionsListPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<RecurringTransactionsTab>("templates");
+  const [activeTab, setActiveTab] = useState<RecurringTransactionsTab>("dashboard");
   const [templates, setTemplates] = useState<RecurringTransactionTemplate[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("rt-1001");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -49,6 +49,31 @@ export function useRecurringTransactionsListPage() {
     }
   }, []);
 
+  useEffect(() => {
+    const syncTab = () => {
+      const tab = new URLSearchParams(window.location.search).get("tab");
+      if (tab === "dashboard" || tab === "templates" || tab === "generated" || tab === "history") setActiveTab(tab);
+    };
+    syncTab();
+    window.addEventListener("popstate", syncTab);
+    return () => window.removeEventListener("popstate", syncTab);
+  }, []);
+
+  const handleTabChange = useCallback((tab: RecurringTransactionsTab) => {
+    setActiveTab(tab);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab);
+    window.history.pushState(null, "", url);
+  }, []);
+
+  const scheduledTemplates = useMemo(() => templates.map((template) => {
+    const upcoming = generateUpcomingSchedules(
+      template.amount, template.startDate, template.frequency, template.dayOfMonth,
+      template.repeatEvery, template.noEndDate ? undefined : template.endDate, template.skipWeekendsHolidays,
+    );
+    return { ...template, nextRunDate: upcoming[0]?.transactionDate ?? "No upcoming run", upcomingSchedules: upcoming };
+  }), [templates]);
+
   const refreshTemplates = useCallback(() => {
     const loaded = loadRecurringTemplates();
     setTemplates(loaded);
@@ -56,7 +81,7 @@ export function useRecurringTransactionsListPage() {
 
   // Filter logic
   const filteredTemplates = useMemo(() => {
-    return templates.filter((item) => {
+    return scheduledTemplates.filter((item) => {
       // Search query
       if (filters.searchQuery.trim()) {
         const q = filters.searchQuery.toLowerCase();
@@ -84,24 +109,28 @@ export function useRecurringTransactionsListPage() {
         return false;
       }
 
+      if (filters.generationMode !== "All Modes" && item.generationMode !== filters.generationMode) return false;
+      const nextDate = item.upcomingSchedules[0]?.transactionDate;
+      if ((filters.dateRangeStart || filters.dateRangeEnd) && !nextDate) return false;
+      if (nextDate) {
+        const parsed = new Date(nextDate);
+        const day = `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+        if (filters.dateRangeStart && day < filters.dateRangeStart) return false;
+        if (filters.dateRangeEnd && day > filters.dateRangeEnd) return false;
+      }
+
       return true;
     });
-  }, [templates, filters]);
+  }, [scheduledTemplates, filters]);
 
   // Selected template for the preview cards
   const selectedTemplate = useMemo(() => {
     return (
-      templates.find((item) => item.id === selectedTemplateId) ||
+      filteredTemplates.find((item) => item.id === selectedTemplateId) ||
       filteredTemplates[0] ||
-      templates[0] ||
       null
     );
-  }, [templates, filteredTemplates, selectedTemplateId]);
-
-  // Statistics
-  const statistics = useMemo(() => {
-    return getInitialStatistics(templates);
-  }, [templates]);
+  }, [filteredTemplates, selectedTemplateId]);
 
   // Checkbox selection
   const handleToggleSelectRow = useCallback((id: string) => {
@@ -117,7 +146,7 @@ export function useRecurringTransactionsListPage() {
   }, []);
 
   const handleToggleSelectAll = useCallback(() => {
-    if (selectedIds.size === filteredTemplates.length) {
+    if (filteredTemplates.length > 0 && filteredTemplates.every((template) => selectedIds.has(template.id))) {
       setSelectedIds(new Set());
     } else {
       setSelectedIds(new Set(filteredTemplates.map((t) => t.id)));
@@ -134,6 +163,24 @@ export function useRecurringTransactionsListPage() {
     setFilters(initialFilterValues);
     setCurrentPage(1);
   }, []);
+
+  const handleExport = useCallback(() => {
+    const columns = ["Template", "Type", "Party", "Frequency", "Next Run", "Generation Mode", "Amount", "Currency", "Status"];
+    const escape = (value: string | number) => {
+      const raw = String(value);
+      const safe = /^[\s]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replaceAll('"', '""')}"`;
+    };
+    const csv = [columns, ...filteredTemplates.map((item) => [item.templateName, item.transactionType, item.party, item.frequency, item.nextRunDate, item.generationMode, item.amount, item.currency, item.status])]
+      .map((row) => row.map(escape).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "recurring-templates.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }, [filteredTemplates]);
 
   // Actions
   const handleAddNew = useCallback(() => {
@@ -190,8 +237,9 @@ export function useRecurringTransactionsListPage() {
 
   return {
     activeTab,
-    setActiveTab,
+    setActiveTab: handleTabChange,
     templates,
+    scheduledTemplates,
     filteredTemplates,
     selectedTemplate,
     selectedTemplateId,
@@ -202,11 +250,11 @@ export function useRecurringTransactionsListPage() {
     filters,
     setFilterField,
     handleResetFilters,
+    handleExport,
     rowsPerPage,
     setRowsPerPage,
     currentPage,
     setCurrentPage,
-    statistics,
     handleAddNew,
     handleEdit,
     handleToggleStatus,

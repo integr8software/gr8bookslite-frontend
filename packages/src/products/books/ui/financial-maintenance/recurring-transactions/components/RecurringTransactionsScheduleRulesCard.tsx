@@ -39,6 +39,7 @@ type RecurringTransactionsScheduleRulesCardProps = {
   setSkipWeekendsHolidays: (value: boolean) => void;
   autoPauseOnFailure: boolean;
   setAutoPauseOnFailure: (value: boolean) => void;
+  errors?: Record<string, string>;
 };
 
 export function RecurringTransactionsScheduleRulesCard({
@@ -59,6 +60,7 @@ export function RecurringTransactionsScheduleRulesCard({
   setSkipWeekendsHolidays,
   autoPauseOnFailure,
   setAutoPauseOnFailure,
+  errors = {},
 }: RecurringTransactionsScheduleRulesCardProps) {
   return (
     <div className="rounded-md border border-darknavy/10 bg-white p-6 shadow-sm">
@@ -140,7 +142,7 @@ export function RecurringTransactionsScheduleRulesCard({
 
         {/* Start Date */}
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-darknavy">
+          <label htmlFor="recurring-startDate" className="text-xs font-semibold text-darknavy">
             Start Date <span className="text-red-500">*</span>
           </label>
           <div className="relative flex h-10 w-full items-center justify-between rounded-md border border-darknavy/15 bg-white px-3 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
@@ -150,16 +152,20 @@ export function RecurringTransactionsScheduleRulesCard({
             <Calendar className="h-4 w-4 text-darknavy/50 shrink-0" />
             <input
               type="date"
+              id="recurring-startDate"
+              aria-label="Start Date"
+              aria-invalid={Boolean(errors.startDate)}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
           </div>
+          {errors.startDate && <span role="alert" className="text-[11px] text-red-600">{errors.startDate}</span>}
         </div>
 
         {/* End Date */}
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-darknavy">End Date</label>
+          <label htmlFor="recurring-endDate" className="text-xs font-semibold text-darknavy">End Date</label>
           <div
             className={`relative flex h-10 w-full items-center justify-between rounded-md border px-3 transition-colors ${
               noEndDate
@@ -173,12 +179,16 @@ export function RecurringTransactionsScheduleRulesCard({
             <Calendar className={`h-4 w-4 shrink-0 ${noEndDate ? "text-darknavy/25" : "text-darknavy/50"}`} />
             <input
               type="date"
+              id="recurring-endDate"
+              aria-label="End Date"
+              aria-invalid={Boolean(errors.endDate)}
               disabled={noEndDate}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
             />
           </div>
+          {errors.endDate && <span role="alert" className="text-[11px] text-red-600">{errors.endDate}</span>}
         </div>
 
         {/* No End Date */}
@@ -240,11 +250,11 @@ export function RecurringTransactionsScheduleRulesCard({
           </button>
           <div className="flex flex-col">
             <div className="flex items-center gap-1">
-              <span className="text-xs font-bold text-darknavy">Skip Weekends / Holidays</span>
+              <span className="text-xs font-bold text-darknavy">Move weekend runs</span>
               <HelpCircle className="h-3.5 w-3.5 text-darknavy/40 shrink-0" />
             </div>
             <p className="text-[11px] leading-tight text-darknavy/60">
-              Move to next business day if the run date falls on a weekend or holiday.
+              Preview moves Saturday and Sunday runs to Monday. Holiday calendars require a connected service.
             </p>
           </div>
         </div>

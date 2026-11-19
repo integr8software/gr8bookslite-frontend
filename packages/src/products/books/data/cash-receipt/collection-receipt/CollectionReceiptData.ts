@@ -618,3 +618,15 @@ export function getCashAdvanceReference(referenceText: string) {
       .trim() ?? ""
   );
 }
+
+/**
+ * Reference the receipt workflow tracker uses to find the source chain (SQ → SO → DR → SI, or SQS → SVI).
+ * The saved reference wins; a receipt opened from a source record falls back to that record's number.
+ */
+export function resolveReceiptWorkflowReferenceNo(
+  referenceNo: string | null | undefined,
+  linkedSourceNo?: string | null,
+  urlSourceNo?: string | null,
+) {
+  return [referenceNo, linkedSourceNo, urlSourceNo].map((value) => value?.trim() ?? "").find(Boolean) ?? "";
+}

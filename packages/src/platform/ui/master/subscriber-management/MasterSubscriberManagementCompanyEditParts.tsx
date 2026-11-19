@@ -662,10 +662,10 @@ export function CompanyInformationEditSection({
                 <input
                   className={CompanyEditInputClassName}
                   inputMode="numeric"
-                  maxLength={18}
+                  maxLength={17}
                   name="tin"
                   onChange={(event) => updateField("tin", FormatTinNumber(event.target.value))}
-                  placeholder="123-456-789-000000"
+                  placeholder="123-456-789-00000"
                   value={values.tin ?? ""}
                 />
               </CompanyEditField>

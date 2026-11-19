@@ -69,9 +69,16 @@ export async function GetWorkspaceUsers() {
 
 export async function CreateWorkspaceUser(
   values: WorkspaceCompanyUserFormValues,
+  addOnPayments?: { companyId: string; paymentAttemptId: string | number }[],
 ) {
   const response = await workspaceUsersControllerCreateV1(
-    MapWorkspaceUserFormToRequest(values),
+    {
+      ...MapWorkspaceUserFormToRequest(values),
+      addOnPayments: addOnPayments?.map((payment) => ({
+        companyId: Number(payment.companyId),
+        paymentAttemptId: Number(payment.paymentAttemptId),
+      })),
+    },
     {
       timeout: WorkspaceUserMutationTimeoutMs,
     },

@@ -7,7 +7,7 @@ import {
 	MasterAddOnsHref,
 	getMasterAddOnEditHref,
 } from "@gr8books/frontend/platform/constants/master/add-ons/MasterAddOnConstants";
-import { MasterAddOnMockRecords } from "@gr8books/frontend/platform/data/master/add-ons/MasterAddOnMockData";
+import { useMasterAddOnsQuery } from "@gr8books/frontend/platform/hooks/master/add-ons/useMasterAddOnsQuery";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
@@ -22,9 +22,14 @@ type MasterAddOnDetailsPageProps = {
 export function MasterAddOnDetailsPage({
 	recordId,
 }: MasterAddOnDetailsPageProps) {
-	const record = MasterAddOnMockRecords.find(
+	const addOnsQuery = useMasterAddOnsQuery();
+	const record = [...(addOnsQuery.data?.addOns ?? []), ...(addOnsQuery.data?.usageAddOns ?? [])].find(
 		(candidate) => candidate.id === recordId,
 	);
+
+	if (addOnsQuery.isLoading) {
+		return <p className="p-6 text-sm font-semibold text-darknavy/52">Loading add-on…</p>;
+	}
 
 	if (!record) {
 		return (
@@ -109,9 +114,9 @@ export function MasterAddOnDetailsPage({
 				</div>
 				<DetailPanel title="Included Modules">
 					<div className="grid gap-3">
-						{record.featureIds.map((featureId) => (
+						{record.modules.map((module) => (
 							<div
-								key={featureId}
+								key={module.code}
 								className="flex items-start gap-3 rounded-lg border border-darknavy/10 bg-offwhite/45 px-3 py-2"
 							>
 								<span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-skyblue/12 text-darknavy">
@@ -121,7 +126,8 @@ export function MasterAddOnDetailsPage({
 									/>
 								</span>
 								<p className="text-sm font-medium leading-6 text-darknavy/72">
-									{featureId}
+									{module.name}{" "}
+									<span className="text-xs text-darknavy/48">{module.code}</span>
 								</p>
 							</div>
 						))}

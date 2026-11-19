@@ -47,6 +47,9 @@ type SalesLineControls = {
   useSummaryColumnOrder?: boolean;
   onAddItem?: (rowId: string) => void;
   onAddDiscount?: (rowId: string) => void;
+  /** Highest quantity a row may hold, such as the remaining SQ balance on a linked SO line. */
+  getQuantityLimit?: (rowId: string) => number | undefined;
+  onQuantityLimitExceeded?: (limit: number) => void;
 };
 
 type SalesQuotationEntryUpdater = (rowId: string, updates: Partial<SalesQuotationItem>) => void;
@@ -321,6 +324,8 @@ function SalesQuotationEntryCell({
         name={fieldName}
         value={value}
         readOnly={isReadonly}
+        maxValue={column.id === "quantity" ? controls.getQuantityLimit?.(row.id) : undefined}
+        onMaxExceeded={column.id === "quantity" ? controls.onQuantityLimitExceeded : undefined}
         onValueChange={(nextValue) => onUpdateEntry(row.id, { [column.id]: Number(nextValue) })}
         className={entryCellControlClassName("text-right tabular-nums")}
       />

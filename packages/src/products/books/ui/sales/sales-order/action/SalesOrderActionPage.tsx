@@ -109,16 +109,11 @@ export function SalesOrderActionPage() {
       .filter((item) => item.deliveredQuantity !== undefined)
       .map((item) => [item.id, item.deliveredQuantity ?? 0]),
   );
-  const remainingDeliveryQuantities = new Map(
-    page.values.items.map((item) => [item.id, Math.max(0, Number(item.quantity) - (deliveredQuantities.get(item.id) ?? 0))]),
-  );
   const totalOrderQuantity = page.values.items.reduce((sum, item) => sum + Number(item.quantity), 0);
   const totalQuotationQuantity = sourceQuotation?.items.reduce((sum, item) => sum + Number(item.quantity), 0);
   const totalRemainingQuantity = totalQuotationQuantity === undefined ? undefined : [...remainingByQuotationLine.values()].reduce((sum, quantity) => sum + quantity, 0);
   const totalDeliveredQuantity = [...deliveredQuantities.values()].reduce((sum, quantity) => sum + quantity, 0);
-  const hasPostedDeliveryReceipt = page.existingOrder?.hasPostedDeliveryReceipt === true;
-  const totalRemainingDeliveryQuantity = [...remainingDeliveryQuantities.values()].reduce((sum, quantity) => sum + quantity, 0);
-  const partyOptions = useMemo(() => {
+  const hasPostedDeliveryReceipt = page.existingOrder?.hasPostedDeliveryReceipt === true;  const partyOptions = useMemo(() => {
     const options = parties
       .filter((party) => party.status === PartyInformationActiveStatus && party.partyCodeNo.trim())
       .map((party) => ({
@@ -285,9 +280,7 @@ export function SalesOrderActionPage() {
         ) : null}
         <SalesOrderEntrySection
           canEditDiscount={page.canEditDiscount}
-          deliveredQuantities={deliveredQuantities}
-          remainingDeliveryQuantities={remainingDeliveryQuantities}
-          error={page.errors.items}
+          deliveredQuantities={deliveredQuantities}          error={page.errors.items}
           isQuotationLinked={Boolean(page.values.referenceNo)}
           quantityLimits={page.values.referenceNo ? quantityLimits : new Map()}
           quotedQuantities={quotedQuantities}
@@ -305,7 +298,7 @@ export function SalesOrderActionPage() {
         title="Sales Order Totals"
         rowOptions={["Gross Amount", "Discount", "Net of VAT", "VAT"]}
         summaryAside={
-          <dl className="grid content-start grid-cols-2 gap-x-4 gap-y-2 text-sm tabular-nums text-darknavy">
+          <dl className="grid w-fit content-start grid-cols-[auto_auto] gap-x-8 gap-y-2 text-sm tabular-nums text-darknavy">
             {totalQuotationQuantity === undefined ? null : (
               <>
                 <dt>SQ Quantity</dt>
@@ -319,10 +312,7 @@ export function SalesOrderActionPage() {
             {page.existingOrder ? (
               <>
                 <dt>Delivered Quantity</dt>
-                <dd className="text-right">{formatQuantity(totalDeliveredQuantity)}</dd>
-                <dt>To Deliver</dt>
-                <dd className="text-right">{formatQuantity(totalRemainingDeliveryQuantity)}</dd>
-              </>
+                <dd className="text-right">{formatQuantity(totalDeliveredQuantity)}</dd>              </>
             ) : null}
           </dl>
         }

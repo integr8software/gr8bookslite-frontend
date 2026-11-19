@@ -545,11 +545,11 @@ function CollectionReceiptLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage = "No linked Cash Advance references.",
+  emptyMessage,
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<CollectionReceiptLinkedReferenceOptions, "rows">) {
-  const { mergedRows, isLoading, isError, hasLinkedRows, retry } = useCollectionReceiptLinkedReferences({
+  const { mergedRows, isLoading, isError, hasLinkedRows, hasCashAdvanceSource, retry } = useCollectionReceiptLinkedReferences({
     referenceText,
     sourceCashAdvanceNo,
     sourceDocument,
@@ -562,12 +562,12 @@ function CollectionReceiptLinkedReferenceTable({
     <>
       {isLoading ? (
         <p role="status" className="text-sm">
-          Loading Cash Advance references...
+          Loading linked references...
         </p>
       ) : null}
       {isError ? (
         <p role="alert" className="text-sm">
-          Could not load Cash Advance references.{" "}
+          {hasCashAdvanceSource ? "Could not load Cash Advance references." : "Could not load linked references."}{" "}
           <button type="button" className="underline" onClick={retry}>
             Retry
           </button>
@@ -576,7 +576,7 @@ function CollectionReceiptLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage ?? (hasCashAdvanceSource ? "No linked Cash Advance references." : "No linked references.")}</p>) : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />

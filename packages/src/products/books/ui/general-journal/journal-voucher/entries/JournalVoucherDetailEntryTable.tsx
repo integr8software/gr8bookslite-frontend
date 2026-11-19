@@ -13,7 +13,7 @@ import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
 import { getJournalVoucherVisibleDetails } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherLiquidationSummaryData";
-import { JournalVoucherExpensesToLiquidateTitle, JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { JournalVoucherLiquidationDetailsTitle, JournalVoucherLiquidationVendorNameLabel, JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 type DetailRow = JournalVoucherSourceDetail & { id: string; transactionDetail: string };
@@ -48,7 +48,9 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
     protectedColumnIds: protectedColumns,
   });
   const columnLabel = (id: DetailColumnId) =>
-    id === "grossAmount" && (preferences.columnLabels[id] === "Gross Amount" || preferences.columnLabels[id] === "Amount")
+    id === "partyName" && isCashAdvanceProcess && preferences.columnLabels[id] === labels.partyName
+      ? JournalVoucherLiquidationVendorNameLabel
+      : id === "grossAmount" && (preferences.columnLabels[id] === "Gross Amount" || preferences.columnLabels[id] === "Amount")
       ? page.isCashAdvanceExpenseFlow ? "Amount" : "Gross Amount"
       : preferences.columnLabels[id];
   const rows = useMemo<DetailRow[]>(() => details.map((detail, index) => ({
@@ -174,7 +176,7 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
       collapseOnHeaderClick
       sectionNumber={4}
       addButtonLabel="Add Entry"
-      title={isCashAdvanceProcess ? JournalVoucherExpensesToLiquidateTitle : "Transaction Details"}
+      title={isCashAdvanceProcess ? JournalVoucherLiquidationDetailsTitle : "Transaction Details"}
       emptyRowLabel="row"
       error={page.errors.sourceDetails ?? page.errors.lines ?? page.errors.balance}
       columns={columns}

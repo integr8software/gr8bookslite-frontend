@@ -46,7 +46,7 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { CollectionReceiptActionHeader } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptActionHeader";
 import { CollectionReceiptDetailsForm } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptDetailsForm";
 import { CollectionReceiptEntries } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/entries/CollectionReceiptEntries";
-import { calculateCollectionReceiptTotals, CollectionReceiptCopySources, formatCollectionReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
+import { calculateCollectionReceiptTotals, CollectionReceiptCopySources, formatCollectionReceiptAmount, resolveReceiptWorkflowReferenceNo } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { CollectionReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/overview/CollectionReceiptNotFound";
 import { openCollectionReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/reports/CollectionReceiptPdf";
@@ -233,6 +233,7 @@ function CollectionReceiptActionInner<TReceipt>({
     selectedSalesInvoiceRecord ??
     selectedSourceRecords[0];
   const isSalesInvoiceSource = linkedSourceRecord?.source === "Sales Invoice" || sourceKey === "sales invoice";
+  const workflowReferenceNo = resolveReceiptWorkflowReferenceNo(receiptForm.values.referenceNo, linkedSourceRecord?.sourceNo, sourceNo);
   const sourceInvoiceDiscountRows = salesInvoices.flatMap((invoice) => {
     const linkedById = isSalesInvoiceSource && linkedSourceRecord?.sourceRecordId === invoice.id;
     const linkedByNumber = referenceNumbers.includes(invoice.invoiceNo);
@@ -247,7 +248,8 @@ function CollectionReceiptActionInner<TReceipt>({
 
   useEffect(() => {
     if (mode !== "add" || !sourceId || !sourceKey || appliedSourceId.current === sourceId) return;
-    if (receiptForm.restoredLocalDraftRef.current) {
+    // A restored draft that is already linked keeps its data; an unlinked draft takes the URL source.
+    if (receiptForm.restoredLocalDraftRef.current && receiptForm.values.referenceNo.trim()) {
       appliedSourceId.current = sourceId;
       return;
     }
@@ -257,7 +259,7 @@ function CollectionReceiptActionInner<TReceipt>({
     if (!sourceRecord) return;
     receiptForm.applyCopyFrom([sourceRecord.id]);
     appliedSourceId.current = sourceId;
-  }, [availableCopyFromRecords, mode, receiptForm.applyCopyFrom, sourceId, sourceKey]);
+  }, [availableCopyFromRecords, mode, receiptForm.applyCopyFrom, receiptForm.restoredLocalDraftRef, receiptForm.values.referenceNo, sourceId, sourceKey]);
 
   if (receiptForm.isNotFound) {
     return notFoundFallback ?? <CollectionReceiptNotFound />;
@@ -304,8 +306,8 @@ function CollectionReceiptActionInner<TReceipt>({
           documentId={recordId}
           copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]}
           receiptNo={receiptForm.values.receiptNo}
-          fallback={<ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
-        /> : <ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
+          fallback={<ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={workflowReferenceNo} />}
+        /> : <ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={workflowReferenceNo} />}
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <CollectionReceiptDetailsForm

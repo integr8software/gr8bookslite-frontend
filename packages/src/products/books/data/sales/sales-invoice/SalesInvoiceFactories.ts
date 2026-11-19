@@ -11,6 +11,9 @@ import type {
   SalesInvoiceLineItem,
   SalesInvoiceRecord,
 } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
+import type { ItemCategoryTableRowData, ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { TaxDefaultAccountOption } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 
 export function createBlankSalesInvoiceLineItem(overrides: Partial<SalesInvoiceLineItem> = {}): SalesInvoiceLineItem {
   return {
@@ -72,58 +75,191 @@ export function resolveSalesInvoiceAccountEntries(
   });
 }
 
+export type SalesInvoiceAccount = Pick<SalesInvoiceAccountEntry, "accountCode" | "accountTitle">;
+
+/**
+ * Configured accounts used to fill SI accounting entry codes.
+ * Sales and Sales Discount resolve per line (item category / discount maintenance),
+ * so lines with different accounts produce one entry per account.
+ */
+export type SalesInvoiceAccountContext = {
+  outputVat?: SalesInvoiceAccount;
+  creditableWithholdingTax?: SalesInvoiceAccount;
+  salesAccountFor?: (line: SalesInvoiceLineItem) => SalesInvoiceAccount | undefined;
+  discountAccountFor?: (line: SalesInvoiceLineItem) => SalesInvoiceAccount | undefined;
+};
+
+type StandardSalesInvoiceEntry = { id: string; accountTitle: string; accountCode?: string; debit: number; credit: number };
+type SplitSalesInvoiceEntry = { id: string; accountTitle: string; accountCode?: string; amount: number };
+
+const SalesInvoiceSalesEntryId = "sales";
+const SalesInvoiceSalesDiscountEntryId = "sales-discount";
+
+function roundSalesInvoiceEntryMoney(amount: number) {
+  return Math.round((amount + Number.EPSILON) * 100) / 100;
+}
+
+function getSalesInvoiceLineDiscountExVat(item: SalesInvoiceLineItem) {
+  const discount = getSalesInvoiceItemAmounts(item).discountAmount;
+  const isVatable = String(item.vatable).toLowerCase() === "true" || item.vatType === "VATable";
+  const isVatInclusive = isVatable && String(item.vatInc).toLowerCase() === "true";
+  return isVatInclusive ? discount / 1.12 : discount;
+}
+
+/**
+ * Splits `total` across lines grouped by resolved account. Unresolved lines share the base entry.
+ * The largest group absorbs the rounding remainder so the split always sums to `total`.
+ */
+function splitSalesInvoiceAmountByAccount(
+  lineItems: SalesInvoiceLineItem[],
+  total: number,
+  amountFor: (line: SalesInvoiceLineItem) => number,
+  accountFor: ((line: SalesInvoiceLineItem) => SalesInvoiceAccount | undefined) | undefined,
+  baseId: string,
+  baseTitle: string,
+): SplitSalesInvoiceEntry[] {
+  const groups = new Map<string, SplitSalesInvoiceEntry>();
+  for (const line of lineItems) {
+    const amount = amountFor(line);
+    if (amount <= 0) continue;
+    const account = accountFor?.(line);
+    const code = account?.accountCode.trim();
+    const key = code ? `${baseId}:${code}` : baseId;
+    const group = groups.get(key) ?? (code ? { id: key, accountTitle: account!.accountTitle, accountCode: code, amount: 0 } : { id: baseId, accountTitle: baseTitle, amount: 0 });
+    group.amount += amount;
+    groups.set(key, group);
+  }
+  const entries = [...groups.values()].map((group) => ({ ...group, amount: roundSalesInvoiceEntryMoney(group.amount) }));
+  if (entries.length === 0) return [{ id: baseId, accountTitle: baseTitle, amount: total }];
+  const remainder = roundSalesInvoiceEntryMoney(total - entries.reduce((sum, entry) => sum + entry.amount, 0));
+  if (remainder !== 0) {
+    const largest = entries.reduce((max, entry) => (entry.amount > max.amount ? entry : max), entries[0]);
+    largest.amount = roundSalesInvoiceEntryMoney(largest.amount + remainder);
+  }
+  return entries;
+}
+
+function toSalesInvoiceAccount(code: string | null | undefined, title: string | null | undefined): SalesInvoiceAccount | undefined {
+  const accountCode = code?.trim();
+  return accountCode ? { accountCode, accountTitle: title?.trim() || accountCode } : undefined;
+}
+
+function findTaxDefaultAccount(options: TaxDefaultAccountOption[]) {
+  const usable = options.filter((option) => option.status === "ACTIVE" && option.defaultAccountCode?.trim());
+  const preferred = usable.find((option) => !option.taxExempt) ?? usable[0];
+  return preferred ? toSalesInvoiceAccount(preferred.defaultAccountCode, preferred.defaultAccountTitle) : undefined;
+}
+
+function findPostingAccountByTitle(accounts: SalesInvoiceAccount[], title: string) {
+  const matches = accounts.filter((account) => account.accountTitle.trim().toLowerCase() === title.toLowerCase());
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+/**
+ * Builds the SI account context from configured setup:
+ * - Output VAT / CWT: Tax Maintenance default accounts (`output-sales`, `sales-cwt`), else posting `Output VAT`.
+ * - Sales: the item's primary category effective Sales account, else posting `VAT Sales` for VATable lines.
+ * - Sales Discount: the line's Discount Maintenance account; otherwise left for the user to pick.
+ */
+export function createSalesInvoiceAccountContext({
+  items,
+  categories,
+  discounts,
+  outputVatOptions,
+  cwtOptions,
+  postingAccounts,
+}: {
+  items: ItemRecord[];
+  categories: ItemCategoryTableRowData[];
+  discounts: Discount[];
+  outputVatOptions: TaxDefaultAccountOption[];
+  cwtOptions: TaxDefaultAccountOption[];
+  postingAccounts: SalesInvoiceAccount[];
+}): SalesInvoiceAccountContext {
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const itemByCode = new Map(items.filter((item) => item.code).map((item) => [item.code, item]));
+  const categoryById = new Map(categories.map((category) => [category.id, category.record]));
+  const discountById = new Map(discounts.map((discount) => [discount.id, discount]));
+  const vatSales = findPostingAccountByTitle(postingAccounts, "VAT Sales");
+
+  return {
+    outputVat: findTaxDefaultAccount(outputVatOptions) ?? findPostingAccountByTitle(postingAccounts, "Output VAT"),
+    creditableWithholdingTax: findTaxDefaultAccount(cwtOptions),
+    salesAccountFor: (line) => {
+      const item = (line.itemId && itemById.get(line.itemId)) || itemByCode.get(line.itemCode.trim());
+      const salesAccount = item ? categoryById.get(item.primaryCategory)?.effectiveAccountEntries?.salesAccount : undefined;
+      const isVatable = String(line.vatable).toLowerCase() === "true" || line.vatType === "VATable";
+      return toSalesInvoiceAccount(salesAccount?.accountCode, salesAccount?.accountTitle) ?? (isVatable ? vatSales : undefined);
+    },
+    discountAccountFor: (line) => {
+      const discount = line.discountMaintenanceId ? discountById.get(line.discountMaintenanceId) : undefined;
+      return toSalesInvoiceAccount(discount?.accountCode, discount?.accountTitle);
+    },
+  };
+}
+
+function isStandardSalesInvoiceEntryId(id: string) {
+  return (
+    id === "accounts-receivable" ||
+    id === "creditable-withholding-tax" ||
+    id === "output-tax" ||
+    id === SalesInvoiceSalesEntryId ||
+    id === SalesInvoiceSalesDiscountEntryId ||
+    id.startsWith(`${SalesInvoiceSalesEntryId}:`) ||
+    id.startsWith(`${SalesInvoiceSalesDiscountEntryId}:`)
+  );
+}
+
 export function createSalesInvoiceAccountingEntries(
   lineItems: SalesInvoiceLineItem[],
   existingEntries: SalesInvoiceAccountEntry[] = [],
+  context: SalesInvoiceAccountContext = {},
 ): SalesInvoiceAccountEntry[] {
   const totals = calculateSalesInvoiceTotals(lineItems);
-  const salesDiscount = Math.round((lineItems.reduce((sum, item) => {
-    const discount = getSalesInvoiceItemAmounts(item).discountAmount;
-    const isVatable = String(item.vatable).toLowerCase() === "true" || item.vatType === "VATable";
-    const isVatInclusive = isVatable && String(item.vatInc).toLowerCase() === "true";
-    return sum + (isVatInclusive ? discount / 1.12 : discount);
-  }, 0) + Number.EPSILON) * 100) / 100;
-  const standardEntries = [
+  const salesDiscount = roundSalesInvoiceEntryMoney(lineItems.reduce((sum, item) => sum + getSalesInvoiceLineDiscountExVat(item), 0));
+  const discountEntries = splitSalesInvoiceAmountByAccount(
+    lineItems,
+    salesDiscount,
+    getSalesInvoiceLineDiscountExVat,
+    context.discountAccountFor,
+    SalesInvoiceSalesDiscountEntryId,
+    "Sales Discount",
+  );
+  const salesEntries = splitSalesInvoiceAmountByAccount(
+    lineItems,
+    roundSalesInvoiceEntryMoney(totals.netOfVatAmount + salesDiscount),
+    (line) => getSalesInvoiceItemAmounts(line).netOfVatAmount + getSalesInvoiceLineDiscountExVat(line),
+    context.salesAccountFor,
+    SalesInvoiceSalesEntryId,
+    "Sales",
+  );
+  const standardEntries: StandardSalesInvoiceEntry[] = [
     {
       id: "accounts-receivable",
       accountTitle: "Accounts Receivable - Trade",
       debit: totals.netAmount,
       credit: 0,
     },
-    {
-      id: "sales-discount",
-      accountTitle: "Sales Discount",
-      debit: salesDiscount,
-      credit: 0,
-    },
+    ...discountEntries.map(({ amount, ...entry }) => ({ ...entry, debit: amount, credit: 0 })),
     ...(totals.ewtAmount > 0
       ? [{
           id: "creditable-withholding-tax",
-          accountTitle: "Creditable Withholding Tax",
+          accountTitle: context.creditableWithholdingTax?.accountTitle || "Creditable Withholding Tax",
+          accountCode: context.creditableWithholdingTax?.accountCode,
           debit: totals.ewtAmount,
           credit: 0,
         }]
       : []),
     {
       id: "output-tax",
-      accountTitle: "Output Tax",
+      accountTitle: context.outputVat?.accountTitle || "Output Tax",
+      accountCode: context.outputVat?.accountCode,
       debit: 0,
       credit: totals.vatAmount,
     },
-    {
-      id: "sales",
-      accountTitle: "Sales",
-      debit: 0,
-      credit: totals.netOfVatAmount + salesDiscount,
-    },
+    ...salesEntries.map(({ amount, ...entry }) => ({ ...entry, debit: 0, credit: amount })),
   ];
-  const standardIds = new Set([
-    "accounts-receivable",
-    "sales-discount",
-    "creditable-withholding-tax",
-    "output-tax",
-    "sales",
-  ]);
+  const standardIds = new Set(standardEntries.map((entry) => entry.id));
   const matchedExistingEntries = new Set<SalesInvoiceAccountEntry>();
   const generatedEntries = standardEntries.map((entry, index) => {
     const byId = existingEntries.find((candidate) => !matchedExistingEntries.has(candidate) && candidate.id === entry.id);
@@ -141,15 +277,26 @@ export function createSalesInvoiceAccountingEntries(
     );
     if (previousEntry) matchedExistingEntries.add(previousEntry);
 
+    // A code already on the same entry (picked by the user or resolved earlier) wins.
+    // Otherwise the configured account fills it; title-only behavior stays as before.
+    const keepsPreviousAccount = Boolean(previousEntry?.accountCode.trim()) && (!entry.accountCode || previousEntry?.id === entry.id);
+    const account = keepsPreviousAccount
+      ? { accountCode: previousEntry!.accountCode, accountTitle: previousEntry!.accountTitle }
+      : entry.accountCode
+        ? { accountCode: entry.accountCode, accountTitle: entry.accountTitle }
+        : { accountCode: previousEntry?.accountCode ?? "", accountTitle: previousEntry?.accountTitle || entry.accountTitle };
+
     return createBlankSalesInvoiceAccountEntry({
       ...previousEntry,
+      ...account,
       id: entry.id,
-      accountTitle: previousEntry?.accountTitle || entry.accountTitle,
       debit: entry.debit.toFixed(2),
       credit: entry.credit.toFixed(2),
     });
   });
-  const customEntries = existingEntries.filter((entry) => !matchedExistingEntries.has(entry) && !standardIds.has(entry.id));
+  const customEntries = existingEntries.filter(
+    (entry) => !matchedExistingEntries.has(entry) && !standardIds.has(entry.id) && !isStandardSalesInvoiceEntryId(entry.id),
+  );
 
   return [...generatedEntries, ...customEntries];
 }

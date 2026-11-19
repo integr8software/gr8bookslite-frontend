@@ -19,11 +19,17 @@ import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sale
 import { getSalesQuotationItemDiscountAmount } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import {
   createBlankSalesInvoiceLineItem,
+  createSalesInvoiceAccountContext,
   createSalesInvoiceAccountingEntries,
   createSalesInvoiceFormValues,
   createSalesInvoiceFormValuesFromRecord,
   resolveSalesInvoiceAccountEntries,
 } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
+import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
+import { useItemCategoryStore } from "@gr8books/frontend/products/books/hooks/item-management/item-category/useItemCategory";
+import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
+import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
+import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import { calculateSalesInvoiceTotals, recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -130,6 +136,22 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
   const invoiceStore = useSalesInvoiceStore();
   const salesOrderStore = useSalesOrderStore();
   const postingAccountsQuery = usePostingAccountLookup();
+  const accountItems = useItemManagementStore(selectSalesInvoiceAccountItems);
+  const accountCategories = useItemCategoryStore((state) => state.categories);
+  const accountDiscounts = useDiscountMaintenanceStore((state) => state.discounts);
+  const outputVatAccountGroups = useTaxDefaultAccountOptionGroups("output-sales");
+  const cwtAccountGroups = useTaxDefaultAccountOptionGroups("sales-cwt");
+  const accountContext = useMemo(
+    () => createSalesInvoiceAccountContext({
+      items: accountItems,
+      categories: accountCategories,
+      discounts: accountDiscounts,
+      outputVatOptions: outputVatAccountGroups.data?.flatMap((group) => group.options) ?? [],
+      cwtOptions: cwtAccountGroups.data?.flatMap((group) => group.options) ?? [],
+      postingAccounts: postingAccountsQuery.data ?? [],
+    }),
+    [accountCategories, accountDiscounts, accountItems, cwtAccountGroups.data, outputVatAccountGroups.data, postingAccountsQuery.data],
+  );
   const transactionNumberState = useTransactionNumberSetupStore();
   const branchUnitId = useAppStore((state) => state.activeBranchId);
   const salesInvoiceNumberSetup = useMemo(
@@ -156,6 +178,15 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
         : current;
     });
   }, [postingAccountsQuery.data, values.accountEntries]);
+  const isAccountSyncLocked = mode === "view" || SalesInvoiceAccountSyncLockedStatuses.has(values.status);
+  useEffect(() => {
+    // Configured accounts can load after the entries were built; fill the blank codes once they arrive.
+    if (isAccountSyncLocked) return;
+    setValues((current) => {
+      const accountEntries = createSalesInvoiceAccountingEntries(current.lineItems, current.accountEntries, accountContext);
+      return JSON.stringify(accountEntries) === JSON.stringify(current.accountEntries) ? current : { ...current, accountEntries };
+    });
+  }, [accountContext, isAccountSyncLocked]);
   useEffect(() => {
     if (mode === "add" || !recordId) return;
     let cancelled = false;
@@ -205,7 +236,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
       setValues((current) => ({
         ...current,
         lineItems,
-        accountEntries: createSalesInvoiceAccountingEntries(lineItems, current.accountEntries),
+        accountEntries: createSalesInvoiceAccountingEntries(lineItems, current.accountEntries, accountContext),
       }));
       return;
     }
@@ -285,6 +316,8 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
             return recalculateSalesInvoiceLineItem(
               createBlankSalesInvoiceLineItem({
                 barcode: lineEntry.barcode,
+                itemId: sourceItem?.itemId || lineEntry.itemId || "",
+                discountMaintenanceId: sourceItem?.discountMaintenanceId ?? "",
                 discount: proratedDiscount.toFixed(2),
                 ewtType: ewtRate.toFixed(2),
                 itemCode: lineEntry.itemCode,
@@ -326,7 +359,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
         vceCode: firstReceipt.vceCode || current.vceCode,
         vceName: firstReceipt.vceName || current.vceName,
         lineItems,
-        accountEntries: createSalesInvoiceAccountingEntries(lineItems, current.accountEntries),
+        accountEntries: createSalesInvoiceAccountingEntries(lineItems, current.accountEntries, accountContext),
       };
     });
     toast.success("Delivery receipt details copied. Review item prices and taxes before saving.");
@@ -560,4 +593,10 @@ function isDateInRange(value: string, range: DateRangeValue) {
   const toTime = range.to ? new Date(range.to).setHours(0, 0, 0, 0) : null;
 
   return !((fromTime !== null && dateTime < fromTime) || (toTime !== null && dateTime > toTime));
+}
+
+const SalesInvoiceAccountSyncLockedStatuses = new Set(["Approved", "Posted", "Closed", "Cancelled"]);
+
+function selectSalesInvoiceAccountItems({ items }: { items: ItemRecord[] }) {
+  return items;
 }

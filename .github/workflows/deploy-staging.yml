@@ -9,22 +9,106 @@ concurrency:
   group: frontend-staging
   cancel-in-progress: false
 
+env:
+  APP_ROOT: I:\Gr8BooksNeo\apps\frontend
+  # Separate checkout used to install and build the candidate while the
+  # current staging frontend keeps serving traffic.
+  PREFLIGHT_ROOT: I:\Gr8BooksNeo\apps\frontend-preflight
+  PM2_APP: gr8booksneo-frontend-staging
+  LOCAL_URL: http://127.0.0.1:3001/
+  # Same heap limit as the PR quality gate build. Applied to build commands
+  # only, never to the running server.
+  BUILD_NODE_OPTIONS: --max-old-space-size=4096
+
 jobs:
   deploy:
     runs-on:
       - self-hosted
       - Windows
       - X64
-    timeout-minutes: 20
+    timeout-minutes: 45
 
     defaults:
       run:
         shell: powershell
 
     steps:
+      - name: Record deployment state
+        run: |
+          $ErrorActionPreference = "Stop"
+          $stateDirectory = Join-Path $env:RUNNER_TEMP "frontend-staging-deploy"
+          New-Item -ItemType Directory -Path $stateDirectory -Force | Out-Null
+          $previousSha = (git -C $env:APP_ROOT rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($previousSha)) {
+            throw "Unable to read the currently deployed frontend commit."
+          }
+          Set-Content -LiteralPath (Join-Path $stateDirectory "previous-sha.txt") -Value $previousSha -Encoding ascii
+          Set-Content -LiteralPath (Join-Path $stateDirectory "stage.txt") -Value "preflight" -Encoding ascii
+          "STATE_DIRECTORY=$stateDirectory" >> $env:GITHUB_ENV
+          Write-Host "Currently deployed: $previousSha"
+          Write-Host "Deploying:          $env:GITHUB_SHA"
+
+      # A failed install or build (for example "heap out of memory") stops
+      # the deploy here, while the current frontend is still online.
+      - name: Preflight - install and build the candidate
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          function Assert-Success {
+            param([string]$Step)
+            if ($LASTEXITCODE -ne 0) {
+              throw "Preflight: $Step failed with exit code $LASTEXITCODE. The running staging frontend was not touched."
+            }
+          }
+
+          git -C $env:APP_ROOT fetch --no-tags origin staging:refs/remotes/origin/staging
+          Assert-Success "Git fetch"
+
+          if (-not (Test-Path -LiteralPath (Join-Path $env:PREFLIGHT_ROOT ".git"))) {
+            git -C $env:APP_ROOT worktree prune
+            git -C $env:APP_ROOT worktree add --detach $env:PREFLIGHT_ROOT $env:GITHUB_SHA
+            Assert-Success "Create preflight checkout"
+          }
+
+          Set-Location $env:PREFLIGHT_ROOT
+          git reset --hard $env:GITHUB_SHA
+          Assert-Success "Preflight checkout"
+          git clean -fdx -e node_modules
+          Assert-Success "Preflight clean"
+
+          # NEXT_PUBLIC_* values are inlined at build time, so build with the
+          # same environment files staging uses. They stay on this machine
+          # and are removed again below.
+          $copiedEnvFiles = @()
+          try {
+            Get-ChildItem -LiteralPath $env:APP_ROOT -File -Force -Filter ".env*" |
+              Where-Object { $_.Name -notmatch '\.example$' } |
+              ForEach-Object {
+                $destination = Join-Path $env:PREFLIGHT_ROOT $_.Name
+                if (-not (Test-Path -LiteralPath $destination)) {
+                  Copy-Item -LiteralPath $_.FullName -Destination $destination
+                  $copiedEnvFiles += $destination
+                }
+              }
+
+            corepack pnpm install --frozen-lockfile --prod=false
+            Assert-Success "Dependency installation"
+
+            $env:NODE_OPTIONS = $env:BUILD_NODE_OPTIONS
+            corepack pnpm run build
+            Assert-Success "Frontend build"
+          }
+          finally {
+            Remove-Item Env:NODE_OPTIONS -ErrorAction SilentlyContinue
+            foreach ($file in $copiedEnvFiles) {
+              Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+            }
+          }
+
       - name: Deploy frontend staging
         run: |
           $ErrorActionPreference = "Stop"
+          $stageFile = Join-Path $env:STATE_DIRECTORY "stage.txt"
 
           function Assert-Success {
             param([string]$Step)
@@ -33,12 +117,9 @@ jobs:
             }
           }
 
-          Set-Location "I:\Gr8BooksNeo\apps\frontend"
+          Set-Location $env:APP_ROOT
 
           # 1. Checkout exact staging commit
-          git fetch --no-tags origin staging:refs/remotes/origin/staging
-          Assert-Success "Git fetch"
-
           git reset --hard $env:GITHUB_SHA
           Assert-Success "Git reset"
 
@@ -52,7 +133,8 @@ jobs:
           Write-Host "Deploying staging commit: $deployedSha"
 
           # 2. Stop frontend before build
-          pm2 stop gr8booksneo-frontend-staging
+          Set-Content -LiteralPath $stageFile -Value "stopped" -Encoding ascii
+          pm2 stop $env:PM2_APP
           Assert-Success "Stop frontend"
 
           # 3. Install dependencies
@@ -60,14 +142,87 @@ jobs:
           Assert-Success "Dependency installation"
 
           # 4. Build frontend
-          corepack pnpm run build
-          Assert-Success "Frontend build"
+          try {
+            $env:NODE_OPTIONS = $env:BUILD_NODE_OPTIONS
+            corepack pnpm run build
+            Assert-Success "Frontend build"
+          }
+          finally {
+            Remove-Item Env:NODE_OPTIONS -ErrorAction SilentlyContinue
+          }
 
-          # 5. Restart frontend after successful deployment
+          # 5. Record which commit this build belongs to (checked after deploy)
+          Set-Content -LiteralPath (Join-Path $env:APP_ROOT ".next\.deployed-sha") -Value $deployedSha -Encoding ascii
+
+          # 6. Restart frontend after successful deployment
           pm2 startOrRestart ecosystem.config.cjs --update-env
           Assert-Success "PM2 restart"
 
           pm2 save
           Assert-Success "PM2 save"
 
+          Set-Content -LiteralPath $stageFile -Value "complete" -Encoding ascii
           Write-Host "Frontend staging deployment completed successfully."
+
+      # Never leave staging stopped: the frontend has no database state, so
+      # rolling back to the previously deployed commit is always safe.
+      - name: Recover staging after a failed deployment
+        if: failure()
+        run: |
+          $ErrorActionPreference = "Continue"
+          $stage = (Get-Content -LiteralPath (Join-Path $env:STATE_DIRECTORY "stage.txt") -Raw -ErrorAction SilentlyContinue)
+          $stage = if ($stage) { $stage.Trim() } else { "unknown" }
+          $previousSha = (Get-Content -LiteralPath (Join-Path $env:STATE_DIRECTORY "previous-sha.txt") -Raw -ErrorAction SilentlyContinue)
+          $previousSha = if ($previousSha) { $previousSha.Trim() } else { "" }
+          Write-Host "Deployment failed at stage: $stage"
+          "### Frontend staging deployment failed at stage ``$stage``" >> $env:GITHUB_STEP_SUMMARY
+
+          if ($stage -eq "preflight") {
+            "The running frontend was not touched (still on ``$previousSha``)." >> $env:GITHUB_STEP_SUMMARY
+            exit 0
+          }
+
+          if ([string]::IsNullOrWhiteSpace($previousSha)) {
+            "::error::No previous commit recorded; cannot roll back automatically." | Write-Host
+            exit 1
+          }
+
+          Set-Location $env:APP_ROOT
+          $recovered = $true
+          Write-Host "Rolling back to the previously deployed commit $previousSha."
+          git reset --hard $previousSha
+          if ($LASTEXITCODE -ne 0) { $recovered = $false }
+          if ($recovered) { corepack pnpm install --frozen-lockfile --prod=false; if ($LASTEXITCODE -ne 0) { $recovered = $false } }
+          if ($recovered) {
+            $env:NODE_OPTIONS = $env:BUILD_NODE_OPTIONS
+            corepack pnpm run build
+            if ($LASTEXITCODE -ne 0) { $recovered = $false }
+            Remove-Item Env:NODE_OPTIONS -ErrorAction SilentlyContinue
+          }
+          if ($recovered) {
+            Set-Content -LiteralPath (Join-Path $env:APP_ROOT ".next\.deployed-sha") -Value $previousSha -Encoding ascii
+            pm2 startOrRestart ecosystem.config.cjs --update-env
+            if ($LASTEXITCODE -ne 0) { $recovered = $false }
+            pm2 save | Out-Null
+          }
+
+          $healthy = $false
+          for ($attempt = 1; $attempt -le 12 -and -not $healthy; $attempt++) {
+            try {
+              $response = Invoke-WebRequest -Uri $env:LOCAL_URL -UseBasicParsing -TimeoutSec 10
+              $healthy = ($response.StatusCode -eq 200)
+            }
+            catch {
+              $healthy = $false
+            }
+            if (-not $healthy) { Start-Sleep -Seconds 5 }
+          }
+
+          if ($recovered -and $healthy) {
+            "Rolled back to ``$previousSha``; staging frontend is back online." >> $env:GITHUB_STEP_SUMMARY
+          }
+          else {
+            "::error::Staging frontend is NOT healthy after recovery. Manual action is required." | Write-Host
+            "**Staging frontend is NOT healthy after recovery. Manual action is required.**" >> $env:GITHUB_STEP_SUMMARY
+            exit 1
+          }

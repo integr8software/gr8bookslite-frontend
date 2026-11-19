@@ -7,11 +7,11 @@ on:
 
   workflow_dispatch:
 
+# Least privilege: the analysis job runs PR-controlled code (install and
+# production build), so it only gets read access. Only the publishing job,
+# which runs no PR code, can push the dashboard and comment on the PR.
 permissions:
-  actions: read
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: frontend-pr-quality-${{ github.event.pull_request.number || github.ref }}
@@ -23,7 +23,10 @@ jobs:
   frontend-pr-quality:
     name: Frontend PR Quality
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
 
     steps:
       - name: Checkout frontend repository
@@ -50,6 +53,7 @@ jobs:
           path: qa-automation
           fetch-depth: 1
           token: ${{ secrets.QA_AUTOMATION_TOKEN }}
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -91,6 +95,11 @@ jobs:
     needs: frontend-pr-quality
     if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+      issues: write
+      pull-requests: write
 
     steps:
       - name: Download frontend QA reports

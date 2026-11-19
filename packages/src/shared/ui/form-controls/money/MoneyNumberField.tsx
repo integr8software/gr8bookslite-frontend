@@ -20,6 +20,9 @@ export type MoneyNumberFieldProps = Omit<
 > & {
 	allowNegative?: boolean;
 	showZero?: boolean;
+	/** Typed values above this are replaced with it, so the field never shows an amount over the limit. */
+	maxValue?: number;
+	onMaxExceeded?: (max: number) => void;
 	value: string;
 	onValueChange: (value: string) => void;
 };
@@ -28,6 +31,8 @@ export function MoneyNumberField({
 	allowNegative = false,
 	showZero = false,
 	inputMode = "decimal",
+	maxValue,
+	onMaxExceeded,
 	onValueChange,
 	value,
 	...props
@@ -66,20 +71,30 @@ export function MoneyNumberField({
 		const input = event.target;
 		const selectionStart = input.selectionStart ?? input.value.length;
 		const unformattedBeforeCaret = input.value.slice(0, selectionStart);
-		const formattedValue = formatMoneyNumberInput(input.value, allowNegative);
+		const typedValue = formatMoneyNumberInput(input.value, allowNegative);
+		const formattedValue = clampToMax(typedValue);
 		const formattedBeforeCaret = formatMoneyNumberInput(
 			unformattedBeforeCaret,
 			allowNegative,
 		);
 
-		nextSelectionRef.current = formattedBeforeCaret.length;
+		nextSelectionRef.current = formattedValue === typedValue ? formattedBeforeCaret.length : formattedValue.length;
 		setDisplayValue(formatMoneyNumberFieldValue(formattedValue, allowNegative, showZero));
 		onValueChange(formattedValue);
 	}
 
+	function clampToMax(formattedValue: string) {
+		if (maxValue === undefined || !(Number(formattedValue.replace(/,/g, "")) > maxValue)) {
+			return formattedValue;
+		}
+
+		onMaxExceeded?.(maxValue);
+		return formatMoneyNumberInput(String(maxValue), allowNegative);
+	}
+
 	function handleBlur(event: FocusEvent<HTMLInputElement>) {
 		const formattedValue = formatMoneyNumberDisplayValue(
-			event.target.value,
+			clampToMax(event.target.value),
 			allowNegative,
 		) || (showZero ? "0.00" : "");
 

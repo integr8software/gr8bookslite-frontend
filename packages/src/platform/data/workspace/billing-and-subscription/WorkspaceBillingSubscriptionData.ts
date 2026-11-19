@@ -108,8 +108,13 @@ export function mapWorkspaceBillingCompanyAccount(
 	const baseDiscountAmount = centsToCurrencyAmount(record.pricing.baseDiscountAmountInCents);
 	const baseDiscountPercent = record.pricing.baseDiscountPercent;
 	const addOns = record.addOns
-		.filter((addOn) => addOn.metric === "BRANCH" || addOn.metric === "USER")
+		.filter((addOn) => addOn.metric === "BRANCH" || addOn.metric === "SATELLITE" || addOn.metric === "USER")
 		.map((addOn) => mapAddOnQuote(addOn, billingCycle));
+	const moduleAddOns = (record.moduleAddOns ?? []).map((addOn) => ({
+		addOnId: addOn.addOnId,
+		billingAmount: centsToCurrencyAmount(addOn.billingAmountInCents),
+		name: addOn.name,
+	}));
 	const addOnTotal = centsToCurrencyAmount(record.pricing.addOnTotalInCents);
 	const subtotal = centsToCurrencyAmount(record.pricing.subtotalInCents);
 	const totalDue = centsToCurrencyAmount(record.pricing.totalDueInCents);
@@ -128,6 +133,8 @@ export function mapWorkspaceBillingCompanyAccount(
 		baseAmount,
 		billingCycle,
 		billingMode: record.billingMode,
+		moduleAddOns,
+		openAddOnDue: centsToCurrencyAmount(record.openAddOnDueInCents ?? 0),
 		branchCount: record.branchCount,
 		cancelAtPeriodEnd: record.renewal.cancelAtPeriodEnd,
 		discountAmount: 0,
@@ -263,9 +270,9 @@ function mapAddOnQuote(
 	addOn: WorkspaceBillingAddOnQuoteResponseDto,
 	billingCycle: WorkspaceBillingCycleLabel,
 ): WorkspaceBillingAddOnQuote {
-	const key = addOn.metric === "BRANCH" ? "branch" : "user";
-	const label = key === "branch" ? "Branches" : "Users";
-	const unitLabel = key === "branch" ? "branches" : "users";
+	const key = addOn.metric === "BRANCH" ? "branch" : addOn.metric === "SATELLITE" ? "satellite" : "user";
+	const label = key === "branch" ? "Branches" : key === "satellite" ? "Satellites" : "Users";
+	const unitLabel = key === "branch" ? "branches" : key === "satellite" ? "satellites" : "users";
 	const monthlyRate = centsToCurrencyAmount(addOn.monthlyUnitPriceInCents);
 	const grossMonthlyAmount = centsToCurrencyAmount(addOn.grossMonthlyAmountInCents);
 	const monthlyAmount = centsToCurrencyAmount(addOn.netMonthlyAmountInCents);

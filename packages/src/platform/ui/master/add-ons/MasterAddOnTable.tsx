@@ -132,7 +132,7 @@ const MasterAddOnExportColumns: ModuleTableExportColumn<MasterAddOnRecord>[] = [
 		header: "Modules",
 		id: "modules",
 		value: (record: MasterAddOnRecord) =>
-			`${record.featureIds.length} module(s)`,
+			`${record.moduleCodes.length} module(s)`,
 	},
 	{ header: "Code", id: "code", value: "code" },
 	{ header: "Description", id: "description", value: "description" },

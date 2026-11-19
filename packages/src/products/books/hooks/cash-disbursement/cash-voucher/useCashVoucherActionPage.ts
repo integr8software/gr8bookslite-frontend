@@ -8,6 +8,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { useCashAdvanceReleaseGuard } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceReleaseGuard";
 import {
   createBlankCashVoucherLineEntry,
   createTaxDetails,
@@ -163,6 +164,9 @@ export function useCashVoucherActionPage() {
   const sourceCaNo = searchParams.get("sourceCaNo") ?? (searchParams.get("assistantSourceCode") === "CA" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const sourceJvId = searchParams.get("sourceJvId") ?? "";
   const isReimbursementFlow = searchParams.get("settlement") === "reimbursement";
+  const sourceApvId = searchParams.get("sourceApvId") ?? "";
+  const sourceApvNo = searchParams.get("sourceApvNo") ?? "";
+  const autoCopiedApvIdRef = useRef<string | null>(null);
   const autoCopiedPcrIdRef = useRef<string | null>(null);
   const autoCopiedRfrIdRef = useRef<string | null>(null);
   const autoCopiedCaNoRef = useRef<string | null>(null);
@@ -287,7 +291,23 @@ export function useCashVoucherActionPage() {
       }),
     enabled: false,
   });
-  const apvCopyFromCandidates = useMemo(() => copyFromCandidatesQuery.data ?? [], [copyFromCandidatesQuery.data]);
+  // Workflow handoff from an AP Voucher (`?sourceApvId=&sourceApvNo=`), same as Disbursement Voucher.
+  const workflowApvCandidatesQuery = useQuery({
+    queryKey: [...AccountsPayableVoucherQueryKeys.copyFromCandidates(CashVoucherCopyFromTarget, activeCompanyId, activeBranchId), "workflow-source", sourceApvId, sourceApvNo],
+    queryFn: () => fetchAccountsPayableVoucherCopyFromCandidates({
+      branchUnitId: activeBranchId,
+      search: sourceApvNo,
+      target: CashVoucherCopyFromTarget,
+    }),
+    enabled: mode === CashVoucherFormModes.Add && activeCompanyId !== null && Boolean(sourceApvId && sourceApvNo),
+  });
+  const apvCopyFromCandidates = useMemo(() => {
+    const candidates = copyFromCandidatesQuery.data ?? [];
+    const workflowCandidate = workflowApvCandidatesQuery.data?.find((candidate) => candidate.id === sourceApvId);
+    return workflowCandidate && !candidates.some((candidate) => candidate.id === workflowCandidate.id)
+      ? [...candidates, workflowCandidate]
+      : candidates;
+  }, [copyFromCandidatesQuery.data, sourceApvId, workflowApvCandidatesQuery.data]);
   const advanceToSupplierCopyFromCandidatesQuery = useQuery({
     queryKey: AdvancesToSuppliersQueryKeys.copyFromCandidates(
       CashVoucherCopyFromTarget,
@@ -653,6 +673,7 @@ export function useCashVoucherActionPage() {
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty =
     mode === CashVoucherFormModes.Add ? hasModuleDraftChanges(values, initialValues, ["transactionId", "voucherNo"]) : rawIsDirty;
+  const cashAdvanceReleaseGuard = useCashAdvanceReleaseGuard();
   const draft = useModuleDraft({
     enabled: !isReadonly,
     initialValues,
@@ -1093,9 +1114,10 @@ export function useCashVoucherActionPage() {
     setIsSubmitting(true);
 
     try {
-      let savedVoucher: CashVoucherRecord;
+      let savedVoucher: CashVoucherRecord | undefined;
       if (mode === CashVoucherFormModes.Edit && recordId) {
-        savedVoucher = await updateCashVoucherApi(recordId, {
+        savedVoucher = await cashAdvanceReleaseGuard.run((cashAdvanceReleaseConfirmation) => updateCashVoucherApi(recordId, {
+          cashAdvanceReleaseConfirmation,
           branchUnitId: activeBranchId ?? undefined,
           voucherDate: valuesToSubmit.voucherDate,
           paymentDueDate: valuesToSubmit.paymentDueDate,
@@ -1114,10 +1136,11 @@ export function useCashVoucherActionPage() {
           remarks: valuesToSubmit.remarks,
           status: valuesToSubmit.status,
           details: valuesToSubmit.lineEntries,
-        }, taxCodes);
-        toast.success("Cash Voucher updated successfully.");
+        }, taxCodes));
+        if (savedVoucher) toast.success("Cash Voucher updated successfully.");
       } else {
-        savedVoucher = await createCashVoucherApi({
+        savedVoucher = await cashAdvanceReleaseGuard.run((cashAdvanceReleaseConfirmation) => createCashVoucherApi({
+          cashAdvanceReleaseConfirmation,
           branchUnitId: activeBranchId ?? undefined,
           voucherNo: valuesToSubmit.voucherNo,
           voucherDate: valuesToSubmit.voucherDate,
@@ -1136,8 +1159,13 @@ export function useCashVoucherActionPage() {
           remarks: valuesToSubmit.remarks,
           status: valuesToSubmit.status,
           details: valuesToSubmit.lineEntries,
-        }, taxCodes);
-        toast.success("Cash Voucher created successfully.");
+        }, taxCodes));
+        if (savedVoucher) toast.success("Cash Voucher created successfully.");
+      }
+      // The user cancelled the installment-release confirmation: nothing was saved.
+      if (!savedVoucher) {
+        cancelCashVoucherSubmit();
+        return undefined;
       }
 
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
@@ -1151,7 +1179,7 @@ export function useCashVoucherActionPage() {
       if (navigateAfterSave) router.push(CashVoucherLink);
       return savedVoucher;
     } catch (error) {
-      toast.error(error instanceof Error && error.message.startsWith("VAT code ") ? error.message : "Could not save the Cash Voucher. Please try again.");
+      toast.error(error instanceof Error && error.message.startsWith("VAT code ") ? error.message : getApiErrorMessage(error, "Could not save the Cash Voucher. Please try again."));
       setPendingSubmitValues(null);
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -1368,6 +1396,16 @@ export function useCashVoucherActionPage() {
 
     toast.success(`Copied ${selectedApvs.length} Accounts Payable Voucher${selectedApvs.length > 1 ? "s" : ""}.`);
   }
+
+  useEffect(() => {
+    if (mode !== CashVoucherFormModes.Add || !sourceApvId || autoCopiedApvIdRef.current === sourceApvId) return;
+    const sourceRecord = copyFromRecords.find(
+      (record) => record.source === "Accounts Payable Voucher" && record.id.endsWith(`:${sourceApvId}`),
+    );
+    if (!sourceRecord || sourceRecord.disabled) return;
+    autoCopiedApvIdRef.current = sourceApvId;
+    handleCopyFrom([sourceRecord.id]);
+  }, [copyFromRecords, handleCopyFrom, mode, sourceApvId]);
 
   useEffect(() => {
     if (mode !== CashVoucherFormModes.Add || !sourceCaNo || isReimbursementFlow || autoCopiedCaNoRef.current === sourceCaNo || !workflowCashAdvanceCandidatesQuery.isSuccess) return;
@@ -1961,6 +1999,7 @@ export function useCashVoucherActionPage() {
 
   useCashProcessAssistantPrefill("CV", mode === CashVoucherFormModes.Add, setValues);
   return {
+    cashAdvanceReleaseGuard,
     discardDraft,
     hasDiscardableChanges: isDirty,
     saveDraft: draft.saveDraft,

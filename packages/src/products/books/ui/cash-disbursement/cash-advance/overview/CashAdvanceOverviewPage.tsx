@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { flexRender } from "@tanstack/react-table";
-import { Plus, ReceiptText, Search } from "lucide-react";
+import { ListPlus, Plus, ReceiptText, Search } from "lucide-react";
 import {
   CashAdvanceTablePaginationStorageKey,
   CashAdvanceAddLink,
+  CashAdvanceQuickEntryLink,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { getTransactionOverviewTableMinWidthClassName } from "@gr8books/frontend/shared/constants/module/TransactionOverviewConstants";
 import {
@@ -40,14 +41,20 @@ export function CashAdvanceOverviewPage() {
           </>
         }
         actions={
-          <Link
-            data-spotlight-id="maintenance-create-record"
-            href={CashAdvanceAddLink}
-            className={moduleHeaderActionClassNames.primary}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Start New Cash Advance
-          </Link>
+          <>
+            <Link href={CashAdvanceQuickEntryLink} className={moduleHeaderActionClassNames.secondary}>
+              <ListPlus className="h-4 w-4" aria-hidden="true" />
+              Quick Entry
+            </Link>
+            <Link
+              data-spotlight-id="maintenance-create-record"
+              href={CashAdvanceAddLink}
+              className={moduleHeaderActionClassNames.primary}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Start New Cash Advance
+            </Link>
+          </>
         }
       />
 

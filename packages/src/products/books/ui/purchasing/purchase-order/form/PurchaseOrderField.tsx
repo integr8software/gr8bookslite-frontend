@@ -192,7 +192,6 @@ export function PurchaseOrderSupplierFields({
             >
               <AppAdvancedDropdown
                 id="purchase-order-purchase-type"
-                centerContent
                 controlStyle={{ display: "flex", alignItems: "center" }}
                 readOnly={isReadonly}
                 isSearchable={false}

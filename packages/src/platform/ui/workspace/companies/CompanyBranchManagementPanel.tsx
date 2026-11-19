@@ -20,6 +20,8 @@ import type {
 import type {
 	WorkspaceCompanyBranchRecord,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
+import { AddOnPaymentNotice } from "@gr8books/frontend/platform/ui/billing/AddOnPaymentNotice";
+import { AddOnQuoteSummary } from "@gr8books/frontend/platform/ui/billing/AddOnQuoteSummary";
 import { BillingNoticeDialog } from "@gr8books/frontend/shared/ui/dialogs/BillingNoticeDialog";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -74,7 +76,7 @@ export function CompanyBranchManagementPanel({
 							className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-60`}
 						>
 							<Save className="h-4 w-4" aria-hidden="true" />
-							Save Branch
+							{branchManagement.addOnQuote ? "Pay & Save" : "Save Branch"}
 						</button>
 					</div>
 				}
@@ -93,6 +95,22 @@ export function CompanyBranchManagementPanel({
 						onInputChange={branchManagement.handleBranchInputChange}
 						onUpdateField={branchManagement.updateBranchField}
 					/>
+					<div className="mt-5">
+						<AddOnQuoteSummary
+							isLoading={branchManagement.isQuotingAddOn}
+							quotes={
+								branchManagement.addOnSummaryQuote
+									? [
+											{
+												companyId: company.id,
+												companyName: company.name,
+												quote: branchManagement.addOnSummaryQuote,
+											},
+										]
+									: []
+							}
+						/>
+					</div>
 				</form>
 			</ModuleDrawer>
 			<BillingNoticeDialog
@@ -104,6 +122,25 @@ export function CompanyBranchManagementPanel({
 						: "branch"
 				}
 				targetName={branchManagement.branchValues.name}
+				confirmLabel={
+					branchManagement.addOnQuote ? "Pay & Save" : undefined
+				}
+				pendingLabel={
+					branchManagement.addOnQuote ? "Processing payment..." : undefined
+				}
+				content={
+					branchManagement.addOnQuote ? (
+						<AddOnPaymentNotice
+							quotes={[
+								{
+									companyId: company.id,
+									companyName: company.name,
+									quote: branchManagement.addOnQuote,
+								},
+							]}
+						/>
+					) : undefined
+				}
 				onCancel={() => branchManagement.setIsSaveBranchConfirmOpen(false)}
 				onConfirm={branchManagement.handleConfirmCreateBranch}
 			/>

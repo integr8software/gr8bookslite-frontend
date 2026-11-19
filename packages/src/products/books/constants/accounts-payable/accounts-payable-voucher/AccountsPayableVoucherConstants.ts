@@ -257,3 +257,10 @@ export const AccountsPayableVoucherAccountingColumnWidths: Record<AccountsPayabl
 };
 
 export const AccountsPayableVoucherrefetchOnMount = ["always"] as const;
+
+// AP Voucher Totals rows. Ids double as labels and as keys in saved column settings.
+export const AccountsPayableVoucherTotalsRowLabels = {
+  invoiceTotal: "Invoice Total",
+  vatIncluded: "VAT (Included)",
+  withholding: "Withholding Amount",
+} as const;

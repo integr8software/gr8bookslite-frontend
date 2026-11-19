@@ -25,6 +25,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddOnChargeDto,
+  AddOnChargeResponseDto,
+  AddOnQuoteDto,
+  AddOnQuoteResponseDto,
   AttachCompanySubscriptionPaymentMethodDto,
   AttachPaymentMethodResponseDto,
   BillingContainerResponseDto,
@@ -571,6 +575,132 @@ export const useBillingControllerCreateManualCheckoutSessionV1 = <TError = unkno
         TContext
       > => {
       return useMutation(getBillingControllerCreateManualCheckoutSessionV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Quote the prorated charge for adding a user or branch to a company
+ */
+export const billingControllerGetAddOnQuoteV1 = (
+    addOnQuoteDto: AddOnQuoteDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<AddOnQuoteResponseDto>(
+      {url: `/api/v1/billing/add-on-quote`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: addOnQuoteDto, signal
+    },
+      options);
+    }
+
+
+
+export const getBillingControllerGetAddOnQuoteV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingControllerGetAddOnQuoteV1>>, TError,{data: AddOnQuoteDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof billingControllerGetAddOnQuoteV1>>, TError,{data: AddOnQuoteDto}, TContext> => {
+
+const mutationKey = ['billingControllerGetAddOnQuoteV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof billingControllerGetAddOnQuoteV1>>, {data: AddOnQuoteDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  billingControllerGetAddOnQuoteV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BillingControllerGetAddOnQuoteV1MutationResult = NonNullable<Awaited<ReturnType<typeof billingControllerGetAddOnQuoteV1>>>
+    export type BillingControllerGetAddOnQuoteV1MutationBody = AddOnQuoteDto
+    export type BillingControllerGetAddOnQuoteV1MutationError = unknown
+
+    /**
+ * @summary Quote the prorated charge for adding a user or branch to a company
+ */
+export const useBillingControllerGetAddOnQuoteV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingControllerGetAddOnQuoteV1>>, TError,{data: AddOnQuoteDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof billingControllerGetAddOnQuoteV1>>,
+        TError,
+        {data: AddOnQuoteDto},
+        TContext
+      > => {
+      return useMutation(getBillingControllerGetAddOnQuoteV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Charge the company's saved card for a prorated user or branch add-on
+ */
+export const billingControllerChargeAddOnV1 = (
+    addOnChargeDto: AddOnChargeDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<AddOnChargeResponseDto>(
+      {url: `/api/v1/billing/add-on-charge`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: addOnChargeDto, signal
+    },
+      options);
+    }
+
+
+
+export const getBillingControllerChargeAddOnV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingControllerChargeAddOnV1>>, TError,{data: AddOnChargeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof billingControllerChargeAddOnV1>>, TError,{data: AddOnChargeDto}, TContext> => {
+
+const mutationKey = ['billingControllerChargeAddOnV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof billingControllerChargeAddOnV1>>, {data: AddOnChargeDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  billingControllerChargeAddOnV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BillingControllerChargeAddOnV1MutationResult = NonNullable<Awaited<ReturnType<typeof billingControllerChargeAddOnV1>>>
+    export type BillingControllerChargeAddOnV1MutationBody = AddOnChargeDto
+    export type BillingControllerChargeAddOnV1MutationError = unknown
+
+    /**
+ * @summary Charge the company's saved card for a prorated user or branch add-on
+ */
+export const useBillingControllerChargeAddOnV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingControllerChargeAddOnV1>>, TError,{data: AddOnChargeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof billingControllerChargeAddOnV1>>,
+        TError,
+        {data: AddOnChargeDto},
+        TContext
+      > => {
+      return useMutation(getBillingControllerChargeAddOnV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Get manual billing payment attempt by ID

@@ -30,7 +30,7 @@ export function ModuleDataEntryInputCell({
   placeholder?: string;
   readOnly?: boolean;
   title?: string;
-  type?: "text" | "date" | "number" | "password" | "email";
+  type?: "text" | "date" | "datetime-local" | "number" | "password" | "email";
   value: string | number;
 }) {
   const alignClass =

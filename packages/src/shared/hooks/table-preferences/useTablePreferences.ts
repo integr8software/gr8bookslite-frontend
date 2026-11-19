@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type {
 	ColumnOrderState,
+	ColumnSizingState,
 	SortingState,
 	VisibilityState,
 } from "@tanstack/react-table";
@@ -18,6 +19,7 @@ import {
 	saveTablePreference,
 } from "@gr8books/frontend/shared/services/table-preferences/TablePreferencesApi";
 import { TablePreferencesQueryKeys } from "@gr8books/frontend/shared/services/table-preferences/TablePreferencesQueryKeys";
+import { normalizeTableColumnSizing } from "@gr8books/frontend/shared/validations/table-preferences/TableColumnSizingValidation";
 import type {
 	TablePreferences,
 	TablePreferencesState,
@@ -26,6 +28,7 @@ import type {
 
 export function useTablePreferences({
 	defaultColumnOrder,
+	defaultColumnSizing,
 	defaultColumnVisibility,
 	defaultSorting,
 	moduleKey,
@@ -39,10 +42,11 @@ export function useTablePreferences({
 	const defaults = useMemo(
 		() => ({
 			columnOrder: defaultColumnOrder,
+			...(defaultColumnSizing === undefined ? {} : { columnSizing: defaultColumnSizing }),
 			columnVisibility: defaultColumnVisibility,
 			sorting: defaultSorting,
 		}),
-		[defaultColumnOrder, defaultColumnVisibility, defaultSorting],
+		[defaultColumnOrder, defaultColumnSizing, defaultColumnVisibility, defaultSorting],
 	);
 	const tablePreferenceQuery = useQuery({
 		queryKey: TablePreferencesQueryKeys.configuration(moduleKey, userId, companyId),
@@ -57,6 +61,7 @@ export function useTablePreferences({
 		useState<ColumnOrderState>(defaultColumnOrder);
 	const [columnVisibility, setColumnVisibility] =
 		useState<VisibilityState>(defaultColumnVisibility);
+	const [columnSizing, setColumnSizing] = useState<ColumnSizingState>(defaultColumnSizing ?? {});
 	const [sorting, setSorting] = useState<SortingState>(defaultSorting);
 
 	useEffect(() => {
@@ -74,6 +79,7 @@ export function useTablePreferences({
 			: readTablePreferences(storageKey, userId, companyId, defaults);
 		queueMicrotask(() => {
 			setColumnOrder(preferences.columnOrder);
+			setColumnSizing(preferences.columnSizing ?? {});
 			setColumnVisibility(preferences.columnVisibility);
 			setSorting(preferences.sorting);
 			setLoadedPreferencesScope(preferencesScope);
@@ -99,7 +105,7 @@ export function useTablePreferences({
 		}
 
 		const configuration = normalizeTablePreferences(
-			{ columnOrder, columnVisibility, sorting },
+			{ columnOrder, columnVisibility, sorting, ...(defaultColumnSizing === undefined ? {} : { columnSizing }) },
 			defaults,
 		);
 
@@ -119,9 +125,11 @@ export function useTablePreferences({
 		return () => window.clearTimeout(saveTimer);
 	}, [
 		columnOrder,
+		columnSizing,
 		columnVisibility,
 		companyId,
 		defaults,
+		defaultColumnSizing,
 		loadedPreferencesScope,
 		moduleKey,
 		preferencesScope,
@@ -132,9 +140,11 @@ export function useTablePreferences({
 
 	return {
 		columnOrder,
+		columnSizing,
 		columnVisibility,
 		sorting,
 		setColumnOrder,
+		setColumnSizing,
 		setColumnVisibility,
 		setSorting,
 	};
@@ -210,6 +220,9 @@ function normalizeTablePreferences(
 
 		return {
 			columnOrder,
+			...(defaults.columnSizing === undefined ? {} : {
+				columnSizing: { ...defaults.columnSizing, ...normalizeTableColumnSizing(parsed.columnSizing, knownColumnIds) },
+			}),
 			columnVisibility,
 			sorting: sorting.length > 0 ? sorting : defaults.sorting,
 		};

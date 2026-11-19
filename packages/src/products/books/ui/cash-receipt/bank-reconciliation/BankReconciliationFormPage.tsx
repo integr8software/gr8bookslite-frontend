@@ -73,7 +73,7 @@ export function BankReconciliationFormPage() {
         ? `Edit Bank Reconciliation | ${page.existingRecord.brNo}`
         : copy.title;
 
-  if (page.needsRecord && !page.existingRecord) {
+  if (page.needsRecord && !page.isRecordLoading && !page.existingRecord) {
     return <BankReconciliationNotFound />;
   }
 

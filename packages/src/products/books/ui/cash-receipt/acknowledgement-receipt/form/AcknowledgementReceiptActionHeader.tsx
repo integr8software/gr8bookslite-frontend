@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Edit3 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
 import {
@@ -14,6 +14,7 @@ import type {
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
+import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionViewActions";
 
 type AcknowledgementReceiptActionHeaderProps = {
   baseHref: string;
@@ -75,20 +76,21 @@ export function AcknowledgementReceiptActionHeader({
       actionsClassName="items-center gap-1"
       actions={
         <>
-          <Link href={baseHref} className={moduleHeaderActionClassNames.secondary} onClick={onBack}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back
-          </Link>
-          {mode !== "view" ? <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={baseHref} mode={mode} onDiscard={onDiscard} /> : null}
-          <ReportPreviewAction onPreview={onPreview} />
-          {mode === "view" && recordId && values.status === "Draft" ? (
-            <Link href={`${baseHref}/edit/${recordId}`} className={moduleHeaderActionClassNames.primary}>
-              <Edit3 className="h-4 w-4" aria-hidden="true" />
-              Edit
-            </Link>
-          ) : null}
-          {mode === "view" ? null : (
+          {mode === "view" ? (
+            <ModuleTransactionViewActions
+              backHref={baseHref}
+              onBack={onBack}
+              onPreview={onPreview}
+              editHref={recordId && values.status === "Draft" ? `${baseHref}/edit/${recordId}` : undefined}
+            />
+          ) : (
             <>
+              <Link href={baseHref} className={moduleHeaderActionClassNames.secondary} onClick={onBack}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
+              </Link>
+              <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={baseHref} mode={mode} onDiscard={onDiscard} />
+              <ReportPreviewAction onPreview={onPreview} />
               <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} isLoading={isCopyFromLoading} onApply={onCopyFrom} onSourceOpen={onCopyFromSourceOpen} />
               <ModuleActionButton
                 disabled={isSubmitting}

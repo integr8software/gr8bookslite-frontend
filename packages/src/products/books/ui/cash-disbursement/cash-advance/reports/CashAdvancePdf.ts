@@ -4,6 +4,7 @@ import type { TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 import {
   calculateCashAdvanceTotal,
   formatCashAdvanceAmount,
+  getCashAdvanceRecipientLine,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import type {
   CashAdvanceFormValues,
@@ -25,14 +26,15 @@ function createCashAdvancePdfDefinition(
   values: CashAdvanceFormValues,
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
 ): TDocumentDefinitions {
-  const totalAmount = calculateCashAdvanceTotal(values.items || []);
+  const lines = [getCashAdvanceRecipientLine(values)];
+  const totalAmount = calculateCashAdvanceTotal(lines);
   const responsibilityCenterNames = Array.from(
     new Set(
-      (values.items || []).map((item) => getResponsibilityCenterName(item.responsibilityCenter, responsibilityCenterOptions)).filter(Boolean),
+      lines.map((item) => getResponsibilityCenterName(item.responsibilityCenter, responsibilityCenterOptions)).filter(Boolean),
     ),
   ).join(", ");
 
-  const itemRows: TableCell[][] = (values.items || []).map((row: CashAdvanceItem, index: number) => [
+  const itemRows: TableCell[][] = lines.map((row: CashAdvanceItem, index: number) => [
     { text: String(index + 1), alignment: "center" },
     { text: row.partyName || "-" },
     { text: getResponsibilityCenterName(row.responsibilityCenter, responsibilityCenterOptions) || "-" },

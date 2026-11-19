@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type DragEvent, type RefObject } from "react";
-import { flexRender, type Header, type Table } from "@tanstack/react-table";
+import { useState, type DragEvent, type RefObject, type MouseEvent, type TouchEvent } from "react";
+import { flexRender, type ColumnSizingState, type Header, type Table } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown, GripVertical } from "lucide-react";
 import {
 	getColumnClassName,
@@ -17,6 +17,8 @@ type HeaderDropIndicator = {
 
 type ModuleTableHeaderProps<TData> = {
 	enableColumnReorder?: boolean;
+	enableColumnResizing?: boolean;
+	displayColumnSizing?: ColumnSizingState;
 	isLoading?: boolean;
 	stickyTop?: number;
 	scrollContainerRef?: RefObject<HTMLDivElement | null>;
@@ -25,6 +27,8 @@ type ModuleTableHeaderProps<TData> = {
 
 export function ModuleTableHeader<TData>({
 	enableColumnReorder = true,
+	enableColumnResizing = false,
+	displayColumnSizing,
 	isLoading = false,
 	stickyTop,
 	scrollContainerRef,
@@ -33,6 +37,16 @@ export function ModuleTableHeader<TData>({
 	const [draggedColumnId, setDraggedColumnId] = useState<string | null>(null);
 	const [dropIndicator, setDropIndicator] =
 		useState<HeaderDropIndicator | null>(null);
+
+	function startResize(header: Header<TData, unknown>, event: MouseEvent<HTMLDivElement> | TouchEvent<HTMLDivElement>) {
+		if (displayColumnSizing) {
+			const columnSizing = { ...table.getState().columnSizing, ...displayColumnSizing };
+			table.setColumnSizing(columnSizing);
+			// TanStack reads the starting sizes synchronously, before React commits the preference update.
+			table.setOptions((options) => ({ ...options, state: { ...options.state, columnSizing } }));
+		}
+		header.getResizeHandler()(event);
+	}
 
 	function moveColumn(
 		sourceColumnId: string,
@@ -242,6 +256,31 @@ export function ModuleTableHeader<TData>({
 										</span>
 									)}
 								</div>
+							)}
+							{enableColumnResizing && !isLoading && !header.isPlaceholder && header.column.getCanResize() && (
+								<div
+									role="separator"
+									aria-orientation="vertical"
+									aria-label={`Resize ${getHeaderTitle(header) ?? header.column.id}`}
+									aria-valuenow={displayColumnSizing?.[header.column.id] ?? header.column.getSize()}
+									tabIndex={0}
+									title="Drag to resize. Double-click to reset width."
+									onMouseDown={(event) => startResize(header, event)}
+									onTouchStart={(event) => startResize(header, event)}
+									onDoubleClick={() => header.column.resetSize()}
+									onClick={(event) => event.stopPropagation()}
+									onKeyDown={(event) => {
+										if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+										event.preventDefault();
+										event.stopPropagation();
+										const minSize = header.column.columnDef.minSize ?? 20;
+										const maxSize = header.column.columnDef.maxSize ?? Number.MAX_SAFE_INTEGER;
+										const currentWidth = displayColumnSizing?.[header.column.id] ?? header.column.getSize();
+										const width = Math.max(minSize, Math.min(maxSize, currentWidth + (event.key === "ArrowRight" ? 10 : -10)));
+										table.setColumnSizing((current) => ({ ...current, ...displayColumnSizing, [header.column.id]: width }));
+									}}
+									className="absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none select-none border-r-2 border-darknavy/15 hover:border-skyblue focus-visible:border-skyblue focus-visible:outline-none"
+								/>
 							)}
 						</th>
 					))}

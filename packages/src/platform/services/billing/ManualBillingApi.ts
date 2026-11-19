@@ -8,10 +8,11 @@ import type { BillingPaymentAttemptResponseDto } from "@gr8books/frontend/shared
 
 type CreateManualCheckoutInput = {
   amountLabel?: string | null;
-  billingCycle: BillingCycleApi;
+  /** Omit for add-on purposes; the backend uses the company's current plan and cycle. */
+  billingCycle?: BillingCycleApi;
   companyId?: string | number | null;
   companyName?: string | null;
-  planCode: string;
+  planCode?: string;
   planName?: string | null;
   purpose: ManualBillingPurpose;
   returnTo: string;
@@ -34,17 +35,17 @@ function GetAbsoluteUrl(path: string) {
   return new URL(path, window.location.origin).toString();
 }
 
-function BuildManualPaymentStatusUrl(
+export function BuildManualPaymentStatusUrl(
   input: CreateManualCheckoutInput,
   status: ManualBillingCheckoutStatus,
 ) {
   const params = new URLSearchParams({
     amountLabel: input.amountLabel ?? "",
-    billingCycle: input.billingCycle,
+    billingCycle: input.billingCycle ?? "",
     companyId: input.companyId == null ? "" : String(input.companyId),
     companyName: input.companyName ?? "",
-    planCode: input.planCode,
-    planName: input.planName ?? input.planCode,
+    planCode: input.planCode ?? "",
+    planName: input.planName ?? input.planCode ?? "",
     purpose: input.purpose,
     returnTo: input.returnTo,
   });

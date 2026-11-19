@@ -99,16 +99,17 @@ export type RecurringTransactionsFilterValues = {
   transactionType: string;
   frequency: string;
   status: string;
+  generationMode: string;
   dateRangeStart: string;
   dateRangeEnd: string;
   searchQuery: string;
 };
 
 export type RecurringTransactionsTab =
+  | "dashboard"
   | "templates"
-  | "scheduled"
   | "generated"
-  | "exceptions";
+  | "history";
 
 export type RecurringTransactionFormTab =
   | "details"

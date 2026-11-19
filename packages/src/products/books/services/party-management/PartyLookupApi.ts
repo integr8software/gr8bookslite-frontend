@@ -23,10 +23,6 @@ type PartyLookupBackendItem = {
   tin?: string;
   cashAdvanceLimit?: string;
   cashAdvanceBalance?: string;
-  liquidationTermId?: string;
-  liquidationTermName?: string;
-  liquidationTermPeriod?: number;
-  liquidationTermDatemode?: string;
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
   defaultPurchaseFwtTaxSourceKey?: string;
@@ -38,7 +34,6 @@ type PartyLookupBackendItem = {
   customerAdvanceAccount?: string;
   defaultPayableAccount?: string;
   vendorAdvanceAccount?: string;
-  employeeAdvanceAccount?: string;
   employeePayableAccount?: string;
   defaultResponsibilityCenterId?: string;
   defaultResponsibilityCenterName?: string;
@@ -47,13 +42,7 @@ type PartyLookupBackendItem = {
   defaultBankAccountId?: string;
   defaultBank?: string;
   defaultBankAccountNo?: string;
-  accountingAccounts?: {
-    employeeAdvanceAccount?: {
-      id?: string;
-      accountCode?: string;
-      accountTitle?: string;
-    } | null;
-  };
+
 };
 
 const CompletePartyLookupDetail = "complete";

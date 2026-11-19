@@ -21,20 +21,23 @@ export function validateCashAdvanceRowApprovals(rows: CashAdvanceItem[], amounts
     return [row.id, error ? `${row.partyName}: ${error}` : undefined];
   }));
   const total = rows.reduce((sum, row) => sum + Math.round(parseMoneyNumberInput(amounts[row.id]) * 100), 0);
-  const error = rows.length === 0 ? "Cash Advance employee rows are not available."
+  const error = rows.length === 0 ? "The Cash Advance is not available."
     : Object.values(errors).find(Boolean) ?? (total > 0 ? undefined : "Total Approved Amount must be greater than zero. Disapprove the request if no amount is authorized.");
   return { errors, error };
 }
 
 const CashAdvanceDraftSchema = z.object({
+  // Cash Advance Type is required on every save, drafts included.
+  cashAdvanceTypeId: z.string().trim().min(1, "Select a Cash Advance Type."),
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
   documentDate: z.string().trim().min(1, "Select a CA Date."),
   transNo: z.string().trim().min(1, "CA No. is required."),
 });
 
 const CashAdvanceSchema = z.object({
+  cashAdvanceTypeId: z.string().trim().min(1, "Select a Cash Advance Type."),
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
-  accountCode: z.string().trim().min(1, "The selected Disbursement Type has no linked Account Code."),
+  accountCode: z.string().trim().min(1, "Configure an Advance Account on the selected Cash Advance Type."),
   accountTitle: z.string().trim().min(1, "Disbursement Type is required."),
   currency: z.string().trim().min(1, "Currency is required."),
   documentDate: z.string().trim().min(1, "Select a CA Date."),
@@ -42,8 +45,11 @@ const CashAdvanceSchema = z.object({
     .string()
     .trim()
     .refine((value) => Number(value) > 0, "Exchange Rate must be greater than zero."),
-  partyCode: z.string().trim().min(1, "Party Code is required."),
-  partyName: z.string().trim().min(1, "Party Name is required."),
+  requestorName: z.string().trim().min(1, "Select a Requestor."),
+  partyCode: z.string().trim().min(1, "Select an Advance Recipient."),
+  partyName: z.string().trim().min(1, "Select an Advance Recipient."),
+  amount: z.string().refine((value) => parseMoneyNumberInput(value) > 0, "Enter a Cash Advance Amount greater than zero."),
+  particulars: z.string().max(500, "Particulars must be 500 characters or fewer."),
   transNo: z.string().trim().min(1, "CA No. is required."),
 });
 
@@ -61,80 +67,21 @@ export function validateCashAdvanceForm(values: CashAdvanceFormValues): CashAdva
     }
   }
 
-  if (isDraft) {
-    return errors;
+  if (!isDraft && values.dueDateBasis === "ACTUAL_ARRIVAL") {
+    const arrival = z.iso.datetime({ offset: true }).safeParse(values.expectedEventAt ?? "");
+    if (!arrival.success) errors.expectedEventAt = "Enter the expected arrival date and time.";
   }
-
-  const selectedEmployeeKeys = (values.items || [])
-    .map((item) => (item.partyCode.trim() || item.partyName.trim()).toLowerCase())
-    .filter(Boolean);
-
-  if (new Set(selectedEmployeeKeys).size !== selectedEmployeeKeys.length) {
-    errors.items = "Employee Name cannot be duplicated.";
-  }
-
-  const hasAmountLine = (values.items || []).some((item) => parseMoneyNumberInput(item.amount) > 0);
-
-  if (!hasAmountLine) {
-    errors.items = errors.items ?? "Add at least one Cash Advance Amount.";
-  }
-
   return errors;
 }
 
-export function getCashAdvanceAvailabilityWarning(
-  values: CashAdvanceFormValues,
-  policy?: { allowPartyLimitOverride: boolean; defaultLimit: number | null },
-  parties: Array<{ partyCode: string; cashAdvanceLimit: string; totalCashAdvance: string }> = [],
-  originalItems: CashAdvanceFormValues["items"] = [],
-): string | null {
-  const balances = new Map<string, number>();
-  const totals = new Map<string, number>();
-
-  (values.items || []).forEach((item) => {
-    const partyKey = item.partyCode.trim() || item.partyName.trim() || item.id;
-    totals.set(partyKey, (totals.get(partyKey) ?? 0) + parseMoneyNumberInput(item.amount));
-
-    let available = item.cashAdvanceBalance;
-    if (policy) {
-      const party = parties.find((candidate) => candidate.partyCode === item.partyCode);
-      if (!party) return;
-      const limit = policy.allowPartyLimitOverride && party.cashAdvanceLimit.trim()
-        ? parseMoneyNumberInput(party.cashAdvanceLimit) : policy.defaultLimit;
-      const ownAmount = originalItems.filter((original) => original.partyCode === item.partyCode)
-        .reduce((sum, original) => sum + parseMoneyNumberInput(original.amount), 0);
-      available = limit === null ? "" : String(Math.max(0, limit - Math.max(0, parseMoneyNumberInput(party.totalCashAdvance) - ownAmount)));
-    }
-    if (!available.trim()) {
-      return;
-    }
-
-    const balance = parseMoneyNumberInput(available);
-    const current = balances.get(partyKey);
-
-    if (current === undefined || balance < current) {
-      balances.set(partyKey, balance);
-    }
-  });
-
-  let exceededEmployeeCount = 0;
-
-  for (const [partyKey, balance] of balances) {
-    const total = totals.get(partyKey) ?? 0;
-    if (total > balance) {
-      exceededEmployeeCount += 1;
-    }
-  }
-
-  if (exceededEmployeeCount === 1) {
-    return "An employee has a Total Cash Advance Amount that exceeds the Available Cash Advance.";
-  }
-
-  if (exceededEmployeeCount > 1) {
-    return `Total Cash Advance Amount exceeds the Available Cash Advance for ${exceededEmployeeCount} employees.`;
-  }
-
-  return null;
+// Uses the Advance Recipient's server-computed Cash Advance Balance: the applicable limit less outstanding
+// advances, already excluding the record being edited. An empty balance means no limit applies.
+export function getCashAdvanceAvailabilityWarning(values: CashAdvanceFormValues): string | null {
+  const available = values.cashAdvanceBalance?.trim() ?? "";
+  if (!available || !values.partyCode.trim()) return null;
+  return parseMoneyNumberInput(values.amount) > parseMoneyNumberInput(available)
+    ? `${values.partyName || "The Advance Recipient"} has a Cash Advance Amount that exceeds the Cash Advance Balance.`
+    : null;
 }
 
 export function validateCashAdvanceAmountsWithinBalances(values: CashAdvanceFormValues) {

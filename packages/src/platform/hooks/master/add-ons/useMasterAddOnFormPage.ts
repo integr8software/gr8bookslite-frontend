@@ -2,20 +2,26 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { MasterAddOnsHref } from "@gr8books/frontend/platform/constants/master/add-ons/MasterAddOnConstants";
-import { MasterAddOnMockRecords } from "@gr8books/frontend/platform/data/master/add-ons/MasterAddOnMockData";
+import { useMasterAddOnsQuery } from "@gr8books/frontend/platform/hooks/master/add-ons/useMasterAddOnsQuery";
+import { useMasterModuleSystemModulesQuery } from "@gr8books/frontend/platform/hooks/master/module-systems/useMasterModuleSystemsQuery";
+import { createMasterAddOn, updateMasterAddOn } from "@gr8books/frontend/platform/services/master/add-ons/MasterAddOnApi";
+import { MasterAddOnQueryKeys } from "@gr8books/frontend/platform/services/master/add-ons/MasterAddOnQueryKeys";
 import type {
 	MasterAddOnFormErrors,
 	MasterAddOnFormValues,
+	MasterAddOnRecord,
 } from "@gr8books/frontend/platform/types/master/add-ons/MasterAddOnTypes";
+import { validateMasterAddOnForm } from "@gr8books/frontend/platform/validations/master/add-ons/MasterAddOnValidation";
 
 const InitialFormValues: MasterAddOnFormValues = {
 	code: "",
 	name: "",
 	description: "",
 	status: "Active",
-	featureIds: [],
+	moduleCodes: [],
 	monthlyPrice: 0,
 	yearlyPrice: 0,
 };
@@ -30,22 +36,51 @@ export function useMasterAddOnFormPage({
 	recordId,
 }: UseMasterAddOnFormPageParams) {
 	const router = useRouter();
-
-	// Mock data — replace with a real query when the backend is ready.
-	const records = useMemo(() => MasterAddOnMockRecords, []);
+	const queryClient = useQueryClient();
+	const addOnsQuery = useMasterAddOnsQuery();
+	const modulesQuery = useMasterModuleSystemModulesQuery();
+	const records = useMemo(() => addOnsQuery.data?.addOns ?? [], [addOnsQuery.data]);
 	const record = useMemo(
 		() =>
 			recordId
-				? records.find((candidate) => candidate.id === recordId)
+				? [...records, ...(addOnsQuery.data?.usageAddOns ?? [])].find((candidate) => candidate.id === recordId)
 				: undefined,
-		[recordId, records],
+		[addOnsQuery.data, recordId, records],
 	);
-	const [values, setValues] = useState<MasterAddOnFormValues>(
-		() => InitialFormValues,
-	);
+	const isUsageAddOn = Boolean(record?.usageMetric);
+	const [values, setValues] = useState<MasterAddOnFormValues>(() => InitialFormValues);
 	const [errors, setErrors] = useState<MasterAddOnFormErrors>({});
 	const [hasLocalChanges, setHasLocalChanges] = useState(false);
-	const isMissingRecord = mode === "edit" && !record;
+	const isMissingRecord = mode === "edit" && !addOnsQuery.isLoading && !record;
+
+	// Active modules grouped by the system they belong to, for the checkbox cards.
+	const moduleGroups = useMemo(() => {
+		const groups = new Map<string, { code: string; name: string }[]>();
+
+		for (const catalogModule of modulesQuery.data?.modules ?? []) {
+			if (!catalogModule.isActive) continue;
+
+			const system = catalogModule.system ?? "BOOKS";
+			groups.set(system, [...(groups.get(system) ?? []), { code: catalogModule.code, name: catalogModule.name }]);
+		}
+
+		return [...groups.entries()].map(([system, modules]) => ({ system, modules }));
+	}, [modulesQuery.data]);
+
+	const saveMutation = useMutation({
+		mutationFn: (nextValues: MasterAddOnFormValues) =>
+			mode === "edit" && recordId
+				? updateMasterAddOn({ recordId, formValues: nextValues, isUsageAddOn })
+				: createMasterAddOn(nextValues),
+		onSuccess: async (result) => {
+			await queryClient.invalidateQueries({ queryKey: MasterAddOnQueryKeys.all });
+			toast.success(result.message);
+			router.push(MasterAddOnsHref);
+		},
+		onError: (error: Error) => {
+			toast.error(error.message || "Unable to save add-on.");
+		},
+	});
 
 	const activeValues = useMemo(() => {
 		if (mode === "edit" && record && !hasLocalChanges) {
@@ -63,8 +98,20 @@ export function useMasterAddOnFormPage({
 		}));
 	}
 
+	function toggleModule(moduleCode: string, checked: boolean) {
+		updateValues({
+			moduleCodes: checked
+				? [...activeValues.moduleCodes, moduleCode]
+				: activeValues.moduleCodes.filter((code) => code !== moduleCode),
+		});
+	}
+
 	function saveRecord() {
-		const nextErrors = validateAddOnForm(activeValues);
+		const nextErrors = validateMasterAddOnForm({
+			isUsageAddOn,
+			records: isUsageAddOn ? [] : records,
+			values: activeValues,
+		});
 
 		setErrors(nextErrors);
 
@@ -72,69 +119,34 @@ export function useMasterAddOnFormPage({
 			return;
 		}
 
-		const generatedCode =
-			activeValues.code?.trim() ||
-			activeValues.name
-				.trim()
-				.toUpperCase()
-				.replace(/[^A-Z0-9]+/g, "_");
-
-		// Mock save — replace with a real mutation when the backend is ready.
-		toast.success(
-			mode === "edit" ? "Add-on updated." : "Add-on created.",
-		);
-		router.push(MasterAddOnsHref);
+		saveMutation.mutate(activeValues);
 	}
 
 	return {
 		errors,
 		isMissingRecord,
-		isSaving: false,
-		isLoadingRecord: false,
+		isSaving: saveMutation.isPending,
+		isLoadingRecord: addOnsQuery.isLoading,
+		isUsageAddOn,
 		mode,
+		moduleGroups,
 		record,
 		saveRecord,
+		toggleModule,
 		updateValues,
 		values: activeValues,
 	};
 }
 
-function createFormValuesFromRecord(
-	record: (typeof MasterAddOnMockRecords)[number],
-): MasterAddOnFormValues {
+function createFormValuesFromRecord(record: MasterAddOnRecord): MasterAddOnFormValues {
 	return {
 		id: record.id,
 		code: record.code,
 		name: record.name,
 		description: record.description,
 		status: record.status,
-		featureIds: [...record.featureIds],
+		moduleCodes: [...record.moduleCodes],
 		monthlyPrice: record.pricing.monthlyPrice,
 		yearlyPrice: record.pricing.yearlyPrice,
 	};
 }
-
-function validateAddOnForm(
-	values: MasterAddOnFormValues,
-): MasterAddOnFormErrors {
-	const errors: MasterAddOnFormErrors = {};
-
-	if (!values.name.trim()) {
-		errors.name = "Name is required.";
-	}
-
-	if (values.monthlyPrice < 0) {
-		errors.monthlyPrice = "Monthly price cannot be negative.";
-	}
-
-	if (values.yearlyPrice < 0) {
-		errors.yearlyPrice = "Yearly price cannot be negative.";
-	}
-
-	if (values.featureIds.length === 0) {
-		errors.featureIds = "Select at least one module.";
-	}
-
-	return errors;
-}
-

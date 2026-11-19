@@ -62,6 +62,8 @@ export const MODULE_ROUTE_MAP = {
   DVMR: "/books/delivery-vehicle-management/vehicle-repair-maintenance",
   DSM: "/books/financial-maintenance/discount-maintenance",
   TM: "/books/financial-maintenance/terms-maintenance",
+  CATM: "/books/financial-maintenance/cash-advance-type",
+  CAEL: "/books/financial-maintenance/cash-advance-employee-limit",
   PT: "/books/financial-maintenance/payment-type",
   RC: "/books/financial-maintenance/responsibility-center",
   OR: "/books/cash-receipt/official-receipt",
@@ -293,6 +295,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
   section("maintenance", "Maintenance", "/maintenance", "maintenance", "maintenance.chartOfAccounts", [
     moduleItem("maintenance-charts-of-accounts", "Chart of Accounts", "COA", "maintenance.chartOfAccounts"),
     moduleItem("maintenance-disbursement-type", "Disbursement Type Maintenance", "DTM", "maintenance.defaultAccount"),
+    moduleItem("maintenance-cash-advance-type", "Cash Advance Type Maintenance", "CATM", "cashDisbursement"),
     moduleItem("maintenance-collection-type", "Collection Type Maintenance", "CTM", "maintenance.defaultAccount"),
     moduleItem("maintenance-bank-masterfile", "Bank Masterfile", "BM", "maintenance.bankMasterfile"),
     moduleItem("maintenance-services-maintenance", "Services Maintenance", "SM", "maintenance.servicesMaintenance"),

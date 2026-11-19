@@ -39,8 +39,9 @@ export async function fetchTerms(): Promise<TermsMaintenanceListResult> {
   };
 }
 
-export async function fetchTermOptions(): Promise<TermsMaintenanceLookupResult> {
-  const response = await termsMaintenanceControllerFindOptionsV1();
+export async function fetchTermOptions(includeHours = false): Promise<TermsMaintenanceLookupResult> {
+  // Hour terms are Cash Advance liquidation terms; credit-term pickers leave them out.
+  const response = await termsMaintenanceControllerFindOptionsV1(includeHours ? { includeHours: "true" } : undefined);
 
   return {
     terms: response.terms.map(mapApiTermOption),
@@ -115,12 +116,15 @@ function toApiTermPayload(term: TermsMaintenance | TermsMaintenanceFormValues): 
 function mapDateModeFromApi(value: TermResponseDtoDateMode | TermLookupOptionResponseDto["dateMode"]): TermsMaintenanceDatemode {
   if (value === "DAY") return "Day";
   if (value === "MONTH") return "Month";
+  if (value === "HOUR") return "Hour";
   return "Year";
 }
 
 function mapDateModeToApi(value: TermsMaintenanceDatemode): CreateTermDtoDateMode {
   if (value === "Day") return "DAY";
   if (value === "Month") return "MONTH";
+  // Hour terms are elapsed-hour Cash Advance liquidation terms.
+  if (value === "Hour") return "HOUR";
   return "YEAR";
 }
 

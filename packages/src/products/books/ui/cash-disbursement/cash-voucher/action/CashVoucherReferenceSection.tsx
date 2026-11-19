@@ -7,9 +7,9 @@ import type { ComponentProps } from "react";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { useCashVoucherLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherWorkflowSources";
 
-export function CashVoucherReferenceSection({ values, recordId }: { values: CashVoucherFormValues; recordId?: string }) {
+export function CashVoucherReferenceSection({ values, recordId, number = 3 }: { values: CashVoucherFormValues; recordId?: string; number?: number }) {
   const rows = useCashVoucherReferenceRows(values);
-  return <CashVoucherLinkedReferenceTable sourceDocument={{ type: "CV", id: recordId }} referenceText={values.voucherReferenceNo} currentDocumentNo={values.voucherNo} isReimbursement={values.referenceModule === "Cash Advance Reimbursement"} rowNumberColumnWidth={48} collapsible rows={rows} number={3} matchDataEntrySizing />;
+  return <CashVoucherLinkedReferenceTable sourceDocument={{ type: "CV", id: recordId }} referenceText={values.voucherReferenceNo} currentDocumentNo={values.voucherNo} isReimbursement={values.referenceModule === "Cash Advance Reimbursement"} rowNumberColumnWidth={48} collapsible rows={rows} number={number} matchDataEntrySizing />;
 }
 
 function CashVoucherLinkedReferenceTable({

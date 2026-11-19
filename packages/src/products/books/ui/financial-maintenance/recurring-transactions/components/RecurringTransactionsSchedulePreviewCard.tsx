@@ -21,7 +21,7 @@ export function RecurringTransactionsSchedulePreviewCard({
         <h2 className="text-sm font-bold text-darknavy">Schedule Preview</h2>
       </div>
       <p className="mt-2 text-xs text-darknavy/60">
-        Next 3 scheduled runs based on the current configuration.
+        Next 3 local preview dates. No document is generated.
       </p>
 
       <div className="mt-4 overflow-x-auto">
@@ -35,6 +35,7 @@ export function RecurringTransactionsSchedulePreviewCard({
             </tr>
           </thead>
           <tbody className="divide-y divide-darknavy/5 font-medium text-darknavy">
+            {upcomingSchedules.length === 0 && <tr><td colSpan={4} className="py-5 text-center text-darknavy/60">Choose a valid schedule with an upcoming date.</td></tr>}
             {upcomingSchedules.slice(0, 3).map((item, index) => (
               <tr key={item.id || index}>
                 <td className="py-2.5 pr-2 text-darknavy/60">{item.runNumber}</td>

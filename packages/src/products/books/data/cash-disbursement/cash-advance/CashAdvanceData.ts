@@ -17,6 +17,75 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseFiniteNumber } from "@gr8books/frontend/shared/utils/number.util";
 
+/** Manila date + 24h time, e.g. "22 Nov 2026, 17:00". */
+export function formatCashAdvanceDueAt(value: string | Date) {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Manila",
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+}
+
+/** Value for a datetime-local input from a stored date (YYYY-MM-DD) or ISO date-time, in local time. */
+export function toArrivalInputValue(value?: string) {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+}
+
+/**
+ * Liquidation due for a Cash Advance Type, mirroring the backend:
+ * fund-release basis waits for the first posted release; arrival basis is provisional
+ * from the expected arrival until the actual arrival is recorded. Hour terms are elapsed hours.
+ */
+export function describeCashAdvanceTypeDue({
+  basis,
+  expectedEventDate,
+  savedDueAt,
+  term,
+  termUnit,
+}: {
+  basis: string;
+  expectedEventDate?: string;
+  savedDueAt?: string;
+  term: number;
+  termUnit: string;
+}): { label: string; hint: string; dueDate: string } {
+  const unit = termUnit === "HOURS" ? "HOUR" : termUnit;
+  const termLabel = `${term} ${unit.toLowerCase()}${term === 1 ? "" : "s"}`;
+  if (savedDueAt) {
+    const due = new Date(savedDueAt);
+    return { label: formatCashAdvanceDueAt(due), hint: `Liquidate within ${termLabel}.`, dueDate: due.toISOString().slice(0, 10) };
+  }
+  if (basis === "CASH_RELEASE") {
+    return { label: "Awaiting fund release", hint: `Due ${termLabel} after the first fund release posts.`, dueDate: "" };
+  }
+  if (!expectedEventDate) {
+    return { label: "Enter the expected arrival", hint: `Due ${termLabel} after arrival.`, dueDate: "" };
+  }
+  const start = new Date(expectedEventDate.includes("T") ? expectedEventDate : `${expectedEventDate}T00:00:00.000Z`);
+  const due =
+    unit === "HOUR"
+      ? new Date(start.getTime() + term * 3600000)
+      : new Date(`${calculateCashAdvanceLiquidationDueDate(expectedEventDate.includes("T") ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date(expectedEventDate)) : expectedEventDate, term, unit)}T00:00:00.000Z`);
+  if (Number.isNaN(due.getTime())) return { label: "", hint: "", dueDate: "" };
+  return {
+    label: formatCashAdvanceDueAt(due),
+    hint: `Provisional from the expected arrival; recalculated when the actual arrival is recorded (${termLabel}).`,
+    dueDate: due.toISOString().slice(0, 10),
+  };
+}
+
 export function replaceCashAdvanceRow<TRow extends { id: string }>(rows: TRow[], rowId: string, updates: Partial<TRow>) {
   return rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row));
 }
@@ -60,23 +129,23 @@ export function syncCashAdvanceRemarks(values: CashAdvanceFormValues, remarks: s
       ? { ...row, particulars: remarks.trim() }
       : row;
   };
-  return { ...values, remarks, items: values.items.map(syncRow), accountingEntries: values.accountingEntries.map(syncRow) };
+  return { ...syncRow(values), remarks, accountingEntries: values.accountingEntries.map(syncRow) };
 }
 
-export function createBlankCashAdvanceItem(values: Partial<CashAdvanceItem> = {}): CashAdvanceItem {
-  const particulars = values.particulars ?? "";
+/** One-line view of a Cash Advance (its single Advance Recipient) for tables, reports and approval. */
+export function getCashAdvanceRecipientLine(values: CashAdvanceFormValues, id = "ca-recipient"): CashAdvanceItem {
   return {
-    amount: "",
-    cashAdvanceBalance: "",
-    cashAdvanceLimit: "",
-    id: `ca-item-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    particulars,
-    partyCode: "",
-    partyName: "",
-    disbursementTypeId: "",
-    disbursementType: "",
-    responsibilityCenter: "",
-    ...values,
+    id,
+    partyCode: values.partyCode,
+    partyName: values.partyName,
+    disbursementTypeId: values.disbursementTypeId,
+    disbursementType: values.accountTitle,
+    cashAdvanceBalance: values.cashAdvanceBalance,
+    cashAdvanceLimit: values.cashAdvanceLimit,
+    particulars: values.particulars,
+    amount: values.amount,
+    approvedAmount: values.approvedAmount ?? null,
+    responsibilityCenter: values.responsibilityCenter,
   };
 }
 
@@ -102,6 +171,8 @@ export function createCashAdvanceFormValues(baseCurrencyCode = "PHP"): CashAdvan
   const today = new Date().toISOString().slice(0, 10);
 
   return {
+    cashAdvanceTypeId: "",
+    expectedEventDate: "",
     accountCode: "",
     accountTitle: "",
     disbursementTypeId: "",
@@ -114,9 +185,16 @@ export function createCashAdvanceFormValues(baseCurrencyCode = "PHP"): CashAdvan
     liquidationDueDate: "",
     dateNeededAt: "",
     exchangeRate: "1.00",
-    items: [createBlankCashAdvanceItem()],
     partyCode: "",
     partyName: "",
+    requestorCode: "",
+    requestorName: "",
+    amount: "",
+    approvedAmount: null,
+    particulars: "",
+    responsibilityCenter: "",
+    cashAdvanceBalance: "",
+    cashAdvanceLimit: "",
     paymentMethod: "",
     fromBankId: "",
     fromAccountNo: "",
@@ -141,10 +219,17 @@ export function createCashAdvanceFormValuesFromRecord(
       ...createCashAdvanceFormValues(),
       ...record.formValues,
       remarks,
-      items: (record.formValues.items ?? []).map((item) => ({
-        ...withCashAdvanceRemarksFallback(item, remarks),
-        cashAdvanceBalance: item.cashAdvanceBalance ?? "",
-      })),
+      expectedEventAt: record.expectedEventAt ?? record.formValues.expectedEventAt ?? "",
+      actualEventAt: record.actualEventAt ?? record.formValues.actualEventAt ?? "",
+      actualEventDate: record.actualEventDate ?? record.formValues.actualEventDate ?? "",
+      requestorCode: record.formValues.requestorCode ?? record.requestorCode ?? "",
+      requestorName: record.formValues.requestorName ?? record.requestorName ?? "",
+      amount: record.formValues.amount ?? String(record.amount || ""),
+      approvedAmount: record.formValues.approvedAmount ?? record.approvedAmount ?? null,
+      particulars: withCashAdvanceRemarksFallback({ particulars: record.formValues.particulars ?? record.particulars ?? "" }, remarks).particulars,
+      responsibilityCenter: record.formValues.responsibilityCenter ?? record.costCenter ?? "",
+      cashAdvanceBalance: record.formValues.cashAdvanceBalance ?? "",
+      cashAdvanceLimit: record.formValues.cashAdvanceLimit ?? "",
       accountingEntries: (record.formValues.accountingEntries ?? []).map((entry) => withCashAdvanceRemarksFallback(entry, remarks)),
       paymentMethod: record.formValues.paymentMethod ?? record.paymentMethod ?? "",
       fromBankId: record.formValues.fromBankId ?? record.fromBankId ?? "",
@@ -169,13 +254,27 @@ export function createCashAdvanceFormValuesFromRecord(
     costCenter: record.costCenter,
     currency: record.currency ?? "PHP",
     documentDate: record.documentDate,
+    cashAdvanceTypeId: record.cashAdvanceTypeId ?? "",
+    expectedEventDate: record.expectedEventDate ?? "",
+    actualEventDate: record.actualEventDate ?? "",
+    expectedEventAt: record.expectedEventAt ?? "",
+    actualEventAt: record.actualEventAt ?? "",
     dateNeededAt: record.dateNeededAt ?? "",
     liquidationDueDate: record.liquidationDueDate ?? "",
+    liquidationDueAt: record.liquidationDueAt ?? "",
+    releasedAt: record.releasedAt ?? "",
+    dueDateBasis: record.dueDateBasis ?? "",
     liquidationTermId: record.liquidationTermId ?? "",
     liquidationTermName: record.liquidationTermName ?? "",
     exchangeRate: String(record.exchangeRate ?? "1.00"),
     partyCode: record.partyCode,
     partyName: record.partyName,
+    requestorCode: record.requestorCode ?? "",
+    requestorName: record.requestorName ?? "",
+    amount: String(record.amount || ""),
+    approvedAmount: record.approvedAmount ?? null,
+    particulars: record.particulars?.trim() || remarks,
+    responsibilityCenter: record.costCenter ?? "",
     paymentMethod: record.paymentMethod ?? "",
     fromBankId: record.fromBankId ?? "",
     fromAccountNo: record.fromAccountNo ?? "",
@@ -185,7 +284,6 @@ export function createCashAdvanceFormValuesFromRecord(
     projectName: record.projectName ?? record.projectRef ?? "",
     projectRef: record.projectName ?? record.projectRef ?? "",
     remarks,
-    items: [createBlankCashAdvanceItem({ particulars: remarks })],
     accountingEntries: [createBlankCashAdvanceAccountingEntry({ particulars: remarks })],
     status: normalizeCashAdvanceStatus(record.status),
     totalAmount: String(record.amount || ""),

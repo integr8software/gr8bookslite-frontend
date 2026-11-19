@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Ban, Edit3, FileText, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, FileText, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
   RevolvingFundConfirmationDialogConfirmLabels,
   RevolvingFundConfirmationDialogTitles,
@@ -28,6 +28,7 @@ import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
 import { RevolvingFundCopySources } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundCopyFromData";
+import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionViewActions";
 
 export function RevolvingFundActionHeader({
   canDecideApproval = false,
@@ -117,19 +118,30 @@ export function RevolvingFundActionHeader({
         actionsClassName="items-center justify-end gap-2"
         actions={
           <>
-            <Link href={RevolvingFundLink} className={moduleHeaderActionClassNames.secondary} onClick={page.saveDraft}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back
-            </Link>
-            {page.mode !== "view" ? (
-              <ModuleDraftDiscardAction
-                hasChanges={page.hasDiscardableChanges}
-                href={RevolvingFundLink}
-                mode={page.mode}
-                onDiscard={page.discardDraft}
+            {page.mode === "view" ? (
+              <ModuleTransactionViewActions
+                backHref={RevolvingFundLink}
+                onBack={page.saveDraft}
+                onPreview={onPreview}
+                editHref={page.record && canEditRevolvingFund(page.record.status)
+                  ? getRevolvingFundEditLink(page.record.id)
+                  : undefined}
               />
-            ) : null}
-            <ReportPreviewAction onPreview={onPreview} />
+            ) : (
+              <>
+                <Link href={RevolvingFundLink} className={moduleHeaderActionClassNames.secondary} onClick={page.saveDraft}>
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Back
+                </Link>
+                <ModuleDraftDiscardAction
+                  hasChanges={page.hasDiscardableChanges}
+                  href={RevolvingFundLink}
+                  mode={page.mode}
+                  onDiscard={page.discardDraft}
+                />
+                <ReportPreviewAction onPreview={onPreview} />
+              </>
+            )}
             {page.mode === "add" && onCopyFrom ? (
               <TransactionCopyFromDropdown
                 density="compact"
@@ -190,12 +202,6 @@ export function RevolvingFundActionHeader({
                 disabled={page.isSubmitting}
                 onAction={() => onConfirmationChange("undoDisapproval")}
               />
-            ) : null}
-            {page.mode === "view" && page.record && canEditRevolvingFund(page.record.status) ? (
-              <Link href={getRevolvingFundEditLink(page.record.id)} className={moduleHeaderActionClassNames.primary}>
-                <Edit3 className="h-4 w-4" aria-hidden="true" />
-                Edit
-              </Link>
             ) : null}
             {page.mode !== "view" ? (
               <ModuleActionButton

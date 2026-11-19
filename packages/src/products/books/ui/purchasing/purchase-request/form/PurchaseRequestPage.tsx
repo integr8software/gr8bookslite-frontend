@@ -13,12 +13,15 @@ import {
   PurchaseRequestWorkflowQueryParamKeys,
   PurchaseRequestWorkflowQueryParams,
 } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
+import { PurchaseJournalModuleCode } from "@gr8books/frontend/products/books/constants/purchasing/purchase-journal/PurchaseJournalConstants";
 import { PurchaseOrderHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
 import {
   AccountsPayableVoucherHref,
   AccountsPayableVoucherModuleCode,
 } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import { ResponsibilityCenterInitialFormValues } from "@gr8books/frontend/products/books/data/financial-maintenance/responsibility-center/ResponsibilityCenterData";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { getDefaultPartyPurchaseType } from "@gr8books/frontend/products/books/data/party-management/PartyPurchaseTypeData";
@@ -81,6 +84,7 @@ function PurchaseRequestActionPageInner() {
   const purchaseOrderStore = usePurchaseOrderStore();
   const accountsPayableVoucherStore = useAccountsPayableVoucherStore();
   const disbursementVoucherStore = useDisbursementVoucherStore();
+  const cashVouchers = useCashVoucherStore((state) => state.vouchers);
   const workflowApvId = searchParams.get(PurchaseRequestWorkflowQueryParams.apvId) ?? "";
   const workflowDvId = searchParams.get(PurchaseRequestWorkflowQueryParams.dvId) ?? "";
   const relatedPurchaseOrder = purchaseOrderStore.orders.find(
@@ -111,6 +115,15 @@ function PurchaseRequestActionPageInner() {
         referenceMatches(voucher.voucherReferenceNo, `APV:${relatedApv.transactionNo}`)),
     );
   }, [disbursementVoucherStore.vouchers, relatedApv, workflowDvId]);
+  const relatedCv = useMemo(() => {
+    if (relatedDv || workflowDvId || !relatedApv) return undefined;
+    return cashVouchers.find((voucher) =>
+      voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+      (referenceMatches(voucher.voucherReferenceNo, relatedApv.transactionNo) ||
+        referenceMatches(voucher.invoiceReferenceNo, relatedApv.transactionNo) ||
+        referenceMatches(voucher.voucherReferenceNo, `APV:${relatedApv.transactionNo}`)),
+    );
+  }, [cashVouchers, relatedApv, relatedDv, workflowDvId]);
   const referenceRows = useMemo<ModuleReferenceRow[]>(() => {
     const rows: ModuleReferenceRow[] = [];
 
@@ -138,9 +151,17 @@ function PurchaseRequestActionPageInner() {
         onView: () => router.push(getDisbursementVoucherViewLink(relatedDv.id)),
       });
     }
+    if (relatedCv) {
+      rows.push({
+        moduleRefNo: relatedCv.voucherNo,
+        sourceModule: "Cash Voucher",
+        referenceDate: formatTransactionDisplayDate(relatedCv.voucherDate),
+        onView: () => router.push(getCashVoucherViewLink(relatedCv.id)),
+      });
+    }
 
     return rows;
-  }, [relatedApv, relatedDv, relatedPurchaseOrder, router]);
+  }, [relatedApv, relatedCv, relatedDv, relatedPurchaseOrder, router]);
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const partyStore = usePartyManagementStore();
@@ -156,8 +177,8 @@ function PurchaseRequestActionPageInner() {
     enabled: page.mode !== "add",
   });
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
-    if (step.code === "PR") return;
-    if ((step.code === "PO" || step.code === AccountsPayableVoucherModuleCode || step.code === "DV") && page.values.status !== "Closed") {
+    if (step.code === "PR" || step.code === "NEXT" || step.code === "PAY") return;
+    if ((step.code === "PO" || step.code === AccountsPayableVoucherModuleCode || step.code === PurchaseJournalModuleCode || step.code === "DV" || step.code === "CV") && page.values.status !== "Closed") {
       const requestId = page.isReadonly || page.values.status === "For Approval"
         ? page.existingRequest?.id
         : await page.handleSubmit(false, false);
@@ -200,7 +221,30 @@ function PurchaseRequestActionPageInner() {
       router.push(`${target.pathname}${target.search}`);
       return;
     }
-    if (step.code === "DV") {
+    if (step.code === PurchaseJournalModuleCode) {
+      if (!relatedPurchaseOrder) {
+        toast.error("Create a Purchase Order from this Purchase Request before proceeding to a Purchase Journal.");
+        return;
+      }
+      const target = new URL(`${PurchaseOrderHref}/view/${relatedPurchaseOrder.id}`, window.location.origin);
+      for (const key of PurchaseRequestDownstreamWorkflowQueryParamKeys) {
+        const value = searchParams.get(key);
+        if (value) target.searchParams.set(key, value);
+      }
+      target.searchParams.set(PurchaseRequestWorkflowQueryParams.purchaseRequestNo, page.values.transNo);
+      router.push(`${target.pathname}${target.search}`);
+      return;
+    }
+    if (step.code === "CV" && relatedCv) {
+      router.push(getCashVoucherViewLink(relatedCv.id));
+      return;
+    }
+    if ((step.code === "DV" || step.code === "CV") && relatedApv && !relatedDv) {
+      // Payment is chosen on the AP Voucher, which owns the DV/CV handoff.
+      router.push(`${AccountsPayableVoucherHref}/view/${relatedApv.id}`);
+      return;
+    }
+    if (step.code === "DV" || step.code === "CV") {
       if (relatedDv) {
         router.push(getDisbursementVoucherViewLink(relatedDv.id));
         return;
@@ -422,22 +466,49 @@ function PurchaseRequestActionPageInner() {
                 ? `${PurchaseOrderHref}/add?sourcePurchaseRequestId=${encodeURIComponent(page.existingRequest.id)}`
                 : undefined,
           },
-          {
-            code: AccountsPayableVoucherModuleCode,
-            label: "AP Voucher",
-            documentNo: relatedApv?.transactionNo || searchParams.get(PurchaseRequestWorkflowQueryParams.apvNo) || undefined,
-            href: relatedApv
-              ? `${AccountsPayableVoucherHref}/view/${relatedApv.id}`
-              : workflowApvId
-                ? `${AccountsPayableVoucherHref}/view/${workflowApvId}`
-                : undefined,
-          },
-          {
-            code: "DV",
-            label: "Disbursement Voucher",
-            documentNo: relatedDv?.voucherNo || searchParams.get(PurchaseRequestWorkflowQueryParams.dvNo) || undefined,
-            href: relatedDv ? getDisbursementVoucherViewLink(relatedDv.id) : undefined,
-          },
+          ...(relatedApv || workflowApvId
+            ? [
+                {
+                  code: AccountsPayableVoucherModuleCode,
+                  label: "AP Voucher",
+                  documentNo: relatedApv?.transactionNo || searchParams.get(PurchaseRequestWorkflowQueryParams.apvNo) || undefined,
+                  href: `${AccountsPayableVoucherHref}/view/${relatedApv?.id ?? workflowApvId}`,
+                },
+                relatedDv || workflowDvId
+                  ? {
+                      code: "DV",
+                      label: "Disbursement Voucher",
+                      documentNo: relatedDv?.voucherNo || searchParams.get(PurchaseRequestWorkflowQueryParams.dvNo) || undefined,
+                      href: relatedDv ? getDisbursementVoucherViewLink(relatedDv.id) : undefined,
+                    }
+                  : relatedCv
+                    ? {
+                        code: "CV",
+                        label: "Cash Voucher",
+                        documentNo: relatedCv.voucherNo,
+                        href: getCashVoucherViewLink(relatedCv.id),
+                      }
+                    : {
+                        code: "PAY",
+                        label: "Payment",
+                        documentNo: "Choose voucher",
+                        choices: [
+                          { code: "DV", label: "Disbursement Voucher" },
+                          { code: "CV", label: "Cash Voucher" },
+                        ],
+                      },
+              ]
+            : [
+                {
+                  code: "NEXT",
+                  label: "Next step",
+                  documentNo: "Choose document",
+                  choices: [
+                    { code: AccountsPayableVoucherModuleCode, label: "AP Voucher" },
+                    { code: PurchaseJournalModuleCode, label: "Purchase Journal" },
+                  ],
+                },
+              ]),
         ]}
       />
 

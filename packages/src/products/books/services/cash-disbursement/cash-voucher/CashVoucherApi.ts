@@ -1,3 +1,4 @@
+import type { CashAdvanceReleaseConfirmationDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import {
   cashVoucherControllerCreateV1,
   cashVoucherControllerFindAllV1,
@@ -130,6 +131,7 @@ export async function createCashVoucherApi(payload: {
   amount?: string | number;
   remarks?: string;
   status?: CashVoucherStatus;
+  cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
   details: CashVoucherLineEntry[];
 }, taxCodes: AlphanumericTaxCode[] = []): Promise<CashVoucherRecord> {
   const details = getCashVoucherPayloadDetails(payload.details, payload.status);
@@ -209,6 +211,7 @@ export async function updateCashVoucherApi(
     amount?: string | number;
     remarks?: string;
     status?: CashVoucherStatus;
+    cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
     details?: CashVoucherLineEntry[];
   }>,
   taxCodes: AlphanumericTaxCode[] = [],

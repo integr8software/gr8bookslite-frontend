@@ -184,7 +184,8 @@ export const JournalVoucherFwtTaxType = "FWT";
 
 export const JournalVoucherDefaultStatus = ["ACTIVE"] as const;
 
-export const JournalVoucherExpensesToLiquidateTitle = "Expenses to Liquidate";
+export const JournalVoucherLiquidationDetailsTitle = "Liquidation Details";
+export const JournalVoucherLiquidationVendorNameLabel = "Vendor Name";
 
 export const JournalVoucherLiquidationSummaryTitle = "Cash Advance Liquidation Summary";
 

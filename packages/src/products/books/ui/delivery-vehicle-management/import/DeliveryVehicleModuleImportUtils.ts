@@ -15,9 +15,7 @@ export const DeliveryVehicleImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt
 export const DeliveryVehicleImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export function getDeliveryVehicleImportFields(config: DeliveryVehicleModuleConfig) {
-  return config.fields.filter(
-    (field) => config.key !== "vehicle-types" || field.key !== "capacityUnit",
-  );
+  return config.fields;
 }
 
 export function getDeliveryVehicleImportColumnWidth(field: DeliveryVehicleField) {

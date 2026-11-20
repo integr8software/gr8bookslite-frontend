@@ -28,6 +28,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 	emptyRowLabel,
 	isDraggable,
 	isRowReadonly,
+	isRowInvalid,
 	isRowNumberColumnFixed,
 	rowNumberColumnWidth,
 	openMenuRowId,
@@ -56,6 +57,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 	emptyRowLabel: string;
 	isDraggable: boolean;
 	isRowReadonly?: (row: TRow) => boolean;
+	isRowInvalid?: (row: TRow) => boolean;
 	isRowNumberColumnFixed: boolean;
 	rowNumberColumnWidth: number;
 	openMenuRowId: string | null;
@@ -93,6 +95,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 						}
 					}}
 					onDrop={() => onRowDrop(row.id)}
+					data-invalid={isRowInvalid?.(row) || undefined}
 					className={joinClasses(
 						"bg-white",
 						draggedRowId === row.id && "opacity-50",

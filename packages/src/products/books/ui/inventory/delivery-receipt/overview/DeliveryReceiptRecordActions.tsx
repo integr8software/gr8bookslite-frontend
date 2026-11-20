@@ -1,4 +1,4 @@
-import { Ban, CheckCircle2, Edit3, Eye, ThumbsDown, Undo2 } from "lucide-react";
+import { Ban, CheckCircle2, Edit3, Eye, RotateCcw, ThumbsDown, Undo2 } from "lucide-react";
 import {
 	DeliveryReceiptHref,
 	DeliveryReceiptStatuses,
@@ -18,9 +18,11 @@ import {
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
 
 export function DeliveryReceiptRecordActions({
+	onReverse,
 	onUpdateStatus,
 	record,
 }: {
+	onReverse: (record: DeliveryReceiptRecord) => void;
 	onUpdateStatus: (
 		record: DeliveryReceiptRecord,
 		status: DeliveryReceiptStatus,
@@ -30,22 +32,31 @@ export function DeliveryReceiptRecordActions({
 	const isPosted = record.status === DeliveryReceiptStatuses.posted;
 	const isDisapproved = record.status === DeliveryReceiptStatuses.disapproved;
 	const isCancelled = record.status === DeliveryReceiptStatuses.cancelled;
+	// A reversed DR is final: no re-post, uncancel, or edit (the backend rejects them too).
+	const isReversed = isCancelled && Boolean(record.formValues?.reversal);
 	const canEdit = canEditDeliveryReceiptStatus(record.status);
 	const undoStatus: DeliveryReceiptStatus = DeliveryReceiptStatuses.draft;
 	const cancelStatus: DeliveryReceiptStatus = isCancelled
 		? DeliveryReceiptStatuses.draft
 		: DeliveryReceiptStatuses.cancelled;
 	const overflowItems: ModuleActionMenuItem[] = [
+		isPosted
+			? {
+					icon: RotateCcw,
+					label: "Reverse",
+					onSelect: () => onReverse(record),
+					tone: "danger",
+					type: "button",
+				}
+			: {
+					disabled: isReversed || !canPostDeliveryReceiptStatus(record.status),
+					icon: CheckCircle2,
+					label: "Post",
+					onSelect: () => onUpdateStatus(record, DeliveryReceiptStatuses.posted),
+					type: "button",
+				},
 		{
-			disabled: !canPostDeliveryReceiptStatus(record.status),
-			icon: isPosted ? Undo2 : CheckCircle2,
-			label: isPosted ? "Undo Posted" : "Post",
-			onSelect: () =>
-				onUpdateStatus(record, isPosted ? undoStatus : DeliveryReceiptStatuses.posted),
-			type: "button",
-		},
-		{
-			disabled: !canDisapproveDeliveryReceiptStatus(record.status),
+			disabled: isReversed || !canDisapproveDeliveryReceiptStatus(record.status),
 			icon: isDisapproved ? Undo2 : ThumbsDown,
 			label: isDisapproved ? "Undo Disapproved" : "Disapprove",
 			onSelect: () =>
@@ -57,9 +68,9 @@ export function DeliveryReceiptRecordActions({
 			type: "button",
 		},
 		{
-			disabled: !canCancelDeliveryReceiptStatus(record.status),
+			disabled: isReversed || !canCancelDeliveryReceiptStatus(record.status),
 			icon: isCancelled ? Undo2 : Ban,
-			label: isCancelled ? "Uncancelled" : "Cancel",
+			label: isReversed ? "Reversed" : isCancelled ? "Uncancelled" : "Cancel",
 			onSelect: () => onUpdateStatus(record, cancelStatus),
 			tone: isCancelled ? "default" : "danger",
 			type: "button",

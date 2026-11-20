@@ -64,6 +64,16 @@ export async function updateDeliveryReceiptStatus(id: string, status: DeliveryRe
   return mapDeliveryReceipt(response.receipt);
 }
 
+/** One-time, audited reversal of a posted DR; restores the deliverable SO qty and stock. */
+export async function reverseDeliveryReceipt(id: string, reason: string) {
+  const response = await OrvalApiClient<{ receipt: ApiDeliveryReceipt }>({
+    url: `/inventory/delivery-receipt/${encodeURIComponent(id)}/reverse`,
+    method: 'POST',
+    data: { reason },
+  });
+  return mapDeliveryReceipt(response.receipt);
+}
+
 function createSavePayload(values: DeliveryReceiptFormValues, branchUnitId: number) {
   const totalQuantity = values.lineEntries.reduce((total, entry) => {
     const quantity = Number(entry.quantity.replaceAll(',', ''));

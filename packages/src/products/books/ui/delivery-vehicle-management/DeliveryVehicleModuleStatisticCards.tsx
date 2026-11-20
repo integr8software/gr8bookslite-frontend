@@ -24,38 +24,7 @@ export function DeliveryVehicleModuleStatisticCards({
 }: DeliveryVehicleModuleStatisticCardsProps) {
   const items = useMemo<ModuleStatisticCardItem[]>(
     () =>
-      config.key === "vehicle-types"
-        ? [
-            {
-              icon: Truck,
-              iconClassName: "bg-skyblue/20 text-skyblue",
-              label: "Vehicle Types",
-              summary: "Current filtered scope",
-              value: statistics.total,
-            },
-            {
-              icon: Power,
-              iconClassName: "bg-emerald-50 text-emerald-700",
-              label: "Active Types",
-              summary: "Available for selection",
-              value: statistics.active,
-            },
-            {
-              icon: PowerOff,
-              iconClassName: "bg-slate-100 text-slate-700",
-              label: "Inactive Types",
-              summary: "Unavailable for selection",
-              value: statistics.inactive,
-            },
-            {
-              icon: ShieldAlert,
-              iconClassName: "bg-amber-50 text-amber-700",
-              label: "Hazardous Types",
-              summary: "Hazardous eligible",
-              value: statistics.hazardous,
-            },
-          ]
-        : config.key === "delivery-vehicles"
+      config.key === "delivery-vehicles"
           ? [
               {
                 icon: Truck,

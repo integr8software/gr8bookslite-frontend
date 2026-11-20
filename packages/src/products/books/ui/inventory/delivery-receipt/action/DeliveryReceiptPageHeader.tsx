@@ -36,7 +36,7 @@ export function DeliveryReceiptFormHeader({
 		<ModuleHeader
 			variant="panel"
 			titleAs="h1"
-			eyebrow={values.soNo || "Delivery Receipt"}
+			eyebrow="Delivery Receipt"
 			title={title}
 			description={
 				mode === "view"

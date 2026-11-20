@@ -18,6 +18,7 @@ import { useDeliveryReceiptStore } from "@gr8books/frontend/products/books/hooks
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
 import { getSalesQuotationItemDiscountAmount } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import {
+  calculateSalesInvoiceDueDate,
   createBlankSalesInvoiceLineItem,
   createSalesInvoiceAccountContext,
   createSalesInvoiceAccountingEntries,
@@ -28,6 +29,7 @@ import {
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
 import { useItemCategoryStore } from "@gr8books/frontend/products/books/hooks/item-management/item-category/useItemCategory";
 import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
+import { useTermsMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenance";
 import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
@@ -139,6 +141,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
   const accountItems = useItemManagementStore(selectSalesInvoiceAccountItems);
   const accountCategories = useItemCategoryStore((state) => state.categories);
   const accountDiscounts = useDiscountMaintenanceStore((state) => state.discounts);
+  const terms = useTermsMaintenanceStore((state) => state.terms);
   const outputVatAccountGroups = useTaxDefaultAccountOptionGroups("output-sales");
   const cwtAccountGroups = useTaxDefaultAccountOptionGroups("sales-cwt");
   const accountContext = useMemo(
@@ -240,6 +243,13 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
       }));
       return;
     }
+    if (key === "documentDate" || key === "terms") {
+      setValues((current) => {
+        const next = { ...current, [key]: value };
+        return { ...next, dueDate: calculateSalesInvoiceDueDate(next, terms) };
+      });
+      return;
+    }
     setValues((current) => ({ ...current, [key]: value }));
   }
 
@@ -337,17 +347,19 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
             );
           })
         : current.lineItems;
+      const copiedTerms = firstReceipt.terms || current.terms;
 
       return {
         ...current,
-        address: firstReceipt.address || current.address,
+        // SI is a billing document: prefer the DR Billing Address; older DRs only have the ship-to `address`.
+        address: firstReceipt.billingAddress || firstReceipt.address || current.address,
         billToCode: firstReceipt.billToCode || firstReceipt.vceCode || current.billToCode,
         billToName: firstReceipt.billToName || firstReceipt.vceName || current.billToName,
         branch: firstReceipt.branch || current.branch,
         contactNo: firstReceipt.contactNo || current.contactNo,
         currency: firstReceipt.currency || current.currency,
         drNo: joinUniqueValues(deliveryReceiptNos) || current.drNo,
-        dueDate: firstReceipt.dueDate || current.dueDate,
+        dueDate: calculateSalesInvoiceDueDate({ documentDate: current.documentDate, terms: copiedTerms }, terms),
         exchangeRate: firstReceipt.exchangeRate || current.exchangeRate,
         poNo: joinUniqueValues(purchaseOrderNos) || current.poNo,
         projectRef: firstReceipt.projectRef || current.projectRef,
@@ -355,7 +367,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
         remarks: firstReceipt.remarks || current.remarks,
         soDate: firstReceipt.soDate || current.soDate,
         soNo: joinUniqueValues(salesOrderNos) || current.soNo,
-        terms: firstReceipt.terms || current.terms,
+        terms: copiedTerms,
         vceCode: firstReceipt.vceCode || current.vceCode,
         vceName: firstReceipt.vceName || current.vceName,
         lineItems,

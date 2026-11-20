@@ -2,7 +2,6 @@
 
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { useDeliveryReceiptActionForm } from "@gr8books/frontend/products/books/hooks/inventory/delivery-receipt/useDeliveryReceipt";
@@ -21,9 +20,6 @@ import { SalesInvoiceHref } from "@gr8books/frontend/products/books/constants/sa
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
 import { useSalesInvoiceStore } from "@gr8books/frontend/products/books/hooks/sales/sales-invoice/useSalesInvoice";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
-import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { fetchWarehouseInventoryStock } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockApi";
-import { WarehouseInventoryStockQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockQueryKeys";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
 import { compareSalesFlowSources, earlierOpenSource } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
@@ -36,12 +32,18 @@ import { TransactionSection } from "@gr8books/frontend/products/books/ui/transac
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
-import { DeliveryReceiptFileAttachmentFields } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptFileAttachmentFields";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { DeliveryReceiptFileAttachmentFields } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptFileAttachmentFields";
+import { DeliveryReceiptFulfillmentSummary } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptFulfillmentSummary";
+import { DeliveryReceiptNextAction } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptNextAction";
 import {
   calculateDeliveryReceiptTotalQuantity,
+  formatDeliveryReceiptDate,
   formatDeliveryReceiptQuantity,
+  resolveDeliveryReceiptPartyAddresses,
+  SalesOrderReservingDeliveryReceiptStatuses,
 } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
+import { validateDeliveryReceiptSalesOrderBalance } from "@gr8books/frontend/products/books/validations/inventory/delivery-receipt/DeliveryReceiptValidation";
 import { ReceiptText } from "lucide-react";
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
@@ -49,8 +51,6 @@ import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/co
 import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
 
 export function DeliveryReceiptActionPage() {
-  const companyId = useAppStore((state) => state.activeCompanyId);
-  const stockQuery = useQuery({ queryKey: [...WarehouseInventoryStockQueryKeys.list(), companyId], queryFn: fetchWarehouseInventoryStock, enabled: companyId !== null });
   const params = useParams<{ recordId?: string }>();
   const pathname = usePathname();
   const router = useRouter();
@@ -94,8 +94,10 @@ export function DeliveryReceiptActionPage() {
     partyOptions,
     projectRecords,
     projectOptions,
-    warehouseOptions,
     termOptions,
+    vehicleTypeOptions,
+    canCreateVehicleType,
+    pickListHref,
     responsibilityCenterOptions,
     uomOptions,
     vatTypeOptions,
@@ -153,7 +155,8 @@ export function DeliveryReceiptActionPage() {
     for (const receipt of receiptForm.receipts) {
       if (
         receipt.id === recordId ||
-        !["Posted", "Approved", "Active", "Closed"].includes(String(receipt.status)) ||
+        // Every non-cancelled DR reserves SO qty, drafts included (same rule as the backend balance check).
+        !SalesOrderReservingDeliveryReceiptStatuses.includes(String(receipt.status)) ||
         (receipt.formValues?.soNo || receipt.referenceNo) !== referencedOrder.transNo
       ) {
         continue;
@@ -169,19 +172,13 @@ export function DeliveryReceiptActionPage() {
 
     return totals;
   }, [receiptForm.receipts, recordId, referencedOrder]);
+  // Accounting-Only DR (2026-11-20): no warehouse stock lookup; rows only carry SO quantity controls.
   const deliveryRows = useMemo(() => {
-    const withStock = receiptForm.values.lineEntries.map((line) => {
-      const warehouseName = line.warehouse || receiptForm.values.branch;
-      const stock = stockQuery.data?.stocks.find((candidate) =>
-        (candidate.itemId === line.itemId || candidate.itemCode === line.itemCode) &&
-        (candidate.warehouseName === warehouseName || candidate.warehouseCode === warehouseName),
-      );
-      return { ...line, stockQuantity: stockQuery.data ? String(stock?.onHand ?? 0) : "" };
-    });
-    if (!referencedOrder) return withStock;
+    const lines = receiptForm.values.lineEntries;
+    if (!referencedOrder) return lines;
 
     const usedFallbackLineIds = new Set<string>();
-    return withStock.map((line) => {
+    return lines.map((line) => {
       const orderLine = findSalesOrderLineForDelivery(line, referencedOrder.items, usedFallbackLineIds);
       if (!orderLine) return { ...line, salesOrderQuantity: "", remainingQuantity: "" };
 
@@ -191,7 +188,7 @@ export function DeliveryReceiptActionPage() {
         salesOrderQuantity: String(orderLine.quantity),
       };
     });
-  }, [receiptForm.values.lineEntries, receiptForm.values.branch, referencedOrder, stockQuery.data]);
+  }, [receiptForm.values.lineEntries, referencedOrder]);
   const deliveryQuantityTotals = useMemo(() => {
     const currentDeliveredByLineId = new Map<string, number>();
     for (const line of deliveryRows) {
@@ -211,8 +208,25 @@ export function DeliveryReceiptActionPage() {
       0,
     );
 
-    return { totalOrdered, totalRemaining };
+    const totalCurrentRemaining = Object.entries(orderedQuantityByLineId).reduce(
+      (total, [lineId, ordered]) => total + Math.max(ordered - (previouslyDeliveredQuantityByLineId[lineId] ?? 0), 0),
+      0,
+    );
+    const totalPreviouslyDelivered = Object.keys(orderedQuantityByLineId).reduce(
+      (total, lineId) => total + (previouslyDeliveredQuantityByLineId[lineId] ?? 0),
+      0,
+    );
+    const totalThisDelivery = calculateDeliveryReceiptTotalQuantity(deliveryRows);
+    const isOverDelivered = Object.entries(orderedQuantityByLineId).some(
+      ([lineId, ordered]) => ordered - (previouslyDeliveredQuantityByLineId[lineId] ?? 0) - (currentDeliveredByLineId.get(lineId) ?? 0) < -0.000001,
+    );
+
+    return { totalOrdered, totalRemaining, totalCurrentRemaining, totalPreviouslyDelivered, totalThisDelivery, isOverDelivered };
   }, [deliveryRows, orderedQuantityByLineId, previouslyDeliveredQuantityByLineId]);
+  const submitReceipt = () =>
+    receiptForm.submitReceipt(
+      validateDeliveryReceiptSalesOrderBalance(deliveryRows, orderedQuantityByLineId, previouslyDeliveredQuantityByLineId),
+    );
   const approvalAuditActivity = useModuleApprovalAuditActivity("DR", "Delivery Receipt", recordId);
 
   function selectParty(partyCode: string) {
@@ -223,18 +237,14 @@ export function DeliveryReceiptActionPage() {
     receiptForm.updateField("vceCode", party?.partyCodeNo ?? partyCode);
     receiptForm.updateField("vceName", partyName);
     if (party) {
-      const address = party.addresses.find((item) => item.isBilling) ?? party.addresses.find((item) => item.isDefault) ?? party.address;
-      receiptForm.updateField(
-        "address",
-        [address.addressLine1, address.addressLine2, address.barangay, address.cityMunicipality, address.province, address.region]
-          .map((part) => part.trim())
-          .filter(Boolean)
-          .join(", "),
-      );
+      const { shipToAddress, billingAddress } = resolveDeliveryReceiptPartyAddresses(party);
+      receiptForm.updateField("address", shipToAddress);
+      receiptForm.updateField("billingAddress", billingAddress);
       receiptForm.updateField("contactPerson", party.contactPerson);
       receiptForm.updateField("contactNo", party.contactNo);
     } else if (!partyCode) {
       receiptForm.updateField("address", "");
+      receiptForm.updateField("billingAddress", "");
       receiptForm.updateField("contactPerson", "");
       receiptForm.updateField("contactNo", "");
     }
@@ -275,7 +285,7 @@ export function DeliveryReceiptActionPage() {
 
     if (salesInvoicesAreLoading) return;
     continueToSalesInvoiceRef.current = true;
-    await receiptForm.submitReceipt();
+    await submitReceipt();
     // Validation or persistence failures don't invoke the save callback.
     continueToSalesInvoiceRef.current = false;
   }
@@ -305,8 +315,8 @@ export function DeliveryReceiptActionPage() {
       return;
     }
     appliedSourceOrderRef.current = sourceSalesOrderId;
-    copySalesOrderRef.current([`sales-order:${order.id}`], salesOrders, receiptForm.receipts);
-  }, [mode, salesOrders, salesOrdersAreFetching, receiptForm.areReceiptsLoading, receiptForm.receipts, sourceSalesOrderId]);
+    copySalesOrderRef.current([`sales-order:${order.id}`], salesOrders, receiptForm.receipts, parties);
+  }, [mode, parties, salesOrders, salesOrdersAreFetching, receiptForm.areReceiptsLoading, receiptForm.receipts, sourceSalesOrderId]);
 
   if (receiptForm.isRecordMissing) {
     return <DeliveryReceiptNotFound />;
@@ -320,10 +330,10 @@ export function DeliveryReceiptActionPage() {
         <DeliveryReceiptFormHeader
           copyFromRecords={copyFromRecords}
           mode={mode}
-          onCopyFrom={(recordIds) => receiptForm.copyFromSources(recordIds, salesOrders, receiptForm.receipts)}
+          onCopyFrom={(recordIds) => receiptForm.copyFromSources(recordIds, salesOrders, receiptForm.receipts, parties)}
           onPreview={() => setIsReportPreviewOpen(true)}
           values={receiptForm.values}
-          onSubmit={receiptForm.submitReceipt}
+          onSubmit={() => void submitReceipt()}
         />
         <ModuleTransactionTracker
           currentStep="DR"
@@ -366,7 +376,7 @@ export function DeliveryReceiptActionPage() {
             },
           ]}
         />
-        <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-3">
           <TransactionSection number={1} title="Customer & Billing Information" collapsible flush>
             <div className="p-3 sm:p-4">
               <DeliveryReceiptDetailsForm
@@ -381,23 +391,38 @@ export function DeliveryReceiptActionPage() {
               />
             </div>
           </TransactionSection>
-          <TransactionSection number={2} title="Delivery & Truck Information" collapsible flush>
+          <TransactionSection number={2} title="Delivery Information" collapsible flush>
             <div className="p-3 sm:p-4">
               <DeliveryReceiptDetailsForm
                 isReadonly={isReadonly}
                 isTransactionNumberReadonly={receiptForm.isTransactionNumberReadonly}
                 section="delivery"
                 values={receiptForm.values}
-                warehouseOptions={warehouseOptions}
                 termOptions={termOptions}
+                onUpdateField={receiptForm.updateField}
+              />
+            </div>
+          </TransactionSection>
+          <TransactionSection number={3} title="Vehicle & Logistics" collapsible flush>
+            <div className="p-3 sm:p-4">
+              <DeliveryReceiptDetailsForm
+                isReadonly={isReadonly}
+                section="logistics"
+                values={receiptForm.values}
+                vehicleTypeOptions={vehicleTypeOptions}
+                canCreateVehicleType={canCreateVehicleType}
                 responsibilityCenterOptions={responsibilityCenterOptions}
                 onUpdateField={receiptForm.updateField}
               />
             </div>
           </TransactionSection>
         </div>
+        <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[3fr_2fr]">
         <ModuleReferenceTable
-          number={3}
+          number={4}
+          title="Reference Information"
+          layout="referenceType"
+          matchDataEntrySizing
           collapsible
           rows={[
             ...(referencedOrder?.referenceNo
@@ -405,7 +430,7 @@ export function DeliveryReceiptActionPage() {
                   {
                     moduleRefNo: referencedOrder.referenceNo,
                     sourceModule: "Sales Quotation",
-                    referenceDate: referencedQuotation?.prDate,
+                    referenceDate: formatReferenceDate(referencedQuotation?.prDate),
                     onView: referencedQuotation
                       ? () => router.push(`${SalesQuotationHref}/view/${referencedQuotation.id}`)
                       : undefined,
@@ -417,14 +442,32 @@ export function DeliveryReceiptActionPage() {
                   {
                     moduleRefNo: receiptForm.values.soNo,
                     sourceModule: "Sales Order",
-                    referenceDate: referencedOrder?.prDate,
+                    referenceDate: formatReferenceDate(referencedOrder?.prDate),
                     onView: referencedOrder ? () => router.push(`${SalesOrderHref}/view/${referencedOrder.id}`) : undefined,
+                  },
+                ]
+              : []),
+            ...(receiptForm.values.plNo.trim()
+              ? [
+                  {
+                    moduleRefNo: receiptForm.values.plNo.trim(),
+                    sourceModule: "Pick List",
+                    onView: pickListHref ? () => router.push(pickListHref) : undefined,
                   },
                 ]
               : []),
           ]}
         />
-        <TransactionSection number={4} title="Delivery Details" collapsible flush>
+        <DeliveryReceiptFulfillmentSummary
+          hasSalesOrder={Boolean(referencedOrder)}
+          orderedQuantity={deliveryQuantityTotals.totalOrdered}
+          previouslyDeliveredQuantity={deliveryQuantityTotals.totalPreviouslyDelivered}
+          thisDeliveryQuantity={deliveryQuantityTotals.totalThisDelivery}
+          remainingQuantity={deliveryQuantityTotals.totalRemaining}
+          isOverDelivered={deliveryQuantityTotals.isOverDelivered}
+        />
+        </div>
+        <TransactionSection number={6} title="Delivery Details" collapsible flush>
           {hasNoActiveUnits ? (
             <p role="status" className="px-4 pt-3 text-sm text-darknavy/60">
               No active units of measurement are available. Add an active unit to choose a UOM.
@@ -440,48 +483,53 @@ export function DeliveryReceiptActionPage() {
             partyOptions={partyOptions}
             responsibilityCenterOptions={responsibilityCenterOptions}
             uomOptions={uomOptions}
-            warehouseOptions={warehouseOptions}
-            defaultWarehouse={receiptForm.values.branch}
             orderedQuantityByLineId={orderedQuantityByLineId}
             previouslyDeliveredQuantityByLineId={previouslyDeliveredQuantityByLineId}
             vatTypeOptions={vatTypeOptions}
             atcCodeOptions={atcCodeOptions}
           />
         </TransactionSection>
-        <TransactionTotalsSummary
-          title="Delivery Receipt Totals"
-          rows={[
-            { label: "Total ordered qty", value: formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalOrdered) },
-            { label: "Total quantity for delivery", value: formatDeliveryReceiptQuantity(calculateDeliveryReceiptTotalQuantity(receiptForm.values.lineEntries)) || "0.00" },
-            ...(sourceOrderDiscount > 0 && referencedOrder
-              ? [{ label: "Source SO discount (reference)", value: formatSalesQuotationMoney(sourceOrderDiscount, referencedOrder.currency) }]
-              : []),
-          ]}
-          totalLabel={receiptForm.values.status === "Posted" ? "Total remaining qty" : "Projected remaining qty"}
-          totalValue={formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalRemaining)}
-        />
-        <TransactionSection number={5} title="Attachments, Approval & Audit" flush collapsible>
-          <ModuleApprovalAuditPanel
-            compact
-            layout="three-column"
-            currentApprover={receiptForm.values.status === "For Approval" ? "Pending approver" : "-"}
-            approvalLevel={receiptForm.values.status === "For Approval" ? "Level 1" : "-"}
-            remarks={receiptForm.values.remarks}
-            approvalHistory={approvalAuditActivity.approvalHistory}
-            auditTrail={recordId
-              ? approvalAuditActivity.auditTrail
-              : [{ label: "Not saved", detail: "Audit events will appear after this receipt is saved." }]}
-            auditTrailTotalCount={approvalAuditActivity.auditTrailTotalCount}
-            auditTrailHref={`${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Delivery Receipt")}&dateRange=all`}
-            attachments={
-              <DeliveryReceiptFileAttachmentFields
-                attachments={receiptForm.values.attachments ?? []}
-                isReadonly={isReadonly}
-                onAttachmentsChange={(attachments) => receiptForm.updateField("attachments", attachments)}
-              />
-            }
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[1fr_1.4fr_1fr]">
+          <TransactionTotalsSummary
+            number={7}
+            title="Quantity Summary"
+            rows={[
+              { label: "Total Ordered Qty (SO)", value: formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalOrdered, { showZero: true }) },
+              { label: "Total Previously Delivered Qty", value: formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalPreviouslyDelivered, { showZero: true }) },
+              { label: "Total This Delivery Qty", value: formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalThisDelivery, { showZero: true }) },
+              ...(sourceOrderDiscount > 0 && referencedOrder
+                ? [{ label: "Source SO discount (reference)", value: formatSalesQuotationMoney(sourceOrderDiscount, referencedOrder.currency) }]
+                : []),
+            ]}
+            totalLabel="Total Remaining Qty"
+            totalValue={formatDeliveryReceiptQuantity(deliveryQuantityTotals.totalRemaining, { showZero: true })}
           />
-        </TransactionSection>
+          <TransactionSection number={8} title="Attachments, Approval & Audit" flush collapsible>
+            <ModuleApprovalAuditPanel
+              compact
+              currentApprover={receiptForm.values.status === "For Approval" ? "Pending approver" : "-"}
+              approvalLevel={receiptForm.values.status === "For Approval" ? "Level 1" : "-"}
+              remarks={receiptForm.values.remarks}
+              approvalHistory={approvalAuditActivity.approvalHistory}
+              auditTrail={recordId
+                ? approvalAuditActivity.auditTrail
+                : [{ label: "Not saved", detail: "Audit events will appear after this receipt is saved." }]}
+              auditTrailTotalCount={approvalAuditActivity.auditTrailTotalCount}
+              auditTrailHref={`${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Delivery Receipt")}&dateRange=all`}
+              attachments={
+                <DeliveryReceiptFileAttachmentFields
+                  attachments={receiptForm.values.attachments ?? []}
+                  isReadonly={isReadonly}
+                  onAttachmentsChange={(attachments) => receiptForm.updateField("attachments", attachments)}
+                />
+              }
+            />
+          </TransactionSection>
+          <DeliveryReceiptNextAction
+            isDisabled={salesInvoicesAreLoading}
+            onCreateSalesInvoice={() => void handleTrackerStepClick({ code: "SI" })}
+          />
+        </div>
       </section>
       <DeliveryReceiptReportPreview
         isOpen={isReportPreviewOpen}
@@ -496,6 +544,10 @@ export function DeliveryReceiptActionPage() {
 function getSalesInvoiceHrefFromReceipt(receiptId: string) {
   const query = new URLSearchParams({ sourceDeliveryReceiptId: receiptId });
   return `${SalesInvoiceHref}/add?${query.toString()}`;
+}
+
+function formatReferenceDate(value?: string) {
+  return value && !Number.isNaN(new Date(value).getTime()) ? formatDeliveryReceiptDate(value) : undefined;
 }
 
 function splitReferenceNumbers(value: string) {

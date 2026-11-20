@@ -172,7 +172,7 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "maintenance-delivery-vehicle-management-delivery-vehicles":
     "Maintain vehicles, capacity, ownership, assignment, registration, and status.",
   "maintenance-delivery-vehicle-management-vehicle-types":
-    "Maintain vehicle type setup, capacity defaults, specifications, and handling rules.",
+    "Maintain vehicle type codes, names, descriptions, and status.",
   "maintenance-delivery-vehicle-management-vehicle-repair-maintenance":
     "Schedule inspections, record defects, manage maintenance requests, repairs, and service history.",
   "maintenance-items": "Maintain item master records.",

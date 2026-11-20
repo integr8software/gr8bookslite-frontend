@@ -134,28 +134,8 @@ export const GoodsIssueMaterialRequestCopyRecords: GoodsIssueMaterialRequestCopy
   },
 ];
 
-export const MockGoodsIssues: GoodsIssueRecord[] = [
-  {
-    id: "gi-001",
-    documentDate: "2026-07-16",
-    referenceNo: "MR-2026-0031",
-    status: "Posted",
-    totalAmount: 18450,
-    transactionNo: "GI-2026-0001",
-    transactionType: "Material Request Issue",
-    vceName: "North Harbor Office Depot",
-  },
-  {
-    id: "gi-002",
-    documentDate: "2026-07-12",
-    referenceNo: "RR-2026-0014",
-    status: "For Approval",
-    totalAmount: 62500,
-    transactionNo: "GI-2026-0002",
-    transactionType: "Inventory Issue",
-    vceName: "Aster Foods Corporation",
-  },
-];
+// Former demo records (GI-2026-0001/0002). They may still sit in a browser's saved list, so they are dropped on read.
+const RemovedMockGoodsIssueIds = new Set(["gi-001", "gi-002"]);
 
 export function createBlankGoodsIssueLineEntry(overrides: Partial<GoodsIssueLineEntry> = {}): GoodsIssueLineEntry {
   return {
@@ -311,7 +291,7 @@ export function calculateGoodsIssueTotals(entries: GoodsIssueLineEntry[]): Goods
 }
 
 export function getInitialGoodsIssues() {
-  return readStoredGoodsIssues() ?? MockGoodsIssues;
+  return readStoredGoodsIssues() ?? [];
 }
 
 export function readStoredGoodsIssues() {
@@ -328,7 +308,9 @@ export function readStoredGoodsIssues() {
   try {
     const parsedRecords = JSON.parse(storedRecords) as GoodsIssueRecord[];
 
-    return Array.isArray(parsedRecords) ? parsedRecords.map(normalizeStoredGoodsIssueRecord) : null;
+    return Array.isArray(parsedRecords)
+      ? parsedRecords.filter((record) => !RemovedMockGoodsIssueIds.has(record?.id)).map(normalizeStoredGoodsIssueRecord)
+      : null;
   } catch {
     return null;
   }

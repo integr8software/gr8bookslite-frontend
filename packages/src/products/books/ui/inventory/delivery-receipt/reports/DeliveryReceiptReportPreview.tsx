@@ -56,8 +56,12 @@ export function DeliveryReceiptReportDocument({
 			footerCodeValue={formatInventoryReportCode(values.transactionNo, "000000")}
 			infoRows={[
 				{ label: "Customer", value: values.vceName },
-				{ label: "Address", value: values.address },
+				{ label: "Billing Address", value: values.billingAddress },
+				{ label: "Ship-to Address", value: values.address },
 				{ label: "Driver", value: values.driverName },
+				{ label: "Vehicle Type", value: values.vehicleType },
+				{ label: "Delivery Route", value: values.deliveryRoute },
+				{ label: "Received By", value: values.receivedBy },
 				{ label: "FOR", value: values.remarks },
 			]}
 			tableColumns={DeliveryReceiptReportColumns}

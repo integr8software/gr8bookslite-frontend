@@ -6,7 +6,7 @@ import {
   VehicleTypeInitialFormValues,
   createVehicleTypeFormValues,
 } from "@gr8books/frontend/products/books/data/delivery-vehicle-management/vehicle-types/VehicleTypesData";
-import { useVehicleTypesStore } from "@gr8books/frontend/products/books/hooks/delivery-vehicle-management/vehicle-types/useVehicleTypes";
+import { useVehicleTypesStore } from "@gr8books/frontend/products/books/hooks/delivery-vehicle-management/vehicle-types/useVehicleTypeStore";
 import type {
   VehicleTypeFormErrors,
   VehicleTypeFormPageOptions,

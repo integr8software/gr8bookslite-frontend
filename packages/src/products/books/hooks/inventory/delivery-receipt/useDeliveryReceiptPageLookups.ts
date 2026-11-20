@@ -11,7 +11,7 @@ import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books
 import { useTermsMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenance";
 import { PickListHref } from "@gr8books/frontend/products/books/constants/inventory/pick-list/PickListConstants";
 import { usePickListStore } from "@gr8books/frontend/products/books/hooks/inventory/pick-list/usePickList";
-import { useVehicleTypeOptions } from "@gr8books/frontend/products/books/hooks/delivery-vehicle-management/vehicle-types/useVehicleTypes";
+import { useVehicleTypeOptions } from "@gr8books/frontend/products/books/hooks/delivery-vehicle-management/vehicle-types/useVehicleTypeStore";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useTaxDefinitionOptions } from "@gr8books/frontend/shared/hooks/tax/useTaxDefinitionOptions";
 import { useTaxes } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";

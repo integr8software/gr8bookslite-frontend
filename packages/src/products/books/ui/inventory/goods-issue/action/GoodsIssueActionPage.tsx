@@ -53,6 +53,9 @@ export function GoodsIssueActionPage() {
           values={issueForm.values}
           onSubmit={issueForm.submitIssue}
         />
+        <p role="note" className="rounded-md border border-skyblue/30 bg-skyblue/10 px-3 py-2 text-sm text-darknavy">
+          Sales deliveries are recorded on Delivery Receipts. Use Goods Issue only for non-sales issues (internal use, damage, variance).
+        </p>
         <GoodsIssueDetailsForm isReadonly={isReadonly} values={issueForm.values} onUpdateField={issueForm.updateField} />
         <GoodsIssueEntrySection
           isReadonly={isReadonly}

@@ -69,7 +69,7 @@ export function DeliveryVehicleModuleTable({
           <DeliveryVehicleModuleTableRow
             key={row.id}
             allowWorkflowAction={config.key === "vehicle-repair-maintenance"}
-            allowStatusAction={config.key === "vehicle-types" || config.key === "delivery-vehicles"}
+            allowStatusAction={config.key === "delivery-vehicles"}
             row={row}
             fields={config.fields}
             onAdvanceRecord={onAdvanceRecord}

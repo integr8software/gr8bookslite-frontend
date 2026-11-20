@@ -28804,3 +28804,174 @@ export interface WarehouseStockResponseDto {
   canEditOpening: boolean;
   itemOptions: WarehouseStockItemOptionResponseDto[];
 }
+
+export type VehicleTypeResponseDtoStatus = typeof VehicleTypeResponseDtoStatus[keyof typeof VehicleTypeResponseDtoStatus];
+
+
+export const VehicleTypeResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface VehicleTypeResponseDto {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  status: VehicleTypeResponseDtoStatus;
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface VehicleTypeStatisticsResponseDto {
+  totalVehicleTypes: number;
+  activeVehicleTypes: number;
+  inactiveVehicleTypes: number;
+}
+
+export interface VehicleTypePaginationResponseDto {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface VehicleTypePermissionsResponseDto {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canExport: boolean;
+}
+
+export interface VehicleTypeListResponseDto {
+  vehicleTypes: VehicleTypeResponseDto[];
+  statistics: VehicleTypeStatisticsResponseDto;
+  pagination: VehicleTypePaginationResponseDto;
+  permissions: VehicleTypePermissionsResponseDto;
+}
+
+export interface VehicleTypeOptionResponseDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface VehicleTypeOptionsResponseDto {
+  vehicleTypes: VehicleTypeOptionResponseDto[];
+}
+
+export interface VehicleTypeContainerResponseDto {
+  vehicleType: VehicleTypeResponseDto;
+  permissions: VehicleTypePermissionsResponseDto;
+}
+
+export type CreateVehicleTypeDtoStatus = typeof CreateVehicleTypeDtoStatus[keyof typeof CreateVehicleTypeDtoStatus];
+
+
+export const CreateVehicleTypeDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface CreateVehicleTypeDto {
+  /** @maxLength 50 */
+  code: string;
+  /** @maxLength 150 */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  status?: CreateVehicleTypeDtoStatus;
+}
+
+export interface SaveVehicleTypeResponseDto {
+  message: string;
+  vehicleType: VehicleTypeResponseDto;
+}
+
+export type UpdateVehicleTypeDtoStatus = typeof UpdateVehicleTypeDtoStatus[keyof typeof UpdateVehicleTypeDtoStatus];
+
+
+export const UpdateVehicleTypeDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface UpdateVehicleTypeDto {
+  /** @maxLength 50 */
+  code?: string;
+  /** @maxLength 150 */
+  name?: string;
+  /** @maxLength 500 */
+  description?: string;
+  status?: UpdateVehicleTypeDtoStatus;
+}
+
+export type UpdateVehicleTypeStatusDtoStatus = typeof UpdateVehicleTypeStatusDtoStatus[keyof typeof UpdateVehicleTypeStatusDtoStatus];
+
+
+export const UpdateVehicleTypeStatusDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface UpdateVehicleTypeStatusDto {
+  status: UpdateVehicleTypeStatusDtoStatus;
+}
+
+export type VehicleTypeControllerFindAllV1Params = {
+/**
+ * Search vehicle type code, name, or description
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Vehicle type status filter
+ */
+status?: VehicleTypeControllerFindAllV1Status;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Items per page
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+sortBy?: VehicleTypeControllerFindAllV1SortBy;
+sortDirection?: VehicleTypeControllerFindAllV1SortDirection;
+};
+
+export type VehicleTypeControllerFindAllV1Status = typeof VehicleTypeControllerFindAllV1Status[keyof typeof VehicleTypeControllerFindAllV1Status];
+
+
+export const VehicleTypeControllerFindAllV1Status = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export type VehicleTypeControllerFindAllV1SortBy = typeof VehicleTypeControllerFindAllV1SortBy[keyof typeof VehicleTypeControllerFindAllV1SortBy];
+
+
+export const VehicleTypeControllerFindAllV1SortBy = {
+  code: 'code',
+  name: 'name',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type VehicleTypeControllerFindAllV1SortDirection = typeof VehicleTypeControllerFindAllV1SortDirection[keyof typeof VehicleTypeControllerFindAllV1SortDirection];
+
+
+export const VehicleTypeControllerFindAllV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+

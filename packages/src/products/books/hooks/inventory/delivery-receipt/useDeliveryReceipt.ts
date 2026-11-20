@@ -14,10 +14,13 @@ import {
 import toast from "react-hot-toast";
 import {
 	createBlankDeliveryReceiptLineEntry,
+	calculateDeliveryReceiptDueDate,
 	calculateDeliveryReceiptInventoryCost,
+	resolveDeliveryReceiptPartyAddresses,
 	createDeliveryReceiptFormValues,
 	createDeliveryReceiptFormValuesFromRecord,
 	createDeliveryReceiptRecordFromForm,
+	SalesOrderReservingDeliveryReceiptStatuses,
 } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
 import {
 	createDeliveryReceipt,
@@ -25,16 +28,19 @@ import {
 	fetchDeliveryReceipts,
 	updateDeliveryReceipt,
 	updateDeliveryReceiptStatus,
+	reverseDeliveryReceipt,
 } from "@gr8books/frontend/products/books/services/inventory/delivery-receipt/DeliveryReceiptApi";
 import { DeliveryReceiptQueryKeys } from "@gr8books/frontend/products/books/services/inventory/delivery-receipt/DeliveryReceiptQueryKeys";
 import { SalesOrderQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-order/SalesOrderQueryKeys";
 import { WarehouseInventoryStockQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockQueryKeys";
 import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { earlierOpenSource } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
 import { DeliveryReceiptStatusFilters } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
+import { useTermsMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenance";
 import {
 	getNextPurchaseTransactionNumberPreview,
 	getPurchaseTransactionNumberSetup,
@@ -47,7 +53,10 @@ import type {
 	DeliveryReceiptRecord,
 	DeliveryReceiptStatus,
 } from "@gr8books/frontend/products/books/types/inventory/delivery-receipt/DeliveryReceiptTypes";
-import { validateDeliveryReceiptForm } from "@gr8books/frontend/products/books/validations/inventory/delivery-receipt/DeliveryReceiptValidation";
+import {
+	validateDeliveryReceiptForm,
+	type DeliveryReceiptValidationResult,
+} from "@gr8books/frontend/products/books/validations/inventory/delivery-receipt/DeliveryReceiptValidation";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
@@ -62,6 +71,9 @@ type DeliveryReceiptStoreState = {
 		receipt: DeliveryReceiptRecord,
 		status: DeliveryReceiptStatus,
 	) => Promise<void>;
+	/** Resolves true when the reversal succeeded. */
+	reverseReceipt: (receipt: DeliveryReceiptRecord, reason: string) => Promise<boolean>;
+	isReversing: boolean;
 };
 
 export function useDeliveryReceiptStore<TSelected = DeliveryReceiptStoreState>(
@@ -109,11 +121,35 @@ export function useDeliveryReceiptStore<TSelected = DeliveryReceiptStoreState>(
 			try {
 				await statusMutation.mutateAsync({ id: receipt.id, status });
 				toast.success(`Delivery receipt marked as ${status}.`);
-			} catch {
-				toast.error("Could not update delivery receipt status.");
+			} catch (error) {
+				toast.error(error instanceof Error && error.message ? error.message : "Could not update delivery receipt status.");
 			}
 		},
 		[statusMutation],
+	);
+	const reverseMutation = useMutation({
+		mutationFn: ({ id, reason }: { id: string; reason: string }) => reverseDeliveryReceipt(id, reason),
+		onSuccess: (saved) => {
+			queryClient.setQueryData<DeliveryReceiptRecord[]>(queryKey, (current = []) =>
+				current.map((receipt) => (receipt.id === saved.id ? saved : receipt)),
+			);
+			// SO delivered qty and stock are computed from posted DRs; refetch so the restored balance shows.
+			void queryClient.invalidateQueries({ queryKey: SalesOrderQueryKeys.orders(activeCompanyId) });
+			void queryClient.invalidateQueries({ queryKey: WarehouseInventoryStockQueryKeys.list() });
+		},
+	});
+	const reverseReceipt = useCallback(
+		async (receipt: DeliveryReceiptRecord, reason: string) => {
+			try {
+				await reverseMutation.mutateAsync({ id: receipt.id, reason });
+				toast.success(`Delivery receipt ${receipt.transactionNo} reversed. Sales Order qty restored.`);
+				return true;
+			} catch (error) {
+				toast.error(error instanceof Error && error.message ? error.message : "Could not reverse the delivery receipt.");
+				return false;
+			}
+		},
+		[reverseMutation],
 	);
 	const state = useMemo<DeliveryReceiptStoreState>(
 		() => ({
@@ -124,8 +160,10 @@ export function useDeliveryReceiptStore<TSelected = DeliveryReceiptStoreState>(
 			addReceipt: (values, branchUnitId) => createMutation.mutateAsync({ values, branchUnitId }),
 			updateReceipt: (record, branchUnitId) => updateMutation.mutateAsync({ record, branchUnitId }),
 			updateReceiptStatus,
+			reverseReceipt,
+			isReversing: reverseMutation.isPending,
 		}),
-		[createMutation, receiptsQuery.data, receiptsQuery.dataUpdatedAt, receiptsQuery.isFetching, receiptsQuery.isLoading, updateMutation, updateReceiptStatus],
+		[createMutation, receiptsQuery.data, receiptsQuery.dataUpdatedAt, receiptsQuery.isFetching, receiptsQuery.isLoading, reverseMutation.isPending, reverseReceipt, updateMutation, updateReceiptStatus],
 	);
 
 	return selector ? selector(state) : (state as TSelected);
@@ -138,6 +176,7 @@ export function useDeliveryReceiptActionForm(
 ) {
 	const receiptStore = useDeliveryReceiptStore();
 	const items = useItemManagementStore((state) => state.items);
+	const terms = useTermsMaintenanceStore((state) => state.terms);
 	const lastAutomaticAccountingAmountRef = useRef<number | null>(null);
 	const transactionNumberState = useTransactionNumberSetupStore();
 	const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -258,6 +297,13 @@ export function useDeliveryReceiptActionForm(
 			}));
 			return;
 		}
+		if (key === "deliveryDate" || key === "terms") {
+			setValues((current) => {
+				const next = { ...current, [key]: value };
+				return { ...next, dueDate: calculateDeliveryReceiptDueDate(next, terms) };
+			});
+			return;
+		}
 
 		setValues((current) => ({ ...current, [key]: value }));
 	}
@@ -270,7 +316,12 @@ export function useDeliveryReceiptActionForm(
 		setValues((current) => ({ ...current, accountingEntries }));
 	}
 
-	const copyFromSources = useCallback((recordIds: string[], salesOrders: SalesOrderRecord[] = [], previousReceipts: DeliveryReceiptRecord[] = []) => {
+	const copyFromSources = useCallback((
+		recordIds: string[],
+		salesOrders: SalesOrderRecord[] = [],
+		previousReceipts: DeliveryReceiptRecord[] = [],
+		parties: PartyInformationRecord[] = [],
+	) => {
 		const selectedSalesOrderIds = recordIds.filter((id) => id.startsWith("sales-order:")).map((id) => id.slice("sales-order:".length));
 		if (selectedSalesOrderIds.length > 0) {
 			const salesOrder = salesOrders.find((order) => selectedSalesOrderIds.includes(order.id));
@@ -286,7 +337,7 @@ export function useDeliveryReceiptActionForm(
 			}
 			const deliveredByLineId = new Map<string, number>();
 			for (const receipt of previousReceipts) {
-				if (receipt.status !== "Posted" || (receipt.formValues?.soNo || receipt.referenceNo) !== salesOrder.transNo) continue;
+				if (receipt.id === recordId || !SalesOrderReservingDeliveryReceiptStatuses.includes(String(receipt.status)) || (receipt.formValues?.soNo || receipt.referenceNo) !== salesOrder.transNo) continue;
 				for (const line of receipt.formValues?.lineEntries ?? []) {
 					const candidates = salesOrder.items.filter((item) =>
 						line.sourceSalesOrderEntryId === item.id ||
@@ -305,9 +356,16 @@ export function useDeliveryReceiptActionForm(
 				toast.error("This Sales Order has no remaining quantity to deliver.");
 				return;
 			}
+			// Ship-to = customer's Delivery address (fallback: SO Party Address). Billing = SO Party Address.
+			const partyAddresses = resolveDeliveryReceiptPartyAddresses(
+				parties.find((party) => party.partyCodeNo === salesOrder.partyCode),
+			);
+			const shipToAddress = partyAddresses.shipToAddress || salesOrder.partyAddress;
+			const billingAddress = salesOrder.partyAddress || partyAddresses.billingAddress;
 			setValues((current) => ({
 				...current,
-				address: salesOrder.partyAddress || current.address,
+				address: shipToAddress || current.address,
+				billingAddress: billingAddress || current.billingAddress,
 				billToCode: salesOrder.partyCode || current.billToCode,
 				billToName: salesOrder.partyName || current.billToName,
 				contactNo: salesOrder.contactNo || current.contactNo,
@@ -342,9 +400,9 @@ export function useDeliveryReceiptActionForm(
 		}
 
 		toast.error("Select an approved Sales Order to copy to this Delivery Receipt.");
-	}, []);
+	}, [recordId]);
 
-	async function submitReceipt() {
+	async function submitReceipt(salesOrderBalance?: DeliveryReceiptValidationResult) {
 		if (isSubmittingRef.current) return;
 		if (mode === "edit" && !loadedRecord) {
 			toast.error("Wait for the delivery receipt to load before saving.");
@@ -355,6 +413,11 @@ export function useDeliveryReceiptActionForm(
 
 		if (!validation.isValid) {
 			toast.error(validation.message ?? "Review the delivery receipt details.");
+			return;
+		}
+
+		if (salesOrderBalance && !salesOrderBalance.isValid) {
+			toast.error(salesOrderBalance.message ?? "DR qty exceeds the remaining Sales Order qty.");
 			return;
 		}
 

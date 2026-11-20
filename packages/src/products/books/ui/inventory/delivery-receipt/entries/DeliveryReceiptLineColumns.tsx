@@ -32,11 +32,10 @@ export function createDeliveryReceiptLineColumns(
 	isReadonly: boolean,
 	onUpdateEntry: DeliveryReceiptEntryUpdater,
 	uomOptions: AppAdvancedDropdownOption[] = [],
-	warehouseOptions: AppAdvancedDropdownOption[] = [],
 ): ModuleDataEntryColumn<DeliveryReceiptLineEntry>[] {
 	return DeliveryReceiptEntryColumnConfigs.map((column) => ({
 		...column,
-		options: column.id === "uom" ? uomOptions : column.id === "warehouse" ? warehouseOptions : column.options,
+		options: column.id === "uom" ? uomOptions : column.options,
 		header: column.header,
 		id: column.id,
 		width: column.width,
@@ -71,11 +70,41 @@ function DeliveryReceiptEntryCell({
 }) {
 	const value = String(row[column.id] ?? "");
 
-	if (column.id === "salesOrderQuantity" || column.id === "remainingQuantity" || column.id === "stockQuantity") {
+	if (column.id === "currentRemainingQuantity" || column.id === "remainingQuantity") {
+		// Blank only when the row is not linked to an SO line; a fully delivered line shows 0.00.
+		// Wrapped in a span because the readonly cell hides plain numeric-zero strings.
+		// A negative projected qty means this DR exceeds the remaining SO qty; saving is blocked.
+		if (value === "") return <ModuleDataEntryReadonlyCell align="right" value="" />;
+		const quantity = parseMoneyNumberInput(value);
+		const isOverDelivered = quantity < -0.000001;
 		return (
 			<ModuleDataEntryReadonlyCell
 				align="right"
-				value={column.id === "stockQuantity" && !value ? "—" : formatDeliveryReceiptQuantity(parseMoneyNumberInput(value))}
+				title={isOverDelivered ? "DR qty exceeds the remaining Sales Order qty." : undefined}
+				value={
+					<span className={isOverDelivered ? "module-data-entry-error-text" : undefined}>
+						{isOverDelivered ? `-${formatDeliveryReceiptQuantity(-quantity, { showZero: true })}` : formatDeliveryReceiptQuantity(quantity, { showZero: true })}
+					</span>
+				}
+			/>
+		);
+	}
+
+	if (column.id === "previouslyDeliveredQuantity") {
+		// Qty of this SO line on other non-cancelled DRs; blank when the row is not linked to an SO line.
+		return (
+			<ModuleDataEntryReadonlyCell
+				align="right"
+				value={value === "" ? "" : <span>{formatDeliveryReceiptQuantity(parseMoneyNumberInput(value), { showZero: true })}</span>}
+			/>
+		);
+	}
+
+	if (column.id === "salesOrderQuantity") {
+		return (
+			<ModuleDataEntryReadonlyCell
+				align="right"
+				value={formatDeliveryReceiptQuantity(parseMoneyNumberInput(value))}
 			/>
 		);
 	}
@@ -178,20 +207,16 @@ const DeliveryReceiptEntryColumnConfigs = [
 	column("Item Name *", "name", "text", 170, "w-[10.625rem]"),
 	column("UOM *", "uom", "dropdown", 72, "w-[4.5rem]"),
 	column("SO Qty", "salesOrderQuantity", "amount", 82, "w-[5.125rem]"),
+	column("Prev. Delivered", "previouslyDeliveredQuantity", "amount", 110, "w-[6.875rem]"),
 	column("DR Qty *", "quantity", "amount", 82, "w-[5.125rem]"),
-	column("Warehouse", "warehouse", "dropdown", 110, "w-[6.875rem]"),
-	column("Lot No", "lotNo", "text", 78, "w-[4.875rem]"),
-	column("Serial No", "serialNo", "text", 82, "w-[5.125rem]"),
-	column("Expiry Date", "expirationDate", "text", 98, "w-[6.125rem]"),
-	column("Remaining / Backorder Qty", "remainingQuantity", "amount", 110, "w-[6.875rem]"),
+	column("Current Remaining Qty", "currentRemainingQuantity", "amount", 170, "w-[10.625rem]"),
+	column("Remaining Qty", "remainingQuantity", "amount", 120, "w-[7.5rem]"),
 	column("Barcode", "barcode", "text", 120, "w-[7.5rem]"),
 	column("Description", "description", "text", 180, "w-[11.25rem]"),
 	column("Color", "color", "text", 90, "w-[5.625rem]"),
 	column("Brand", "brand", "text", 90, "w-[5.625rem]"),
 	column("Size", "size", "text", 75, "w-[4.6875rem]"),
 	column("Model", "model", "text", 90, "w-[5.625rem]"),
-	column("Bin No", "binNo", "text", 90, "w-[5.625rem]"),
-	column("Stock Qty", "stockQuantity", "amount", 90, "w-[5.625rem]"),
 	column("Responsibility Center", "responsibilityCenter", "text", 145, "w-[9.0625rem]"),
 	column("Particulars", "particulars", "text", 145, "w-[9.0625rem]"),
 ];

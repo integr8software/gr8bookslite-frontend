@@ -215,7 +215,16 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
                 ) : purchaseRequestQuery.data ? (
                   <PurchaseRequestTransactionDetails record={record} purchaseRequest={purchaseRequestQuery.data} />
                 ) : (
-                  <ApprovalPathCard record={record} />
+                  <div className="grid min-h-56 content-center justify-items-center rounded-lg border border-dashed border-darknavy/15 bg-offwhite/40 px-5 text-center" role={purchaseRequestQuery.isError ? "alert" : "status"}>
+                    <AlertCircle className="h-8 w-8 text-darknavy/35" aria-hidden="true" />
+                    <p className="mt-3 text-sm font-semibold text-darknavy">Transaction details unavailable</p>
+                    <p className="mt-1 max-w-sm text-xs text-darknavy/55">
+                      {purchaseRequestQuery.isError
+                        ? "Could not load this Purchase Request's details."
+                        : "No Purchase Request details were returned."}
+                    </p>
+                    <div className="mt-4 w-full max-w-sm"><ApprovalPathCard record={record} /></div>
+                  </div>
                 )
               ) : (
                 <div className="grid gap-4 min-[480px]:grid-cols-2">

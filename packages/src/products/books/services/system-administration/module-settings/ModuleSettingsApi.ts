@@ -1,62 +1,16 @@
-import {
-  moduleSettingsControllerListV1,
-  moduleSettingsControllerSaveCashAdvanceV1,
-} from "@gr8books/frontend/shared/generated/api/module-settings/module-settings";
-import type {
-  CashAdvanceSettingsResponseDto,
-  ModuleSettingsResponseDto,
-  SaveCashAdvanceSettingsDto,
-} from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { moduleSettingsControllerListV1 } from "@gr8books/frontend/shared/generated/api/module-settings/module-settings";
+import type { ModuleSettingsResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type { CashAdvanceSettings } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettingsTypes";
 
-export type CashAdvanceSettings = CashAdvanceSettingsResponseDto & {
-  limitSource: "TYPE" | "EMPLOYEE" | null;
-  defaultDueDateBasis: "CASH_RELEASE" | "ACTUAL_ARRIVAL" | "ACTIVITY_COMPLETION";
-  approvalAmountEnabled: boolean;
-  journalVoucherReleaseMode: "COMBINED" | "SEPARATE";
-  requestPolicy: "BLOCK_ANY" | "BLOCK_OVERDUE" | "SPECIAL_APPROVAL" | "WITHIN_LIMIT";
-  allowPartialReturns: boolean;
-  allowExcessReimbursement: boolean;
-  allowMultipleLiquidationJvs: boolean;
-  autoSalaryDeduction: boolean;
-  reminderEnabled: boolean;
-  reminderDaysBefore: number;
-  overdueAlertsEnabled: boolean;
-  useBusinessHours: boolean;
-  // Elapsed hours to liquidate when the Cash Advance Type has no Liquidation Term.
-  defaultLiquidationHours: number;
-};
+export type { CashAdvanceSettings } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettingsTypes";
 
 export type ModuleSettingsData = Omit<ModuleSettingsResponseDto, "cashAdvance"> & { cashAdvance: CashAdvanceSettings };
 
+/**
+ * Subscribed modules, branches and each module's effective settings for runtime use by
+ * transaction forms. The backend resolves defaults and branch inheritance, so values are
+ * used as returned.
+ */
 export async function fetchModuleSettings(branchUnitId?: number | null): Promise<ModuleSettingsData> {
-  const result = (await moduleSettingsControllerListV1(branchUnitId ? { branchUnitId } : undefined)) as ModuleSettingsData;
-  return {
-    ...result,
-    cashAdvance: {
-      ...result.cashAdvance,
-      limitSource: result.cashAdvance.limitSource ?? null,
-      approvalAmountEnabled: result.cashAdvance.approvalAmountEnabled ?? false,
-      autoCloseEnabled: result.cashAdvance.autoCloseEnabled ?? true,
-      journalVoucherReleaseMode: result.cashAdvance.journalVoucherReleaseMode ?? "COMBINED",
-      allowedRefundDocumentTypes: result.cashAdvance.allowedRefundDocumentTypes?.length
-        ? result.cashAdvance.allowedRefundDocumentTypes
-        : ["AR"],
-      requestPolicy: result.cashAdvance.requestPolicy ?? "WITHIN_LIMIT",
-      defaultDueDateBasis: result.cashAdvance.defaultDueDateBasis ?? "CASH_RELEASE",
-      allowPartialReturns: result.cashAdvance.allowPartialReturns ?? true,
-      allowExcessReimbursement: result.cashAdvance.allowExcessReimbursement ?? true,
-      allowMultipleLiquidationJvs: result.cashAdvance.allowMultipleLiquidationJvs ?? true,
-      autoSalaryDeduction: result.cashAdvance.autoSalaryDeduction ?? false,
-      reminderEnabled: result.cashAdvance.reminderEnabled ?? false,
-      reminderDaysBefore: result.cashAdvance.reminderDaysBefore ?? 2,
-      overdueAlertsEnabled: result.cashAdvance.overdueAlertsEnabled ?? false,
-      useBusinessHours: result.cashAdvance.useBusinessHours ?? false,
-      defaultLiquidationHours: result.cashAdvance.defaultLiquidationHours ?? 48,
-    },
-  };
-}
-
-export async function saveCashAdvanceSettings(settings: CashAdvanceSettings, branchUnitId?: number | null): Promise<CashAdvanceSettings> {
-  const payload: SaveCashAdvanceSettingsDto = { ...settings, ...(branchUnitId ? { branchUnitId } : {}) };
-  return (await moduleSettingsControllerSaveCashAdvanceV1(payload)).cashAdvance as CashAdvanceSettings;
+  return (await moduleSettingsControllerListV1(branchUnitId ? { branchUnitId } : undefined)) as ModuleSettingsData;
 }

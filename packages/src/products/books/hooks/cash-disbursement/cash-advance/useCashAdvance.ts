@@ -54,7 +54,8 @@ import type {
   CashAdvanceStoreState,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import {
-  getCashAdvanceAvailabilityWarning,
+  getCashAdvanceLimitSubmissionError,
+  getCashAdvanceLimitWarning,
   validateCashAdvanceForm,
 } from "@gr8books/frontend/products/books/validations/cash-disbursement/cash-advance/CashAdvanceValidation";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
@@ -68,6 +69,8 @@ import {
   deleteCashAdvanceApi,
   fetchCashAdvanceById,
   fetchCashAdvanceEmployeeBalances,
+  CashAdvanceLimitErrorCodes,
+  getCashAdvanceLimitError,
   fetchCashAdvanceList,
   fetchCashAdvancePartyOptions,
   fetchNextCashAdvanceTransactionNo,
@@ -83,6 +86,8 @@ import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
+import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
+import { buildCashAdvanceLimitSummary } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceLimitData";
 
 const EmptyCashAdvances: CashAdvanceRecord[] = [];
 
@@ -250,8 +255,8 @@ export function useCashAdvanceActionForm(
   const defaultPartyAppliedRef = useRef(false);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty = mode === CashAdvanceActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["transNo"]) : rawIsDirty;
-  // Cash Advance Balance comes from the backend: the applicable limit (type/employee/company per Module Settings)
-  // less outstanding advances (pending requests, plus unreleased and unliquidated posted advances).
+  // Employee and Cash Advance Type balances come from the backend (same rules as the submission check):
+  // pending requests count in full; posted ones count unreleased commitment plus unsettled released balance.
   const recipientCode = values.partyCode.trim();
   const balancePartyCodes = useMemo(() => (recipientCode ? [recipientCode] : []), [recipientCode]);
   const employeeBalancesQuery = useQuery({
@@ -265,21 +270,16 @@ export function useCashAdvanceActionForm(
       }),
     enabled: mode !== CashAdvanceActionModes.View && balancePartyCodes.length > 0,
   });
-  useEffect(() => {
-    if (!employeeBalancesQuery.data) return;
-    const balances = new Map(employeeBalancesQuery.data.map((row) => [row.partyCode, row]));
-    const applyBalances = (current: CashAdvanceFormValues) => {
-      const balance = balances.get(current.partyCode.trim());
-      if (!balance) return current;
-      const next = { cashAdvanceBalance: balance.balance ?? "", cashAdvanceLimit: balance.limit ?? "" };
-      return current.cashAdvanceBalance === next.cashAdvanceBalance && current.cashAdvanceLimit === next.cashAdvanceLimit
-        ? current
-        : { ...current, ...next };
-    };
-    setValues(applyBalances);
-    setInitialValues(applyBalances);
-  }, [employeeBalancesQuery.data]);
-  const availabilityWarning = useMemo(() => getCashAdvanceAvailabilityWarning(values), [values]);
+  const limitBalances = employeeBalancesQuery.data?.find((row) => row.partyCode === recipientCode) ?? null;
+  const limitSummary = useMemo(
+    () => (limitBalances ? buildCashAdvanceLimitSummary(limitBalances, values.amount, values.exchangeRate) : null),
+    [limitBalances, values.amount, values.exchangeRate],
+  );
+  const formatLimitMoney = useCallback((value: number) => formatCurrency(value, limitSummary?.currencyCode ?? "PHP"), [limitSummary?.currencyCode]);
+  const limitWarning = getCashAdvanceLimitWarning(limitSummary, formatLimitMoney);
+  // Set when the submitter confirms the over-limit warning; consumed by the next save attempt.
+  const overLimitAcknowledgedRef = useRef(false);
+  const [limitAcknowledgement, setLimitAcknowledgement] = useState<{ message: string; confirm: () => Promise<unknown> } | null>(null);
   const draft = useModuleDraft({
     enabled: mode !== CashAdvanceActionModes.View,
     initialValues,
@@ -547,7 +547,7 @@ export function useCashAdvanceActionForm(
     return saveEntry(status, false);
   }
 
-  async function saveEntry(status: CashAdvanceStatus, notifySaved = true) {
+  async function saveEntry(status: CashAdvanceStatus, notifySaved = true, acknowledged = false) {
     if (mode === CashAdvanceActionModes.View || isSubmittingRef.current) return false;
     if (mode === CashAdvanceActionModes.Edit && !isDirty && status === loadedRecord?.status) {
       if (!notifySaved) return loadedRecord;
@@ -572,14 +572,26 @@ export function useCashAdvanceActionForm(
       releaseSubmitLock();
       return false;
     }
+    const limitError = shouldValidate ? getCashAdvanceLimitSubmissionError(limitSummary, formatLimitMoney) : null;
+    if (limitError) {
+      setErrors({ amount: limitError });
+      toast.error(limitError);
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      releaseSubmitLock();
+      return false;
+    }
 
     setErrors({});
+    const overLimitAcknowledged = acknowledged || overLimitAcknowledgedRef.current;
+    overLimitAcknowledgedRef.current = false;
 
     try {
+      const apiOptions = { branchUnitId: activeBranchId ?? undefined, overLimitAcknowledged };
       const nextRecord =
         loadedRecord && (mode === CashAdvanceActionModes.Edit || !notifySaved)
-          ? await updateCashAdvanceApi(loadedRecord.id, nextValues, { branchUnitId: activeBranchId ?? undefined })
-          : await createCashAdvanceApi(nextValues, { branchUnitId: activeBranchId ?? undefined });
+          ? await updateCashAdvanceApi(loadedRecord.id, nextValues, apiOptions)
+          : await createCashAdvanceApi(nextValues, apiOptions);
       const refreshedValues = createCashAdvanceFormValuesFromRecord(nextRecord);
       setLoadedRecord(nextRecord);
       setValues(refreshedValues);
@@ -592,6 +604,8 @@ export function useCashAdvanceActionForm(
       toast.success(
         status === CashAdvanceStatuses.Draft
           ? "Cash Advance Saved as Draft."
+          : nextRecord.limitEvaluation?.flagged
+            ? "Cash Advance submitted with a limit exception and flagged for approval."
           : mode === CashAdvanceActionModes.Edit
             ? "Cash Advance Updated."
             : "Cash Advance Saved.",
@@ -599,6 +613,7 @@ export function useCashAdvanceActionForm(
       if (notifySaved) onSaved?.(nextRecord);
       return nextRecord;
     } catch (error: unknown) {
+      if (handleLimitError(error, () => saveEntry(status, notifySaved, true))) return false;
       toast.error(getApiErrorMessage(error, "Could not save the Cash Advance. Please try again."));
       return false;
     } finally {
@@ -608,7 +623,31 @@ export function useCashAdvanceActionForm(
     }
   }
 
-  async function updateEntryStatus(status: CashAdvanceStatus, reason?: string) {
+  /** Limit rejections from the backend: blocking ones mark the amount; a warning asks the submitter to confirm and retry. */
+  function handleLimitError(error: unknown, retryAcknowledged: () => Promise<unknown>) {
+    const limitError = getCashAdvanceLimitError(error);
+    if (!limitError) return false;
+    void employeeBalancesQuery.refetch();
+    if (limitError.code === CashAdvanceLimitErrorCodes.acknowledgementRequired) {
+      setLimitAcknowledgement({ message: limitError.message, confirm: retryAcknowledged });
+      return true;
+    }
+    setErrors({ amount: limitError.message });
+    toast.error(limitError.message);
+    return true;
+  }
+
+  function acknowledgeOverLimit() {
+    overLimitAcknowledgedRef.current = true;
+  }
+
+  async function confirmLimitAcknowledgement() {
+    const pending = limitAcknowledgement;
+    setLimitAcknowledgement(null);
+    await pending?.confirm();
+  }
+
+  async function updateEntryStatus(status: CashAdvanceStatus, reason?: string, acknowledged = false) {
     if (!loadedRecord) {
       return;
     }
@@ -616,13 +655,18 @@ export function useCashAdvanceActionForm(
     if (!releaseActionLock) return;
 
     try {
-      const nextRecord = await updateCashAdvanceStatusApi(loadedRecord.id, status, reason);
+      const nextRecord = await updateCashAdvanceStatusApi(loadedRecord.id, status, reason, acknowledged);
       const nextValues = createCashAdvanceFormValuesFromRecord(nextRecord);
       setLoadedRecord(nextRecord);
       setValues(nextValues);
       setInitialValues(nextValues);
-      toast.success(`Cash Advance Marked as ${nextRecord.status ?? status}.`);
+      toast.success(
+        nextRecord.limitEvaluation?.flagged
+          ? "Cash Advance submitted with a limit exception and flagged for approval."
+          : `Cash Advance Marked as ${nextRecord.status ?? status}.`,
+      );
     } catch (error: unknown) {
+      if (handleLimitError(error, () => updateEntryStatus(status, reason, true))) return;
       toast.error(getApiErrorMessage(error, "Could not update the Cash Advance. Please try again."));
     } finally {
       releaseActionLock();
@@ -653,6 +697,12 @@ export function useCashAdvanceActionForm(
       toast.error("Please Fill Up the Required Fields!");
       return false;
     }
+    const limitError = shouldValidate ? getCashAdvanceLimitSubmissionError(limitSummary, formatLimitMoney) : null;
+    if (limitError) {
+      setErrors({ amount: limitError });
+      toast.error(limitError);
+      return false;
+    }
     return true;
   }
 
@@ -680,7 +730,15 @@ export function useCashAdvanceActionForm(
 
   useCashProcessAssistantPrefill("CA", mode === CashAdvanceActionModes.Add, setValues);
   return {
-    availabilityWarning,
+    limitSummary,
+    limitWarning,
+    // A new employee/type key has no data yet, so stale values are never shown as current.
+    isLimitSummaryLoading: employeeBalancesQuery.isLoading,
+    isLimitSummaryError: employeeBalancesQuery.isError,
+    acknowledgeOverLimit,
+    limitAcknowledgement: limitAcknowledgement?.message ?? null,
+    confirmLimitAcknowledgement,
+    dismissLimitAcknowledgement: () => setLimitAcknowledgement(null),
     reloadRecord,
     discardDraft,
     errors,

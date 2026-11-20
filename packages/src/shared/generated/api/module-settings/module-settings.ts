@@ -25,7 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CashAdvanceSettingsLayersResponseDto,
   EmployeeCashAdvanceLimitListResponseDto,
+  ModuleSettingsControllerGetCashAdvanceV1Params,
   ModuleSettingsControllerListV1Params,
   ModuleSettingsResponseDto,
   SaveCashAdvanceSettingsDto,
@@ -57,7 +59,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Returns the company default settings or the selected branch override when one exists.
+ * Returns subscribed modules, branches, and the effective module settings for the company default or the selected branch.
  * @summary Get module settings
  */
 export const moduleSettingsControllerListV1 = (
@@ -151,7 +153,101 @@ export function useModuleSettingsControllerListV1<TData = Awaited<ReturnType<typ
 
 
 /**
- * Saves the company default or a branch override when branchUnitId is provided.
+ * Returns effective values, system defaults, company values and the source of each value for the company default or a branch.
+ * @summary Get Cash Advance settings with their sources
+ */
+export const moduleSettingsControllerGetCashAdvanceV1 = (
+    params?: ModuleSettingsControllerGetCashAdvanceV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<CashAdvanceSettingsLayersResponseDto>(
+      {url: `/api/v1/system-administration/module-settings/cash-advance`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getModuleSettingsControllerGetCashAdvanceV1QueryKey = (params?: ModuleSettingsControllerGetCashAdvanceV1Params,) => {
+    return [
+    `/api/v1/system-administration/module-settings/cash-advance`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getModuleSettingsControllerGetCashAdvanceV1QueryOptions = <TData = Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError = unknown>(params?: ModuleSettingsControllerGetCashAdvanceV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getModuleSettingsControllerGetCashAdvanceV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>> = ({ signal }) => moduleSettingsControllerGetCashAdvanceV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ModuleSettingsControllerGetCashAdvanceV1QueryResult = NonNullable<Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>>
+export type ModuleSettingsControllerGetCashAdvanceV1QueryError = unknown
+
+
+export function useModuleSettingsControllerGetCashAdvanceV1<TData = Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError = unknown>(
+ params: undefined |  ModuleSettingsControllerGetCashAdvanceV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>,
+          TError,
+          Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useModuleSettingsControllerGetCashAdvanceV1<TData = Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError = unknown>(
+ params?: ModuleSettingsControllerGetCashAdvanceV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>,
+          TError,
+          Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useModuleSettingsControllerGetCashAdvanceV1<TData = Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError = unknown>(
+ params?: ModuleSettingsControllerGetCashAdvanceV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Cash Advance settings with their sources
+ */
+
+export function useModuleSettingsControllerGetCashAdvanceV1<TData = Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError = unknown>(
+ params?: ModuleSettingsControllerGetCashAdvanceV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSettingsControllerGetCashAdvanceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getModuleSettingsControllerGetCashAdvanceV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Saves the company default, or a branch override when branchUnitId is provided. Omitted fields keep their current value.
  * @summary Save Cash Advance module settings
  */
 export const moduleSettingsControllerSaveCashAdvanceV1 = (
@@ -213,6 +309,68 @@ export const useModuleSettingsControllerSaveCashAdvanceV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getModuleSettingsControllerSaveCashAdvanceV1MutationOptions(options), queryClient);
+    }
+    /**
+ * Removes the branch override so the branch inherits every company value.
+ * @summary Reset Cash Advance branch settings
+ */
+export const moduleSettingsControllerResetCashAdvanceBranchV1 = (
+    branchUnitId: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveCashAdvanceSettingsResponseDto>(
+      {url: `/api/v1/system-administration/module-settings/cash-advance/branch-overrides/${branchUnitId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+export const getModuleSettingsControllerResetCashAdvanceBranchV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSettingsControllerResetCashAdvanceBranchV1>>, TError,{branchUnitId: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof moduleSettingsControllerResetCashAdvanceBranchV1>>, TError,{branchUnitId: string}, TContext> => {
+
+const mutationKey = ['moduleSettingsControllerResetCashAdvanceBranchV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof moduleSettingsControllerResetCashAdvanceBranchV1>>, {branchUnitId: string}> = (props) => {
+          const {branchUnitId} = props ?? {};
+
+          return  moduleSettingsControllerResetCashAdvanceBranchV1(branchUnitId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ModuleSettingsControllerResetCashAdvanceBranchV1MutationResult = NonNullable<Awaited<ReturnType<typeof moduleSettingsControllerResetCashAdvanceBranchV1>>>
+
+    export type ModuleSettingsControllerResetCashAdvanceBranchV1MutationError = unknown
+
+    /**
+ * @summary Reset Cash Advance branch settings
+ */
+export const useModuleSettingsControllerResetCashAdvanceBranchV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSettingsControllerResetCashAdvanceBranchV1>>, TError,{branchUnitId: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof moduleSettingsControllerResetCashAdvanceBranchV1>>,
+        TError,
+        {branchUnitId: string},
+        TContext
+      > => {
+      return useMutation(getModuleSettingsControllerResetCashAdvanceBranchV1MutationOptions(options), queryClient);
     }
     /**
  * Returns active company employees with their Cash Advance limit, sorted by name.
@@ -308,7 +466,7 @@ export function useModuleSettingsControllerListEmployeeLimitsV1<TData = Awaited<
 
 
 /**
- * Sets or clears (null) the Cash Advance limit of a company employee. Requires Module Settings update permission.
+ * Sets or clears (null) the Cash Advance limit of a company employee. Requires Cash Advance Settings permission.
  * @summary Save an employee Cash Advance limit
  */
 export const moduleSettingsControllerSaveEmployeeLimitV1 = (

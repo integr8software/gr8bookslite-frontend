@@ -1,3 +1,5 @@
+import axios from "axios";
+import type { CashAdvanceEmployeeLimitBalances } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceLimitTypes";
 import {
   cashAdvanceControllerCreateQuickEntryV1,
   cashAdvanceControllerCreateV1,
@@ -98,6 +100,8 @@ export async function fetchCashAdvanceSettlementCandidates(
 
 type CashAdvanceApiOptions = {
   branchUnitId?: number;
+  /** Submitter confirmed the over-limit warning (allow-with-warning policy). */
+  overLimitAcknowledged?: boolean;
 };
 
 export async function fetchCashAdvanceList(params?: FetchCashAdvanceListParams): Promise<FetchCashAdvanceListResponse> {
@@ -253,10 +257,12 @@ export async function updateCashAdvanceStatusApi(
   id: string,
   status: CashAdvanceStatus,
   reason?: string,
+  overLimitAcknowledged?: boolean,
 ): Promise<CashAdvanceRecord> {
   const response = (await cashAdvanceControllerUpdateStatusV1(id, {
     status: mapCashAdvanceStatusToApi(status) as UpdateCashAdvanceStatusDtoStatus,
     reason,
+    ...(overLimitAcknowledged ? { overLimitAcknowledged } : {}),
   })) as unknown as CashAdvanceSingleResponseDto;
   return mapCashAdvanceResponseFromApi(response);
 }
@@ -307,6 +313,7 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     remarks: values.remarks.trim(),
     status: mapCashAdvanceStatusToApi(values.status),
     transNo: values.transNo,
+    ...(options?.overLimitAcknowledged ? { overLimitAcknowledged: true } : {}),
   };
 }
 
@@ -374,6 +381,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     status: mapCashAdvanceStatusFromApi(String(record.status ?? "")),
     displayStatus: record.displayStatus ? String(record.displayStatus) : undefined,
     hasActiveVoucherUsage: record.hasActiveVoucherUsage === true,
+    limitEvaluation: (record.limitEvaluation as CashAdvanceRecord["limitEvaluation"]) ?? null,
     liquidationProgress: record.liquidationProgress ? String(record.liquidationProgress) : undefined,
     settlementStatus: record.settlementStatus ? String(record.settlementStatus) : undefined,
     settlementOutstanding: record.settlementOutstanding == null ? null : String(record.settlementOutstanding),
@@ -414,21 +422,13 @@ function mapCashAdvanceStatusToApi(status: string): ApiCashAdvanceStatus {
   return statusMap[status] ?? (status as ApiCashAdvanceStatus);
 }
 
-export type CashAdvanceEmployeeBalance = {
-  partyCode: string;
-  limit: string | null;
-  outstanding: string;
-  // Cash Advance Balance: applicable limit less outstanding advances; null when no limit applies.
-  balance: string | null;
-};
-
-/** Backend source of truth for the Cash Advance Balance (same rules as the submit limit check). */
+/** Backend source of truth for both limit balances (same rules as the submission check). */
 export async function fetchCashAdvanceEmployeeBalances(query: {
   partyCodes: string[];
   cashAdvanceTypeId?: string;
   branchUnitId?: number | null;
   excludeId?: string;
-}): Promise<CashAdvanceEmployeeBalance[]> {
+}): Promise<CashAdvanceEmployeeLimitBalances[]> {
   if (!query.partyCodes.length) return [];
   const response = await cashAdvanceControllerEmployeeBalancesV1({
     partyCodes: query.partyCodes.join(","),
@@ -438,8 +438,26 @@ export async function fetchCashAdvanceEmployeeBalances(query: {
   });
   return response.records.map((record) => ({
     partyCode: record.partyCode,
-    limit: record.limit ?? null,
-    outstanding: record.outstanding,
-    balance: record.balance ?? null,
+    baseCurrencyCode: record.baseCurrencyCode,
+    employee: record.employee,
+    type: record.type,
+    maximumAvailable: record.maximumAvailable ?? null,
+    restrictingLimit: record.restrictingLimit ?? null,
+    overLimitSubmission: record.overLimitSubmission,
+    hasActiveAdvance: record.hasActiveAdvance,
   }));
+}
+
+export const CashAdvanceLimitErrorCodes = {
+  exceeded: "CASH_ADVANCE_LIMIT_EXCEEDED",
+  acknowledgementRequired: "CASH_ADVANCE_LIMIT_ACKNOWLEDGEMENT_REQUIRED",
+  approvalWorkflowRequired: "CASH_ADVANCE_LIMIT_APPROVAL_REQUIRED",
+} as const;
+
+/** Structured limit rejection from the submission endpoints; null for any other error. */
+export function getCashAdvanceLimitError(error: unknown): { code: string; message: string } | null {
+  if (!axios.isAxiosError<{ code?: unknown; message?: unknown }>(error)) return null;
+  const { code, message } = error.response?.data ?? {};
+  if (typeof code !== "string" || !Object.values(CashAdvanceLimitErrorCodes).some((known) => known === code)) return null;
+  return { code, message: typeof message === "string" ? message : "" };
 }

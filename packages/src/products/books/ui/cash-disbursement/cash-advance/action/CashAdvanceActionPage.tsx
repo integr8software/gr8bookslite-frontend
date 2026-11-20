@@ -205,7 +205,11 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
         <ModuleStickyActionHeader>
           <CashAdvanceActionHeader
             approval={approval}
-            availabilityWarning={form.availabilityWarning}
+            limitWarning={form.limitWarning}
+            onAcknowledgeOverLimit={form.acknowledgeOverLimit}
+            limitAcknowledgement={form.limitAcknowledgement}
+            onConfirmLimitAcknowledgement={form.confirmLimitAcknowledgement}
+            onDismissLimitAcknowledgement={form.dismissLimitAcknowledgement}
             mode={mode}
             hasApprovalSetup={form.hasApprovalSetup}
             hasDiscardableChanges={form.hasDiscardableChanges}
@@ -278,12 +282,16 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           transactionNo={form.record?.transNo ?? form.values.transNo}
           isView={isReadonly}
           statusSection={isReadonly ? <CashAdvanceStatusPanels summary={releaseSummary.data} isLoading={releaseSummary.isLoading} onRetry={() => void releaseSummary.refetch()} /> : undefined}
-          historySection={form.record ? <CashAdvanceSettlementHistory summary={releaseSummary.data} number={isReadonly ? 7 : 5} isLoading={releaseSummary.isLoading} onRetry={() => void releaseSummary.refetch()} /> : undefined}
+          historySection={form.record ? <CashAdvanceSettlementHistory summary={releaseSummary.data} number={isReadonly ? 8 : 6} isLoading={releaseSummary.isLoading} onRetry={() => void releaseSummary.refetch()} /> : undefined}
           line={recipientLine}
           recipientSection={
             <CashAdvanceRecipientFields
               values={form.values}
               errors={form.errors}
+              limitSummary={form.limitSummary}
+              isLimitSummaryLoading={form.isLimitSummaryLoading}
+              isLimitSummaryError={form.isLimitSummaryError}
+              limitEvaluation={form.record?.limitEvaluation ?? null}
               isReadonly={isReadonly}
               approvalRowId={approvalRowId}
               rowApproval={mode === "view" && form.record?.approvalAmountEnabled ? approval.canSetApprovedAmount ? approval.rowApproval : {
@@ -311,7 +319,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           releaseSection={form.record ?
             <>
               <CashAdvanceReleaseSection
-                number={isReadonly ? 6 : 4}
+                number={isReadonly ? 7 : 5}
                 currency={form.values.currency}
                 transactionNo={form.record?.transNo}
                 requestedAmount={(Number(form.values.amount.replaceAll(",", "")) || 0).toFixed(2)}
@@ -339,7 +347,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           accountTitle={form.values.accountTitle}
           remarks={form.values.remarks}
         />
-        <TransactionSection collapsible number={isReadonly ? 9 : form.record ? 7 : 5} title="Attachments, Approval & Audit" flush>
+        <TransactionSection collapsible number={isReadonly ? 10 : form.record ? 8 : 6} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"

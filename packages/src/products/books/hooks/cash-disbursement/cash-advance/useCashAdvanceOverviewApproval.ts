@@ -18,9 +18,9 @@ export function useCashAdvanceOverviewApproval(reference: ApprovalDecisionRefere
   return {
     ...approval, ...rows, canSetApprovedAmount,
     resetApprovedAmount: rows.reset,
-    decide: (action: "approve" | "disapprove", remarks: string) => {
+    decide: (action: "approve" | "disapprove", remarks: string, limitExceptionAcknowledged = false) => {
       if (action === "approve" && eligible && (rows.error || rows.isLoading)) return Promise.resolve(false);
-      return approval.decide(action, remarks, action === "approve" && canSetApprovedAmount ? rows.cashAdvanceRows : undefined);
+      return approval.decide(action, remarks, action === "approve" && canSetApprovedAmount ? rows.cashAdvanceRows : undefined, { limitExceptionAcknowledged });
     },
   };
 }

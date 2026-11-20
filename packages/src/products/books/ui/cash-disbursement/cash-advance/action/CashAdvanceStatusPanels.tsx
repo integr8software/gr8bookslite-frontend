@@ -5,7 +5,7 @@ import type { SettlementSummary } from "@gr8books/frontend/products/books/types/
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 
 export function CashAdvanceStatusPanels({ summary, isLoading, onRetry }: { summary?: SettlementSummary; isLoading: boolean; onRetry: () => void }) {
-  if (!summary) return <TransactionSection number={4} title="Cash Advance Status & Balances" collapsible>{isLoading ? <p role="status">Loading Cash Advance balances…</p> : <p role="alert">Could not load Cash Advance balances. <button type="button" className="underline" onClick={onRetry}>Retry</button></p>}</TransactionSection>;
+  if (!summary) return <TransactionSection number={5} title="Cash Advance Status & Balances" collapsible>{isLoading ? <p role="status">Loading Cash Advance balances…</p> : <p role="alert">Could not load Cash Advance balances. <button type="button" className="underline" onClick={onRetry}>Retry</button></p>}</TransactionSection>;
   const format = (value: string) => formatCashAdvanceAmount(value);
   const rows = [
     ["CA Amount (Released)", summary.amounts.released],
@@ -19,7 +19,7 @@ export function CashAdvanceStatusPanels({ summary, isLoading, onRetry }: { summa
     : summary.overdue ? "Liquidation is overdue."
     : null;
   return <div className="grid min-w-0 gap-4 xl:grid-cols-[3fr_2fr]">
-    <TransactionSection number={4} title="Cash Advance Status & Balances" collapsible className="border-citron/70 bg-citron/5" actions={<span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-darknavy">{summary.displayStatus}</span>}>
+    <TransactionSection number={5} title="Cash Advance Status & Balances" collapsible className="border-citron/70 bg-citron/5" actions={<span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-darknavy">{summary.displayStatus}</span>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">{rows.map(([label, value]) => <div key={label} className="col-span-2 grid grid-cols-subgrid border-b border-darknavy/10 pb-1"><dt>{label}</dt><dd className="text-right font-bold tabular-nums">{format(value)}</dd></div>)}</dl>
         <div className="grid gap-2">
@@ -27,7 +27,7 @@ export function CashAdvanceStatusPanels({ summary, isLoading, onRetry }: { summa
         </div>
       </div>
     </TransactionSection>
-    <TransactionSection number={5} title="Cash Advance Status" collapsible>
+    <TransactionSection number={6} title="Cash Advance Status" collapsible>
       <ol className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">{createCashAdvanceStatusSteps(summary).map((step) => <li key={step.label} className="flex flex-col items-center gap-2">
         <span className={`grid h-8 w-8 place-items-center rounded-full ${step.complete ? "bg-emerald-600 text-white" : "bg-slate-100 text-darknavy/50"}`}>{step.complete ? <Check className="h-5 w-5" aria-hidden="true" /> : <CircleDashed className="h-5 w-5" aria-hidden="true" />}</span>
         <span className="text-sm font-bold">{step.label}</span><span className="text-xs text-darknavy/65">{step.detail}</span>

@@ -7,7 +7,9 @@ import {
   toArrivalInputValue,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { fetchModuleSettings, type CashAdvanceSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import { useQuery } from "@tanstack/react-query";
+import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import { fetchCashAdvanceTypes, type CashAdvanceType } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-type/CashAdvanceTypeApi";
 import { useCashAdvanceMaintenanceAccess } from "@gr8books/frontend/products/books/hooks/financial-maintenance/useCashAdvanceMaintenanceAccess";
 import { useCashAdvanceDetailsLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceDetailsLookups";
@@ -83,7 +85,6 @@ export function CashAdvanceDetailsFields({
   onUpdateAutomaticDueDate: (dueDate: string) => void;
   onUpdateActualEventDate?: (date: string) => Promise<void>;
 }) {
-  const [dueSettings, setDueSettings] = useState<CashAdvanceSettings | null>(null);
   const [cashAdvanceTypes, setCashAdvanceTypes] = useState<CashAdvanceType[]>([]);
   const [isTypeDialogOpen, setIsTypeDialogOpen] = useState(false);
   const dateNeededPickerRef = useRef<HTMLInputElement>(null);
@@ -92,18 +93,14 @@ export function CashAdvanceDetailsFields({
   useEffect(() => setActualEventDateDraft(toArrivalInputValue(values.actualEventAt)), [values.actualEventAt]);
   const lastAutomaticDueDate = useRef("");
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
-  useEffect(() => {
-    let mounted = true;
-    fetchModuleSettings(activeBranchId)
-      .then((data) => {
-        if (mounted) setDueSettings(data.cashAdvance);
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, [activeBranchId]);
+  // Cached under the Module Settings key so saving Cash Advance settings refreshes these effective values.
+  const settingsQuery = useQuery({
+    queryKey: ModuleSettingsQueryKeys.settings(activeCompanyId, activeBranchId),
+    queryFn: () => fetchModuleSettings(activeBranchId),
+  });
+  const dueSettings = settingsQuery.data?.cashAdvance ?? null;
   useEffect(() => {
     let mounted = true;
     fetchCashAdvanceTypes()

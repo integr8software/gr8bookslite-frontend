@@ -1,0 +1,22 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
+import type { ModuleSettingsBranchResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+
+export type ModuleSettingsPanelProps = { branches: ModuleSettingsBranchResponseDto[] };
+
+/**
+ * Settings screens owned by their modules, keyed by module code. Central Module Settings only
+ * renders the registered panel; each panel enforces its own settings permission.
+ * Add one entry when a module gains settings.
+ */
+export const ModuleSettingsRegistry: Partial<Record<string, ComponentType<ModuleSettingsPanelProps>>> = {
+  CA: dynamic(
+    () =>
+      import("@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/settings/CashAdvanceSettingsPanel").then(
+        (module) => module.CashAdvanceSettingsPanel,
+      ),
+    { loading: () => <div className="p-6">Loading Cash Advance settings...</div> },
+  ),
+};

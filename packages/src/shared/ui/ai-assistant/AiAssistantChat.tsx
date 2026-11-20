@@ -3,7 +3,10 @@
 import { useState, type CSSProperties } from "react";
 import { DndContext, PointerSensor, useDraggable, useSensor, useSensors } from "@dnd-kit/core";
 import Image from "next/image";
-import { ArrowLeft, Loader2, Menu, SendHorizontal, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Loader2, Menu, SendHorizontal, SquarePen, Volume2, VolumeX, X } from "lucide-react";
+import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
+import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import {
   AiAssistantInputPlaceholder,
   AiAssistantLauncherDragClickThresholdPx,
@@ -20,11 +23,13 @@ import { useAiAssistantLauncher } from "@gr8books/frontend/shared/hooks/ai-assis
 import { useAiAssistantSpeech } from "@gr8books/frontend/shared/hooks/ai-assistant/useAiAssistantSpeech";
 import type { AiAssistantLauncherCorner as AiAssistantLauncherCornerType } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import { AiAssistantVoiceControl } from "@gr8books/frontend/shared/ui/ai-assistant/AiAssistantVoiceControl";
+import { PartyClassificationOptions } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 
 export function AiAssistantChat() {
   const {
     canGoBack,
     closeChat,
+    startNewChat,
     draftMenuChoices,
     goBack,
     isGuidedLookupActive,
@@ -115,6 +120,39 @@ export function AiAssistantChat() {
     partyRegistrationCodePreview,
     partyCreateOptionVisible,
     projectCreateOptionVisible,
+    accountCreateOptionVisible,
+    chartOfAccountsHref,
+    isApvLinesFormActive,
+    apvLineDrafts,
+    apvAccountOptions,
+    apvAccountsLoading,
+    apvAccountsError,
+    apvLinesError,
+    apvSupplierName,
+    apvProjectName,
+    updateApvLineDraft,
+    setApvLineAccount,
+    addApvLineDraft,
+    removeApvLineDraft,
+    openApvWithLines,
+    isDvLinesFormActive,
+    dvLineDrafts,
+    dvDisbursementTypeOptions,
+    dvDisbursementTypesLoading,
+    dvDisbursementTypesError,
+    dvLinesError,
+    dvSummary,
+    updateDvLineDraft,
+    setDvLineDisbursementType,
+    addDvLineDraft,
+    removeDvLineDraft,
+    openDvWithLines,
+    canCreateDisbursementType,
+    disbursementTypePermissions,
+    isDisbursementTypeDrawerOpen,
+    openDisbursementTypeDrawer,
+    closeDisbursementTypeDrawer,
+    handleDisbursementTypeSaved,
     isMissingProjectFormActive,
     missingProjectValues,
     updateMissingProjectValue,
@@ -122,6 +160,17 @@ export function AiAssistantChat() {
     missingProjectError,
     saveMissingProject,
     closeMissingProjectForm,
+    responsibilityCenterCreateOptionVisible,
+    isMissingResponsibilityCenterFormActive,
+    missingResponsibilityCenterValues,
+    responsibilityCenterClassificationOptions,
+    responsibilityCenterTypeOptions,
+    responsibilityCenterFormOptionsLoading,
+    updateMissingResponsibilityCenterValue,
+    missingResponsibilityCenterBusy,
+    missingResponsibilityCenterError,
+    saveMissingResponsibilityCenter,
+    closeMissingResponsibilityCenterForm,
     isDvPartyPickerActive,
     saveMissingParty,
     setIsMissingPartyFormActive,
@@ -164,6 +213,12 @@ export function AiAssistantChat() {
     party: { singular: "Party", plural: "Parties", group: "Party choices", search: "name or code" },
     vendor: { singular: "Vendor", plural: "Vendors", group: "Vendor choices", search: "name or code" },
     project: { singular: "Project", plural: "Projects", group: "Project choices", search: "name or code" },
+    responsibility_center: {
+      singular: "Responsibility Center",
+      plural: "Responsibility Centers",
+      group: "Responsibility Center choices",
+      search: "name or code",
+    },
     payment_method: { singular: "Payment Method", plural: "Payment Methods", group: "Payment Method choices", search: "method name" },
   }[guidedLookupKind] ?? {
     singular: "Project",
@@ -192,6 +247,17 @@ export function AiAssistantChat() {
       onDragEnd={launcher.handleDragEnd}
       onDragCancel={launcher.handleDragCancel}
     >
+      {/* Mounted only with the DV lines form, so its lookups don't load on every page. */}
+      {isDvLinesFormActive ? (
+        <DisbursementTypeDrawer
+          isOpen={isDisbursementTypeDrawerOpen}
+          kind="disbursement"
+          mode="add"
+          permissions={disbursementTypePermissions}
+          onClose={closeDisbursementTypeDrawer}
+          onSaved={(savedRecord) => void handleDisbursementTypeSaved(savedRecord)}
+        />
+      ) : null}
       <section aria-label="AI assistant" className={GetAiAssistantPanelClassName(launcher.launcherCorner)}>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg">
           <header className="flex min-h-14 items-center justify-between border-b border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] px-4">
@@ -221,6 +287,18 @@ export function AiAssistantChat() {
                   )}
                 </button>
               ) : null}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsDraftMenuOpen(false);
+                  startNewChat();
+                }}
+                aria-label="New chat"
+                title="New chat"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[color-mix(in_srgb,var(--foreground)_58%,transparent)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,transparent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+              >
+                <SquarePen className="h-4.5 w-4.5" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 onClick={closeChat}
@@ -339,6 +417,18 @@ export function AiAssistantChat() {
                     Add “{guidedLookupSearchText.trim()}” to Project Maintenance
                   </button>
                 ) : null}
+                {responsibilityCenterCreateOptionVisible ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      selectSuggestedChoice({ label: `Add ${guidedLookupSearchText.trim()}`, value: "__create_responsibility_center__" })
+                    }
+                    disabled={isSending}
+                    className="rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Add “{guidedLookupSearchText.trim()}” as a Responsibility Center
+                  </button>
+                ) : null}
               </div>
             ) : isItemPickerActive ? (
               <div className="space-y-2 px-1">
@@ -389,6 +479,235 @@ export function AiAssistantChat() {
                   </button>
                 ))}
               </div>
+            ) : null}
+            {isApvLinesFormActive ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  openApvWithLines();
+                }}
+                className="space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_28%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_7%,var(--background))] p-3"
+                aria-label="APV expense lines"
+              >
+                <div>
+                  <h3 className="text-xs font-semibold">APV expense lines</h3>
+                  <p className="mt-1 text-[11px] text-[color-mix(in_srgb,var(--foreground)_62%,transparent)]" aria-live="polite">
+                    {apvAccountsLoading
+                      ? "Loading accounts…"
+                      : apvAccountsError
+                        ? "Could not load accounts. Close and reopen the chat to try again."
+                        : "Fill in each line. Blank lines are skipped."}
+                  </p>
+                </div>
+                {apvSupplierName ? (
+                  <p className="text-[11px] text-[color-mix(in_srgb,var(--foreground)_70%,transparent)]">
+                    Party Name: <span className="font-semibold">{apvSupplierName}</span>
+                    {apvProjectName ? (
+                      <>
+                        {" · "}Project: <span className="font-semibold">{apvProjectName}</span>
+                      </>
+                    ) : null}
+                  </p>
+                ) : null}
+                {apvLineDrafts.map((draft, index) => (
+                  <fieldset
+                    key={draft.key}
+                    className="space-y-2 rounded-md border border-[color-mix(in_srgb,var(--skyblue)_22%,transparent)] bg-[var(--background)] p-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <legend className="text-[11px] font-semibold">Line {index + 1}</legend>
+                      <button
+                        type="button"
+                        onClick={() => removeApvLineDraft(draft.key)}
+                        aria-label={`Remove line ${index + 1}`}
+                        title="Remove line"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[color-mix(in_srgb,var(--foreground)_58%,transparent)] hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,transparent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="space-y-1 text-xs font-medium">
+                      <span id={`${draft.key}-account`}>Account / Allocation *</span>
+                      <ChartAccountDropdown
+                        accounts={apvAccountOptions}
+                        ariaLabelledBy={`${draft.key}-account`}
+                        emptyMessage={apvAccountsLoading ? "Loading accounts..." : "No account allocations found."}
+                        value={draft.accountId || draft.accountName}
+                        valueField={draft.accountId ? "id" : "accountName"}
+                        isClearable
+                        placeholder="Select account / allocation"
+                        searchPlaceholder="Search account code or allocation"
+                        onChange={() => undefined}
+                        onSelectAccount={(account) => setApvLineAccount(draft.key, account)}
+                      />
+                    </div>
+                    <label className="block space-y-1 text-xs font-medium">
+                      <span>Particulars *</span>
+                      <input
+                        value={draft.particulars}
+                        onChange={(event) => updateApvLineDraft(draft.key, "particulars", event.target.value)}
+                        maxLength={500}
+                        className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs outline-none focus:border-skyblue"
+                      />
+                    </label>
+                    <label className="block space-y-1 text-xs font-medium">
+                      <span>Gross Amount *</span>
+                      <input
+                        value={draft.amount}
+                        onChange={(event) => updateApvLineDraft(draft.key, "amount", event.target.value)}
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-right text-xs outline-none focus:border-skyblue"
+                      />
+                    </label>
+                  </fieldset>
+                ))}
+                {accountCreateOptionVisible ? (
+                  <p className="text-[11px] text-[color-mix(in_srgb,var(--foreground)_58%,transparent)]">
+                    Need a new account?{" "}
+                    <a href={chartOfAccountsHref} target="_blank" rel="noopener noreferrer" className="font-medium text-skyblue underline">
+                      Add it in Chart of Accounts
+                    </a>
+                    , then come back. The list refreshes automatically.
+                  </p>
+                ) : null}
+                {apvLinesError ? (
+                  <p className="text-[11px] font-medium text-coralpink" role="alert">
+                    {apvLinesError}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={addApvLineDraft}
+                    className="rounded-md border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] px-3 py-1.5 text-xs font-medium hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+                  >
+                    Add line
+                  </button>
+                  <button
+                    type="submit"
+                    className="theme-accent-contrast-text rounded-md bg-skyblue px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+                  >
+                    Open APV
+                  </button>
+                </div>
+              </form>
+            ) : null}
+            {isDvLinesFormActive ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  openDvWithLines();
+                }}
+                className="space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_28%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_7%,var(--background))] p-3"
+                aria-label="DV detail lines"
+              >
+                <div>
+                  <h3 className="text-xs font-semibold">DV detail lines</h3>
+                  <p className="mt-1 text-[11px] text-[color-mix(in_srgb,var(--foreground)_62%,transparent)]" aria-live="polite">
+                    {dvDisbursementTypesLoading
+                      ? "Loading Disbursement Types…"
+                      : dvDisbursementTypesError
+                        ? "Could not load Disbursement Types. Close and reopen the chat to try again."
+                        : "Fill in each line. Blank lines are skipped."}
+                  </p>
+                </div>
+                {dvSummary?.partyName ? (
+                  <p className="text-[11px] text-[color-mix(in_srgb,var(--foreground)_70%,transparent)]">
+                    Party Name: <span className="font-semibold">{dvSummary.partyName}</span>
+                    {dvSummary.projectName ? (
+                      <>
+                        {" · "}Project: <span className="font-semibold">{dvSummary.projectName}</span>
+                      </>
+                    ) : null}
+                    {dvSummary.responsibilityCenterName ? (
+                      <>
+                        {" · "}Responsibility Center: <span className="font-semibold">{dvSummary.responsibilityCenterName}</span>
+                      </>
+                    ) : null}
+                  </p>
+                ) : null}
+                {dvLineDrafts.map((draft, index) => (
+                  <fieldset
+                    key={draft.key}
+                    className="space-y-2 rounded-md border border-[color-mix(in_srgb,var(--skyblue)_22%,transparent)] bg-[var(--background)] p-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <legend className="text-[11px] font-semibold">Line {index + 1}</legend>
+                      <button
+                        type="button"
+                        onClick={() => removeDvLineDraft(draft.key)}
+                        aria-label={`Remove line ${index + 1}`}
+                        title="Remove line"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[color-mix(in_srgb,var(--foreground)_58%,transparent)] hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,transparent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="space-y-1 text-xs font-medium">
+                      <span id={`${draft.key}-disbursement-type`}>Disbursement Type *</span>
+                      <ChartAccountDropdown
+                        accounts={dvDisbursementTypeOptions}
+                        ariaLabelledBy={`${draft.key}-disbursement-type`}
+                        showAccountTypeFallback={false}
+                        accountCode={draft.accountCode}
+                        emptyMessage={dvDisbursementTypesLoading ? "Loading Disbursement Types..." : "No Disbursement Types found."}
+                        value={draft.disbursementType}
+                        valueField="accountName"
+                        isClearable
+                        addAction={
+                          canCreateDisbursementType
+                            ? { label: "Add Disbursement Type", onClick: () => openDisbursementTypeDrawer(draft.key) }
+                            : undefined
+                        }
+                        placeholder="Select Disbursement Type"
+                        searchPlaceholder="Search Disbursement Type"
+                        onChange={() => undefined}
+                        onSelectAccount={(account) => setDvLineDisbursementType(draft.key, account)}
+                      />
+                    </div>
+                    <label className="block space-y-1 text-xs font-medium">
+                      <span>Particulars *</span>
+                      <input
+                        value={draft.particulars}
+                        onChange={(event) => updateDvLineDraft(draft.key, "particulars", event.target.value)}
+                        maxLength={500}
+                        className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs outline-none focus:border-skyblue"
+                      />
+                    </label>
+                    <label className="block space-y-1 text-xs font-medium">
+                      <span>Gross Amount *</span>
+                      <input
+                        value={draft.amount}
+                        onChange={(event) => updateDvLineDraft(draft.key, "amount", event.target.value)}
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-right text-xs outline-none focus:border-skyblue"
+                      />
+                    </label>
+                  </fieldset>
+                ))}
+                {dvLinesError ? (
+                  <p className="text-[11px] font-medium text-coralpink" role="alert">
+                    {dvLinesError}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={addDvLineDraft}
+                    className="rounded-md border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] px-3 py-1.5 text-xs font-medium hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+                  >
+                    Add line
+                  </button>
+                  <button
+                    type="submit"
+                    className="theme-accent-contrast-text rounded-md bg-skyblue px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+                  >
+                    Open DV
+                  </button>
+                </div>
+              </form>
             ) : null}
             {isMissingItemFormActive ? (
               <form
@@ -673,14 +992,17 @@ export function AiAssistantChat() {
                   </p>
                 </div>
                 <label className="block space-y-1 text-xs font-medium">
-                  <span>Classification *</span>
+                  <span>Party Classification *</span>
                   <select
                     value={missingPartyClassification}
                     onChange={(event) => setMissingPartyClassification(event.target.value as typeof missingPartyClassification)}
                     className="app-theme-field min-h-9 w-full rounded-md border px-2 text-xs outline-none focus:border-skyblue"
                   >
-                    <option value="Non-Individual">Organization</option>
-                    <option value="Individual">Individual</option>
+                    {PartyClassificationOptions.map((classification) => (
+                      <option key={classification} value={classification}>
+                        {classification}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 {missingPartyClassification === "Individual" ? (
@@ -714,7 +1036,7 @@ export function AiAssistantChat() {
                       />
                     </label>
                     <label className="block space-y-1 text-xs font-medium">
-                      <span>Organization type *</span>
+                      <span>Party Entity *</span>
                       <select
                         value={missingPartyEntityType}
                         onChange={(event) => setMissingPartyEntityType(event.target.value)}
@@ -854,6 +1176,87 @@ export function AiAssistantChat() {
                     type="button"
                     onClick={closeMissingProjectForm}
                     disabled={missingProjectBusy}
+                    className="rounded-full border px-3 py-1.5 text-xs disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : null}
+            {isMissingResponsibilityCenterFormActive ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void saveMissingResponsibilityCenter();
+                }}
+                className="space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_28%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_7%,var(--background))] p-3"
+              >
+                <div>
+                  <h3 className="text-xs font-semibold">Add Responsibility Center</h3>
+                  <p className="mt-0.5 text-[11px] text-[color-mix(in_srgb,var(--foreground)_62%,transparent)]">
+                    The code is generated from the type when saved.
+                  </p>
+                </div>
+                <label className="block space-y-1 text-xs font-medium">
+                  <span>Name *</span>
+                  <input
+                    value={missingResponsibilityCenterValues.name}
+                    onChange={(event) => updateMissingResponsibilityCenterValue("name", event.target.value)}
+                    maxLength={150}
+                    className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs outline-none focus:border-skyblue"
+                  />
+                </label>
+                <label className="block space-y-1 text-xs font-medium">
+                  <span>Classification *</span>
+                  <select
+                    value={missingResponsibilityCenterValues.classificationId}
+                    onChange={(event) => updateMissingResponsibilityCenterValue("classificationId", event.target.value)}
+                    disabled={responsibilityCenterFormOptionsLoading}
+                    className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs outline-none focus:border-skyblue"
+                  >
+                    <option value="">{responsibilityCenterFormOptionsLoading ? "Loading…" : "Select Classification"}</option>
+                    {responsibilityCenterClassificationOptions.map((classification) => (
+                      <option key={classification.id} value={classification.id}>
+                        {classification.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1 text-xs font-medium">
+                  <span>Type *</span>
+                  <select
+                    value={missingResponsibilityCenterValues.typeId}
+                    onChange={(event) => updateMissingResponsibilityCenterValue("typeId", event.target.value)}
+                    disabled={!missingResponsibilityCenterValues.classificationId}
+                    className="app-theme-field min-h-9 w-full rounded-md border px-2.5 text-xs outline-none focus:border-skyblue"
+                  >
+                    <option value="">
+                      {missingResponsibilityCenterValues.classificationId ? "Select Type" : "Choose a Classification first"}
+                    </option>
+                    {responsibilityCenterTypeOptions.map((type) => (
+                      <option key={type.id} value={type.id}>
+                        {type.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {missingResponsibilityCenterError ? (
+                  <p role="alert" className="text-xs text-red-600">
+                    {missingResponsibilityCenterError}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="submit"
+                    disabled={missingResponsibilityCenterBusy}
+                    className="rounded-full bg-skyblue px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    {missingResponsibilityCenterBusy ? "Saving Responsibility Center…" : "Save and use in draft"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeMissingResponsibilityCenterForm}
+                    disabled={missingResponsibilityCenterBusy}
                     className="rounded-full border px-3 py-1.5 text-xs disabled:opacity-50"
                   >
                     Cancel

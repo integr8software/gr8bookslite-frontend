@@ -116,15 +116,7 @@ export function DeliveryVehicleModuleRecordDialog({ config, mode, record, onClos
           </div>
         ) : null}
         <div className="grid gap-4">
-          {config.key === "vehicle-types" ? (
-            <VehicleTypeFieldRows
-              errors={errors}
-              fieldByKey={fieldByKey}
-              isView={isView}
-              values={values}
-              onChange={(fieldKey, value) => setValues((current) => ({ ...current, [fieldKey]: value }))}
-            />
-          ) : config.key === "delivery-vehicles" ? (
+          {config.key === "delivery-vehicles" ? (
             <DeliveryVehicleFieldRows
               errors={errors}
               fieldByKey={fieldByKey}
@@ -308,65 +300,6 @@ function DeliveryVehicleFieldRows({
         />
         {statusField}
       </div>
-    </>
-  );
-}
-
-function VehicleTypeFieldRows({
-  errors,
-  fieldByKey,
-  isView,
-  values,
-  onChange,
-}: {
-  errors: Record<string, string>;
-  fieldByKey: Map<string, DeliveryVehicleField>;
-  isView: boolean;
-  values: Record<string, string>;
-  onChange: (fieldKey: string, value: string) => void;
-}) {
-  return (
-    <>
-      <VehicleTypeFieldRow
-        errors={errors}
-        fieldByKey={fieldByKey}
-        fieldKeys={["typeName"]}
-        isView={isView}
-        values={values}
-        onChange={onChange}
-      />
-      <VehicleTypeFieldRow
-        errors={errors}
-        fieldByKey={fieldByKey}
-        fieldKeys={["brand", "model"]}
-        isView={isView}
-        values={values}
-        onChange={onChange}
-      />
-      <VehicleTypeFieldRow
-        errors={errors}
-        fieldByKey={fieldByKey}
-        fieldKeys={["maxPayload", "cargoVolume"]}
-        isView={isView}
-        values={values}
-        onChange={onChange}
-      />
-      <VehicleTypeFieldRow
-        errors={errors}
-        fieldByKey={fieldByKey}
-        fieldKeys={["palletCapacity", "handling"]}
-        isView={isView}
-        values={values}
-        onChange={onChange}
-      />
-      <VehicleTypeFieldRow
-        errors={errors}
-        fieldByKey={fieldByKey}
-        fieldKeys={["description"]}
-        isView={isView}
-        values={values}
-        onChange={onChange}
-      />
     </>
   );
 }

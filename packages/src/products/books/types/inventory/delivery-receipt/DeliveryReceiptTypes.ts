@@ -20,7 +20,7 @@ export type DeliveryReceiptAccountingColumnId =
 
 export type DeliveryReceiptEntryTab = "accounting" | "delivery";
 
-export type DeliveryReceiptDetailsSection = "customer" | "delivery" | "attachment";
+export type DeliveryReceiptDetailsSection = "customer" | "delivery" | "logistics";
 
 export type DeliveryReceiptRecord = {
 	id: string;
@@ -48,6 +48,11 @@ export type DeliveryReceiptLineEntry = {
 	quantity: string;
 	sourceSalesOrderEntryId?: string;
 	salesOrderQuantity?: string;
+	/** Display only: qty of this SO line on other non-cancelled DRs. */
+	previouslyDeliveredQuantity?: string;
+	/** Display only: SO line balance before this DR row (ordered - other DRs - earlier rows). */
+	currentRemainingQuantity?: string;
+	/** Display only: SO line balance after this DR row (projected). */
 	remainingQuantity?: string;
 	uom: string;
 	expirationDate: string;
@@ -80,6 +85,12 @@ export type DeliveryReceiptAccountingEntry = {
 
 export type DeliveryReceiptAttachment = ModuleFileAttachment;
 
+export type DeliveryReceiptReversal = {
+	reason: string;
+	reversedAt: string;
+	reversedByUserId?: number;
+};
+
 export type DeliveryReceiptFormValues = {
 	vceCode: string;
 	vceName: string;
@@ -88,6 +99,7 @@ export type DeliveryReceiptFormValues = {
 	currency: string;
 	exchangeRate: string;
 	address: string;
+	billingAddress: string;
 	branch: string;
 	contactPerson: string;
 	contactNo: string;
@@ -97,6 +109,14 @@ export type DeliveryReceiptFormValues = {
 	deliveryDate: string;
 	driverName: string;
 	plateNo: string;
+	vehicleType: string;
+	/** Person who received the goods at the delivery site. */
+	receivedBy: string;
+	deliveryRoute: string;
+	/** Signed DR / delivery photo, separate from general attachments. */
+	proofOfDelivery: DeliveryReceiptAttachment[];
+	/** Set by the backend when a posted DR is reversed (final; the DR is Cancelled and read-only). */
+	reversal?: DeliveryReceiptReversal;
 	transactionNo: string;
 	documentDate: string;
 	soNo: string;

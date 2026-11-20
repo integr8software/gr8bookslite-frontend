@@ -1,6 +1,9 @@
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { SalesQuotationCurrencyOptions } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { PartyAddress } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { TermsMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import { calculateAccountsPayableVoucherDueDate } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import type {
 	DeliveryReceiptAccountingEntry,
 	DeliveryReceiptFormValues,
@@ -21,6 +24,43 @@ export const DeliveryReceiptStatusOptions = [
 	{ name: "Disapproved", value: "Disapproved" },
 	{ name: "Cancelled", value: "Cancelled" },
 ];
+
+// DRs that reserve Sales Order qty (Cancelled/Disapproved do not). Approved/Active/Closed are legacy posted statuses.
+export const SalesOrderReservingDeliveryReceiptStatuses = ["Draft", "For Approval", "Posted", "Approved", "Active", "Closed"];
+
+type DeliveryReceiptPartyAddressSource = {
+	address?: PartyAddress | null;
+	addresses?: PartyAddress[];
+};
+
+export function formatDeliveryReceiptPartyAddress(address?: PartyAddress | null) {
+	if (!address) return "";
+	return [address.addressLine1, address.addressLine2, address.barangay, address.cityMunicipality, address.province, address.region]
+		.map((part) => (part ?? "").trim())
+		.filter(Boolean)
+		.join(", ");
+}
+
+/** Ship-to uses the party's Delivery address; Billing uses its Billing address. Both fall back to Default, then the primary address. */
+export function resolveDeliveryReceiptPartyAddresses(party?: DeliveryReceiptPartyAddressSource | null) {
+	const addresses = party?.addresses ?? [];
+	const fallback = addresses.find((item) => item.isDefault) ?? party?.address ?? null;
+
+	return {
+		shipToAddress: formatDeliveryReceiptPartyAddress(addresses.find((item) => item.isDelivery) ?? fallback),
+		billingAddress: formatDeliveryReceiptPartyAddress(addresses.find((item) => item.isBilling) ?? fallback),
+	};
+}
+
+// DR due date = Delivery Date + payment terms. It is an estimate only:
+// the official due date is set on the Sales Invoice (SI Date + terms, see calculateSalesInvoiceDueDate).
+export function calculateDeliveryReceiptDueDate(
+	values: Pick<DeliveryReceiptFormValues, "deliveryDate" | "terms">,
+	terms: Pick<TermsMaintenance, "name" | "datemode" | "period">[],
+) {
+	const term = terms.find((record) => record.name === values.terms) ?? null;
+	return calculateAccountsPayableVoucherDueDate(values.deliveryDate, term);
+}
 
 export function createBlankDeliveryReceiptLineEntry(
 	overrides: Partial<DeliveryReceiptLineEntry> = {},
@@ -106,6 +146,7 @@ export function createDeliveryReceiptFormValues(transactionNo = ""): DeliveryRec
 		currency: "PHP",
 		exchangeRate: "1.0000",
 		address: "",
+		billingAddress: "",
 		branch: "",
 		contactPerson: "",
 		contactNo: "",
@@ -115,6 +156,10 @@ export function createDeliveryReceiptFormValues(transactionNo = ""): DeliveryRec
 		deliveryDate: today,
 		driverName: "",
 		plateNo: "",
+		vehicleType: "",
+		receivedBy: "",
+		deliveryRoute: "",
+		proofOfDelivery: [],
 		transactionNo,
 		documentDate: today,
 		soNo: "",
@@ -199,6 +244,8 @@ export function createDeliveryReceiptRecordFromForm(
 			lineEntries: values.lineEntries.map((entry) => {
 				const persistedEntry = { ...entry };
 				delete persistedEntry.remainingQuantity;
+				delete persistedEntry.currentRemainingQuantity;
+				delete persistedEntry.previouslyDeliveredQuantity;
 				return persistedEntry;
 			}),
 		},
@@ -243,8 +290,9 @@ export function formatDeliveryReceiptDate(value: string) {
 	}).format(new Date(value));
 }
 
-export function formatDeliveryReceiptQuantity(value: number) {
-	if (!Number.isFinite(value) || Math.abs(value) < 0.005) return "";
+export function formatDeliveryReceiptQuantity(value: number, options: { showZero?: boolean } = {}) {
+	if (!Number.isFinite(value)) return "";
+	if (Math.abs(value) < 0.005) return options.showZero ? "0.00" : "";
 
 	return value.toLocaleString("en-US", {
 		minimumFractionDigits: 2,

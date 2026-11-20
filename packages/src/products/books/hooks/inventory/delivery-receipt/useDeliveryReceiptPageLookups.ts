@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { WarehouseStatusOptions } from "@gr8books/frontend/products/books/constants/warehouse-management/warehouses/WarehouseConstants";
 import { TermsMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
 import { UnitOfMeasurementActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/unit-of-measurement/UnitOfMeasurementConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
@@ -10,7 +9,9 @@ import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks
 import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
 import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useTermsMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenance";
-import { useWarehousesStore } from "@gr8books/frontend/products/books/hooks/warehouse-management/warehouses/useWarehouses";
+import { PickListHref } from "@gr8books/frontend/products/books/constants/inventory/pick-list/PickListConstants";
+import { usePickListStore } from "@gr8books/frontend/products/books/hooks/inventory/pick-list/usePickList";
+import { useVehicleTypeOptions } from "@gr8books/frontend/products/books/hooks/delivery-vehicle-management/vehicle-types/useVehicleTypes";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useTaxDefinitionOptions } from "@gr8books/frontend/shared/hooks/tax/useTaxDefinitionOptions";
 import { useTaxes } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
@@ -22,8 +23,11 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 export function useDeliveryReceiptPageLookups(values: DeliveryReceiptFormValues) {
   const parties = usePartyManagementStore((state) => state.records);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const { warehouses } = useWarehousesStore();
   const { terms } = useTermsMaintenanceStore();
+  const { vehicleTypeOptions: vehicleTypes, canCreate: canCreateVehicleType } = useVehicleTypeOptions();
+  const pickLists = usePickListStore((state) => state.pickLists);
+  const linkedPickList = values.plNo.trim() ? pickLists.find((pickList) => pickList.transactionNo === values.plNo.trim()) : undefined;
+  const pickListHref = linkedPickList ? `${PickListHref}/view/${encodeURIComponent(linkedPickList.id)}` : undefined;
   const responsibilityCentersQuery = useResponsibilityCenterLookup();
   const unitsQuery = useQuery({
     enabled: activeCompanyId !== null,
@@ -63,15 +67,6 @@ export function useDeliveryReceiptPageLookups(values: DeliveryReceiptFormValues)
       }),
     [projectOptionsQuery.data, values.projectName, values.projectRef],
   );
-  const warehouseOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () => [
-      { name: "--Select Warehouse--", value: "" },
-      ...warehouses
-        .filter((warehouse) => warehouse.status === WarehouseStatusOptions[0])
-        .map((warehouse) => ({ name: warehouse.name, value: warehouse.name, label: warehouse.code })),
-    ],
-    [warehouses],
-  );
   const termOptions = useMemo<AppAdvancedDropdownOption[]>(
     () => [
       { name: "--Select Terms--", value: "" },
@@ -79,6 +74,18 @@ export function useDeliveryReceiptPageLookups(values: DeliveryReceiptFormValues)
     ],
     [terms],
   );
+  const vehicleTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const options: AppAdvancedDropdownOption[] = vehicleTypes.map((vehicleType) => ({
+      name: vehicleType.name,
+      label: vehicleType.code,
+      value: vehicleType.name,
+    }));
+    // Keep a saved value visible even after its vehicle type is deactivated.
+    if (values.vehicleType && !options.some((option) => option.value === values.vehicleType)) {
+      options.unshift({ name: values.vehicleType, value: values.vehicleType });
+    }
+    return options;
+  }, [values.vehicleType, vehicleTypes]);
   const responsibilityCenterOptions = useMemo<AppAdvancedDropdownOption[]>(
     () =>
       (responsibilityCentersQuery.data ?? []).map((center) => ({
@@ -116,8 +123,10 @@ export function useDeliveryReceiptPageLookups(values: DeliveryReceiptFormValues)
     partyOptions,
     projectRecords: projectOptionsQuery.data ?? [],
     projectOptions,
-    warehouseOptions,
     termOptions,
+    vehicleTypeOptions,
+    canCreateVehicleType,
+    pickListHref,
     responsibilityCenterOptions,
     uomOptions,
     vatTypeOptions,

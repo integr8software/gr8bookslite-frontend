@@ -14,6 +14,18 @@ import type {
 import type { ItemCategoryTableRowData, ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
 import type { TaxDefaultAccountOption } from "@gr8books/frontend/shared/types/tax/TaxTypes";
+import type { TermsMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import { calculateAccountsPayableVoucherDueDate } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
+
+// Official due date basis: SI Date + payment terms (business decision 2026-11-20).
+// The DR due date (Delivery Date + terms) is only an estimate and is not copied to the SI.
+export function calculateSalesInvoiceDueDate(
+  values: Pick<SalesInvoiceFormValues, "documentDate" | "terms">,
+  terms: Pick<TermsMaintenance, "name" | "datemode" | "period">[],
+) {
+  const term = terms.find((record) => record.name === values.terms) ?? null;
+  return calculateAccountsPayableVoucherDueDate(values.documentDate, term);
+}
 
 export function createBlankSalesInvoiceLineItem(overrides: Partial<SalesInvoiceLineItem> = {}): SalesInvoiceLineItem {
   return {

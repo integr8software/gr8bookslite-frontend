@@ -44,6 +44,18 @@ export function DeliveryReceiptCustomerFields({
           onChange={(value) => onSelectParty(String(value))}
         />
       </FieldShell>
+      <FieldShell controlId="delivery-receipt-billing-address" label="Billing Address">
+        <AppLimitedTextarea
+          id="delivery-receipt-billing-address"
+          value={values.billingAddress}
+          maxLength={500}
+          readOnly={isReadonly}
+          placeholder="Enter billing address..."
+          className={`${FieldClassName} min-h-16 py-2`}
+          showCounter={false}
+          onChange={(event) => onUpdateField("billingAddress", event.target.value)}
+        />
+      </FieldShell>
       <FieldShell controlId="delivery-receipt-project-name" label="Project Name">
         <AppAdvancedDropdown
           id="delivery-receipt-project-name"
@@ -118,7 +130,7 @@ export function DeliveryReceiptCustomerFields({
           value={values.remarks}
           maxLength={250}
           readOnly={isReadonly}
-          className={`${FieldClassName} min-h-20 py-3`}
+          className={`${FieldClassName} min-h-16 py-2`}
           showCounter={false}
           onChange={(event) => onUpdateField("remarks", event.target.value)}
         />

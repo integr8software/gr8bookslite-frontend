@@ -5,22 +5,29 @@ type DeliveryReceiptFileAttachmentFieldsProps = {
 	attachments: DeliveryReceiptAttachment[];
 	isReadonly: boolean;
 	onAttachmentsChange: (attachments: DeliveryReceiptAttachment[]) => void;
+	/** Overrides for a second upload on the same page (e.g. Proof of Delivery). */
+	inputId?: string;
+	inputName?: string;
+	uploadTitle?: string;
 };
 
 export function DeliveryReceiptFileAttachmentFields({
 	attachments,
 	isReadonly,
 	onAttachmentsChange,
+	inputId = "delivery-receipt-file-attachments",
+	inputName = "deliveryReceiptAttachments",
+	uploadTitle = "Attach Delivery Receipt Files",
 }: DeliveryReceiptFileAttachmentFieldsProps) {
 	return (
 		<TransactionFileAttachmentFields
 			attachments={attachments}
-			inputId="delivery-receipt-file-attachments"
-			inputName="deliveryReceiptAttachments"
+			inputId={inputId}
+			inputName={inputName}
 			isReadonly={isReadonly}
 			compact
 			preserveDataUrl
-			uploadTitle="Attach Delivery Receipt Files"
+			uploadTitle={uploadTitle}
 			onAttachmentsChange={onAttachmentsChange}
 		/>
 	);

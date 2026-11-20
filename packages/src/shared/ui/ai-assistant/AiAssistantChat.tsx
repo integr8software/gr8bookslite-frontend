@@ -211,6 +211,7 @@ export function AiAssistantChat() {
   );
   const guidedLookupLabels = {
     party: { singular: "Party", plural: "Parties", group: "Party choices", search: "name or code" },
+    customer: { singular: "Customer", plural: "Customers", group: "Customer choices", search: "name or code" },
     vendor: { singular: "Vendor", plural: "Vendors", group: "Vendor choices", search: "name or code" },
     project: { singular: "Project", plural: "Projects", group: "Project choices", search: "name or code" },
     responsibility_center: {
@@ -220,6 +221,8 @@ export function AiAssistantChat() {
       search: "name or code",
     },
     payment_method: { singular: "Payment Method", plural: "Payment Methods", group: "Payment Method choices", search: "method name" },
+    category: { singular: "Category", plural: "Categories", group: "Category choices", search: "category name" },
+    uom: { singular: "Unit of Measure", plural: "Units of Measure", group: "Unit of Measure choices", search: "unit name or symbol" },
   }[guidedLookupKind] ?? {
     singular: "Project",
     plural: "Projects",
@@ -350,7 +353,7 @@ export function AiAssistantChat() {
                           : "Showing up to 3 matching source documents. Search to narrow the list."}
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Source document choices">
-                  {[...sourcePickerChoices, ...suggestedChoices].slice(0, 4).map((choice) => (
+                  {[...sourcePickerChoices, ...suggestedChoices].slice(0, 5).map((choice) => (
                     <button
                       key={`${choice.value}-${choice.label}`}
                       type="button"
@@ -437,22 +440,22 @@ export function AiAssistantChat() {
                   value={itemSearchText}
                   onChange={(event) => setItemSearchText(event.target.value)}
                   placeholder="Search items by name, code, or barcode"
-                  aria-label="Search purchasable items"
+                  aria-label="Search catalog items"
                   className="app-theme-field min-h-9 w-full rounded-md border px-3 text-xs outline-none transition focus:border-skyblue focus:ring-2 focus:ring-skyblue/20"
                 />
                 <p className="text-[11px] text-[color-mix(in_srgb,var(--foreground)_58%,transparent)]" aria-live="polite">
                   {itemSearchLoading
-                    ? "Loading your purchasable items…"
+                    ? "Loading your catalog items…"
                     : itemSearchCompanyUnavailable
-                      ? "Select a company to browse items, or type your own item."
+                      ? "Select a company to browse items, or register/type your own item."
                       : itemSearchError
-                        ? "Could not load the item catalog. You can still type your own item."
+                        ? "Could not load the item catalog. You can still register or type an item."
                         : itemSearchMatchCount > 0
-                          ? `Showing matching purchasable items. Add an unlisted item to Item Management if needed.`
-                          : "No matching catalog items. You can type it for this draft or add it to Item Management."}
+                          ? `Showing up to 3 of ${itemSearchMatchCount} matching items. Search to narrow the list.`
+                          : "No matching catalog items. You can register a new item below."}
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Purchase item choices">
-                  {itemPickerChoices.slice(0, 4).map((choice) => (
+                  {itemPickerChoices.slice(0, 5).map((choice) => (
                     <button
                       key={`${choice.value}-${choice.label}`}
                       type="button"
@@ -467,7 +470,7 @@ export function AiAssistantChat() {
               </div>
             ) : suggestedChoices.length > 0 ? (
               <div className="flex flex-wrap gap-2 pl-1" role="group" aria-label="Suggested replies">
-                {suggestedChoices.slice(0, 4).map((choice) => (
+                {suggestedChoices.slice(0, 8).map((choice) => (
                   <button
                     key={`${choice.value}-${choice.label}`}
                     type="button"

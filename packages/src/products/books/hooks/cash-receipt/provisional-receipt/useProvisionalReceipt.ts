@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -344,6 +345,8 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
       setIsSubmitting(false);
     }
   }
+
+  useCashProcessAssistantPrefill("PVR", mode === "add", setValues);
 
   return {
     applyCopyFrom,

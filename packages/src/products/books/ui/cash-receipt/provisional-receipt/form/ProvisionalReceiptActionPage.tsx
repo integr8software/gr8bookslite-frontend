@@ -1,15 +1,20 @@
 "use client";
 
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useServiceInvoiceReceiptCopy } from "@gr8books/frontend/products/books/hooks/cash-receipt/shared/useServiceInvoiceReceiptCopy";
 import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/shared/ReceiptWorkflowTracker";
 import { useProvisionalReceiptActionForm, useProvisionalReceiptCurrency } from "@gr8books/frontend/products/books/hooks/cash-receipt/provisional-receipt/useProvisionalReceipt";
 import type { ProvisionalReceiptModuleConfig } from "@gr8books/frontend/products/books/hooks/cash-receipt/provisional-receipt/useProvisionalReceipt";
 import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
+import { SalesInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
+import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { useCollectionReceiptCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptCopyFrom";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
@@ -17,6 +22,7 @@ import { useCashVoucherDefaultAccounts } from "@gr8books/frontend/products/books
 import type {
   ProvisionalReceiptActionMode,
   ProvisionalReceiptCopyFromRecord,
+  ProvisionalReceiptSourceReference,
 } from "@gr8books/frontend/products/books/types/cash-receipt/provisional-receipt/ProvisionalReceiptTypes";
 import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
@@ -24,7 +30,11 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { ProvisionalReceiptActionHeader } from "@gr8books/frontend/products/books/ui/cash-receipt/provisional-receipt/form/ProvisionalReceiptActionHeader";
 import { ProvisionalReceiptDetailsForm } from "@gr8books/frontend/products/books/ui/cash-receipt/provisional-receipt/form/ProvisionalReceiptDetailsForm";
 import { ProvisionalReceiptEntries } from "@gr8books/frontend/products/books/ui/cash-receipt/provisional-receipt/entries/ProvisionalReceiptEntries";
-import { calculateProvisionalReceiptTotals, formatProvisionalReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptData";
+import {
+  calculateProvisionalReceiptTotals,
+  formatProvisionalReceiptAmount,
+  ProvisionalReceiptCopySources,
+} from "@gr8books/frontend/products/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { ProvisionalReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipt/provisional-receipt/overview/ProvisionalReceiptNotFound";
 import { openProvisionalReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipt/provisional-receipt/reports/ProvisionalReceiptPdf";
@@ -35,6 +45,7 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 
@@ -66,21 +77,44 @@ function ProvisionalReceiptActionInner<TReceipt>({
   storageKey,
 }: ProvisionalReceiptActionPageProps<TReceipt> = {}) {
   const params = useParams<{ recordId?: string }>();
-  const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const sourceKey = searchParams.get("source")?.replaceAll("-", " ").toLowerCase() ?? null;
+  const sourceId = searchParams.get("sourceId");
+  const sourceNo = searchParams.get("sourceNo");
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const appliedSourceId = useRef<string | null>(null);
+  const appliedServiceInvoiceRef = useRef<string | null>(null);
+  const billingCopyFrom = useCollectionReceiptCopyFrom(activeBranchId);
+  const [selectedCopyFromIds, setSelectedCopyFromIds] = useState<string[]>([]);
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const sourceServiceInvoiceId = mode === "add" && searchParams.get("source") === "service-invoice" ? searchParams.get("sourceId") : null;
   const serviceInvoiceSource = useServiceInvoiceReceiptCopy(sourceServiceInvoiceId, mode === "add");
-  const appliedServiceInvoiceRef = useRef<string | null>(null);
-  const availableCopyFromRecords = [...(copyFromRecords ?? []), ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : [])];
-  const availableCopyFromSources = [...(copyFromSources ?? []), ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : [])];
+  const availableCopyFromRecords: ProvisionalReceiptCopyFromRecord[] = [
+    ...(copyFromRecords ?? billingCopyFrom.records),
+    ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : []),
+  ];
+  const resolvedCopyFromSources = [
+    ...(copyFromSources ?? ProvisionalReceiptCopySources),
+    ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : []),
+  ];
   const receiptForm = useProvisionalReceiptActionForm(
     mode,
     recordId,
-    () => {
+    (savedReceipt) => {
+      if (mode === "add") {
+        const workflowQuery = new URLSearchParams();
+        for (const key of ["source", "sourceId", "sourceNo"] as const) {
+          const value = searchParams.get(key);
+          if (value) workflowQuery.set(key, value);
+        }
+        const queryString = workflowQuery.toString();
+        router.replace(`${baseHref}/view/${savedReceipt.id}${queryString ? `?${queryString}` : ""}`);
+        return;
+      }
       router.push(baseHref);
     },
     {
@@ -96,6 +130,41 @@ function ProvisionalReceiptActionInner<TReceipt>({
     if (serviceInvoiceSource.copyRecord) receiptForm.applyCopyFrom([serviceInvoiceSource.copyRecord.id]);
     else toast.error(serviceInvoiceSource.isUnposted ? "Post the Service Invoice before preparing a receipt." : "Could not load the Service Invoice.");
   }, [sourceServiceInvoiceId, serviceInvoiceSource.copyRecord, serviceInvoiceSource.isFetched, serviceInvoiceSource.isUnposted, receiptForm.applyCopyFrom]);
+
+  useEffect(() => {
+    if (mode !== "add" || !sourceKey || sourceKey === "service invoice" || (!sourceId && !sourceNo) || copyFromRecords) return;
+    const source = resolvedCopyFromSources.find((candidate) => candidate.toLowerCase() === sourceKey);
+    if (source) {
+      void billingCopyFrom.loadSource(source, sourceId ? { sourceId } : { search: sourceNo ?? "" })
+        .catch(() => toast.error("Could not load the linked source record."));
+    }
+  }, [mode, sourceKey, sourceId, sourceNo, copyFromRecords, activeBranchId]);
+
+  const referenceNumbers = receiptForm.values.referenceNo.split(",").map((value) => value.trim()).filter(Boolean);
+  const selectedSourceRecords = referenceNumbers.flatMap((referenceNo) => {
+    const record = availableCopyFromRecords.find((candidate) => candidate.sourceNo === referenceNo);
+    return record ? [record] : [];
+  });
+  const selectedSalesInvoiceRecord = availableCopyFromRecords.find(
+    (record) => record.source.toLowerCase() === "sales invoice" && selectedCopyFromIds.includes(record.id),
+  );
+  const linkedSourceRecord =
+    availableCopyFromRecords.find((record) => record.source.toLowerCase() === sourceKey && record.sourceRecordId === sourceId) ??
+    selectedSalesInvoiceRecord ??
+    selectedSourceRecords[0];
+  const isSalesInvoiceSource = linkedSourceRecord?.source.toLowerCase() === "sales invoice" || sourceKey === "sales invoice";
+  const showSalesInvoiceFlow = Boolean(selectedSalesInvoiceRecord || (sourceKey === "sales invoice" && (sourceId || sourceNo)));
+  const salesInvoiceSourceReferences = isSalesInvoiceSource ? (linkedSourceRecord?.sourceReferences ?? []) : [];
+
+  useEffect(() => {
+    if (mode !== "add" || !sourceId || !sourceKey || sourceKey === "service invoice" || appliedSourceId.current === sourceId) return;
+    const sourceRecord = availableCopyFromRecords.find(
+      (record) => record.source.toLowerCase() === sourceKey && record.sourceRecordId === sourceId,
+    );
+    if (!sourceRecord) return;
+    receiptForm.applyCopyFrom([sourceRecord.id]);
+    appliedSourceId.current = sourceId;
+  }, [availableCopyFromRecords, mode, receiptForm.applyCopyFrom, sourceId, sourceKey]);
   const receiptCurrency = useProvisionalReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateProvisionalReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
@@ -136,18 +205,73 @@ function ProvisionalReceiptActionInner<TReceipt>({
         <ProvisionalReceiptActionHeader
           baseHref={baseHref}
           copyFromRecords={availableCopyFromRecords}
-          copyFromSources={availableCopyFromSources}
+          copyFromSources={resolvedCopyFromSources}
+          isCopyFromLoading={billingCopyFrom.loadingSource !== null}
+          onCopyFromSourceOpen={async (source) => {
+            if (!copyFromRecords) {
+              try {
+                await billingCopyFrom.loadSource(source);
+              } catch {
+                toast.error("Could not load Copy From records.");
+              }
+            }
+          }}
           mode={mode}
           recordId={recordId}
           receiptLabel={receiptLabel}
           values={receiptForm.values}
-          onCopyFrom={receiptForm.applyCopyFrom}
+          onCopyFrom={(recordIds) => {
+            receiptForm.applyCopyFrom(recordIds);
+            setSelectedCopyFromIds(recordIds);
+          }}
           onPreview={() => setIsReportPreviewOpen(true)}
           onSubmit={receiptForm.submitReceipt}
           isSubmitting={receiptForm.isSubmitting}
           onSaveDraft={() => receiptForm.submitReceipt(true)}
         />
-        <ReceiptWorkflowTracker code="PVR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />
+        {showSalesInvoiceFlow ? (
+          <ModuleTransactionTracker
+            currentStep="PR"
+            steps={[
+              ...(["SQ", "SO", "DR"] as const).map((code) => {
+                const reference = salesInvoiceSourceReferences.find((item) => item.moduleCode === code);
+                const label = code === "SQ" ? "Sales Quotation" : code === "SO" ? "Sales Order" : "Delivery Receipt";
+                return {
+                  code,
+                  label,
+                  documentNo: reference?.moduleRefNo,
+                  href: (reference && getSalesInvoiceSourceHref(reference)) || {
+                    SQ: SalesQuotationHref,
+                    SO: SalesOrderHref,
+                    DR: DeliveryReceiptHref,
+                  }[code],
+                };
+              }),
+              {
+                code: "SI",
+                label: "Sales Invoice",
+                documentNo:
+                  linkedSourceRecord?.source.toLowerCase() === "sales invoice"
+                    ? linkedSourceRecord.sourceNo
+                    : isSalesInvoiceSource
+                      ? receiptForm.values.referenceNo || sourceNo || undefined
+                      : undefined,
+                href:
+                  linkedSourceRecord?.source.toLowerCase() === "sales invoice" && linkedSourceRecord.sourceRecordId
+                    ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
+                    : SalesInvoiceHref,
+              },
+              {
+                code: "PR",
+                label: receiptLabel,
+                documentNo: receiptForm.values.receiptNo,
+                href: recordId ? `${baseHref}/view/${recordId}` : undefined,
+              },
+            ]}
+          />
+        ) : (
+          <ReceiptWorkflowTracker code="PVR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />
+        )}
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <ProvisionalReceiptDetailsForm
@@ -298,6 +422,16 @@ function ProvisionalReceiptActionInner<TReceipt>({
       />
     </>
   );
+}
+
+function getSalesInvoiceSourceHref(reference: ProvisionalReceiptSourceReference) {
+  if (!reference.sourceRecordId) return undefined;
+  const route = {
+    DR: DeliveryReceiptHref,
+    SO: SalesOrderHref,
+    SQ: SalesQuotationHref,
+  }[reference.moduleCode];
+  return `${route}/view/${reference.sourceRecordId}`;
 }
 
 function getModeFromPathname(pathname: string): ProvisionalReceiptActionMode {

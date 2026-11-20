@@ -18,6 +18,8 @@ type ProvisionalReceiptActionHeaderProps = {
   baseHref: string;
   copyFromRecords?: ProvisionalReceiptCopyFromRecord[];
   copyFromSources?: string[];
+  isCopyFromLoading?: boolean;
+  onCopyFromSourceOpen?: (source: string) => Promise<void> | void;
   mode: ProvisionalReceiptActionMode;
   isSubmitting: boolean;
   recordId?: string;
@@ -33,6 +35,8 @@ export function ProvisionalReceiptActionHeader({
   baseHref,
   copyFromRecords = ProvisionalReceiptCopyFromRecords,
   copyFromSources = ProvisionalReceiptCopySources,
+  isCopyFromLoading = false,
+  onCopyFromSourceOpen,
   mode,
   isSubmitting,
   onCopyFrom,
@@ -77,7 +81,7 @@ export function ProvisionalReceiptActionHeader({
           ) : null}
           {mode === "view" ? null : (
             <>
-              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
+              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} isLoading={isCopyFromLoading} onApply={onCopyFrom} onSourceOpen={onCopyFromSourceOpen} />
               <ModuleActionButton
                 disabled={isSubmitting}
                 label={mode === "edit" ? "Update" : "Save"}

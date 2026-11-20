@@ -47,7 +47,9 @@ import {
   updateSalesInvoiceStatus,
 } from "@gr8books/frontend/products/books/services/sales/sales-invoice/SalesInvoiceApi";
 import { SalesInvoiceStatusFilters } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
+import { AiAssistantSalesInvoicePrefillStorageKey } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import type { AiAssistantSalesInvoicePrefill } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import type {
   SalesInvoiceActionMode,
   SalesInvoiceFormValues,
@@ -227,6 +229,61 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
       };
     });
   }, [mode, salesInvoiceNumberSetup?.inputMode, temporaryTransactionNumberPreview]);
+
+  useEffect(() => {
+    if (mode !== "add" || typeof window === "undefined") return;
+    const search = new URLSearchParams(window.location.search);
+    if (search.get("assistant") !== "1") return;
+    try {
+      const stored = window.localStorage.getItem(AiAssistantSalesInvoicePrefillStorageKey);
+      if (!stored) return;
+      const prefill = JSON.parse(stored) as AiAssistantSalesInvoicePrefill;
+      window.localStorage.removeItem(AiAssistantSalesInvoicePrefillStorageKey);
+      setValues((current) => {
+        const lineItems =
+          prefill.items && prefill.items.length > 0
+            ? prefill.items.map((item) => {
+                const quantity = Number(item.quantity) || 1;
+                const price = Number(item.itemPrice) || 0;
+                const gross = quantity * price;
+                return recalculateSalesInvoiceLineItem(
+                  createBlankSalesInvoiceLineItem({
+                    itemId: item.itemId ?? "",
+                    itemCode: item.itemCode ?? "",
+                    barcode: item.barcode ?? "",
+                    name: item.description ?? "",
+                    quantity: quantity.toFixed(4),
+                    uom: item.uom || "PC",
+                    price: price.toFixed(4),
+                    totalSales: gross.toFixed(2),
+                    amountDue: gross.toFixed(2),
+                    refNo: prefill.drNo || prefill.soNo || prefill.sourceReferenceNo || "",
+                  }),
+                );
+              })
+            : current.lineItems;
+
+        return {
+          ...current,
+          vceCode: prefill.partyCode || current.vceCode,
+          vceName: prefill.partyName || current.vceName,
+          billToCode: prefill.partyCode || current.billToCode,
+          billToName: prefill.partyName || current.billToName,
+          address: prefill.partyAddress || current.address,
+          contactPerson: prefill.contactPerson || current.contactPerson,
+          contactNo: prefill.contactNo || current.contactNo,
+          soNo: prefill.soNo || current.soNo,
+          drNo: prefill.drNo || current.drNo,
+          referenceNo: prefill.sourceReferenceNo || prefill.drNo || prefill.soNo || current.referenceNo,
+          remarks: prefill.remarks || current.remarks,
+          lineItems,
+          accountEntries: createSalesInvoiceAccountingEntries(lineItems, current.accountEntries),
+        };
+      });
+    } catch {
+      window.localStorage.removeItem(AiAssistantSalesInvoicePrefillStorageKey);
+    }
+  }, [mode]);
 
   function updateField<Key extends keyof SalesInvoiceFormValues>(key: Key, value: SalesInvoiceFormValues[Key]) {
     if (key === "transNo" && isTransactionNumberReadonly) return;

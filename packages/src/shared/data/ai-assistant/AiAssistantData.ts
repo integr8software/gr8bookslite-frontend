@@ -3,22 +3,30 @@ import {
   AiAssistantChatOpenStorageKey,
   AiAssistantChatStorageVersion,
   AiAssistantChatStorageVersionKey,
+  AiAssistantDeliveryReceiptPrefillStorageKey,
   AiAssistantDisbursementVoucherPrefillStorageKey,
   AiAssistantLauncherCorner,
   AiAssistantLauncherPositionStorageKey,
   AiAssistantMaxStoredMessages,
   AiAssistantPurchaseOrderPrefillStorageKey,
   AiAssistantPurchaseRequestPrefillStorageKey,
+  AiAssistantSalesInvoicePrefillStorageKey,
+  AiAssistantSalesOrderPrefillStorageKey,
+  AiAssistantSalesQuotationPrefillStorageKey,
   AiAssistantTransactionPrefillStorageKey,
   AiAssistantTermsMaintenancePendingActionStorageKey,
   AiAssistantWelcomeMessage,
 } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import type {
   AiAssistantChatMessage,
+  AiAssistantDeliveryReceiptPrefill,
   AiAssistantDisbursementVoucherPrefill,
   AiAssistantLauncherCorner as AiAssistantLauncherCornerType,
   AiAssistantPurchaseOrderPrefill,
   AiAssistantPurchaseRequestPrefill,
+  AiAssistantSalesInvoicePrefill,
+  AiAssistantSalesOrderPrefill,
+  AiAssistantSalesQuotationPrefill,
   AiAssistantTransactionPrefill,
   AiAssistantTermsMaintenanceAction,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
@@ -148,6 +156,38 @@ export function SaveAiAssistantDisbursementVoucherPrefill(prefill: AiAssistantDi
   window.localStorage.setItem(AiAssistantDisbursementVoucherPrefillStorageKey, JSON.stringify(prefill ?? {}));
 }
 
+export function SaveAiAssistantSalesQuotationPrefill(prefill: AiAssistantSalesQuotationPrefill | undefined) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(AiAssistantSalesQuotationPrefillStorageKey, JSON.stringify(prefill ?? {}));
+}
+
+export function SaveAiAssistantSalesOrderPrefill(prefill: AiAssistantSalesOrderPrefill | undefined) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(AiAssistantSalesOrderPrefillStorageKey, JSON.stringify(prefill ?? {}));
+}
+
+export function SaveAiAssistantSalesInvoicePrefill(prefill: AiAssistantSalesInvoicePrefill | undefined) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(AiAssistantSalesInvoicePrefillStorageKey, JSON.stringify(prefill ?? {}));
+}
+
+export function SaveAiAssistantDeliveryReceiptPrefill(prefill: AiAssistantDeliveryReceiptPrefill | undefined) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(AiAssistantDeliveryReceiptPrefillStorageKey, JSON.stringify(prefill ?? {}));
+}
+
 export function SaveAiAssistantTermsMaintenancePendingAction(action: AiAssistantTermsMaintenanceAction) {
   if (typeof window === "undefined") {
     return;
@@ -196,6 +236,10 @@ export function ClearAiAssistantStorage() {
   window.sessionStorage.removeItem(AiAssistantTransactionPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantPurchaseOrderPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantDisbursementVoucherPrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantSalesQuotationPrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantSalesOrderPrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantSalesInvoicePrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantDeliveryReceiptPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantTermsMaintenancePendingActionStorageKey);
 }
 

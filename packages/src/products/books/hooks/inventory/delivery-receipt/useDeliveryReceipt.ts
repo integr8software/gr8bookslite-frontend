@@ -37,6 +37,7 @@ import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/s
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { earlierOpenSource } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
 import { DeliveryReceiptStatusFilters } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
+import { AiAssistantDeliveryReceiptPrefillStorageKey } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
@@ -45,6 +46,7 @@ import {
 	getNextPurchaseTransactionNumberPreview,
 	getPurchaseTransactionNumberSetup,
 } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
+import type { AiAssistantDeliveryReceiptPrefill } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import type {
 	DeliveryReceiptActionMode,
 	DeliveryReceiptAccountingEntry,
@@ -282,6 +284,52 @@ export function useDeliveryReceiptActionForm(
 			};
 		});
 	}, [deliveryReceiptNumberSetup?.inputMode, mode, temporaryTransactionNumberPreview]);
+
+	useEffect(() => {
+		if (mode !== "add" || typeof window === "undefined") return;
+		const search = new URLSearchParams(window.location.search);
+		if (search.get("assistant") !== "1") return;
+		try {
+			const stored = window.localStorage.getItem(AiAssistantDeliveryReceiptPrefillStorageKey);
+			if (!stored) return;
+			const prefill = JSON.parse(stored) as AiAssistantDeliveryReceiptPrefill;
+			window.localStorage.removeItem(AiAssistantDeliveryReceiptPrefillStorageKey);
+			setValues((current) => {
+				const warehouse = prefill.warehouse || current.branch;
+				const lineEntries =
+					prefill.items && prefill.items.length > 0
+						? prefill.items.map((item) =>
+								createBlankDeliveryReceiptLineEntry({
+									itemId: item.itemId,
+									itemCode: item.itemCode ?? "",
+									barcode: item.barcode ?? "",
+									name: item.description ?? "",
+									description: item.description ?? "",
+									quantity: String(Number(item.quantity) || 1),
+									uom: item.uom || "PC",
+									warehouse,
+								}),
+							)
+						: current.lineEntries;
+				return {
+					...current,
+					vceCode: prefill.partyCode || current.vceCode,
+					vceName: prefill.partyName || current.vceName,
+					billToCode: prefill.partyCode || current.billToCode,
+					billToName: prefill.partyName || current.billToName,
+					address: prefill.partyAddress || current.address,
+					contactPerson: prefill.contactPerson || current.contactPerson,
+					contactNo: prefill.contactNo || current.contactNo,
+					branch: warehouse,
+					soNo: prefill.soNo || prefill.sourceReferenceNo || current.soNo,
+					remarks: prefill.remarks || current.remarks,
+					lineEntries,
+				};
+			});
+		} catch {
+			window.localStorage.removeItem(AiAssistantDeliveryReceiptPrefillStorageKey);
+		}
+	}, [mode]);
 
 	function updateField<Key extends keyof DeliveryReceiptFormValues>(
 		key: Key,

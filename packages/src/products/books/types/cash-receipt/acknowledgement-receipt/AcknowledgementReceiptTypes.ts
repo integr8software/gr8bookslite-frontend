@@ -105,9 +105,19 @@ export type AcknowledgementReceiptTotals = {
   vatExempt: number;
 };
 
+export type AcknowledgementReceiptSourceReference = {
+  moduleCode: "SQ" | "SO" | "DR";
+  moduleRefNo: string;
+  referenceDate?: string;
+  sourceModule: "Sales Quotation" | "Sales Order" | "Delivery Receipt";
+  sourceRecordId?: string;
+};
+
 export type AcknowledgementReceiptCopyFromRecord = AppCopyFromRecord & {
   cashAdvanceRefundNo?: string;
   cashAdvanceRefundId?: string;
+  sourceRecordId?: string;
+  sourceReferences?: AcknowledgementReceiptSourceReference[];
   customerName?: string;
   partyCode?: string;
   paymentType?: string;

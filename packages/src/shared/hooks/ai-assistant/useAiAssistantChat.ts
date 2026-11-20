@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import {
   AiAssistantFallbackErrorMessage,
   AiAssistantChatInputFocusDelayMs,
@@ -13,12 +14,16 @@ import {
   AiAssistantInitialMessages,
   LoadAiAssistantChatMessages,
   LoadAiAssistantChatOpenState,
+  SaveAiAssistantDeliveryReceiptPrefill,
   SaveAiAssistantPurchaseOrderPrefill,
   SaveAiAssistantDisbursementVoucherPrefill,
   SaveAiAssistantChatMessages,
   SaveAiAssistantChatOpenState,
-  SaveAiAssistantTransactionPrefill,
   SaveAiAssistantPurchaseRequestPrefill,
+  SaveAiAssistantSalesInvoicePrefill,
+  SaveAiAssistantSalesOrderPrefill,
+  SaveAiAssistantSalesQuotationPrefill,
+  SaveAiAssistantTransactionPrefill,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { DispatchAiAssistantAction } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantActionDispatcher";
 import { SendAiAssistantMessage } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantApi";
@@ -27,39 +32,46 @@ import {
   DisbursementVoucherCopyFromTarget,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { AccountsPayableVoucherHref } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
-import {
-  PurchaseOrderHref,
-  PurchaseOrderTypeOptions,
-} from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
-import {
-  PurchaseRequestHref,
-  PurchaseRequestTypeOptions,
-} from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
-import {
-  ItemActiveStatus,
-  ItemTypeOptions,
-} from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { PurchaseOrderHref, PurchaseOrderTypeOptions } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
+import { PurchaseRequestHref, PurchaseRequestTypeOptions } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
+import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
+import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { SalesInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
+import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { ItemActiveStatus, ItemTypeOptions } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import { PaymentTypeStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/payment-type/PaymentTypeConstants";
-import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
 import {
-  fetchPartyLookupOptions,
-  fetchVendorLookupOptions,
-} from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+  PartyClassificationOptions,
+  PartyEntityTypeOptions,
+  PartyInformationActiveStatus,
+} from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
+import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
+import { fetchPartyLookupOptions, fetchVendorLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
+import {
+  createPartyManagementRecord,
+  fetchPartyManagementAccountingOptions,
+  fetchPartyManagementRecords,
+} from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
 import {
   PartyInformationInitialFormValues,
+  applyPartyDefaultAccountingAccounts,
+  clearAddressRolesForPartyTypes,
   createPartyInformationRecord,
   getPartyDisplayName,
 } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { PartyEntityTypeOptions } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import {
-  getPartyManagementNumberSetup,
   getNextPartyCodePreview,
+  getPartyManagementNumberSetup,
   isPartyCodeAutoGenerated,
 } from "@gr8books/frontend/products/books/services/party-management/PartyManagementNumbering";
+import { DefaultPhilippineContactNumber } from "@gr8books/frontend/shared/data/contact/ContactData";
+import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { ItemInitialFormValues, createItemRecord } from "@gr8books/frontend/products/books/data/item-management/items/ItemManagementData";
 import { ItemCategoryHref, ItemsHref } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import {
@@ -74,6 +86,9 @@ import type { UnitOfMeasurementFormValues } from "@gr8books/frontend/products/bo
 import { fetchItemCategoryOptions } from "@gr8books/frontend/products/books/services/item-management/item-category/ItemCategoryApi";
 import {
   fetchItemUnitOptions,
+  fetchItemReferenceOptions,
+  fetchItems,
+  fetchPurchasableItemOptions,
   createItem,
   itemSaveError,
 } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementApi";
@@ -82,6 +97,8 @@ import {
   getNextItemCodePreview,
   isItemCodeAutoGenerated,
 } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementNumbering";
+import { getItemTaxClassificationOptions } from "@gr8books/frontend/products/books/data/item-management/items/ItemTaxClassificationData";
+import { useTaxDefinitionOptions } from "@gr8books/frontend/shared/hooks/tax/useTaxDefinitionOptions";
 import { fetchPaymentTypes } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeApi";
 import { PaymentTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeQueryKeys";
 import {
@@ -126,30 +143,45 @@ import { validateAssistantApvForm } from "@gr8books/frontend/shared/validations/
 import { AccountsPayableVoucherQueryKeys } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherQueryKeys";
 import type { AccountsPayableVoucherCopyFromCandidate } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
 import { ItemManagementQueryKeys } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementQueryKeys";
-import { fetchPurchasableItemOptions } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementApi";
 import { PurchaseOrderQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-order/PurchaseOrderQueryKeys";
 import { fetchPurchaseOrders } from "@gr8books/frontend/products/books/services/purchasing/purchase-order/PurchaseOrderApi";
 import { fetchPurchaseRequests } from "@gr8books/frontend/products/books/services/purchasing/purchase-request/PurchaseRequestApi";
 import { getPurchaseOrderUsedSourceNos } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import { PurchaseRequestQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-request/PurchaseRequestQueryKeys";
 import type { PurchaseRequestRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
+import { fetchSalesQuotations } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationApi";
+import { fetchSalesOrders } from "@gr8books/frontend/products/books/services/sales/sales-order/SalesOrderApi";
+import { fetchDeliveryReceipts } from "@gr8books/frontend/products/books/services/inventory/delivery-receipt/DeliveryReceiptApi";
+import { fetchSalesInvoices } from "@gr8books/frontend/products/books/services/sales/sales-invoice/SalesInvoiceApi";
+import { fetchCollectionReceiptCopyFromCandidates } from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
 import { createProject, fetchProjectOptions } from "@gr8books/frontend/products/books/services/project-maintenance/ProjectMaintenanceApi";
 import { ProjectMaintenanceInitialFormValues } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceData";
 import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/project-maintenance/ProjectMaintenanceValidation";
 import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/project-maintenance/ProjectMaintenanceQueryKeys";
 import type { PurchaseOrderRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
+import type { SalesQuotationRecord } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
+import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
+import type { DeliveryReceiptRecord } from "@gr8books/frontend/products/books/types/inventory/delivery-receipt/DeliveryReceiptTypes";
+import type { SalesInvoiceRecord } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
+import type { CollectionReceiptCopyFromRecord } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type {
   AiAssistantApvLineDraft,
   AiAssistantDvLineDraft,
   AiAssistantChatMessage,
   AiAssistantPurchaseRequestItemPrefill,
+  AiAssistantSalesItemPrefill,
   AiAssistantSuggestedChoice,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
-import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { ItemFormValues, ItemRecord, ItemSetupRecord, ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/party-management/PartyLookupTypes";
-import type { PartyInformationFormValues, PartyType } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
-import type { ItemFormValues, ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type {
+  PartyClassification,
+  PartyEntityType,
+  PartyInformationFormValues,
+  PartyInformationRecord,
+  PartyType,
+} from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 import type {
   ProjectMaintenanceFormValues,
@@ -157,9 +189,13 @@ import type {
 } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
 
 const QuickStartChoices: AiAssistantSuggestedChoice[] = [
+  { label: "Prepare SQ / SO / DR / SI / CR", value: "prepare_sales_documents", document: "choose_sales_document" },
+  { label: "Prepare SQ / SO / DR / SI / OR", value: "prepare_sales_or_documents", document: "choose_sales_or_document" },
+  { label: "Prepare SQ / SO / DR / SI / AR", value: "prepare_sales_ar_documents", document: "choose_sales_ar_document" },
+  { label: "Prepare SQ / SO / DR / SI / PR", value: "prepare_sales_pr_documents", document: "choose_sales_pr_document" },
   { label: "Prepare PR / PO / APV / DV", value: "prepare_purchase_documents", document: "choose_purchase_document" },
+  { label: "Open Sales Quotation", value: "Open Sales Quotation" },
   { label: "Open Purchase Request", value: "Open Purchase Request" },
-  { label: "Open Disbursement Voucher", value: "Open Disbursement Voucher" },
 ];
 
 const GuidedDocuments = {
@@ -167,6 +203,14 @@ const GuidedDocuments = {
   PurchaseOrder: "purchase_order",
   AccountsPayableVoucher: "accounts_payable_voucher",
   DisbursementVoucher: "disbursement_voucher",
+  SalesQuotation: "sales_quotation",
+  SalesOrder: "sales_order",
+  DeliveryReceipt: "delivery_receipt",
+  SalesInvoice: "sales_invoice",
+  CollectionReceipt: "collection_receipt",
+  OfficialReceipt: "official_receipt",
+  AcknowledgementReceipt: "acknowledgement_receipt",
+  ProvisionalReceipt: "provisional_receipt",
 } as const;
 
 const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
@@ -175,6 +219,42 @@ const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
   { label: "Accounts Payable Voucher", value: "prepare_accounts_payable_voucher", document: GuidedDocuments.AccountsPayableVoucher },
   { label: "Disbursement Voucher", value: "prepare_disbursement_voucher", document: GuidedDocuments.DisbursementVoucher },
 ];
+
+const SalesDocumentChoices: AiAssistantSuggestedChoice[] = [
+  { label: "Sales Quotation (SQ)", value: "prepare_sales_quotation", document: GuidedDocuments.SalesQuotation },
+  { label: "Sales Order (SO)", value: "prepare_sales_order", document: GuidedDocuments.SalesOrder },
+  { label: "Delivery Receipt (DR)", value: "prepare_delivery_receipt", document: GuidedDocuments.DeliveryReceipt },
+  { label: "Sales Invoice (SI)", value: "prepare_sales_invoice", document: GuidedDocuments.SalesInvoice },
+  { label: "Collection Receipt (CR)", value: "prepare_collection_receipt", document: GuidedDocuments.CollectionReceipt },
+];
+
+const SalesOrDocumentChoices: AiAssistantSuggestedChoice[] = [
+  { label: "Sales Quotation (SQ)", value: "prepare_sales_quotation", document: GuidedDocuments.SalesQuotation },
+  { label: "Sales Order (SO)", value: "prepare_sales_order", document: GuidedDocuments.SalesOrder },
+  { label: "Delivery Receipt (DR)", value: "prepare_delivery_receipt", document: GuidedDocuments.DeliveryReceipt },
+  { label: "Sales Invoice (SI)", value: "prepare_sales_invoice", document: GuidedDocuments.SalesInvoice },
+  { label: "Official Receipt (OR)", value: "prepare_official_receipt", document: GuidedDocuments.OfficialReceipt },
+];
+
+const SalesArDocumentChoices: AiAssistantSuggestedChoice[] = [
+  { label: "Sales Quotation (SQ)", value: "prepare_sales_quotation", document: GuidedDocuments.SalesQuotation },
+  { label: "Sales Order (SO)", value: "prepare_sales_order", document: GuidedDocuments.SalesOrder },
+  { label: "Delivery Receipt (DR)", value: "prepare_delivery_receipt", document: GuidedDocuments.DeliveryReceipt },
+  { label: "Sales Invoice (SI)", value: "prepare_sales_invoice", document: GuidedDocuments.SalesInvoice },
+  { label: "Acknowledgement Receipt (AR)", value: "prepare_acknowledgement_receipt", document: GuidedDocuments.AcknowledgementReceipt },
+];
+
+const SalesPrDocumentChoices: AiAssistantSuggestedChoice[] = [
+  { label: "Sales Quotation (SQ)", value: "prepare_sales_quotation", document: GuidedDocuments.SalesQuotation },
+  { label: "Sales Order (SO)", value: "prepare_sales_order", document: GuidedDocuments.SalesOrder },
+  { label: "Delivery Receipt (DR)", value: "prepare_delivery_receipt", document: GuidedDocuments.DeliveryReceipt },
+  { label: "Sales Invoice (SI)", value: "prepare_sales_invoice", document: GuidedDocuments.SalesInvoice },
+  { label: "Provisional Receipt (PR)", value: "prepare_provisional_receipt", document: GuidedDocuments.ProvisionalReceipt },
+];
+
+const NonIndividualEntityTypes = PartyEntityTypeOptions.filter(
+  (option) => option.classificationScope === "Non-Individual",
+).map((option) => option.name);
 
 const GuidedSteps = {
   PurchaseType: "purchase_type",
@@ -204,6 +284,35 @@ const GuidedSteps = {
   DvPaymentMethod: "dv_payment_method",
   DisbursementVoucherConfirm: "disbursement_voucher_confirm",
   DvLines: "dv_lines",
+  // Sales workflow steps (SQ -> SO -> SI -> DR -> CR)
+  SoSourceChoice: "so_source_choice",
+  SelectSalesQuotation: "select_sales_quotation",
+  SiSourceChoice: "si_source_choice",
+  SelectDeliveryReceipt: "select_delivery_receipt",
+  SelectSalesOrderForSi: "select_sales_order_for_si",
+  DrSourceChoice: "dr_source_choice",
+  SelectSalesOrder: "select_sales_order",
+  SelectSalesInvoiceForDr: "select_sales_invoice_for_dr",
+  CrSourceChoice: "cr_source_choice",
+  OrSourceChoice: "or_source_choice",
+  ArSourceChoice: "ar_source_choice",
+  PvrSourceChoice: "pvr_source_choice",
+  SelectSalesInvoice: "select_sales_invoice",
+  SalesParty: "sales_party",
+  SalesPartyRegisterClassification: "sales_party_register_classification",
+  SalesPartyRegisterEntityType: "sales_party_register_entity_type",
+  SalesPartyRegisterName: "sales_party_register_name",
+  SalesPartyRegisterFirstName: "sales_party_register_first_name",
+  SalesPartyRegisterLastName: "sales_party_register_last_name",
+  SalesItem: "sales_item",
+  SalesItemRegisterName: "sales_item_register_name",
+  SalesItemRegisterType: "sales_item_register_type",
+  SalesItemRegisterCategory: "sales_item_register_category",
+  SalesItemRegisterUom: "sales_item_register_uom",
+  SalesItemRegisterPrice: "sales_item_register_price",
+  SalesItemQuantity: "sales_item_quantity",
+  CrPaymentMethod: "cr_payment_method",
+  CrAmount: "cr_amount",
 } as const;
 
 type RequestedItem = { name: string; quantity?: number };
@@ -219,12 +328,14 @@ type GuidedFlow = {
   itemId?: string;
   itemCode?: string;
   barcode?: string;
+  itemCategory?: string;
   quantity?: number;
   uom?: string;
   cost?: number;
   items?: AiAssistantPurchaseRequestItemPrefill[];
   requestedItems?: RequestedItem[];
   requestedItemIndex?: number;
+  salesItems?: AiAssistantSalesItemPrefill[];
   supplierName?: string;
   supplierId?: string;
   supplierCode?: string;
@@ -237,9 +348,26 @@ type GuidedFlow = {
   partyId?: string;
   partyCode?: string;
   partyName?: string;
+  partyAddress?: string;
+  contactPerson?: string;
+  contactNo?: string;
   defaultPaymentTypeId?: string;
   defaultPaymentTypeName?: string;
   paymentMethod?: string;
+  paymentId?: string;
+  amount?: number;
+  // Inline Party Registration state
+  pendingPartyName?: string;
+  pendingPartyClassification?: PartyClassification;
+  pendingPartyEntityType?: PartyEntityType;
+  pendingPartyFirstName?: string;
+  // Inline Item Registration state
+  pendingItemName?: string;
+  pendingItemType?: string;
+  pendingItemCategoryId?: string;
+  pendingItemCategoryName?: string;
+  pendingItemUomId?: string;
+  pendingItemUomSymbol?: string;
 };
 
 type GuidedSourceRecord = NonNullable<AiAssistantSuggestedChoice["record"]>;
@@ -248,10 +376,12 @@ type GuidedProject = NonNullable<AiAssistantSuggestedChoice["project"]>;
 
 export function useAiAssistantChat() {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const pathname = usePathname();
+  const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const transactionNumberSetup = useTransactionNumberSetupStore();
+  const taxDefinitions = useTaxDefinitionOptions();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const savedScrollTopRef = useRef(0);
@@ -307,7 +437,6 @@ export function useAiAssistantChat() {
   // Line waiting for a Disbursement Type created from the chat; null when the drawer is closed.
   const [dvTypeDrawerLineKey, setDvTypeDrawerLineKey] = useState<string | null>(null);
   const partyManagement = usePartyManagementStore();
-  const transactionNumberSetup = useTransactionNumberSetupStore();
   const itemNumberSetup = useMemo(
     () => getItemNumberSetup(transactionNumberSetup.setups, activeBranchId),
     [activeBranchId, transactionNumberSetup.setups],
@@ -319,29 +448,53 @@ export function useAiAssistantChat() {
   );
   const partyCodeAutoGenerated = isPartyCodeAutoGenerated(partyNumberSetup);
   const partyCodePreview = getNextPartyCodePreview(partyNumberSetup);
-  const isItemPickerActive =
+
+  const isPurchaseItemPickerActive =
     (guidedFlow?.document === GuidedDocuments.PurchaseRequest || guidedFlow?.document === GuidedDocuments.PurchaseOrder) &&
     guidedFlow.step === GuidedSteps.ItemDescription &&
     guidedFlow.purchaseType !== "Services";
-  const isCustomItemStepActive =
-    (guidedFlow?.document === GuidedDocuments.PurchaseRequest || guidedFlow?.document === GuidedDocuments.PurchaseOrder) &&
-    guidedFlow.step === GuidedSteps.ItemDescriptionCustom &&
-    guidedFlow.purchaseType !== "Services";
+  const isSalesItemPickerActive = guidedFlow?.step === GuidedSteps.SalesItem;
+  const isItemPickerActive = isPurchaseItemPickerActive || isSalesItemPickerActive;
+
   const isPurchaseOrderSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectPurchaseOrder;
   const isPurchaseRequestSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectPurchaseRequest;
   const isApvSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectApv;
+  const isSalesQuotationSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectSalesQuotation;
+  const isSalesOrderSourcePickerActive =
+    guidedFlow?.step === GuidedSteps.SelectSalesOrder || guidedFlow?.step === GuidedSteps.SelectSalesOrderForSi;
+  const isDeliveryReceiptSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectDeliveryReceipt;
+  const isSalesInvoiceSourcePickerActive =
+    guidedFlow?.step === GuidedSteps.SelectSalesInvoice || guidedFlow?.step === GuidedSteps.SelectSalesInvoiceForDr;
+  const isSourcePickerActive =
+    isPurchaseRequestSourcePickerActive ||
+    isPurchaseOrderSourcePickerActive ||
+    isApvSourcePickerActive ||
+    isSalesQuotationSourcePickerActive ||
+    isSalesOrderSourcePickerActive ||
+    isDeliveryReceiptSourcePickerActive ||
+    isSalesInvoiceSourcePickerActive;
+
   const isPartyPickerActive = guidedFlow?.step === GuidedSteps.Supplier || guidedFlow?.step === GuidedSteps.PurchaseOrderSupplier;
+  const isSalesPartyPickerActive = guidedFlow?.step === GuidedSteps.SalesParty;
   const isProjectPickerActive = guidedFlow?.step === GuidedSteps.Project;
   const isResponsibilityCenterPickerActive = guidedFlow?.step === GuidedSteps.ResponsibilityCenter;
   const isDvPartyPickerActive = guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvPayee;
   const isPaymentMethodPickerActive =
-    guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvPaymentMethod;
+    (guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvPaymentMethod) ||
+    ((guidedFlow?.document === GuidedDocuments.CollectionReceipt ||
+      guidedFlow?.document === GuidedDocuments.OfficialReceipt ||
+      guidedFlow?.document === GuidedDocuments.AcknowledgementReceipt ||
+      guidedFlow?.document === GuidedDocuments.ProvisionalReceipt) &&
+      guidedFlow.step === GuidedSteps.CrPaymentMethod);
   const isApvLinesFormActive = guidedFlow?.document === GuidedDocuments.AccountsPayableVoucher && guidedFlow.step === GuidedSteps.ApvLines;
   const isDvLinesFormActive = guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvLines;
+  const isSalesCategoryPickerActive = guidedFlow?.step === GuidedSteps.SalesItemRegisterCategory;
+  const isSalesUomPickerActive = guidedFlow?.step === GuidedSteps.SalesItemRegisterUom;
+
   const purchasableItemsQuery = useQuery({
     queryKey: ItemManagementQueryKeys.transactionOptions(activeCompanyId),
     queryFn: fetchPurchasableItemOptions,
-    enabled: (isItemPickerActive || isCustomItemStepActive) && activeCompanyId !== null,
+    enabled: (isItemPickerActive || guidedFlow?.step === GuidedSteps.SalesItemRegisterPrice) && activeCompanyId !== null,
     staleTime: 60_000,
     retry: 1,
   });
@@ -349,7 +502,15 @@ export function useAiAssistantChat() {
   const itemCategoriesQuery = useQuery({
     queryKey: [...ItemManagementQueryKeys.itemCategoryOptions(), activeCompanyId],
     queryFn: fetchItemCategoryOptions,
-    enabled: isMissingItemFormActive && activeCompanyId !== null,
+    enabled: (isSalesCategoryPickerActive || isMissingItemFormActive) && activeCompanyId !== null,
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const itemReferencesQuery = useQuery({
+    queryKey: [...ItemManagementQueryKeys.items(activeCompanyId), "references"],
+    queryFn: fetchItemReferenceOptions,
+    enabled: isSalesUomPickerActive && activeCompanyId !== null,
+    staleTime: 60_000,
     retry: 1,
     // Setup links open in a new tab; refresh options when the user returns.
     refetchOnWindowFocus: true,
@@ -399,6 +560,44 @@ export function useAiAssistantChat() {
     staleTime: 30_000,
     retry: false,
   });
+  const sourceSalesQuotationsQuery = useQuery({
+    queryKey: ["ai-assistant", "sales-quotations", activeCompanyId],
+    queryFn: fetchSalesQuotations,
+    enabled: isSalesQuotationSourcePickerActive && activeCompanyId !== null,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const sourceSalesOrdersQuery = useQuery({
+    queryKey: ["ai-assistant", "sales-orders", activeCompanyId],
+    queryFn: async () => (await fetchSalesOrders()).orders,
+    enabled: isSalesOrderSourcePickerActive && activeCompanyId !== null,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const sourceDeliveryReceiptsQuery = useQuery({
+    queryKey: ["ai-assistant", "delivery-receipts", activeCompanyId],
+    queryFn: fetchDeliveryReceipts,
+    enabled: isDeliveryReceiptSourcePickerActive && activeCompanyId !== null,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const sourceSalesInvoicesForDrQuery = useQuery({
+    queryKey: ["ai-assistant", "sales-invoices", activeCompanyId],
+    queryFn: fetchSalesInvoices,
+    enabled: guidedFlow?.step === GuidedSteps.SelectSalesInvoiceForDr && activeCompanyId !== null,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const sourceCrSalesInvoicesQuery = useQuery({
+    queryKey: ["ai-assistant", "cr-sales-invoice-candidates", activeCompanyId, activeBranchId, sourceSearchText.trim()],
+    queryFn: () =>
+      fetchCollectionReceiptCopyFromCandidates("sales-invoice", activeBranchId, {
+        search: sourceSearchText.trim() || undefined,
+      }),
+    enabled: guidedFlow?.step === GuidedSteps.SelectSalesInvoice && activeCompanyId !== null,
+    staleTime: 30_000,
+    retry: false,
+  });
   const vendorLookupQuery = useQuery({
     queryKey: [
       ...PartyManagementQueryKeys.lookups({
@@ -428,7 +627,7 @@ export function useAiAssistantChat() {
         partyType: "ALL",
         search: guidedLookupSearchText.trim() || undefined,
       }),
-    enabled: isDvPartyPickerActive && activeCompanyId !== null,
+    enabled: (isDvPartyPickerActive || isSalesPartyPickerActive) && activeCompanyId !== null,
     staleTime: 60_000,
     retry: false,
   });
@@ -540,7 +739,43 @@ export function useAiAssistantChat() {
         return Number(rightExact) - Number(leftExact) || left.name.localeCompare(right.name);
       });
   }, [itemSearchText, purchasableItemsQuery.data]);
+  const matchingSellableItems = useMemo(() => {
+    const search = itemSearchText.trim().toLocaleLowerCase();
+
+    return (purchasableItemsQuery.data ?? [])
+      .filter((item) => item.status === ItemActiveStatus && item.sellable)
+      .filter((item) => {
+        if (!search) {
+          return true;
+        }
+
+        return [item.name, item.code, item.skuCode, item.barcode, item.description]
+          .some((value) => value?.toLocaleLowerCase().includes(search));
+      })
+      .sort((left, right) => left.name.localeCompare(right.name));
+  }, [itemSearchText, purchasableItemsQuery.data]);
+
   const itemPickerChoices = useMemo<AiAssistantSuggestedChoice[]>(() => {
+    if (isSalesItemPickerActive && guidedFlow) {
+      const addedCount = guidedFlow.salesItems?.length ?? 0;
+      const docShortLabel = getSalesDocumentShortLabel(guidedFlow.document);
+      const proceedChoice: AiAssistantSuggestedChoice[] =
+        addedCount > 0
+          ? [
+              {
+                label: `Proceed to create ${docShortLabel} (${addedCount} item${addedCount === 1 ? "" : "s"})`,
+                value: "__finish_items__",
+              },
+            ]
+          : [];
+
+      return [
+        ...proceedChoice,
+        ...matchingSellableItems.slice(0, 3).map(createSalesItemChoice),
+        { label: "+ Register new Item", value: "__register_item__" },
+      ];
+    }
+
     const search = itemSearchText.trim().toLocaleLowerCase();
     const hasExactMatch =
       Boolean(search) &&
@@ -554,10 +789,12 @@ export function useAiAssistantChat() {
       ...(showCreateChoice ? [{ label: `Add “${itemSearchText.trim()}” to Item Management`, value: "__register_item__" }] : []),
       { label: "Type my own", value: "__enter_item__" },
     ];
-  }, [itemSearchText, matchingPurchaseRequestItems]);
+  }, [guidedFlow, isSalesItemPickerActive, itemSearchText, matchingPurchaseRequestItems, matchingSellableItems]);
+
   const sourcePickerChoices = useMemo<AiAssistantSuggestedChoice[]>(() => {
+    const search = sourceSearchText.trim().toLocaleLowerCase();
+
     if (isPurchaseRequestSourcePickerActive) {
-      const search = sourceSearchText.trim().toLocaleLowerCase();
       // Same rule as the PO form's Copy From: a PR can be copied into only one Purchase Order.
       const { usedPrNos } = getPurchaseOrderUsedSourceNos(sourcePurchaseOrdersQuery.data ?? []);
       return (sourcePurchaseRequestsQuery.data ?? [])
@@ -569,7 +806,6 @@ export function useAiAssistantChat() {
         .map(createPurchaseRequestSourceChoice);
     }
     if (isPurchaseOrderSourcePickerActive) {
-      const search = sourceSearchText.trim().toLocaleLowerCase();
       return (sourcePurchaseOrdersQuery.data ?? [])
         .filter((order) => order.status === "Closed")
         .filter((order) => !search || [order.transNo, order.vceName].some((value) => value.toLocaleLowerCase().includes(search)))
@@ -585,18 +821,109 @@ export function useAiAssistantChat() {
         .map((candidate) => createApvSourceChoice(candidate));
     }
 
+    if (isSalesQuotationSourcePickerActive) {
+      return (sourceSalesQuotationsQuery.data ?? [])
+        .filter((quotation) => quotation.status === "Approved")
+        .filter(
+          (quotation) =>
+            !search ||
+            [quotation.transNo, quotation.partyName, quotation.partyCode].some((value) =>
+              String(value ?? "").toLocaleLowerCase().includes(search),
+            ),
+        )
+        .slice(0, 3)
+        .map((quotation) => createSalesQuotationSourceChoice(quotation));
+    }
+
+    if (isSalesOrderSourcePickerActive) {
+      return (sourceSalesOrdersQuery.data ?? [])
+        .filter((order) => order.status === "Approved")
+        .filter(
+          (order) =>
+            !search ||
+            [order.transNo, order.partyName, order.partyCode].some((value) =>
+              String(value ?? "").toLocaleLowerCase().includes(search),
+            ),
+        )
+        .slice(0, 3)
+        .map((order) => createSalesOrderSourceChoice(order));
+    }
+
+    if (isDeliveryReceiptSourcePickerActive) {
+      return (sourceDeliveryReceiptsQuery.data ?? [])
+        .filter((receipt) => receipt.status === "Posted")
+        .filter(
+          (receipt) =>
+            !search ||
+            [receipt.transactionNo, receipt.customerName, receipt.customerCode].some((value) =>
+              String(value ?? "").toLocaleLowerCase().includes(search),
+            ),
+        )
+        .slice(0, 3)
+        .map((receipt) => createDeliveryReceiptSourceChoice(receipt));
+    }
+
+    if (guidedFlow?.step === GuidedSteps.SelectSalesInvoiceForDr) {
+      return (sourceSalesInvoicesForDrQuery.data ?? [])
+        .filter((invoice) => invoice.status !== "Cancelled" && invoice.status !== "Disapproved")
+        .filter(
+          (invoice) =>
+            !search ||
+            [invoice.invoiceNo, invoice.customerName].some((value) =>
+              String(value ?? "").toLocaleLowerCase().includes(search),
+            ),
+        )
+        .slice(0, 3)
+        .map((invoice) => createSalesInvoiceForDrSourceChoice(invoice));
+    }
+
+    if (guidedFlow?.step === GuidedSteps.SelectSalesInvoice) {
+      return (sourceCrSalesInvoicesQuery.data ?? [])
+        .slice(0, 3)
+        .map((candidate) => createCrSalesInvoiceSourceChoice(candidate));
+    }
+
     return [];
   }, [
+    guidedFlow?.step,
     isApvSourcePickerActive,
+    isDeliveryReceiptSourcePickerActive,
     isPurchaseOrderSourcePickerActive,
     isPurchaseRequestSourcePickerActive,
-    sourcePurchaseRequestsQuery.data,
+    isSalesOrderSourcePickerActive,
+    isSalesQuotationSourcePickerActive,
     sourceApvCandidatesQuery.data,
+    sourceCrSalesInvoicesQuery.data,
+    sourceDeliveryReceiptsQuery.data,
     sourcePurchaseOrdersQuery.data,
+    sourcePurchaseRequestsQuery.data,
+    sourceSalesInvoicesForDrQuery.data,
+    sourceSalesOrdersQuery.data,
+    sourceSalesQuotationsQuery.data,
     sourceSearchText,
   ]);
+
   const guidedLookupChoices = useMemo<AiAssistantSuggestedChoice[]>(() => {
     const search = guidedLookupSearchText.trim().toLocaleLowerCase();
+
+    if (isSalesPartyPickerActive) {
+      return (dvPartyLookupQuery.data ?? [])
+        .filter((party) => party.status === PartyInformationActiveStatus)
+        .filter(
+          (party) =>
+            !search ||
+            [party.partyName, party.partyCode, party.name, party.value].some((value) =>
+              String(value ?? "").toLocaleLowerCase().includes(search),
+            ),
+        )
+        .sort((left, right) => {
+          const leftIsCustomer = Boolean(left.partyTypes?.some((t) => t.toUpperCase().includes("CUSTOMER")));
+          const rightIsCustomer = Boolean(right.partyTypes?.some((t) => t.toUpperCase().includes("CUSTOMER")));
+          return Number(rightIsCustomer) - Number(leftIsCustomer) || left.partyName.localeCompare(right.partyName);
+        })
+        .slice(0, 3)
+        .map(createCustomerPartyChoice);
+    }
 
     if (isDvPartyPickerActive) {
       return (dvPartyLookupQuery.data ?? [])
@@ -617,12 +944,11 @@ export function useAiAssistantChat() {
     if (isPaymentMethodPickerActive) {
       const defaultTypeId = guidedFlow?.defaultPaymentTypeId?.trim().toLocaleLowerCase();
       const defaultTypeName = guidedFlow?.defaultPaymentTypeName?.trim().toLocaleLowerCase();
+      const isDv = guidedFlow?.document === GuidedDocuments.DisbursementVoucher;
       return (paymentTypesQuery.data ?? [])
-        .filter(isDisbursementVoucherPaymentType)
-        .filter(
-          (paymentType) =>
-            !search || [paymentType.paymentType, paymentType.type].some((value) => value.toLocaleLowerCase().includes(search)),
-        )
+        .filter((paymentType) => (isDv ? isDisbursementVoucherPaymentType(paymentType) : paymentType.status === PaymentTypeStatuses.Active))
+        .filter((paymentType) => !search || [paymentType.paymentType, paymentType.type]
+          .some((value) => value.toLocaleLowerCase().includes(search)))
         .sort((left, right) => {
           const leftIsDefault = left.id.toLocaleLowerCase() === defaultTypeId || left.paymentType.toLocaleLowerCase() === defaultTypeName;
           const rightIsDefault =
@@ -673,24 +999,58 @@ export function useAiAssistantChat() {
         .map(createResponsibilityCenterChoice);
     }
 
+    if (isSalesCategoryPickerActive) {
+      return (itemCategoriesQuery.data ?? [])
+        .filter((category) => category.status === ItemActiveStatus)
+        .filter(
+          (category) =>
+            !search ||
+            [category.name, category.code, category.description].some((value) =>
+              String(value ?? "").toLocaleLowerCase().includes(search),
+            ),
+        )
+        .slice(0, 4)
+        .map(createItemCategoryChoice);
+    }
+
+    if (isSalesUomPickerActive) {
+      return (itemReferencesQuery.data?.units ?? [])
+        .filter(
+          (unit) =>
+            !search ||
+            [unit.name, unit.description].some((value) =>
+              String(value ?? "").toLocaleLowerCase().includes(search),
+            ),
+        )
+        .slice(0, 4)
+        .map(createItemUomChoice);
+    }
+
     return [];
   }, [
     guidedFlow?.step,
+    guidedFlow?.document,
     guidedFlow?.defaultPaymentTypeId,
     guidedFlow?.defaultPaymentTypeName,
     guidedLookupSearchText,
     isDvPartyPickerActive,
+    isSalesPartyPickerActive,
     isPaymentMethodPickerActive,
     isPartyPickerActive,
     isProjectPickerActive,
     isResponsibilityCenterPickerActive,
     activeResponsibilityCenters,
+    isSalesCategoryPickerActive,
+    isSalesUomPickerActive,
     dvPartyLookupQuery.data,
     paymentTypesQuery.data,
     projectLookupQuery.data,
     vendorLookupQuery.data,
+    itemCategoriesQuery.data,
+    itemReferencesQuery.data,
   ]);
-  const guidedLookupLoading = isDvPartyPickerActive
+
+  const guidedLookupLoading = isDvPartyPickerActive || isSalesPartyPickerActive
     ? dvPartyLookupQuery.isLoading
     : isPaymentMethodPickerActive
       ? paymentTypesQuery.isLoading
@@ -698,8 +1058,13 @@ export function useAiAssistantChat() {
         ? vendorLookupQuery.isLoading
         : isProjectPickerActive
           ? projectLookupQuery.isLoading
-          : isResponsibilityCenterPickerActive && responsibilityCenterQuery.isLoading;
-  const guidedLookupError = isDvPartyPickerActive
+          : isResponsibilityCenterPickerActive
+            ? responsibilityCenterQuery.isLoading
+            : isSalesCategoryPickerActive
+              ? itemCategoriesQuery.isLoading
+              : isSalesUomPickerActive && itemReferencesQuery.isLoading;
+
+  const guidedLookupError = isDvPartyPickerActive || isSalesPartyPickerActive
     ? Boolean(dvPartyLookupQuery.error)
     : isPaymentMethodPickerActive
       ? Boolean(paymentTypesQuery.error)
@@ -707,18 +1072,29 @@ export function useAiAssistantChat() {
         ? Boolean(vendorLookupQuery.error)
         : isProjectPickerActive
           ? Boolean(projectLookupQuery.error)
-          : isResponsibilityCenterPickerActive && Boolean(responsibilityCenterQuery.error);
+          : isResponsibilityCenterPickerActive
+            ? Boolean(responsibilityCenterQuery.error)
+            : isSalesCategoryPickerActive
+              ? Boolean(itemCategoriesQuery.error)
+              : isSalesUomPickerActive && Boolean(itemReferencesQuery.error);
+
   const guidedLookupCompanyUnavailable = activeCompanyId === null;
   const guidedLookupNoMatches = !guidedLookupLoading && guidedLookupChoices.length === 0;
-  const guidedLookupSearchPlaceholder = isDvPartyPickerActive
-    ? "Search Parties by name or code"
-    : isPaymentMethodPickerActive
-      ? "Search Payment Methods"
-      : isPartyPickerActive
-        ? "Search Vendors by name or code"
-        : isResponsibilityCenterPickerActive
-          ? "Search Responsibility Centers by name or code"
-          : "Search Projects by name or code";
+  const guidedLookupSearchPlaceholder = isSalesPartyPickerActive
+    ? "Search Customers/Parties by name or code"
+    : isDvPartyPickerActive
+      ? "Search Parties by name or code"
+      : isPaymentMethodPickerActive
+        ? "Search Payment Methods"
+        : isPartyPickerActive
+          ? "Search Vendors by name or code"
+          : isResponsibilityCenterPickerActive
+            ? "Search Responsibility Centers by name or code"
+            : isSalesCategoryPickerActive
+              ? "Search Item Categories"
+              : isSalesUomPickerActive
+                ? "Search Units of Measure"
+                : "Search Projects by name or code";
   const partyLookupSource = isDvPartyPickerActive ? (dvPartyLookupQuery.data ?? []) : (vendorLookupQuery.data ?? []);
   const searchedPartyName = guidedLookupSearchText.trim().toLocaleLowerCase();
   const canOfferProjectCreation =
@@ -749,6 +1125,16 @@ export function useAiAssistantChat() {
   useEffect(() => {
     SaveAiAssistantChatMessages(messages);
   }, [messages]);
+
+  useEffect(() => {
+    if (
+      guidedFlow === null &&
+      suggestedChoices.some((choice) => choice.value === "prepare_sales_documents") &&
+      suggestedChoices.length !== QuickStartChoices.length
+    ) {
+      setSuggestedChoices(QuickStartChoices);
+    }
+  }, [guidedFlow, suggestedChoices]);
 
   useEffect(() => {
     SaveAiAssistantChatOpenState(isOpen);
@@ -1039,7 +1425,13 @@ export function useAiAssistantChat() {
     }
 
     if (guidedFlow) {
-      handleGuidedResponse(nextInput, nextInput);
+      void handleGuidedResponse(nextInput, nextInput);
+      return;
+    }
+
+    const matchedSalesDoc = matchSalesGuidedIntent(nextInput);
+    if (matchedSalesDoc) {
+      startGuidedSession(matchedSalesDoc, nextInput);
       return;
     }
 
@@ -1086,9 +1478,49 @@ export function useAiAssistantChat() {
       setMessages((current) => [
         ...current,
         { role: "user", content: choice.label },
-        { role: "assistant", content: "Which draft should I prepare?" },
+        { role: "assistant", content: "Which purchasing or disbursement draft should I prepare?" },
       ]);
       setSuggestedChoices(PurchaseDocumentChoices);
+      return;
+    }
+
+    if (choice.document === "choose_sales_document") {
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: choice.label },
+        { role: "assistant", content: "Which sales or collection document should I prepare (SQ → SO → DR → SI → CR)?" },
+      ]);
+      setSuggestedChoices(SalesDocumentChoices);
+      return;
+    }
+
+    if (choice.document === "choose_sales_or_document") {
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: choice.label },
+        { role: "assistant", content: "Which sales or official receipt document should I prepare (SQ → SO → DR → SI → OR)?" },
+      ]);
+      setSuggestedChoices(SalesOrDocumentChoices);
+      return;
+    }
+
+    if (choice.document === "choose_sales_ar_document") {
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: choice.label },
+        { role: "assistant", content: "Which sales or acknowledgement receipt document should I prepare (SQ → SO → DR → SI → AR)?" },
+      ]);
+      setSuggestedChoices(SalesArDocumentChoices);
+      return;
+    }
+
+    if (choice.document === "choose_sales_pr_document") {
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: choice.label },
+        { role: "assistant", content: "Which sales or provisional receipt document should I prepare (SQ → SO → DR → SI → PR)?" },
+      ]);
+      setSuggestedChoices(SalesPrDocumentChoices);
       return;
     }
 
@@ -1098,7 +1530,17 @@ export function useAiAssistantChat() {
     }
 
     if (guidedFlow) {
-      handleGuidedResponse(choice.value, choice.label, choice.item, choice.record, choice.party, choice.project);
+      void handleGuidedResponse(
+        choice.value,
+        choice.label,
+        choice.item,
+        choice.record,
+        choice.party,
+        choice.project,
+        choice.salesItem,
+        choice.category,
+        choice.uomOption,
+      );
       return;
     }
 
@@ -1124,8 +1566,22 @@ export function useAiAssistantChat() {
     ]);
 
     if (!previousFlow) {
+      const wasSalesDoc = isSalesGuidedDocument(guidedFlow.document);
+      const wasOfficialReceipt = guidedFlow.document === GuidedDocuments.OfficialReceipt;
+      const wasAcknowledgementReceipt = guidedFlow.document === GuidedDocuments.AcknowledgementReceipt;
+      const wasProvisionalReceipt = guidedFlow.document === GuidedDocuments.ProvisionalReceipt;
       setGuidedFlow(null);
-      setSuggestedChoices(PurchaseDocumentChoices);
+      setSuggestedChoices(
+        wasProvisionalReceipt
+          ? SalesPrDocumentChoices
+          : wasAcknowledgementReceipt
+            ? SalesArDocumentChoices
+            : wasOfficialReceipt
+              ? SalesOrDocumentChoices
+              : wasSalesDoc
+                ? SalesDocumentChoices
+                : PurchaseDocumentChoices,
+      );
       setSourceSearchText("");
       setGuidedLookupSearchText("");
       return;
@@ -1134,28 +1590,76 @@ export function useAiAssistantChat() {
     setGuidedFlow(previousFlow);
     setSuggestedChoices(getGuidedQuestion(previousFlow).choices);
     setGuidedLookupSearchText("");
-    if (previousFlow.step === GuidedSteps.ItemDescription) {
+    if (previousFlow.step === GuidedSteps.ItemDescription || previousFlow.step === GuidedSteps.SalesItem) {
       setItemSearchText("");
     }
-    if (previousFlow.step === GuidedSteps.SelectPurchaseRequest || previousFlow.step === GuidedSteps.SelectPurchaseOrder || previousFlow.step === GuidedSteps.SelectApv) {
+    if (
+      previousFlow.step === GuidedSteps.SelectPurchaseRequest ||
+      previousFlow.step === GuidedSteps.SelectPurchaseOrder ||
+      previousFlow.step === GuidedSteps.SelectApv ||
+      previousFlow.step === GuidedSteps.SelectSalesQuotation ||
+      previousFlow.step === GuidedSteps.SelectSalesOrder ||
+      previousFlow.step === GuidedSteps.SelectSalesOrderForSi ||
+      previousFlow.step === GuidedSteps.SelectDeliveryReceipt ||
+      previousFlow.step === GuidedSteps.SelectSalesInvoice ||
+      previousFlow.step === GuidedSteps.SelectSalesInvoiceForDr
+    ) {
       setSourceSearchText("");
     }
   }
 
   function startGuidedSession(document: GuidedDocument, userLabel: string, requestedItems?: RequestedItem[]) {
-    const nextFlow: GuidedFlow =
-      document === GuidedDocuments.PurchaseOrder && !requestedItems?.length
-        ? { document, step: GuidedSteps.PoSourceChoice }
-        : document === GuidedDocuments.PurchaseRequest || document === GuidedDocuments.PurchaseOrder
-        ? {
-            document,
-            step: GuidedSteps.PurchaseType,
-            requestedItems: requestedItems?.length ? requestedItems : undefined,
-            requestedItemIndex: requestedItems?.length ? 0 : undefined,
-          }
-        : document === GuidedDocuments.AccountsPayableVoucher
-          ? { document, step: GuidedSteps.ApvSourceChoice }
-          : { document, step: GuidedSteps.DvSourceChoice };
+    let nextFlow: GuidedFlow;
+    switch (document) {
+      case GuidedDocuments.PurchaseOrder:
+        nextFlow = requestedItems?.length
+          ? {
+              document,
+              step: GuidedSteps.PurchaseType,
+              requestedItems,
+              requestedItemIndex: 0,
+            }
+          : { document, step: GuidedSteps.PoSourceChoice };
+        break;
+      case GuidedDocuments.PurchaseRequest:
+        nextFlow = {
+          document,
+          step: GuidedSteps.PurchaseType,
+          requestedItems: requestedItems?.length ? requestedItems : undefined,
+          requestedItemIndex: requestedItems?.length ? 0 : undefined,
+        };
+        break;
+      case GuidedDocuments.AccountsPayableVoucher:
+        nextFlow = { document, step: GuidedSteps.ApvSourceChoice };
+        break;
+      case GuidedDocuments.DisbursementVoucher:
+        nextFlow = { document, step: GuidedSteps.DvSourceChoice };
+        break;
+      case GuidedDocuments.SalesQuotation:
+        nextFlow = { document, step: GuidedSteps.SalesParty, salesItems: [] };
+        break;
+      case GuidedDocuments.SalesOrder:
+        nextFlow = { document, step: GuidedSteps.SoSourceChoice, salesItems: [] };
+        break;
+      case GuidedDocuments.SalesInvoice:
+        nextFlow = { document, step: GuidedSteps.SiSourceChoice, salesItems: [] };
+        break;
+      case GuidedDocuments.DeliveryReceipt:
+        nextFlow = { document, step: GuidedSteps.DrSourceChoice, salesItems: [] };
+        break;
+      case GuidedDocuments.CollectionReceipt:
+        nextFlow = { document, step: GuidedSteps.CrSourceChoice };
+        break;
+      case GuidedDocuments.OfficialReceipt:
+        nextFlow = { document, step: GuidedSteps.OrSourceChoice };
+        break;
+      case GuidedDocuments.AcknowledgementReceipt:
+        nextFlow = { document, step: GuidedSteps.ArSourceChoice };
+        break;
+      case GuidedDocuments.ProvisionalReceipt:
+        nextFlow = { document, step: GuidedSteps.PvrSourceChoice };
+        break;
+    }
     const assistantMessage = getGuidedQuestion(nextFlow);
     const assistantText = requestedItems?.length
       ? `I found ${requestedItems.length} item${requestedItems.length === 1 ? "" : "s"} in your request. I’ll check each one against the catalog and ask for any missing quantities. ${assistantMessage.message}`
@@ -1171,13 +1675,16 @@ export function useAiAssistantChat() {
     ]);
   }
 
-  function handleGuidedResponse(
+  async function handleGuidedResponse(
     value: string,
     displayText: string,
     selectedItem?: AiAssistantSuggestedChoice["item"],
     selectedRecord?: GuidedSourceRecord,
     selectedParty?: GuidedParty,
     selectedProject?: GuidedProject,
+    selectedSalesItem?: AiAssistantSalesItemPrefill,
+    selectedCategory?: AiAssistantSuggestedChoice["category"],
+    selectedUom?: AiAssistantSuggestedChoice["uomOption"],
   ) {
     const activeFlow = guidedFlow;
 
@@ -1201,12 +1708,28 @@ export function useAiAssistantChat() {
 
     const matchingSource = selectedRecord ?? sourcePickerChoices.find((choice) => choice.value.trim().toLowerCase() === normalized)?.record;
     const matchingGuidedChoice = guidedLookupChoices.find((choice) =>
-      [choice.value, choice.label, choice.party?.code, choice.party?.name].some(
-        (candidate) => candidate?.trim().toLocaleLowerCase() === normalized,
-      ),
+      [choice.value, choice.label, choice.party?.code, choice.party?.name, choice.category?.name, choice.uomOption?.name, choice.uomOption?.symbol]
+        .some((candidate) => candidate?.trim().toLocaleLowerCase() === normalized),
     );
     const matchingParty = selectedParty ?? matchingGuidedChoice?.party;
     const matchingProject = selectedProject ?? matchingGuidedChoice?.project;
+    const matchingCategory = selectedCategory ?? matchingGuidedChoice?.category;
+    const matchingUom = selectedUom ?? matchingGuidedChoice?.uomOption;
+
+    if (isSalesGuidedDocument(activeFlow.document)) {
+      await handleSalesProcessGuidedResponse(
+        activeFlow,
+        value,
+        normalized,
+        matchingSource,
+        matchingParty,
+        selectedSalesItem,
+        matchingCategory,
+        matchingUom,
+        appendAssistant,
+      );
+      return;
+    }
 
     if (normalized === "__register_item__") {
       openMissingItemForm(activeFlow, getCurrentRequestedItem(activeFlow)?.name || itemSearchText.trim() || activeFlow.description || "");
@@ -1249,6 +1772,983 @@ export function useAiAssistantChat() {
     }
 
     handleDisbursementVoucherGuidedResponse(activeFlow, normalized, matchingSource, matchingParty, appendAssistant, value);
+  }
+
+  async function handleSalesProcessGuidedResponse(
+    flow: GuidedFlow,
+    value: string,
+    normalized: string,
+    source: GuidedSourceRecord | undefined,
+    selectedParty: GuidedParty | undefined,
+    selectedSalesItem: AiAssistantSalesItemPrefill | undefined,
+    selectedCategory: AiAssistantSuggestedChoice["category"] | undefined,
+    selectedUom: AiAssistantSuggestedChoice["uomOption"] | undefined,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    let nextFlow: GuidedFlow = { ...flow };
+
+    switch (flow.step) {
+      // --- Upstream Copy / Mode Selection for SO, SI, DR, CR ---
+      case GuidedSteps.SoSourceChoice:
+        if (normalized === "__choose_sq__") {
+          setSourceSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SelectSalesQuotation };
+          break;
+        }
+        if (normalized === "__guided_so__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        appendAssistant("Choose whether to copy from an Approved Sales Quotation or prepare a new Sales Order.", getGuidedQuestion(flow).choices);
+        return;
+
+      case GuidedSteps.SelectSalesQuotation:
+        if (normalized === "__guided_so__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        if (source?.kind !== GuidedDocuments.SalesQuotation) {
+          appendAssistant("Select an Approved Sales Quotation from the suggestions, or choose Create new Sales Order.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedFlow(null);
+        appendAssistant(
+          `I opened a Sales Order copied from Sales Quotation ${source.transactionNo}. Review the customer and item lines in the form before saving.`,
+        );
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(`${SalesOrderHref}/add?sourceSalesQuotationId=${encodeURIComponent(source.id)}`);
+        return;
+
+      case GuidedSteps.SiSourceChoice:
+        if (normalized === "__choose_dr__") {
+          setSourceSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SelectDeliveryReceipt };
+          break;
+        }
+        if (normalized === "__choose_so_for_si__") {
+          setSourceSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SelectSalesOrderForSi };
+          break;
+        }
+        if (normalized === "__guided_si__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        appendAssistant("Choose whether to copy from a Delivery Receipt / Sales Order or prepare a new Sales Invoice.", getGuidedQuestion(flow).choices);
+        return;
+
+      case GuidedSteps.SelectDeliveryReceipt:
+        if (normalized === "__guided_si__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        if (source?.kind !== GuidedDocuments.DeliveryReceipt) {
+          appendAssistant("Select a Posted Delivery Receipt from the list, or choose Create new Sales Invoice.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedFlow(null);
+        appendAssistant(
+          `I opened a Sales Invoice copied from Delivery Receipt ${source.transactionNo}. Review the invoice lines and accounting entries before saving.`,
+        );
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(`${SalesInvoiceHref}/add?sourceDeliveryReceiptId=${encodeURIComponent(source.id)}`);
+        return;
+
+      case GuidedSteps.SelectSalesOrderForSi: {
+        if (normalized === "__guided_si__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        const matchedOrder = (sourceSalesOrdersQuery.data ?? []).find((order) => order.id === source?.id);
+        if (!matchedOrder) {
+          appendAssistant("Select an Approved Sales Order from the list, or choose Create new Sales Invoice.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        SaveAiAssistantSalesInvoicePrefill({
+          partyCode: matchedOrder.partyCode,
+          partyName: matchedOrder.partyName,
+          partyAddress: matchedOrder.partyAddress,
+          contactPerson: matchedOrder.contactPerson,
+          contactNo: matchedOrder.contactNo,
+          soNo: matchedOrder.transNo,
+          sourceReferenceNo: matchedOrder.transNo,
+          remarks: matchedOrder.remarks || `Prepared by Neo AI from Sales Order ${matchedOrder.transNo}.`,
+          items: matchedOrder.items.map((item) => ({
+            itemId: item.itemId,
+            itemCode: item.itemCode,
+            barcode: item.barcode,
+            itemCategory: item.itemCategory,
+            description: item.itemName,
+            quantity: item.quantity,
+            uom: item.uom,
+            itemPrice: item.itemPrice,
+          })),
+        });
+        setGuidedFlow(null);
+        appendAssistant(
+          `I prepared a Sales Invoice from Sales Order ${matchedOrder.transNo}. Review the customer, item lines, and accounting entries before saving.`,
+        );
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(`${SalesInvoiceHref}/add?assistant=1&assistantRequest=${Date.now()}`);
+        return;
+      }
+
+      case GuidedSteps.DrSourceChoice:
+        if (normalized === "__choose_so__") {
+          setSourceSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SelectSalesOrder };
+          break;
+        }
+        if (normalized === "__guided_dr__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        appendAssistant("Choose whether to copy from an Approved Sales Order or prepare a new Delivery Receipt.", getGuidedQuestion(flow).choices);
+        return;
+
+      case GuidedSteps.SelectSalesOrder:
+        if (normalized === "__guided_dr__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        if (source?.kind !== GuidedDocuments.SalesOrder) {
+          appendAssistant("Select an Approved Sales Order from the list, or choose Create new Delivery Receipt.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedFlow(null);
+        appendAssistant(
+          `I opened a Delivery Receipt copied from Sales Order ${source.transactionNo}. Review the delivery quantities and warehouse before saving.`,
+        );
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(`${DeliveryReceiptHref}/add?sourceSalesOrderId=${encodeURIComponent(source.id)}`);
+        return;
+
+      case GuidedSteps.SelectSalesInvoiceForDr: {
+        if (normalized === "__guided_dr__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        const matchedInvoice = (sourceSalesInvoicesForDrQuery.data ?? []).find((invoice) => invoice.id === source?.id);
+        if (!matchedInvoice) {
+          appendAssistant("Select a Sales Invoice from the list, or choose Create new Delivery Receipt.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        const formValues = matchedInvoice.formValues;
+        SaveAiAssistantDeliveryReceiptPrefill({
+          partyCode: formValues?.vceCode || "",
+          partyName: matchedInvoice.customerName || formValues?.vceName || "",
+          partyAddress: formValues?.address || "",
+          contactPerson: formValues?.contactPerson || "",
+          contactNo: formValues?.contactNo || "",
+          soNo: formValues?.soNo || matchedInvoice.invoiceNo,
+          sourceReferenceNo: matchedInvoice.invoiceNo,
+          remarks: formValues?.remarks || `Prepared by Neo AI from Sales Invoice ${matchedInvoice.invoiceNo}.`,
+          items: (formValues?.lineItems ?? []).map((line) => ({
+            itemId: line.itemId,
+            itemCode: line.itemCode,
+            barcode: line.barcode,
+            description: line.name,
+            quantity: Number(line.quantity.replace(/,/g, "")) || 1,
+            uom: line.uom || "PC",
+            itemPrice: Number(line.price.replace(/,/g, "")) || 0,
+          })),
+        });
+        setGuidedFlow(null);
+        appendAssistant(
+          `I prepared a Delivery Receipt from Sales Invoice ${matchedInvoice.invoiceNo}. Review the delivery lines and warehouse before saving.`,
+        );
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(`${DeliveryReceiptHref}/add?assistant=1&assistantRequest=${Date.now()}`);
+        return;
+      }
+
+      case GuidedSteps.CrSourceChoice:
+        if (normalized === "__choose_si__") {
+          setSourceSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SelectSalesInvoice };
+          break;
+        }
+        if (normalized === "__guided_cr__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        appendAssistant("Choose whether to copy from a Posted Sales Invoice or prepare a new Collection Receipt.", getGuidedQuestion(flow).choices);
+        return;
+
+      case GuidedSteps.OrSourceChoice:
+        if (normalized === "__choose_si__") {
+          setSourceSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SelectSalesInvoice };
+          break;
+        }
+        if (normalized === "__guided_or__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        appendAssistant("Choose whether to copy from a Posted Sales Invoice or prepare a new Official Receipt.", getGuidedQuestion(flow).choices);
+        return;
+
+      case GuidedSteps.ArSourceChoice:
+        if (normalized === "__choose_si__") {
+          setSourceSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SelectSalesInvoice };
+          break;
+        }
+        if (normalized === "__guided_ar__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        appendAssistant("Choose whether to copy from a Posted Sales Invoice or prepare a new Acknowledgement Receipt.", getGuidedQuestion(flow).choices);
+        return;
+
+      case GuidedSteps.PvrSourceChoice:
+        if (normalized === "__choose_si__") {
+          setSourceSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SelectSalesInvoice };
+          break;
+        }
+        if (normalized === "__guided_pvr__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        appendAssistant("Choose whether to copy from a Posted Sales Invoice or prepare a new Provisional Receipt.", getGuidedQuestion(flow).choices);
+        return;
+
+      case GuidedSteps.SelectSalesInvoice: {
+        const isOr = flow.document === GuidedDocuments.OfficialReceipt;
+        const isAr = flow.document === GuidedDocuments.AcknowledgementReceipt;
+        const isPvr = flow.document === GuidedDocuments.ProvisionalReceipt;
+        const receiptLabel = isPvr
+          ? "Provisional Receipt"
+          : isAr
+            ? "Acknowledgement Receipt"
+            : isOr
+              ? "Official Receipt"
+              : "Collection Receipt";
+        const receiptHref = isPvr
+          ? ProvisionalReceiptHref
+          : isAr
+            ? AcknowledgementReceiptHref
+            : isOr
+              ? OfficialReceiptHref
+              : CollectionReceiptHref;
+        if (
+          normalized === "__guided_cr__" ||
+          normalized === "__guided_or__" ||
+          normalized === "__guided_ar__" ||
+          normalized === "__guided_pvr__"
+        ) {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.SalesParty };
+          break;
+        }
+        if (source?.kind !== GuidedDocuments.SalesInvoice) {
+          appendAssistant(
+            `Select a Posted Sales Invoice from the list, or choose Create new ${receiptLabel}.`,
+            getGuidedQuestion(flow).choices,
+          );
+          return;
+        }
+        setGuidedFlow(null);
+        appendAssistant(
+          `I opened ${isOr || isAr ? "an" : "a"} ${receiptLabel} copied from Sales Invoice ${source.transactionNo}. Select a Payment Method and review the receipt details before saving.`,
+        );
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(
+          `${receiptHref}/add?source=sales-invoice&sourceId=${encodeURIComponent(source.id)}&sourceNo=${encodeURIComponent(source.transactionNo)}`,
+        );
+        return;
+      }
+
+      // --- Step 1: Party Suggestion & Inline Registration ---
+      case GuidedSteps.SalesParty: {
+        if (normalized === "__register_party__") {
+          const typedSearch = guidedLookupSearchText.trim();
+          setGuidedLookupSearchText("");
+          nextFlow = {
+            ...flow,
+            pendingPartyName: typedSearch || undefined,
+            step: GuidedSteps.SalesPartyRegisterClassification,
+          };
+          break;
+        }
+
+        if (selectedParty) {
+          setGuidedLookupSearchText("");
+          nextFlow = {
+            ...flow,
+            partyId: selectedParty.id,
+            partyCode: selectedParty.code,
+            partyName: selectedParty.name,
+            partyAddress: selectedParty.address,
+            contactPerson: selectedParty.contactPerson,
+            contactNo: selectedParty.contactNo,
+            defaultPaymentTypeId: selectedParty.defaultPaymentTypeId,
+            defaultPaymentTypeName: selectedParty.defaultPaymentTypeName,
+            step:
+              flow.document === GuidedDocuments.CollectionReceipt ||
+              flow.document === GuidedDocuments.OfficialReceipt ||
+              flow.document === GuidedDocuments.AcknowledgementReceipt ||
+              flow.document === GuidedDocuments.ProvisionalReceipt
+                ? GuidedSteps.CrPaymentMethod
+                : GuidedSteps.SalesItem,
+          };
+          break;
+        }
+
+        const typedPartyName = value.trim();
+        if (typedPartyName) {
+          setGuidedLookupSearchText("");
+          nextFlow = {
+            ...flow,
+            pendingPartyName: typedPartyName,
+            step: GuidedSteps.SalesPartyRegisterClassification,
+          };
+          break;
+        }
+
+        appendAssistant(
+          "Select an existing Customer/Party from the suggestions above, or choose '+ Register new Customer' to register a new one.",
+          getGuidedQuestion(flow).choices,
+        );
+        return;
+      }
+
+      case GuidedSteps.SalesPartyRegisterClassification: {
+        const classification = PartyClassificationOptions.find(
+          (option) => option.toLowerCase() === normalized,
+        );
+        if (!classification) {
+          appendAssistant("Please choose the Customer Classification: Non-Individual or Individual.", toChoices(PartyClassificationOptions));
+          return;
+        }
+        nextFlow = {
+          ...flow,
+          pendingPartyClassification: classification,
+          step:
+            classification === "Non-Individual"
+              ? GuidedSteps.SalesPartyRegisterEntityType
+              : GuidedSteps.SalesPartyRegisterFirstName,
+        };
+        break;
+      }
+
+      case GuidedSteps.SalesPartyRegisterEntityType: {
+        const entityType = NonIndividualEntityTypes.find(
+          (option) => option.toLowerCase() === normalized,
+        );
+        if (!entityType) {
+          appendAssistant("Choose the Non-Individual Entity Type for this Customer.", toChoices(NonIndividualEntityTypes));
+          return;
+        }
+        nextFlow = {
+          ...flow,
+          pendingPartyEntityType: entityType,
+          step: GuidedSteps.SalesPartyRegisterName,
+        };
+        break;
+      }
+
+      case GuidedSteps.SalesPartyRegisterName: {
+        const partyName = value.trim();
+        if (!partyName) {
+          appendAssistant("Enter the registered Company / Party Name for this Customer.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        await registerSalesCustomerParty(
+          {
+            ...flow,
+            pendingPartyClassification: "Non-Individual",
+            pendingPartyName: partyName,
+          },
+          appendAssistant,
+        );
+        return;
+      }
+
+      case GuidedSteps.SalesPartyRegisterFirstName: {
+        const firstName = value.trim();
+        if (!firstName) {
+          appendAssistant("Enter the Customer's First Name.");
+          return;
+        }
+        nextFlow = {
+          ...flow,
+          pendingPartyFirstName: firstName,
+          step: GuidedSteps.SalesPartyRegisterLastName,
+        };
+        break;
+      }
+
+      case GuidedSteps.SalesPartyRegisterLastName: {
+        const lastName = value.trim();
+        if (!lastName) {
+          appendAssistant("Enter the Customer's Last Name.");
+          return;
+        }
+        await registerSalesCustomerParty(
+          {
+            ...flow,
+            pendingPartyClassification: "Individual",
+            pendingPartyFirstName: flow.pendingPartyFirstName,
+            pendingPartyName: lastName,
+          },
+          appendAssistant,
+        );
+        return;
+      }
+
+      // --- Step 2: Item Suggestion, Inline Item Registration & Multi-Item Loop ---
+      case GuidedSteps.SalesItem: {
+        if (normalized === "__finish_items__") {
+          if (!flow.salesItems?.length) {
+            appendAssistant("Select or register at least one item before proceeding.", getGuidedQuestion(flow).choices);
+            return;
+          }
+          prepareSalesDocumentDraft(flow, appendAssistant);
+          return;
+        }
+
+        if (normalized === "__register_item__") {
+          const typedItemSearch = itemSearchText.trim();
+          setItemSearchText("");
+          nextFlow = {
+            ...flow,
+            pendingItemName: typedItemSearch || undefined,
+            step: GuidedSteps.SalesItemRegisterName,
+          };
+          break;
+        }
+
+        const matchedCatalogItem =
+          selectedSalesItem ??
+          matchingSellableItems
+            .map(createSalesItemPrefillFromRecord)
+            .find((candidate) =>
+              [candidate.description, candidate.itemCode]
+                .some((text) => text?.trim().toLocaleLowerCase() === normalized),
+            );
+
+        if (matchedCatalogItem) {
+          setItemSearchText("");
+          nextFlow = {
+            ...flow,
+            itemId: matchedCatalogItem.itemId,
+            itemCode: matchedCatalogItem.itemCode,
+            barcode: matchedCatalogItem.barcode,
+            itemCategory: matchedCatalogItem.itemCategory,
+            description: matchedCatalogItem.description,
+            uom: matchedCatalogItem.uom || "PC",
+            cost: Number(matchedCatalogItem.itemPrice) || 0,
+            step: GuidedSteps.SalesItemQuantity,
+          };
+          break;
+        }
+
+        if (value.trim()) {
+          setItemSearchText("");
+          nextFlow = {
+            ...flow,
+            pendingItemName: value.trim(),
+            step: GuidedSteps.SalesItemRegisterName,
+          };
+          break;
+        }
+
+        appendAssistant(
+          "Select an item from the suggestions above, or choose '+ Register new Item' to add a new item in Item Management.",
+          getGuidedQuestion(flow).choices,
+        );
+        return;
+      }
+
+      case GuidedSteps.SalesItemRegisterName: {
+        const itemName = value.trim();
+        if (!itemName) {
+          appendAssistant("Enter the name of the new Item to register.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        nextFlow = {
+          ...flow,
+          pendingItemName: itemName,
+          step: GuidedSteps.SalesItemRegisterType,
+        };
+        break;
+      }
+
+      case GuidedSteps.SalesItemRegisterType: {
+        const itemType = ItemTypeOptions.find((option) => option.toLowerCase() === normalized);
+        if (!itemType) {
+          appendAssistant("Choose an Item Type for the new item.", toChoices(ItemTypeOptions));
+          return;
+        }
+        setGuidedLookupSearchText("");
+        nextFlow = {
+          ...flow,
+          pendingItemType: itemType,
+          step: GuidedSteps.SalesItemRegisterCategory,
+        };
+        break;
+      }
+
+      case GuidedSteps.SalesItemRegisterCategory: {
+        if (!selectedCategory) {
+          appendAssistant("Choose an active Item Category from the suggestions above.");
+          return;
+        }
+        setGuidedLookupSearchText("");
+        nextFlow = {
+          ...flow,
+          pendingItemCategoryId: selectedCategory.id,
+          pendingItemCategoryName: selectedCategory.name,
+          step: GuidedSteps.SalesItemRegisterUom,
+        };
+        break;
+      }
+
+      case GuidedSteps.SalesItemRegisterUom: {
+        if (!selectedUom) {
+          appendAssistant("Choose a Unit of Measurement from the suggestions above.");
+          return;
+        }
+        setGuidedLookupSearchText("");
+        nextFlow = {
+          ...flow,
+          pendingItemUomId: selectedUom.id,
+          pendingItemUomSymbol: selectedUom.symbol || selectedUom.name,
+          step: GuidedSteps.SalesItemRegisterPrice,
+        };
+        break;
+      }
+
+      case GuidedSteps.SalesItemRegisterPrice: {
+        const price = Number(value.replace(/php|pesos?/gi, "").replace(/[₱,$\s]/g, ""));
+        if (!Number.isFinite(price) || price < 0) {
+          appendAssistant("Enter a valid nonnegative selling price (e.g., 100, 500, 1000).", toChoices(["100", "500", "1000"]));
+          return;
+        }
+        await registerSalesCatalogItem(flow, price, appendAssistant);
+        return;
+      }
+
+      case GuidedSteps.SalesItemQuantity: {
+        if (normalized === "enter another quantity") {
+          appendAssistant("Type the quantity you need.");
+          return;
+        }
+        const quantity = Number(value.replace(/,/g, ""));
+        if (!Number.isFinite(quantity) || quantity <= 0) {
+          appendAssistant("Enter a quantity greater than zero.", toChoices(["1", "5", "10", "Enter another quantity"]));
+          return;
+        }
+
+        const addedItem: AiAssistantSalesItemPrefill = {
+          itemId: flow.itemId,
+          itemCode: flow.itemCode,
+          barcode: flow.barcode,
+          itemCategory: flow.itemCategory,
+          description: flow.description,
+          quantity,
+          uom: flow.uom || "PC",
+          itemPrice: Number(flow.cost) || 0,
+        };
+        const updatedSalesItems = [...(flow.salesItems ?? []), addedItem];
+        setItemSearchText("");
+        nextFlow = {
+          ...flow,
+          salesItems: updatedSalesItems,
+          description: undefined,
+          itemId: undefined,
+          itemCode: undefined,
+          barcode: undefined,
+          itemCategory: undefined,
+          quantity: undefined,
+          uom: undefined,
+          cost: undefined,
+          step: GuidedSteps.SalesItem,
+        };
+        break;
+      }
+
+      // --- Collection Receipt Guided Steps ---
+      case GuidedSteps.CrPaymentMethod: {
+        if (normalized === "__skip_payment_method__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, paymentMethod: undefined, paymentId: undefined, step: GuidedSteps.CrAmount };
+          break;
+        }
+        const selectedPaymentType = (paymentTypesQuery.data ?? []).find(
+          (paymentType) =>
+            paymentType.status === PaymentTypeStatuses.Active &&
+            paymentType.paymentType.trim().toLocaleLowerCase() === normalized,
+        );
+        if (!selectedPaymentType) {
+          appendAssistant("Choose an active Payment Method from the suggestions, or choose to finish it in the form.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedLookupSearchText("");
+        nextFlow = {
+          ...flow,
+          paymentMethod: selectedPaymentType.paymentType,
+          paymentId: selectedPaymentType.id,
+          step: GuidedSteps.CrAmount,
+        };
+        break;
+      }
+
+      case GuidedSteps.CrAmount: {
+        const isOr = flow.document === GuidedDocuments.OfficialReceipt;
+        const isAr = flow.document === GuidedDocuments.AcknowledgementReceipt;
+        const isPvr = flow.document === GuidedDocuments.ProvisionalReceipt;
+        if (normalized === "__skip__" || normalized === "skip" || normalized === "skip amount") {
+          if (isPvr) {
+            prepareProvisionalReceiptDraft({ ...flow, amount: undefined }, appendAssistant);
+          } else if (isAr) {
+            prepareAcknowledgementReceiptDraft({ ...flow, amount: undefined }, appendAssistant);
+          } else if (isOr) {
+            prepareOfficialReceiptDraft({ ...flow, amount: undefined }, appendAssistant);
+          } else {
+            prepareCollectionReceiptDraft({ ...flow, amount: undefined }, appendAssistant);
+          }
+          return;
+        }
+        const amount = Number(value.replace(/php|pesos?/gi, "").replace(/[₱,$\s]/g, ""));
+        if (!Number.isFinite(amount) || amount <= 0) {
+          appendAssistant("Enter a valid receipt amount greater than zero, or choose Skip amount.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        if (isPvr) {
+          prepareProvisionalReceiptDraft({ ...flow, amount }, appendAssistant);
+        } else if (isAr) {
+          prepareAcknowledgementReceiptDraft({ ...flow, amount }, appendAssistant);
+        } else if (isOr) {
+          prepareOfficialReceiptDraft({ ...flow, amount }, appendAssistant);
+        } else {
+          prepareCollectionReceiptDraft({ ...flow, amount }, appendAssistant);
+        }
+        return;
+      }
+
+      default:
+        return;
+    }
+
+    setGuidedFlow(nextFlow);
+    const nextPrompt = getGuidedQuestion(nextFlow);
+    appendAssistant(nextPrompt.message, nextPrompt.choices);
+  }
+
+  async function registerSalesCustomerParty(
+    flow: GuidedFlow,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    setIsSending(true);
+    try {
+      const [partyPage, accountingOptions] = await Promise.all([
+        fetchPartyManagementRecords().catch(() => ({ records: [] as PartyInformationRecord[] })),
+        fetchPartyManagementAccountingOptions().catch(() => null),
+      ]);
+      const partyNumberSetup = getPartyManagementNumberSetup(transactionNumberSetup.setups, activeBranchId);
+      const autoCodePreview = getNextPartyCodePreview(partyNumberSetup);
+      const partyCodeNo = autoCodePreview || createFallbackNextPartyCode(partyPage.records);
+      const classification: PartyClassification = flow.pendingPartyClassification ?? "Non-Individual";
+      const partyTypes = ["Customer"] as const;
+
+      const baseFormValues = {
+        ...PartyInformationInitialFormValues,
+        partyCodeNo,
+        classification,
+        partyEntityType: classification === "Non-Individual" ? (flow.pendingPartyEntityType ?? "Corporation") : "",
+        partyTypes: [...partyTypes],
+        status: "Active" as const,
+        partyName: classification === "Non-Individual" ? (flow.pendingPartyName ?? "").trim() : "",
+        firstName: classification === "Individual" ? (flow.pendingPartyFirstName ?? "").trim() : "",
+        lastName: classification === "Individual" ? (flow.pendingPartyName ?? "").trim() : "",
+        contactNo: DefaultPhilippineContactNumber,
+        addresses: clearAddressRolesForPartyTypes(
+          PartyInformationInitialFormValues.addresses,
+          [...partyTypes],
+          classification,
+        ),
+      };
+
+      const withAccounting = applyPartyDefaultAccountingAccounts(
+        baseFormValues,
+        [...partyTypes],
+        accountingOptions?.defaultAccounts,
+      );
+      const recordToCreate = createPartyInformationRecord({
+        ...baseFormValues,
+        ...withAccounting,
+      });
+
+      const createdParty = await createPartyManagementRecord(recordToCreate, {
+        branchUnitId: activeBranchId,
+      });
+      const displayName = getPartyDisplayName(createdParty) || createdParty.partyName || baseFormValues.partyName;
+
+      await queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
+      toast.success(`Customer ${displayName} (${createdParty.partyCodeNo}) registered in Party Management.`);
+
+      const nextStep =
+        flow.document === GuidedDocuments.CollectionReceipt ||
+        flow.document === GuidedDocuments.OfficialReceipt ||
+        flow.document === GuidedDocuments.AcknowledgementReceipt ||
+        flow.document === GuidedDocuments.ProvisionalReceipt
+          ? GuidedSteps.CrPaymentMethod
+          : GuidedSteps.SalesItem;
+      const nextFlow: GuidedFlow = {
+        ...flow,
+        partyId: createdParty.id,
+        partyCode: createdParty.partyCodeNo,
+        partyName: displayName,
+        pendingPartyName: undefined,
+        pendingPartyClassification: undefined,
+        pendingPartyEntityType: undefined,
+        pendingPartyFirstName: undefined,
+        step: nextStep,
+      };
+      setGuidedFlow(nextFlow);
+      setGuidedLookupSearchText("");
+      setItemSearchText("");
+      const nextPrompt = getGuidedQuestion(nextFlow);
+      appendAssistant(
+        `Registered Customer "${displayName}" (${createdParty.partyCodeNo}) in Party Management! ${nextPrompt.message}`,
+        nextPrompt.choices,
+      );
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Could not register the Customer in Party Management.";
+      appendAssistant(
+        `${errorMessage} Please try again or choose an existing Customer.`,
+        getGuidedQuestion({ ...flow, step: GuidedSteps.SalesParty }).choices,
+      );
+      setGuidedFlow({ ...flow, step: GuidedSteps.SalesParty });
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  async function registerSalesCatalogItem(
+    flow: GuidedFlow,
+    price: number,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    setIsSending(true);
+    try {
+      const existingItems = purchasableItemsQuery.data ?? (await fetchItems().catch(() => [] as ItemRecord[]));
+      const existingCodes = existingItems.map((item) => item.code);
+      const itemNumberSetup = getItemNumberSetup(transactionNumberSetup.setups, activeBranchId);
+      const code =
+        getNextItemCodePreview(itemNumberSetup, existingCodes) ||
+        createFallbackNextItemCode(existingCodes);
+      const taxOptions = getItemTaxClassificationOptions(taxDefinitions.taxes);
+      const defaultTaxTreatment = taxOptions[0]?.value || "VAT Exclusive";
+
+      const newItemRecord = createItemRecord({
+        ...ItemInitialFormValues,
+        code,
+        name: (flow.pendingItemName ?? "New Item").trim(),
+        itemType: (flow.pendingItemType as ItemRecord["itemType"]) || "Goods",
+        primaryCategory: flow.pendingItemCategoryId ?? "",
+        uom: flow.pendingItemUomId ?? "",
+        costPrice: price,
+        wholesalePrice: price,
+        wholesaleQuantity: 1,
+        promoPrice: price,
+        suggestedPrice: price,
+        taxTreatment: defaultTaxTreatment,
+        status: ItemActiveStatus,
+        sellable: true,
+        purchasable: true,
+      });
+
+      const createdItem = await createItem(newItemRecord, activeBranchId ?? undefined);
+      await queryClient.invalidateQueries({ queryKey: ItemManagementQueryKeys.items(activeCompanyId) });
+      toast.success(`Item ${createdItem.name} (${createdItem.code}) registered in Item Management.`);
+
+      const nextFlow: GuidedFlow = {
+        ...flow,
+        itemId: createdItem.id,
+        itemCode: createdItem.code,
+        barcode: createdItem.barcode,
+        itemCategory: createdItem.category || flow.pendingItemCategoryName || "",
+        description: createdItem.name,
+        uom: createdItem.uom || flow.pendingItemUomSymbol || "PC",
+        cost: price,
+        pendingItemName: undefined,
+        pendingItemType: undefined,
+        pendingItemCategoryId: undefined,
+        pendingItemCategoryName: undefined,
+        pendingItemUomId: undefined,
+        pendingItemUomSymbol: undefined,
+        step: GuidedSteps.SalesItemQuantity,
+      };
+      setGuidedFlow(nextFlow);
+      const nextPrompt = getGuidedQuestion(nextFlow);
+      appendAssistant(
+        `Registered Item "${createdItem.name}" (${createdItem.code}) in Item Management! ${nextPrompt.message}`,
+        nextPrompt.choices,
+      );
+    } catch (error) {
+      const message = itemSaveError(error);
+      appendAssistant(
+        `${message} Please select an existing item or try registering again.`,
+        getGuidedQuestion({ ...flow, step: GuidedSteps.SalesItem }).choices,
+      );
+      setGuidedFlow({ ...flow, step: GuidedSteps.SalesItem });
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  function prepareSalesDocumentDraft(
+    flow: GuidedFlow,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    const items = flow.salesItems ?? [];
+    const basePrefill = {
+      partyId: flow.partyId,
+      partyCode: flow.partyCode,
+      partyName: flow.partyName,
+      partyAddress: flow.partyAddress,
+      contactPerson: flow.contactPerson,
+      contactNo: flow.contactNo,
+      remarks: "Prepared by Neo AI. Please review before saving.",
+      items,
+    };
+
+    setGuidedFlow(null);
+    window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+    const requestStamp = Date.now();
+
+    switch (flow.document) {
+      case GuidedDocuments.SalesQuotation:
+        SaveAiAssistantSalesQuotationPrefill(basePrefill);
+        appendAssistant(
+          `Your Sales Quotation draft for ${flow.partyName ?? "Customer"} with ${formatSalesItemsSummary(items)} is ready. Review the details in the form before saving.`,
+        );
+        router.push(`${SalesQuotationHref}/add?assistant=1&assistantRequest=${requestStamp}`);
+        return;
+
+      case GuidedDocuments.SalesOrder:
+        SaveAiAssistantSalesOrderPrefill(basePrefill);
+        appendAssistant(
+          `Your Sales Order draft for ${flow.partyName ?? "Customer"} with ${formatSalesItemsSummary(items)} is ready. Review the details in the form before saving.`,
+        );
+        router.push(`${SalesOrderHref}/add?assistant=1&assistantRequest=${requestStamp}`);
+        return;
+
+      case GuidedDocuments.SalesInvoice:
+        SaveAiAssistantSalesInvoicePrefill(basePrefill);
+        appendAssistant(
+          `Your Sales Invoice draft for ${flow.partyName ?? "Customer"} with ${formatSalesItemsSummary(items)} is ready. Review the item lines and accounting entries in the form before saving.`,
+        );
+        router.push(`${SalesInvoiceHref}/add?assistant=1&assistantRequest=${requestStamp}`);
+        return;
+
+      case GuidedDocuments.DeliveryReceipt:
+        SaveAiAssistantDeliveryReceiptPrefill(basePrefill);
+        appendAssistant(
+          `Your Delivery Receipt draft for ${flow.partyName ?? "Customer"} with ${formatSalesItemsSummary(items)} is ready. Select a Warehouse if needed and review the delivery lines before saving.`,
+        );
+        router.push(`${DeliveryReceiptHref}/add?assistant=1&assistantRequest=${requestStamp}`);
+        return;
+
+      default:
+        return;
+    }
+  }
+
+  function prepareCollectionReceiptDraft(
+    flow: GuidedFlow,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    SaveAiAssistantTransactionPrefill("CR", {
+      partyCode: flow.partyCode,
+      partyName: flow.partyName,
+      paymentMethod: flow.paymentMethod,
+      paymentId: flow.paymentId,
+      amount: flow.amount,
+      purpose: "Prepared by Neo AI. Please review before saving.",
+    });
+    setGuidedFlow(null);
+    appendAssistant(
+      `Your Collection Receipt draft for ${flow.partyName ?? "Customer"}${flow.paymentMethod ? ` (${flow.paymentMethod})` : ""}${flow.amount ? ` for PHP ${flow.amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""} is ready. Review the collection details in the form before saving.`,
+    );
+    window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+    router.push(`${CollectionReceiptHref}/add?assistant=1&assistantRequest=${Date.now()}`);
+  }
+
+  function prepareOfficialReceiptDraft(
+    flow: GuidedFlow,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    SaveAiAssistantTransactionPrefill("OR", {
+      partyCode: flow.partyCode,
+      partyName: flow.partyName,
+      paymentMethod: flow.paymentMethod,
+      paymentId: flow.paymentId,
+      amount: flow.amount,
+      purpose: "Prepared by Neo AI. Please review before saving.",
+    });
+    setGuidedFlow(null);
+    appendAssistant(
+      `Your Official Receipt draft for ${flow.partyName ?? "Customer"}${flow.paymentMethod ? ` (${flow.paymentMethod})` : ""}${flow.amount ? ` for PHP ${flow.amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""} is ready. Review the receipt details in the form before saving.`,
+    );
+    window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+    router.push(`${OfficialReceiptHref}/add?assistant=1&assistantRequest=${Date.now()}`);
+  }
+
+  function prepareAcknowledgementReceiptDraft(
+    flow: GuidedFlow,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    SaveAiAssistantTransactionPrefill("AR", {
+      partyCode: flow.partyCode,
+      partyName: flow.partyName,
+      paymentMethod: flow.paymentMethod,
+      paymentId: flow.paymentId,
+      amount: flow.amount,
+      purpose: "Prepared by Neo AI. Please review before saving.",
+    });
+    setGuidedFlow(null);
+    appendAssistant(
+      `Your Acknowledgement Receipt draft for ${flow.partyName ?? "Customer"}${flow.paymentMethod ? ` (${flow.paymentMethod})` : ""}${flow.amount ? ` for PHP ${flow.amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""} is ready. Review the receipt details in the form before saving.`,
+    );
+    window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+    router.push(`${AcknowledgementReceiptHref}/add?assistant=1&assistantRequest=${Date.now()}`);
+  }
+
+  function prepareProvisionalReceiptDraft(
+    flow: GuidedFlow,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    SaveAiAssistantTransactionPrefill("PVR", {
+      partyCode: flow.partyCode,
+      partyName: flow.partyName,
+      paymentMethod: flow.paymentMethod,
+      paymentId: flow.paymentId,
+      amount: flow.amount,
+      purpose: "Prepared by Neo AI. Please review before saving.",
+    });
+    setGuidedFlow(null);
+    appendAssistant(
+      `Your Provisional Receipt draft for ${flow.partyName ?? "Customer"}${flow.paymentMethod ? ` (${flow.paymentMethod})` : ""}${flow.amount ? ` for PHP ${flow.amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""} is ready. Review the receipt details in the form before saving.`,
+    );
+    window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+    router.push(`${ProvisionalReceiptHref}/add?assistant=1&assistantRequest=${Date.now()}`);
   }
 
   function handlePurchaseRequestGuidedResponse(
@@ -2535,6 +4035,78 @@ export function useAiAssistantChat() {
     router.push(`${DisbursementVoucherAddLink}?assistant=1`);
   }
 
+  const isGuidedLookupActive =
+    isDvPartyPickerActive ||
+    isSalesPartyPickerActive ||
+    isPaymentMethodPickerActive ||
+    isPartyPickerActive ||
+    isProjectPickerActive ||
+    isResponsibilityCenterPickerActive ||
+    isSalesCategoryPickerActive ||
+    isSalesUomPickerActive;
+
+  const guidedLookupKind = isSalesPartyPickerActive
+    ? "customer"
+    : isDvPartyPickerActive
+      ? "party"
+      : isPaymentMethodPickerActive
+        ? "payment_method"
+        : isPartyPickerActive
+          ? "vendor"
+          : isResponsibilityCenterPickerActive
+            ? "responsibility_center"
+            : isSalesCategoryPickerActive
+              ? "category"
+              : isSalesUomPickerActive
+                ? "uom"
+                : GuidedSteps.Project;
+
+  const sourcePickerSearchPlaceholder = isPurchaseRequestSourcePickerActive
+    ? "Search closed PRs by number or supplier"
+    : isPurchaseOrderSourcePickerActive
+      ? "Search closed POs by number or supplier"
+      : isApvSourcePickerActive
+        ? "Search APVs by voucher number or supplier"
+        : isSalesQuotationSourcePickerActive
+          ? "Search Approved SQs by number or customer"
+          : isSalesOrderSourcePickerActive
+            ? "Search Approved SOs by number or customer"
+            : isDeliveryReceiptSourcePickerActive
+              ? "Search Posted DRs by number or customer"
+              : "Search Sales Invoices by number or customer";
+
+  const sourcePickerLoading = isPurchaseRequestSourcePickerActive
+    ? sourcePurchaseRequestsQuery.isLoading || sourcePurchaseOrdersQuery.isLoading
+    : isPurchaseOrderSourcePickerActive
+      ? sourcePurchaseOrdersQuery.isLoading
+      : isApvSourcePickerActive
+        ? sourceApvCandidatesQuery.isLoading
+        : isSalesQuotationSourcePickerActive
+          ? sourceSalesQuotationsQuery.isLoading
+          : isSalesOrderSourcePickerActive
+            ? sourceSalesOrdersQuery.isLoading
+            : isDeliveryReceiptSourcePickerActive
+              ? sourceDeliveryReceiptsQuery.isLoading
+              : guidedFlow?.step === GuidedSteps.SelectSalesInvoiceForDr
+                ? sourceSalesInvoicesForDrQuery.isLoading
+                : isSalesInvoiceSourcePickerActive && sourceCrSalesInvoicesQuery.isLoading;
+
+  const sourcePickerError = isPurchaseRequestSourcePickerActive
+    ? Boolean(sourcePurchaseRequestsQuery.error)
+    : isPurchaseOrderSourcePickerActive
+      ? Boolean(sourcePurchaseOrdersQuery.error)
+      : isApvSourcePickerActive
+        ? Boolean(sourceApvCandidatesQuery.error)
+        : isSalesQuotationSourcePickerActive
+          ? Boolean(sourceSalesQuotationsQuery.error)
+          : isSalesOrderSourcePickerActive
+            ? Boolean(sourceSalesOrdersQuery.error)
+            : isDeliveryReceiptSourcePickerActive
+              ? Boolean(sourceDeliveryReceiptsQuery.error)
+              : guidedFlow?.step === GuidedSteps.SelectSalesInvoiceForDr
+                ? Boolean(sourceSalesInvoicesForDrQuery.error)
+                : isSalesInvoiceSourcePickerActive && Boolean(sourceCrSalesInvoicesQuery.error);
+
   return {
     closeChat,
     startNewChat,
@@ -2548,8 +4120,8 @@ export function useAiAssistantChat() {
         ? "Choose a Payment Method above..."
         : isPartyPickerActive
           ? guidedFlow?.step === GuidedSteps.Supplier
-            ? "Or type your own supplier..."
-            : "Or type your own vendor..."
+            ? "Or type a supplier suggestion..."
+            : "Choose an active Vendor above..."
           : isProjectPickerActive
             ? "Or type your own project..."
             : isResponsibilityCenterPickerActive
@@ -2566,8 +4138,7 @@ export function useAiAssistantChat() {
     isSending,
     canGoBack: guidedFlow !== null,
     goBack,
-    isGuidedLookupActive:
-      isDvPartyPickerActive || isPaymentMethodPickerActive || isPartyPickerActive || isProjectPickerActive || isResponsibilityCenterPickerActive,
+    isGuidedLookupActive,
     isApvLinesFormActive,
     apvLineDrafts,
     apvAccountOptions: getActiveAssistantApvAccounts(apvAccountLookupQuery.data ?? []),
@@ -2614,22 +4185,14 @@ export function useAiAssistantChat() {
     guidedLookupError,
     guidedLookupNoMatches,
     guidedLookupCompanyUnavailable,
-    guidedLookupKind: isDvPartyPickerActive
-      ? "party"
-      : isPaymentMethodPickerActive
-        ? "payment_method"
-        : isPartyPickerActive
-          ? "vendor"
-          : isResponsibilityCenterPickerActive
-            ? "responsibility_center"
-            : GuidedSteps.Project,
+    guidedLookupKind,
     setGuidedLookupSearchText,
     isItemPickerActive,
     itemPickerChoices,
     itemSearchText,
     itemSearchLoading: isItemPickerActive && activeCompanyId !== null && purchasableItemsQuery.isLoading,
     itemSearchError: Boolean(purchasableItemsQuery.error),
-    itemSearchMatchCount: matchingPurchaseRequestItems.length,
+    itemSearchMatchCount: isSalesItemPickerActive ? matchingSellableItems.length : matchingPurchaseRequestItems.length,
     itemSearchCompanyUnavailable: activeCompanyId === null,
     isMissingItemFormActive,
     missingItemName,
@@ -2726,24 +4289,12 @@ export function useAiAssistantChat() {
     isDvPartyPickerActive,
     saveMissingParty,
     setIsMissingPartyFormActive,
-    isSourcePickerActive: isPurchaseRequestSourcePickerActive || isPurchaseOrderSourcePickerActive || isApvSourcePickerActive,
+    isSourcePickerActive,
     sourcePickerChoices,
     sourcePickerSearchText: sourceSearchText,
-    sourcePickerSearchPlaceholder: isPurchaseRequestSourcePickerActive
-      ? "Search closed PRs by number or supplier"
-      : isPurchaseOrderSourcePickerActive
-      ? "Search closed POs by number or supplier"
-      : "Search APVs by voucher number or supplier",
-    sourcePickerLoading: isPurchaseRequestSourcePickerActive
-      ? sourcePurchaseRequestsQuery.isLoading || sourcePurchaseOrdersQuery.isLoading
-      : isPurchaseOrderSourcePickerActive
-      ? sourcePurchaseOrdersQuery.isLoading
-      : isApvSourcePickerActive && sourceApvCandidatesQuery.isLoading,
-    sourcePickerError: isPurchaseRequestSourcePickerActive
-      ? Boolean(sourcePurchaseRequestsQuery.error)
-      : isPurchaseOrderSourcePickerActive
-      ? Boolean(sourcePurchaseOrdersQuery.error)
-      : isApvSourcePickerActive && Boolean(sourceApvCandidatesQuery.error),
+    sourcePickerSearchPlaceholder,
+    sourcePickerLoading,
+    sourcePickerError,
     sourcePickerCompanyUnavailable: activeCompanyId === null,
     sourcePickerNoMatches: !sourcePickerChoices.length,
     messages,
@@ -2958,6 +4509,231 @@ function getGuidedQuestion(flow: GuidedFlow) {
         message: `I’ll prepare a Disbursement Voucher for ${flow.partyName ?? ""}${flow.paymentMethod ? ` using ${flow.paymentMethod}` : ""}${flow.projectName ? ` for project ${formatProjectName(flow.projectName, flow.projectCode)}` : ""}${formatResponsibilityCenterSummary(flow)}. Should I prepare the voucher form?`,
         choices: getConfirmChoices(),
       };
+
+    // --- Sales Process Questions (SQ -> SO -> DR -> SI -> CR) ---
+    case GuidedSteps.SoSourceChoice:
+      return {
+        message: "How would you like to prepare the Sales Order (SO)? You can copy from an Approved Sales Quotation (SQ) or create a new Sales Order with Customer & Item suggestions.",
+        choices: [
+          { label: "Copy from Approved SQ", value: "__choose_sq__" },
+          { label: "Create new SO (Party & Items)", value: "__guided_so__" },
+        ],
+      };
+    case GuidedSteps.SelectSalesQuotation:
+      return {
+        message: "Choose an Approved Sales Quotation to copy into the Sales Order, or search by SQ number or customer.",
+        choices: [{ label: "Create new SO (Party & Items)", value: "__guided_so__" }],
+      };
+    case GuidedSteps.DrSourceChoice:
+      return {
+        message: "How would you like to prepare the Delivery Receipt (DR)? You can copy from an Approved Sales Order (SO) or create a new Delivery Receipt with Customer & Item suggestions.",
+        choices: [
+          { label: "Copy from Approved SO", value: "__choose_so__" },
+          { label: "Create new DR (Party & Items)", value: "__guided_dr__" },
+        ],
+      };
+    case GuidedSteps.SelectSalesOrder:
+      return {
+        message: "Choose an Approved Sales Order to copy into the Delivery Receipt, or search by SO number or customer.",
+        choices: [{ label: "Create new DR (Party & Items)", value: "__guided_dr__" }],
+      };
+    case GuidedSteps.SelectSalesInvoiceForDr:
+      return {
+        message: "Choose a Sales Invoice to prefill the Delivery Receipt, or search by invoice number or customer.",
+        choices: [{ label: "Create new DR (Party & Items)", value: "__guided_dr__" }],
+      };
+    case GuidedSteps.SiSourceChoice:
+      return {
+        message: "How would you like to prepare the Sales Invoice (SI)? You can copy from a Posted Delivery Receipt (DR), an Approved Sales Order (SO), or create a new Sales Invoice with Customer & Item suggestions.",
+        choices: [
+          { label: "Copy from Posted DR", value: "__choose_dr__" },
+          { label: "Copy from Approved SO", value: "__choose_so_for_si__" },
+          { label: "Create new SI (Party & Items)", value: "__guided_si__" },
+        ],
+      };
+    case GuidedSteps.SelectDeliveryReceipt:
+      return {
+        message: "Choose a Posted Delivery Receipt to copy into the Sales Invoice, or search by DR number or customer.",
+        choices: [{ label: "Create new SI (Party & Items)", value: "__guided_si__" }],
+      };
+    case GuidedSteps.SelectSalesOrderForSi:
+      return {
+        message: "Choose an Approved Sales Order to prefill the Sales Invoice, or search by SO number or customer.",
+        choices: [{ label: "Create new SI (Party & Items)", value: "__guided_si__" }],
+      };
+    case GuidedSteps.CrSourceChoice:
+      return {
+        message: "How would you like to prepare the Collection Receipt (CR)? You can copy from a Posted Sales Invoice (SI) or create a new Collection Receipt with Customer & Payment suggestions.",
+        choices: [
+          { label: "Copy from Posted SI", value: "__choose_si__" },
+          { label: "Create new CR (Party & Payment)", value: "__guided_cr__" },
+        ],
+      };
+    case GuidedSteps.OrSourceChoice:
+      return {
+        message: "How would you like to prepare the Official Receipt (OR)? You can copy from a Posted Sales Invoice (SI) or create a new Official Receipt with Customer & Payment suggestions.",
+        choices: [
+          { label: "Copy from Posted SI", value: "__choose_si__" },
+          { label: "Create new OR (Party & Payment)", value: "__guided_or__" },
+        ],
+      };
+    case GuidedSteps.ArSourceChoice:
+      return {
+        message: "How would you like to prepare the Acknowledgement Receipt (AR)? You can copy from a Posted Sales Invoice (SI) or create a new Acknowledgement Receipt with Customer & Payment suggestions.",
+        choices: [
+          { label: "Copy from Posted SI", value: "__choose_si__" },
+          { label: "Create new AR (Party & Payment)", value: "__guided_ar__" },
+        ],
+      };
+    case GuidedSteps.PvrSourceChoice:
+      return {
+        message: "How would you like to prepare the Provisional Receipt (PR)? You can copy from a Posted Sales Invoice (SI) or create a new Provisional Receipt with Customer & Payment suggestions.",
+        choices: [
+          { label: "Copy from Posted SI", value: "__choose_si__" },
+          { label: "Create new PR (Party & Payment)", value: "__guided_pvr__" },
+        ],
+      };
+    case GuidedSteps.SelectSalesInvoice: {
+      const isOr = flow.document === GuidedDocuments.OfficialReceipt;
+      const isAr = flow.document === GuidedDocuments.AcknowledgementReceipt;
+      const isPvr = flow.document === GuidedDocuments.ProvisionalReceipt;
+      const docName = isPvr
+        ? "Provisional Receipt"
+        : isAr
+          ? "Acknowledgement Receipt"
+          : isOr
+            ? "Official Receipt"
+            : "Collection Receipt";
+      const createLabel = isPvr
+        ? "Create new PR (Party & Payment)"
+        : isAr
+          ? "Create new AR (Party & Payment)"
+          : isOr
+            ? "Create new OR (Party & Payment)"
+            : "Create new CR (Party & Payment)";
+      const createValue = isPvr ? "__guided_pvr__" : isAr ? "__guided_ar__" : isOr ? "__guided_or__" : "__guided_cr__";
+      return {
+        message: `Choose a Posted Sales Invoice to copy into the ${docName}, or search by invoice number or customer.`,
+        choices: [
+          {
+            label: createLabel,
+            value: createValue,
+          },
+        ],
+      };
+    }
+    case GuidedSteps.SalesParty:
+      return {
+        message: `Select an existing Customer/Party for this ${getSalesDocumentLabel(flow.document)}, or register a new Customer in Party Management.`,
+        choices: [{ label: "+ Register new Customer", value: "__register_party__" }],
+      };
+    case GuidedSteps.SalesPartyRegisterClassification:
+      return {
+        message: flow.pendingPartyName
+          ? `"${flow.pendingPartyName}" is not registered yet. Let's register it in Party Management as a Customer. What is its Classification?`
+          : "Let's register a new Customer in Party Management. What is the Party Classification?",
+        choices: toChoices(PartyClassificationOptions),
+      };
+    case GuidedSteps.SalesPartyRegisterEntityType:
+      return {
+        message: "Select the Non-Individual Entity Type for this Customer:",
+        choices: toChoices(NonIndividualEntityTypes),
+      };
+    case GuidedSteps.SalesPartyRegisterName:
+      return {
+        message: "What is the registered Company / Party Name for this Customer?",
+        choices: flow.pendingPartyName
+          ? [{ label: `Use "${flow.pendingPartyName}"`, value: flow.pendingPartyName }]
+          : [],
+      };
+    case GuidedSteps.SalesPartyRegisterFirstName:
+      return {
+        message: "Enter the Customer's First Name:",
+        choices: [],
+      };
+    case GuidedSteps.SalesPartyRegisterLastName:
+      return {
+        message: `Enter the Last Name for ${flow.pendingPartyFirstName ?? "this Customer"}:`,
+        choices: [],
+      };
+    case GuidedSteps.SalesItem: {
+      const addedItems = flow.salesItems ?? [];
+      const docLabel = getSalesDocumentLabel(flow.document);
+      const docShortLabel = getSalesDocumentShortLabel(flow.document);
+      if (addedItems.length > 0) {
+        const lastItem = addedItems[addedItems.length - 1];
+        return {
+          message: `Added ${lastItem.quantity ?? 1} ${lastItem.uom ?? "PC"} ${lastItem.description ?? ""}${lastItem.itemPrice ? ` at PHP ${lastItem.itemPrice.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""} (${addedItems.length} item${addedItems.length === 1 ? "" : "s"} in draft). Select another item below, register a new item, or proceed to create the ${docLabel}.`,
+          choices: [
+            {
+              label: `Proceed to create ${docShortLabel} (${addedItems.length} item${addedItems.length === 1 ? "" : "s"})`,
+              value: "__finish_items__",
+            },
+          ],
+        };
+      }
+      return {
+        message: `Customer: ${flow.partyName ?? "Selected"}. Now select an existing sellable item for this ${docLabel}, or register a new item in Item Management.`,
+        choices: [],
+      };
+    }
+    case GuidedSteps.SalesItemRegisterName:
+      return {
+        message: flow.pendingItemName
+          ? `"${flow.pendingItemName}" is not in Item Management yet. Confirm or type the Item Name to register it:`
+          : "Let's register a new Item in Item Management. What is the Item Name?",
+        choices: flow.pendingItemName
+          ? [{ label: `Use "${flow.pendingItemName}"`, value: flow.pendingItemName }]
+          : [],
+      };
+    case GuidedSteps.SalesItemRegisterType:
+      return {
+        message: `Select the Item Type for "${flow.pendingItemName ?? "this item"}":`,
+        choices: toChoices(ItemTypeOptions),
+      };
+    case GuidedSteps.SalesItemRegisterCategory:
+      return {
+        message: `Select an active Item Category for "${flow.pendingItemName ?? "this item"}":`,
+        choices: [],
+      };
+    case GuidedSteps.SalesItemRegisterUom:
+      return {
+        message: `Select a Unit of Measurement (UOM) for "${flow.pendingItemName ?? "this item"}":`,
+        choices: [],
+      };
+    case GuidedSteps.SalesItemRegisterPrice:
+      return {
+        message: `Enter the Selling Price / Standard Cost (PHP) for "${flow.pendingItemName ?? "this item"}":`,
+        choices: toChoices(["100", "500", "1000"]),
+      };
+    case GuidedSteps.SalesItemQuantity:
+      return {
+        message: `How many "${flow.description ?? "units"}" (${flow.uom || "PC"}) should I add${flow.cost ? ` at PHP ${flow.cost.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} each` : ""}?`,
+        choices: toChoices(["1", "5", "10", "Enter another quantity"]),
+      };
+    case GuidedSteps.CrPaymentMethod:
+      return {
+        message: flow.defaultPaymentTypeName
+          ? `Choose a Payment Method for ${flow.partyName}. The Customer's saved default (${flow.defaultPaymentTypeName}) is listed first.`
+          : `Choose a Payment Method for ${flow.partyName}, or finish this choice in the ${getSalesDocumentLabel(flow.document)} form.`,
+        choices: [{ label: "Choose later in the form", value: "__skip_payment_method__" }],
+      };
+    case GuidedSteps.CrAmount:
+      return {
+        message: `What is the ${
+          flow.document === GuidedDocuments.OfficialReceipt ||
+          flow.document === GuidedDocuments.AcknowledgementReceipt ||
+          flow.document === GuidedDocuments.ProvisionalReceipt
+            ? "receipt"
+            : "collection"
+        } amount (PHP) from ${flow.partyName}? You can also skip and enter it in the form.`,
+        choices: [
+          { label: "Skip amount", value: "__skip__" },
+          { label: "1,000", value: "1000" },
+          { label: "5,000", value: "5000" },
+          { label: "10,000", value: "10000" },
+        ],
+      };
   }
 }
 
@@ -2999,7 +4775,89 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.PoSourceChoice:
     case GuidedSteps.ApvSourceChoice:
     case GuidedSteps.DvSourceChoice:
+    case GuidedSteps.SoSourceChoice:
+    case GuidedSteps.SiSourceChoice:
+    case GuidedSteps.DrSourceChoice:
+    case GuidedSteps.CrSourceChoice:
+    case GuidedSteps.OrSourceChoice:
+    case GuidedSteps.ArSourceChoice:
+    case GuidedSteps.PvrSourceChoice:
       return null;
+    case GuidedSteps.SalesParty:
+      if (flow.document === GuidedDocuments.SalesQuotation) return null;
+      if (flow.document === GuidedDocuments.SalesOrder) return { ...flow, step: GuidedSteps.SoSourceChoice };
+      if (flow.document === GuidedDocuments.SalesInvoice) return { ...flow, step: GuidedSteps.SiSourceChoice };
+      if (flow.document === GuidedDocuments.DeliveryReceipt) return { ...flow, step: GuidedSteps.DrSourceChoice };
+      if (flow.document === GuidedDocuments.CollectionReceipt) return { ...flow, step: GuidedSteps.CrSourceChoice };
+      if (flow.document === GuidedDocuments.OfficialReceipt) return { ...flow, step: GuidedSteps.OrSourceChoice };
+      if (flow.document === GuidedDocuments.AcknowledgementReceipt) return { ...flow, step: GuidedSteps.ArSourceChoice };
+      if (flow.document === GuidedDocuments.ProvisionalReceipt) return { ...flow, step: GuidedSteps.PvrSourceChoice };
+      return null;
+    case GuidedSteps.SelectSalesQuotation:
+      return { ...flow, step: GuidedSteps.SoSourceChoice };
+    case GuidedSteps.SelectDeliveryReceipt:
+    case GuidedSteps.SelectSalesOrderForSi:
+      return { ...flow, step: GuidedSteps.SiSourceChoice };
+    case GuidedSteps.SelectSalesOrder:
+    case GuidedSteps.SelectSalesInvoiceForDr:
+      return { ...flow, step: GuidedSteps.DrSourceChoice };
+    case GuidedSteps.SelectSalesInvoice:
+      return {
+        ...flow,
+        step:
+          flow.document === GuidedDocuments.ProvisionalReceipt
+            ? GuidedSteps.PvrSourceChoice
+            : flow.document === GuidedDocuments.AcknowledgementReceipt
+              ? GuidedSteps.ArSourceChoice
+              : flow.document === GuidedDocuments.OfficialReceipt
+                ? GuidedSteps.OrSourceChoice
+                : GuidedSteps.CrSourceChoice,
+      };
+    case GuidedSteps.SalesPartyRegisterClassification:
+      return { ...flow, step: GuidedSteps.SalesParty };
+    case GuidedSteps.SalesPartyRegisterEntityType:
+    case GuidedSteps.SalesPartyRegisterFirstName:
+      return { ...flow, step: GuidedSteps.SalesPartyRegisterClassification };
+    case GuidedSteps.SalesPartyRegisterName:
+      return { ...flow, step: GuidedSteps.SalesPartyRegisterEntityType };
+    case GuidedSteps.SalesPartyRegisterLastName:
+      return { ...flow, step: GuidedSteps.SalesPartyRegisterFirstName };
+    case GuidedSteps.SalesItem:
+      if (flow.salesItems?.length) {
+        return {
+          ...flow,
+          salesItems: flow.salesItems.slice(0, -1),
+          step: GuidedSteps.SalesItem,
+        };
+      }
+      return { ...flow, step: GuidedSteps.SalesParty };
+    case GuidedSteps.SalesItemRegisterName:
+      return { ...flow, step: GuidedSteps.SalesItem };
+    case GuidedSteps.SalesItemRegisterType:
+      return { ...flow, step: GuidedSteps.SalesItemRegisterName };
+    case GuidedSteps.SalesItemRegisterCategory:
+      return { ...flow, step: GuidedSteps.SalesItemRegisterType };
+    case GuidedSteps.SalesItemRegisterUom:
+      return { ...flow, step: GuidedSteps.SalesItemRegisterCategory };
+    case GuidedSteps.SalesItemRegisterPrice:
+      return { ...flow, step: GuidedSteps.SalesItemRegisterUom };
+    case GuidedSteps.SalesItemQuantity:
+      return {
+        ...flow,
+        description: undefined,
+        itemId: undefined,
+        itemCode: undefined,
+        barcode: undefined,
+        itemCategory: undefined,
+        quantity: undefined,
+        uom: undefined,
+        cost: undefined,
+        step: GuidedSteps.SalesItem,
+      };
+    case GuidedSteps.CrPaymentMethod:
+      return { ...flow, step: GuidedSteps.SalesParty };
+    case GuidedSteps.CrAmount:
+      return { ...flow, step: GuidedSteps.CrPaymentMethod };
     case GuidedSteps.ItemDescription:
       if (flow.items?.length && !flow.description) {
         const previousItem = flow.items[flow.items.length - 1];
@@ -3084,6 +4942,81 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
   }
 }
 
+function isSalesGuidedDocument(document: GuidedDocument) {
+  return (
+    document === GuidedDocuments.SalesQuotation ||
+    document === GuidedDocuments.SalesOrder ||
+    document === GuidedDocuments.SalesInvoice ||
+    document === GuidedDocuments.DeliveryReceipt ||
+    document === GuidedDocuments.CollectionReceipt ||
+    document === GuidedDocuments.OfficialReceipt ||
+    document === GuidedDocuments.AcknowledgementReceipt ||
+    document === GuidedDocuments.ProvisionalReceipt
+  );
+}
+
+function getSalesDocumentLabel(document: GuidedDocument) {
+  switch (document) {
+    case GuidedDocuments.SalesQuotation:
+      return "Sales Quotation";
+    case GuidedDocuments.SalesOrder:
+      return "Sales Order";
+    case GuidedDocuments.SalesInvoice:
+      return "Sales Invoice";
+    case GuidedDocuments.DeliveryReceipt:
+      return "Delivery Receipt";
+    case GuidedDocuments.CollectionReceipt:
+      return "Collection Receipt";
+    case GuidedDocuments.OfficialReceipt:
+      return "Official Receipt";
+    case GuidedDocuments.AcknowledgementReceipt:
+      return "Acknowledgement Receipt";
+    case GuidedDocuments.ProvisionalReceipt:
+      return "Provisional Receipt";
+    default:
+      return "Sales Document";
+  }
+}
+
+function getSalesDocumentShortLabel(document: GuidedDocument) {
+  switch (document) {
+    case GuidedDocuments.SalesQuotation:
+      return "SQ";
+    case GuidedDocuments.SalesOrder:
+      return "SO";
+    case GuidedDocuments.SalesInvoice:
+      return "SI";
+    case GuidedDocuments.DeliveryReceipt:
+      return "DR";
+    case GuidedDocuments.CollectionReceipt:
+      return "CR";
+    case GuidedDocuments.OfficialReceipt:
+      return "OR";
+    case GuidedDocuments.AcknowledgementReceipt:
+      return "AR";
+    case GuidedDocuments.ProvisionalReceipt:
+      return "PR";
+    default:
+      return "Draft";
+  }
+}
+
+function matchSalesGuidedIntent(input: string): GuidedDocument | null {
+  const normalized = input.trim().toLowerCase();
+  if (!/^(prepare|create|new|start|draft|automate|make)\b/.test(normalized)) {
+    return null;
+  }
+  if (/\b(sq|sales quotation|quotation)\b/.test(normalized)) return GuidedDocuments.SalesQuotation;
+  if (/\b(so|sales order)\b/.test(normalized)) return GuidedDocuments.SalesOrder;
+  if (/\b(si|sales invoice)\b/.test(normalized)) return GuidedDocuments.SalesInvoice;
+  if (/\b(dr|delivery receipt)\b/.test(normalized)) return GuidedDocuments.DeliveryReceipt;
+  if (/\b(cr|collection receipt)\b/.test(normalized)) return GuidedDocuments.CollectionReceipt;
+  if (/\b(or|official receipt)\b/.test(normalized)) return GuidedDocuments.OfficialReceipt;
+  if (/\b(ar|acknowledgement receipt|acknowledgment receipt)\b/.test(normalized)) return GuidedDocuments.AcknowledgementReceipt;
+  if (/\b(pvr|provisional receipt)\b/.test(normalized)) return GuidedDocuments.ProvisionalReceipt;
+  return null;
+}
+
 function getConfirmChoices(): AiAssistantSuggestedChoice[] {
   return [
     { label: "Prepare draft", value: "__prepare__" },
@@ -3110,6 +5043,59 @@ function createPurchaseRequestItemChoice(item: ItemRecord): AiAssistantSuggested
       description,
       uom: item.uom,
       cost: item.costPrice,
+    },
+  };
+}
+
+function createSalesItemPrefillFromRecord(item: ItemRecord): AiAssistantSalesItemPrefill {
+  const promoPrice = item.promoPrice ?? 0;
+  const wholesalePrice = item.wholesalePrice ?? 0;
+  const sellingPrice = item.sellingPrice > 0 ? item.sellingPrice : promoPrice > 0 ? promoPrice : wholesalePrice > 0 ? wholesalePrice : item.costPrice;
+  return {
+    itemId: item.id,
+    itemCode: item.code.trim(),
+    barcode: item.barcode,
+    itemCategory: item.category,
+    description: item.name.trim(),
+    uom: item.uom || "PC",
+    itemPrice: sellingPrice,
+  };
+}
+
+function createSalesItemChoice(item: ItemRecord): AiAssistantSuggestedChoice {
+  const salesItem = createSalesItemPrefillFromRecord(item);
+  const formattedPrice = (salesItem.itemPrice ?? 0).toLocaleString("en-PH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  return {
+    label: `${salesItem.description} · ${salesItem.itemCode} · PHP ${formattedPrice}`,
+    value: salesItem.description ?? item.name,
+    salesItem,
+  };
+}
+
+function createItemCategoryChoice(category: ItemSetupRecord): AiAssistantSuggestedChoice {
+  return {
+    label: category.code ? `${category.name} · ${category.code}` : category.name,
+    value: category.name,
+    category: {
+      id: category.id,
+      name: category.name,
+    },
+  };
+}
+
+function createItemUomChoice(unit: { name: string; value: string; description?: string }): AiAssistantSuggestedChoice {
+  const symbol = unit.description?.trim() || unit.name.trim();
+  return {
+    label: unit.description ? `${unit.name} (${unit.description})` : unit.name,
+    value: symbol,
+    uomOption: {
+      id: unit.value,
+      name: unit.name,
+      symbol,
     },
   };
 }
@@ -3208,6 +5194,13 @@ function getNextRequestedItem(flow: GuidedFlow) {
   return flow.requestedItems?.[flow.requestedItemIndex + 1];
 }
 
+function createCustomerPartyChoice(party: PartyLookupOption): AiAssistantSuggestedChoice {
+  return {
+    label: `${party.partyName} · ${party.partyCode}`,
+    value: party.partyCode,
+    party: createGuidedParty(party),
+  };
+}
 function createPartyChoice(party: PartyLookupOption): AiAssistantSuggestedChoice {
   return {
     label: `${party.partyName} · ${party.partyCode}${party.defaultPaymentTypeName ? ` · Default: ${party.defaultPaymentTypeName}` : ""}`,
@@ -3221,6 +5214,8 @@ function createGuidedParty(party: PartyLookupOption): GuidedParty {
     id: party.partyId,
     code: party.partyCode,
     name: party.partyName,
+    contactPerson: party.contactPerson,
+    contactNo: party.contactNo,
     defaultPaymentTypeId: party.defaultPaymentTypeId,
     defaultPaymentTypeName: party.defaultPaymentTypeName,
   };
@@ -3284,6 +5279,66 @@ function createPurchaseRequestSourceChoice(request: PurchaseRequestRecord): AiAs
   };
 }
 
+function createSalesQuotationSourceChoice(quotation: SalesQuotationRecord): AiAssistantSuggestedChoice {
+  return {
+    label: `${quotation.transNo} · ${quotation.partyName}`,
+    value: quotation.transNo,
+    record: {
+      id: quotation.id,
+      transactionNo: quotation.transNo,
+      kind: GuidedDocuments.SalesQuotation,
+    },
+  };
+}
+
+function createSalesOrderSourceChoice(order: SalesOrderRecord): AiAssistantSuggestedChoice {
+  return {
+    label: `${order.transNo} · ${order.partyName}`,
+    value: order.transNo,
+    record: {
+      id: order.id,
+      transactionNo: order.transNo,
+      kind: GuidedDocuments.SalesOrder,
+    },
+  };
+}
+
+function createDeliveryReceiptSourceChoice(receipt: DeliveryReceiptRecord): AiAssistantSuggestedChoice {
+  return {
+    label: `${receipt.transactionNo} · ${receipt.customerName}`,
+    value: receipt.transactionNo,
+    record: {
+      id: receipt.id,
+      transactionNo: receipt.transactionNo,
+      kind: GuidedDocuments.DeliveryReceipt,
+    },
+  };
+}
+
+function createSalesInvoiceForDrSourceChoice(invoice: SalesInvoiceRecord): AiAssistantSuggestedChoice {
+  return {
+    label: `${invoice.invoiceNo} · ${invoice.customerName}`,
+    value: invoice.invoiceNo,
+    record: {
+      id: invoice.id,
+      transactionNo: invoice.invoiceNo,
+      kind: GuidedDocuments.SalesInvoice,
+    },
+  };
+}
+
+function createCrSalesInvoiceSourceChoice(candidate: CollectionReceiptCopyFromRecord): AiAssistantSuggestedChoice {
+  return {
+    label: `${candidate.sourceNo} · ${candidate.partyName} · ${candidate.currency ?? "PHP"} ${candidate.amount}`,
+    value: candidate.sourceNo,
+    record: {
+      id: candidate.sourceRecordId ?? candidate.id,
+      transactionNo: candidate.sourceNo,
+      kind: GuidedDocuments.SalesInvoice,
+    },
+  };
+}
+
 function createApvSourceChoice(candidate: AccountsPayableVoucherCopyFromCandidate): AiAssistantSuggestedChoice {
   const availableAmount = Number(candidate.availableAmount) || 0;
   const formattedAmount = availableAmount.toLocaleString("en-PH", {
@@ -3324,8 +5379,40 @@ function formatPurchaseRequestItems(items: AiAssistantPurchaseRequestItemPrefill
   return `${items.length} item${items.length === 1 ? "" : "s"}: ${itemSummary}${moreItems}`;
 }
 
+function formatSalesItemsSummary(items: AiAssistantSalesItemPrefill[]) {
+  const itemSummary = items
+    .slice(0, 4)
+    .map((item) => `${item.quantity ?? 1} ${item.uom ?? "PC"} ${item.description ?? ""}`.trim())
+    .join("; ");
+  const moreItems = items.length > 4 ? `; and ${items.length - 4} more` : "";
+
+  return `${items.length} item${items.length === 1 ? "" : "s"} (${itemSummary}${moreItems})`;
+}
+
 function formatProjectName(projectName: string, projectCode?: string) {
   return projectCode ? `${projectName} (${projectCode})` : projectName;
+}
+
+function createFallbackNextPartyCode(records: PartyInformationRecord[]) {
+  const nextNumber =
+    records.reduce((highest, record) => {
+      const match = record.partyCodeNo.match(/(\d+)$/);
+      const number = match ? Number.parseInt(match[1], 10) : Number.NaN;
+      return Number.isFinite(number) ? Math.max(highest, number) : highest;
+    }, 0) + 1;
+
+  return `PM${nextNumber.toString().padStart(6, "0")}`;
+}
+
+function createFallbackNextItemCode(existingCodes: readonly string[]) {
+  const nextNumber =
+    existingCodes.reduce((highest, code) => {
+      const match = code.match(/(\d+)$/);
+      const number = match ? Number.parseInt(match[1], 10) : Number.NaN;
+      return Number.isFinite(number) ? Math.max(highest, number) : highest;
+    }, 0) + 1;
+
+  return `ITM-${nextNumber.toString().padStart(4, "0")}`;
 }
 
 function getMaxScrollTop(element: HTMLDivElement) {

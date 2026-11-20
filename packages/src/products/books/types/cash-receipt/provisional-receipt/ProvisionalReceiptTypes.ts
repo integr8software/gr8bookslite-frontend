@@ -91,7 +91,16 @@ export type ProvisionalReceiptTotals = {
   vatExempt: number;
 };
 
+export type ProvisionalReceiptSourceReference = {
+  moduleCode: "SQ" | "SO" | "DR";
+  moduleRefNo: string;
+  sourceModule: string;
+  sourceRecordId?: string;
+};
+
 export type ProvisionalReceiptCopyFromRecord = AppCopyFromRecord & {
+  sourceRecordId?: string;
+  sourceReferences?: ProvisionalReceiptSourceReference[];
   customerName?: string;
   partyCode?: string;
   paymentType?: string;

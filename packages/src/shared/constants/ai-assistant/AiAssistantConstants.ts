@@ -7,6 +7,12 @@ export const AiAssistantDisbursementVoucherPrefillStorageKey = "gr8books.aiAssis
 
 export const AiAssistantSalesQuotationPrefillStorageKey = "gr8books.aiAssistant.salesQuotationPrefill";
 
+export const AiAssistantSalesOrderPrefillStorageKey = "gr8books.aiAssistant.salesOrderPrefill";
+
+export const AiAssistantSalesInvoicePrefillStorageKey = "gr8books.aiAssistant.salesInvoicePrefill";
+
+export const AiAssistantDeliveryReceiptPrefillStorageKey = "gr8books.aiAssistant.deliveryReceiptPrefill";
+
 export const AiAssistantTermsMaintenancePendingActionStorageKey = "gr8books.aiAssistant.TermsMaintenancePendingAction";
 
 export const AiAssistantTermsMaintenanceActionEvent = "gr8books:ai-assistant:terms-maintenance-action";
@@ -19,7 +25,7 @@ export const AiAssistantLauncherPositionStorageKey = "gr8books.aiAssistant.launc
 
 export const AiAssistantChatStorageVersionKey = "gr8books.aiAssistant.chatStorageVersion";
 
-export const AiAssistantChatStorageVersion = "neo-ai-organized-modules-v5";
+export const AiAssistantChatStorageVersion = "neo-ai-organized-modules-v9";
 
 export const AiAssistantMaxStoredMessages = 20;
 
@@ -30,7 +36,7 @@ export const AiAssistantName = "Neo AI";
 export const AiAssistantSubtitle = "Guide, explain, open modules";
 
 export const AiAssistantWelcomeMessage =
-  "Hi, I'm Neo AI. I can guide you through a Purchase Request, Purchase Order, Accounts Payable Voucher, or Disbursement Voucher, explain modules, and open the right page. How can I help?";
+  "Hi, I'm Neo AI. I can guide you through Sales (SQ, SO, DR, SI, CR, OR, AR, PR) and Purchasing (PR, PO, APV, DV) workflows, explain modules, and open the right page. How can I help?";
 
 export const AiAssistantInputPlaceholder = "Ask: Open Charts of Accounts";
 

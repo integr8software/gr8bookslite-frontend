@@ -57,6 +57,7 @@ export function useSalesQuotationActionPage() {
   const temporaryTransactionNumberPreview = salesQuotationNumberSetup
     ? `${salesQuotationNumberSetup.prefix}TMP-${String(salesQuotationNumberSetup.temporaryCurrentNumber ?? salesQuotationNumberSetup.startingNumber).padStart(salesQuotationNumberSetup.padding, "0")}${salesQuotationNumberSetup.suffix}`
     : "";
+  const assistantRequest = searchParams.get("assistantRequest");
   const assistantPrefill = mode === SalesQuotationAddMode && searchParams.get("assistant") === "1" ? loadAssistantSalesQuotationPrefill() : null;
   const [values, setValues] = useState<SalesQuotationFormValues>(() => {
     const initialValues = createSalesQuotationFormValues(existingRequest);
@@ -117,16 +118,23 @@ export function useSalesQuotationActionPage() {
   }, [existingRequest, mode]);
 
   useEffect(() => {
-    if (!assistantPrefill) {
+    if (mode !== SalesQuotationAddMode || searchParams.get("assistant") !== "1") {
       return;
     }
 
-    clearAssistantSalesQuotationPrefill();
-  }, [assistantPrefill]);
+    const latestPrefill = loadAssistantSalesQuotationPrefill();
+    if (latestPrefill) {
+      setValues((current) => applyAssistantSalesQuotationPrefill(current, latestPrefill));
+      clearAssistantSalesQuotationPrefill();
+    } else if (assistantPrefill) {
+      clearAssistantSalesQuotationPrefill();
+    }
+  }, [assistantPrefill, assistantRequest, mode, searchParams]);
 
   const previewRecord = useMemo(() => createSalesQuotationRecord({ ...values, items: effectiveItems }, params.recordId ?? "preview"), [effectiveItems, params.recordId, values]);
   const draft = useModuleDraft({
     enabled: !isReadonly && (mode === SalesQuotationAddMode || Boolean(initialEditValues)),
+    restoreOnMount: !assistantPrefill && searchParams.get("assistant") !== "1",
     initialValues: initialEditValues,
     key: createModuleDraftKey({
       mode,
@@ -358,19 +366,28 @@ function applyAssistantSalesQuotationPrefill(
 ): SalesQuotationFormValues {
   const items =
     prefill.items && prefill.items.length > 0
-      ? prefill.items.map((item) => ({
-          ...emptySalesQuotationItem,
-          id: createSalesQuotationId("item"),
-          itemName: item.description ?? "",
-          quantity: Number(item.quantity) || 1,
-          uom: item.uom || "PC",
-          itemPrice: Number(item.itemPrice) || 0,
-        }))
+      ? prefill.items.map((item) =>
+          recalculateSalesQuotationItem({
+            ...emptySalesQuotationItem,
+            id: createSalesQuotationId("item"),
+            itemId: item.itemId ?? "",
+            itemCode: item.itemCode ?? "",
+            barcode: item.barcode ?? "",
+            itemCategory: item.itemCategory ?? "",
+            itemName: item.description ?? "",
+            quantity: Number(item.quantity) || 1,
+            uom: item.uom || "PC",
+            itemPrice: Number(item.itemPrice) || 0,
+            vatInclusive: values.vatInclusiveMode === "VAT Inc" ? "True" : "False",
+          }),
+        )
       : values.items;
 
   return {
     ...values,
+    partyCode: prefill.partyCode || values.partyCode,
     partyName: prefill.partyName || values.partyName,
+    partyAddress: prefill.partyAddress || values.partyAddress,
     forDepartment: prefill.department || values.forDepartment,
     remarks: prefill.remarks || values.remarks,
     items,

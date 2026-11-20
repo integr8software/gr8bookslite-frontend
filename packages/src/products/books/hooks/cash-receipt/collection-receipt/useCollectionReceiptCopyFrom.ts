@@ -10,6 +10,7 @@ const sourceCodes = {
   "Billing statement": "billing-statement",
   "Statement of account": "billing-statement",
   "Sales Invoice": "sales-invoice",
+  "Sales invoice": "sales-invoice",
   "Service Invoice": "service-invoice",
 } as const;
 

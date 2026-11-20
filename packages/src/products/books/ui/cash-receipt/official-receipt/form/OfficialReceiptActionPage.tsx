@@ -22,7 +22,12 @@ import {
 } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceipt";
 
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
+import { SalesInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
+import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { useCollectionReceiptCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptCopyFrom";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
@@ -31,6 +36,7 @@ import type {
   OfficialReceiptActionMode,
   OfficialReceiptCopyFromRecord,
   OfficialReceiptLinkedReferenceOptions,
+  OfficialReceiptSourceReference,
 } from "@gr8books/frontend/products/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
 import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
@@ -38,7 +44,7 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { OfficialReceiptActionHeader } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/form/OfficialReceiptActionHeader";
 import { OfficialReceiptDetailsForm } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/form/OfficialReceiptDetailsForm";
 import { OfficialReceiptEntries } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/entries/OfficialReceiptEntries";
-import { calculateOfficialReceiptTotals, formatOfficialReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipt/official-receipt/OfficialReceiptData";
+import { calculateOfficialReceiptTotals, formatOfficialReceiptAmount, OfficialReceiptCopySources } from "@gr8books/frontend/products/books/data/cash-receipt/official-receipt/OfficialReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { OfficialReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/overview/OfficialReceiptNotFound";
 import { openOfficialReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/reports/OfficialReceiptPdf";
@@ -51,6 +57,7 @@ import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/finan
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { useCashAdvanceReturnSummary } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceReturnSummary";
 import { CashAdvanceReturnSummarySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/settlement/CashAdvanceReturnSummarySection";
+import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 
@@ -87,12 +94,18 @@ function OfficialReceiptActionInner<TReceipt>({
 }: OfficialReceiptActionPageProps<TReceipt> = {}) {
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
+  const sourceKey = searchParams.get("source")?.replaceAll("-", " ").toLowerCase() ?? null;
+  const sourceId = searchParams.get("sourceId");
+  const sourceNo = searchParams.get("sourceNo");
   const sourceCaNo = searchParams.get("sourceCaNo") ?? (searchParams.get("assistantSourceCode") === "CA" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const autoCopiedRefundRef = useRef("");
   const appliedServiceInvoiceRef = useRef<string | null>(null);
+  const appliedSourceId = useRef<string | null>(null);
+  const billingCopyFrom = useCollectionReceiptCopyFrom(activeBranchId);
   const [activeCopyFromSource, setActiveCopyFromSource] = useState<string | null>(null);
+  const [selectedCopyFromIds, setSelectedCopyFromIds] = useState<string[]>([]);
   const pathname = usePathname();
   const router = useRouter();
   const mode = getModeFromPathname(pathname);
@@ -106,8 +119,16 @@ function OfficialReceiptActionInner<TReceipt>({
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add" && Boolean(sourceCaNo),
   });
   const refundCopyRecords = useMemo(() => (refundCandidatesQuery.data ?? []).map(mapCashAdvanceRefundCopyRecord), [refundCandidatesQuery.data]);
-  const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...refundCopyRecords, ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : [])];
-  const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), "Cash Advance Refund", ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : [])];
+  const availableCopyFromRecords: OfficialReceiptCopyFromRecord[] = [
+    ...(copyFromRecords ?? billingCopyFrom.records).filter((record) => record.source !== JournalVoucherCopyFromSource),
+    ...refundCopyRecords,
+    ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : []),
+  ];
+  const copyFromSourcesWithSettlement = [
+    ...(copyFromSources ?? OfficialReceiptCopySources).filter((source) => source !== JournalVoucherCopyFromSource),
+    "Cash Advance Refund",
+    ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : []),
+  ];
   // Add mode has no recordId until navigation; without the saved id the refetched CA settlement counts this receipt twice (flashes Over-Returned).
   const [savedReceiptId, setSavedReceiptId] = useState<string>();
   const receiptForm = useOfficialReceiptActionForm(
@@ -120,6 +141,16 @@ function OfficialReceiptActionInner<TReceipt>({
           moduleCode: "OR", moduleLabel: receiptLabel, documentNo: savedReceipt.transactionNo || savedReceipt.receiptNo, referenceId: savedReceipt.id,
           returnTo: `${baseHref}/view/${savedReceipt.id}`, navigate: router.push,
         });
+      }
+      if (mode === "add") {
+        const workflowQuery = new URLSearchParams();
+        for (const key of ["source", "sourceId", "sourceNo"] as const) {
+          const value = searchParams.get(key);
+          if (value) workflowQuery.set(key, value);
+        }
+        const queryString = workflowQuery.toString();
+        router.replace(`${baseHref}/view/${savedReceipt.id}${queryString ? `?${queryString}` : ""}`);
+        return;
       }
       router.replace(`${baseHref}/view/${savedReceipt.id}`);
     },
@@ -136,6 +167,45 @@ function OfficialReceiptActionInner<TReceipt>({
     if (serviceInvoiceSource.copyRecord) receiptForm.applyCopyFrom([serviceInvoiceSource.copyRecord.id]);
     else toast.error(serviceInvoiceSource.isUnposted ? "Post the Service Invoice before preparing a receipt." : "Could not load the Service Invoice.");
   }, [sourceServiceInvoiceId, serviceInvoiceSource.copyRecord, serviceInvoiceSource.isFetched, serviceInvoiceSource.isUnposted, receiptForm.applyCopyFrom]);
+
+  useEffect(() => {
+    if (mode !== "add" || !sourceKey || sourceKey === "service invoice" || (!sourceId && !sourceNo) || copyFromRecords) return;
+    const source = copyFromSourcesWithSettlement.find((candidate) => candidate.toLowerCase() === sourceKey);
+    if (source && source !== "Cash Advance Refund") {
+      void billingCopyFrom.loadSource(source, sourceId ? { sourceId } : { search: sourceNo ?? "" })
+        .catch(() => toast.error("Could not load the linked source record."));
+    }
+  }, [mode, sourceKey, sourceId, sourceNo, copyFromRecords, activeBranchId]);
+
+  const referenceNumbers = receiptForm.values.referenceNo.split(",").map((value) => value.trim()).filter(Boolean);
+  const selectedSourceRecords = referenceNumbers.flatMap((referenceNo) => {
+    const record = availableCopyFromRecords.find((candidate) => candidate.sourceNo === referenceNo);
+    return record ? [record] : [];
+  });
+  const selectedSalesInvoiceRecord = availableCopyFromRecords.find(
+    (record) => record.source.toLowerCase() === "sales invoice" && selectedCopyFromIds.includes(record.id),
+  );
+  const linkedSourceRecord =
+    availableCopyFromRecords.find((record) => record.source.toLowerCase() === sourceKey && record.sourceRecordId === sourceId) ??
+    selectedSalesInvoiceRecord ??
+    selectedSourceRecords[0];
+  const isSalesInvoiceSource = linkedSourceRecord?.source.toLowerCase() === "sales invoice" || sourceKey === "sales invoice";
+  const showSalesInvoiceFlow = Boolean(selectedSalesInvoiceRecord || (sourceKey === "sales invoice" && (sourceId || sourceNo)));
+  const salesInvoiceSourceReferences = isSalesInvoiceSource ? (linkedSourceRecord?.sourceReferences ?? []) : [];
+
+  useEffect(() => {
+    if (mode !== "add" || !sourceId || !sourceKey || sourceKey === "service invoice" || appliedSourceId.current === sourceId) return;
+    if (receiptForm.restoredLocalDraftRef.current) {
+      appliedSourceId.current = sourceId;
+      return;
+    }
+    const sourceRecord = availableCopyFromRecords.find(
+      (record) => record.source.toLowerCase() === sourceKey && record.sourceRecordId === sourceId,
+    );
+    if (!sourceRecord) return;
+    receiptForm.applyCopyFrom([sourceRecord.id]);
+    appliedSourceId.current = sourceId;
+  }, [availableCopyFromRecords, mode, receiptForm.applyCopyFrom, sourceId, sourceKey]);
   useEffect(() => {
     if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || !refundCandidatesQuery.isFetchedAfterMount || refundCandidatesQuery.isFetching || autoCopiedRefundRef.current === sourceCaNo) return;
     if (receiptForm.restoredLocalDraftRef.current || receiptForm.values.cashAdvanceRefundNo?.toLowerCase() === sourceCaNo.toLowerCase()) {
@@ -196,17 +266,27 @@ function OfficialReceiptActionInner<TReceipt>({
           hasDiscardableChanges={receiptForm.hasDiscardableChanges}
           copyFromRecords={availableCopyFromRecords}
           copyFromSources={copyFromSourcesWithSettlement}
-          isCopyFromLoading={activeCopyFromSource === "Cash Advance Refund" && refundCandidatesQuery.isFetching}
+          isCopyFromLoading={activeCopyFromSource === "Cash Advance Refund" ? refundCandidatesQuery.isFetching : billingCopyFrom.loadingSource !== null}
           onCopyFromSourceOpen={async (source) => {
             setActiveCopyFromSource(source);
-            if (source !== "Cash Advance Refund") return;
-            const result = await refundCandidatesQuery.refetch();
-            if (result.isError) toast.error("Could not load refund records.");
+            try {
+              if (source === "Cash Advance Refund") {
+                const result = await refundCandidatesQuery.refetch();
+                if (result.isError) toast.error("Could not load refund records.");
+              } else if (!copyFromRecords) {
+                await billingCopyFrom.loadSource(source);
+              }
+            } catch {
+              toast.error("Could not load Copy From records.");
+            }
           }}
           mode={mode}
           receiptLabel={receiptLabel}
           values={receiptForm.values}
-          onCopyFrom={receiptForm.applyCopyFrom}
+          onCopyFrom={(recordIds) => {
+            receiptForm.applyCopyFrom(recordIds);
+            setSelectedCopyFromIds(recordIds);
+          }}
           onPreview={() => setIsReportPreviewOpen(true)}
           onSubmit={() => receiptForm.requestSubmit(false)}
           isSubmitting={receiptForm.isSubmitting}
@@ -214,13 +294,57 @@ function OfficialReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
-        {/* Cash Advance refunds use the CA process; other receipts use the shared receipt workflow. */}
-        {recordId || receiptForm.values.cashAdvanceRefundId ? <OfficialReceiptProcessTracker
-          documentId={recordId}
-          receiptNo={receiptForm.values.receiptNo}
-          copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]}
-          fallback={<ReceiptWorkflowTracker code="OR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
-        /> : <ReceiptWorkflowTracker code="OR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
+        {/* Cash Advance refunds use the CA process; Sales Invoice copy uses the SQ -> SO -> DR -> SI -> OR tracker; other receipts use the shared receipt workflow. */}
+        {showSalesInvoiceFlow ? (
+          <ModuleTransactionTracker
+            currentStep="OR"
+            steps={[
+              ...(["SQ", "SO", "DR"] as const).map((code) => {
+                const reference = salesInvoiceSourceReferences.find((item) => item.moduleCode === code);
+                const label = code === "SQ" ? "Sales Quotation" : code === "SO" ? "Sales Order" : "Delivery Receipt";
+                return {
+                  code,
+                  label,
+                  documentNo: reference?.moduleRefNo,
+                  href: (reference && getSalesInvoiceSourceHref(reference)) || {
+                    SQ: SalesQuotationHref,
+                    SO: SalesOrderHref,
+                    DR: DeliveryReceiptHref,
+                  }[code],
+                };
+              }),
+              {
+                code: "SI",
+                label: "Sales Invoice",
+                documentNo:
+                  linkedSourceRecord?.source.toLowerCase() === "sales invoice"
+                    ? linkedSourceRecord.sourceNo
+                    : isSalesInvoiceSource
+                      ? receiptForm.values.referenceNo || sourceNo || undefined
+                      : undefined,
+                href:
+                  linkedSourceRecord?.source.toLowerCase() === "sales invoice" && linkedSourceRecord.sourceRecordId
+                    ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
+                    : SalesInvoiceHref,
+              },
+              {
+                code: "OR",
+                label: receiptLabel,
+                documentNo: receiptForm.values.receiptNo,
+                href: recordId ? `${baseHref}/view/${recordId}` : undefined,
+              },
+            ]}
+          />
+        ) : recordId || receiptForm.values.cashAdvanceRefundId ? (
+          <OfficialReceiptProcessTracker
+            documentId={recordId}
+            receiptNo={receiptForm.values.receiptNo}
+            copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]}
+            fallback={<ReceiptWorkflowTracker code="OR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
+          />
+        ) : (
+          <ReceiptWorkflowTracker code="OR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />
+        )}
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <OfficialReceiptDetailsForm
@@ -394,6 +518,16 @@ function OfficialReceiptActionInner<TReceipt>({
       />
     </>
   );
+}
+
+function getSalesInvoiceSourceHref(reference: OfficialReceiptSourceReference) {
+  if (!reference.sourceRecordId) return undefined;
+  const route = {
+    DR: DeliveryReceiptHref,
+    SO: SalesOrderHref,
+    SQ: SalesQuotationHref,
+  }[reference.moduleCode];
+  return `${route}/view/${reference.sourceRecordId}`;
 }
 
 function getModeFromPathname(pathname: string): OfficialReceiptActionMode {

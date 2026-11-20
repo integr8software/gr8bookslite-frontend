@@ -70,20 +70,47 @@ export type AiAssistantDvLineDraft = {
   amount: string;
 };
 
+export type AiAssistantSalesItemPrefill = {
+  itemId?: string;
+  itemCode?: string;
+  barcode?: string;
+  itemCategory?: string;
+  description?: string;
+  quantity?: number;
+  uom?: string;
+  itemPrice?: number;
+};
+
 export type AiAssistantSuggestedChoice = {
   label: string;
   value: string;
   document?:
     | "choose_purchase_document"
+    | "choose_sales_document"
+    | "choose_sales_or_document"
+    | "choose_sales_ar_document"
+    | "choose_sales_pr_document"
     | "purchase_request"
     | "purchase_order"
     | "accounts_payable_voucher"
-    | "disbursement_voucher";
+    | "disbursement_voucher"
+    | "sales_quotation"
+    | "sales_order"
+    | "sales_invoice"
+    | "delivery_receipt"
+    | "collection_receipt"
+    | "official_receipt"
+    | "acknowledgement_receipt"
+    | "provisional_receipt";
   item?: AiAssistantPurchaseRequestItemPrefill;
+  salesItem?: AiAssistantSalesItemPrefill;
   party?: {
     id: string;
     code: string;
     name: string;
+    address?: string;
+    contactPerson?: string;
+    contactNo?: string;
     defaultPaymentTypeId?: string;
     defaultPaymentTypeName?: string;
   };
@@ -92,23 +119,55 @@ export type AiAssistantSuggestedChoice = {
     code: string;
     name: string;
   };
+  category?: {
+    id: string;
+    name: string;
+  };
+  uomOption?: {
+    id: string;
+    name: string;
+    symbol: string;
+  };
   record?: {
     id: string;
     transactionNo: string;
-    kind: "purchase_request" | "purchase_order" | "accounts_payable_voucher";
+    kind:
+      | "purchase_request"
+      | "purchase_order"
+      | "accounts_payable_voucher"
+      | "sales_quotation"
+      | "sales_order"
+      | "sales_invoice"
+      | "delivery_receipt";
   };
 };
 
 export type AiAssistantSalesQuotationPrefill = {
+  partyId?: string;
+  partyCode?: string;
   partyName?: string;
+  partyAddress?: string;
+  contactPerson?: string;
+  contactNo?: string;
   department?: string;
   remarks?: string;
-  items?: Array<{
-    description?: string;
-    quantity?: number;
-    uom?: string;
-    itemPrice?: number;
-  }>;
+  items?: AiAssistantSalesItemPrefill[];
+};
+
+export type AiAssistantSalesOrderPrefill = AiAssistantSalesQuotationPrefill & {
+  sourceReferenceNo?: string;
+};
+
+export type AiAssistantSalesInvoicePrefill = AiAssistantSalesQuotationPrefill & {
+  sourceReferenceNo?: string;
+  soNo?: string;
+  drNo?: string;
+};
+
+export type AiAssistantDeliveryReceiptPrefill = AiAssistantSalesQuotationPrefill & {
+  sourceReferenceNo?: string;
+  soNo?: string;
+  warehouse?: string;
 };
 
 export type AiAssistantTermsMaintenanceAction = AiAssistantTermsMaintenanceActionDto;
@@ -133,14 +192,16 @@ export type AiAssistantApvLineDraft = {
 };
 
 export type AiAssistantTransactionPrefill = {
+  partyCode?: string;
   partyName?: string;
+  paymentMethod?: string;
+  paymentId?: string;
   purpose?: string;
   amount?: number;
   sourceModuleCode?: string;
   sourceReferenceNo?: string;
   expenseLines?: AiAssistantApvLine[];
   /** APV header choices from the chat; applied through the APV's own party and project selection. */
-  partyCode?: string;
   projectCode?: string;
   projectName?: string;
 };

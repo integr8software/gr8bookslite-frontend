@@ -5,15 +5,22 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import toast from "react-hot-toast";
 import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
+import { AiAssistantSalesOrderPrefillStorageKey } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { createSalesOrderFormValues, createSalesOrderRecord } from "@gr8books/frontend/products/books/data/sales/sales-order/SalesOrderData";
-import { createSalesQuotationFormValues, createSalesQuotationId, recalculateSalesQuotationItem } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
+import {
+  createSalesQuotationFormValues,
+  createSalesQuotationId,
+  emptySalesQuotationItem,
+  recalculateSalesQuotationItem,
+} from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { getPurchaseTransactionNumberSetup } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
+import type { AiAssistantSalesOrderPrefill } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import type { SalesQuotationRecord } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import { compareSalesFlowSources, earlierOpenSource } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
 import type { SalesOrderFormErrors, SalesOrderFormMode, SalesOrderFormValues, SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
@@ -105,8 +112,17 @@ export function useSalesOrderActionPage() {
   }, [activeBranchId, existingOrder?.id, orders, parties, quotations]);
 
   useEffect(() => {
-    setSourceSalesQuotationId(new URLSearchParams(window.location.search).get("sourceSalesQuotationId"));
-  }, []);
+    const search = new URLSearchParams(window.location.search);
+    setSourceSalesQuotationId(search.get("sourceSalesQuotationId"));
+
+    if (mode === SalesOrderAddMode && search.get("assistant") === "1") {
+      const prefill = loadAssistantSalesOrderPrefill();
+      if (prefill) {
+        setValues((current) => applyAssistantSalesOrderPrefill(current, prefill));
+        clearAssistantSalesOrderPrefill();
+      }
+    }
+  }, [mode]);
 
   useEffect(() => {
     if (mode !== SalesOrderAddMode || !temporaryNumberPreview) return;
@@ -235,4 +251,62 @@ function hasQuotationBalance(quotation: SalesQuotationRecord, orders: SalesOrder
     .filter((line) => line.sourceQuotationEntryId === item.id ||
       (!line.sourceQuotationEntryId && line.itemId === item.itemId && line.itemCode === item.itemCode && line.uom === item.uom))
     .reduce((total, line) => total + Number(line.quantity), 0) > 0.000001);
+}
+
+function loadAssistantSalesOrderPrefill() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const stored = window.localStorage.getItem(AiAssistantSalesOrderPrefillStorageKey);
+    return stored ? (JSON.parse(stored) as AiAssistantSalesOrderPrefill) : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearAssistantSalesOrderPrefill() {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.removeItem(AiAssistantSalesOrderPrefillStorageKey);
+}
+
+function applyAssistantSalesOrderPrefill(
+  values: SalesOrderFormValues,
+  prefill: AiAssistantSalesOrderPrefill,
+): SalesOrderFormValues {
+  const items =
+    prefill.items && prefill.items.length > 0
+      ? prefill.items.map((item) =>
+          recalculateSalesQuotationItem({
+            ...emptySalesQuotationItem,
+            id: createSalesQuotationId("item"),
+            itemId: item.itemId ?? "",
+            itemCode: item.itemCode ?? "",
+            barcode: item.barcode ?? "",
+            itemCategory: item.itemCategory ?? "",
+            itemName: item.description ?? "",
+            quantity: Number(item.quantity) || 1,
+            uom: item.uom || "PC",
+            itemPrice: Number(item.itemPrice) || 0,
+            vatInclusive: values.vatInclusiveMode === "VAT Inc" ? "True" : "False",
+          }),
+        )
+      : values.items;
+
+  return {
+    ...values,
+    partyCode: prefill.partyCode || values.partyCode,
+    partyName: prefill.partyName || values.partyName,
+    partyAddress: prefill.partyAddress || values.partyAddress,
+    contactPerson: prefill.contactPerson || values.contactPerson,
+    contactNo: prefill.contactNo || values.contactNo,
+    referenceNo: prefill.sourceReferenceNo || values.referenceNo,
+    forDepartment: prefill.department || values.forDepartment,
+    remarks: prefill.remarks || values.remarks,
+    items,
+  };
 }

@@ -14,7 +14,6 @@ import {
   ExternalLink,
   FileText,
   LoaderCircle,
-  MessageSquareText,
   Paperclip,
   Route,
   ThumbsDown,
@@ -98,6 +97,7 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
   return (
     <ModuleDrawer
       ariaLabel={record ? `Review approval transaction ${record.referenceNo}` : "Approval transaction review"}
+      className="font-sans"
       compactMobileHeader
       isOpen={Boolean(record)}
       title="Review Approval"
@@ -144,7 +144,7 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
               type="button"
               disabled={!canAct}
               onClick={() => record && onReturn(record)}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg bg-amber-500 px-2 text-[10px] font-bold text-white transition hover:bg-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/35 disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
+              className="inline-flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg bg-amber-500 px-2 text-xs font-bold text-white transition hover:bg-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/35 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-11 sm:flex-row sm:gap-1 sm:text-sm"
             >
               <CornerUpLeft className={joinClasses("h-4 w-4 shrink-0", isReturning && "animate-pulse")} aria-hidden="true" />
               <span className="leading-tight">Return for Revision</span>
@@ -173,9 +173,9 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
 
           {record.moduleScope === "PR" ? (
             <div className="grid grid-cols-3 gap-1.5">
-              <SummaryTile icon={<span className="text-lg font-extrabold">₱</span>} label="Amount" value={record.amount} />
-              <SummaryTile icon={<MessageSquareText className="h-4 w-4" />} label="Requester" value={purchaseRequestQuery.data?.preparedBy || (purchaseRequestQuery.isLoading ? "Loading…" : "—")} />
-              <SummaryTile icon={<CalendarDays className="h-4 w-4" />} label="Date Requested" value={purchaseRequestQuery.data ? formatPurchaseRequestDate(purchaseRequestQuery.data.prDate) : record.requestedAt} />
+              <SummaryTile label="Amount" value={record.amount} />
+              <SummaryTile label="Requester" value={purchaseRequestQuery.data?.preparedBy || (purchaseRequestQuery.isLoading ? "Loading…" : "—")} />
+              <SummaryTile label="Date Requested" value={purchaseRequestQuery.data ? formatPurchaseRequestDate(purchaseRequestQuery.data.prDate) : record.requestedAt} />
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
@@ -195,7 +195,7 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
                   role="tab"
                   aria-selected={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-10 min-w-0 border-b-2 px-1 text-center text-[9px] font-semibold leading-tight transition sm:min-h-11 sm:px-2 sm:text-xs ${activeTab === tab.id ? "border-skyblue text-skyblue" : "border-transparent text-darknavy/60 hover:text-darknavy"}`}
+                  className={`min-h-10 min-w-0 border-b-2 px-1 text-center text-xs font-semibold leading-tight transition sm:min-h-11 sm:px-2 ${activeTab === tab.id ? "border-skyblue text-skyblue" : "border-transparent text-darknavy/60 hover:text-darknavy"}`}
                 >
                   <span className="hidden sm:inline">{tab.id === "attachments" ? `Attachments (${purchaseRequestQuery.data?.attachments?.length ?? "—"})` : tab.label}</span>
                   <span className="sm:hidden">{tab.id === "attachments" ? `Attach. (${purchaseRequestQuery.data?.attachments?.length ?? "—"})` : tab.mobileLabel}</span>
@@ -288,12 +288,12 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
   );
 }
 
-function SummaryTile({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+function SummaryTile({ icon, label, value }: { icon?: ReactNode; label: string; value: string }) {
   return (
     <div className="flex min-w-0 items-center gap-2 rounded-lg border border-darknavy/10 bg-white p-2.5 shadow-sm">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-skyblue/10 text-skyblue" aria-hidden="true">{icon}</span>
+      {icon ? <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-skyblue/10 text-skyblue" aria-hidden="true">{icon}</span> : null}
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold text-darknavy/55">{label}</p>
+        <p className="text-xs font-semibold text-darknavy/55">{label}</p>
         <p className="break-words text-xs font-bold text-darknavy">{value}</p>
       </div>
     </div>
@@ -328,12 +328,15 @@ function PurchaseRequestTransactionDetails({
                 <article key={item.id} className="min-w-0 rounded-md border border-darknavy/10 bg-white p-2">
                   <div className="flex min-w-0 items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[9px] font-semibold text-darknavy/50">{index + 1}. {item.itemCode || "Item"}</p>
-                      <p className="break-words text-[11px] font-bold leading-tight text-darknavy">{item.description || "—"}</p>
+                      <p className="text-xs font-semibold text-darknavy/50">{index + 1}. {item.itemCode || "Item"}</p>
+                      <p className="break-words text-sm font-bold leading-tight text-darknavy">{item.description || "—"}</p>
                     </div>
-                    <p className="shrink-0 text-[10px] font-bold text-darknavy">{formatPurchaseRequestCurrency(getPurchaseRequestItemAmount(item))}</p>
+                    <div className="shrink-0 text-right">
+                      <p className="text-xs text-darknavy/55">Item Amount</p>
+                      <p className="text-xs font-bold text-darknavy">{formatPurchaseRequestCurrency(getPurchaseRequestItemAmount(item))}</p>
+                    </div>
                   </div>
-                  <div className="mt-1.5 grid grid-cols-3 gap-1 border-t border-darknavy/10 pt-1.5 text-[9px]">
+                  <div className="mt-1.5 grid grid-cols-3 gap-1 border-t border-darknavy/10 pt-1.5 text-xs">
                     <div><p className="text-darknavy/45">UOM</p><p className="font-semibold text-darknavy">{item.uom || "—"}</p></div>
                     <div><p className="text-darknavy/45">Qty</p><p className="font-semibold text-darknavy">{item.quantity}</p></div>
                     <div><p className="text-darknavy/45">Unit Cost</p><p className="font-semibold text-darknavy">{formatPurchaseRequestCurrency(item.cost)}</p></div>
@@ -375,7 +378,7 @@ function PurchaseRequestTransactionDetails({
                 </tfoot>
               </table>
             </div>
-            <div className="mt-1.5 flex items-center justify-between rounded-md bg-skyblue/5 px-2 py-1.5 text-[10px] font-bold text-darknavy md:hidden">
+            <div className="mt-1.5 flex items-center justify-between rounded-md bg-skyblue/5 px-2 py-1.5 text-xs font-bold text-darknavy md:hidden">
               <span>Total Amount</span><span>{formatPurchaseRequestCurrency(getPurchaseRequestTotal(purchaseRequest))}</span>
             </div>
             </>
@@ -404,7 +407,7 @@ function ReviewAccordion({ title, children }: { title: string; children: ReactNo
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-1.5 text-[10px] leading-tight">
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-1.5 text-xs leading-tight">
       <dt className="font-semibold text-darknavy/75">{label}</dt>
       <dd className="min-w-0 break-words text-darknavy">{value}</dd>
     </div>
@@ -506,7 +509,7 @@ function InlinePurchaseRequestPdfViewer({ record }: { record: PurchaseRequestRec
           </span>
           <div className="min-w-0">
             <p className="truncate text-xs font-bold text-darknavy">{record.transNo}.pdf</p>
-            <p className="text-[10px] text-darknavy/50">Purchase Request document</p>
+            <p className="text-xs text-darknavy/50">Purchase Request document</p>
           </div>
         </div>
         {pdfUrl ? (
@@ -516,14 +519,14 @@ function InlinePurchaseRequestPdfViewer({ record }: { record: PurchaseRequestRec
               target="_blank"
               rel="noreferrer"
               aria-label="Open PDF in a new tab"
-              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-darknavy/15 bg-white px-2 text-[10px] font-semibold text-darknavy hover:bg-offwhite"
+              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-darknavy/15 bg-white px-2 text-xs font-semibold text-darknavy hover:bg-offwhite"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> <span className="hidden min-[380px]:inline">Open</span>
             </a>
             <a
               href={pdfUrl}
               download={`Purchase-Request-${record.transNo}.pdf`}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md bg-darknavy px-2.5 text-[10px] font-semibold text-white hover:bg-darknavy/90"
+              className="inline-flex min-h-8 items-center gap-1 rounded-md bg-darknavy px-2.5 text-xs font-semibold text-white hover:bg-darknavy/90"
             >
               <FileText className="h-3.5 w-3.5" aria-hidden="true" /> Download
             </a>
@@ -560,9 +563,9 @@ function PurchaseRequestAttachmentsPanel({ attachments }: { attachments: Purchas
       <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold text-darknavy">Attachments</h3>
-          <p className="mt-0.5 text-[10px] text-darknavy/55">Preview the files added to this Purchase Request.</p>
+          <p className="mt-0.5 text-xs text-darknavy/55">Preview the files added to this Purchase Request.</p>
         </div>
-        <span className="rounded-full bg-skyblue/10 px-2.5 py-1 text-[10px] font-bold text-skyblue">{files.length} {files.length === 1 ? "file" : "files"}</span>
+        <span className="rounded-full bg-skyblue/10 px-2.5 py-1 text-xs font-bold text-skyblue">{files.length} {files.length === 1 ? "file" : "files"}</span>
       </div>
 
       {files.length ? (
@@ -584,7 +587,7 @@ function PurchaseRequestAttachmentsPanel({ attachments }: { attachments: Purchas
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-darknavy" title={attachment.name}>{attachment.name}</p>
-                    <p className="mt-0.5 text-[10px] text-darknavy/50">
+                    <p className="mt-0.5 text-xs text-darknavy/50">
                       {attachment.purpose === "ocr" ? "OCR document" : "Supporting file"}
                       {attachment.sizeLabel ? ` · ${attachment.sizeLabel}` : attachment.size ? ` · ${formatAttachmentSize(attachment.size)}` : ""}
                     </p>
@@ -594,7 +597,7 @@ function PurchaseRequestAttachmentsPanel({ attachments }: { attachments: Purchas
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => setSelectedAttachmentId(attachment.id)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-darknavy/15 bg-white px-2.5 text-[10px] font-semibold text-darknavy hover:bg-offwhite"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-darknavy/15 bg-white px-2.5 text-xs font-semibold text-darknavy hover:bg-offwhite"
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {isSelected ? "Previewing" : "Preview"}
                     </button>
@@ -641,8 +644,8 @@ function ApprovalPathSection({ record }: { record: ApprovalTransactionRow }) {
             </span>
             <div className="min-w-0 flex-1 pt-0.5">
               <p className={`text-xs font-bold leading-tight ${isCurrent ? "text-skyblue" : "text-darknavy"}`}>{approver.name}{isCurrent ? " (You)" : ""}</p>
-              <p className="text-[10px] leading-tight text-darknavy/55">{formatApproverStatus(approver)}</p>
-              {approver.remarks ? <p className="mt-1 text-[10px] text-darknavy/65">{approver.remarks}</p> : null}
+              <p className="text-xs leading-tight text-darknavy/55">{formatApproverStatus(approver)}</p>
+              {approver.remarks ? <p className="mt-1 text-xs text-darknavy/65">{approver.remarks}</p> : null}
             </div>
           </li>
         );

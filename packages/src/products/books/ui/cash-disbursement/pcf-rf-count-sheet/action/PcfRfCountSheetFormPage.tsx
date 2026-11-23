@@ -257,7 +257,7 @@ export function PcfRfCountSheetFormPage() {
       <AppDialog
         isOpen={page.isDuplicateConfirmOpen}
         title="Submit another count for this custodian?"
-        description={`${values.custodianName || "This custodian"} already has ${page.duplicates.length === 1 ? "a submitted count" : `${page.duplicates.length} submitted counts`} on this date (${page.duplicates
+        description={`${values.custodianNameSnapshot || "This custodian"} already has ${page.duplicates.length === 1 ? "a submitted count" : `${page.duplicates.length} submitted counts`} on this date (${page.duplicates
           .map((duplicate) => duplicate.sheetNo)
           .join(", ")}). Submit this count as well?`}
         confirmLabel="Submit Count Sheet"

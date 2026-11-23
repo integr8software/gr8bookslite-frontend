@@ -53,7 +53,9 @@ export type PcfRfCountSheetRecord = {
   countTime: string;
   fundType: PcfRfCountSheetFundType;
   custodianPartyId: string | null;
-  custodianName: string;
+  /** Custodian code and name as saved on the sheet. */
+  custodianCodeSnapshot: string | null;
+  custodianNameSnapshot: string;
   responsibilityCenterId: string | null;
   responsibilityCenterCode: string | null;
   responsibilityCenterName: string | null;
@@ -92,7 +94,8 @@ export type PcfRfCountSheetFormValues = {
   countTime: string;
   fundType: PcfRfCountSheetFundType;
   custodianPartyId: string;
-  custodianName: string;
+  custodianCodeSnapshot: string;
+  custodianNameSnapshot: string;
   responsibilityCenterId: string;
   responsibilityCenterCode: string;
   responsibilityCenterName: string;
@@ -162,6 +165,7 @@ export type PcfRfCountSheetReportData = {
   reportTitle: string;
   fundTypeLabel: string;
   custodianName: string;
+  custodianCode: string;
   responsibilityCenter: string;
   responsibilityCenterCode: string;
   countDate: string;

@@ -83,7 +83,7 @@ export function usePcfRfCountSheetListPage() {
       (statusFilter === "all" || record.status === statusFilter) &&
       isDateInRange(record.countDate, dateRange) &&
       isAmountInRange(record.actualPettyCashOnHand, amountRange) &&
-      [record.sheetNo, record.fundType, record.custodianName, record.responsibilityCenterName, record.responsibilityCenterCode, record.remarks]
+      [record.sheetNo, record.fundType, record.custodianNameSnapshot, record.custodianCodeSnapshot, record.responsibilityCenterName, record.responsibilityCenterCode, record.remarks]
         .some((value) => value?.toLowerCase().includes(search)),
     );
   }, [amountRange, dateRange, query, records, statusFilter]);

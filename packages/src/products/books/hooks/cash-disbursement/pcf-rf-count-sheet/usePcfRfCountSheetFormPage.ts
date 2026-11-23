@@ -145,7 +145,12 @@ export function usePcfRfCountSheetFormPage() {
   useEffect(() => {
     const defaultCustodian = custodianDefaultQuery.data;
     if (isEdit || custodianTouched || !defaultCustodian) return;
-    setValues((current) => (current.custodianPartyId ? current : { ...current, custodianPartyId: defaultCustodian.value, custodianName: defaultCustodian.name }));
+    setValues((current) => (current.custodianPartyId ? current : {
+            ...current,
+            custodianPartyId: defaultCustodian.value,
+            custodianCodeSnapshot: defaultCustodian.label,
+            custodianNameSnapshot: defaultCustodian.name,
+          }));
   }, [custodianDefaultQuery.data, custodianTouched, isEdit]);
 
   // Each fund type has its own sequence, so the suggestion follows the selected type.
@@ -203,10 +208,10 @@ export function usePcfRfCountSheetFormPage() {
   const custodianOptions = useMemo<PcfRfCountSheetCustodianOption[]>(() => {
     const options = custodianOptionsQuery.data ?? [];
     if (values.custodianPartyId && !options.some((option) => option.value === values.custodianPartyId)) {
-      return [{ value: values.custodianPartyId, name: values.custodianName || "Selected custodian", label: "" }, ...options];
+      return [{ value: values.custodianPartyId, name: values.custodianNameSnapshot || "Selected custodian", label: values.custodianCodeSnapshot }, ...options];
     }
     return options;
-  }, [custodianOptionsQuery.data, values.custodianName, values.custodianPartyId]);
+  }, [custodianOptionsQuery.data, values.custodianCodeSnapshot, values.custodianNameSnapshot, values.custodianPartyId]);
 
   const setField = useCallback(<K extends keyof PcfRfCountSheetFormValues>(field: K, value: PcfRfCountSheetFormValues[K]) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -251,7 +256,7 @@ export function usePcfRfCountSheetFormPage() {
     (partyId: string) => {
       const option = custodianOptions.find((item) => item.value === partyId);
       setCustodianTouched(true);
-      setValues((current) => ({ ...current, custodianPartyId: partyId, custodianName: option?.name ?? "" }));
+      setValues((current) => ({ ...current, custodianPartyId: partyId, custodianCodeSnapshot: option?.label ?? "", custodianNameSnapshot: option?.name ?? "" }));
       setErrors((current) => ({ ...current, custodianPartyId: undefined }));
     },
     [custodianOptions],

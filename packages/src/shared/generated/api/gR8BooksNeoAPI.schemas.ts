@@ -20609,7 +20609,13 @@ export interface PcfRfCountSheetResponseDto {
   fundType: PcfRfCountSheetResponseDtoFundType;
   /** @nullable */
   custodianPartyId?: string | null;
-  custodianName: string;
+  /**
+     * Custodian party code at the time of the last save
+     * @nullable
+     */
+  custodianCodeSnapshot?: string | null;
+  /** Custodian name at the time of the last save */
+  custodianNameSnapshot: string;
   /** @nullable */
   responsibilityCenterId?: string | null;
   /** @nullable */

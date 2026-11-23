@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import toast from "react-hot-toast";
@@ -216,7 +216,7 @@ export function ModuleSettingsPage() {
               savedSettings={data.salesInvoice}
               onSaved={(salesInvoice) => setData({ ...data, salesInvoice })}
             />
-          {selectedCode === "PR" ? (
+          ) : selectedCode === "PR" ? (
             <PurchaseRequestSettingsPanel branches={data.branches} />
           ) : selectedCode !== "CA" ? (
             <div className={card}>

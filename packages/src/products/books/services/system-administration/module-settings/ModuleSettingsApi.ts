@@ -86,6 +86,8 @@ export async function saveCashAdvanceSettings(settings: CashAdvanceSettings, bra
 
 export async function saveSalesInvoiceSettings(settings: SalesInvoiceSettings, branchUnitId?: number | null): Promise<SalesInvoiceSettings> {
   return (await moduleSettingsControllerSaveSalesInvoiceV1({ ...settings, ...(branchUnitId ? { branchUnitId } : {}) })).salesInvoice;
+}
+
 export async function savePurchaseRequestSettings(
   settings: PurchaseRequestSettings,
   branchUnitId?: number | null,

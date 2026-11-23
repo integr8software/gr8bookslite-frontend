@@ -22,6 +22,7 @@ import { isWholeNumberText, preventNonWholeNumberInput, preventNonWholeNumberPas
 import { validateCashAdvanceSettingsNumbers } from "@gr8books/frontend/products/books/validations/system-administration/module-settings/ModuleSettingsValidation";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
+import { PurchaseRequestSettingsPanel } from "@gr8books/frontend/products/books/ui/system-administration/module-settings/PurchaseRequestSettingsPanel";
 import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import {
   fetchModuleSettings,
@@ -189,7 +190,9 @@ export function ModuleSettingsPage() {
           </div>
         </nav>
         <main className="min-w-0 space-y-3 rounded-lg border border-darknavy/10 bg-white p-3 sm:p-4">
-          {selectedCode !== "CA" ? (
+          {selectedCode === "PR" ? (
+            <PurchaseRequestSettingsPanel branches={data.branches} />
+          ) : selectedCode !== "CA" ? (
             <div className={card}>
               <h2 className="text-lg font-semibold">{selected?.name}</h2>
               <p className="text-sm text-darknavy/60">No settings are available for this module yet.</p>

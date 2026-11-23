@@ -23,7 +23,7 @@ export function PurchaseRequestRecordActions({ request }: PurchaseRequestRecordA
         </Link>
       </td>
       <td className="px-2 py-2 whitespace-nowrap">{formatPurchaseRequestDate(request.prDate)}</td>
-      <td className="px-2 py-2">{request.preparedBy || "—"}</td>
+      <td className="px-2 py-2">{request.requestorName || "—"}</td>
       <td className="px-2 py-2">{request.responsibilityCenter || request.forDepartment || "—"}</td>
       <td className="px-2 py-2">
         <div className="font-medium">{request.vceName || "—"}</div>

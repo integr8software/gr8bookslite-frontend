@@ -9,6 +9,9 @@
 | Manual check entry replaced by pulled checks | Unreleased checks must come from vouchers; old manual rows stay readable. |
 | Checks/vouchers built by the server; frozen on Submit | Backend filtering; a submitted count is evidence at a point in time. |
 | (2026-11-23) Currency denominations stay system-wide reference data per currency | Denominations belong to the currency, not the company; company copies would duplicate and drift. Deactivate globally with `isActive`. |
-| (2026-11-23) One PCF/RF fund master (`PRFM`) with a fund type | Replaces typed fund codes and the 5,000 default; the sheet snapshots code, name and authorized amount. |
+| (2026-11-23) Fund master `PRFM` removed before the merge; authorized amount entered on the sheet | Requested by the user: the count sheet must not depend on a configured fund. |
+| (2026-11-23) Independent numbering per fund type through numbering-only modules `PCCS` and `RFCS` | Reuses the numbering framework without a schema change; the numbers share the company-wide unique sheet number. |
+| (2026-11-23) Custodian defaults to the logged-in user and stays editable | User decision; the server validates the party's company. |
+| (2026-11-23) Responsibility center optional; attachments with OCR scan-and-store | Same as PCV, RF and CA; nothing is auto-filled from a scan. |
 | (2026-11-23) Normal approval setup like other modules, signatories removed | Requested by the user: statuses DRAFT/FOR_APPROVAL/SAVED/DISAPPROVED/CANCELLED, approval through Approval Management, Submitted sheets locked. |
 | (2026-11-23) Same fund + date is a warning, not a block | A second count on the same day can be legitimate (surprise count, recount). |

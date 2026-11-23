@@ -10,7 +10,6 @@ import {
   PcfRfCountSheetStatusLabels,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import {
-  applyPcfRfFund,
   computePcfRfCountSheetTotals,
   createDefaultPcfRfCountSheetValues,
   createPcfRfCountSheetFormValues,
@@ -26,21 +25,24 @@ import {
   fetchPcfRfCustodianDefault,
   fetchPcfRfCustodianOptions,
   fetchPcfRfDenominations,
-  fetchPcfRfFundOptions,
   fetchPcfRfOutstandingVouchers,
   fetchPcfRfSuggestedSheetNumber,
   fetchPcfRfUnreleasedChecks,
   savePcfRfCountSheet,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetApi";
 import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
+import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
+import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
+import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+import type { ResponsibilityCenterLookupOption } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 import type {
   PcfRfCountSheetCustodianOption,
   PcfRfCountSheetFormErrors,
   PcfRfCountSheetFormValues,
+  PcfRfCountSheetFundType,
   PcfRfCountSheetPrintData,
   PcfRfCountSheetRecord,
   PcfRfCountSheetSaveStatus,
-  PcfRfFund,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import { validatePcfRfCountSheetForm } from "@gr8books/frontend/products/books/validations/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetValidation";
 
@@ -88,6 +90,8 @@ export function usePcfRfCountSheetFormPage() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [custodianTouched, setCustodianTouched] = useState(false);
   const [isDuplicateConfirmOpen, setIsDuplicateConfirmOpen] = useState(false);
+  const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
+  const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
 
   // Edit: load the saved sheet once.
   if (recordQuery.data && loadedRecord?.id !== recordQuery.data.id) {
@@ -103,44 +107,29 @@ export function usePcfRfCountSheetFormPage() {
     router.replace(`${PcfRfCountSheetHref}/view/${loadedRecord.id}`);
   }, [isReadOnlyRecord, loadedRecord, router]);
 
-  const fundOptionsQuery = useQuery({
-    queryKey: PcfRfCountSheetQueryKeys.fundOptions(activeCompanyId, values.fundType),
-    queryFn: () => fetchPcfRfFundOptions(values.fundType),
-    enabled: activeCompanyId !== null,
-  });
-  /** Active funds of this type, plus the sheet's own fund if it has since been deactivated. */
-  const fundOptions = useMemo<PcfRfFund[]>(() => {
-    const funds = fundOptionsQuery.data ?? [];
-    if (values.fundId && !funds.some((fund) => fund.id === values.fundId)) {
-      return [
-        {
-          id: values.fundId,
-          fundType: values.fundType,
-          fundCode: values.fundCode,
-          fundName: values.pettyCashFundName,
-          custodianPartyId: null,
-          custodianName: "",
-          authorizedAmount: values.authorizedFundAmount,
-          location: values.location,
-          branchUnitId: null,
-          isActive: false,
-          remarks: "",
-          createdAt: "",
-          updatedAt: null,
-        },
-        ...funds,
-      ];
+  // Responsibility Center: the shared lookup; Add appears only for users who may create centers.
+  const trimmedResponsibilityCenterSearch = responsibilityCenterSearch.trim();
+  const responsibilityCenterQuery = useResponsibilityCenterLookup(
+    trimmedResponsibilityCenterSearch ? { search: trimmedResponsibilityCenterSearch } : {},
+    { staleTime: trimmedResponsibilityCenterSearch ? 0 : undefined },
+  );
+  const responsibilityCenterStore = useResponsibilityCenterStore();
+  const canAddResponsibilityCenter = responsibilityCenterStore.permissions.canCreate;
+  /** Active centers, plus the sheet's own center if it is no longer offered (for example, deactivated). */
+  const responsibilityCenterOptions = useMemo<ResponsibilityCenterLookupOption[]>(() => {
+    const options = [...(responsibilityCenterQuery.data ?? [])];
+    if (values.responsibilityCenterCode && !options.some((option) => option.value === values.responsibilityCenterCode)) {
+      options.unshift({
+        centerId: values.responsibilityCenterId,
+        code: values.responsibilityCenterCode,
+        name: values.responsibilityCenterName || values.responsibilityCenterCode,
+        label: values.responsibilityCenterCode,
+        value: values.responsibilityCenterCode,
+        description: "",
+      });
     }
-    return funds;
-  }, [fundOptionsQuery.data, values.authorizedFundAmount, values.fundCode, values.fundId, values.fundType, values.location, values.pettyCashFundName]);
-
-  // Add: when exactly one active fund exists for the type, select it.
-  useEffect(() => {
-    const funds = fundOptionsQuery.data;
-    if (isEdit || values.fundId || !funds || funds.length !== 1) return;
-    setValues((current) => (current.fundId ? current : applyPcfRfFund(current, funds[0])));
-    if (funds[0].custodianPartyId) setCustodianTouched(true);
-  }, [fundOptionsQuery.data, isEdit, values.fundId]);
+    return options;
+  }, [responsibilityCenterQuery.data, values.responsibilityCenterCode, values.responsibilityCenterId, values.responsibilityCenterName]);
 
   // Denomination rows follow the reference table; saved quantities are kept.
   const referenceDenominations = useMemo(
@@ -152,26 +141,27 @@ export function usePcfRfCountSheetFormPage() {
     setValues((current) => ({ ...current, denominations: mergeDenominationRows(referenceDenominations, current.denominations) }));
   }, [denominationsQuery.data, isEdit, loadedRecord, referenceDenominations]);
 
-  // Add: without a fund custodian, the custodian defaults to the employee party linked to the logged-in user.
+  // Add: the custodian defaults to the employee party linked to the logged-in user; the user may change it.
   useEffect(() => {
     const defaultCustodian = custodianDefaultQuery.data;
     if (isEdit || custodianTouched || !defaultCustodian) return;
     setValues((current) => (current.custodianPartyId ? current : { ...current, custodianPartyId: defaultCustodian.value, custodianName: defaultCustodian.name }));
   }, [custodianDefaultQuery.data, custodianTouched, isEdit]);
 
+  // Each fund type has its own sequence, so the suggestion follows the selected type.
+  const sheetNumberQuery = useQuery({
+    queryKey: PcfRfCountSheetQueryKeys.sheetNumber(activeCompanyId, values.fundType),
+    queryFn: () => fetchPcfRfSuggestedSheetNumber(values.fundType),
+    enabled: activeCompanyId !== null && (!isEdit || Boolean(loadedRecord)),
+    retry: false,
+  });
+  const suggestedSheetNo = sheetNumberQuery.data?.sheetNo;
   useEffect(() => {
-    let active = true;
-    fetchPcfRfSuggestedSheetNumber()
-      .then((result) => {
-        if (!active) return;
-        setIsManualNumbering(result.inputMode === "MANUAL");
-        if (!isEdit && result.sheetNo) setValues((current) => ({ ...current, sheetNo: current.sheetNo || result.sheetNo }));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isEdit]);
+    const suggestion = sheetNumberQuery.data;
+    if (!suggestion) return;
+    setIsManualNumbering(suggestion.inputMode === "MANUAL");
+    if (!isEdit && suggestion.sheetNo) setValues((current) => ({ ...current, sheetNo: suggestion.sheetNo }));
+  }, [isEdit, sheetNumberQuery.data, suggestedSheetNo]);
 
   // An editable sheet always shows the live pull; the server pulls again on save.
   const custodianPartyId = values.custodianPartyId;
@@ -191,11 +181,11 @@ export function usePcfRfCountSheetFormPage() {
   const checks = useMemo(() => (isLive ? (unreleasedChecksQuery.data?.records ?? []) : []), [isLive, unreleasedChecksQuery.data]);
   const vouchers = useMemo(() => (isLive ? (outstandingVouchersQuery.data?.records ?? []) : []), [isLive, outstandingVouchersQuery.data]);
 
-  // Warning only: another submitted count of the same fund on the same date.
+  // Warning only: another submitted count of the same fund type and custodian on the same date.
   const duplicatesQuery = useQuery({
-    queryKey: PcfRfCountSheetQueryKeys.duplicates(values.fundId, values.countDate, values.id),
-    queryFn: () => fetchPcfRfCountSheetDuplicates(values.fundId, values.countDate, values.id),
-    enabled: Boolean(values.fundId && values.countDate) && !isReadOnlyRecord,
+    queryKey: PcfRfCountSheetQueryKeys.duplicates(values.fundType, custodianPartyId, values.countDate, values.id),
+    queryFn: () => fetchPcfRfCountSheetDuplicates(values.fundType, custodianPartyId, values.countDate, values.id),
+    enabled: Boolean(custodianPartyId && values.countDate) && !isReadOnlyRecord,
   });
   const duplicates = useMemo(() => duplicatesQuery.data ?? [], [duplicatesQuery.data]);
 
@@ -223,16 +213,39 @@ export function usePcfRfCountSheetFormPage() {
     setErrors((current) => (field in current ? { ...current, [field]: undefined } : current));
   }, []);
 
-  const setFund = useCallback(
-    (fundId: string) => {
-      const fund = fundOptions.find((option) => option.id === fundId);
-      if (!fund) return;
-      if (fund.custodianPartyId) setCustodianTouched(true);
-      setValues((current) => applyPcfRfFund(current, fund));
-      setErrors((current) => ({ ...current, fundId: undefined, custodianPartyId: fund.custodianPartyId ? undefined : current.custodianPartyId }));
+  /** The fund type can change until the sheet is first saved; its number then comes from the other sequence. */
+  const setFundType = useCallback(
+    (fundType: PcfRfCountSheetFundType) => {
+      if (values.id) return;
+      setValues((current) => (current.fundType === fundType ? current : { ...current, fundType, sheetNo: "" }));
+      setErrors((current) => ({ ...current, fundType: undefined }));
     },
-    [fundOptions],
+    [values.id],
   );
+
+  const setResponsibilityCenter = useCallback(
+    (code: string) => {
+      const option = responsibilityCenterOptions.find((item) => item.value === code);
+      setValues((current) => ({
+        ...current,
+        responsibilityCenterId: option ? String(option.centerId) : "",
+        responsibilityCenterCode: option ? option.code : "",
+        responsibilityCenterName: option ? option.name : "",
+      }));
+    },
+    [responsibilityCenterOptions],
+  );
+
+  /** A center added from the drawer is selected right away; the lookup refreshes from the drawer's own invalidation. */
+  const applySavedResponsibilityCenter = useCallback((center: ResponsibilityCenter) => {
+    setValues((current) => ({
+      ...current,
+      responsibilityCenterId: center.id,
+      responsibilityCenterCode: center.code,
+      responsibilityCenterName: center.name,
+    }));
+    setIsResponsibilityCenterDrawerOpen(false);
+  }, []);
 
   const setCustodian = useCallback(
     (partyId: string) => {
@@ -280,7 +293,7 @@ export function usePcfRfCountSheetFormPage() {
   const save = useCallback(
     async (status: PcfRfCountSheetSaveStatus) => {
       if (isSubmitting || isReadOnlyRecord) return;
-      const validation = validatePcfRfCountSheetForm(values);
+      const validation = validatePcfRfCountSheetForm(values, status);
       if (!validation.success) {
         setErrors(validation.errors);
         toast.error(validation.message);
@@ -303,7 +316,7 @@ export function usePcfRfCountSheetFormPage() {
 
   const printData = useMemo<PcfRfCountSheetPrintData>(
     () => ({
-      ...values,
+      ...(({ attachments: _attachments, ...rest }) => rest)(values),
       ...totals,
       status: loadedRecord?.status ?? values.status,
       checks,
@@ -323,7 +336,7 @@ export function usePcfRfCountSheetFormPage() {
     checks,
     vouchers,
     custodianOptions,
-    fundOptions,
+    responsibilityCenterOptions,
     duplicates,
     isEdit,
     isReadOnlyRecord,
@@ -334,9 +347,15 @@ export function usePcfRfCountSheetFormPage() {
     recordError: recordQuery.error ? errorMessage(recordQuery.error, "Could not load the PCF/RF Count Sheet.") : null,
     isDenominationFallback: denominationsQuery.isError,
     isCustodianOptionsLoading: custodianOptionsQuery.isLoading,
-    isFundOptionsLoading: fundOptionsQuery.isLoading,
-    fundOptionsError: fundOptionsQuery.error ? errorMessage(fundOptionsQuery.error, "Could not load PCF/RF funds.") : null,
-    hasNoFunds: fundOptionsQuery.isSuccess && fundOptions.length === 0,
+    responsibilityCenter: {
+      emptyMessage: responsibilityCenterQuery.isLoading ? "Loading Responsibility Center options..." : "No Responsibility Center options found.",
+      addAction: canAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: () => setIsResponsibilityCenterDrawerOpen(true) } : undefined,
+      isDrawerOpen: isResponsibilityCenterDrawerOpen,
+      closeDrawer: () => setIsResponsibilityCenterDrawerOpen(false),
+      onOpen: () => void responsibilityCenterQuery.refetch(),
+      onSearchChange: setResponsibilityCenterSearch,
+    },
+    canChangeFundType: !values.id,
     hasNoLinkedCustodian: !isEdit && custodianDefaultQuery.isSuccess && !custodianDefaultQuery.data,
     sources: {
       isFetching: unreleasedChecksQuery.isFetching || outstandingVouchersQuery.isFetching,
@@ -348,7 +367,9 @@ export function usePcfRfCountSheetFormPage() {
     isDuplicateConfirmOpen,
     printData,
     setField,
-    setFund,
+    setFundType,
+    setResponsibilityCenter,
+    applySavedResponsibilityCenter,
     setCustodian,
     setQuantity,
     refreshSources,

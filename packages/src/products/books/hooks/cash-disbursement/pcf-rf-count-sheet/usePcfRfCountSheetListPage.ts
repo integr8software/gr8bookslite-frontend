@@ -59,8 +59,10 @@ export function usePcfRfCountSheetListPage() {
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
-  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+  // Order, visibility, widths and sorting are saved per user with the table preferences; widths start from the column sizes.
+  const { columnOrder, columnSizing, columnVisibility, sorting, setColumnOrder, setColumnSizing, setColumnVisibility, setSorting } = useTablePreferences({
     defaultColumnOrder: PcfRfCountSheetDefaultColumnOrder,
+    defaultColumnSizing: {},
     defaultColumnVisibility: PcfRfCountSheetDefaultColumnVisibility,
     defaultSorting: PcfRfCountSheetDefaultSorting,
     moduleKey: PcfRfCountSheetTablePreferencesModuleKey,
@@ -81,7 +83,7 @@ export function usePcfRfCountSheetListPage() {
       (statusFilter === "all" || record.status === statusFilter) &&
       isDateInRange(record.countDate, dateRange) &&
       isAmountInRange(record.actualPettyCashOnHand, amountRange) &&
-      [record.sheetNo, record.fundType, record.pettyCashFundName, record.custodianName, record.fundCode, record.remarks]
+      [record.sheetNo, record.fundType, record.custodianName, record.responsibilityCenterName, record.responsibilityCenterCode, record.remarks]
         .some((value) => value?.toLowerCase().includes(search)),
     );
   }, [amountRange, dateRange, query, records, statusFilter]);
@@ -90,8 +92,12 @@ export function usePcfRfCountSheetListPage() {
   const table = useReactTable({
     data: filteredRecords,
     columns: PcfRfCountSheetTableColumns,
-    state: { columnOrder, columnVisibility, pagination, sorting },
+    defaultColumn: { minSize: 80, maxSize: 1200 },
+    enableColumnResizing: true,
+    columnResizeMode: "onChange",
+    state: { columnOrder, columnSizing, columnVisibility, pagination, sorting },
     onColumnOrderChange: setColumnOrder,
+    onColumnSizingChange: setColumnSizing,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,

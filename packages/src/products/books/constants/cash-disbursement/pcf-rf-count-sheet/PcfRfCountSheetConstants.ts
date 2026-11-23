@@ -1,6 +1,7 @@
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
+  PcfRfCountSheetFormStatus,
   PcfRfCountSheetFundType,
   PcfRfCountSheetRecord,
   PcfRfCountSheetReportDefinition,
@@ -27,15 +28,17 @@ export const PcfRfCountSheetReports: Record<PcfRfCountSheetFundType, PcfRfCountS
   REVOLVING_FUND: { reportId: "cash-disbursement-rf-count-sheet", layoutCode: "RFCS", label: "Revolving Fund Count Sheet" },
 };
 
-/** Options of the "New PCF/RF Count Sheet" menu; the choice is passed as ?fundType= to the add page. */
+/** Petty Cash and Revolving Fund sheets are numbered by their own sequences (numbering-only modules). */
+export const PcfRfCountSheetNumberingModuleCodes: Record<PcfRfCountSheetFundType, string> = {
+  PETTY_CASH: "PCCS",
+  REVOLVING_FUND: "RFCS",
+};
+
+/** Options of the "New PCF/RF Count Sheet" menu; the choice is passed as ?fundType= to the add page and can be changed until the first save. */
 export const PcfRfCountSheetNewOptions: { fundType: PcfRfCountSheetFundType; label: string; description: string }[] = [
   { fundType: "PETTY_CASH", label: "Petty Cash Count Sheet", description: "Count the petty cash fund (PCF) against outstanding PCVs." },
   { fundType: "REVOLVING_FUND", label: "Revolving Fund Count Sheet", description: "Count the revolving fund (RF) against unreplenished RFs." },
 ];
-
-/** PCF/RF fund master (module PRFM). Count sheets pick their fund, custodian default and authorized amount from it. */
-export const PcfRfFundModuleCode = "PRFM";
-export const PcfRfFundHref = MODULE_ROUTE_MAP.PRFM;
 
 export const PcfRfCountSheetStatusLabels: Record<PcfRfCountSheetStatus, string> = {
   DRAFT: "Draft",
@@ -43,6 +46,12 @@ export const PcfRfCountSheetStatusLabels: Record<PcfRfCountSheetStatus, string> 
   SAVED: "Saved",
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
+};
+
+/** Labels for the form, including Open for a sheet that has not been saved yet. */
+export const PcfRfCountSheetFormStatusLabels: Record<PcfRfCountSheetFormStatus, string> = {
+  OPEN: "Open",
+  ...PcfRfCountSheetStatusLabels,
 };
 
 /** Only these statuses can be edited; every save re-pulls unreleased checks and outstanding vouchers. */
@@ -61,8 +70,8 @@ export const PcfRfCountSheetActionCopy: Record<
   disapprove: { label: "Disapprove", title: "Disapprove this count sheet?", description: "The preparer can correct and resubmit a disapproved sheet.", tone: "danger" },
 };
 
-/** Count time shown before the user picks one (24-hour HH:mm). */
-export const PcfRfCountSheetDefaultCountTime = "14:00";
+/** Time of Count on a new sheet (24-hour HH:mm, shown as 8:00 AM); matches the database default. */
+export const PcfRfCountSheetDefaultCountTime = "08:00";
 
 export const PcfRfCountSheetVoucherLabels: Record<PcfRfCountSheetFundType, { section: string; number: string; total: string; less: string; actual: string; empty: string }> = {
   PETTY_CASH: {
@@ -108,10 +117,10 @@ export const PcfRfCountSheetMaxQuantity = 1_000_000;
 
 export const PcfRfCountSheetTableColumns: ColumnDef<PcfRfCountSheetRecord>[] = [
   { accessorKey: "sheetNo", header: "Sheet No.", size: 145, meta: { label: "Sheet No." } },
-  { accessorKey: "countDate", header: "Count Date", size: 125, meta: { label: "Count Date" } },
+  { accessorKey: "countDate", header: "Date of Count", size: 130, meta: { label: "Date of Count" } },
   { accessorKey: "fundType", header: "Fund Type", size: 125, meta: { label: "Fund Type" } },
-  { accessorKey: "pettyCashFundName", header: "Fund", size: 180, meta: { label: "Fund" } },
-  { accessorKey: "custodianName", header: "Custodian", size: 145, meta: { label: "Custodian" } },
+  { accessorKey: "custodianName", header: "Custodian", size: 160, meta: { label: "Custodian" } },
+  { accessorKey: "responsibilityCenterName", header: "Responsibility Center", size: 180, meta: { label: "Responsibility Center" } },
   { accessorKey: "totalCashOnHand", header: "Cash", size: 115, meta: { label: "Cash", className: "text-right" } },
   { accessorKey: "totalUnreleasedChecks", header: "Unreleased Checks", size: 150, meta: { label: "Unreleased Checks", className: "text-right" } },
   { accessorKey: "totalOutstandingPcvs", header: "Outstanding Vouchers", size: 145, meta: { label: "Outstanding Vouchers", className: "text-right" } },
@@ -140,8 +149,8 @@ export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
   sheetNo: true,
   countDate: true,
   fundType: true,
-  pettyCashFundName: true,
   custodianName: true,
+  responsibilityCenterName: true,
   totalCashOnHand: false,
   totalUnreleasedChecks: false,
   totalOutstandingPcvs: false,

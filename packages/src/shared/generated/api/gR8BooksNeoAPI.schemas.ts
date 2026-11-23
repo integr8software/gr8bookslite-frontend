@@ -4245,107 +4245,6 @@ export interface CurrencyDenominationListDto {
   denominations: CurrencyDenominationDto[];
 }
 
-export type PcfRfFundResponseDtoFundType = typeof PcfRfFundResponseDtoFundType[keyof typeof PcfRfFundResponseDtoFundType];
-
-
-export const PcfRfFundResponseDtoFundType = {
-  PETTY_CASH: 'PETTY_CASH',
-  REVOLVING_FUND: 'REVOLVING_FUND',
-} as const;
-
-export interface PcfRfFundResponseDto {
-  id: string;
-  fundType: PcfRfFundResponseDtoFundType;
-  fundCode: string;
-  fundName: string;
-  /** @nullable */
-  custodianPartyId?: string | null;
-  custodianName: string;
-  authorizedAmount: number;
-  location: string;
-  /** @nullable */
-  branchUnitId?: number | null;
-  isActive: boolean;
-  remarks: string;
-  createdAt: string;
-  /** @nullable */
-  updatedAt?: string | null;
-}
-
-export interface PcfRfFundPaginationDto {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface PcfRfFundPermissionsDto {
-  canView: boolean;
-  canCreate: boolean;
-  canUpdate: boolean;
-}
-
-export interface PcfRfFundListResponseDto {
-  records: PcfRfFundResponseDto[];
-  pagination: PcfRfFundPaginationDto;
-  permissions: PcfRfFundPermissionsDto;
-}
-
-export type CreatePcfRfFundDtoFundType = typeof CreatePcfRfFundDtoFundType[keyof typeof CreatePcfRfFundDtoFundType];
-
-
-export const CreatePcfRfFundDtoFundType = {
-  PETTY_CASH: 'PETTY_CASH',
-  REVOLVING_FUND: 'REVOLVING_FUND',
-} as const;
-
-export interface CreatePcfRfFundDto {
-  fundType: CreatePcfRfFundDtoFundType;
-  /** @maxLength 50 */
-  fundCode: string;
-  /** @maxLength 150 */
-  fundName: string;
-  /** Custodian employee party ID */
-  custodianPartyId?: string;
-  /**
-     * Authorized (imprest) fund amount
-     * @minimum 0
-     */
-  authorizedAmount: number;
-  /** @maxLength 150 */
-  location?: string;
-  /** Branch Unit ID */
-  branchUnitId?: number;
-  isActive?: boolean;
-  /** @maxLength 500 */
-  remarks?: string;
-}
-
-export interface UpdatePcfRfFundDto {
-  /** @maxLength 50 */
-  fundCode?: string;
-  /** @maxLength 150 */
-  fundName?: string;
-  /** Custodian employee party ID */
-  custodianPartyId?: string;
-  /**
-     * Authorized (imprest) fund amount
-     * @minimum 0
-     */
-  authorizedAmount?: number;
-  /** @maxLength 150 */
-  location?: string;
-  /** Branch Unit ID */
-  branchUnitId?: number;
-  isActive?: boolean;
-  /** @maxLength 500 */
-  remarks?: string;
-}
-
-export interface UpdatePcfRfFundStatusDto {
-  isActive: boolean;
-}
-
 export type ProjectMaintenanceResponseDtoStatus = typeof ProjectMaintenanceResponseDtoStatus[keyof typeof ProjectMaintenanceResponseDtoStatus];
 
 
@@ -20613,7 +20512,7 @@ export interface PcfRfCountSheetDuplicateDto {
 }
 
 export interface PcfRfCountSheetDuplicatesResponseDto {
-  /** Submitted sheets for the same fund and date */
+  /** Submitted sheets for the same fund type, custodian and date */
   records: PcfRfCountSheetDuplicateDto[];
 }
 
@@ -20685,6 +20584,8 @@ export const PcfRfCountSheetResponseDtoFundType = {
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
+export type PcfRfCountSheetResponseDtoAttachmentsItem = { [key: string]: unknown };
+
 export type PcfRfCountSheetResponseDtoStatus = typeof PcfRfCountSheetResponseDtoStatus[keyof typeof PcfRfCountSheetResponseDtoStatus];
 
 
@@ -20706,18 +20607,16 @@ export interface PcfRfCountSheetResponseDto {
   countDate: string;
   countTime: string;
   fundType: PcfRfCountSheetResponseDtoFundType;
-  /**
-     * PCF/RF fund; null on sheets saved before the fund master
-     * @nullable
-     */
-  fundId?: string | null;
-  pettyCashFundName: string;
-  fundCode: string;
   /** @nullable */
   custodianPartyId?: string | null;
   custodianName: string;
-  countedBy: string;
-  location: string;
+  /** @nullable */
+  responsibilityCenterId?: string | null;
+  /** @nullable */
+  responsibilityCenterCode?: string | null;
+  /** @nullable */
+  responsibilityCenterName?: string | null;
+  attachments: PcfRfCountSheetResponseDtoAttachmentsItem[];
   remarks: string;
   totalCashOnHand: number;
   totalUnreleasedChecks: number;
@@ -20803,6 +20702,8 @@ export const CreatePcfRfCountSheetDtoFundType = {
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
+export type CreatePcfRfCountSheetDtoAttachmentsItem = { [key: string]: unknown };
+
 export type CreatePcfRfCountSheetDtoStatus = typeof CreatePcfRfCountSheetDtoStatus[keyof typeof CreatePcfRfCountSheetDtoStatus];
 
 
@@ -20821,26 +20722,31 @@ export interface CreatePcfRfCountSheetDto {
      * @maxLength 80
      */
   sheetNo?: string;
-  /** Count Date */
+  /** Date of Count (when the physical cash count took place) */
   countDate: string;
-  /** Count Time, 24-hour HH:mm */
+  /** Time of Count, 24-hour HH:mm. New sheets default to 08:00. */
   countTime: string;
-  /** PCF/RF fund ID. Its fund type must match the sheet. */
-  fundId: string;
-  /** Custodian employee party ID. Defaults to the fund's custodian. */
+  /** Custodian employee party ID. Defaults to the employee party linked to the logged-in user. */
   custodianPartyId?: string;
   /**
-     * Counted By
-     * @maxLength 150
+     * Responsibility Center ID
+     * @maxLength 40
+     * @nullable
      */
-  countedBy: string;
+  responsibilityCenterId?: string | null;
   /**
-     * Where the count took place. Defaults to the fund's location.
-     * @maxLength 150
+     * Authorized fund amount entered by the user. Required (greater than zero) to submit.
+     * @minimum 0
      */
-  location?: string;
+  authorizedFundAmount?: number;
   /** Remarks / Findings */
   remarks?: string;
+  /**
+     * Attachment metadata (OCR scan-and-store)
+     * @maxItems 50
+     * @nullable
+     */
+  attachments?: CreatePcfRfCountSheetDtoAttachmentsItem[] | null;
   status?: CreatePcfRfCountSheetDtoStatus;
   /**
      * Denominations counted
@@ -20848,6 +20754,8 @@ export interface CreatePcfRfCountSheetDto {
      */
   denominations: PcfRfCountSheetDenominationItemDto[];
 }
+
+export type UpdatePcfRfCountSheetDtoAttachmentsItem = { [key: string]: unknown };
 
 export type UpdatePcfRfCountSheetDtoStatus = typeof UpdatePcfRfCountSheetDtoStatus[keyof typeof UpdatePcfRfCountSheetDtoStatus];
 
@@ -20865,26 +20773,31 @@ export interface UpdatePcfRfCountSheetDto {
      * @maxLength 80
      */
   sheetNo?: string;
-  /** Count Date */
+  /** Date of Count (when the physical cash count took place) */
   countDate?: string;
-  /** Count Time, 24-hour HH:mm */
+  /** Time of Count, 24-hour HH:mm. New sheets default to 08:00. */
   countTime?: string;
-  /** PCF/RF fund ID. Its fund type must match the sheet. */
-  fundId?: string;
-  /** Custodian employee party ID. Defaults to the fund's custodian. */
+  /** Custodian employee party ID. Defaults to the employee party linked to the logged-in user. */
   custodianPartyId?: string;
   /**
-     * Counted By
-     * @maxLength 150
+     * Responsibility Center ID
+     * @maxLength 40
+     * @nullable
      */
-  countedBy?: string;
+  responsibilityCenterId?: string | null;
   /**
-     * Where the count took place. Defaults to the fund's location.
-     * @maxLength 150
+     * Authorized fund amount entered by the user. Required (greater than zero) to submit.
+     * @minimum 0
      */
-  location?: string;
+  authorizedFundAmount?: number;
   /** Remarks / Findings */
   remarks?: string;
+  /**
+     * Attachment metadata (OCR scan-and-store)
+     * @maxItems 50
+     * @nullable
+     */
+  attachments?: UpdatePcfRfCountSheetDtoAttachmentsItem[] | null;
   status?: UpdatePcfRfCountSheetDtoStatus;
   /**
      * Denominations counted
@@ -23883,56 +23796,6 @@ export const TermsMaintenanceControllerFindOptionsV1IncludeHours = {
 export type CurrencyDenominationControllerListV1Params = {
 currencyCode?: string;
 };
-
-export type PcfRfFundControllerFindAllV1Params = {
-/**
- * @maxLength 120
- */
-search?: string;
-fundType?: PcfRfFundControllerFindAllV1FundType;
-isActive?: boolean;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 500
- */
-limit?: number;
-sortBy?: PcfRfFundControllerFindAllV1SortBy;
-sortOrder?: PcfRfFundControllerFindAllV1SortOrder;
-};
-
-export type PcfRfFundControllerFindAllV1FundType = typeof PcfRfFundControllerFindAllV1FundType[keyof typeof PcfRfFundControllerFindAllV1FundType];
-
-
-export const PcfRfFundControllerFindAllV1FundType = {
-  PETTY_CASH: 'PETTY_CASH',
-  REVOLVING_FUND: 'REVOLVING_FUND',
-} as const;
-
-export type PcfRfFundControllerFindAllV1SortBy = typeof PcfRfFundControllerFindAllV1SortBy[keyof typeof PcfRfFundControllerFindAllV1SortBy];
-
-
-export const PcfRfFundControllerFindAllV1SortBy = {
-  fundCode: 'fundCode',
-  fundName: 'fundName',
-  fundType: 'fundType',
-  authorizedAmount: 'authorizedAmount',
-  location: 'location',
-  isActive: 'isActive',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-} as const;
-
-export type PcfRfFundControllerFindAllV1SortOrder = typeof PcfRfFundControllerFindAllV1SortOrder[keyof typeof PcfRfFundControllerFindAllV1SortOrder];
-
-
-export const PcfRfFundControllerFindAllV1SortOrder = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
 
 export type ProjectMaintenanceControllerFindAllV1Params = {
 /**
@@ -28923,8 +28786,17 @@ mode?: string;
 };
 
 export type PcfRfCountSheetControllerSuggestSheetNumberV1Params = {
+fundType: PcfRfCountSheetControllerSuggestSheetNumberV1FundType;
 branchUnitId?: number;
 };
+
+export type PcfRfCountSheetControllerSuggestSheetNumberV1FundType = typeof PcfRfCountSheetControllerSuggestSheetNumberV1FundType[keyof typeof PcfRfCountSheetControllerSuggestSheetNumberV1FundType];
+
+
+export const PcfRfCountSheetControllerSuggestSheetNumberV1FundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
 
 export type PcfRfCountSheetControllerFindUnreleasedChecksV1Params = {
 custodianPartyId: string;
@@ -28944,16 +28816,25 @@ export const PcfRfCountSheetControllerFindOutstandingVouchersV1FundType = {
 } as const;
 
 export type PcfRfCountSheetControllerFindDuplicatesV1Params = {
+fundType: PcfRfCountSheetControllerFindDuplicatesV1FundType;
 /**
- * PCF/RF fund ID
+ * Custodian employee party ID
  */
-fundId: string;
+custodianPartyId: string;
 countDate: string;
 /**
  * The sheet being edited, left out of the result
  */
 excludeId?: string;
 };
+
+export type PcfRfCountSheetControllerFindDuplicatesV1FundType = typeof PcfRfCountSheetControllerFindDuplicatesV1FundType[keyof typeof PcfRfCountSheetControllerFindDuplicatesV1FundType];
+
+
+export const PcfRfCountSheetControllerFindDuplicatesV1FundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
 
 export type PcfRfCountSheetControllerFindAllV1Params = {
 /**
@@ -29397,8 +29278,6 @@ page?: number;
 limit?: number;
 };
 
-// Kept from the previous generated client: the backend warehouse-stock controller has no Swagger response types yet,
-// so Orval does not generate these. Remove once the backend declares them.
 export interface WarehouseStockItemResponseDto {
   id: string;
   warehouseId: string;

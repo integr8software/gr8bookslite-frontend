@@ -15,18 +15,13 @@ import {
   pcfRfCountSheetControllerUpdateStatusV1,
   pcfRfCountSheetControllerUpdateV1,
 } from "@gr8books/frontend/shared/generated/api/pcf-rf-count-sheet/pcf-rf-count-sheet";
-import { pcfRfFundControllerFindAllV1 } from "@gr8books/frontend/shared/generated/api/pcf-rf-fund/pcf-rf-fund";
 import type {
   CreatePcfRfCountSheetDto,
   PcfRfCountSheetControllerFindAllV1Params,
   PcfRfCountSheetResponseDto,
   UpdatePcfRfCountSheetStatusDtoStatus,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
-import {
-  createPcfRfCountSheetPayload,
-  mapPcfRfCountSheetRecord,
-  mapPcfRfFund,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
+import { createPcfRfCountSheetPayload, mapPcfRfCountSheetRecord } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 import type {
   PcfRfCountSheetCheckItem,
   PcfRfCountSheetCustodianOption,
@@ -36,7 +31,6 @@ import type {
   PcfRfCountSheetRecord,
   PcfRfCountSheetSaveStatus,
   PcfRfCountSheetVoucherItem,
-  PcfRfFund,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 
 const EmployeePartyType = "EMPLOYEE";
@@ -72,20 +66,20 @@ export async function updatePcfRfCountSheetStatus(id: string, status: UpdatePcfR
   return mapPcfRfCountSheetRecord(await pcfRfCountSheetControllerUpdateStatusV1(id, { status }));
 }
 
-/** Submitted sheets of the same fund and date, for a warning. Saving is never blocked by them. */
-export async function fetchPcfRfCountSheetDuplicates(fundId: string, countDate: string, excludeId?: string): Promise<PcfRfCountSheetDuplicate[]> {
-  const response = await pcfRfCountSheetControllerFindDuplicatesV1({ fundId, countDate, ...(excludeId ? { excludeId } : {}) });
+/** Submitted sheets of the same fund type, custodian and date, for a warning. Saving is never blocked by them. */
+export async function fetchPcfRfCountSheetDuplicates(
+  fundType: PcfRfCountSheetFundType,
+  custodianPartyId: string,
+  countDate: string,
+  excludeId?: string,
+): Promise<PcfRfCountSheetDuplicate[]> {
+  const response = await pcfRfCountSheetControllerFindDuplicatesV1({ fundType, custodianPartyId, countDate, ...(excludeId ? { excludeId } : {}) });
   return response.records;
 }
 
-/** Active funds of one type, for the count sheet's Fund field. */
-export async function fetchPcfRfFundOptions(fundType: PcfRfCountSheetFundType): Promise<PcfRfFund[]> {
-  const response = await pcfRfFundControllerFindAllV1({ fundType, isActive: true, limit: 500 });
-  return response.records.map(mapPcfRfFund);
-}
-
-export async function fetchPcfRfSuggestedSheetNumber(branchUnitId?: number) {
-  return pcfRfCountSheetControllerSuggestSheetNumberV1({ branchUnitId });
+/** Next number from the fund type's own sequence (PCCS for petty cash, RFCS for revolving fund). */
+export async function fetchPcfRfSuggestedSheetNumber(fundType: PcfRfCountSheetFundType, branchUnitId?: number) {
+  return pcfRfCountSheetControllerSuggestSheetNumberV1({ fundType, branchUnitId });
 }
 
 /** The employee party linked to the logged-in user, if any. */

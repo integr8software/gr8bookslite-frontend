@@ -33,15 +33,15 @@ export function PcfRfCountSheetOutstandingVouchersTable({
 
   return (
     <div className="overflow-x-auto bg-white">
-      <table className="w-full min-w-[44rem] border-collapse text-sm text-darknavy">
+      <table className="w-full min-w-[36rem] table-fixed border-collapse text-sm text-darknavy">
         <caption className="sr-only">{labels.section}</caption>
         <thead>
-          <tr className="border-b border-darknavy/20 bg-darknavy/10 font-semibold">
-            <th scope="col" className="w-36 px-3 py-2 text-left">{labels.number}</th>
+          <tr className="border-b border-darknavy/15 text-xs font-semibold uppercase tracking-wide text-darknavy/70">
+            <th scope="col" className="w-32 px-3 py-2 text-left">{labels.number}</th>
             <th scope="col" className="w-28 px-3 py-2 text-left">Date</th>
-            <th scope="col" className="px-3 py-2 text-left">Payee</th>
+            <th scope="col" className="w-[28%] px-3 py-2 text-left">Payee</th>
             <th scope="col" className="px-3 py-2 text-left">Particulars</th>
-            <th scope="col" className="w-36 px-3 py-2 text-right">Amount ({currency})</th>
+            <th scope="col" className="w-32 px-3 py-2 text-right">Amount ({currency})</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-darknavy/5">
@@ -62,7 +62,7 @@ export function PcfRfCountSheetOutstandingVouchersTable({
               const href = sourceHref(voucher);
               return (
                 <tr key={`${voucher.sourceModule}-${voucher.sourceId ?? voucher.voucherNo}-${index}`} className="hover:bg-skyblue/5">
-                  <td className="px-3 py-1.5 font-semibold">
+                  <td className="truncate px-3 py-1.5 font-semibold">
                     {href ? (
                       <Link href={href} className="text-skyblue hover:underline">
                         {voucher.voucherNo}
@@ -72,8 +72,8 @@ export function PcfRfCountSheetOutstandingVouchersTable({
                     )}
                   </td>
                   <td className="px-3 py-1.5">{formatTransactionDisplayDate(voucher.date) || "-"}</td>
-                  <td className="px-3 py-1.5">{voucher.payee || "-"}</td>
-                  <td className="px-3 py-1.5">{voucher.particulars || "-"}</td>
+                  <td className="truncate px-3 py-1.5" title={voucher.payee || undefined}>{voucher.payee || "-"}</td>
+                  <td className="truncate px-3 py-1.5" title={voucher.particulars || undefined}>{voucher.particulars || "-"}</td>
                   <td className="px-3 py-1.5 text-right font-medium tabular-nums">{formatAmount(voucher.amount)}</td>
                 </tr>
               );
@@ -81,11 +81,11 @@ export function PcfRfCountSheetOutstandingVouchersTable({
           )}
         </tbody>
         <tfoot>
-          <tr className="border-t border-darknavy/20 bg-offwhite/70 font-bold">
-            <td colSpan={4} className="px-3 py-2.5 text-right">
+          <tr className="border-t border-darknavy/15 font-bold">
+            <td colSpan={4} className="px-3 py-2 text-right">
               {labels.total}
             </td>
-            <td className="px-3 py-2.5 text-right tabular-nums">
+            <td className="px-3 py-2 text-right tabular-nums">
               {currency} {formatAmount(total)}
             </td>
           </tr>

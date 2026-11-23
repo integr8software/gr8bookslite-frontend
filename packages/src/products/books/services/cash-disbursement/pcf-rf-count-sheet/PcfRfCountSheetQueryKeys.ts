@@ -10,6 +10,7 @@ export const PcfRfCountSheetQueryKeys = {
   unreleasedChecks: (custodianPartyId: string) => ["pcf-rf-count-sheet", "unreleased-checks", custodianPartyId] as const,
   outstandingVouchers: (fundType: PcfRfCountSheetFundType, custodianPartyId: string) =>
     ["pcf-rf-count-sheet", "outstanding-vouchers", fundType, custodianPartyId] as const,
-  duplicates: (fundId: string, countDate: string, excludeId?: string) => ["pcf-rf-count-sheet", "duplicates", fundId, countDate, excludeId ?? null] as const,
-  fundOptions: (companyId: number | null, fundType: PcfRfCountSheetFundType) => ["pcf-rf-funds", "options", companyId, fundType] as const,
+  duplicates: (fundType: PcfRfCountSheetFundType, custodianPartyId: string, countDate: string, excludeId?: string) =>
+    ["pcf-rf-count-sheet", "duplicates", fundType, custodianPartyId, countDate, excludeId ?? null] as const,
+  sheetNumber: (companyId: number | null, fundType: PcfRfCountSheetFundType) => ["pcf-rf-count-sheet", "sheet-number", companyId, fundType] as const,
 };

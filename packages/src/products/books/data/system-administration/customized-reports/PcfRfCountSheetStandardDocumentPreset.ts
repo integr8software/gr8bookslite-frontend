@@ -83,7 +83,7 @@ function line(id: string, x: number, y: number, length: number, options: Partial
 
 function metaField(id: string, label: string, binding: string, row: number, column: "left" | "right"): CustomizeReportField[] {
   const y = metaRows[row];
-  const [labelX, labelWidth, valueWidth] = column === "left" ? [left, 128, 220] : [424, 96, 254];
+  const [labelX, labelWidth, valueWidth] = column === "left" ? [left, 140, 208] : [424, 96, 254];
   return [
     field(`${id}-label`, `${label} Label`, labelX, y, labelWidth, 16, { value: label, bold: true }),
     field(`${id}-separator`, `${label} Separator`, labelX + labelWidth, y, 12, 16, { value: ":" }),
@@ -118,12 +118,10 @@ const fields: CustomizeReportField[] = [
   field("title", "Report Title", left, 104, width, 26, { binding: "reportTitle", fontSize: 18, bold: true, align: "center", color: blue950 }),
   ...metaField("fund-type", "Fund Type", "fundTypeLabel", 0, "left"),
   ...metaField("custodian", "Custodian", "custodianName", 1, "left"),
-  ...metaField("fund-code", "Fund Code", "fundCode", 2, "left"),
-  ...metaField("counted-by", "Counted By", "countedBy", 3, "left"),
-  ...metaField("count-date", "Date", "countDate", 0, "right"),
-  ...metaField("count-time", "Time", "countTime", 1, "right"),
-  ...metaField("location", "Location", "location", 2, "right"),
-  ...metaField("sheet-no", "Sheet No.", "sheetNo", 3, "right"),
+  ...metaField("responsibility-center", "Responsibility Center", "responsibilityCenter", 2, "left"),
+  ...metaField("count-date", "Date of Count", "countDate", 0, "right"),
+  ...metaField("count-time", "Time of Count", "countTime", 1, "right"),
+  ...metaField("sheet-no", "Sheet No.", "sheetNo", 2, "right"),
   field("section-a-title", "Section A Title", left, 216, width, 20, {
     value: "  A. CASH ON HAND",
     fontSize: 11,
@@ -166,10 +164,10 @@ const tableSetup: CustomizeReportTableSetup = {
   },
   borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
   columns: [
-    { key: "denomination", label: "Denomination", width: 476, visible: true, align: "left" },
-    { key: "denominationType", label: "Type", width: 64, visible: true, align: "left" },
-    { key: "quantity", label: "Qty", width: 64, visible: true, align: "center", headerAlign: "center" },
-    { key: "amount", label: "Amount (₱)", width: 152, visible: true, align: "right", headerAlign: "right" },
+    { key: "denomination", label: "Denomination", width: 336, visible: true, align: "left" },
+    { key: "denominationType", label: "Type", width: 120, visible: true, align: "left" },
+    { key: "quantity", label: "Qty", width: 120, visible: true, align: "right", headerAlign: "right" },
+    { key: "amount", label: "Amount (₱)", width: 180, visible: true, align: "right", headerAlign: "right" },
   ],
 };
 
@@ -232,11 +230,12 @@ export function createPcfRfCountSheetReportData(
     reportTitle: `${isRevolving ? "REVOLVING FUND" : "PETTY CASH"} COUNT SHEET`,
     fundTypeLabel: PcfRfCountSheetFundTypeLabels[data.fundType],
     custodianName: orDash(data.custodianName),
-    fundCode: orDash(data.fundCode),
-    countedBy: orDash(data.countedBy),
+    responsibilityCenter: orDash(
+      [data.responsibilityCenterCode, data.responsibilityCenterName].filter(Boolean).join(" - "),
+    ),
+    responsibilityCenterCode: orDash(data.responsibilityCenterCode),
     countDate: orDash(data.countDate ? formatTransactionDisplayDate(data.countDate) : ""),
     countTime: orDash(formatPcfRfCountTime(data.countTime)),
-    location: orDash(data.location),
     sheetNo: orDash(data.sheetNo),
     remarks: orDash(data.remarks),
     items: data.denominations
@@ -297,16 +296,14 @@ export function createPcfRfCountSheetSampleReportData(fundType: PcfRfCountSheetF
 
   return createPcfRfCountSheetReportData(
     {
-      sheetNo: "PRCS-000001",
+      sheetNo: `${fundType === "REVOLVING_FUND" ? "RFCS" : "PCCS"}-000001`,
       countDate: "2026-09-22",
       countTime: "14:00",
       fundType,
-      fundId: "1",
-      pettyCashFundName: PcfRfCountSheetFundTypeLabels[fundType],
-      fundCode: `${fundType === "REVOLVING_FUND" ? "RF" : "PCF"}-001`,
       custodianName: "Juan Dela Cruz",
-      countedBy: "Accounting Department",
-      location: "Head Office",
+      responsibilityCenterId: "1",
+      responsibilityCenterCode: "RC-ADM",
+      responsibilityCenterName: "Administration",
       remarks: "Cash on hand is in order and ready for replenishment.",
       authorizedFundAmount: 5000,
       status: "SAVED",

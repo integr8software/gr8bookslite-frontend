@@ -1,8 +1,5 @@
-import type {
-  CreatePcfRfCountSheetDto,
-  PcfRfCountSheetResponseDto,
-  PcfRfFundResponseDto,
-} from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type { CreatePcfRfCountSheetDto, PcfRfCountSheetResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import {
   PcfRfCountSheetDefaultCountTime,
   PcfRfCountSheetEditableStatuses,
@@ -21,7 +18,6 @@ import type {
   PcfRfCountSheetTotals,
   PcfRfCountSheetVoucherItem,
   PcfRfDenominationKind,
-  PcfRfFund,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 
 type DenominationReference = { value: number; kind: PcfRfDenominationKind; label: string };
@@ -44,35 +40,9 @@ export function isPcfRfCountSheetEditable(status: PcfRfCountSheetStatus) {
   return PcfRfCountSheetEditableStatuses.includes(status);
 }
 
-export function mapPcfRfFund(dto: PcfRfFundResponseDto): PcfRfFund {
-  return {
-    id: dto.id,
-    fundType: dto.fundType,
-    fundCode: dto.fundCode,
-    fundName: dto.fundName,
-    custodianPartyId: dto.custodianPartyId ?? null,
-    custodianName: dto.custodianName,
-    authorizedAmount: dto.authorizedAmount,
-    location: dto.location,
-    branchUnitId: dto.branchUnitId ?? null,
-    isActive: dto.isActive,
-    remarks: dto.remarks,
-    createdAt: dto.createdAt,
-    updatedAt: dto.updatedAt ?? null,
-  };
-}
-
-/** Copies the fund's snapshot fields onto the form. The custodian and location follow the fund unless the fund has none. */
-export function applyPcfRfFund(values: PcfRfCountSheetFormValues, fund: PcfRfFund): PcfRfCountSheetFormValues {
-  return {
-    ...values,
-    fundId: fund.id,
-    fundCode: fund.fundCode,
-    pettyCashFundName: fund.fundName,
-    authorizedFundAmount: fund.authorizedAmount,
-    location: fund.location || values.location,
-    ...(fund.custodianPartyId ? { custodianPartyId: fund.custodianPartyId, custodianName: fund.custodianName } : {}),
-  };
+/** Attachment metadata as saved on the sheet; the browser File object is never sent. */
+function toSavedAttachments(attachments: TransactionAttachment[]) {
+  return attachments.map(({ file: _file, ...attachment }) => attachment);
 }
 
 export function formatDenominationLabel(value: number, kind: PcfRfDenominationKind | null) {
@@ -145,23 +115,22 @@ export function sumPcfRfAmounts(rows: { amount: number }[]) {
   return roundMoney(rows.reduce((sum, row) => sum + row.amount, 0));
 }
 
-/** A new sheet starts without a fund: code, name, authorized amount and the custodian default come from the selected fund. */
+/** A new sheet: the custodian defaults to the logged-in user's employee, and the authorized amount is entered by the user. */
 export function createDefaultPcfRfCountSheetValues(fundType: PcfRfCountSheetFundType): PcfRfCountSheetFormValues {
   return {
     sheetNo: "",
     countDate: todayInManila(),
     countTime: PcfRfCountSheetDefaultCountTime,
     fundType,
-    fundId: "",
-    pettyCashFundName: "",
-    fundCode: "",
     custodianPartyId: "",
     custodianName: "",
-    countedBy: "Accounting Department",
-    location: "",
+    responsibilityCenterId: "",
+    responsibilityCenterCode: "",
+    responsibilityCenterName: "",
     remarks: "",
+    attachments: [],
     authorizedFundAmount: 0,
-    status: "DRAFT",
+    status: "OPEN",
     denominations: mergeDenominationRows([], []),
   };
 }
@@ -193,14 +162,13 @@ export function createPcfRfCountSheetFormValues(record: PcfRfCountSheetRecord): 
     countDate: record.countDate,
     countTime: record.countTime,
     fundType: record.fundType,
-    fundId: record.fundId ?? "",
-    pettyCashFundName: record.pettyCashFundName,
-    fundCode: record.fundCode,
     custodianPartyId: record.custodianPartyId ?? "",
     custodianName: record.custodianName,
-    countedBy: record.countedBy,
-    location: record.location,
+    responsibilityCenterId: record.responsibilityCenterId ?? "",
+    responsibilityCenterCode: record.responsibilityCenterCode ?? "",
+    responsibilityCenterName: record.responsibilityCenterName ?? "",
     remarks: record.remarks,
+    attachments: record.attachments,
     authorizedFundAmount: record.authorizedFundAmount,
     status: record.status,
     denominations: record.denominations,
@@ -208,8 +176,9 @@ export function createPcfRfCountSheetFormValues(record: PcfRfCountSheetRecord): 
 }
 
 export function createPcfRfCountSheetPrintData(record: PcfRfCountSheetRecord): PcfRfCountSheetPrintData {
+  const { attachments: _attachments, ...values } = createPcfRfCountSheetFormValues(record);
   return {
-    ...createPcfRfCountSheetFormValues(record),
+    ...values,
     status: record.status,
     totalCashOnHand: record.totalCashOnHand,
     totalUnreleasedChecks: record.totalUnreleasedChecks,
@@ -226,18 +195,18 @@ export function createPcfRfCountSheetPrintData(record: PcfRfCountSheetRecord): P
   };
 }
 
-/** Fund code, name and authorized amount are not sent: the server snapshots them from the selected fund. */
+/** The server resolves the custodian and responsibility center snapshots and recomputes every total. */
 export function createPcfRfCountSheetPayload(values: PcfRfCountSheetFormValues, status: PcfRfCountSheetSaveStatus): CreatePcfRfCountSheetDto {
   return {
     fundType: values.fundType,
     sheetNo: values.sheetNo || undefined,
     countDate: values.countDate,
     countTime: values.countTime,
-    fundId: values.fundId,
     ...(values.custodianPartyId ? { custodianPartyId: values.custodianPartyId } : {}),
-    countedBy: values.countedBy,
-    location: values.location,
+    responsibilityCenterId: values.responsibilityCenterId || null,
+    authorizedFundAmount: values.authorizedFundAmount,
     remarks: values.remarks,
+    attachments: toSavedAttachments(values.attachments),
     status,
     // Amounts are recomputed by the server; unreleased checks and outstanding vouchers are pulled there.
     denominations: values.denominations.map(({ denomination, kind, quantity }) => ({ denomination, quantity, ...(kind ? { kind } : {}) })),
@@ -273,14 +242,13 @@ export function mapPcfRfCountSheetRecord(dto: PcfRfCountSheetResponseDto): PcfRf
     countDate: dto.countDate,
     countTime: dto.countTime,
     fundType: dto.fundType,
-    fundId: dto.fundId ?? null,
-    pettyCashFundName: dto.pettyCashFundName,
-    fundCode: dto.fundCode,
     custodianPartyId: dto.custodianPartyId ?? null,
     custodianName: dto.custodianName,
-    countedBy: dto.countedBy,
-    location: dto.location,
+    responsibilityCenterId: dto.responsibilityCenterId ?? null,
+    responsibilityCenterCode: dto.responsibilityCenterCode ?? null,
+    responsibilityCenterName: dto.responsibilityCenterName ?? null,
     remarks: dto.remarks,
+    attachments: (dto.attachments ?? []) as TransactionAttachment[],
     totalCashOnHand: dto.totalCashOnHand,
     totalUnreleasedChecks: dto.totalUnreleasedChecks,
     totalCashAndChecks: dto.totalCashAndChecks,

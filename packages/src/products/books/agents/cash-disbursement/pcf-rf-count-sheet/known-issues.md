@@ -11,8 +11,7 @@ Actual fund on hand = cash + unreleased checks - outstanding vouchers; over/(sho
 ## Other limits
 
 - Approval rule amounts use the sheet's authorized fund amount (**Unverified Assumption**, 2026-11-23); confirm whether rules should use cash counted or the over/(short) instead.
-- A fund's custodian can be changed but not cleared once set (the update DTO treats an empty value as "no change").
-- Existing Draft sheets saved before the fund master have no fund; they must pick one on their next save.
-- `PRFM` has no default role grants; admins must add it to roles.
+- Saved custom `PCCS`/`RFCS` layouts that bound `fundCode`, `location` or `countedBy` print those fields blank; re-save the layout from the default.
+- Earlier `PRCS` number sequences stay in the database but are no longer used; set the `PCCS` and `RFCS` prefixes in Transaction Number Setup.
 - Multi-check DV check amount = bank-line credit for that check number, else the net payable of its debit lines; verify against real multi-check vouchers.
 - DV release actions are shown to all viewers; the backend enforces DV UPDATE.

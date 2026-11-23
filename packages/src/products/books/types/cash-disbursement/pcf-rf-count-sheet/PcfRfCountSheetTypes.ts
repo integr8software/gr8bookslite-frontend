@@ -1,6 +1,10 @@
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
+
 export type PcfRfCountSheetFundType = "PETTY_CASH" | "REVOLVING_FUND";
 /** API status codes. Submitting is FOR_APPROVAL when PRCS has an active approval rule, otherwise SAVED at once. */
 export type PcfRfCountSheetStatus = "DRAFT" | "FOR_APPROVAL" | "SAVED" | "DISAPPROVED" | "CANCELLED";
+/** Form-only status of a new sheet that has not been saved yet (as in Petty Cash Voucher); the first save makes it DRAFT. */
+export type PcfRfCountSheetFormStatus = "OPEN" | PcfRfCountSheetStatus;
 /** What a save sends: keep as a draft, or submit. */
 export type PcfRfCountSheetSaveStatus = "DRAFT" | "FOR_APPROVAL";
 export type PcfRfDenominationKind = "BILL" | "COIN";
@@ -48,14 +52,13 @@ export type PcfRfCountSheetRecord = {
   countDate: string;
   countTime: string;
   fundType: PcfRfCountSheetFundType;
-  fundId: string | null;
-  pettyCashFundName: string;
-  fundCode: string;
   custodianPartyId: string | null;
   custodianName: string;
-  countedBy: string;
-  location: string;
+  responsibilityCenterId: string | null;
+  responsibilityCenterCode: string | null;
+  responsibilityCenterName: string | null;
   remarks: string;
+  attachments: TransactionAttachment[];
   totalCashOnHand: number;
   totalUnreleasedChecks: number;
   totalCashAndChecks: number;
@@ -80,7 +83,7 @@ export type PcfRfCountSheetRecord = {
   updatedAt?: string | null;
 };
 
-/** Fund code, name and authorized amount come from the selected PCF/RF fund and are read-only here. */
+/** The authorized fund amount is entered on the sheet; the sheet number comes from the fund type's sequence. */
 export type PcfRfCountSheetFormValues = {
   id?: string;
   sheetNo: string;
@@ -88,37 +91,19 @@ export type PcfRfCountSheetFormValues = {
   /** 24-hour HH:mm from the time picker. */
   countTime: string;
   fundType: PcfRfCountSheetFundType;
-  fundId: string;
-  pettyCashFundName: string;
-  fundCode: string;
   custodianPartyId: string;
   custodianName: string;
-  countedBy: string;
-  location: string;
+  responsibilityCenterId: string;
+  responsibilityCenterCode: string;
+  responsibilityCenterName: string;
   remarks: string;
+  attachments: TransactionAttachment[];
   authorizedFundAmount: number;
-  status: PcfRfCountSheetStatus;
+  status: PcfRfCountSheetFormStatus;
   denominations: PcfRfCountSheetDenominationItem[];
 };
 
-/** A PCF/RF fund from the fund master (module PRFM). */
-export type PcfRfFund = {
-  id: string;
-  fundType: PcfRfCountSheetFundType;
-  fundCode: string;
-  fundName: string;
-  custodianPartyId: string | null;
-  custodianName: string;
-  authorizedAmount: number;
-  location: string;
-  branchUnitId: number | null;
-  isActive: boolean;
-  remarks: string;
-  createdAt: string;
-  updatedAt: string | null;
-};
-
-/** A submitted (For Approval or Saved) sheet of the same fund and count date. */
+/** A submitted (For Approval or Saved) sheet of the same fund type, custodian and count date. */
 export type PcfRfCountSheetDuplicate = {
   id: string;
   sheetNo: string;
@@ -142,12 +127,14 @@ export type PcfRfCountSheetCustodianOption = {
   label: string;
 };
 
-export type PcfRfCountSheetFormErrors = Partial<Record<"countDate" | "countTime" | "fundId" | "custodianPartyId" | "fundType" | "denominations", string>>;
+export type PcfRfCountSheetFormErrors = Partial<
+  Record<"countDate" | "countTime" | "custodianPartyId" | "fundType" | "authorizedFundAmount" | "denominations", string>
+>;
 
 /** Everything the print view needs, whether it renders a saved record or an unsaved form. */
-export type PcfRfCountSheetPrintData = Omit<PcfRfCountSheetFormValues, "status" | "custodianPartyId"> &
+export type PcfRfCountSheetPrintData = Omit<PcfRfCountSheetFormValues, "status" | "custodianPartyId" | "attachments"> &
   PcfRfCountSheetTotals & {
-    status: PcfRfCountSheetStatus;
+    status: PcfRfCountSheetFormStatus;
     checks: PcfRfCountSheetCheckItem[];
     vouchers: PcfRfCountSheetVoucherItem[];
     /** Prepared By is the creator and Approved By the approver; Witnessed By is left blank for signing. */
@@ -175,11 +162,10 @@ export type PcfRfCountSheetReportData = {
   reportTitle: string;
   fundTypeLabel: string;
   custodianName: string;
-  fundCode: string;
-  countedBy: string;
+  responsibilityCenter: string;
+  responsibilityCenterCode: string;
   countDate: string;
   countTime: string;
-  location: string;
   sheetNo: string;
   remarks: string;
   /** Section A rows (the Customized Reports table). */

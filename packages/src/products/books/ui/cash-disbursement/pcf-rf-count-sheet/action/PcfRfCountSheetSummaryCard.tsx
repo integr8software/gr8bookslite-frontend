@@ -1,130 +1,87 @@
 "use client";
-import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+
+import { PcfRfCountSheetVoucherLabels } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import type { PcfRfCountSheetFundType, PcfRfCountSheetTotals } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
+import { TransactionField } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
-import React from "react";
-
 type PcfRfCountSheetSummaryCardProps = {
-  fundType: "PETTY_CASH" | "REVOLVING_FUND";
-  totalCashOnHand: number;
-  totalUnreleasedChecks: number;
-  totalCashAndChecks: number;
-  totalOutstandingPcvs: number;
-  actualPettyCashOnHand: number;
+  fundType: PcfRfCountSheetFundType;
+  totals: PcfRfCountSheetTotals;
   authorizedFundAmount: number;
-  overShortAmount: number;
+  authorizedFundAmountError?: string;
   remarks: string;
-  onRemarksChange?: (val: string) => void;
-  onAuthorizedAmountChange?: (val: number) => void;
-  readOnly?: boolean;
+  onAuthorizedAmountChange: (amount: number) => void;
+  onRemarksChange: (remarks: string) => void;
 };
 
+const overShortText = (amount: number) => (amount < 0 ? `(${formatAmount(Math.abs(amount))})` : formatAmount(amount));
+
+/** Computed totals are plain rows; the authorized amount and remarks are the only editable fields. */
 export function PcfRfCountSheetSummaryCard({
   fundType,
-  totalCashAndChecks,
-  totalOutstandingPcvs,
-  actualPettyCashOnHand,
+  totals,
   authorizedFundAmount,
-  overShortAmount,
+  authorizedFundAmountError,
   remarks,
-  onRemarksChange,
   onAuthorizedAmountChange,
-  readOnly = false,
+  onRemarksChange,
 }: PcfRfCountSheetSummaryCardProps) {
-  const isRevolving = fundType === "REVOLVING_FUND";
-  const isOver = overShortAmount > 0;
-  const isShort = overShortAmount < 0;
+  const labels = PcfRfCountSheetVoucherLabels[fundType];
+  const rows = [
+    { label: "Cash on Hand", value: formatAmount(totals.totalCashOnHand) },
+    { label: "Unreleased Checks", value: formatAmount(totals.totalUnreleasedChecks) },
+    { label: "Total Cash and Checks", value: formatAmount(totals.totalCashAndChecks) },
+    { label: labels.less, value: `(${formatAmount(totals.totalOutstandingPcvs)})` },
+  ];
+  const overShortTone = totals.overShortAmount < 0 ? "text-coralpink" : "text-darknavy";
 
   return (
-    <div className="p-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="flex flex-col overflow-hidden rounded-md border border-darknavy/10 bg-white">
-          <div className="border-b border-darknavy/10 bg-offwhite/70 px-3 py-2 text-sm font-semibold text-darknavy">
-            Summary
+    <div className="grid min-w-0 gap-5 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid min-w-0 content-start gap-3">
+        <dl className="grid gap-1.5 text-sm">
+          {rows.map((row) => (
+            <div key={row.label} className="flex items-baseline justify-between gap-4">
+              <dt className="text-darknavy/70">{row.label}</dt>
+              <dd className="font-medium tabular-nums text-darknavy">{row.value}</dd>
+            </div>
+          ))}
+          <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-darknavy/10 pt-2">
+            <dt className="font-semibold text-darknavy">{labels.actual}</dt>
+            <dd className="font-bold tabular-nums text-darknavy">{formatAmount(totals.actualPettyCashOnHand)}</dd>
           </div>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
-                <th className="py-1.5 px-3 text-left">Particulars</th>
-                <th className="py-1.5 px-3 text-right w-36">Amount (₱)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              <tr>
-                <td className="py-2 px-3 text-slate-700">Total Cash & Unreleased Checks</td>
-                <td className="py-2 px-3 text-right font-medium text-slate-800">
-                  {formatAmount(totalCashAndChecks)}
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2 px-3 text-slate-700">Less: Outstanding {isRevolving ? "RFs" : "PCVs"}</td>
-                <td className="py-2 px-3 text-right font-medium text-slate-800">
-                  {formatAmount(totalOutstandingPcvs)}
-                </td>
-              </tr>
-              <tr className="bg-slate-50 font-bold border-t border-b border-slate-200">
-                <td className="py-2 px-3 text-slate-900">Actual {isRevolving ? "Revolving Fund" : "Petty Cash"} on Hand</td>
-                <td className="py-2 px-3 text-right text-blue-900 font-bold">
-                  {formatAmount(actualPettyCashOnHand)}
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2 px-3 text-slate-700">Authorized Fund Amount</td>
-                <td className="py-1 px-2 text-right">
-                  {/* The authorized amount comes from the PCF/RF fund; it is editable only when a change handler is given. */}
-                  {readOnly || !onAuthorizedAmountChange ? (
-                    <span className="font-medium text-slate-800 py-1 px-1">
-                      {formatAmount(authorizedFundAmount)}
-                    </span>
-                  ) : (
-                    <MoneyNumberField
-                      value={authorizedFundAmount === 0 ? "" : String(authorizedFundAmount)}
-                      aria-label="Authorized Fund Amount"
-                      onValueChange={(value) => onAuthorizedAmountChange?.(parseMoneyNumberInput(value))}
-                      className="h-8 w-32 border border-darknavy/15 bg-white px-2 text-right font-medium text-darknavy outline-none focus:ring-2 focus:ring-skyblue/35"
-                    />
-                  )}
-                </td>
-              </tr>
-              <tr className="bg-sky-50/70 border-t-2 border-slate-300 font-bold text-slate-900">
-                <td className="py-2 px-3">Over (Short)</td>
-                <td className="py-2 px-3 text-right">
-                  <span
-                    className={`inline-block font-extrabold text-sm ${
-                      isOver ? "text-emerald-700" : isShort ? "text-rose-700" : "text-slate-800"
-                    }`}
-                  >
-                    {isShort
-                      ? `(${formatAmount(Math.abs(overShortAmount))})`
-                      : formatAmount(overShortAmount)}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        </dl>
+        <div className="transaction-form-panel transaction-compact-fields">
+          <TransactionField compact controlId="pcf-rf-count-sheet-authorized-amount" label="Authorized Fund Amount" isRequired error={authorizedFundAmountError}>
+            <MoneyNumberField
+              id="pcf-rf-count-sheet-authorized-amount"
+              value={authorizedFundAmount === 0 ? "" : String(authorizedFundAmount)}
+              placeholder="0.00"
+              onValueChange={(value) => onAuthorizedAmountChange(parseMoneyNumberInput(value))}
+              className="h-8 w-full border border-darknavy/10 bg-white px-3 text-right text-sm font-medium tabular-nums text-darknavy outline-none focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/15"
+            />
+          </TransactionField>
         </div>
+        <div className="flex items-baseline justify-between gap-4 rounded-md bg-offwhite px-3 py-2 text-sm">
+          <span className="font-semibold text-darknavy">Over / (Short)</span>
+          <span className={`font-bold tabular-nums ${overShortTone}`}>{overShortText(totals.overShortAmount)}</span>
+        </div>
+      </div>
 
-        <div className="flex flex-col overflow-hidden rounded-md border border-darknavy/10 bg-white">
-          <div className="border-b border-darknavy/10 bg-offwhite/70 px-3 py-2 text-sm font-semibold text-darknavy">
-            Remarks
-          </div>
-          <div className="p-3 flex-1 flex flex-col">
-            {readOnly ? (
-              <p className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
-                {remarks || "Cash on hand is in order and ready for replenishment."}
-              </p>
-            ) : (
-              <textarea
-                value={remarks}
-                onChange={(e) => onRemarksChange?.(e.target.value)}
-                placeholder="Cash on hand is in order and ready for replenishment."
-                rows={5}
-                className="w-full flex-1 text-xs p-2 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none font-medium text-slate-800 leading-relaxed"
-              />
-            )}
-          </div>
-        </div>
+      <div className="grid min-w-0 content-start gap-1.5">
+        <label htmlFor="pcf-rf-count-sheet-remarks" className="text-sm font-semibold text-darknavy">
+          Remarks / Findings
+        </label>
+        <textarea
+          id="pcf-rf-count-sheet-remarks"
+          value={remarks}
+          onChange={(event) => onRemarksChange(event.target.value)}
+          placeholder="Cash on hand is in order and ready for replenishment."
+          rows={4}
+          className="min-h-24 w-full resize-y rounded-lg border border-darknavy/10 bg-white px-3 py-2 text-sm font-medium text-darknavy outline-none placeholder:text-darknavy/35 focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/15"
+        />
       </div>
     </div>
   );

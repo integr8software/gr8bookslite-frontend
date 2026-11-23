@@ -66,10 +66,10 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary Suggest a PCF/RF Count Sheet sequence number
+ * @summary Suggest a PCF/RF Count Sheet sequence number (PCCS for petty cash, RFCS for revolving fund)
  */
 export const pcfRfCountSheetControllerSuggestSheetNumberV1 = (
-    params?: PcfRfCountSheetControllerSuggestSheetNumberV1Params,
+    params: PcfRfCountSheetControllerSuggestSheetNumberV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -91,7 +91,7 @@ export const getPcfRfCountSheetControllerSuggestSheetNumberV1QueryKey = (params?
     }
 
 
-export const getPcfRfCountSheetControllerSuggestSheetNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError = unknown>(params?: PcfRfCountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export const getPcfRfCountSheetControllerSuggestSheetNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError = unknown>(params: PcfRfCountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -114,7 +114,7 @@ export type PcfRfCountSheetControllerSuggestSheetNumberV1QueryError = unknown
 
 
 export function usePcfRfCountSheetControllerSuggestSheetNumberV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError = unknown>(
- params: undefined |  PcfRfCountSheetControllerSuggestSheetNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError, TData>> & Pick<
+ params: PcfRfCountSheetControllerSuggestSheetNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>,
           TError,
@@ -124,7 +124,7 @@ export function usePcfRfCountSheetControllerSuggestSheetNumberV1<TData = Awaited
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function usePcfRfCountSheetControllerSuggestSheetNumberV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError = unknown>(
- params?: PcfRfCountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError, TData>> & Pick<
+ params: PcfRfCountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>,
           TError,
@@ -134,15 +134,15 @@ export function usePcfRfCountSheetControllerSuggestSheetNumberV1<TData = Awaited
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function usePcfRfCountSheetControllerSuggestSheetNumberV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError = unknown>(
- params?: PcfRfCountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ params: PcfRfCountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Suggest a PCF/RF Count Sheet sequence number
+ * @summary Suggest a PCF/RF Count Sheet sequence number (PCCS for petty cash, RFCS for revolving fund)
  */
 
 export function usePcfRfCountSheetControllerSuggestSheetNumberV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError = unknown>(
- params?: PcfRfCountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ params: PcfRfCountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerSuggestSheetNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -437,7 +437,7 @@ export function usePcfRfCountSheetControllerFindOutstandingVouchersV1<TData = Aw
 
 
 /**
- * @summary Submitted (For Approval or Saved) count sheets of the same fund and count date, for a warning
+ * @summary Submitted (For Approval or Saved) count sheets of the same fund type, custodian and count date, for a warning
  */
 export const pcfRfCountSheetControllerFindDuplicatesV1 = (
     params: PcfRfCountSheetControllerFindDuplicatesV1Params,
@@ -509,7 +509,7 @@ export function usePcfRfCountSheetControllerFindDuplicatesV1<TData = Awaited<Ret
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Submitted (For Approval or Saved) count sheets of the same fund and count date, for a warning
+ * @summary Submitted (For Approval or Saved) count sheets of the same fund type, custodian and count date, for a warning
  */
 
 export function usePcfRfCountSheetControllerFindDuplicatesV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindDuplicatesV1>>, TError = unknown>(

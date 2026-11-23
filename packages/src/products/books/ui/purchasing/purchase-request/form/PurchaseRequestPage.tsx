@@ -67,6 +67,7 @@ const PurchaseRequestApprovalStatus = {
   Disapproved: "DISAPPROVED",
   ForApproval: "FOR_APPROVAL",
   Rejected: "REJECTED",
+  ReturnedForRevision: "RETURNED FOR REVISION",
 } as const;
 
 export function PurchaseRequestActionPage() {
@@ -742,7 +743,7 @@ function buildPurchaseRequestApprovalTimeline({
   if (assignedApprovers.length > 0) {
     const hasPendingApprover = history.approvers.some((approver) => {
       const status = approver.status.toUpperCase();
-      return status !== PurchaseRequestApprovalStatus.Approved && status !== PurchaseRequestApprovalStatus.Disapproved && status !== PurchaseRequestApprovalStatus.Rejected;
+      return status !== PurchaseRequestApprovalStatus.Approved && status !== PurchaseRequestApprovalStatus.Disapproved && status !== PurchaseRequestApprovalStatus.Rejected && status !== PurchaseRequestApprovalStatus.ReturnedForRevision;
     });
 
     events.push({
@@ -758,17 +759,18 @@ function buildPurchaseRequestApprovalTimeline({
     const status = approver.status.toUpperCase();
     const isApproved = status === PurchaseRequestApprovalStatus.Approved;
     const isRejected = status === PurchaseRequestApprovalStatus.Disapproved || status === PurchaseRequestApprovalStatus.Rejected;
+    const isReturnedForRevision = status === PurchaseRequestApprovalStatus.ReturnedForRevision || status === "RETURN_FOR_REVISION";
     const isActive = !isApproved && !isRejected && history.status === PurchaseRequestApprovalStatus.ForApproval && !activeApproverAssigned;
     if (isActive) activeApproverAssigned = true;
 
-    if (assignedApprovers.length > 0 && !isApproved && !isRejected) continue;
+    if (assignedApprovers.length > 0 && !isApproved && !isRejected && !isReturnedForRevision) continue;
 
     events.push({
-      label: `Approval ${approver.sequence} · ${approver.name}`,
-      detail: approver.remarks?.trim() || (isApproved ? "Approved" : isRejected ? "Disapproved" : isActive ? "Awaiting this approver" : "Waiting in approval queue"),
+      label: isReturnedForRevision ? `Returned for Revision · ${approver.name}` : `Approval ${approver.sequence} · ${approver.name}`,
+      detail: approver.remarks?.trim() || (isReturnedForRevision ? "Returned to requester for corrections." : isApproved ? "Approved" : isRejected ? "Disapproved" : isActive ? "Awaiting this approver" : "Waiting in approval queue"),
       timestamp: approver.approvedAt,
       completed: isApproved,
-      rejected: isRejected,
+      rejected: isRejected || isReturnedForRevision,
       active: isActive,
     });
   }

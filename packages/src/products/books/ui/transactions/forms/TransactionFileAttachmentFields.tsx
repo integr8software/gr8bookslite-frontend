@@ -37,6 +37,7 @@ type TransactionFileAttachmentFieldsProps<TAttachment extends TransactionAttachm
   preserveDataUrl?: boolean;
   enableOcr?: boolean;
   maxFileSizeBytes?: number;
+  maxTotalFileSizeBytes?: number;
   moduleCode?: string;
   onAttachmentsChange: (attachments: TAttachment[]) => void;
   onOcrApply?: (attachments: TAttachment[]) => void;
@@ -58,6 +59,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   preserveDataUrl = false,
   enableOcr = false,
   maxFileSizeBytes,
+  maxTotalFileSizeBytes,
   moduleCode = "",
   onAttachmentsChange,
   onOcrApply,
@@ -152,8 +154,20 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
     }
 
     const isOcrUpload = enableOcr && uploadPurpose === PURPOSE_OCR;
-    const acceptedFiles = isOcrUpload ? sizeAcceptedFiles.filter(isSupportedOcrFile) : sizeAcceptedFiles;
+    const typeAcceptedFiles = isOcrUpload ? sizeAcceptedFiles.filter(isSupportedOcrFile) : sizeAcceptedFiles;
     const unsupportedFiles = isOcrUpload ? sizeAcceptedFiles.filter((file) => !isSupportedOcrFile(file)) : [];
+
+    let totalAttachmentSize = attachmentsRef.current.reduce((total, attachment) => total + (attachment.size ?? attachment.file?.size ?? 0), 0);
+    const acceptedFiles = typeAcceptedFiles.filter((file) => {
+      if (maxTotalFileSizeBytes !== undefined && totalAttachmentSize + file.size > maxTotalFileSizeBytes) return false;
+      totalAttachmentSize += file.size;
+      return true;
+    });
+    const totalLimitFiles = typeAcceptedFiles.filter((file) => !acceptedFiles.includes(file));
+
+    if (totalLimitFiles.length > 0 && maxTotalFileSizeBytes !== undefined) {
+      toast.error(`Attachments exceed the ${formatFileSize(maxTotalFileSizeBytes)} total limit. Remove a file or choose smaller files.`, { duration: 6000 });
+    }
 
     if (unsupportedFiles.length > 0) {
       const unsupportedNames = unsupportedFiles.map((file) => file.name).join(", ");

@@ -26,6 +26,11 @@ type ModuleReferenceTableProps = {
   emptyMessage?: string;
   emptyState?: ReactNode;
   maxVisibleRows?: number;
+  /**
+   * "referenceType": Reference Type | Reference No. | Reference Date | View, full width, no row grip
+   * (Delivery Receipt reference UI). Default keeps the existing Module Ref No. first layout.
+   */
+  layout?: "default" | "referenceType";
 };
 
 const columns = [
@@ -33,6 +38,13 @@ const columns = [
   { id: "sourceModule", label: "Source Module", className: "min-w-[12rem]" },
   { id: "referenceDate", label: "Reference Date", className: "min-w-[10rem]" },
   { id: "view", label: "View", className: "min-w-[6rem]" },
+] as const;
+
+const referenceTypeColumns = [
+  { id: "sourceModule", label: "Reference Type", className: "w-[30%]" },
+  { id: "moduleRefNo", label: "Reference No.", className: "w-[28%]" },
+  { id: "referenceDate", label: "Reference Date", className: "w-[24%]" },
+  { id: "view", label: "View", className: "w-[18%] text-center" },
 ] as const;
 
 export function ModuleReferenceTable({
@@ -47,16 +59,20 @@ export function ModuleReferenceTable({
   emptyMessage = "No linked references",
   emptyState,
   maxVisibleRows,
+  layout = "default",
 }: ModuleReferenceTableProps) {
-  const visibleColumns = showAmount
-    ? [...columns.slice(0, 2), { id: "amount", label: "Amount", className: "w-[12rem] min-w-[12rem] max-w-[12rem]" }, ...columns.slice(2)]
-    : columns;
+  const isReferenceTypeLayout = layout === "referenceType";
+  const visibleColumns: ReadonlyArray<{ id: string; label: string; className: string }> = isReferenceTypeLayout
+    ? referenceTypeColumns
+    : showAmount
+      ? [...columns.slice(0, 2), { id: "amount", label: "Amount", className: "w-[12rem] min-w-[12rem] max-w-[12rem]" }, ...columns.slice(2)]
+      : columns;
   const rowNumberStyle = { width: rowNumberColumnWidth, minWidth: rowNumberColumnWidth, maxWidth: rowNumberColumnWidth };
   return (
     <TransactionSection number={number} title={title} flush collapsible={collapsible} defaultCollapsed={defaultCollapsed}>
       <div>
         <div className={maxVisibleRows && rows.length > maxVisibleRows ? "max-h-48 overflow-auto" : "overflow-x-auto"}>
-          <table className={`${matchDataEntrySizing ? "w-full" : "w-max min-w-full"} table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy`}>
+          <table className={`${matchDataEntrySizing || isReferenceTypeLayout ? "w-full" : "w-max min-w-full"} table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy`}>
             <thead>
               <tr className="bg-skyblue/14 text-sm font-semibold text-darknavy">
                 <th
@@ -71,7 +87,7 @@ export function ModuleReferenceTable({
                     className={`${column.className} sticky top-0 z-40 border border-skyblue/20 bg-skyblue/14 px-3 py-0 text-darknavy shadow-sm`}
                     style={{ backgroundColor: "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))" }}
                   >
-                    <div className="relative flex min-h-8 w-full items-center gap-1.5">
+                    <div className={`relative flex min-h-8 w-full items-center gap-1.5 ${column.id === "view" && isReferenceTypeLayout ? "justify-center" : ""}`}>
                       <span className="min-w-0 flex-1 truncate">{column.label}</span>
                     </div>
                   </th>
@@ -82,13 +98,7 @@ export function ModuleReferenceTable({
               {rows.length ? (
                 rows.map((row, index) => {
                   const viewHref = getViewOnlyHref(row.href);
-
-                  return (
-                  <tr key={`${row.moduleRefNo}-${index}`} className="bg-white">
-                    <td style={rowNumberStyle} className="app-theme-field-readonly sticky left-0 z-40 border px-2 py-0 text-center text-xs font-semibold shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
-                      <MoreVertical className="absolute left-1.5 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/30" aria-hidden="true" />
-                      <span className={rowNumberColumnWidth < 64 ? "pl-2" : undefined}>{index + 1}</span>
-                    </td>
+                  const refNoCell = (
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">
                         {viewHref ? (
@@ -100,9 +110,23 @@ export function ModuleReferenceTable({
                         )}
                       </div>
                     </td>
+                  );
+                  const sourceModuleCell = (
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">{row.sourceModule || "-"}</div>
                     </td>
+                  );
+
+                  return (
+                  <tr key={`${row.moduleRefNo}-${index}`} className="bg-white">
+                    <td style={rowNumberStyle} className="app-theme-field-readonly sticky left-0 z-40 border px-2 py-0 text-center text-xs font-semibold shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+                      {isReferenceTypeLayout ? null : (
+                        <MoreVertical className="absolute left-1.5 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/30" aria-hidden="true" />
+                      )}
+                      <span className={rowNumberColumnWidth < 64 ? "pl-2" : undefined}>{index + 1}</span>
+                    </td>
+                    {isReferenceTypeLayout ? sourceModuleCell : refNoCell}
+                    {isReferenceTypeLayout ? refNoCell : sourceModuleCell}
                     {showAmount ? <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center justify-end px-3 tabular-nums">{row.amount || "-"}</div>
                     </td> : null}
@@ -110,7 +134,7 @@ export function ModuleReferenceTable({
                       <div className="flex h-8 items-center px-3">{row.referenceDate || "-"}</div>
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
-                      <div className="flex h-8 items-center px-3">
+                      <div className={`flex h-8 items-center px-3 ${isReferenceTypeLayout ? "justify-center" : ""}`}>
                         {viewHref ? (
                           <Link href={viewHref} className="inline-flex items-center gap-1 font-semibold !text-skyblue hover:!text-darknavy hover:underline">
                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />

@@ -21,6 +21,7 @@ import type {
   PurchaseRequestRecord,
   PurchaseRequestStatus,
 } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 
 export async function fetchPurchaseRequests(): Promise<PurchaseRequestRecord[]> {
   const response = await purchaseRequestControllerFindAllV1({ page: 1, limit: 100 });
@@ -36,7 +37,7 @@ export async function fetchPurchaseRequestTypes(): Promise<string[]> {
 export type PurchaseRequestApprovalHistory = {
   createdAt: string;
   submittedAt: string | null;
-  status: "DRAFT" | "FOR_APPROVAL" | "POSTED" | "DISAPPROVED" | "CANCELLED";
+  status: "DRAFT" | "FOR_APPROVAL" | "RETURNED_FOR_REVISION" | "POSTED" | "DISAPPROVED" | "CANCELLED";
   postedAt: string | null;
   disapprovedAt: string | null;
   approvers: Array<{
@@ -106,6 +107,7 @@ export function mapPurchaseRequestResponse(response: PurchaseRequestResponseDto)
         partialDelivery: response.partialDelivery ?? false,
         vatInclusive: response.vatInclusive ?? false,
         remarks: response.remarks ?? "",
+        attachments: mapPurchaseRequestAttachments(response.attachments ?? []),
         forDepartment: response.forDepartment ?? "",
         responsibilityCenterId: "",
         responsibilityCenter: response.forDepartment ?? "",
@@ -144,12 +146,23 @@ function mapPurchaseRequestStatus(status: PurchaseRequestResponseDto["status"]):
   const statuses: Record<PurchaseRequestResponseDto["status"], PurchaseRequestStatus> = {
     DRAFT: "Draft",
     FOR_APPROVAL: "For Approval",
+    RETURNED_FOR_REVISION: "Returned for Revision",
     POSTED: "Closed",
     DISAPPROVED: "Disapproved",
     CANCELLED: "Cancelled",
   };
 
   return statuses[status];
+}
+
+function mapPurchaseRequestAttachments(attachments: Record<string, unknown>[]): TransactionAttachment[] {
+  return attachments.map((attachment) => {
+    // Attachment responses are JSON metadata and file data URLs. A browser File
+    // object cannot survive JSON serialization, so discard any stale `file` field.
+    const persistedAttachment = { ...attachment };
+    delete persistedAttachment.file;
+    return persistedAttachment as unknown as TransactionAttachment;
+  });
 }
 
 export async function updatePurchaseRequest(
@@ -187,6 +200,7 @@ function toPurchaseRequestPayload(values: PurchaseRequestFormValues, branchUnitI
     forDepartment: values.responsibilityCenter.trim() || values.forDepartment.trim() || null,
     bomNo: values.bomNo.trim() || null,
     remarks: values.remarks.trim() || null,
+    attachments: (values.attachments ?? []) as unknown as CreatePurchaseRequestDto["attachments"],
     items: values.items.map((item) => ({
       id: /^\d+$/.test(item.id) ? item.id : undefined,
       itemId: item.itemId || null,

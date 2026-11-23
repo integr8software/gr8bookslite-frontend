@@ -32,7 +32,7 @@ export function TransactionApprovalHistory({
         </button>
       </div>
     );
-  const approvalEvents = historyQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
+  const approvalEvents = historyQuery.data?.filter((event) => /Approved|Disapproved|Returned for Revision|Approval/i.test(event.label)) ?? [];
   const events = approvalEvents.length
     ? approvalEvents.map((event) => ({
         label: event.label,

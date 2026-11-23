@@ -23,6 +23,7 @@ export function TransactionCopyFromDropdown({
   disabled = false,
   isLoading = false,
   isApplying: externalApplying = false,
+  isSourceApplied = false,
   enableSourceSearch = false,
   lockedPartyName,
   records,
@@ -42,6 +43,8 @@ export function TransactionCopyFromDropdown({
   disabled?: boolean;
   isLoading?: boolean;
   isApplying?: boolean;
+  /** True once the draft holds copied source data; Copy From is then hidden so a draft is copied only once. */
+  isSourceApplied?: boolean;
   enableSourceSearch?: boolean;
   lockedPartyName?: string;
   records: AppCopyFromRecord[];
@@ -254,6 +257,10 @@ export function TransactionCopyFromDropdown({
     } finally {
       setIsApplying(false);
     }
+  }
+
+  if (isSourceApplied) {
+    return null;
   }
 
   return (

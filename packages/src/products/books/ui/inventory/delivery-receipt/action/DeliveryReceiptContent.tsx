@@ -4,9 +4,11 @@ import type {
 } from "@gr8books/frontend/products/books/types/inventory/delivery-receipt/DeliveryReceiptTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { DeliveryReceiptCustomerFields } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptCustomerFields";
-import { DeliveryReceiptDeliveryFields } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptDeliveryFields";
+import {
+	DeliveryReceiptDeliveryInfoFields,
+	DeliveryReceiptLogisticsFields,
+} from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptDeliveryFields";
 import type { DeliveryReceiptFieldUpdater } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptFieldControls";
-import { DeliveryReceiptFileAttachmentFields } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptFileAttachmentFields";
 
 type DeliveryReceiptDetailsFormProps = {
 	isReadonly: boolean;
@@ -14,8 +16,9 @@ type DeliveryReceiptDetailsFormProps = {
 	values: DeliveryReceiptFormValues;
 	partyOptions?: AppAdvancedDropdownOption[];
 	projectOptions?: AppAdvancedDropdownOption[];
-	warehouseOptions?: AppAdvancedDropdownOption[];
 	termOptions?: AppAdvancedDropdownOption[];
+	vehicleTypeOptions?: AppAdvancedDropdownOption[];
+	canCreateVehicleType?: boolean;
 	responsibilityCenterOptions?: AppAdvancedDropdownOption[];
 	isTransactionNumberReadonly?: boolean;
 	onSelectParty?: (partyCode: string) => void;
@@ -23,6 +26,7 @@ type DeliveryReceiptDetailsFormProps = {
 	onUpdateField: DeliveryReceiptFieldUpdater<DeliveryReceiptFormValues>;
 };
 
+/** Header cards of the DR form: 1 Customer & Billing, 2 Delivery Information, 3 Vehicle & Logistics. */
 export function DeliveryReceiptDetailsForm({
 	isReadonly,
 	onUpdateField,
@@ -30,8 +34,9 @@ export function DeliveryReceiptDetailsForm({
 	values,
 	partyOptions = [],
 	projectOptions = [],
-	warehouseOptions = [],
 	termOptions = [],
+	vehicleTypeOptions = [],
+	canCreateVehicleType = false,
 	responsibilityCenterOptions = [],
 	isTransactionNumberReadonly = false,
 	onSelectParty = () => undefined,
@@ -51,21 +56,22 @@ export function DeliveryReceiptDetailsForm({
 				/>
 			) : null}
 			{section === "delivery" ? (
-				<DeliveryReceiptDeliveryFields
+				<DeliveryReceiptDeliveryInfoFields
 					isReadonly={isReadonly}
 					isTransactionNumberReadonly={isTransactionNumberReadonly}
 					values={values}
-					warehouseOptions={warehouseOptions}
 					termOptions={termOptions}
-					responsibilityCenterOptions={responsibilityCenterOptions}
 					onUpdateField={onUpdateField}
 				/>
 			) : null}
-			{section === "attachment" ? (
-				<DeliveryReceiptFileAttachmentFields
-					attachments={values.attachments ?? []}
+			{section === "logistics" ? (
+				<DeliveryReceiptLogisticsFields
 					isReadonly={isReadonly}
-					onAttachmentsChange={(attachments) => onUpdateField("attachments", attachments)}
+					values={values}
+					vehicleTypeOptions={vehicleTypeOptions}
+					canCreateVehicleType={canCreateVehicleType}
+					responsibilityCenterOptions={responsibilityCenterOptions}
+					onUpdateField={onUpdateField}
 				/>
 			) : null}
 		</div>

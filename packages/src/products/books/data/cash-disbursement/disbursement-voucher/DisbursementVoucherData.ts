@@ -1076,3 +1076,22 @@ export function getCashAdvanceReference(referenceText: string) {
       .trim() ?? ""
   );
 }
+
+/**
+ * Disbursement Voucher Totals from the detail lines' tax totals.
+ * Gross Amount = Net of VAT + VAT; Net Disbursement = Gross Amount - Expanded Withholding Tax.
+ */
+export function getDisbursementVoucherTotalsSummary(totals: { atcAmount: number; netAmount: number; vatAmount: number }) {
+  const netOfVat = roundCurrency(totals.netAmount);
+  const vatAmount = roundCurrency(totals.vatAmount);
+  const grossAmount = roundCurrency(netOfVat + vatAmount);
+  const withholdingAmount = roundCurrency(totals.atcAmount);
+
+  return {
+    netOfVat,
+    vatAmount,
+    grossAmount,
+    withholdingAmount,
+    netDisbursement: roundCurrency(grossAmount - withholdingAmount),
+  };
+}

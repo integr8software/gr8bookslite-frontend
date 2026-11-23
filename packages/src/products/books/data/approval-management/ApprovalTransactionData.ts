@@ -7,6 +7,7 @@ import {
   ApprovedStatus,
   DisapprovedStatus,
   DoneStatus,
+  ReturnedForRevisionStatus,
 } from "@gr8books/frontend/products/books/constants/approval-management/ApprovalTransactionConstants";
 import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
@@ -57,7 +58,8 @@ export const ApprovalTransactionColumns: ColumnDef<ApprovalTransactionRow>[] = [
 export function mapApprovalTransactionRow(transaction: ApprovalTransactionApiRecord): ApprovalTransactionRow {
   const sortedApprovers = transaction.approvers.slice().sort((first, second) => first.sequence - second.sequence);
   const currentApprover = getCurrentApprover(transaction, sortedApprovers);
-  const isDone = transaction.status === ApprovedStatus || transaction.status === DisapprovedStatus || !currentApprover;
+  const isResolved = [ApprovedStatus, DisapprovedStatus, ReturnedForRevisionStatus].includes(transaction.status);
+  const isDone = isResolved || !currentApprover;
 
   return {
     amount: formatBackendTransactionAmount(transaction.amount),
@@ -73,8 +75,10 @@ export function mapApprovalTransactionRow(transaction: ApprovalTransactionApiRec
     requestedAt: formatTransactionDate(transaction.requestedAt),
     ruleId: transaction.ruleId,
     ruleName: transaction.ruleName || "Approval rule",
-    statusLabel: isDone
-      ? DoneStatus
+    statusLabel: isResolved
+      ? transaction.status
+      : isDone
+        ? DoneStatus
       : `Waiting for ${currentApprover?.name ?? transaction.blockerName ?? "approver"}`,
     transaction,
   };
@@ -141,6 +145,8 @@ export function matchesTransactionFilters(row: ApprovalTransactionRow, filters: 
 
   return [
     row.referenceNo,
+    row.amount,
+    row.transaction.amount,
     row.moduleName,
     row.moduleScope,
     row.remarks,

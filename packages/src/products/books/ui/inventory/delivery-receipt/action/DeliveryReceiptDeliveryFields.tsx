@@ -1,35 +1,41 @@
+import { useState } from "react";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
+import { VehicleTypesDrawer } from "@gr8books/frontend/products/books/ui/delivery-vehicle-management/vehicle-types/VehicleTypesDrawer";
 import { DeliveryReceiptStatusOptions } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
 import type { DeliveryReceiptFormValues } from "@gr8books/frontend/products/books/types/inventory/delivery-receipt/DeliveryReceiptTypes";
 import {
 	DateField,
+	FieldClassName,
 	FieldShell,
 	TextField,
 	type DeliveryReceiptFieldUpdater,
 } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptFieldControls";
+import { DeliveryReceiptFileAttachmentFields } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptFileAttachmentFields";
+import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 
-type DeliveryReceiptDeliveryFieldsProps = {
+// Single-column label/value stack, matching the reference DR layout (three cards side by side on xl).
+const FieldsClassName =
+	"transaction-compact-fields transaction-square-compact-fields delivery-receipt-form-fields grid min-w-0 content-start gap-2.5";
+
+type DeliveryReceiptDeliveryInfoFieldsProps = {
 	isReadonly: boolean;
 	isTransactionNumberReadonly?: boolean;
 	values: DeliveryReceiptFormValues;
-	warehouseOptions: AppAdvancedDropdownOption[];
 	termOptions: AppAdvancedDropdownOption[];
-	responsibilityCenterOptions: AppAdvancedDropdownOption[];
 	onUpdateField: DeliveryReceiptFieldUpdater<DeliveryReceiptFormValues>;
 };
 
-export function DeliveryReceiptDeliveryFields({
+/** Section 2 "Delivery Information": DR identity, dates, delivery status, receiver and proof of delivery. */
+export function DeliveryReceiptDeliveryInfoFields({
 	isReadonly,
 	isTransactionNumberReadonly = false,
-	warehouseOptions,
 	termOptions,
-	responsibilityCenterOptions,
 	onUpdateField,
 	values,
-}: DeliveryReceiptDeliveryFieldsProps) {
+}: DeliveryReceiptDeliveryInfoFieldsProps) {
 	return (
-		<div className="transaction-compact-fields transaction-square-compact-fields delivery-receipt-form-fields grid min-w-0 content-start gap-2.5 xl:grid-cols-2">
+		<div className={FieldsClassName}>
 			<TextField
 				id="delivery-receipt-transaction-no"
 				label="DR No."
@@ -46,16 +52,7 @@ export function DeliveryReceiptDeliveryFields({
 				value={values.documentDate}
 				onChange={(value) => onUpdateField("documentDate", value)}
 			/>
-			<TextField id="delivery-receipt-so-no" label="SO No." readOnly value={values.soNo} onChange={(value) => onUpdateField("soNo", value)} />
-			<TextField id="delivery-receipt-pl-no" label="PL No" readOnly value={values.plNo} onChange={(value) => onUpdateField("plNo", value)} />
-			<DateField
-				id="delivery-receipt-delivery-date"
-				label="Delivery Date"
-				readOnly={isReadonly}
-				value={values.deliveryDate}
-				onChange={(value) => onUpdateField("deliveryDate", value)}
-			/>
-			<FieldShell controlId="delivery-receipt-status" label="Status">
+			<FieldShell controlId="delivery-receipt-status" label="Delivery Status">
 				<AppAdvancedDropdown
 					id="delivery-receipt-status"
 					value={values.status}
@@ -66,24 +63,14 @@ export function DeliveryReceiptDeliveryFields({
 					onChange={(value) => onUpdateField("status", String(value))}
 				/>
 			</FieldShell>
-			<TextField
-				id="delivery-receipt-address"
-				label="Party Address"
+			<DateField
+				id="delivery-receipt-delivery-date"
+				label="Actual Delivery Date"
 				readOnly={isReadonly}
-				value={values.address}
-				onChange={(value) => onUpdateField("address", value)}
+				value={values.deliveryDate}
+				onChange={(value) => onUpdateField("deliveryDate", value)}
 			/>
-			<FieldShell controlId="delivery-receipt-branch" label="Warehouse" isRequired>
-				<AppAdvancedDropdown
-					id="delivery-receipt-branch"
-					value={values.branch}
-					readOnly={isReadonly}
-					options={warehouseOptions}
-					placeholder="--Select Warehouse--"
-					searchPlaceholder="Search warehouse"
-					onChange={(value) => onUpdateField("branch", String(value))}
-				/>
-			</FieldShell>
+			{/* Not in the reference UI; kept because terms are required and feed the Sales Invoice due date. */}
 			<FieldShell controlId="delivery-receipt-terms" label="Terms of Payment" isRequired>
 				<AppAdvancedDropdown
 					id="delivery-receipt-terms"
@@ -103,6 +90,64 @@ export function DeliveryReceiptDeliveryFields({
 				onChange={(value) => onUpdateField("dueDate", value)}
 			/>
 			<TextField
+				id="delivery-receipt-received-by"
+				label="Received By"
+				readOnly={isReadonly}
+				value={values.receivedBy}
+				onChange={(value) => onUpdateField("receivedBy", value)}
+			/>
+			<FieldShell controlId="delivery-receipt-proof-of-delivery" label="Proof of Delivery">
+				<DeliveryReceiptFileAttachmentFields
+					attachments={values.proofOfDelivery ?? []}
+					isReadonly={isReadonly}
+					inputId="delivery-receipt-proof-of-delivery"
+					inputName="deliveryReceiptProofOfDelivery"
+					uploadTitle="Attach Proof of Delivery"
+					onAttachmentsChange={(attachments) => onUpdateField("proofOfDelivery", attachments)}
+				/>
+			</FieldShell>
+		</div>
+	);
+}
+
+type DeliveryReceiptLogisticsFieldsProps = {
+	isReadonly: boolean;
+	values: DeliveryReceiptFormValues;
+	vehicleTypeOptions: AppAdvancedDropdownOption[];
+	canCreateVehicleType: boolean;
+	responsibilityCenterOptions: AppAdvancedDropdownOption[];
+	onUpdateField: DeliveryReceiptFieldUpdater<DeliveryReceiptFormValues>;
+};
+
+/**
+ * Section 3 "Vehicle & Logistics".
+ * Accounting-Only DR (2026-11-20): no Warehouse field; warehouse and inventory controls are excluded this release.
+ */
+export function DeliveryReceiptLogisticsFields({
+	isReadonly,
+	vehicleTypeOptions,
+	canCreateVehicleType,
+	responsibilityCenterOptions,
+	onUpdateField,
+	values,
+}: DeliveryReceiptLogisticsFieldsProps) {
+	const [isVehicleTypeDrawerOpen, setIsVehicleTypeDrawerOpen] = useState(false);
+
+	return (
+		<div className={FieldsClassName}>
+			<FieldShell controlId="delivery-receipt-vehicle-type" label="Vehicle Type">
+				<AppAdvancedDropdown
+					id="delivery-receipt-vehicle-type"
+					value={values.vehicleType}
+					readOnly={isReadonly}
+					options={vehicleTypeOptions}
+					placeholder="--Select Vehicle Type--"
+					searchPlaceholder="Search vehicle type"
+					addAction={!isReadonly && canCreateVehicleType ? { label: "Add Vehicle Type", onClick: () => setIsVehicleTypeDrawerOpen(true) } : undefined}
+					onChange={(value) => onUpdateField("vehicleType", Array.isArray(value) ? String(value[0] ?? "") : String(value ?? ""))}
+				/>
+			</FieldShell>
+			<TextField
 				id="delivery-receipt-driver-name"
 				label="Driver Name"
 				readOnly={isReadonly}
@@ -111,10 +156,17 @@ export function DeliveryReceiptDeliveryFields({
 			/>
 			<TextField
 				id="delivery-receipt-plate-no"
-				label="Plate No"
+				label="Plate No."
 				readOnly={isReadonly}
 				value={values.plateNo}
 				onChange={(value) => onUpdateField("plateNo", value)}
+			/>
+			<TextField
+				id="delivery-receipt-delivery-route"
+				label="Delivery Route"
+				readOnly={isReadonly}
+				value={values.deliveryRoute}
+				onChange={(value) => onUpdateField("deliveryRoute", value)}
 			/>
 			<FieldShell controlId="delivery-receipt-res-center" label="Responsibility Center" isRequired>
 				<AppAdvancedDropdown
@@ -127,6 +179,26 @@ export function DeliveryReceiptDeliveryFields({
 					onChange={(value) => onUpdateField("resCenter", String(value))}
 				/>
 			</FieldShell>
+			<FieldShell controlId="delivery-receipt-address" label="Ship-to Address">
+				<AppLimitedTextarea
+					id="delivery-receipt-address"
+					value={values.address}
+					maxLength={500}
+					readOnly={isReadonly}
+					placeholder="Enter ship-to address..."
+					className={`${FieldClassName} min-h-20 py-2`}
+					showCounter={false}
+					onChange={(event) => onUpdateField("address", event.target.value)}
+				/>
+			</FieldShell>
+			{canCreateVehicleType ? (
+				<VehicleTypesDrawer
+					isOpen={isVehicleTypeDrawerOpen}
+					mode="add"
+					onClose={() => setIsVehicleTypeDrawerOpen(false)}
+					onSaved={(vehicleType) => onUpdateField("vehicleType", vehicleType.name)}
+				/>
+			) : null}
 		</div>
 	);
 }

@@ -8,4 +8,4 @@ Business procedures: `packages/src/products/books/agents/cash-disbursement/proce
 
 Fund master: PCF/RF Fund Maintenance (`PRFM`, route `/books/financial-maintenance/pcf-rf-fund`, API `/api/v1/maintenance/financial-management/pcf-rf-funds`). Approval: normal Approval Management setup with module scope `PRCS` (see [Statuses](statuses.md)).
 
-Identity: route `/books/cash-disbursement/pcf-rf-count-sheet`, module code `PRCS`, key `cash-disbursement-pcf-rf-count-sheet`, API `/api/v1/cash-disbursement/pcf-rf-count-sheet`. Legacy `CS`, `cash-disbursement-count-sheet`, `count-sheet` and `petty-cash-count-sheet` links map to it (`UserModuleNavigationAdapter.ts`, `next.config.ts`, customized-report ids).
+Identity: route `/books/cash-disbursement/pcf-rf-count-sheet`, module code `PRCS`, key `cash-disbursement-pcf-rf-count-sheet`, API `/api/v1/cash-disbursement/pcf-rf-count-sheet`. Legacy `count-sheet` and `petty-cash-count-sheet` URLs map to it (`next.config.ts`, customized-report ids). The sidebar no longer aliases the old `CS` code or keys (removed 2026-11-23 while in development); re-seed module data if a stale sidebar still shows them.

@@ -176,3 +176,33 @@ export type AiAssistantSpeechControls = {
   toggleListening: () => void;
   toggleVoiceReply: () => void;
 };
+
+/** Guided flow fields the chat's step tracker reads. `document` and `step` hold the hook's GuidedDocuments/GuidedSteps values. */
+export type AiAssistantGuidedProgressFlow = {
+  document: string;
+  step: string;
+  purchaseType?: string;
+  items?: readonly unknown[];
+  supplierName?: string;
+  projectName?: string;
+  responsibilityCenterName?: string;
+  partyName?: string;
+  paymentMethod?: string;
+};
+
+export type AiAssistantGuidedStageStatus = "done" | "current" | "todo";
+
+export type AiAssistantGuidedStage = {
+  key: string;
+  label: string;
+  hint: string;
+  status: AiAssistantGuidedStageStatus;
+  /** Answer for a done stage, or "Skipped". */
+  value?: string;
+};
+
+export type AiAssistantGuidedProgress = {
+  title: string;
+  currentIndex: number;
+  stages: AiAssistantGuidedStage[];
+};

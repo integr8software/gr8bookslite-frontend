@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import { DndContext, PointerSensor, useDraggable, useSensor, useSensors } from "@dnd-kit/core";
 import Image from "next/image";
-import { ArrowLeft, Loader2, Menu, SendHorizontal, SquarePen, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Check, CircleCheck, Loader2, Menu, RotateCcw, SendHorizontal, SquarePen, Volume2, VolumeX, X } from "lucide-react";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
@@ -15,6 +15,7 @@ import {
   AiAssistantLauncherMarginPx,
   AiAssistantLogoSrc,
   AiAssistantName,
+  AiAssistantReviewChoiceValues,
   AiAssistantSubtitle,
   AiAssistantVoiceRepliesEnabled,
 } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
@@ -23,11 +24,14 @@ import { useAiAssistantLauncher } from "@gr8books/frontend/shared/hooks/ai-assis
 import { useAiAssistantSpeech } from "@gr8books/frontend/shared/hooks/ai-assistant/useAiAssistantSpeech";
 import type { AiAssistantLauncherCorner as AiAssistantLauncherCornerType } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import { AiAssistantVoiceControl } from "@gr8books/frontend/shared/ui/ai-assistant/AiAssistantVoiceControl";
+import { AiAssistantGuidedProgress } from "@gr8books/frontend/shared/ui/ai-assistant/AiAssistantGuidedProgress";
+import { AiAssistantCheckLinePrefix } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantGuidedProgressData";
 import { PartyClassificationOptions } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 
 export function AiAssistantChat() {
   const {
     canGoBack,
+    guidedProgress,
     closeChat,
     startNewChat,
     draftMenuChoices,
@@ -260,7 +264,7 @@ export function AiAssistantChat() {
       ) : null}
       <section aria-label="AI assistant" className={GetAiAssistantPanelClassName(launcher.launcherCorner)}>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg">
-          <header className="flex min-h-14 items-center justify-between border-b border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] px-4">
+          <header className="flex min-h-14 items-center justify-between border-b border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] px-5">
             <div className="flex min-w-0 items-center gap-3">
               <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[color-mix(in_srgb,var(--skyblue)_38%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))]">
                 <Image src={AiAssistantLogoSrc} alt="" width={30} height={30} aria-hidden="true" className="h-7.5 w-7.5 object-contain" />
@@ -310,22 +314,43 @@ export function AiAssistantChat() {
             </div>
           </header>
 
+          {guidedProgress ? <AiAssistantGuidedProgress progress={guidedProgress} /> : null}
+
           <div
             ref={messagesContainerRef}
             onScroll={(event) => saveMessagesScroll(event.currentTarget)}
-            className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
+            className="flex-1 space-y-3 overflow-y-auto px-5 py-4"
           >
             {messages.map((message, index) => (
               <div key={`${message.role}-${index}`} className={message.role === "user" ? "flex justify-end" : "flex justify-start"}>
-                <p
-                  className={
-                    message.role === "user"
-                      ? "theme-accent-contrast-text max-w-[85%] whitespace-pre-wrap rounded-lg bg-skyblue px-3 py-2 text-sm leading-5"
-                      : "max-w-[85%] whitespace-pre-wrap rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_10%,var(--background))] px-3 py-2 text-sm leading-5 text-[var(--foreground)]"
-                  }
-                >
-                  {message.content}
-                </p>
+                {message.role === "assistant" && message.content.includes(`\n${AiAssistantCheckLinePrefix}`) ? (
+                  <div className="max-w-[90%] rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_10%,var(--background))] px-3 py-2 text-sm leading-5 text-[var(--foreground)]">
+                    {message.content.split("\n").map((line, lineIndex) =>
+                      line.startsWith(AiAssistantCheckLinePrefix) ? (
+                        <p key={lineIndex} className="flex items-start gap-1.5">
+                          <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                          <span className="min-w-0">{line.slice(AiAssistantCheckLinePrefix.length)}</span>
+                        </p>
+                      ) : line ? (
+                        <p key={lineIndex} className={lineIndex === 0 ? "font-medium" : undefined}>
+                          {line}
+                        </p>
+                      ) : (
+                        <div key={lineIndex} className="h-2" aria-hidden="true" />
+                      ),
+                    )}
+                  </div>
+                ) : (
+                  <p
+                    className={
+                      message.role === "user"
+                        ? "theme-accent-contrast-text max-w-[85%] whitespace-pre-wrap rounded-lg bg-skyblue px-3 py-2 text-sm leading-5"
+                        : "max-w-[85%] whitespace-pre-wrap rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_10%,var(--background))] px-3 py-2 text-sm leading-5 text-[var(--foreground)]"
+                    }
+                  >
+                    {message.content}
+                  </p>
+                )}
               </div>
             ))}
             {isSourcePickerActive ? (
@@ -464,6 +489,30 @@ export function AiAssistantChat() {
                     </button>
                   ))}
                 </div>
+              </div>
+            ) : suggestedChoices.some((choice) => choice.value === AiAssistantReviewChoiceValues.Prepare) ? (
+              <div className="space-y-2 pl-1" role="group" aria-label="Review actions">
+                <p className="text-xs font-medium text-[color-mix(in_srgb,var(--foreground)_70%,transparent)]">Would you like to:</p>
+                {suggestedChoices.map((choice) => {
+                  const isPrimary = choice.value === AiAssistantReviewChoiceValues.Prepare;
+                  const Icon = isPrimary ? Check : choice.value === AiAssistantReviewChoiceValues.Restart ? RotateCcw : X;
+                  return (
+                    <button
+                      key={`${choice.value}-${choice.label}`}
+                      type="button"
+                      onClick={() => selectSuggestedChoice(choice)}
+                      disabled={isSending}
+                      className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50 ${
+                        isPrimary
+                          ? "theme-accent-contrast-text bg-skyblue hover:bg-skyblue/85"
+                          : "border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))]"
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 shrink-0 ${isPrimary ? "" : "text-skyblue"}`} aria-hidden="true" />
+                      {choice.label}
+                    </button>
+                  );
+                })}
               </div>
             ) : suggestedChoices.length > 0 ? (
               <div className="flex flex-wrap gap-2 pl-1" role="group" aria-label="Suggested replies">
@@ -803,7 +852,9 @@ export function AiAssistantChat() {
                       <span>Quantity type *</span>
                       <select
                         value={missingUomValues.quantityMode}
-                        onChange={(event) => updateMissingUomValue("quantityMode", event.target.value as typeof missingUomValues.quantityMode)}
+                        onChange={(event) =>
+                          updateMissingUomValue("quantityMode", event.target.value as typeof missingUomValues.quantityMode)
+                        }
                         className="app-theme-field min-h-9 w-full rounded-md border px-2 text-xs outline-none focus:border-skyblue"
                       >
                         {missingUomQuantityModeOptions.map((option) => (
@@ -1287,9 +1338,14 @@ export function AiAssistantChat() {
             ) : null}
           </div>
 
-          <form onSubmit={submitMessage} className="border-t border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] p-3">
+          <form onSubmit={submitMessage} className="border-t border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] px-5 py-3">
             {isDraftMenuOpen ? (
-              <div id="ai-assistant-draft-menu" className="mb-2 grid grid-cols-2 gap-1.5 rounded-md border border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] bg-[var(--background)] p-2" role="group" aria-label="Prepare a draft">
+              <div
+                id="ai-assistant-draft-menu"
+                className="mb-2 grid grid-cols-2 gap-1.5 rounded-md border border-[color-mix(in_srgb,var(--skyblue)_24%,transparent)] bg-[var(--background)] p-2"
+                role="group"
+                aria-label="Prepare a draft"
+              >
                 {draftMenuChoices.map((choice) => (
                   <button
                     key={choice.value}
@@ -1367,18 +1423,18 @@ export function AiAssistantChat() {
 
 function GetAiAssistantPanelClassName(corner: AiAssistantLauncherCornerType) {
   const baseClassName =
-    "neo-ai-panel fixed z-60 flex h-[min(28rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))] flex-col rounded-lg bg-[var(--background)] text-[var(--foreground)] shadow-[0_24px_80px_rgba(0,0,0,0.24)] sm:h-[min(32rem,calc(100dvh-4rem))] sm:w-[min(25rem,calc(100vw-8.5rem))]";
+    "neo-ai-panel fixed z-60 flex h-[min(36rem,calc(100dvh-6rem))] w-[min(27rem,calc(100vw-2rem))] flex-col rounded-lg bg-[var(--background)] text-[var(--foreground)] shadow-[0_24px_80px_rgba(0,0,0,0.24)] sm:h-[min(44rem,calc(100dvh-2rem))] sm:w-[min(27rem,calc(100vw-10rem))]";
 
   switch (corner) {
     case AiAssistantLauncherCorner.TopLeft:
       return `${baseClassName} neo-ai-panel-top-left left-4 top-20 sm:left-22 sm:top-4`;
     case AiAssistantLauncherCorner.TopRight:
-      return `${baseClassName} neo-ai-panel-top-right right-4 top-20 sm:right-16 sm:top-4`;
+      return `${baseClassName} neo-ai-panel-top-right right-4 top-20 sm:right-22 sm:top-4`;
     case AiAssistantLauncherCorner.BottomLeft:
       return `${baseClassName} neo-ai-panel-bottom-left bottom-20 left-4 sm:bottom-4 sm:left-22`;
     case AiAssistantLauncherCorner.BottomRight:
     default:
-      return `${baseClassName} neo-ai-panel-bottom-right bottom-20 right-4 sm:bottom-4 sm:right-16`;
+      return `${baseClassName} neo-ai-panel-bottom-right bottom-20 right-4 sm:bottom-4 sm:right-22`;
   }
 }
 

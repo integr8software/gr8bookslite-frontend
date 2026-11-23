@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
-import { PcfRfCountSheetFormPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetFormPage";
+import { PcfRfCountSheetFormPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/action/PcfRfCountSheetFormPage";
 
 const PageTitle = "Add PCF/RF Count Sheet";
 

@@ -8,7 +8,7 @@ import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback
 import type { PcfRfCountSheetRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import { getColumnMetaClassName, joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
-import { PcfRfCountSheetRecordActions } from "./PcfRfCountSheetRecordActions";
+import { PcfRfCountSheetRecordActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/overview/PcfRfCountSheetRecordActions";
 
 const money = (value: number) => `₱${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 

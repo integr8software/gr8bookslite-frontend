@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { ArrowLeft, Ban, Pencil, Printer, RotateCcw, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
   PcfRfCountSheetActionCopy,
@@ -10,6 +11,7 @@ import {
   PcfRfCountSheetStatusLabels,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { createPcfRfCountSheetPrintData } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
+import { usePcfRfCountSheetCustomizedReport } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetCustomizedReport";
 import {
   usePcfRfCountSheetViewPage,
   type PcfRfCountSheetStatusAction,
@@ -18,7 +20,7 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
-import { PcfRfCountSheetPrintView } from "./PcfRfCountSheetPrintView";
+import { PcfRfCountSheetReportFrame } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/reports/PcfRfCountSheetReportFrame";
 
 const StatusActionIcons: Record<PcfRfCountSheetStatusAction, typeof Undo2> = {
   recall: Undo2,
@@ -30,6 +32,8 @@ const StatusActionIcons: Record<PcfRfCountSheetStatusAction, typeof Undo2> = {
 export function PcfRfCountSheetViewPage() {
   const page = usePcfRfCountSheetViewPage();
   const { record } = page;
+  const printData = useMemo(() => (record ? createPcfRfCountSheetPrintData(record) : null), [record]);
+  const report = usePcfRfCountSheetCustomizedReport(printData);
   const pendingCopy = page.pendingAction ? PcfRfCountSheetActionCopy[page.pendingAction] : null;
   const currentApprover = page.approvalTransaction?.approvers.find((approver) => approver.userId === page.approvalTransaction?.currentApproverId);
 
@@ -64,7 +68,7 @@ export function PcfRfCountSheetViewPage() {
               );
             })}
             {record ? (
-              <button type="button" onClick={() => window.print()} className={moduleHeaderActionClassNames.primary}>
+              <button type="button" disabled={!report.isReady} onClick={() => void report.openPdf()} className={moduleHeaderActionClassNames.primary}>
                 <Printer className="h-4 w-4" aria-hidden="true" /> Print
               </button>
             ) : null}
@@ -154,8 +158,8 @@ export function PcfRfCountSheetViewPage() {
       ) : null}
 
       {record ? (
-        <div className="overflow-auto rounded-lg border border-darknavy/10 bg-white p-5 print:border-0 print:p-0">
-          <PcfRfCountSheetPrintView data={createPcfRfCountSheetPrintData(record)} />
+        <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white">
+          <PcfRfCountSheetReportFrame html={report.html} isReady={report.isReady} title={`${report.reportLabel} ${record.sheetNo}`} />
         </div>
       ) : null}
 

@@ -156,3 +156,52 @@ export type PcfRfCountSheetPrintData = Omit<PcfRfCountSheetFormValues, "status" 
     approvedBy: string | null;
     approvedAt: string | null;
   };
+
+/** One Customized Reports count sheet report per fund type, each with its own saved layout. */
+export type PcfRfCountSheetReportDefinition = {
+  reportId: string;
+  /** Backend customized-report layout code (the module itself stays PRCS). */
+  layoutCode: string;
+  label: string;
+};
+
+/** Formatted values the PCF/RF Count Sheet Customized Report renders; every value is display text. */
+export type PcfRfCountSheetReportData = {
+  companyName: string;
+  companyAddress: string;
+  companyTinLine: string;
+  companyContactLine: string;
+  logoImageUrl: string;
+  reportTitle: string;
+  fundTypeLabel: string;
+  custodianName: string;
+  fundCode: string;
+  countedBy: string;
+  countDate: string;
+  countTime: string;
+  location: string;
+  sheetNo: string;
+  remarks: string;
+  /** Section A rows (the Customized Reports table). */
+  items: Array<{ denomination: string; denominationType: string; quantity: string; amount: string }>;
+  checks: Array<{ checkDate: string; dvNo: string; bankName: string; checkNo: string; payee: string; amount: string }>;
+  vouchers: Array<{ voucherNo: string; date: string; payee: string; particulars: string; amount: string }>;
+  outstandingSectionTitle: string;
+  voucherNumberLabel: string;
+  outstandingTotalLabel: string;
+  outstandingLessLabel: string;
+  actualFundLabel: string;
+  totalCashOnHand: string;
+  totalUnreleasedChecks: string;
+  totalCashAndChecks: string;
+  totalOutstandingVouchers: string;
+  actualFundOnHand: string;
+  authorizedFundAmount: string;
+  overShortAmount: string;
+  preparedByName: string;
+  preparedAt: string;
+  witnessedByName: string;
+  witnessedAt: string;
+  approvedByName: string;
+  approvedAt: string;
+};

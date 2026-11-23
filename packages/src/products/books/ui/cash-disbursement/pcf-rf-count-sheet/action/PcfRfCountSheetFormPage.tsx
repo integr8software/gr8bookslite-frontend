@@ -10,6 +10,7 @@ import {
   PcfRfFundHref,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { formatPcfRfCountTime } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
+import { usePcfRfCountSheetCustomizedReport } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetCustomizedReport";
 import { usePcfRfCountSheetFormPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetFormPage";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
@@ -20,16 +21,17 @@ import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
-import { PcfRfCountSheetDenominationTable } from "./PcfRfCountSheetDenominationTable";
-import { PcfRfCountSheetOutstandingVouchersTable } from "./PcfRfCountSheetOutstandingVouchersTable";
-import { PcfRfCountSheetPrintView } from "./PcfRfCountSheetPrintView";
-import { PcfRfCountSheetSummaryCard } from "./PcfRfCountSheetSummaryCard";
-import { PcfRfCountSheetUnreleasedChecksTable } from "./PcfRfCountSheetUnreleasedChecksTable";
+import { PcfRfCountSheetDenominationTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/entries/PcfRfCountSheetDenominationTable";
+import { PcfRfCountSheetOutstandingVouchersTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/entries/PcfRfCountSheetOutstandingVouchersTable";
+import { PcfRfCountSheetReportFrame } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/reports/PcfRfCountSheetReportFrame";
+import { PcfRfCountSheetSummaryCard } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/action/PcfRfCountSheetSummaryCard";
+import { PcfRfCountSheetUnreleasedChecksTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/entries/PcfRfCountSheetUnreleasedChecksTable";
 
 const money = (amount: number, deduction = false) => `${deduction ? "− " : ""}PHP ${formatAmount(amount)}`;
 
 export function PcfRfCountSheetFormPage() {
   const page = usePcfRfCountSheetFormPage();
+  const report = usePcfRfCountSheetCustomizedReport(page.printData, page.isPreviewOpen);
   const { values, totals } = page;
   const fundLabel = PcfRfCountSheetFundTypeLabels[values.fundType];
   const voucherLabels = PcfRfCountSheetVoucherLabels[values.fundType];
@@ -283,7 +285,7 @@ export function PcfRfCountSheetFormPage() {
             <div className="flex items-center justify-between border-b border-darknavy/10 bg-offwhite px-6 py-3 print:hidden">
               <span className="text-sm font-bold text-darknavy">Print Preview: {fundLabel} Count Sheet</span>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => window.print()} className={moduleHeaderActionClassNames.primary}>
+                <button type="button" disabled={!report.isReady} onClick={() => void report.openPdf()} className={moduleHeaderActionClassNames.primary}>
                   <Printer className="h-4 w-4" aria-hidden="true" />
                   Print
                 </button>
@@ -292,8 +294,8 @@ export function PcfRfCountSheetFormPage() {
                 </button>
               </div>
             </div>
-            <div className="flex-1 overflow-auto p-4 print:overflow-visible print:p-0">
-              <PcfRfCountSheetPrintView data={page.printData} />
+            <div className="flex-1 overflow-auto">
+              <PcfRfCountSheetReportFrame html={report.html} isReady={report.isReady} title={`Print preview: ${fundLabel} Count Sheet`} />
             </div>
           </div>
         </div>

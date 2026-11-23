@@ -9572,7 +9572,7 @@ export interface PreviewCustomizedReportDto {
   requestForPaymentId?: string;
   /** Advances To Suppliers ID. Required when moduleCode is ATS. */
   advancesToSuppliersId?: string;
-  /** PCF/RF Count Sheet ID. Required when moduleCode is PRCS. */
+  /** PCF/RF Count Sheet ID. Required when moduleCode is PCCS (petty cash) or RFCS (revolving fund). */
   pcfRfCountSheetId?: string;
   /** @minimum 1 */
   branchUnitId?: number;

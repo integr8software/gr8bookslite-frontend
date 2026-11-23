@@ -55,6 +55,6 @@ Existing manual scenarios: `docs/cash-advance-uat-test-scenarios.md`, `docs/cash
 
 ## Limits and settings (2026-11-20)
 
-- `data/cash-disbursement/cash-advance/CashAdvanceLimitData.test.ts`: 8 checks for both limits, equal-to-available, no limit vs zero, policies, base currency and messages. Run with `npx tsx --test <file>`; it was verified with Node type stripping on a copy because `tsx` is not installed in this checkout.
+- Frontend `*.test.ts` files, including `CashAdvanceLimitData.test.ts`, were removed on 2026-11-23; limit rules have no frontend automated coverage.
 - The `scripts/test-cash-advance-*.cjs` files cited above are not present in this checkout.
 - Backend: `settings/cash-advance-settings.service.spec.ts`, `services/cash-advance-limit.service.spec.ts`, `utils/cash-advance-limit.util.spec.ts`, approval acknowledgement in `approval-management.service.spec.ts`.

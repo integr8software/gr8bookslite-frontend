@@ -15,7 +15,10 @@ import {
   CustomizeReportStorageKey,
   isPcfRfCountSheetReportId,
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportData";
-import { createPcfRfCountSheetReportData } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PcfRfCountSheetStandardDocumentPreset";
+import {
+  createPcfRfCountSheetSampleReportData,
+  getPcfRfCountSheetReportFundType,
+} from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PcfRfCountSheetStandardDocumentPreset";
 import type {
   AlignmentGuide,
   ReportElementBounds,
@@ -492,10 +495,10 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
     };
   }
 
-  if (report.moduleCode === "PRCS" || report.moduleCode === "CS" || isPcfRfCountSheetReportId(report.id)) {
+  if (isPcfRfCountSheetReportId(report.id)) {
     return {
       ...data,
-      ...createPcfRfCountSheetReportData(),
+      ...createPcfRfCountSheetSampleReportData(getPcfRfCountSheetReportFundType(report.id)),
     };
   }
 

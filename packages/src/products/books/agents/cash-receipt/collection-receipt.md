@@ -12,4 +12,4 @@
   3. the URL `sourceNo`
 - Opening a CR from a source record applies that source, even when a local draft was restored, as long as the draft has no reference yet. A restored draft that is already linked is not overwritten (2026-11-19).
 
-Regression: `packages/src/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData.test.ts` (`npx tsx --test <file>`).
+Regression: none automated. `CollectionReceiptData.test.ts` was removed with the other frontend `*.test.ts` files on 2026-11-23.

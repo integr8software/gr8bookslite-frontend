@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
-import { PcfRfCountSheetViewPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetViewPage";
+import { PcfRfCountSheetViewPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/action/PcfRfCountSheetViewPage";
 
 const PageTitle = "View PCF/RF Count Sheet";
 

@@ -17,4 +17,4 @@
 - Entries refresh when the configured data loads, unless the form is in view mode or the invoice is Approved, Posted, Closed, or Cancelled.
 - The titles `Output Tax`, `Sales`, and `Sales Discount` are not posting accounts in the default Chart of Accounts. That is why codes were blank before this rule (2026-11-19).
 
-Regression: `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFactories.test.ts` (`npx tsx --test <file>`).
+Regression: none automated. `SalesInvoiceFactories.test.ts` was removed with the other frontend `*.test.ts` files on 2026-11-23.

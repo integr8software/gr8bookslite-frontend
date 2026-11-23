@@ -3,6 +3,7 @@ import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigat
 import type {
   PcfRfCountSheetFundType,
   PcfRfCountSheetRecord,
+  PcfRfCountSheetReportDefinition,
   PcfRfCountSheetStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 
@@ -18,6 +19,12 @@ export const PcfRfCountSheetDefaultSorting: SortingState = [{ id: "countDate", d
 export const PcfRfCountSheetFundTypeLabels: Record<PcfRfCountSheetFundType, string> = {
   PETTY_CASH: "Petty Cash",
   REVOLVING_FUND: "Revolving Fund",
+};
+
+/** Customized Reports entries. Each fund type is edited and saved on its own; both start from the same default layout. */
+export const PcfRfCountSheetReports: Record<PcfRfCountSheetFundType, PcfRfCountSheetReportDefinition> = {
+  PETTY_CASH: { reportId: "cash-disbursement-pcf-count-sheet", layoutCode: "PCCS", label: "Petty Cash Count Sheet" },
+  REVOLVING_FUND: { reportId: "cash-disbursement-rf-count-sheet", layoutCode: "RFCS", label: "Revolving Fund Count Sheet" },
 };
 
 /** Options of the "New PCF/RF Count Sheet" menu; the choice is passed as ?fundType= to the add page. */

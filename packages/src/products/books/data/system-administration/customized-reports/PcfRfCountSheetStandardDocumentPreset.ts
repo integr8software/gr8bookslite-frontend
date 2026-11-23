@@ -1,401 +1,415 @@
 import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
-import type { FormSignatoryRow } from "@gr8books/frontend/products/books/types/system-administration/form-signatory/FormSignatoryTypes";
-import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
+import {
+  PcfRfCountSheetFundTypeLabels,
+  PcfRfCountSheetReports,
+  PcfRfCountSheetVoucherLabels,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import { formatPcfRfCountTime } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
+import type {
+  PcfRfCountSheetFundType,
+  PcfRfCountSheetPrintData,
+  PcfRfCountSheetReportData,
+} from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import type {
   CustomizeReportField,
   CustomizeReportLayout,
   CustomizeReportLine,
-  CustomizeReportPageSetup,
+  CustomizeReportTableSetup,
 } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { formatDateTime, formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
-const navy = "#102653";
-const ink = "#17243b";
-const headerBlue = "#dbeafe";
-const paleBlue = "#e0f2fe";
-const border = "#94a3b8";
+// Default PCF/RF Count Sheet layout. It reproduces the module's standard printout: the header, details,
+// Section A table and signatures are editable in Customized Reports; Sections B-E are fixed and follow Section A.
 
-const pageSetup: CustomizeReportPageSetup = {
-  format: "Letter",
-  orientation: "portrait",
-  width: 816,
-  height: 1056,
-  applyTo: "whole-document",
-  firstPageSource: "Default tray",
-  footerHeight: 96,
-  headerHeight: 104,
-  otherPagesSource: "Default tray",
-  showSectionGuides: true,
-};
+const slate900 = "#0f172a";
+const slate700 = "#334155";
+const slate600 = "#475569";
+const slate500 = "#64748b";
+const slate300 = "#cbd5e1";
+const slate200 = "#e2e8f0";
+const slate50 = "#f8fafc";
+const sky100 = "#e0f2fe";
+const sky50 = "#f0f9ff";
+const sky300 = "#7dd3fc";
+const blue950 = "#172554";
+const blue900 = "#1e3a8a";
+
+const left = 30;
+const width = 756;
+const metaRows = [140, 156, 172, 188];
 
 function field(
   id: string,
   label: string,
   x: number,
   y: number,
-  width: number,
+  fieldWidth: number,
   height: number,
   options: Partial<CustomizeReportField> = {},
 ): CustomizeReportField {
   return {
-    id: `pccs-standard-${id}`,
+    id: `prcs-${id}`,
     label,
     binding: "",
     type: "text",
     x,
     y,
-    width,
+    width: fieldWidth,
     height,
-    fontSize: 9,
+    fontSize: 12,
     align: "left",
     bold: false,
-    color: ink,
+    color: slate900,
     visible: true,
     ...options,
   };
 }
 
-function line(
-  id: string,
-  x: number,
-  y: number,
-  length: number,
-  vertical = false,
-  thickness = 1,
-  color = border,
-): CustomizeReportLine {
+function line(id: string, x: number, y: number, length: number, options: Partial<CustomizeReportLine> = {}): CustomizeReportLine {
   return {
-    id: `pccs-standard-${id}`,
+    id: `prcs-${id}`,
     label: id,
     x,
     y,
     length,
-    thickness,
-    orientation: vertical ? "vertical" : "horizontal",
-    color,
+    thickness: 1,
+    orientation: "horizontal",
+    color: slate300,
     visible: true,
+    ...options,
   };
 }
 
+function metaField(id: string, label: string, binding: string, row: number, column: "left" | "right"): CustomizeReportField[] {
+  const y = metaRows[row];
+  const [labelX, labelWidth, valueWidth] = column === "left" ? [left, 128, 220] : [424, 96, 254];
+  return [
+    field(`${id}-label`, `${label} Label`, labelX, y, labelWidth, 16, { value: label, bold: true }),
+    field(`${id}-separator`, `${label} Separator`, labelX + labelWidth, y, 12, 16, { value: ":" }),
+    field(id, label, labelX + labelWidth + 12, y, valueWidth, 16, { binding }),
+  ];
+}
+
+function signature(id: string, title: string, x: number, nameBinding: string, dateBinding: string) {
+  const end = { atEndOfReport: true };
+  return {
+    fields: [
+      field(`${id}-title`, `${title} Label`, x, 952, 236, 14, { ...end, value: `${title}:`, fontSize: 11, bold: true, color: "#1e293b" }),
+      field(`${id}-name`, `${title} Name`, x, 994, 236, 14, { ...end, binding: nameBinding, fontSize: 11, bold: true }),
+      field(`${id}-date`, `${title} Date`, x, 1010, 236, 12, { ...end, binding: dateBinding, fontSize: 9, color: slate500 }),
+    ],
+    line: line(`${id}-signature-line`, x, 990, 236, { ...end, color: "#94a3b8" }),
+  };
+}
+
+const signatures = [
+  signature("prepared", "Prepared by", left, "preparedByName", "preparedAt"),
+  signature("witnessed", "Witnessed by", 290, "witnessedByName", "witnessedAt"),
+  signature("approved", "Approved by", 550, "approvedByName", "approvedAt"),
+];
+
 const fields: CustomizeReportField[] = [
-  // Header Branding
-  field("logo", "Company Logo", 30, 18, 220, 56, { type: "image", binding: "logoImageUrl" }),
-  field("company", "Company Name", 260, 14, 335, 18, { binding: "companyName", fontSize: 13, bold: true, align: "center", color: navy }),
-  field("address", "Company Address", 260, 32, 335, 14, { binding: "companyAddress", fontSize: 8, align: "center" }),
-  field("tin", "Company TIN", 260, 46, 335, 14, { binding: "companyTinLine", fontSize: 8, align: "center" }),
-  field("contact", "Company Contact", 260, 60, 335, 14, { binding: "companyContactLine", fontSize: 8, align: "center" }),
-  field("slogan", "Mission Slogan", 605, 16, 180, 50, {
-    value: "People\nProcess\nTechnology\nfor a Better Tomorrow",
-    fontSize: 9,
+  field("logo", "Company Logo", left, 20, 144, 64, { type: "image", binding: "logoImageUrl" }),
+  field("company-name", "Company Name", 219, 20, 378, 18, { binding: "companyName", fontSize: 14, bold: true, align: "center" }),
+  field("company-address", "Company Address", 219, 40, 378, 14, { binding: "companyAddress", fontSize: 10, align: "center", color: slate600 }),
+  field("company-tin", "Company TIN", 219, 54, 378, 14, { binding: "companyTinLine", fontSize: 10, align: "center", color: slate600 }),
+  field("company-contact", "Company Contact", 219, 68, 378, 14, { binding: "companyContactLine", fontSize: 10, align: "center", color: slate600 }),
+  field("title", "Report Title", left, 104, width, 26, { binding: "reportTitle", fontSize: 18, bold: true, align: "center", color: blue950 }),
+  ...metaField("fund-type", "Fund Type", "fundTypeLabel", 0, "left"),
+  ...metaField("custodian", "Custodian", "custodianName", 1, "left"),
+  ...metaField("fund-code", "Fund Code", "fundCode", 2, "left"),
+  ...metaField("counted-by", "Counted By", "countedBy", 3, "left"),
+  ...metaField("count-date", "Date", "countDate", 0, "right"),
+  ...metaField("count-time", "Time", "countTime", 1, "right"),
+  ...metaField("location", "Location", "location", 2, "right"),
+  ...metaField("sheet-no", "Sheet No.", "sheetNo", 3, "right"),
+  field("section-a-title", "Section A Title", left, 216, width, 20, {
+    value: "  A. CASH ON HAND",
+    fontSize: 11,
     bold: true,
-    color: navy,
-    align: "left",
+    backgroundColor: sky100,
   }),
-
-  // Report Title
-  field("title", "Report Title", 30, 88, 755, 26, { binding: "reportTitle", fontSize: 18, bold: true, align: "center", color: navy }),
-
-  // Header Metadata (Left)
-  field("lbl-fund", "Fund Label", 35, 122, 105, 16, { binding: "fundLabel", bold: true }),
-  field("val-fund-sep", "Separator", 140, 122, 10, 16, { value: ":" }),
-  field("val-fund", "Petty Cash Fund", 152, 122, 320, 16, { binding: "pettyCashFundName" }),
-
-  field("lbl-custodian", "Custodian Label", 35, 140, 105, 16, { value: "Custodian", bold: true }),
-  field("val-cust-sep", "Separator", 140, 140, 10, 16, { value: ":" }),
-  field("val-custodian", "Custodian", 152, 140, 320, 16, { binding: "custodianName" }),
-
-  field("lbl-code", "Fund Code Label", 35, 158, 105, 16, { value: "Fund Code", bold: true }),
-  field("val-code-sep", "Separator", 140, 158, 10, 16, { value: ":" }),
-  field("val-code", "Fund Code", 152, 158, 320, 16, { binding: "fundCode" }),
-
-  field("lbl-counted-by", "Counted By Label", 35, 176, 105, 16, { value: "Counted By", bold: true }),
-  field("val-cnt-sep", "Separator", 140, 176, 10, 16, { value: ":" }),
-  field("val-counted-by", "Counted By", 152, 176, 320, 16, { binding: "countedBy" }),
-
-  // Header Metadata (Right)
-  field("lbl-date", "Date Label", 510, 122, 65, 16, { value: "Date", bold: true }),
-  field("val-date-sep", "Separator", 575, 122, 10, 16, { value: ":" }),
-  field("val-date", "Date", 588, 122, 195, 16, { binding: "countDate" }),
-
-  field("lbl-time", "Time Label", 510, 140, 65, 16, { value: "Time", bold: true }),
-  field("val-time-sep", "Separator", 575, 140, 10, 16, { value: ":" }),
-  field("val-time", "Time", 588, 140, 195, 16, { binding: "countTime" }),
-
-  field("lbl-location", "Location Label", 510, 158, 65, 16, { value: "Location", bold: true }),
-  field("val-loc-sep", "Separator", 575, 158, 10, 16, { value: ":" }),
-  field("val-location", "Location", 588, 158, 195, 16, { binding: "location" }),
-
-  field("lbl-remarks", "Remarks Label", 510, 176, 65, 16, { value: "Remarks", bold: true }),
-  field("val-rem-sep", "Separator", 575, 176, 10, 16, { value: ":" }),
-  field("val-remarks", "Remarks", 588, 176, 195, 16, { binding: "remarks" }),
-
-  // Section A: Cash On Hand Banner
-  field("sec-a-title", "Section A Title", 30, 202, 365, 20, {
-    value: "A. CASH ON HAND",
-    backgroundColor: headerBlue,
-    bold: true,
-    fontSize: 9,
-    align: "left",
-  }),
-
-  // Section B: Unreleased Checks Banner
-  field("sec-b-title", "Section B Title", 415, 202, 370, 20, {
-    value: "B. UNRELEASED CHECKS",
-    backgroundColor: headerBlue,
-    bold: true,
-    fontSize: 9,
-    align: "left",
-  }),
-
-  // Section A Column Headers
-  field("col-a-denom", "Denomination Header", 30, 222, 120, 18, { value: "Denomination", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-  field("col-a-qty", "Qty Header", 150, 222, 95, 18, { value: "Qty", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-  field("col-a-amt", "Amount Header", 245, 222, 150, 18, { value: "Amount (₱)", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-
-  // Section B Column Headers
-  field("col-b-bank", "Bank Header", 415, 222, 150, 18, { value: "DV No. / Bank", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-  field("col-b-checkno", "Check No Header", 565, 222, 100, 18, { value: "Check No.", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-  field("col-b-amt", "Amount Header", 665, 222, 120, 18, { value: "Amount (₱)", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-
-  // Section A Denomination Rows Summary
-  field("sec-a-total-lbl", "Total Cash On Hand Label", 35, 412, 210, 22, { value: "Total Cash On Hand", bold: true }),
-  field("sec-a-total-val", "Total Cash On Hand", 245, 412, 145, 22, { binding: "totalCashOnHand", bold: true, align: "right" }),
-
-  // Section B Unreleased Checks Summary
-  field("sec-b-total-lbl", "Total Unreleased Checks Label", 420, 412, 210, 22, { value: "Total Unreleased Checks", bold: true }),
-  field("sec-b-total-val", "Total Unreleased Checks", 630, 412, 150, 22, { binding: "totalUnreleasedChecks", bold: true, align: "right" }),
-
-  // Combined Highlight Ribbon: Total Cash & Unreleased Checks (A + B)
-  field("ab-ribbon-bg", "Total A+B Background", 310, 442, 475, 34, { value: "", backgroundColor: paleBlue, zIndex: 0 }),
-  field("ab-ribbon-lbl", "Total A+B Label", 325, 450, 310, 20, { value: "TOTAL CASH & UNRELEASED CHECKS (A + B)", bold: true, fontSize: 11, color: navy }),
-  field("ab-ribbon-val", "Total A+B Value", 640, 450, 140, 20, { binding: "totalCashAndChecks", bold: true, fontSize: 12, align: "right", color: navy }),
-
-  // Section C: Outstanding PCVs Banner
-  field("sec-c-title", "Section C Title", 30, 486, 755, 20, {
-    binding: "outstandingSectionLabel",
-    backgroundColor: headerBlue,
-    bold: true,
-    fontSize: 9,
-    align: "left",
-  }),
-
-  // Section C Column Headers
-  field("col-c-pcvno", "Voucher No Header", 30, 506, 140, 18, { binding: "voucherNoLabel", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-  field("col-c-date", "Date Header", 170, 506, 120, 18, { value: "Date", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-  field("col-c-payee", "Payee Header", 290, 506, 340, 18, { value: "Payee / Particulars", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-  field("col-c-amt", "Amount Header", 630, 506, 155, 18, { value: "Amount (₱)", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-
-  // Section C Summary Row
-  field("sec-c-total-lbl", "Total Outstanding Vouchers Label", 450, 622, 175, 22, { binding: "outstandingTotalLabel", bold: true, align: "right" }),
-  field("sec-c-total-val", "Total Outstanding PCVs", 630, 622, 150, 22, { binding: "totalOutstandingPcvs", bold: true, align: "right" }),
-
-  // Section D: Summary
-  field("sec-d-title", "Section D Title", 30, 654, 365, 20, {
-    value: "D. SUMMARY",
-    backgroundColor: headerBlue,
-    bold: true,
-    fontSize: 9,
-    align: "left",
-  }),
-  field("col-d-part", "Particulars Header", 30, 674, 215, 18, { value: "Particulars", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-  field("col-d-amt", "Amount Header", 245, 674, 150, 18, { value: "Amount (₱)", bold: true, align: "center", backgroundColor: "#f8fafc" }),
-
-  field("sum-cash-lbl", "Total Cash & Unreleased Checks Label", 35, 694, 205, 18, { value: "Total Cash & Unreleased Checks" }),
-  field("sum-cash-val", "Total Cash & Checks Value", 245, 694, 145, 18, { binding: "totalCashAndChecks", align: "right" }),
-
-  field("sum-pcv-lbl", "Less Vouchers Label", 35, 712, 205, 18, { binding: "outstandingLessLabel" }),
-  field("sum-pcv-val", "Less PCVs Value", 245, 712, 145, 18, { binding: "totalOutstandingPcvs", align: "right" }),
-
-  field("sum-act-lbl", "Actual Fund Label", 35, 730, 205, 18, { binding: "actualFundLabel", bold: true, color: navy }),
-  field("sum-act-val", "Actual Petty Cash Value", 245, 730, 145, 18, { binding: "actualPettyCashOnHand", bold: true, align: "right", color: navy }),
-
-  field("sum-auth-lbl", "Authorized Amount Label", 35, 748, 205, 18, { value: "Authorized Fund Amount" }),
-  field("sum-auth-val", "Authorized Amount Value", 245, 748, 145, 18, { binding: "authorizedFundAmount", align: "right" }),
-
-  field("sum-os-lbl", "Over (Short) Label", 35, 766, 205, 18, { value: "Over (Short)", bold: true, color: navy }),
-  field("sum-os-val", "Over (Short) Value", 245, 766, 145, 18, { binding: "overShortAmount", bold: true, align: "right", color: navy }),
-
-  // Section E: Remarks
-  field("sec-e-title", "Section E Title", 415, 654, 370, 20, {
-    value: "E. REMARKS",
-    backgroundColor: headerBlue,
-    bold: true,
-    fontSize: 9,
-    align: "left",
-  }),
-  field("sec-e-remarks", "Summary Remarks Content", 425, 680, 350, 96, {
-    binding: "summaryRemarks",
-    fontSize: 9,
-    align: "left",
-    verticalAlign: "top",
-  }),
-
-  // Signatures
-  field("sig-prep-lbl", "Prepared By Label", 40, 810, 210, 16, { value: "Prepared by:", bold: true }),
-  field("sig-prep-name", "Prepared By Name", 40, 856, 210, 16, { binding: "preparedByName", bold: true }),
-  field("sig-prep-title", "Prepared By Title", 40, 872, 210, 14, { binding: "preparedByTitle" }),
-  field("sig-prep-date", "Prepared Date", 40, 886, 210, 14, { binding: "preparedAtFormatted" }),
-
-  field("sig-wit-lbl", "Witnessed By Label", 300, 810, 210, 16, { value: "Witnessed by:", bold: true }),
-  field("sig-wit-name", "Witnessed By Name", 300, 856, 210, 16, { binding: "witnessedByName", bold: true }),
-  field("sig-wit-title", "Witnessed By Title", 300, 872, 210, 14, { binding: "witnessedByTitle" }),
-  field("sig-wit-date", "Witnessed Date", 300, 886, 210, 14, { binding: "witnessedAtFormatted" }),
-
-  field("sig-app-lbl", "Approved By Label", 560, 810, 210, 16, { value: "Approved by:", bold: true }),
-  field("sig-app-name", "Approved By Name", 560, 856, 210, 16, { binding: "approvedByName", bold: true }),
-  field("sig-app-title", "Approved By Title", 560, 872, 210, 14, { binding: "approvedByTitle" }),
-  field("sig-app-date", "Approved Date", 560, 886, 210, 14, { binding: "approvedAtFormatted" }),
+  ...signatures.flatMap((item) => item.fields),
 ];
 
 const lines: CustomizeReportLine[] = [
-  // Header rule
-  line("header-rule", 30, 82, 755, false, 1.5, navy),
-
-  // Section A outer border
-  line("sec-a-top", 30, 202, 365, false),
-  line("sec-a-bottom", 30, 434, 365, false),
-  line("sec-a-left", 30, 202, 232, true),
-  line("sec-a-right", 395, 202, 232, true),
-  line("sec-a-hdr-divider", 30, 222, 365, false),
-  line("sec-a-col-div-1", 150, 222, 212, true),
-  line("sec-a-col-div-2", 245, 222, 212, true),
-  line("sec-a-total-divider", 30, 410, 365, false),
-
-  // Section B outer border
-  line("sec-b-top", 415, 202, 370, false),
-  line("sec-b-bottom", 415, 434, 370, false),
-  line("sec-b-left", 415, 202, 232, true),
-  line("sec-b-right", 785, 202, 232, true),
-  line("sec-b-hdr-divider", 415, 222, 370, false),
-  line("sec-b-col-div-1", 565, 222, 212, true),
-  line("sec-b-col-div-2", 665, 222, 212, true),
-  line("sec-b-total-divider", 415, 410, 370, false),
-
-  // Ribbon border
-  line("ribbon-top", 310, 442, 475, false, 1.5, "#38bdf8"),
-  line("ribbon-bottom", 310, 476, 475, false, 1.5, "#38bdf8"),
-  line("ribbon-left", 310, 442, 34, true, 1.5, "#38bdf8"),
-  line("ribbon-right", 785, 442, 34, true, 1.5, "#38bdf8"),
-
-  // Section C outer border
-  line("sec-c-top", 30, 486, 755, false),
-  line("sec-c-bottom", 30, 644, 755, false),
-  line("sec-c-left", 30, 486, 158, true),
-  line("sec-c-right", 785, 486, 158, true),
-  line("sec-c-hdr-divider", 30, 506, 755, false),
-  line("sec-c-col-div-1", 170, 506, 138, true),
-  line("sec-c-col-div-2", 290, 506, 138, true),
-  line("sec-c-col-div-3", 630, 506, 138, true),
-  line("sec-c-total-divider", 30, 620, 755, false),
-
-  // Section D border
-  line("sec-d-top", 30, 654, 365, false),
-  line("sec-d-bottom", 30, 786, 365, false),
-  line("sec-d-left", 30, 654, 132, true),
-  line("sec-d-right", 395, 654, 132, true),
-  line("sec-d-hdr-divider", 30, 674, 365, false),
-  line("sec-d-col-div-1", 245, 674, 112, true),
-  line("sec-d-sub-div-1", 30, 728, 365, false),
-  line("sec-d-sub-div-2", 30, 764, 365, false),
-
-  // Section E border
-  line("sec-e-top", 415, 654, 370, false),
-  line("sec-e-bottom", 415, 786, 370, false),
-  line("sec-e-left", 415, 654, 132, true),
-  line("sec-e-right", 785, 654, 132, true),
-  line("sec-e-hdr-divider", 415, 674, 370, false),
-
-  // Signature lines
-  line("sig-line-prep", 40, 852, 200, false, 1, "#64748b"),
-  line("sig-line-wit", 300, 852, 200, false, 1, "#64748b"),
-  line("sig-line-app", 560, 852, 200, false, 1, "#64748b"),
+  line("header-rule", left, 92, width, { thickness: 2, color: slate900 }),
+  line("section-a-top", left, 216, width),
+  line("section-a-left", left, 216, 20, { orientation: "vertical" }),
+  line("section-a-right", left + width - 1, 216, 20, { orientation: "vertical" }),
+  line("signature-rule", left, 940, width, { atEndOfReport: true, color: slate200 }),
+  ...signatures.map((item) => item.line),
 ];
+
+const tableSetup: CustomizeReportTableSetup = {
+  x: left,
+  y: 236,
+  width,
+  fontSize: 11,
+  rowHeight: 20,
+  previewRows: 6,
+  showHeader: true,
+  showBorders: true,
+  headerAlign: "left",
+  headerBackgroundColor: slate50,
+  headerColor: slate700,
+  borderColor: slate300,
+  cellPaddingX: 8,
+  preserveColumnOrder: true,
+  footerRow: {
+    label: "Total Cash on Hand",
+    labelColSpan: 3,
+    labelAlign: "left",
+    backgroundColor: sky50,
+    cells: { amount: "totalCashOnHand" },
+  },
+  borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
+  columns: [
+    { key: "denomination", label: "Denomination", width: 476, visible: true, align: "left" },
+    { key: "denominationType", label: "Type", width: 64, visible: true, align: "left" },
+    { key: "quantity", label: "Qty", width: 64, visible: true, align: "center", headerAlign: "center" },
+    { key: "amount", label: "Amount (₱)", width: 152, visible: true, align: "right", headerAlign: "right" },
+  ],
+};
 
 export const PcfRfCountSheetStandardDocumentPreset: CustomizeReportLayout = {
   fields,
   lines,
-  pageSetup,
-  marginSetup: {
-    visible: true,
-    top: 24,
-    right: 24,
-    bottom: 24,
-    left: 24,
+  pageSetup: {
+    format: "Letter",
+    orientation: "portrait",
+    width: 816,
+    height: 1056,
+    applyTo: "whole-document",
+    firstPageSource: "Default tray",
+    otherPagesSource: "Default tray",
+    headerHeight: 104,
+    footerHeight: 96,
+    showSectionGuides: true,
   },
+  marginSetup: { visible: true, top: 24, right: 24, bottom: 24, left: 24 },
+  tableSetup,
 };
 
+const PcfRfCountSheetReportIds = new Set(Object.values(PcfRfCountSheetReports).map((report) => report.reportId));
 
-function money(value: string | number | undefined, currency = "PHP") {
-  const amount = typeof value === "number" ? value : Number((value || "0").toString().replace(/,/g, ""));
-  return formatCurrency(Number.isFinite(amount) ? amount : 0, currency);
+export function isPcfRfCountSheetReportId(reportId: string | undefined | null) {
+  return Boolean(reportId && PcfRfCountSheetReportIds.has(reportId));
 }
 
-function getSignatory(signatories: FormSignatoryRow[], label: string) {
-  return signatories.find((row) => row.label.toLowerCase().includes(label)) ?? null;
+export function getPcfRfCountSheetReportFundType(reportId: string | undefined | null): PcfRfCountSheetFundType {
+  return reportId === PcfRfCountSheetReports.REVOLVING_FUND.reportId ? "REVOLVING_FUND" : "PETTY_CASH";
+}
+
+function orDash(value: string | null | undefined) {
+  return value?.trim() ? value : "—";
+}
+
+function peso(value: number) {
+  return `₱${formatAmount(value)}`;
+}
+
+function formatSignatoryDate(value: string | null | undefined) {
+  return value ? formatDateTime(new Date(value), { timeZone: "Asia/Manila" }) : "";
 }
 
 export function createPcfRfCountSheetReportData(
-  values: Partial<Record<
-    "currency" | "fundType" | "companyName" | "companyAddress" | "companyTinLine" | "companyContactLine" | "logoImageUrl" |
-    "pettyCashFundName" | "custodianName" | "fundCode" | "countedBy" | "countDate" | "countTime" |
-    "location" | "remarks" | "preparedByName" | "preparedByTitle" | "preparedAt" |
-    "witnessedByName" | "witnessedByTitle" | "witnessedAt" | "approvedByName" | "approvedByTitle" |
-    "approvedAt", string
-  >> & Partial<Record<
-    "totalCashOnHand" | "totalUnreleasedChecks" | "totalCashAndChecks" | "totalOutstandingPcvs" |
-    "actualPettyCashOnHand" | "authorizedFundAmount" | "overShortAmount", string | number
-  >> & { denominations?: unknown[]; checks?: unknown[]; vouchers?: unknown[] } = {},
+  data: PcfRfCountSheetPrintData,
   company?: WorkspaceCompanyRecord,
-  signatories: FormSignatoryRow[] = [],
-): Record<string, unknown> {
-  const currency = values.currency || company?.baseCurrencyCode || "PHP";
-  const isRevolving = values.fundType === "REVOLVING_FUND";
-  const prepared = getSignatory(signatories, "prepared");
-  const witnessed = getSignatory(signatories, "witnessed") ?? getSignatory(signatories, "checked");
-  const approved = getSignatory(signatories, "approved");
+  logoFallbackUrl = "",
+): PcfRfCountSheetReportData {
+  const isRevolving = data.fundType === "REVOLVING_FUND";
+  const labels = PcfRfCountSheetVoucherLabels[data.fundType];
+  const isShort = data.overShortAmount < 0;
 
   return {
-    companyName: company?.name || values.companyName || "FORD COMPUTE JISUN",
-    companyAddress: company?.address || values.companyAddress || "123 Business Park, Malvar, Batangas 4233",
-    companyTinLine: company?.tin ? `VAT REG TIN: ${company.tin}` : values.companyTinLine || "VAT REG TIN: 345-345-534-534",
-    companyContactLine:
-      [company?.contactNumber, company?.email || company?.website].filter(Boolean).join(" | ") ||
-      values.companyContactLine ||
-      "Tel: (02) 8123-4567 | www.fordcomputejisun.com",
-    logoImageUrl: company?.logoUrl || values.logoImageUrl || "",
-    reportTitle: isRevolving ? "REVOLVING FUND COUNT SHEET" : "PETTY CASH COUNT SHEET",
-    fundLabel: isRevolving ? "Revolving Fund" : "Petty Cash Fund",
-    outstandingSectionLabel: isRevolving ? "C. OUTSTANDING REVOLVING FUNDS (NOT YET REPLENISHED)" : "C. OUTSTANDING PETTY CASH VOUCHERS (NOT YET REIMBURSED)",
-    voucherNoLabel: isRevolving ? "RF No." : "PCV No.",
-    outstandingTotalLabel: isRevolving ? "Total Outstanding RFs" : "Total Outstanding PCVs",
-    outstandingLessLabel: isRevolving ? "Less: Outstanding RFs" : "Less: Outstanding PCVs",
-    actualFundLabel: isRevolving ? "Actual Revolving Fund on Hand" : "Actual Petty Cash on Hand",
-    pettyCashFundName: values.pettyCashFundName || (isRevolving ? "Revolving Fund" : "Petty Cash"),
-    custodianName: values.custodianName || "Dandel Crusem",
-    fundCode: values.fundCode || "PCF-001",
-    countedBy: values.countedBy || "Accounting Department",
-    countDate: values.countDate || "September 22, 2026",
-    countTime: values.countTime || "2:00 PM",
-    location: values.location || "Head Office",
-    remarks: values.remarks || "For replenishment",
-    totalCashOnHand: money(values.totalCashOnHand ?? 4910, currency),
-    totalUnreleasedChecks: money(values.totalUnreleasedChecks ?? 810, currency),
-    totalCashAndChecks: money(values.totalCashAndChecks ?? 5720, currency),
-    totalOutstandingPcvs: money(values.totalOutstandingPcvs ?? 700, currency),
-    actualPettyCashOnHand: money(values.actualPettyCashOnHand ?? 5020, currency),
-    authorizedFundAmount: money(values.authorizedFundAmount ?? 5000, currency),
-    overShortAmount: money(values.overShortAmount ?? 20, currency),
-    summaryRemarks: values.remarks || "Cash on hand is in order and ready for replenishment.",
-    preparedByName: prepared?.name || values.preparedByName || "Dandel Crusem",
-    preparedByTitle: prepared?.position || values.preparedByTitle || "Accounting Staff",
-    preparedAtFormatted: values.preparedAt || "Sep 22, 2026 2:00 PM",
-    witnessedByName: witnessed?.name || values.witnessedByName || "Maria Santos",
-    witnessedByTitle: witnessed?.position || values.witnessedByTitle || "Accounting Supervisor",
-    witnessedAtFormatted: values.witnessedAt || "Sep 22, 2026 2:10 PM",
-    approvedByName: approved?.name || values.approvedByName || "Randel Crusem",
-    approvedByTitle: approved?.position || values.approvedByTitle || "Finance Manager",
-    approvedAtFormatted: values.approvedAt || "Sep 22, 2026 2:30 PM",
-    denominations: values.denominations || [],
-    checks: values.checks || [],
-    vouchers: values.vouchers || [],
+    companyName: company?.name ?? "",
+    companyAddress: company?.address ?? "",
+    companyTinLine: company?.tin ? `VAT REG TIN: ${company.tin}` : "",
+    companyContactLine: [company?.contactNumber, company?.website].filter(Boolean).join(" | "),
+    logoImageUrl: company?.logoUrl || logoFallbackUrl,
+    reportTitle: `${isRevolving ? "REVOLVING FUND" : "PETTY CASH"} COUNT SHEET`,
+    fundTypeLabel: PcfRfCountSheetFundTypeLabels[data.fundType],
+    custodianName: orDash(data.custodianName),
+    fundCode: orDash(data.fundCode),
+    countedBy: orDash(data.countedBy),
+    countDate: orDash(data.countDate ? formatTransactionDisplayDate(data.countDate) : ""),
+    countTime: orDash(formatPcfRfCountTime(data.countTime)),
+    location: orDash(data.location),
+    sheetNo: orDash(data.sheetNo),
+    remarks: orDash(data.remarks),
+    items: data.denominations
+      .filter((row) => row.quantity > 0 || row.kind !== null)
+      .map((row) => ({
+        denomination: row.label,
+        denominationType: row.kind === "BILL" ? "Bill" : row.kind === "COIN" ? "Coin" : "—",
+        quantity: row.quantity > 0 ? String(row.quantity) : "-",
+        amount: row.amount > 0 ? formatAmount(row.amount) : "-",
+      })),
+    checks: data.checks.map((check) => ({
+      checkDate: formatTransactionDisplayDate(check.checkDate) || "-",
+      dvNo: check.dvNo || "-",
+      bankName: check.bankName || check.bankPayee || "-",
+      checkNo: check.checkNo,
+      payee: check.payee || "-",
+      amount: formatAmount(check.amount),
+    })),
+    vouchers: data.vouchers.map((voucher) => ({
+      voucherNo: voucher.voucherNo,
+      date: formatTransactionDisplayDate(voucher.date) || "-",
+      payee: voucher.payee || "-",
+      particulars: voucher.particulars || "-",
+      amount: formatAmount(voucher.amount),
+    })),
+    outstandingSectionTitle: `C. ${labels.section.toUpperCase()} ${isRevolving ? "(NOT YET REPLENISHED)" : "(NOT YET REIMBURSED)"}`,
+    voucherNumberLabel: labels.number,
+    outstandingTotalLabel: labels.total,
+    outstandingLessLabel: labels.less,
+    actualFundLabel: labels.actual,
+    totalCashOnHand: peso(data.totalCashOnHand),
+    totalUnreleasedChecks: peso(data.totalUnreleasedChecks),
+    totalCashAndChecks: formatAmount(data.totalCashAndChecks),
+    totalOutstandingVouchers: formatAmount(data.totalOutstandingPcvs),
+    actualFundOnHand: formatAmount(data.actualPettyCashOnHand),
+    authorizedFundAmount: formatAmount(data.authorizedFundAmount),
+    overShortAmount: isShort ? `(${formatAmount(Math.abs(data.overShortAmount))})` : formatAmount(data.overShortAmount),
+    // Prepared By is the user who created the sheet and Approved By the approver; Witnessed By is signed on paper.
+    preparedByName: data.preparedBy ?? "",
+    preparedAt: formatSignatoryDate(data.preparedAt),
+    witnessedByName: "",
+    witnessedAt: "",
+    approvedByName: data.approvedBy ?? "",
+    approvedAt: formatSignatoryDate(data.approvedAt),
   };
+}
+
+/** Designer sample for one fund type, built through the same mapper as real sheets. */
+export function createPcfRfCountSheetSampleReportData(fundType: PcfRfCountSheetFundType, company?: WorkspaceCompanyRecord, logoFallbackUrl = "") {
+  const voucherPrefix: "PCV" | "RF" = fundType === "REVOLVING_FUND" ? "RF" : "PCV";
+  const denominations = [
+    { denomination: 1000, kind: "BILL" as const, label: "₱1,000.00", quantity: 3 },
+    { denomination: 500, kind: "BILL" as const, label: "₱500.00", quantity: 2 },
+    { denomination: 100, kind: "BILL" as const, label: "₱100.00", quantity: 8 },
+    { denomination: 20, kind: "BILL" as const, label: "₱20.00", quantity: 5 },
+    { denomination: 10, kind: "COIN" as const, label: "₱10.00", quantity: 1 },
+  ].map((row) => ({ ...row, amount: row.denomination * row.quantity }));
+
+  return createPcfRfCountSheetReportData(
+    {
+      sheetNo: "PRCS-000001",
+      countDate: "2026-09-22",
+      countTime: "14:00",
+      fundType,
+      fundId: "1",
+      pettyCashFundName: PcfRfCountSheetFundTypeLabels[fundType],
+      fundCode: `${fundType === "REVOLVING_FUND" ? "RF" : "PCF"}-001`,
+      custodianName: "Juan Dela Cruz",
+      countedBy: "Accounting Department",
+      location: "Head Office",
+      remarks: "Cash on hand is in order and ready for replenishment.",
+      authorizedFundAmount: 5000,
+      status: "SAVED",
+      denominations,
+      checks: [
+        { dvId: "1", dvNo: "DV-000014", checkDate: "2026-09-20", bankName: "BDO", checkNo: "0012345", payee: "ABC Supplies", bankPayee: "", amount: 810 },
+      ],
+      vouchers: [
+        { sourceModule: voucherPrefix, sourceId: "1", voucherNo: `${voucherPrefix}-000031`, date: "2026-09-19", payee: "Grab", particulars: "Transportation", amount: 450 },
+        { sourceModule: voucherPrefix, sourceId: "2", voucherNo: `${voucherPrefix}-000032`, date: "2026-09-21", payee: "7-Eleven", particulars: "Office snacks", amount: 250 },
+      ],
+      totalCashOnHand: 4910,
+      totalUnreleasedChecks: 810,
+      totalCashAndChecks: 5720,
+      totalOutstandingPcvs: 700,
+      actualPettyCashOnHand: 5020,
+      overShortAmount: 20,
+      preparedBy: "Maria Santos",
+      preparedAt: "2026-09-22T06:00:00.000Z",
+      approvedBy: "Jose Rizal",
+      approvedAt: "2026-09-22T06:30:00.000Z",
+    },
+    company,
+    logoFallbackUrl,
+  );
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? character,
+  );
+}
+
+function rows<T extends Record<string, string>>(items: T[], columns: Array<{ key: keyof T; align?: "right" | "center" }>, emptyText: string) {
+  if (!items.length) {
+    return `<tr><td colspan="${columns.length}" class="prcs-empty">${escapeHtml(emptyText)}</td></tr>`;
+  }
+  return items
+    .map((item) => `<tr>${columns.map((column) => `<td class="${column.align ?? ""}">${escapeHtml(item[column.key])}</td>`).join("")}</tr>`)
+    .join("");
+}
+
+/** Sections B-E, inserted after the Section A table. Values are escaped here, so it is final HTML. */
+export function createPcfRfCountSheetAfterItemsHtml(data: PcfRfCountSheetReportData) {
+  const totalRow = (label: string, colSpan: number, value: string) =>
+    `<tfoot><tr class="prcs-total"><td colspan="${colSpan}" class="right">${escapeHtml(label)}</td><td class="right prcs-strong">${escapeHtml(value)}</td></tr></tfoot>`;
+
+  return `
+  <style>
+    .prcs-after { margin: 12px 0 24px ${left}px; width: ${width}px; font-family: Arial, Helvetica, sans-serif; color: ${slate900}; font-size: 11px; }
+    .prcs-section { border: 1px solid ${slate300}; margin-bottom: 12px; break-inside: avoid; page-break-inside: avoid; }
+    .prcs-title { background: ${sky100}; border-bottom: 1px solid ${slate300}; padding: 4px 8px; font-weight: 700; }
+    .prcs-table { width: 100%; border-collapse: collapse; }
+    .prcs-table th { background: ${slate50}; color: ${slate700}; font-weight: 600; text-align: left; padding: 4px 8px; border-bottom: 1px solid ${slate200}; border-right: 1px solid ${slate200}; }
+    .prcs-table td { padding: 2px 8px; border-right: 1px solid ${slate200}; border-bottom: 1px solid #f1f5f9; font-weight: 500; }
+    .prcs-table th:last-child, .prcs-table td:last-child { border-right: 0; }
+    .prcs-table .right { text-align: right; }
+    .prcs-table .center { text-align: center; }
+    .prcs-empty { padding: 12px 8px !important; text-align: center; font-style: italic; color: #94a3b8; }
+    .prcs-total td { background: ${sky50}; border-top: 1px solid ${slate300}; font-weight: 700; padding: 4px 8px; }
+    .prcs-strong { color: ${blue900}; font-weight: 800 !important; }
+    .prcs-ribbon { display: flex; justify-content: space-between; align-items: center; border: 1px solid ${sky300}; background: ${sky100}; padding: 8px; margin-bottom: 12px; font-size: 12px; }
+    .prcs-ribbon strong { letter-spacing: 0.05em; color: #1e293b; }
+    .prcs-ribbon span { font-size: 14px; font-weight: 900; color: ${blue950}; }
+    .prcs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; break-inside: avoid; page-break-inside: avoid; }
+    .prcs-grid .prcs-section { margin-bottom: 0; display: flex; flex-direction: column; }
+    .prcs-summary td { padding: 4px 8px; border-right: 0; }
+    .prcs-summary .prcs-highlight td { background: ${slate50}; border-top: 1px solid ${slate200}; border-bottom: 1px solid ${slate200}; font-weight: 700; }
+    .prcs-remarks { flex: 1; padding: 12px; line-height: 1.6; color: ${slate700}; white-space: pre-wrap; }
+  </style>
+  <div class="prcs-after">
+    <div class="prcs-section">
+      <div class="prcs-title">B. UNRELEASED CHECKS</div>
+      <table class="prcs-table">
+        <thead><tr><th style="width:96px">Date</th><th style="width:96px">DV No.</th><th>Bank</th><th style="width:80px">Check No.</th><th>Payee</th><th class="right" style="width:96px">Amt. (₱)</th></tr></thead>
+        <tbody>${rows(data.checks, [{ key: "checkDate" }, { key: "dvNo" }, { key: "bankName" }, { key: "checkNo" }, { key: "payee" }, { key: "amount", align: "right" }], "None")}</tbody>
+        ${totalRow("Total Unreleased Checks", 5, data.totalUnreleasedChecks)}
+      </table>
+    </div>
+    <div class="prcs-ribbon"><strong>TOTAL CASH &amp; UNRELEASED CHECKS (A + B)</strong><span>₱${escapeHtml(data.totalCashAndChecks)}</span></div>
+    <div class="prcs-section">
+      <div class="prcs-title">${escapeHtml(data.outstandingSectionTitle)}</div>
+      <table class="prcs-table">
+        <thead><tr><th style="width:112px">${escapeHtml(data.voucherNumberLabel)}</th><th style="width:96px">Date</th><th>Payee</th><th>Particulars</th><th class="right" style="width:96px">Amount (₱)</th></tr></thead>
+        <tbody>${rows(data.vouchers, [{ key: "voucherNo" }, { key: "date" }, { key: "payee" }, { key: "particulars" }, { key: "amount", align: "right" }], "No outstanding vouchers.")}</tbody>
+        ${totalRow(data.outstandingTotalLabel, 4, `₱${data.totalOutstandingVouchers}`)}
+      </table>
+    </div>
+    <div class="prcs-grid">
+      <div class="prcs-section">
+        <div class="prcs-title">D. SUMMARY</div>
+        <table class="prcs-table prcs-summary"><tbody>
+          <tr><td>Total Cash &amp; Unreleased Checks</td><td class="right">${escapeHtml(data.totalCashAndChecks)}</td></tr>
+          <tr><td>${escapeHtml(data.outstandingLessLabel)}</td><td class="right">${escapeHtml(data.totalOutstandingVouchers)}</td></tr>
+          <tr class="prcs-highlight"><td>${escapeHtml(data.actualFundLabel)}</td><td class="right prcs-strong">${escapeHtml(data.actualFundOnHand)}</td></tr>
+          <tr><td>Authorized Fund Amount</td><td class="right">${escapeHtml(data.authorizedFundAmount)}</td></tr>
+          <tr class="prcs-total"><td>Over (Short)</td><td class="right prcs-strong">${escapeHtml(data.overShortAmount)}</td></tr>
+        </tbody></table>
+      </div>
+      <div class="prcs-section">
+        <div class="prcs-title">E. REMARKS</div>
+        <div class="prcs-remarks">${escapeHtml(data.remarks)}</div>
+      </div>
+    </div>
+  </div>`;
 }

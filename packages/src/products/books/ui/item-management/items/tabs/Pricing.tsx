@@ -36,7 +36,7 @@ export function Pricing({
   const suggestedSellingPrice = calculateItemSuggestedPrice(values.costPrice, selectedTax?.percentage ?? 0);
   return (
     <div className="grid gap-5">
-      <ItemTabPanel title="Pricing and Tax" hideTitle={hidePanelTitle} contentClassName={`item-pricing-grid grid min-w-0 grid-cols-1 gap-4${hidePanelTitle ? "" : " mt-4"}`}>
+      <ItemTabPanel title="Pricing and Tax" hideTitle={hidePanelTitle} contentClassName={`item-pricing-grid grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2${hidePanelTitle ? "" : " mt-4"}`}>
         <ItemTabField label="Standard Cost" error={errors.costPrice} required>
           <div className="w-full">
             <ItemDecimalInput

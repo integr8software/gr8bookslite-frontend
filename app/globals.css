@@ -950,6 +950,11 @@ select.app-select-control:not(:disabled) {
   grid-column: 1 / -1;
 }
 
+/* The drawer sizes its columns from its own width, not the viewport (overrides lg:grid-cols-2). */
+.item-maintenance-drawer :is(.item-basic-information-grid, .item-pricing-grid) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @container item-maintenance-drawer (min-width: 36rem) {
   .item-maintenance-drawer :is(.item-basic-information-grid, .item-pricing-grid) {
     grid-template-columns: repeat(2, minmax(0, 1fr));

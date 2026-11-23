@@ -6,6 +6,7 @@ import type { ModuleSettingsBranchResponseDto } from "@gr8books/frontend/shared/
 import { CashAdvanceTypeListPage } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-type/CashAdvanceTypeListPage";
 import { ModuleSettingsBranchScopeSelect } from "@gr8books/frontend/products/books/ui/system-administration/module-settings/ModuleSettingsBranchScopeSelect";
 import { useCashAdvanceSettings } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceSettings";
+import { useCashAdvanceMaintenanceAccess } from "@gr8books/frontend/products/books/hooks/financial-maintenance/useCashAdvanceMaintenanceAccess";
 import { useCashAdvanceSettingsAccess } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceSettingsAccess";
 import {
   CashAdvanceSettingsCardClassName,
@@ -25,27 +26,38 @@ import { CashAdvanceSettingsApprovalTab } from "@gr8books/frontend/products/book
 export function CashAdvanceSettingsPanel({
   branches,
   initialBranchUnitId = null,
+  showTitle = true,
 }: {
   branches: ModuleSettingsBranchResponseDto[];
   initialBranchUnitId?: number | null;
+  /** False when the host page already shows the Cash Advance Settings header. */
+  showTitle?: boolean;
 }) {
   const access = useCashAdvanceSettingsAccess();
   const [branchUnitId, setBranchUnitId] = useState<number | null>(
     initialBranchUnitId && branches.some((branch) => branch.id === initialBranchUnitId) ? initialBranchUnitId : null,
   );
-  const [tab, setTab] = useState<CashAdvanceSettingsTab>("Limits");
+  const typeAccess = useCashAdvanceMaintenanceAccess();
+  const [selectedTab, setTab] = useState<CashAdvanceSettingsTab | null>(null);
   const form = useCashAdvanceSettings(branchUnitId, access.canManage);
+  const tabs = typeAccess.canView ? CashAdvanceSettingsTabs : CashAdvanceSettingsTabs.filter((item) => item !== "Cash Advance Type");
+  // Cash Advance Type opens first when the user may view it; otherwise Limits.
+  const tab = selectedTab && tabs.includes(selectedTab) ? selectedTab : (tabs[0] ?? "Limits");
 
-  if (access.isLoading) return <div className="p-6">Loading Cash Advance settings...</div>;
+  if (access.isLoading || typeAccess.isLoading) return <div className="p-6">Loading Cash Advance settings...</div>;
   if (!access.canManage) return <div className="p-6">You do not have permission to manage Cash Advance Settings.</div>;
 
   return (
     <>
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-xl font-semibold">Cash Advance Settings</h2>
-          <p className="text-sm text-darknavy/60">Configure types, limits, controls, and settlement policies.</p>
-        </div>
+      <div
+        className={`flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center ${showTitle ? "sm:justify-between" : "sm:justify-end"}`}
+      >
+        {showTitle && (
+          <div className="min-w-0">
+            <h2 className="text-xl font-semibold">Cash Advance Settings</h2>
+            <p className="text-sm text-darknavy/60">Configure types, limits, controls, and settlement policies.</p>
+          </div>
+        )}
         <ModuleSettingsBranchScopeSelect branches={branches} value={branchUnitId} onChange={setBranchUnitId} />
       </div>
       {branchUnitId !== null && form.layers && (
@@ -56,7 +68,7 @@ export function CashAdvanceSettingsPanel({
         </p>
       )}
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cash Advance settings">
-        {CashAdvanceSettingsTabs.map((item) => (
+        {tabs.map((item) => (
           <button
             key={item}
             type="button"

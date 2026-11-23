@@ -10,6 +10,7 @@ import { TransactionSection } from "@gr8books/frontend/products/books/ui/transac
 import { TransactionField, TransactionFieldClassName } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 import { CashAdvanceApprovalAmountField } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceApprovalAmountField";
 import {
+  CashAdvanceLimitPlaceholder,
   CashAdvanceLimitStatusChip,
   CashAdvanceLimitSummary,
 } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceLimitSummary";
@@ -47,8 +48,9 @@ export function CashAdvanceRecipientFields({
       : "No employees found.";
 
   return (
-    // Accountable Employee (editable) and Limit Information (read-only) sit side by side like sections 1 and 2.
-    <div className="grid min-w-0 items-start gap-2.5 lg:grid-cols-2">
+    // Accountable Employee (editable) and Limit Information (read-only) sit side by side on the same
+    // grid as sections 1 and 2 (CashAdvanceDetailsFields): same column split, gap and equal row height.
+    <div className="grid min-w-0 gap-2.5 xl:grid-cols-[minmax(0,0.45fr)_minmax(0,0.55fr)]">
       <TransactionSection
         collapsible
         number={3}
@@ -149,7 +151,7 @@ export function CashAdvanceRecipientFields({
             hasCashAdvanceType={Boolean(values.cashAdvanceTypeId)}
           />
         ) : (
-          <p className="text-sm text-darknavy/60">Select the employee to see the Cash Advance limits.</p>
+          <CashAdvanceLimitPlaceholder />
         )}
       </TransactionSection>
     </div>

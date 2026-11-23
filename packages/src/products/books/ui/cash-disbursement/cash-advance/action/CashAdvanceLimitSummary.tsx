@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Info, Layers, Loader2, UserRound } from "lucide-react";
-import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { ModuleInfoTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleInfoTooltip";
 import {
   CashAdvanceLimitResultLabels,
@@ -29,7 +30,8 @@ const chipClassName = "inline-flex items-center gap-1 rounded-full border px-2.5
  * the typed amount is evaluated here as a preview. The backend check on submit is final.
  */
 export function CashAdvanceLimitSummary({ summary, isLoading, isError, hasCashAdvanceType }: Props) {
-  const money = (value: number) => formatCurrency(value, summary?.currencyCode ?? "PHP");
+  // Amounts only (no currency symbol), like the form's other money fields.
+  const money = formatAmount;
 
   return (
     <div className="grid min-w-0 content-start gap-3">
@@ -44,28 +46,26 @@ export function CashAdvanceLimitSummary({ summary, isLoading, isError, hasCashAd
         </p>
       ) : (
         <>
-          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <LimitColumns>
             <LimitCard
               icon={<UserRound className="h-4 w-4" aria-hidden="true" />}
               title="Employee Limit"
-              subtitle="All Cash Advance Types"
               line={summary.employee}
               money={money}
             />
             <LimitCard
               icon={<Layers className="h-4 w-4" aria-hidden="true" />}
               title="Cash Advance Type Limit"
-              subtitle={summary.typeName ?? undefined}
               line={summary.type}
               money={money}
               emptyText={hasCashAdvanceType ? undefined : "Select a Cash Advance Type"}
             />
-          </div>
+          </LimitColumns>
 
           {summary.maximumAvailable !== null ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-skyblue/10 px-3 py-2.5">
+            <div className={limitTotalRowClassName}>
               <span className="flex min-w-0 flex-col">
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-darknavy">
+                <span className="flex items-center gap-1.5 text-sm font-bold text-darknavy">
                   Maximum Available
                   <ModuleInfoTooltip
                     label="How the maximum available amount is set"
@@ -76,12 +76,12 @@ export function CashAdvanceLimitSummary({ summary, isLoading, isError, hasCashAd
                   <span className="text-xs text-darknavy/60">{CashAdvanceRestrictingLimitLabels[summary.restrictingLimit]}</span>
                 ) : null}
               </span>
-              <span className="text-lg font-semibold tabular-nums text-darknavy">{money(summary.maximumAvailable)}</span>
+              <span className="text-sm font-bold tabular-nums text-darknavy">{money(summary.maximumAvailable)}</span>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-offwhite px-3 py-2.5">
-              <span className="text-sm font-semibold text-darknavy">Total Ongoing Advances</span>
-              <span className="text-base font-semibold tabular-nums text-darknavy">{money(summary.totalOngoing)}</span>
+            <div className={limitTotalRowClassName}>
+              <span className="text-sm font-bold text-darknavy">Total Ongoing Advances</span>
+              <span className="text-sm font-bold tabular-nums text-darknavy">{money(summary.totalOngoing)}</span>
             </div>
           )}
 
@@ -90,6 +90,30 @@ export function CashAdvanceLimitSummary({ summary, isLoading, isError, hasCashAd
       )}
     </div>
   );
+}
+
+/** Limit Information before an employee is chosen: the same layout, with prompts instead of values. */
+export function CashAdvanceLimitPlaceholder() {
+  return (
+    <div className="grid min-w-0 content-start gap-3">
+      <LimitColumns>
+        <LimitCard icon={<UserRound className="h-4 w-4" aria-hidden="true" />} title="Employee Limit" emptyText="Select an employee" />
+        <LimitCard icon={<Layers className="h-4 w-4" aria-hidden="true" />} title="Cash Advance Type Limit" emptyText="Select an employee" />
+      </LimitColumns>
+      <div className={limitTotalRowClassName}>
+        <span className="text-sm font-bold text-darknavy">Total Ongoing Advances</span>
+        <span className="text-sm font-bold tabular-nums text-darknavy">—</span>
+      </div>
+    </div>
+  );
+}
+
+/** Strong rule above the total: everything below it is the total. */
+const limitTotalRowClassName = "flex flex-wrap items-center justify-between gap-2 border-t border-darknavy pt-3";
+
+/** Columns are separated by a divider only between them, like Approval History / Audit Trail. */
+function LimitColumns({ children }: { children: ReactNode }) {
+  return <div className="grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-slate-200">{children}</div>;
 }
 
 /** Limit status shown in the Limit Information section header. */
@@ -128,51 +152,47 @@ export function CashAdvanceLimitStatusChip({
 function LimitCard({
   icon,
   title,
-  subtitle,
   line,
   money,
   emptyText,
 }: {
   icon: ReactNode;
   title: string;
-  subtitle?: string;
-  line: CashAdvanceLimitLine;
-  money: (value: number) => string;
+  /** Omitted only with `emptyText` (no employee selected yet). */
+  line?: CashAdvanceLimitLine;
+  money?: (value: number) => string;
   emptyText?: string;
 }) {
-  const isConfigured = line.limit !== null && !emptyText;
+  // Same lining as Approval History / Audit Trail (ModuleApprovalAuditPanel): a divided column, not a nested card.
   return (
-    <div
-      className={`grid min-w-0 content-start overflow-hidden rounded-md border ${line.exceeded ? "border-coralpink/40" : "border-darknavy/10"}`}
-    >
-      <div className="flex min-w-0 items-center gap-2 bg-offwhite px-3 py-2 text-darknavy">
-        {icon}
-        <span className="grid min-w-0">
-          <span className="text-sm font-semibold">{title}</span>
-          {subtitle ? (
-            <span className="truncate text-[11px] text-darknavy/55" title={subtitle}>
-              {subtitle}
-            </span>
-          ) : null}
-        </span>
+    <div className="grid min-w-0 content-start sm:px-4 sm:first:pl-0 sm:last:pr-0">
+      <div
+        className={joinClasses(
+          "mb-2 flex min-w-0 items-center gap-2 border-b pb-2",
+          // Same underline as the Approval History / Audit Trail titles.
+          line?.exceeded ? "border-coralpink/40 text-coralpink" : "border-[rgb(var(--skyblue-rgb)/0.35)] text-darknavy",
+        )}
+      >
+        <span className="shrink-0">{icon}</span>
+        <span className="truncate text-sm font-bold">{title}</span>
       </div>
-      <div className="grid gap-1 px-3 py-2 text-sm">
-        {emptyText ? (
-          <p className="text-darknavy/60">{emptyText}</p>
-        ) : isConfigured ? (
+      <div className="grid gap-1 text-sm text-darknavy">
+        {emptyText || !line || !money ? (
+          <p>{emptyText ?? "Select an employee"}</p>
+        ) : line.limit !== null ? (
           <>
-            <Row label="Limit" value={money(line.limit!)} />
+            <Row label="Limit" value={money(line.limit)} />
             <Row label="Ongoing" value={money(line.utilized)} />
             {line.existingOverLimit > 0 ? <Row label="Over-limit exposure" value={money(line.existingOverLimit)} tone="warning" /> : null}
             <div className="mt-1 flex items-baseline justify-between gap-2 border-t border-darknavy/10 pt-1.5">
-              <span className="font-semibold text-darknavy">Available</span>
+              <span className="font-bold text-darknavy">Available</span>
               <span className={`font-semibold tabular-nums ${line.available ? "text-emerald-700" : "text-coralpink"}`}>
                 {money(line.available ?? 0)}
               </span>
             </div>
           </>
         ) : (
-          <p className="text-darknavy/60">No limit</p>
+          <p>No limit</p>
         )}
       </div>
     </div>
@@ -182,7 +202,7 @@ function LimitCard({
 function Row({ label, value, tone }: { label: string; value: string; tone?: "warning" }) {
   return (
     <p className="flex min-w-0 items-baseline justify-between gap-2">
-      <span className={tone === "warning" ? "text-amber-800" : "text-darknavy/70"}>{label}</span>
+      <span className={tone === "warning" ? "text-amber-800" : "text-darknavy"}>{label}</span>
       <span className={`tabular-nums ${tone === "warning" ? "font-semibold text-amber-800" : "text-darknavy"}`}>{value}</span>
     </p>
   );

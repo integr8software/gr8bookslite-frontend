@@ -31,7 +31,7 @@ export function CashAdvanceSettingsPage() {
         variant="panel"
         title="Cash Advance Settings"
         titleAs="h1"
-        description="Configure Cash Advance limits, controls, and settlement policies."
+        description="Configure types, limits, controls, and settlement policies."
         actions={
           <Link href={CashAdvanceLink} className={moduleHeaderActionClassNames.secondary}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -52,6 +52,7 @@ export function CashAdvanceSettingsPage() {
           </div>
         ) : (
           <CashAdvanceSettingsPanel
+            showTitle={false}
             branches={scopeQuery.data.branches}
             initialBranchUnitId={Number.isSafeInteger(requestedBranch) && requestedBranch > 0 ? requestedBranch : null}
           />

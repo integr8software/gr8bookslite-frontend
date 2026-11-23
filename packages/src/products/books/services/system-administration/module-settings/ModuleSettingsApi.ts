@@ -1,12 +1,24 @@
 import {
   moduleSettingsControllerListV1,
   moduleSettingsControllerSaveCashAdvanceV1,
+  moduleSettingsControllerSaveSalesInvoiceV1,
 } from "@gr8books/frontend/shared/generated/api/module-settings/module-settings";
 import type {
   CashAdvanceSettingsResponseDto,
   ModuleSettingsResponseDto,
+  SalesInvoiceSettingsResponseDto,
   SaveCashAdvanceSettingsDto,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+
+export type SalesInvoiceSettings = SalesInvoiceSettingsResponseDto;
+
+export const DefaultSalesInvoiceSettings: SalesInvoiceSettings = {
+  allowTermsOverride: false,
+  vatRegistered: true,
+  pricesVatInclusive: false,
+  allowManualDiscounts: false,
+  maxLineDiscountPercent: 0,
+};
 
 export type CashAdvanceSettings = CashAdvanceSettingsResponseDto & {
   limitSource: "TYPE" | "EMPLOYEE" | null;
@@ -32,6 +44,7 @@ export async function fetchModuleSettings(branchUnitId?: number | null): Promise
   const result = (await moduleSettingsControllerListV1(branchUnitId ? { branchUnitId } : undefined)) as ModuleSettingsData;
   return {
     ...result,
+    salesInvoice: { ...DefaultSalesInvoiceSettings, ...result.salesInvoice },
     cashAdvance: {
       ...result.cashAdvance,
       limitSource: result.cashAdvance.limitSource ?? null,
@@ -59,4 +72,8 @@ export async function fetchModuleSettings(branchUnitId?: number | null): Promise
 export async function saveCashAdvanceSettings(settings: CashAdvanceSettings, branchUnitId?: number | null): Promise<CashAdvanceSettings> {
   const payload: SaveCashAdvanceSettingsDto = { ...settings, ...(branchUnitId ? { branchUnitId } : {}) };
   return (await moduleSettingsControllerSaveCashAdvanceV1(payload)).cashAdvance as CashAdvanceSettings;
+}
+
+export async function saveSalesInvoiceSettings(settings: SalesInvoiceSettings, branchUnitId?: number | null): Promise<SalesInvoiceSettings> {
+  return (await moduleSettingsControllerSaveSalesInvoiceV1({ ...settings, ...(branchUnitId ? { branchUnitId } : {}) })).salesInvoice;
 }

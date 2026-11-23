@@ -9210,10 +9210,24 @@ export interface CashAdvanceSettingsResponseDto {
   allowedRefundDocumentTypes: CashAdvanceSettingsResponseDtoAllowedRefundDocumentTypesItem[];
 }
 
+export interface SalesInvoiceSettingsResponseDto {
+  /** Users may change the payment terms defaulted from the linked Delivery Receipt or customer. */
+  allowTermsOverride: boolean;
+  /** Company is VAT-registered. When false, Sales Invoices carry no output VAT. */
+  vatRegistered: boolean;
+  /** Selling prices are VAT inclusive unless the customer tax treatment says otherwise. */
+  pricesVatInclusive: boolean;
+  /** Allow typing line discounts; when off, discounts come from Discount Maintenance only. */
+  allowManualDiscounts: boolean;
+  /** Highest line discount as a percent of the line gross; 0 means no limit. */
+  maxLineDiscountPercent: number;
+}
+
 export interface ModuleSettingsResponseDto {
   modules: ModuleSettingsModuleResponseDto[];
   branches: ModuleSettingsBranchResponseDto[];
   cashAdvance: CashAdvanceSettingsResponseDto;
+  salesInvoice: SalesInvoiceSettingsResponseDto;
 }
 
 export type SaveCashAdvanceSettingsDtoDefaultDueDateBasis = typeof SaveCashAdvanceSettingsDtoDefaultDueDateBasis[keyof typeof SaveCashAdvanceSettingsDtoDefaultDueDateBasis];
@@ -9349,6 +9363,25 @@ export interface SaveCashAdvanceSettingsDto {
 
 export interface SaveCashAdvanceSettingsResponseDto {
   cashAdvance: CashAdvanceSettingsResponseDto;
+}
+
+export interface SaveSalesInvoiceSettingsDto {
+  /** Branch override; omit for the company default. */
+  branchUnitId?: number;
+  /** Allow changing the payment terms defaulted from the linked Delivery Receipt or the customer on a Sales Invoice. */
+  allowTermsOverride?: boolean;
+  /** Company is VAT-registered. When false, Sales Invoices carry no output VAT. */
+  vatRegistered?: boolean;
+  /** Selling prices are VAT inclusive unless the customer tax treatment says otherwise. */
+  pricesVatInclusive?: boolean;
+  /** Allow typing line discounts; when off, discounts come from Discount Maintenance only. */
+  allowManualDiscounts?: boolean;
+  /** Highest line discount as a percent of the line gross; 0 means no limit. */
+  maxLineDiscountPercent?: number;
+}
+
+export interface SaveSalesInvoiceSettingsResponseDto {
+  salesInvoice: SalesInvoiceSettingsResponseDto;
 }
 
 export interface EmployeeCashAdvanceLimitResponseDto {

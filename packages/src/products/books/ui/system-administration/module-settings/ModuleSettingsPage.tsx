@@ -23,6 +23,7 @@ import { validateCashAdvanceSettingsNumbers } from "@gr8books/frontend/products/
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { SalesInvoiceSettingsPanel } from "@gr8books/frontend/products/books/ui/system-administration/module-settings/SalesInvoiceSettingsPanel";
 import {
   fetchModuleSettings,
   saveCashAdvanceSettings,
@@ -129,6 +130,23 @@ export function ModuleSettingsPage() {
     `${module.name} ${module.code}`.toLowerCase().includes(searchTerm.trim().toLowerCase()),
   );
   const dirty = JSON.stringify(settings) !== JSON.stringify(data.cashAdvance);
+  const branchScope = (
+    <label className="grid w-full min-w-0 gap-1 text-sm font-medium sm:w-auto sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3">
+      <span className="whitespace-nowrap">Branch Scope:</span>
+      <select
+        className={`${field} sm:w-48`}
+        value={branchId ?? ""}
+        onChange={(event) => setBranchId(event.target.value ? Number(event.target.value) : null)}
+      >
+        <option value="">Company default</option>
+        {data.branches.map((branch) => (
+          <option key={branch.id} value={branch.id}>
+            {branch.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 
   return (
     <section className="module-settings-form grid min-h-0 min-w-0 gap-3 text-darknavy">
@@ -189,7 +207,15 @@ export function ModuleSettingsPage() {
           </div>
         </nav>
         <main className="min-w-0 space-y-3 rounded-lg border border-darknavy/10 bg-white p-3 sm:p-4">
-          {selectedCode !== "CA" ? (
+          {selectedCode === "SI" ? (
+            <SalesInvoiceSettingsPanel
+              key={branchId ?? "company"}
+              branchId={branchId}
+              branchScope={branchScope}
+              savedSettings={data.salesInvoice}
+              onSaved={(salesInvoice) => setData({ ...data, salesInvoice })}
+            />
+          ) : selectedCode !== "CA" ? (
             <div className={card}>
               <h2 className="text-lg font-semibold">{selected?.name}</h2>
               <p className="text-sm text-darknavy/60">No settings are available for this module yet.</p>
@@ -201,21 +227,7 @@ export function ModuleSettingsPage() {
                   <h2 className="text-xl font-semibold">Cash Advance Settings</h2>
                   <p className="text-sm text-darknavy/60">Configure types, limits, controls, and settlement policies.</p>
                 </div>
-                <label className="grid w-full min-w-0 gap-1 text-sm font-medium sm:w-auto sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3">
-                  <span className="whitespace-nowrap">Branch Scope:</span>
-                  <select
-                    className={`${field} sm:w-48`}
-                    value={branchId ?? ""}
-                    onChange={(event) => setBranchId(event.target.value ? Number(event.target.value) : null)}
-                  >
-                    <option value="">Company default</option>
-                    {data.branches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {branchScope}
               </div>
               <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cash Advance settings">
                 {tabs.map((item) => (

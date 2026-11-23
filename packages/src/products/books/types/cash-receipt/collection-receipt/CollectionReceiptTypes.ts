@@ -63,6 +63,8 @@ export type CollectionReceiptLineEntry = {
   debit: string;
   credit: string;
   referenceNo: string;
+  // The referenced Sales Invoice already deducted CWT; this line must not withhold it again.
+  invoiceCwtRecorded?: boolean;
 };
 
 export type CollectionReceiptFormValues = {
@@ -117,6 +119,7 @@ export type CollectionReceiptCopyFromRecord = AppCopyFromRecord & {
   cashAdvanceRefundId?: string;
   sourceRecordId?: string;
   sourceReferences?: CollectionReceiptSourceReference[];
+  invoiceCwtAmount?: number;
   customerName?: string;
   partyCode?: string;
   paymentType?: string;

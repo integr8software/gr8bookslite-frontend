@@ -8,7 +8,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { CreditDebitMaintenanceQueryKeys } from "@gr8books/frontend/products/books/constants/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceConstants";
@@ -208,6 +208,11 @@ export function useCreditMemoFormPage() {
   }
 
   const hasAppliedNumberSuggestionRef = useRef(false);
+  // "Create Credit Memo" from a Sales Invoice opens /add?source=sales-invoice&siNo=...&partyCode=...
+  const searchParams = useSearchParams();
+  const sourceInvoiceNo = mode === "add" && searchParams.get("source") === "sales-invoice" ? searchParams.get("siNo")?.trim() ?? "" : "";
+  const sourcePartyCode = sourceInvoiceNo ? searchParams.get("partyCode")?.trim() ?? "" : "";
+  const hasAppliedSalesInvoiceSourceRef = useRef(false);
   const hydratedRecordIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -229,6 +234,17 @@ export function useCreditMemoFormPage() {
     hasAppliedNumberSuggestionRef.current = true;
     setValues((current) => (current.transactionNo ? current : { ...current, transactionNo: suggestedTransactionNo }));
   }, [mode, numberSuggestionQuery.data?.transactionNo]);
+
+  useEffect(() => {
+    if (!sourceInvoiceNo || hasAppliedSalesInvoiceSourceRef.current) return;
+    // Wait for the party list so the address and contact fill in with the customer.
+    if (sourcePartyCode && partyOptionsQuery.isLoading) return;
+    hasAppliedSalesInvoiceSourceRef.current = true;
+    setValues((current) => ({ ...current, referenceNo: sourceInvoiceNo }));
+    if (sourcePartyCode) handleSelectParty(sourcePartyCode);
+    // handleSelectParty is recreated each render; this runs once per source.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partyOptionsQuery.isLoading, sourceInvoiceNo, sourcePartyCode]);
 
   function handleInputChange(
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,

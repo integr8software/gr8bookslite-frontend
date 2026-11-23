@@ -290,6 +290,12 @@ function PurchaseRequestActionPageInner() {
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [saveAsDraft, setSaveAsDraft] = useState(false);
   const [isDiscardDialogOpen, setIsDiscardDialogOpen] = useState(false);
+  const requestorOptions = useMemo(
+    () => createRequestorOptions(partyStore.records, page.values),
+    [page.values.requestorPartyId, page.values.requestorCode, page.values.requestorName, partyStore.records],
+  );
+  // Last Delivery Address filled in from a supplier; a different value is a user override and is kept.
+  const autoDeliveryAddressRef = useRef<string | null>(null);
   const partyOptions = useMemo(
     () => createPartyOptions(partyStore.records, page.values),
     [page.values.vceCode, page.values.vceName, partyStore.records],
@@ -392,6 +398,7 @@ function PurchaseRequestActionPageInner() {
 
     if (selectedParty) {
       page.updateField("vendorAddress", formatPartyAddress(getPurchaseRequestPartyAddress(selectedParty)));
+      applySupplierDeliveryAddress(selectedParty);
       page.updateField("purchaseType", getDefaultPartyPurchaseType(selectedParty.purchaseType));
       page.updateResponsibilityCenter(
         selectedParty.defaultResponsibilityCenterId ?? "",
@@ -402,6 +409,15 @@ function PurchaseRequestActionPageInner() {
       page.updateField("purchaseType", "");
       page.updateResponsibilityCenter("", "");
     }
+  }
+
+  function applySupplierDeliveryAddress(party: PartyInformationRecord) {
+    const current = page.values.deliveryAddress.trim();
+    if (current && current !== autoDeliveryAddressRef.current) return;
+
+    const nextAddress = formatPartyAddress(getPurchaseRequestDeliveryAddress(party));
+    autoDeliveryAddressRef.current = nextAddress;
+    page.updateField("deliveryAddress", nextAddress);
   }
 
   function updateSelectedProject(projectCode: string, projectName: string) {
@@ -517,6 +533,8 @@ function PurchaseRequestActionPageInner() {
         isReadonly={page.isReadonly}
         isCopyLocked={page.hasCopiedFromSource}
         isTransactionNumberReadonly={page.isTransactionNumberReadonly}
+        canOverrideRequestor={page.canOverrideRequestor}
+        requestorOptions={requestorOptions}
         partyOptions={partyOptions}
         purchaseTypeOptions={page.purchaseTypeOptions}
         projectOptions={projectOptions}
@@ -527,6 +545,7 @@ function PurchaseRequestActionPageInner() {
         onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
         onSelectParty={updateSelectedParty}
         onSelectProject={updateSelectedProject}
+        onSelectRequestor={page.selectRequestor}
         onSelectResponsibilityCenter={page.updateResponsibilityCenter}
         onUpdateField={page.updateField}
       />
@@ -615,6 +634,7 @@ function PurchaseRequestActionPageInner() {
           page.updateField("vceCode", record.partyCodeNo);
           page.updateField("vceName", getPartyDisplayName(record));
           page.updateField("vendorAddress", formatPartyAddress(getPurchaseRequestPartyAddress(record)));
+          applySupplierDeliveryAddress(record);
           page.updateField("purchaseType", getDefaultPartyPurchaseType(record.purchaseType));
           page.updateResponsibilityCenter(
             record.defaultResponsibilityCenterId ?? "",
@@ -843,6 +863,44 @@ function getPurchaseRequestPartyAddress(record: PartyInformationRecord) {
     record.addresses.find((address) => address.isDefault) ??
     record.address
   );
+}
+
+/** Supplier's maintained delivery address, otherwise its main address. */
+function getPurchaseRequestDeliveryAddress(record: PartyInformationRecord) {
+  return record.addresses.find((address) => address.isDelivery) ?? record.address;
+}
+
+function createRequestorOptions(
+  records: PartyInformationRecord[],
+  values: Pick<PurchaseRequestFormValues, "requestorPartyId" | "requestorCode" | "requestorName">,
+): AppAdvancedDropdownOption[] {
+  const options: AppAdvancedDropdownOption[] = records
+    .filter(
+      (record) =>
+        record.status === "Active" &&
+        record.id.trim() &&
+        record.partyTypes.some((partyType) => partyType.trim().toUpperCase() === "EMPLOYEE"),
+    )
+    .map((record) => ({
+      label: record.partyCodeNo,
+      name: getPartyDisplayName(record),
+      selectedDetails: record.partyCodeNo,
+      value: record.id,
+    }));
+  const currentValue = values.requestorPartyId || values.requestorName;
+
+  // Keep a saved or default Requestor visible even when it is not in the employee list.
+  if (currentValue && !options.some((option) => option.value === currentValue)) {
+    options.unshift({
+      disabled: true,
+      label: values.requestorCode || values.requestorName,
+      name: values.requestorName || values.requestorCode,
+      selectedDetails: values.requestorCode || undefined,
+      value: currentValue,
+    });
+  }
+
+  return options;
 }
 
 function formatPartyAddress(address?: PartyAddress | null) {

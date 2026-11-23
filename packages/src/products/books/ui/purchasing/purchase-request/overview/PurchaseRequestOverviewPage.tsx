@@ -36,6 +36,9 @@ export function PurchaseRequestOverviewPage() {
     requests,
     setAmountRange,
     setDateRange,
+    requestorFilter,
+    requestorFilterOptions,
+    setRequestorFilter,
     setStatusFilter,
     statusFilter,
     table,
@@ -151,12 +154,12 @@ export function PurchaseRequestOverviewPage() {
           tableTitle="Purchase Requests"
           toolbar={
             <ModuleTableToolbar className="!grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!gap-2 sm:!p-3 xl:!grid-cols-[minmax(0,1fr)_auto]">
-              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)_minmax(12rem,1fr)]">
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(16rem,2fr)_minmax(13rem,1fr)_minmax(13rem,1fr)_minmax(11rem,1fr)_minmax(11rem,1fr)]">
                 <ModuleTableSearch
                   label="Search purchase requests"
                   value={query}
                   onChange={handleQueryChange}
-                  placeholder="Search by PR no. or remarks"
+                  placeholder="Search by PR no., requestor, or remarks"
                 />
                 <DateRangePicker label="Date Range" value={dateRange} onChange={setDateRange} />
                 <AmountRangePicker label="Amount Range" value={amountRange} onChange={setAmountRange} />
@@ -165,6 +168,12 @@ export function PurchaseRequestOverviewPage() {
                   value={statusFilter}
                   options={PurchaseRequestStatusFilterOptions}
                   onChange={setStatusFilter}
+                />
+                <ModuleTableFilterSelect
+                  label="Requestor"
+                  value={requestorFilter}
+                  options={requestorFilterOptions}
+                  onChange={setRequestorFilter}
                 />
               </div>
               <div className="grid grid-cols-2 gap-2 xl:w-[7rem]">

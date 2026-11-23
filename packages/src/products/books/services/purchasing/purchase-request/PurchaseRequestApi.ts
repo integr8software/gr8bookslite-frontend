@@ -34,6 +34,37 @@ export async function fetchPurchaseRequestTypes(): Promise<string[]> {
   return response.purchaseTypes.filter((option) => option.status === "ACTIVE").map((option) => option.name);
 }
 
+export type PurchaseRequestRequestorContext = {
+  allowRequestorOverride: boolean;
+  defaultRequestor: { partyId: string; partyCode: string; partyName: string };
+};
+
+type PurchaseRequestRequestorContextResponse = {
+  allowRequestorOverride: boolean;
+  defaultRequestor: { partyId: string | null; partyCode: string | null; partyName: string | null };
+};
+
+// Requestor fields are not in the generated client yet; regenerate with `pnpm api:generate` to type them.
+type PurchaseRequestRequestorResponseFields = {
+  requestorPartyId?: string | null;
+  requestorCode?: string | null;
+  requestorName?: string | null;
+};
+
+export async function fetchPurchaseRequestRequestorContext(branchUnitId?: number | null): Promise<PurchaseRequestRequestorContext> {
+  const { data: response } = await ApiClient.get<PurchaseRequestRequestorContextResponse>("/purchasing/purchase-request/requestor-context", {
+    params: branchUnitId ? { branchUnitId } : undefined,
+  });
+  return {
+    allowRequestorOverride: response.allowRequestorOverride,
+    defaultRequestor: {
+      partyId: response.defaultRequestor.partyId ?? "",
+      partyCode: response.defaultRequestor.partyCode ?? "",
+      partyName: response.defaultRequestor.partyName ?? "",
+    },
+  };
+}
+
 export type PurchaseRequestApprovalHistory = {
   createdAt: string;
   submittedAt: string | null;
@@ -82,7 +113,7 @@ export async function fetchPurchaseRequestById(recordId: string): Promise<Purcha
   return mapPurchaseRequestResponse(response.purchaseRequest);
 }
 
-export function mapPurchaseRequestResponse(response: PurchaseRequestResponseDto): PurchaseRequestRecord {
+export function mapPurchaseRequestResponse(response: PurchaseRequestResponseDto & PurchaseRequestRequestorResponseFields): PurchaseRequestRecord {
   const defaults = createPurchaseRequestFormValues();
 
   return {
@@ -104,6 +135,9 @@ export function mapPurchaseRequestResponse(response: PurchaseRequestResponseDto)
         vendorAddress: response.vendorAddress ?? "",
         deliveryAddress: response.deliveryAddress ?? "",
         deliveryLocation: response.deliveryLocation ?? "",
+        requestorPartyId: response.requestorPartyId ?? "",
+        requestorCode: response.requestorCode ?? "",
+        requestorName: response.requestorName ?? "",
         partialDelivery: response.partialDelivery ?? false,
         vatInclusive: response.vatInclusive ?? false,
         remarks: response.remarks ?? "",
@@ -178,7 +212,11 @@ export async function discardPurchaseRequestDraft(id: string): Promise<void> {
   await ApiClient.delete(`/purchasing/purchase-request/${id}/draft`);
 }
 
-function toPurchaseRequestPayload(values: PurchaseRequestFormValues, branchUnitId?: number | null, saveAsDraft = false): CreatePurchaseRequestDto {
+function toPurchaseRequestPayload(
+  values: PurchaseRequestFormValues,
+  branchUnitId?: number | null,
+  saveAsDraft = false,
+): CreatePurchaseRequestDto & { requestorPartyId?: string } {
   return {
     branchUnitId: branchUnitId ?? undefined,
     saveAsDraft,
@@ -193,6 +231,8 @@ function toPurchaseRequestPayload(values: PurchaseRequestFormValues, branchUnitI
     projectResponsibilityCenterId: values.projectResponsibilityCenterId || null,
     deliveryAddress: values.deliveryAddress.trim() || null,
     deliveryLocation: values.deliveryLocation.trim() || null,
+    // Omit when unset so the backend keeps the saved Requestor (or uses the signed-in user on create).
+    requestorPartyId: values.requestorPartyId || undefined,
     partialDelivery: values.partialDelivery,
     vatInclusive: values.vatInclusive,
     currency: values.currency,

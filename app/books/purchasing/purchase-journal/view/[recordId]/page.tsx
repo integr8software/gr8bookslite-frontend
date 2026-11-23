@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
-import { PurchaseJournalAction } from "@gr8books/frontend/products/books/ui/purchasing/purchase-journal/Action";
+import { PurchaseJournalFormPage } from "@gr8books/frontend/products/books/ui/purchasing/purchase-journal/form/PurchaseJournalFormPage";
 
 const PageTitle = "View Purchase Journal";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function PurchasingPurchaseJournalViewPage() {
-  return <PurchaseJournalAction />;
+  return <PurchaseJournalFormPage />;
 }
 
 

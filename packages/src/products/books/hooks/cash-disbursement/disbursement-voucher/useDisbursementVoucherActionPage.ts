@@ -1,5 +1,6 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { createDisbursementVoucherAssistantExpenseLines } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAssistantPrefillData";
 
 import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 
@@ -11,6 +12,7 @@ import {
   applyMissingPartyTaxDefaultsToEntries,
   applyPartyTaxDefaults,
   createBlankDisbursementLineEntry,
+  ensureDisbursementLineEntries,
   createTaxDetails,
   findPartyTaxCode,
   getDisbursementVoucherDetailString,
@@ -527,6 +529,15 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
     clearAssistantDisbursementVoucherPrefill();
   }, [assistantPrefill]);
+
+  // Detail lines from the chat start as plain expense rows; once accounts load, add the
+  // generated accounting rows the same way the detail table does after an edit.
+  const assistantLinesSyncedRef = useRef(!assistantPrefill?.expenseLines?.length);
+  useEffect(() => {
+    if (assistantLinesSyncedRef.current || !chartAccountsQuery.isFetched) return;
+    assistantLinesSyncedRef.current = true;
+    updateField(DisbursementVoucherLineEntriesField, createAutomaticEntriesForPayment(values.lineEntries));
+  });
 
   useEffect(() => {
     if (!existingVoucher || mode === DisbursementVoucherActionModes.Add) return;
@@ -2745,12 +2756,36 @@ function applyAssistantDisbursementVoucherPrefill(
     return values;
   }
 
+  const projectCode = prefill.projectCode?.trim() || "";
+  const projectName = prefill.projectName?.trim() || "";
+  const centerName = prefill.responsibilityCenterName?.trim() || "";
+
   return {
     ...values,
     partyCode: prefill.partyCode?.trim() || values.partyCode,
     partyName: prefill.partyName?.trim() || values.partyName,
     paymentMethod: prefill.paymentMethod?.trim() || values.paymentMethod,
     remarks: prefill.purpose?.trim() || values.remarks,
+    // Same fields the Project Name dropdown sets: the project code is also the cost center.
+    ...(projectName ? { projectName, projectCode: projectCode || values.projectCode, costCenter: projectCode || values.costCenter } : {}),
+    // The DV keeps the Responsibility Center on its detail lines.
+    lineEntries: prefill.expenseLines?.length
+      ? ensureDisbursementLineEntries(
+          createDisbursementVoucherAssistantExpenseLines(prefill.expenseLines, {
+            partyCode: prefill.partyCode?.trim() || values.partyCode,
+            partyName: prefill.partyName?.trim() || values.partyName,
+            responsibilityCenter: centerName,
+            responsibilityCenterId: prefill.responsibilityCenterId,
+          }),
+        )
+      : centerName
+      ? values.lineEntries.map((entry) => ({
+          ...entry,
+          responsibilityCenter: centerName,
+          responsibilityCenterId: prefill.responsibilityCenterId || entry.responsibilityCenterId,
+          taxDetails: { ...entry.taxDetails, responsibilityCenter: centerName },
+        }))
+      : values.lineEntries,
     paymentDetails: {
       ...values.paymentDetails,
       payee: prefill.partyName?.trim() || values.paymentDetails.payee,

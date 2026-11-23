@@ -62,6 +62,7 @@ export function AccountsPayableVoucherHeaderPage({ onPreview, page }: AccountsPa
               {!page.isReadonly ? (
                 <>
                   <TransactionCopyFromDropdown
+                    isSourceApplied={page.isCopyFromApplied}
                     lockedPartyName={page.values.partyName || undefined}
                     records={page.purchaseOrderCopyRecords}
                     restrictToSameParty

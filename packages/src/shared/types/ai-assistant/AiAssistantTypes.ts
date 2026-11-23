@@ -19,6 +19,8 @@ export type AiAssistantPurchaseRequestPrefill = Omit<AiAssistantPurchaseRequestP
   projectId?: string;
   projectCode?: string;
   projectName?: string;
+  responsibilityCenterId?: string;
+  responsibilityCenterName?: string;
   items?: AiAssistantPurchaseRequestItemPrefill[];
 };
 
@@ -31,6 +33,8 @@ export type AiAssistantPurchaseOrderPrefill = {
   projectId?: string;
   projectCode?: string;
   projectName?: string;
+  responsibilityCenterId?: string;
+  responsibilityCenterName?: string;
   items?: AiAssistantPurchaseRequestItemPrefill[];
 };
 
@@ -39,6 +43,31 @@ export type AiAssistantDisbursementVoucherPrefill = {
   partyName?: string;
   paymentMethod?: string;
   purpose?: string;
+  projectCode?: string;
+  projectName?: string;
+  responsibilityCenterId?: string;
+  responsibilityCenterName?: string;
+  /** Detail lines from the chat's DV lines form. */
+  expenseLines?: AiAssistantDvLine[];
+};
+
+/** A DV detail line captured in the chat: Disbursement Type, Particulars and Gross Amount. */
+export type AiAssistantDvLine = {
+  disbursementType: string;
+  accountCode: string;
+  accountName: string;
+  particulars: string;
+  amount: number;
+};
+
+/** Editable row in the chat's DV lines form; the amount stays as typed until validated. */
+export type AiAssistantDvLineDraft = {
+  key: string;
+  disbursementType: string;
+  accountCode: string;
+  accountName: string;
+  particulars: string;
+  amount: string;
 };
 
 export type AiAssistantSuggestedChoice = {
@@ -84,12 +113,36 @@ export type AiAssistantSalesQuotationPrefill = {
 
 export type AiAssistantTermsMaintenanceAction = AiAssistantTermsMaintenanceActionDto;
 
+/** One APV expense line collected in the chat: Account / Allocation, Particulars and Gross Amount. */
+export type AiAssistantApvLine = {
+  accountId?: string;
+  accountCode: string;
+  accountName: string;
+  particulars: string;
+  amount: number;
+};
+
+/** Editable row in the chat's APV lines form; `amount` holds the typed text until validation. */
+export type AiAssistantApvLineDraft = {
+  key: string;
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  particulars: string;
+  amount: string;
+};
+
 export type AiAssistantTransactionPrefill = {
   partyName?: string;
   purpose?: string;
   amount?: number;
   sourceModuleCode?: string;
   sourceReferenceNo?: string;
+  expenseLines?: AiAssistantApvLine[];
+  /** APV header choices from the chat; applied through the APV's own party and project selection. */
+  partyCode?: string;
+  projectCode?: string;
+  projectName?: string;
 };
 
 export type AiAssistantTransactionAction = {

@@ -571,6 +571,9 @@ function applyAssistantPurchaseRequestPrefill(
           cost: Number(item.cost) || 0,
         }))
       : values.items;
+  // Same as picking the header Responsibility Center: it also fills every line.
+  const responsibilityCenterId = prefill.responsibilityCenterId || values.responsibilityCenterId;
+  const responsibilityCenter = prefill.responsibilityCenterName || values.responsibilityCenter;
 
   return {
     ...values,
@@ -580,9 +583,13 @@ function applyAssistantPurchaseRequestPrefill(
     projectResponsibilityCenterId: prefill.projectId || values.projectResponsibilityCenterId,
     projectCode: prefill.projectCode || values.projectCode,
     projectName: prefill.projectName || values.projectName,
-    forDepartment: prefill.department || values.forDepartment,
+    responsibilityCenterId,
+    responsibilityCenter,
+    forDepartment: prefill.responsibilityCenterName || prefill.department || values.forDepartment,
     remarks: prefill.remarks || values.remarks,
-    items,
+    items: prefill.responsibilityCenterId
+      ? items.map((item) => ({ ...item, responsibilityCenterId, responsibilityCenter }))
+      : items,
   };
 }
 

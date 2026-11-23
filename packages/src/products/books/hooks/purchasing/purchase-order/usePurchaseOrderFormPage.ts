@@ -27,6 +27,7 @@ import {
   getPurchaseOrderTotals,
   hasPartyTaxInformation,
   recalculatePurchaseOrderItem,
+  getPurchaseOrderUsedSourceNos,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
@@ -73,7 +74,7 @@ export function usePurchaseOrderFormPage() {
   const pathname = usePathname();
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
-  const { orders } = usePurchaseOrderStore();
+  const { orders, isLoading: ordersLoading } = usePurchaseOrderStore();
   const itemDescriptionOptions = useItemManagementStore(selectPurchasableItemOptions);
   const accessToken = useAppStore((state) => state.accessToken);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -125,24 +126,8 @@ export function usePurchaseOrderFormPage() {
   const copyFromRecords = useMemo<AppCopyFromRecord[]>(
     () => {
       const currentPartyName = values.vceName.trim().toLowerCase();
-      const usedPrNos = new Set<string>();
-      const usedCanvassNos = new Set<string>();
-
       // Collect PR and Canvass numbers already stated on the Purchase Orders list
-      orders
-        .filter((order) => order.id !== params.recordId && order.status !== "Cancelled")
-        .forEach((order) => {
-          if (order.prNo) {
-            order.prNo.split(/[;,]/).forEach((no) => {
-              const trimmed = no.trim().toLowerCase();
-              if (trimmed) usedPrNos.add(trimmed);
-            });
-          }
-          order.items?.forEach((item) => {
-            if (item.linePrNo?.trim()) usedPrNos.add(item.linePrNo.trim().toLowerCase());
-            if (item.canvassNo?.trim()) usedCanvassNos.add(item.canvassNo.trim().toLowerCase());
-          });
-        });
+      const { usedPrNos, usedCanvassNos } = getPurchaseOrderUsedSourceNos(orders, params.recordId);
 
       // Also collect PR and Canvass numbers from current form entries
       values.items.forEach((item) => {
@@ -544,14 +529,21 @@ export function usePurchaseOrderFormPage() {
       mode !== PurchaseOrderAddMode ||
       !sourcePurchaseRequestId ||
       autoCopiedPurchaseRequestIdRef.current === sourcePurchaseRequestId ||
+      ordersLoading ||
       !purchaseRequests.some((record) => record.id === sourcePurchaseRequestId)
     ) {
       return;
     }
 
     autoCopiedPurchaseRequestIdRef.current = sourcePurchaseRequestId;
+    // A PR can be copied into only one Purchase Order, even from a saved link or the AI assistant.
+    const sourceRequest = purchaseRequests.find((record) => record.id === sourcePurchaseRequestId);
+    if (sourceRequest && getPurchaseOrderUsedSourceNos(orders).usedPrNos.has(sourceRequest.transNo.trim().toLowerCase())) {
+      toast.error(`${sourceRequest.transNo} was already copied into a Purchase Order.`);
+      return;
+    }
     copyFromSourceRecords([sourcePurchaseRequestId]);
-  }, [mode, purchaseRequests, sourcePurchaseRequestId, copyFromSourceRecords]);
+  }, [mode, orders, ordersLoading, purchaseRequests, sourcePurchaseRequestId, copyFromSourceRecords]);
 
   async function handleSubmit(navigateAfterSave = true, saveAsDraft = false): Promise<string | undefined> {
     if (isReadonly || isSubmittingRef.current) return undefined;
@@ -737,6 +729,10 @@ function applyAssistantPurchaseOrderPrefill(
       quantity: Number(item.quantity) || 1,
       uom: item.uom || "PC",
       cost: Number(item.cost) || 0,
+      // A Purchase Order keeps the Responsibility Center on each line.
+      ...(prefill.responsibilityCenterId
+        ? { responsibilityCenterId: prefill.responsibilityCenterId, responsibilityCenter: prefill.responsibilityCenterName ?? "" }
+        : {}),
     }));
 
   return {

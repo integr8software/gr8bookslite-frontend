@@ -83,6 +83,8 @@ export function PurchaseOrderEntrySection({
   const sourceHiddenColumnId = copyFromSource === "Purchase Request" ? "canvassNo" : copyFromSource === "Canvass" ? "linePrNo" : "";
   const defaultVisibleColumnIds = getPurchaseOrderDefaultVisibleColumnIds(purchaseType);
   if (copyFromSource === "Purchase Request") defaultVisibleColumnIds.push("barcode", "responsibilityCenter");
+  // Lines prefilled with a Responsibility Center (e.g. by the AI assistant) show that column too.
+  else if (rows.some((row) => row.responsibilityCenter.trim())) defaultVisibleColumnIds.push("responsibilityCenter");
   const visibleLineColumnIds = (lineColumnIdsByPurchaseType[purchaseTypeKey] ?? defaultVisibleColumnIds).filter(
     (columnId) => columnId !== sourceHiddenColumnId,
   );

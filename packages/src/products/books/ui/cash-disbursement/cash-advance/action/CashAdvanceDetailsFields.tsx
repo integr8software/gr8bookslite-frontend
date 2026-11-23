@@ -265,13 +265,15 @@ export function CashAdvanceDetailsFields({
                 }}
                 onSelectOption={(option) => {
                   const party = partyOptions.find((item) => item.partyName === option.value);
+                  // CA Type default first, then the employee default. Take id and name from the same source:
+                  // a Cash type default has no Payment Type id and must not pick up the employee's id.
+                  const typeDefault = selectedCashAdvanceType?.defaultPaymentTypeName ? selectedCashAdvanceType : undefined;
                   if (party)
                     onSelectRequestor({
                       partyName: String(party.partyName),
                       partyCode: String(party.partyCode ?? ""),
-                      // CA Type default first, then the employee default.
-                      defaultPaymentTypeId: String(selectedCashAdvanceType?.defaultPaymentTypeId ?? party.defaultPaymentTypeId ?? ""),
-                      defaultPaymentTypeName: String(selectedCashAdvanceType?.defaultPaymentTypeName ?? party.defaultPaymentTypeName ?? ""),
+                      defaultPaymentTypeId: String(typeDefault ? (typeDefault.defaultPaymentTypeId ?? "") : (party.defaultPaymentTypeId ?? "")),
+                      defaultPaymentTypeName: String(typeDefault ? typeDefault.defaultPaymentTypeName : (party.defaultPaymentTypeName ?? "")),
                       defaultBankAccountId: String(party.defaultBankAccountId ?? ""),
                       defaultBank: String(party.defaultBank ?? ""),
                       defaultBankAccountNo: String(party.defaultBankAccountNo ?? ""),
@@ -294,7 +296,14 @@ export function CashAdvanceDetailsFields({
                   onUpdateField("cashAdvanceTypeId", typeId);
                   // Default Payment Method: the Cash Advance Type default wins; otherwise keep the employee default already applied.
                   const nextType = cashAdvanceTypes.find((item) => item.id === typeId);
-                  if (nextType?.defaultPaymentTypeName) onUpdateField("paymentMethod", nextType.defaultPaymentTypeName);
+                  if (nextType?.defaultPaymentTypeName && nextType.defaultPaymentTypeName !== values.paymentMethod) {
+                    // Same as a manual Payment Method change: bank details belong to the previous method.
+                    onUpdateField("paymentMethod", nextType.defaultPaymentTypeName);
+                    onUpdateField("fromBankId", "");
+                    onUpdateField("fromAccountNo", "");
+                    onUpdateField("toBank", "");
+                    onUpdateField("toAccountNo", "");
+                  }
                 }}
               />
             </TransactionField>

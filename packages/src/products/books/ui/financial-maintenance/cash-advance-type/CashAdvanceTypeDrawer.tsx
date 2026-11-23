@@ -44,6 +44,7 @@ export function CashAdvanceTypeDrawer({
     dueDateBasis: record?.dueDateBasis ?? null,
     defaultPaymentTypeId: record?.defaultPaymentTypeId ?? null,
     defaultPaymentTypeName: record?.defaultPaymentTypeName ?? null,
+    defaultDisbursementMethod: record?.defaultDisbursementMethod ?? null,
   }));
   const [draft, setDraft] = useState<CashAdvanceTypeDraft>(initialDraft);
   const [saving, setSaving] = useState(false);
@@ -112,6 +113,7 @@ export function CashAdvanceTypeDrawer({
           limit: values.limitText,
           dueDateBasis: values.dueDateBasis,
           defaultPaymentTypeId: values.defaultPaymentTypeId,
+          defaultDisbursementMethod: values.defaultDisbursementMethod,
         },
         record?.id,
       );

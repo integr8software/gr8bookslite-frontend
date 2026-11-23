@@ -6,6 +6,7 @@ import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import {
+  CashAdvanceTypeCashDisbursementMethodName,
   CashAdvanceTypeImportColumnHeaders,
   CashAdvanceTypeImportFieldOrder,
   CashAdvanceTypeImportPreviewColumnCount,
@@ -63,7 +64,14 @@ export function CashAdvanceTypeImportDialog({
     [advanceAccounts, existing, terms, paymentTypes, numberingMode],
   );
   const termOptions = useMemo(() => ["", ...termsQuery.options.map((option) => option.name)], [termsQuery.options]);
-  const paymentMethodOptions = useMemo(() => ["", ...(paymentTypes ?? []).map((option) => option.name)], [paymentTypes]);
+  const paymentMethodOptions = useMemo(
+    () => [
+      "",
+      CashAdvanceTypeCashDisbursementMethodName,
+      ...(paymentTypes ?? []).map((option) => option.name).filter((name) => name.trim().toLowerCase() !== "cash"),
+    ],
+    [paymentTypes],
+  );
   const importDialog = useCashAdvanceTypeImportDialog({ lookups, onImport, onClose });
   const lookupQueries = [advanceAccountsQuery, termsQuery, paymentTypesQuery];
   // Rows are validated against these lookups, so block uploads until they resolve to avoid false validation errors.

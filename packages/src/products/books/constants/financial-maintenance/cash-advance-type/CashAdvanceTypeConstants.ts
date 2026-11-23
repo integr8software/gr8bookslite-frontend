@@ -10,15 +10,21 @@ import type {
 
 export const CashAdvanceTypeHref = MODULE_ROUTE_MAP.CATM;
 
+/** Built-in Default Disbursement Method: Cash releases through a Cash Voucher; Payment Types release through a Disbursement Voucher. */
+export const CashAdvanceTypeCashDisbursementMethod = "CASH" as const;
+export const CashAdvanceTypeCashDisbursementMethodName = "Cash";
+export const CashAdvanceTypeDisbursementMethodHelperText =
+  "Cash releases through a Cash Voucher; other methods release through a Disbursement Voucher.";
+
 export const CashAdvanceTypeTableColumns: ColumnDef<CashAdvanceType>[] = [
   { accessorKey: "advanceDisbursementTypeName", header: "Advance Disbursement Type", size: 240, meta: { label: "Advance Disbursement Type" } },
-  { accessorKey: "advanceAccountTitle", header: "Advance Account", size: 240, meta: { label: "Advance Account" } },
+  { accessorKey: "advanceAccountTitle", header: "Account Title", size: 240, meta: { label: "Account Title" } },
   { accessorKey: "advanceAccountCode", header: "Account Code", size: 160, meta: { label: "Account Code" } },
   { accessorKey: "code", header: "CA Type Code", size: 150, meta: { label: "CA Type Code" } },
   { accessorKey: "name", header: "Cash Advance Type Name", size: 280, meta: { label: "Cash Advance Type Name" } },
   { accessorKey: "liquidationTermName", header: "Liquidation Term", size: 220, meta: { label: "Liquidation Term" } },
   { accessorKey: "dueDateBasis", header: "Due Basis", size: 180, meta: { label: "Due Basis" } },
-  { accessorKey: "defaultPaymentTypeName", header: "Default Payment Method", size: 200, meta: { label: "Default Payment Method" } },
+  { accessorKey: "defaultPaymentTypeName", header: "Default Disbursement Method", size: 220, meta: { label: "Default Disbursement Method" } },
   { accessorKey: "limit", header: "Limit", size: 130, meta: { label: "Limit", className: "text-right" } },
   { accessorKey: "description", header: "Description", size: 280, meta: { label: "Description" } },
   { accessorKey: "status", header: "Status", size: 140, meta: { label: "Status", className: "text-center" } },
@@ -74,9 +80,9 @@ export const CashAdvanceTypeImportHeaders = [
   "Liquidation Term",
   "Limit",
   "Due Date Basis",
-  "Default Payment Method",
+  "Default Disbursement Method",
   "Status",
-  "Advance Account",
+  "Advance Disbursement Type",
 ] as const;
 
 export const CashAdvanceTypeImportFieldOrder: CashAdvanceTypeImportColumnId[] = [
@@ -102,7 +108,7 @@ export const CashAdvanceTypeImportDefaultColumnWidths: CashAdvanceTypeImportColu
   liquidationTerm: 190,
   limit: 140,
   dueDateBasis: 210,
-  defaultPaymentMethod: 200,
+  defaultPaymentMethod: 220,
   status: 130,
   advanceAccount: 240,
 };
@@ -114,9 +120,9 @@ export const CashAdvanceTypeImportColumnHeaders: CashAdvanceTypeImportColumnHead
   { className: "px-3", id: "liquidationTerm", label: "Liquidation Term" },
   { className: "px-3 text-right", id: "limit", label: "Limit" },
   { className: "px-3", id: "dueDateBasis", label: "Due Date Basis" },
-  { className: "px-3", id: "defaultPaymentMethod", label: "Default Payment Method" },
+  { className: "px-3", id: "defaultPaymentMethod", label: "Default Disbursement Method" },
   { className: "px-3", id: "status", label: "Status" },
-  { className: "px-3", id: "advanceAccount", label: "Advance Account *" },
+  { className: "px-3", id: "advanceAccount", label: "Advance Disbursement Type *" },
 ];
 
 export const CashAdvanceTypeImportPreviewColumnCount = CashAdvanceTypeImportFieldOrder.length + 1;
@@ -135,9 +141,9 @@ export const CashAdvanceTypeExportColumns: ModuleTableExportColumn<CashAdvanceTy
   { header: "Liquidation Term", value: "liquidationTermName" },
   { header: "Limit", value: "limit" },
   { header: "Due Date Basis", value: "dueDateBasis" },
-  { header: "Default Payment Method", value: "defaultPaymentTypeName" },
+  { header: "Default Disbursement Method", value: "defaultPaymentTypeName" },
   { header: "Status", value: "status" },
-  { header: "Advance Account", value: "advanceDisbursementTypeName" },
+  { header: "Advance Disbursement Type", value: "advanceDisbursementTypeName" },
   { header: "Account Code", value: "advanceAccountCode" },
   { header: "Account Title", value: "advanceAccountTitle" },
 ];

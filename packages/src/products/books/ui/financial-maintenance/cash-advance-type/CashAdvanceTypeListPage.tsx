@@ -99,6 +99,7 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
           liquidationTermId: row.liquidationTermId,
           dueDateBasis: row.dueDateBasis,
           defaultPaymentTypeId: row.defaultPaymentTypeId,
+          defaultDisbursementMethod: row.defaultDisbursementMethod,
         });
         if (row.status !== saved.status) await setCashAdvanceTypeStatus(saved.id, row.status);
         imported += 1;

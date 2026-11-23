@@ -13,10 +13,17 @@ export async function fetchCashAdvanceTypes(): Promise<CashAdvanceType[]> {
 }
 
 export async function saveCashAdvanceType(
-  value: Pick<CashAdvanceType, "advanceDisbursementTypeId" | "name" | "description" | "liquidationTermId" | "limit" | "dueDateBasis" | "defaultPaymentTypeId"> & { code?: string },
+  value: Pick<CashAdvanceType, "advanceDisbursementTypeId" | "name" | "description" | "liquidationTermId" | "limit" | "dueDateBasis" | "defaultPaymentTypeId" | "defaultDisbursementMethod"> & { code?: string },
   id?: string,
 ): Promise<CashAdvanceType> {
-  const payload = { ...value, description: value.description ?? undefined };
+  // Cash and a Payment Type are mutually exclusive; always send both so the backend clears the other.
+  const isCash = value.defaultDisbursementMethod === "CASH";
+  const payload = {
+    ...value,
+    description: value.description ?? undefined,
+    defaultDisbursementMethod: isCash ? ("CASH" as const) : null,
+    defaultPaymentTypeId: isCash ? null : value.defaultPaymentTypeId,
+  };
   return (id ? await cashAdvanceTypeControllerUpdateV1(id, payload) : await cashAdvanceTypeControllerCreateV1(payload)).record;
 }
 

@@ -6584,6 +6584,16 @@ export const CashAdvanceTypeResponseDtoDueDateBasis = {
   ACTUAL_ARRIVAL: 'ACTUAL_ARRIVAL',
 } as const;
 
+/**
+ * @nullable
+ */
+export type CashAdvanceTypeResponseDtoDefaultDisbursementMethod = typeof CashAdvanceTypeResponseDtoDefaultDisbursementMethod[keyof typeof CashAdvanceTypeResponseDtoDefaultDisbursementMethod] | null;
+
+
+export const CashAdvanceTypeResponseDtoDefaultDisbursementMethod = {
+  CASH: 'CASH',
+} as const;
+
 export type CashAdvanceTypeResponseDtoStatus = typeof CashAdvanceTypeResponseDtoStatus[keyof typeof CashAdvanceTypeResponseDtoStatus];
 
 
@@ -6616,8 +6626,13 @@ export interface CashAdvanceTypeResponseDto {
   dueDateBasis: CashAdvanceTypeResponseDtoDueDateBasis;
   /** @nullable */
   defaultPaymentTypeId: string | null;
-  /** @nullable */
+  /**
+     * Default Disbursement Method name; 'Cash' when defaultDisbursementMethod is CASH.
+     * @nullable
+     */
   defaultPaymentTypeName: string | null;
+  /** @nullable */
+  defaultDisbursementMethod: CashAdvanceTypeResponseDtoDefaultDisbursementMethod;
   status: CashAdvanceTypeResponseDtoStatus;
   /** @nullable */
   term: number | null;
@@ -6651,6 +6666,17 @@ export const SaveCashAdvanceTypeDtoDueDateBasis = {
   ACTUAL_ARRIVAL: 'ACTUAL_ARRIVAL',
 } as const;
 
+/**
+ * Built-in Default Disbursement Method. CASH (released through a Cash Voucher) clears defaultPaymentTypeId; do not send both. Omit to keep the stored value.
+ * @nullable
+ */
+export type SaveCashAdvanceTypeDtoDefaultDisbursementMethod = typeof SaveCashAdvanceTypeDtoDefaultDisbursementMethod[keyof typeof SaveCashAdvanceTypeDtoDefaultDisbursementMethod] | null;
+
+
+export const SaveCashAdvanceTypeDtoDefaultDisbursementMethod = {
+  CASH: 'CASH',
+} as const;
+
 export interface SaveCashAdvanceTypeDto {
   /**
      * Advance Account Disbursement Type ID. Required for active types.
@@ -6679,10 +6705,15 @@ export interface SaveCashAdvanceTypeDto {
      */
   dueDateBasis?: SaveCashAdvanceTypeDtoDueDateBasis;
   /**
-     * Default Payment Method (Payment Type ID) prefilled on new Cash Advances of this type.
+     * Default Disbursement Method (Payment Type ID) prefilled on new Cash Advances of this type. Released through a Disbursement Voucher.
      * @nullable
      */
   defaultPaymentTypeId?: string | null;
+  /**
+     * Built-in Default Disbursement Method. CASH (released through a Cash Voucher) clears defaultPaymentTypeId; do not send both. Omit to keep the stored value.
+     * @nullable
+     */
+  defaultDisbursementMethod?: SaveCashAdvanceTypeDtoDefaultDisbursementMethod;
 }
 
 export interface SaveCashAdvanceTypeResponseDto {

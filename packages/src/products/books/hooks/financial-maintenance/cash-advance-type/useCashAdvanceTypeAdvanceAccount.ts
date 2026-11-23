@@ -23,7 +23,7 @@ export function useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly }
   }));
   if (draft.advanceDisbursementTypeId && !options.some((option) => option.value === draft.advanceDisbursementTypeId)) {
     options.unshift({ value: draft.advanceDisbursementTypeId,
-      name: draft.advanceDisbursementTypeName ?? draft.advanceAccountTitle ?? "Selected Advance Account", label: draft.advanceAccountCode ?? "" });
+      name: draft.advanceDisbursementTypeName ?? draft.advanceAccountTitle ?? "Selected Advance Disbursement Type", label: draft.advanceAccountCode ?? "" });
   }
 
   function selectAccount(value: string | string[]) {
@@ -44,14 +44,14 @@ export function useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly }
       if (result.isError) throw result.error;
       const account = result.data?.find((item) => item.disbursementTypeId === record.id);
       if (!account) {
-        toast.error("Disbursement Type saved, but it is not available as an active Advance Account.");
+        toast.error("Disbursement Type saved, but it is not available as an active Advance Disbursement Type.");
         return;
       }
       setDraft((current) => ({ ...current, advanceDisbursementTypeId: account.disbursementTypeId,
         advanceDisbursementTypeName: account.disbursementTypeName,
         advanceAccountCode: account.accountCode, advanceAccountTitle: account.accountTitle }));
     } catch {
-      toast.error("Disbursement Type saved, but Advance Accounts could not be refreshed. Please retry loading Advance Accounts.");
+      toast.error("Disbursement Type saved, but Advance Disbursement Types could not be refreshed. Please retry loading Advance Disbursement Types.");
     }
   }
 

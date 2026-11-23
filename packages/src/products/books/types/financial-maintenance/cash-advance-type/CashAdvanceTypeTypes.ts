@@ -16,6 +16,7 @@ export type CashAdvanceTypeDraft = Pick<
   | "dueDateBasis"
   | "defaultPaymentTypeId"
   | "defaultPaymentTypeName"
+  | "defaultDisbursementMethod"
 > & { limitText: string };
 
 export type CashAdvanceTypeImport = {
@@ -27,6 +28,7 @@ export type CashAdvanceTypeImport = {
   limit: number | null;
   dueDateBasis: CashAdvanceType["dueDateBasis"];
   defaultPaymentTypeId: string | null;
+  defaultDisbursementMethod: CashAdvanceType["defaultDisbursementMethod"];
   status: CashAdvanceType["status"];
 };
 

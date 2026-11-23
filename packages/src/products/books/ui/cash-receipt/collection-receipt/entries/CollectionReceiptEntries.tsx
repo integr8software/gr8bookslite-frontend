@@ -46,7 +46,7 @@ export function CollectionReceiptEntries({
       const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
       if (!account?.accountCode || (row.accountCode === account.accountCode && row.accountTitle === account.accountTitle)) return row;
       changed = true;
-      return { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" };
+      return { ...row, accountId: "", accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" };
     });
     if (changed) onRowsChange(nextRows);
   }, [entryView, lookup.collectionTypeOptions, onRowsChange, rows]);

@@ -194,6 +194,7 @@ export function applyCopyFromRecordToOfficialReceiptForm(
     ? record.lineEntries.map((entry) => ({ ...entry }))
     : [
         createBlankOfficialReceiptLineEntry({
+          accountId: record.accountId || "",
           accountCode: record.accountCode || "",
           accountTitle: record.accountTitle || "",
           collectionType: record.collectionType || "",
@@ -279,6 +280,7 @@ export function applyCopyFromRecordsToOfficialReceiptForm(
     return [
       createBlankOfficialReceiptLineEntry({
         id: `copied-line-${record.id}-${index}-${Date.now()}`,
+          accountId: record.accountId || "",
           accountCode: record.accountCode || "",
           accountTitle: record.accountTitle || "",
         collectionType: record.collectionType || "",

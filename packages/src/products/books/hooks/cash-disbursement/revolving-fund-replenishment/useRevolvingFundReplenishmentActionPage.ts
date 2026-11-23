@@ -606,6 +606,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     isPreviewOpen,
     isReadonly,
     isRecordMissing: mode !== RevolvingFundReplenishmentActionModes.Add && !recordQuery.isLoading && !record,
+    isRecordLoading: mode !== RevolvingFundReplenishmentActionModes.Add && recordQuery.isLoading,
     isSubmitting: saveMutation.isPending || updateStatusMutation.isPending,
     mode,
     openPreview: () => setIsPreviewOpen(true),

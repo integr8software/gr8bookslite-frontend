@@ -6586,8 +6586,8 @@ export interface UpdateBankAccountStatusDto {
 }
 
 export interface CashAdvanceTypeAccountOptionDto {
-  disbursementTypeId: string;
-  disbursementTypeName: string;
+  /** Chart of Accounts ID. */
+  accountId: string;
   accountCode: string;
   accountTitle: string;
 }
@@ -6626,10 +6626,11 @@ export const CashAdvanceTypeResponseDtoStatus = {
 } as const;
 
 export interface CashAdvanceTypeResponseDto {
-  /** @nullable */
-  advanceDisbursementTypeId: string | null;
-  /** @nullable */
-  advanceDisbursementTypeName: string | null;
+  /**
+     * Advance Account (Chart of Accounts ID).
+     * @nullable
+     */
+  advanceAccountId: string | null;
   /** @nullable */
   advanceAccountCode: string | null;
   /** @nullable */
@@ -6702,10 +6703,10 @@ export const SaveCashAdvanceTypeDtoDefaultDisbursementMethod = {
 
 export interface SaveCashAdvanceTypeDto {
   /**
-     * Advance Account Disbursement Type ID. Required for active types.
+     * Advance Account (Chart of Accounts ID, active posting account). Required for active types. Omit to keep the stored value.
      * @nullable
      */
-  advanceDisbursementTypeId?: string | null;
+  advanceAccountId?: string | null;
   /**
      * Required when Cash Advance Type Maintenance numbering is Manual; generated when Auto.
      * @maxLength 120
@@ -9265,6 +9266,11 @@ export interface CashAdvanceSettingsResponseDto {
      * @nullable
      */
   defaultLimit: number | null;
+  /**
+     * Fallback Employee Payable account (Chart of Accounts ID) for reimbursements when the employee has no Employee Payable Disbursement Type.
+     * @nullable
+     */
+  employeePayableAccountId: string | null;
   /** Allow Cash Advance Submission Above Limit. */
   overLimitSubmission: CashAdvanceSettingsResponseDtoOverLimitSubmission;
   allowMultipleRefundDestinations: boolean;
@@ -10951,6 +10957,12 @@ export interface SaveCashAdvanceSettingsDto {
      * @nullable
      */
   defaultLimit?: number | null;
+  /**
+     * Fallback Employee Payable account (Chart of Accounts ID, active posting account) used for reimbursements when the employee has no Employee Payable Disbursement Type. Null clears it.
+     * @nullable
+     * @pattern ^[1-9]\d*$
+     */
+  employeePayableAccountId?: string | null;
   /** Allow Cash Advance Submission Above Limit. BLOCK rejects submission; ALLOW_WITH_WARNING submits it flagged for approval. */
   overLimitSubmission?: SaveCashAdvanceSettingsDtoOverLimitSubmission;
   /**
@@ -14948,6 +14960,15 @@ export interface OfficialReceiptDetailResponseDto {
   /** @nullable */
   checkDate?: string | null;
   description: string;
+  /**
+     * Account (Chart of Accounts ID) saved on the line.
+     * @nullable
+     */
+  accountId?: string | null;
+  /** @nullable */
+  accountCode?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
   /** @nullable */
   partyCode?: string | null;
   /** @nullable */
@@ -15119,10 +15140,29 @@ export interface OfficialReceiptDetailDto {
   checkNo?: string | null;
   /** @nullable */
   checkDate?: string | null;
+  /**
+     * Collection Type name, or the account title when the line has no Collection Type.
+     * @maxLength 250
+     */
+  description: string;
+  /**
+     * Account (Chart of Accounts ID) credited by this line, e.g. a Cash Advance refund.
+     * @maxLength 30
+     * @nullable
+     */
+  accountId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  accountCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  accountTitle?: string | null;
   /** @minimum 1 */
   lineNumber: number;
-  /** @maxLength 250 */
-  description: string;
   /**
      * @maxLength 500
      * @nullable
@@ -15460,6 +15500,15 @@ export interface CollectionReceiptDetailResponseDto {
   /** @nullable */
   checkDate?: string | null;
   description: string;
+  /**
+     * Account (Chart of Accounts ID) saved on the line.
+     * @nullable
+     */
+  accountId?: string | null;
+  /** @nullable */
+  accountCode?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
   /** @nullable */
   partyCode?: string | null;
   /** @nullable */
@@ -15722,6 +15771,22 @@ export interface CollectionReceiptDetailDto {
      * @maxLength 250
      */
   description: string;
+  /**
+     * Account (Chart of Accounts ID) credited by this line, e.g. a Cash Advance refund.
+     * @maxLength 30
+     * @nullable
+     */
+  accountId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  accountCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  accountTitle?: string | null;
   /**
      * @maxLength 500
      * @nullable
@@ -16059,6 +16124,15 @@ export interface AcknowledgementReceiptDetailResponseDto {
   /** @nullable */
   checkDate?: string | null;
   description: string;
+  /**
+     * Account (Chart of Accounts ID) saved on the line.
+     * @nullable
+     */
+  accountId?: string | null;
+  /** @nullable */
+  accountCode?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
   /** @nullable */
   partyCode?: string | null;
   /** @nullable */
@@ -16235,6 +16309,22 @@ export interface AcknowledgementReceiptDetailDto {
      * @maxLength 250
      */
   description: string;
+  /**
+     * Account (Chart of Accounts ID) credited by this line, e.g. a Cash Advance refund.
+     * @maxLength 30
+     * @nullable
+     */
+  accountId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  accountCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  accountTitle?: string | null;
   /**
      * @maxLength 500
      * @nullable

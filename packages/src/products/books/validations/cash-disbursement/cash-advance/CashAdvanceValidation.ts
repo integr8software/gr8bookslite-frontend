@@ -2,6 +2,7 @@ import { z } from "zod";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import {
   describeCashAdvanceLimitBlock,
+  describeCashAdvanceLimitFieldError,
   describeCashAdvanceLimitWarning,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceLimitData";
 import type { CashAdvanceLimitSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceLimitTypes";
@@ -86,6 +87,11 @@ export function validateCashAdvanceForm(values: CashAdvanceFormValues): CashAdva
  */
 export function getCashAdvanceLimitSubmissionError(summary: CashAdvanceLimitSummary | null, formatMoney: (value: number) => string): string | null {
   return summary?.isBlocking ? describeCashAdvanceLimitBlock(summary, formatMoney) : null;
+}
+
+/** Short Cash Advance Amount field error for a blocked submission; null when submission may proceed. */
+export function getCashAdvanceLimitFieldError(summary: CashAdvanceLimitSummary | null): string | null {
+  return summary?.isBlocking ? describeCashAdvanceLimitFieldError(summary) : null;
 }
 
 /** Warning the submitter must confirm under the "Allow submission with warning" policy. */

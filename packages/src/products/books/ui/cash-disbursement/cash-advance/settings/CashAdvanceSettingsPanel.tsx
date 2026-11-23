@@ -98,7 +98,7 @@ export function CashAdvanceSettingsPanel({
             {tab === "Limits" && <CashAdvanceSettingsLimitsTab settings={form.draft} update={form.update} />}
             {tab === "Controls" && <CashAdvanceSettingsControlsTab settings={form.draft} update={form.update} />}
             {tab === "Liquidation" && <CashAdvanceSettingsLiquidationTab settings={form.draft} update={form.update} />}
-            {tab === "Settlement" && <CashAdvanceSettingsSettlementTab settings={form.draft} update={form.update} />}
+            {tab === "Settlement" && <CashAdvanceSettingsSettlementTab settings={form.draft} update={form.update} isBranchScope={branchUnitId !== null} />}
             {tab === "Approval & Notifications" && <CashAdvanceSettingsApprovalTab settings={form.draft} update={form.update} />}
           </div>
           {tab !== "Cash Advance Type" && (

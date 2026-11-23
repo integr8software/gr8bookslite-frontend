@@ -586,7 +586,7 @@ export function reconcileJournalVoucherAdvance(
       ...advances[0],
       id: JournalVoucherEmployeePayableLineId,
       accountCode: payableAccount?.accountCode ?? "",
-      accountTitle: payableAccount?.accountTitle ?? "Employee Payable (configure in Party Management)",
+      accountTitle: payableAccount?.accountTitle ?? "Employee Payable (configure on the employee or in Cash Advance Settings)",
       // Rebuild this derived line from expenses when reopening, even after database IDs change.
       refNo: "",
       debit: 0,

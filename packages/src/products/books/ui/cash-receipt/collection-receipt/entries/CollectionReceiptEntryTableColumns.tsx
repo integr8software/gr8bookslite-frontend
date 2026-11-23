@@ -114,8 +114,14 @@ function renderCollectionCell(
           value={row.collectionType}
           onChange={(collectionType) => {
             const account = collectionTypeOptions.find((option) => option.value === collectionType);
+            // Collection Type is optional: clearing it keeps a line's own saved account (e.g. a Cash Advance refund).
+            if (!collectionType && row.accountId) {
+              onUpdateEntry(row.id, { collectionType: "" });
+              return;
+            }
             onUpdateEntry(row.id, {
               collectionType,
+              accountId: "",
               accountCode: account?.accountCode ?? "",
               accountTitle: account?.accountTitle ?? "",
             });

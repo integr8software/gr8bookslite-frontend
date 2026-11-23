@@ -35,7 +35,6 @@ import { CashVoucherReportPreview } from "@gr8books/frontend/products/books/ui/c
 import { AppSkeleton, AppSkeletonCard } from "@gr8books/frontend/shared/ui/feedback/AppSkeleton";
 import { applyCashVoucherOcr } from "@gr8books/frontend/products/books/services/ocr/mappers/CashVoucherOcrMapper";
 
-import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 
 import { useRouter } from "next/navigation";
 
@@ -158,7 +157,6 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   }
   return (
     <>
-      <ModuleStickyActionHeader>
       <CashVoucherActionHeader
         hasApprovalSetup={voucherAction.hasApprovalSetup}
         copyFromRecords={voucherAction.copyFromRecords}
@@ -207,7 +205,6 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           onCreateJournal={(isCashAdvanceRelease || cashAdvanceProcess.source?.role === "ADVANCE_RELEASE") && !voucherAction.isSubmitting && !linkedJournal.isLoading && !linkedJournal.isError && !linkedJournal.data ? () => void handleCreateJournal() : undefined}
         />
       ) : null}
-      </ModuleStickyActionHeader>
       <CashVoucherDetailsSection voucherAction={voucherAction} isCashAdvanceFlow={isCashAdvanceFlow} cashAdvanceProcess={cashAdvanceProcess} />
       <CashVoucherApprovalAuditSection
         number={hasCashAdvanceSummary ? 7 : isCashAdvanceFlow ? 6 : 7}

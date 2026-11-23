@@ -52,7 +52,6 @@ import {
   ModuleTransactionTracker,
   type ModuleTransactionTrackerStep,
 } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
-import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 
 import {
   getPettyCashReplenishmentViewLink,
@@ -341,7 +340,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   }
   return (
     <>
-      <ModuleStickyActionHeader>
       <DisbursementVoucherActionHeader
         copyFromRecords={voucherAction.copyFromRecords}
         isCopyFromLoading={voucherAction.isCopyFromLoading}
@@ -432,7 +430,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         ]}
       />
       ) : null}
-      </ModuleStickyActionHeader>
       <DisbursementVoucherDetailsFields
         isCopyLocked={Boolean(
           linkedApvId ||

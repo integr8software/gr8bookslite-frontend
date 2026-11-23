@@ -18,7 +18,6 @@ import {
   getCashAdvanceViewLink,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
-import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 
 import {
   formatCashAdvanceAmount,
@@ -39,6 +38,7 @@ import type {
   CashAdvanceWorkflowDocument,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
+import { createCashAdvanceAdditionalReleaseReferences, getCashAdvanceRemainingReleaseAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceProcessData";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { CashAdvanceNotFound } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceNotFound";
 import { CashAdvanceDetailsFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceDetailsFields";
@@ -131,11 +131,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const linkedJournal = latestRelease && releaseSummary.data?.journalVouchers.find((journal) =>
     journal.sources?.some((source) => source.type === latestRelease.type && source.documentId === latestRelease.documentId) ||
     journal.sourceType === latestRelease.type && journal.sourceDocumentId === latestRelease.documentId);
-  const pendingReleaseAmount = releaseSummary.data?.pendingReleaseDocuments.reduce((sum, document) => sum + Number(document.amount), 0) ?? 0;
-  const remainingReleaseAmount = releaseSummary.data
-    ? Math.max(0, Number(releaseSummary.data.amounts.approved) - Number(releaseSummary.data.amounts.released) -
-      Number(releaseSummary.data.amounts.releaseCancelled) - pendingReleaseAmount)
-    : 0;
+  const remainingReleaseAmount = getCashAdvanceRemainingReleaseAmount(releaseSummary.data);
   const canCreateRelease = Boolean(form.record && releaseSummary.data &&
     form.record.status === CashAdvanceStatuses.Saved &&
     remainingReleaseAmount > 0);
@@ -202,7 +198,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   return (
     <>
       <section className="grid gap-5">
-        <ModuleStickyActionHeader>
           <CashAdvanceActionHeader
             approval={approval}
             limitWarning={form.limitWarning}
@@ -245,7 +240,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             showDvOption={allowsDvRelease}
             onCreatePayment={(kind) => void handleCreatePayment(kind)}
           />
-        </ModuleStickyActionHeader>
         <CashAdvanceDetailsFields
           currencyOptions={form.currencyOptions}
           errors={form.errors}
@@ -533,10 +527,9 @@ function CashAdvanceWorkflowTracker({
       ...(canCreateDv ? [{ code: "DV", documentNo: "DV", label: "Disburse Cash (Disbursement Voucher)", href: releaseHref("DV") }] : []),
       ...(canCreateCv ? [{ code: "CV", documentNo: "CV", label: "Disburse Cash (Cash Voucher)", href: releaseHref("CV"), alternativeToPrevious: canCreateDv }] : []),
     ] : [];
-    const additionalReleaseOptions: NonNullable<ModuleTransactionTrackerStep["references"]> = nextReleaseAmount > 0 && releaseStage.references.length > 0 ? [
-      ...(canCreateDv ? [{ label: `Create Disbursement Voucher release · ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("DV") }] : []),
-      ...(canCreateCv ? [{ label: `Create Cash Voucher release · ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("CV") }] : []),
-    ] : [];
+    const additionalReleaseOptions: NonNullable<ModuleTransactionTrackerStep["references"]> = releaseStage.references.length > 0
+      ? createCashAdvanceAdditionalReleaseReferences({ amount: nextReleaseAmount, sourceCaNo: cashAdvance?.no, currency: releaseCurrency, canCreateCv, canCreateDv })
+      : [];
     const releaseStep: ModuleTransactionTrackerStep = additionalReleaseOptions.length
       ? { ...releaseStage, references: [...releaseStage.references, ...additionalReleaseOptions], referenceMenuLabel: "View releases or create another release" }
       : releaseStage;

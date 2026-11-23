@@ -135,8 +135,9 @@ export function useJournalVoucherFormPage() {
       taxCodes: lookupsQuery.data?.taxCodes ?? [],
       parties: partyStore.records,
       maintenanceTypes: maintenanceTypesQuery.data ?? [],
+      employeePayableFallbackAccountId: lookupsQuery.data?.cashAdvanceEmployeePayableAccountId ?? null,
     }),
-    [lookupsQuery.data?.accounts, lookupsQuery.data?.taxCodes, partyStore.records, maintenanceTypesQuery.data],
+    [lookupsQuery.data?.accounts, lookupsQuery.data?.taxCodes, lookupsQuery.data?.cashAdvanceEmployeePayableAccountId, partyStore.records, maintenanceTypesQuery.data],
   );
   const [values, setValues] = useState<JournalVoucherFormValues>(() => createJournalVoucherFormValues(existingRecord));
   const [initialValues, setInitialValues] = useState<JournalVoucherFormValues>(values);
@@ -1152,6 +1153,8 @@ type JournalVoucherTaxAccountingContext = {
   taxCodes: JournalVoucherLookupTax[];
   parties: Array<{ partyCodeNo: string; employeePayableAccount: string }>;
   maintenanceTypes: JournalVoucherMaintenanceType[];
+  /** Cash Advance settings account used when the employee has no Employee Payable Disbursement Type. */
+  employeePayableFallbackAccountId?: string | null;
 };
 
 type JournalVoucherTaxAccountFallback = {
@@ -1199,7 +1202,9 @@ function syncJournalVoucherWithGeneratedTaxLines(
   const getPayableAccount = (partyCode: string) => {
     const employee = taxAccountingContext.parties.find((party) => party.partyCodeNo === partyCode);
     const payableType = taxAccountingContext.maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && type.id === employee?.employeePayableAccount);
-    return taxAccountingContext.accounts.find((account) => account.id === payableType?.accountId);
+    // Same order as the backend settlement: the employee's payable type, then the Cash Advance settings account.
+    const payableAccountId = payableType?.accountId ?? taxAccountingContext.employeePayableFallbackAccountId ?? undefined;
+    return taxAccountingContext.accounts.find((account) => account.id === payableAccountId);
   };
   const advancePartyCodes = [...new Set(advanceLines.map((line) => line.partyCode).filter(Boolean))];
   const advanceIds = new Set(advanceLines.map((line) => line.id));

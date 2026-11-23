@@ -229,6 +229,7 @@ export async function fetchJournalVoucherLookups(): Promise<JournalVoucherLookup
     parties: response.data.parties ?? [],
     responsibilityCenters: response.data.responsibilityCenters ?? [],
     taxCodes: response.data.taxCodes ?? [],
+    cashAdvanceEmployeePayableAccountId: response.data.cashAdvanceEmployeePayableAccountId ?? null,
   };
 }
 

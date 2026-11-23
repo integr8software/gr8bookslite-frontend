@@ -82,13 +82,15 @@ export function validateCashAdvanceTypeImportRows(
     if (payment === undefined) addError("defaultPaymentMethod", `Disbursement Method "${row.values.defaultPaymentMethod}" was not found.`);
 
     const advanceAccounts = lookups.advanceAccounts.filter((account) =>
-      account.value === row.values.advanceAccount.trim() || normalize(account.name) === normalize(row.values.advanceAccount));
-    if (advanceAccounts.length !== 1) addError("advanceAccount", "Select a unique active Advance Disbursement Type by name or ID.");
+      account.value === row.values.advanceAccount.trim() ||
+      normalize(account.name) === normalize(row.values.advanceAccount) ||
+      normalize(account.code) === normalize(row.values.advanceAccount));
+    if (advanceAccounts.length !== 1) addError("advanceAccount", "Select a unique active posting account by title, code or ID.");
     const hasErrors = Object.values(cellErrors).some((errors) => Boolean(errors?.length));
     const value =
       parsed.success && !hasErrors
         ? {
-            advanceDisbursementTypeId: advanceAccounts[0]?.value ?? null,
+            advanceAccountId: advanceAccounts[0]?.value ?? null,
             code: parsed.data.code,
             name: parsed.data.name,
             description: parsed.data.description,

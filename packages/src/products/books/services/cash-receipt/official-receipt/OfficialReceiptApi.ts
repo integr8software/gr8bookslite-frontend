@@ -215,12 +215,14 @@ function createLineEntriesFromApi(receipt: OfficialReceiptResponseDto): Official
     const credit = pairedJournalEntries.reduce((sum, entry) => sum + entry.credit, 0);
 
     return {
-      accountCode: accountEntry?.accountCode ?? "",
-      accountTitle: accountEntry?.accountTitle ?? "",
+      // The line's own saved account wins; older lines fall back to the journal entry.
+      accountId: detail.accountId ?? "",
+      accountCode: detail.accountCode ?? accountEntry?.accountCode ?? "",
+      accountTitle: detail.accountTitle ?? accountEntry?.accountTitle ?? "",
       bankName: receipt.bankName ?? "",
       checkDate: detail.checkDate ?? "",
       checkNo: detail.checkNo ?? "",
-      collectionType: detail.description,
+      collectionType: detail.accountId && detail.description === detail.accountTitle ? "" : detail.description,
       credit: credit.toFixed(2),
       customerName: accountEntry?.partyName ?? receipt.customerName,
       cwtCode: detail.cwtCode ?? accountEntry?.atcCode ?? "WC 160",
@@ -280,7 +282,11 @@ function toApiOfficialReceiptPayload(
       return {
         cwtCode: cleanOptional(line.cwtCode),
         cwtPercent: toNumber(line.cwtPercent),
-        description: line.collectionType.trim(),
+        // Collection Type is optional when the line carries its own account (e.g. a Cash Advance refund).
+        description: line.collectionType.trim() || line.accountTitle.trim(),
+        accountId: cleanOptional(line.accountId),
+        accountCode: cleanOptional(line.accountCode),
+        accountTitle: cleanOptional(line.accountTitle),
         discountAmount: 0,
         ewtAmount,
         grossAmount: grossReceipt,

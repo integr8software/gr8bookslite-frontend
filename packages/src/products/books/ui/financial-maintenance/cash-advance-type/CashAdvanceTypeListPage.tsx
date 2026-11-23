@@ -93,7 +93,7 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
         const saved = await saveCashAdvanceType({
           ...(row.code ? { code: row.code } : {}),
           name: row.name,
-          advanceDisbursementTypeId: row.advanceDisbursementTypeId,
+          advanceAccountId: row.advanceAccountId,
           description: row.description,
           limit: row.limit,
           liquidationTermId: row.liquidationTermId,

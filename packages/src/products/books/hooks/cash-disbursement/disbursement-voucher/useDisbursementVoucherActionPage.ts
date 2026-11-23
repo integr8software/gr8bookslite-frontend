@@ -2,7 +2,7 @@
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { createDisbursementVoucherAssistantExpenseLines } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAssistantPrefillData";
 
-import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
+import { isCashAdvanceReleaseEntry, isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -580,6 +580,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         id: d.id ? String(d.id) : `entry-${index + 1}`,
         accountCode: (d.accountCode as string) || "",
         accountName,
+        disbursementTypeId: d.disbursementTypeId == null ? "" : String(d.disbursementTypeId),
+        disbursementType: (d.disbursementType as string) || (d.disbursementTypeSnapshot as string) || "",
         particulars: (d.particulars as string) || (d.remarks as string) || "",
         remarks: (d.remarks as string) || "",
         debit: Number(d.debit || 0),
@@ -653,7 +655,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         preparedBy: existingVoucher.preparedBy || "",
         status: existingVoucher.status || "Draft",
         lineEntries: mappedEntries.length > 0
-          ? (isReadonly ? mappedEntries : syncDisbursementReimbursementParticulars(mappedEntries, existingVoucher.remarks ?? ""))
+          ? mappedEntries
           : createInitialDisbursementVoucherFormValues({ mode }).lineEntries,
         attachments: existingVoucher.attachments || [],
       };
@@ -759,7 +761,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
       return {
         ...nextValues,
-        lineEntries: createAutomaticAccountingEntries(syncDisbursementReimbursementParticulars(editableEntries, nextRemarks), {
+        lineEntries: createAutomaticAccountingEntries(syncDisbursementReimbursementParticulars(editableEntries, nextRemarks, current.remarks), {
           bankAccount,
           blankRemarksEntryIds: Array.from(blankRemarksEntryIdsRef.current),
           generatedRemarksOverrides: generatedRemarksOverridesRef.current,
@@ -884,7 +886,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         }
       }
       const selectedType = entry.disbursementType?.trim();
-      if (!selectedType) return entry;
+      // Cash Advance rows keep their saved account; their Disbursement Type is only a label.
+      if (!selectedType || isCashAdvanceSettlementEntry(entry)) return entry;
 
       const configuredAccount = findReplenishmentDetailExpenseAccount(
         defaultAccounts as ReplenishmentExpenseAccountSource[],
@@ -1193,7 +1196,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       updates = {
         ...(updates.particulars !== undefined ? { particulars: updates.particulars } : {}),
         ...(updates.remarks !== undefined ? { remarks: updates.remarks } : {}),
-        ...(isCashAdvanceReleaseEntry(sourceEntry) ? {
+        // Copied Cash Advance release/reimbursement rows: Amount is editable too.
+        ...(isCashAdvanceSettlementEntry(sourceEntry) ? {
           debit: updates.debit ?? sourceEntry.debit,
           credit: updates.credit ?? sourceEntry.credit,
           taxDetails: updates.taxDetails ?? sourceEntry.taxDetails,
@@ -1431,7 +1435,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         amount: valuesToSubmit.amount,
         remarks: valuesToSubmit.remarks,
         status: valuesToSubmit.status,
-        details: syncDisbursementReimbursementParticulars(valuesToSubmit.lineEntries, valuesToSubmit.remarks),
+        details: valuesToSubmit.lineEntries,
       };
 
       const isEdit = mode === DisbursementVoucherActionModes.Edit && existingVoucher;
@@ -2260,10 +2264,12 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       return createBlankDisbursementLineEntry({
         copiedFrom: "Cash Advance",
         cashAdvanceDetailId: advance.id,
+        cashAdvanceAvailableAmount: disburseAmount,
         disbursementTypeId: advance.details[0]?.disbursementTypeId || "",
         disbursementType: advance.details[0]?.disbursementType || "",
-        accountCode: advance.details[0]?.accountCode || "1130-CA",
-        accountName: advance.details[0]?.accountTitle || "Employee Advance",
+        // The saved Cash Advance account is authoritative; the backend re-applies it on save.
+        accountCode: advance.details[0]?.accountCode || "",
+        accountName: advance.details[0]?.accountTitle || "",
         credit: 0,
         debit: disburseAmount,
         particulars,
@@ -2345,6 +2351,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       return;
     }
     const advance = selected[0];
+    if (advance.blockedReason) {
+      toast.error(advance.blockedReason);
+      return;
+    }
     if (!advance.journalVoucherNo || advance.employeePayableAmount === undefined) {
       toast.error("Copy a posted Cash Advance liquidation Journal Voucher for reimbursement.");
       return;
@@ -2353,8 +2363,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const remarks = advance.remarks ?? "";
     const refId = `CA-REIMBURSEMENT:${advance.id}`;
     const entry = createBlankDisbursementLineEntry({
+      cashAdvanceAvailableAmount: amount,
       accountCode: advance.accountCode, accountName: advance.accountTitle,
-      disbursementTypeId: advance.disbursementTypeId, disbursementType: advance.disbursementTypeName,
+      disbursementTypeId: advance.disbursementTypeId ?? "", disbursementType: advance.disbursementTypeName ?? "",
       debit: amount, particulars: remarks, partyCode: advance.partyCode, partyName: advance.partyName,
       refId, remarks, status: BalancedEntryStatus,
       taxDetails: { ...createTaxDetails(amount, "0%"), refId },

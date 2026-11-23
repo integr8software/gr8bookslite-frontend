@@ -26,7 +26,9 @@ export const CashVoucherTablePreferencesStorageKey = "gr8booksneo:cash-voucher:t
 export const CashVoucherTablePreferencesModuleKey = "cash-disbursement:cash-voucher";
 
 export const CashVoucherDetailTablePreferencesStorageKey = "gr8books:cash-voucher:detail-table-preferences";
-export const CashVoucherCashAdvanceDetailTablePreferencesStorageKey = `${CashVoucherDetailTablePreferencesStorageKey}:cash-advance`;
+// v4: copied Cash Advance rows show Party, Disbursement Type (read-only Account Title), Amount, Particulars and Reference;
+// Account Code/Title columns belong to Accounting Entries.
+export const CashVoucherCashAdvanceDetailTablePreferencesStorageKey = `${CashVoucherDetailTablePreferencesStorageKey}:cash-advance:v4`;
 export const CashVoucherCashAdvanceDetailColumnIds: CashVoucherDetailColumnId[] = ["partyName", "disbursementType", "amount", "particulars", "refId"];
 export const CashVoucherAccountingTablePreferencesStorageKey = "gr8books:cash-voucher:accounting-table-preferences";
 export const CashVoucherAccountingGridSessionStorageKey = "cash-disbursement-accounting-grid";
@@ -188,7 +190,17 @@ export const CashVoucherDetailColumnLabels = Object.fromEntries(
 export const CashVoucherDetailColumnWidths = Object.fromEntries(
   CashVoucherDetailColumns.map(({ id, width }) => [id, width]),
 ) as Record<CashVoucherDetailColumnId, number>;
-export const CashVoucherFrozenDetailColumnIds = new Set<CashVoucherDetailColumnId>(["partyName", "disbursementType"]);
+// Cash Advance copies show five columns; wider defaults so they fill the grid.
+export const CashVoucherCashAdvanceDetailColumnWidths: Record<CashVoucherDetailColumnId, number> = {
+  ...CashVoucherDetailColumnWidths,
+  partyName: 240,
+  disbursementType: 260,
+  amount: 180,
+  particulars: 360,
+  refId: 180,
+};
+// Party Code (hidden by default), Party Name and Disbursement Type stay first, in that order.
+export const CashVoucherFrozenDetailColumnIds = new Set<CashVoucherDetailColumnId>(["partyCode", "partyName", "disbursementType"]);
 export const CashVoucherProtectedDetailColumnIds = new Set<CashVoucherDetailColumnId>(
   CashVoucherDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
 );

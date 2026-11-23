@@ -590,6 +590,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     isPreviewOpen,
     isReadonly,
     isRecordMissing: mode !== PettyCashReplenishmentActionModes.Add && !recordQuery.isLoading && !record,
+    isRecordLoading: mode !== PettyCashReplenishmentActionModes.Add && recordQuery.isLoading,
     isSubmitting: saveMutation.isPending || updateStatusMutation.isPending,
     mode,
     openPreview: () => setIsPreviewOpen(true),

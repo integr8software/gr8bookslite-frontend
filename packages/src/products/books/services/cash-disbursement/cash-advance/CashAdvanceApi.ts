@@ -27,7 +27,7 @@ import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books
 import { fetchResponsibilityCenterLookupOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
 import { cleanCopyFromQueryParams } from "@gr8books/frontend/shared/utils/query.util";
-import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import { ApiClient, ApiClientError } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { withCashAdvanceRemarksFallback } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import type {
   CashAdvanceFormValues,
@@ -52,8 +52,11 @@ export type CashAdvanceSettlementCandidate = {
   currency: string;
   exchangeRate: number;
   availableAmount: number;
+  accountId?: string | null;
   accountCode: string;
   accountTitle: string;
+  /** Set when the reimbursement cannot be copied yet, e.g. no Employee Payable account is configured. */
+  blockedReason?: string;
   journalVoucherNo?: string;
   journalVoucherId?: string;
   remarks?: string | null;
@@ -75,9 +78,11 @@ export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementC
     partyCode: candidate.partyCode,
     currency: candidate.currency,
     exchangeRate: String(candidate.exchangeRate),
+    accountId: candidate.accountId ?? "",
     accountCode: candidate.accountCode,
     accountTitle: candidate.accountTitle,
-    collectionType: candidate.disbursementTypeName?.trim() || "Cash Advance Refund",
+    // Collection Type is optional: a refund without a Disbursement Type still carries its account.
+    collectionType: candidate.disbursementTypeName?.trim() || "",
     particulars: candidate.remarks?.trim() ? candidate.remarks : `Return of unused Cash Advance ${candidate.transactionNo}`,
     remarks: candidate.remarks?.trim() ? candidate.remarks : `Refund of Cash Advance ${candidate.transactionNo}`,
     paymentType: "Cash",
@@ -142,9 +147,10 @@ export async function fetchCashAdvancePartyOptions() {
   });
 }
 
-export async function fetchCashAdvanceDisbursementTypeOptions() {
-  const { options } = (await ApiClient.get<{ options: { disbursementTypeId: string; disbursementTypeName: string; accountCode: string; accountTitle: string }[] }>("/maintenance/cash-advance-type/advance-accounts")).data;
-  return options.map((option) => ({ ...option, name: option.disbursementTypeName, label: option.disbursementTypeName, value: option.disbursementTypeId }));
+/** Active posting Chart of Accounts entries a Cash Advance Type can use as its Advance Account. */
+export async function fetchCashAdvanceAdvanceAccountOptions() {
+  const { options } = (await ApiClient.get<{ options: { accountId: string; accountCode: string; accountTitle: string }[] }>("/maintenance/cash-advance-type/advance-accounts")).data;
+  return options.map((option) => ({ ...option, name: option.accountTitle, label: option.accountCode, value: option.accountId }));
 }
 
 export async function fetchCashAdvanceResponsibilityCenters() {
@@ -456,8 +462,9 @@ export const CashAdvanceLimitErrorCodes = {
 
 /** Structured limit rejection from the submission endpoints; null for any other error. */
 export function getCashAdvanceLimitError(error: unknown): { code: string; message: string } | null {
-  if (!axios.isAxiosError<{ code?: unknown; message?: unknown }>(error)) return null;
-  const { code, message } = error.response?.data ?? {};
+  // ApiClient wraps Axios errors in ApiClientError and keeps the response body in `data`.
+  const body = error instanceof ApiClientError ? error.data : axios.isAxiosError(error) ? error.response?.data : undefined;
+  const { code, message } = (body && typeof body === "object" ? body : {}) as { code?: unknown; message?: unknown };
   if (typeof code !== "string" || !Object.values(CashAdvanceLimitErrorCodes).some((known) => known === code)) return null;
   return { code, message: typeof message === "string" ? message : "" };
 }

@@ -201,6 +201,8 @@ export type JournalVoucherLookups = {
   parties: JournalVoucherLookupParty[];
   responsibilityCenters: JournalVoucherLookupResponsibilityCenter[];
   taxCodes: JournalVoucherLookupTax[];
+  /** Company Cash Advance fallback Employee Payable account for employees without an Employee Payable Disbursement Type. */
+  cashAdvanceEmployeePayableAccountId: string | null;
 };
 
 export type JournalVoucherWorkflowDocument = { id?: string; no?: string };

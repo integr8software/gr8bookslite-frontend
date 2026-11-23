@@ -1,8 +1,8 @@
 "use client";
 
 import { useCashAdvanceTypeAdvanceAccount } from "@gr8books/frontend/products/books/hooks/financial-maintenance/cash-advance-type/useCashAdvanceTypeAdvanceAccount";
-import { DisbursementTypeQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeQuickAddDialog";
 import { useState } from "react";
+import { ChartsOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsDrawer";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
@@ -15,7 +15,6 @@ import { PaymentTypeQuickAddDialog } from "@gr8books/frontend/products/books/ui/
 import {
   CashAdvanceTypeCashDisbursementMethod,
   CashAdvanceTypeCashDisbursementMethodName,
-  CashAdvanceTypeDisbursementMethodHelperText,
   CashAdvanceTypeDueDateBasisOptions,
 } from "@gr8books/frontend/products/books/constants/financial-maintenance/cash-advance-type/CashAdvanceTypeConstants";
 import type { CashAdvanceTypeDraft } from "@gr8books/frontend/products/books/types/financial-maintenance/cash-advance-type/CashAdvanceTypeTypes";
@@ -45,9 +44,9 @@ export function CashAdvanceTypeFields({
   // Cash (Cash Voucher) first, then Payment Types (Disbursement Voucher). A Payment Type literally named "Cash" is hidden to avoid a duplicate.
   const paymentTypeDisbursementOptions = paymentTypeOptions
     .filter((option) => option.name.trim().toLowerCase() !== "cash")
-    .map((option) => ({ ...option, label: `Disbursement Voucher${option.classification ? ` · ${option.classification}` : ""}` }));
+    .map((option) => ({ ...option, label: option.classification || undefined }));
   const disbursementMethodOptions = [
-    { value: CashAdvanceTypeCashDisbursementMethod, name: CashAdvanceTypeCashDisbursementMethodName, label: "Cash Voucher" },
+    { value: CashAdvanceTypeCashDisbursementMethod, name: CashAdvanceTypeCashDisbursementMethodName, label: CashAdvanceTypeCashDisbursementMethodName },
     ...(!isCashDisbursement && draft.defaultPaymentTypeId && !paymentTypeDisbursementOptions.some((option) => option.value === draft.defaultPaymentTypeId)
       ? [{ value: draft.defaultPaymentTypeId, name: draft.defaultPaymentTypeName ?? "Selected disbursement method" }]
       : []),
@@ -73,29 +72,25 @@ export function CashAdvanceTypeFields({
             onChange={(event) => setDraft({ ...draft, code: event.target.value })}
           />
         </FormField>
-        <FormField label="Advance Disbursement Type" required>
+        <FormField label="Account Title" required>
           <AppAdvancedDropdown
             readOnly={isReadonly}
-            value={draft.advanceDisbursementTypeId ?? ""}
+            value={draft.advanceAccountId ?? ""}
             options={advanceAccount.options}
-            addAction={advanceAccount.canAdd ? { label: "Add Disbursement Type", onClick: advanceAccount.openDialog } : undefined}
-            emptyMessage={advanceAccount.isError ? "Unable to load Advance Disbursement Types." : "No active Advance Disbursement Types found."}
-            placeholder="Select Advance Disbursement Type"
-            searchPlaceholder="Search Disbursement Type"
+            addAction={advanceAccount.canAdd ? { label: "Add Account Title", onClick: advanceAccount.openDialog } : undefined}
+            emptyMessage={advanceAccount.isError ? "Unable to load accounts." : "No active posting accounts found."}
+            placeholder="Select Account Title"
+            searchPlaceholder="Search account title or code"
             onChange={advanceAccount.selectAccount}
           />
           {advanceAccount.isError && !isReadonly && (
             <button type="button" className="text-left text-sm text-coralpink underline" onClick={advanceAccount.retry}>
-              Unable to load Advance Disbursement Types. Retry
+              Unable to load accounts. Retry
             </button>
           )}
         </FormField>
-        {/* Display only: filled from the selected Disbursement Type and not saved on the Cash Advance Type. */}
-        <FormField label="Account Title">
-          <input value={draft.advanceAccountTitle ?? ""} placeholder="Auto-filled from Disbursement Type" readOnly />
-        </FormField>
         <FormField label="Account Code">
-          <input value={draft.advanceAccountCode ?? ""} placeholder="Auto-filled from Disbursement Type" readOnly />
+          <input value={draft.advanceAccountCode ?? ""} placeholder="Auto-filled from Account Title" readOnly />
         </FormField>
         <FormField label="Liquidation Term">
           <AppAdvancedDropdown
@@ -175,7 +170,6 @@ export function CashAdvanceTypeFields({
               setDraft({ ...draft, defaultDisbursementMethod: null, defaultPaymentTypeId: id || null, defaultPaymentTypeName: paymentType?.name ?? null });
             }}
           />
-          <span className="text-xs text-darknavy/60">{CashAdvanceTypeDisbursementMethodHelperText}</span>
         </FormField>
         <FormField label="Description" className="sm:col-span-2">
           <AppLimitedTextarea
@@ -195,10 +189,14 @@ export function CashAdvanceTypeFields({
         </FormField>
       </div>
       {advanceAccount.isDialogOpen && (
-        <DisbursementTypeQuickAddDialog
+        <ChartsOfAccountsDrawer
+          account={null}
+          accounts={advanceAccount.accountTree}
           isOpen
+          isSaving={advanceAccount.isSaving}
+          mode="add"
           onClose={advanceAccount.closeDialog}
-          onSaved={advanceAccount.handleSaved}
+          onSave={(values) => { void advanceAccount.saveAccount(values); }}
         />
       )}
       {isTermDialogOpen && termDropdown.permissions.canCreate && (

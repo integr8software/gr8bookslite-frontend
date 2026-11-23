@@ -13,11 +13,8 @@ export const CashAdvanceTypeHref = MODULE_ROUTE_MAP.CATM;
 /** Built-in Default Disbursement Method: Cash releases through a Cash Voucher; Payment Types release through a Disbursement Voucher. */
 export const CashAdvanceTypeCashDisbursementMethod = "CASH" as const;
 export const CashAdvanceTypeCashDisbursementMethodName = "Cash";
-export const CashAdvanceTypeDisbursementMethodHelperText =
-  "Cash releases through a Cash Voucher; other methods release through a Disbursement Voucher.";
 
 export const CashAdvanceTypeTableColumns: ColumnDef<CashAdvanceType>[] = [
-  { accessorKey: "advanceDisbursementTypeName", header: "Advance Disbursement Type", size: 240, meta: { label: "Advance Disbursement Type" } },
   { accessorKey: "advanceAccountTitle", header: "Account Title", size: 240, meta: { label: "Account Title" } },
   { accessorKey: "advanceAccountCode", header: "Account Code", size: 160, meta: { label: "Account Code" } },
   { accessorKey: "code", header: "CA Type Code", size: 150, meta: { label: "CA Type Code" } },
@@ -48,9 +45,6 @@ export const CashAdvanceTypeDefaultColumnOrder = CashAdvanceTypeTableColumns.map
 );
 export const CashAdvanceTypeDefaultColumnVisibility: VisibilityState = {
   code: false,
-  advanceAccountTitle: false,
-  advanceAccountCode: false,
-  advanceDisbursementTypeName: false,
   dueDateBasis: false,
   defaultPaymentTypeName: false,
   description: false,
@@ -143,7 +137,6 @@ export const CashAdvanceTypeExportColumns: ModuleTableExportColumn<CashAdvanceTy
   { header: "Due Date Basis", value: "dueDateBasis" },
   { header: "Default Disbursement Method", value: "defaultPaymentTypeName" },
   { header: "Status", value: "status" },
-  { header: "Advance Disbursement Type", value: "advanceDisbursementTypeName" },
   { header: "Account Code", value: "advanceAccountCode" },
   { header: "Account Title", value: "advanceAccountTitle" },
 ];

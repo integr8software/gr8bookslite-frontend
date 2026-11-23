@@ -505,7 +505,8 @@ function JournalVoucherActionInner() {
         isOpen={!page.isReadonly && partyAddTarget !== null}
         isPending={partyStore.isMutating}
         records={partyStore.records}
-        title="Add Party"
+        // Cash Advance liquidation detail rows add the vendor paid by the employee.
+        {...(isCashAdvanceProcess && partyAddTarget?.kind === "detail" ? { suggestedPartyType: "Vendor" as const, title: "Add Vendor" } : { title: "Add Party" })}
         onAddRecord={partyStore.addRecord}
         onClose={() => setPartyAddTarget(null)}
         onCreateParty={handleCreateParty}

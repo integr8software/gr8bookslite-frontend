@@ -13,7 +13,7 @@ import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
 import { getJournalVoucherVisibleDetails } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherLiquidationSummaryData";
-import { JournalVoucherLiquidationDetailsTitle, JournalVoucherLiquidationVendorNameLabel, JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { JournalVoucherLiquidationDetailsTitle, JournalVoucherLiquidationVendorNameLabel, JournalVoucherLiquidationDisbursementTypeLabel, JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 type DetailRow = JournalVoucherSourceDetail & { id: string; transactionDetail: string };
@@ -50,6 +50,8 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
   const columnLabel = (id: DetailColumnId) =>
     id === "partyName" && isCashAdvanceProcess && preferences.columnLabels[id] === labels.partyName
       ? JournalVoucherLiquidationVendorNameLabel
+      : id === "transactionDetail" && isCashAdvanceProcess && preferences.columnLabels[id] === labels.transactionDetail
+      ? JournalVoucherLiquidationDisbursementTypeLabel
       : id === "grossAmount" && (preferences.columnLabels[id] === "Gross Amount" || preferences.columnLabels[id] === "Amount")
       ? page.isCashAdvanceExpenseFlow ? "Amount" : "Gross Amount"
       : preferences.columnLabels[id];
@@ -59,11 +61,14 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
     transactionDetail: maintenanceTypes.find((type) => type.id === detail.maintenanceTypeId && type.source === detail.maintenanceTypeSource)?.name || detail.maintenanceTypeName ||
       (detail.source !== "JV" ? detail.accountTitle || resolveJournalVoucherCopiedDisbursementType({ accountCode: detail.accountCode }, maintenanceTypes)?.name || "" : ""),
   })), [details, maintenanceTypes]);
-  const transactionDetailOptions = useMemo<AppAdvancedDropdownOption[]>(() => maintenanceTypes.map((type) => ({
-    label: type.source === "DISBURSEMENT" ? "Expenses" : type.source === "SERVICE" ? "Services" : "Collection",
-    name: type.name,
-    value: `${type.source}:${type.id}`,
-  })), [maintenanceTypes]);
+  // Cash Advance liquidation records expenses, so only Disbursement Types are offered there.
+  const transactionDetailOptions = useMemo<AppAdvancedDropdownOption[]>(() => maintenanceTypes
+    .filter((type) => !isCashAdvanceProcess || type.source === "DISBURSEMENT")
+    .map((type) => ({
+      label: type.source === "DISBURSEMENT" ? "Expenses" : type.source === "SERVICE" ? "Services" : "Collection",
+      name: type.name,
+      value: `${type.source}:${type.id}`,
+    })), [isCashAdvanceProcess, maintenanceTypes]);
   const vatOptions = useMemo<(AppAdvancedDropdownOption & { taxType: string })[]>(() => taxCodes
     .filter((code) => [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType].includes(code.taxType.trim().toUpperCase()) && code.status?.trim().toUpperCase() !== "INACTIVE")
     .map((code) => ({
@@ -107,13 +112,14 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
               isInvalid={Boolean(fieldError)}
               title={fieldError}
               options={id === "partyName" ? partyOptions : responsibilityCenterOptions}
-              searchPlaceholder={`Search ${labels[id]}`}
-              addAction={id === "partyName" && onAddPartyName ? { label: "Add Party", onClick: () => onAddPartyName(row.id) } : id === "responsibilityCenter" && onAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: () => onAddResponsibilityCenter(row.id) } : undefined}
+              searchPlaceholder={id === "partyName" && isCashAdvanceProcess ? "Search Vendor Name" : `Search ${labels[id]}`}
+              // Cash Advance liquidation details record the vendor paid by the employee.
+              addAction={id === "partyName" && onAddPartyName ? { label: isCashAdvanceProcess ? "Add Vendor" : "Add Party", onClick: () => onAddPartyName(row.id) } : id === "responsibilityCenter" && onAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: () => onAddResponsibilityCenter(row.id) } : undefined}
               onChange={(value) => page.updateDetail(row.id, { [id]: value })}
             />
           );
           if (id === "transactionDetail") return (
-            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={row.maintenanceTypeId ? `${row.maintenanceTypeSource}:${row.maintenanceTypeId}` : ""} options={transactionDetailOptions} searchPlaceholder="Search Account Name" addAction={onAddDisbursementType ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) } : undefined} onChange={(value) => {
+            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={row.maintenanceTypeId ? `${row.maintenanceTypeSource}:${row.maintenanceTypeId}` : ""} options={transactionDetailOptions} searchPlaceholder={isCashAdvanceProcess ? "Search Disbursement Type" : "Search Account Name"} addAction={onAddDisbursementType ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) } : undefined} onChange={(value) => {
               const selected = maintenanceTypes.find((type) => `${type.source}:${type.id}` === value);
               page.updateDetail(row.id, selected ? { maintenanceTypeId: selected.id, maintenanceTypeSource: selected.source, maintenanceTypeName: selected.name, accountCode: selected.accountCode, accountTitle: selected.accountTitle } : { maintenanceTypeId: "", maintenanceTypeSource: "", maintenanceTypeName: "", accountCode: "", accountTitle: "" });
             }} />

@@ -134,6 +134,12 @@ export function describeCashAdvanceLimitBlock(source: ViolationSource, formatMon
   return `Submission blocked. The requested amount exceeds ${violationPhrases(source, formatMoney).join(" and ")}.`;
 }
 
+/** Short inline message for the Cash Advance Amount field; the Limit Information panel carries the full explanation. */
+export function describeCashAdvanceLimitFieldError(source: ViolationSource) {
+  if (source.employee.exceeded && source.type.exceeded) return "Exceeds both limits.";
+  return source.employee.exceeded ? "Exceeds the Employee Limit." : "Exceeds the Cash Advance Type Limit.";
+}
+
 export function describeCashAdvanceLimitWarning(source: ViolationSource, formatMoney: (value: number) => string) {
   return `Warning: This request exceeds ${violationPhrases(source, formatMoney).join(" and ")}. Submission is permitted under company policy and will be flagged for approval.`;
 }

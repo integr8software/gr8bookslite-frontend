@@ -159,7 +159,7 @@ export function CashAdvanceDetailsFields({
   const selectedCashAdvanceType = cashAdvanceTypes.find((item) => item.id === values.cashAdvanceTypeId);
   const cashAdvanceTypeOptions = cashAdvanceTypes
     .filter((item) => item.status === CashAdvanceTypeResponseDtoStatus.ACTIVE || item.id === values.cashAdvanceTypeId)
-    .map((item) => ({ value: item.id, name: item.name, label: item.status === CashAdvanceTypeResponseDtoStatus.INACTIVE ? "Inactive" : !item.advanceDisbursementTypeId ? "Advance Account required" : undefined }));
+    .map((item) => ({ value: item.id, name: item.name, label: item.status === CashAdvanceTypeResponseDtoStatus.INACTIVE ? "Inactive" : !item.advanceAccountId ? "Advance Account required" : undefined }));
   // Saved records keep their snapshotted basis; new ones follow the selected type, then Module Settings.
   const effectiveDueDateBasis =
     (isReadonly ? values.dueDateBasis : "") || selectedCashAdvanceType?.dueDateBasis || dueSettings?.defaultDueDateBasis || "CASH_RELEASE";
@@ -235,7 +235,8 @@ export function CashAdvanceDetailsFields({
 
   useEffect(() => {
     if (isReadonly || (values.cashAdvanceTypeId && !selectedCashAdvanceType)) return;
-    const id = selectedCashAdvanceType?.advanceDisbursementTypeId ?? "";
+    // The Cash Advance Type maps straight to its account; Cash Advances carry no Disbursement Type.
+    const id = "";
     const code = selectedCashAdvanceType?.advanceAccountCode ?? "";
     const title = selectedCashAdvanceType?.advanceAccountTitle ?? "";
     if (values.disbursementTypeId !== id || values.accountCode !== code || values.accountTitle !== title) onSyncAccountFromDisbursementType(id, code, title);

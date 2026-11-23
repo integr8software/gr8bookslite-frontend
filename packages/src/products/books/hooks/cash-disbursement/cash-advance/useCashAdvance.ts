@@ -54,6 +54,7 @@ import type {
   CashAdvanceStoreState,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import {
+  getCashAdvanceLimitFieldError,
   getCashAdvanceLimitSubmissionError,
   getCashAdvanceLimitWarning,
   validateCashAdvanceForm,
@@ -574,7 +575,7 @@ export function useCashAdvanceActionForm(
     }
     const limitError = shouldValidate ? getCashAdvanceLimitSubmissionError(limitSummary, formatLimitMoney) : null;
     if (limitError) {
-      setErrors({ amount: limitError });
+      setErrors({ amount: getCashAdvanceLimitFieldError(limitSummary) ?? limitError });
       toast.error(limitError);
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -699,7 +700,7 @@ export function useCashAdvanceActionForm(
     }
     const limitError = shouldValidate ? getCashAdvanceLimitSubmissionError(limitSummary, formatLimitMoney) : null;
     if (limitError) {
-      setErrors({ amount: limitError });
+      setErrors({ amount: getCashAdvanceLimitFieldError(limitSummary) ?? limitError });
       toast.error(limitError);
       return false;
     }

@@ -1,98 +1,158 @@
-export type PettyCashCountDenominationItem = {
+export type PcfRfCountSheetFundType = "PETTY_CASH" | "REVOLVING_FUND";
+/** API status codes. Submitting is FOR_APPROVAL when PRCS has an active approval rule, otherwise SAVED at once. */
+export type PcfRfCountSheetStatus = "DRAFT" | "FOR_APPROVAL" | "SAVED" | "DISAPPROVED" | "CANCELLED";
+/** What a save sends: keep as a draft, or submit. */
+export type PcfRfCountSheetSaveStatus = "DRAFT" | "FOR_APPROVAL";
+export type PcfRfDenominationKind = "BILL" | "COIN";
+
+/** One counted denomination. Quantity is a whole number; amount = denomination x quantity. */
+export type PcfRfCountSheetDenominationItem = {
   id?: string;
   denomination: number;
-  label?: string;
+  kind: PcfRfDenominationKind | null;
+  label: string;
   quantity: number;
   amount: number;
 };
 
-export type PettyCashCountCheckItem = {
-  id?: string;
-  bankPayee: string;
+/** Unreleased check pulled from a Disbursement Voucher (Date, DV No., Bank, Check No., Payee, Amt.). */
+export type PcfRfCountSheetCheckItem = {
+  id?: string | null;
+  dvId: string | null;
+  dvNo: string | null;
+  checkDate: string | null;
+  bankName: string;
   checkNo: string;
-  checkDate?: string | null;
+  payee: string;
+  /** Combined text kept for checks entered by hand before the DV pull. */
+  bankPayee: string;
   amount: number;
 };
 
-export type PettyCashCountVoucherItem = {
-  id?: string;
-  pcvId?: string | null;
-  pcvNo: string;
-  pcvDate?: string | null;
-  payeeParticulars?: string;
+/** Outstanding PCV (petty cash) or RF (revolving fund). */
+export type PcfRfCountSheetVoucherItem = {
+  id?: string | null;
+  sourceModule: "PCV" | "RF";
+  sourceId: string | null;
+  voucherNo: string;
+  date: string | null;
+  payee: string;
+  particulars: string;
   amount: number;
 };
 
-export type CountSheetRecord = {
+export type PcfRfCountSheetRecord = {
   id: string;
   sheetNo: string;
   temporarySheetNo?: string | null;
   countDate: string;
   countTime: string;
-  fundType: "PETTY_CASH" | "REVOLVING_FUND";
-  pettyCashFundId?: string | null;
+  fundType: PcfRfCountSheetFundType;
+  fundId: string | null;
   pettyCashFundName: string;
   fundCode: string;
+  custodianPartyId: string | null;
   custodianName: string;
   countedBy: string;
   location: string;
-  remarks?: string;
+  remarks: string;
   totalCashOnHand: number;
-  totalChecksOnHand: number;
+  totalUnreleasedChecks: number;
   totalCashAndChecks: number;
   totalOutstandingPcvs: number;
   actualPettyCashOnHand: number;
   authorizedFundAmount: number;
   overShortAmount: number;
-  status: string;
+  status: PcfRfCountSheetStatus;
   createdByUserId?: number | null;
   updatedByUserId?: number | null;
   createdBy?: string | null;
   updatedBy?: string | null;
-  preparedByName?: string;
-  preparedByTitle?: string;
-  preparedAt?: string | null;
-  witnessedByName?: string;
-  witnessedByTitle?: string;
-  witnessedAt?: string | null;
-  approvedByName?: string;
-  approvedByTitle?: string;
+  approvedByUserId?: number | null;
+  approvedBy?: string | null;
   approvedAt?: string | null;
-  denominations: PettyCashCountDenominationItem[];
-  checks: PettyCashCountCheckItem[];
-  vouchers: PettyCashCountVoucherItem[];
+  disapprovedAt?: string | null;
+  cancelledAt?: string | null;
+  denominations: PcfRfCountSheetDenominationItem[];
+  checks: PcfRfCountSheetCheckItem[];
+  vouchers: PcfRfCountSheetVoucherItem[];
   createdAt: string;
   updatedAt?: string | null;
 };
 
-export type CountSheetFormValues = {
+/** Fund code, name and authorized amount come from the selected PCF/RF fund and are read-only here. */
+export type PcfRfCountSheetFormValues = {
   id?: string;
   sheetNo: string;
   countDate: string;
+  /** 24-hour HH:mm from the time picker. */
   countTime: string;
-  fundType: "PETTY_CASH" | "REVOLVING_FUND";
-  pettyCashFundId?: string;
+  fundType: PcfRfCountSheetFundType;
+  fundId: string;
   pettyCashFundName: string;
   fundCode: string;
+  custodianPartyId: string;
   custodianName: string;
   countedBy: string;
   location: string;
-  remarks?: string;
+  remarks: string;
+  authorizedFundAmount: number;
+  status: PcfRfCountSheetStatus;
+  denominations: PcfRfCountSheetDenominationItem[];
+};
+
+/** A PCF/RF fund from the fund master (module PRFM). */
+export type PcfRfFund = {
+  id: string;
+  fundType: PcfRfCountSheetFundType;
+  fundCode: string;
+  fundName: string;
+  custodianPartyId: string | null;
+  custodianName: string;
+  authorizedAmount: number;
+  location: string;
+  branchUnitId: number | null;
+  isActive: boolean;
+  remarks: string;
+  createdAt: string;
+  updatedAt: string | null;
+};
+
+/** A submitted (For Approval or Saved) sheet of the same fund and count date. */
+export type PcfRfCountSheetDuplicate = {
+  id: string;
+  sheetNo: string;
+  countTime: string;
+  status: string;
+};
+
+/** Totals shown while editing; the server recomputes them on save. */
+export type PcfRfCountSheetTotals = {
   totalCashOnHand: number;
-  totalChecksOnHand: number;
+  totalUnreleasedChecks: number;
   totalCashAndChecks: number;
   totalOutstandingPcvs: number;
   actualPettyCashOnHand: number;
-  authorizedFundAmount: number;
   overShortAmount: number;
-  status: string;
-  preparedByName?: string;
-  preparedByTitle?: string;
-  witnessedByName?: string;
-  witnessedByTitle?: string;
-  approvedByName?: string;
-  approvedByTitle?: string;
-  denominations: PettyCashCountDenominationItem[];
-  checks: PettyCashCountCheckItem[];
-  vouchers: PettyCashCountVoucherItem[];
 };
+
+export type PcfRfCountSheetCustodianOption = {
+  value: string;
+  name: string;
+  label: string;
+};
+
+export type PcfRfCountSheetFormErrors = Partial<Record<"countDate" | "countTime" | "fundId" | "custodianPartyId" | "fundType" | "denominations", string>>;
+
+/** Everything the print view needs, whether it renders a saved record or an unsaved form. */
+export type PcfRfCountSheetPrintData = Omit<PcfRfCountSheetFormValues, "status" | "custodianPartyId"> &
+  PcfRfCountSheetTotals & {
+    status: PcfRfCountSheetStatus;
+    checks: PcfRfCountSheetCheckItem[];
+    vouchers: PcfRfCountSheetVoucherItem[];
+    /** Prepared By is the creator and Approved By the approver; Witnessed By is left blank for signing. */
+    preparedBy: string | null;
+    preparedAt: string | null;
+    approvedBy: string | null;
+    approvedAt: string | null;
+  };

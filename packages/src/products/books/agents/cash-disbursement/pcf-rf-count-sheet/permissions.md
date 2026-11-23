@@ -1,7 +1,9 @@
-# Count Sheet permissions
+# PCF/RF Count Sheet permissions
 
-CS VIEW protects list/detail and RF unreimbursed lookup; CS CREATE protects create, CS UPDATE protects update, CS CANCEL protects soft delete. JWT/company access are additional context checks.
+- PRCS VIEW: list/detail, custodian default, unreleased checks, outstanding vouchers, the same-date duplicate check, and reading the PCF/RF fund list for the Fund field.
+- PRCS CREATE / UPDATE: create and edit (Draft or Disapproved only). UPDATE also covers Recall and Reopen.
+- PRCS CANCEL: cancel, and soft delete of a Draft. PRCS UNCANCEL: uncancel (only when approval is off).
+- Approve / disapprove: the users in the active PRCS approval setup (System Administration > Approval Management), not a role permission.
+- PRFM VIEW / CREATE / UPDATE: PCF/RF Fund Maintenance. PRFM has no default role grants yet; assign it per role.
 
-The PCV unreimbursed lookup checks company access but lacks the CS VIEW check present on RF lookup. Auxiliary number/bank endpoints require their own guard verification. Count-source queries are company-wide without explicit branch/fund/custodian restriction. Active branch resolution is not proof of current user membership. Typed counter/custodian/signatory names are snapshots, not authentication or approval authority.
-
-Owner: `gr8bookslite-backend/src/books/cash-disbursement/count-sheet/count-sheet.service.ts`. Test missing CS actions and foreign company/branch/IDs on every auxiliary route through global guards. Runtime exploitability remains unverified. Cross-module permission audit K4 is retained at `packages/src/products/books/agents/cash-disbursement/cash-advance/known-issues.md`.
+DV check release and correction require **DV UPDATE**; listing DV checks requires DV VIEW.

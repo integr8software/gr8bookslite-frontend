@@ -1,14 +1,19 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
-import { CountSheetForm } from "@gr8books/frontend/products/books/ui/cash-disbursement/count-sheet/form/CountSheetForm";
+import { PcfRfCountSheetFormPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetFormPage";
 
-const PageTitle = "Add Count Sheet";
+const PageTitle = "Add PCF/RF Count Sheet";
 
 export const metadata: Metadata = {
   title: `${PageTitle} | ${AppName}`,
   description: `${PageTitle} page for ${AppName}.`,
 };
 
-export default function CashDisbursementCountSheetAddPage() {
-  return <CountSheetForm />;
+export default function CashDisbursementPcfRfCountSheetAddPage() {
+  return (
+    <Suspense fallback={null}>
+      <PcfRfCountSheetFormPage />
+    </Suspense>
+  );
 }

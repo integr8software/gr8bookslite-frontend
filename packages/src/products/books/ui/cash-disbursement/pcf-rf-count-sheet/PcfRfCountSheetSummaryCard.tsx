@@ -5,10 +5,10 @@ import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.uti
 
 import React from "react";
 
-type CountSheetSummaryCardProps = {
+type PcfRfCountSheetSummaryCardProps = {
   fundType: "PETTY_CASH" | "REVOLVING_FUND";
   totalCashOnHand: number;
-  totalChecksOnHand: number;
+  totalUnreleasedChecks: number;
   totalCashAndChecks: number;
   totalOutstandingPcvs: number;
   actualPettyCashOnHand: number;
@@ -20,7 +20,7 @@ type CountSheetSummaryCardProps = {
   readOnly?: boolean;
 };
 
-export function CountSheetSummaryCard({
+export function PcfRfCountSheetSummaryCard({
   fundType,
   totalCashAndChecks,
   totalOutstandingPcvs,
@@ -31,7 +31,7 @@ export function CountSheetSummaryCard({
   onRemarksChange,
   onAuthorizedAmountChange,
   readOnly = false,
-}: CountSheetSummaryCardProps) {
+}: PcfRfCountSheetSummaryCardProps) {
   const isRevolving = fundType === "REVOLVING_FUND";
   const isOver = overShortAmount > 0;
   const isShort = overShortAmount < 0;
@@ -52,7 +52,7 @@ export function CountSheetSummaryCard({
             </thead>
             <tbody className="divide-y divide-slate-100">
               <tr>
-                <td className="py-2 px-3 text-slate-700">Total Cash & Checks on Hand</td>
+                <td className="py-2 px-3 text-slate-700">Total Cash & Unreleased Checks</td>
                 <td className="py-2 px-3 text-right font-medium text-slate-800">
                   {formatAmount(totalCashAndChecks)}
                 </td>
@@ -72,7 +72,8 @@ export function CountSheetSummaryCard({
               <tr>
                 <td className="py-2 px-3 text-slate-700">Authorized Fund Amount</td>
                 <td className="py-1 px-2 text-right">
-                  {readOnly ? (
+                  {/* The authorized amount comes from the PCF/RF fund; it is editable only when a change handler is given. */}
+                  {readOnly || !onAuthorizedAmountChange ? (
                     <span className="font-medium text-slate-800 py-1 px-1">
                       {formatAmount(authorizedFundAmount)}
                     </span>

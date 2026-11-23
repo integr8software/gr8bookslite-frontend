@@ -1,344 +1,234 @@
 "use client";
-import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
-import { formatTransactionDisplayDate, formatDateTime } from "@gr8books/frontend/shared/utils/date.util";
 
-import React from "react";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
-import type { CountSheetFormValues, CountSheetRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/count-sheet/CountSheetTypes";
+import {
+  PcfRfCountSheetFundTypeLabels,
+  PcfRfCountSheetVoucherLabels,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import { formatPcfRfCountTime } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
+import type { PcfRfCountSheetPrintData } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { formatDateTime, formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
-type CountSheetPrintViewProps = {
-  data: CountSheetFormValues | CountSheetRecord;
-  companyName?: string;
-  companyAddress?: string;
-  companyTin?: string;
-  companyContact?: string;
-  logoUrl?: string;
-};
+const sectionTitle = "border-b border-slate-300 bg-sky-100 px-2 py-1 text-[11px] font-bold text-slate-900";
+const headRow = "border-b border-slate-200 bg-slate-50 font-semibold text-slate-700";
+const cell = "border-r border-slate-200 px-2 py-0.5 font-medium";
 
-export function CountSheetPrintView({
-  data,
-  companyName = "",
-  companyAddress = "",
-  companyTin = "",
-  companyContact = "",
-  logoUrl,
-}: CountSheetPrintViewProps) {
+function MetaRow({ label, value, labelWidth }: { label: string; value: string; labelWidth: string }) {
+  return (
+    <div className="flex items-baseline">
+      <span className={`${labelWidth} font-bold text-slate-900`}>{label}</span>
+      <span className="mr-2">:</span>
+      <span className="flex-1">{value || "—"}</span>
+    </div>
+  );
+}
+
+export function PcfRfCountSheetPrintView({ data }: { data: PcfRfCountSheetPrintData }) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
-  const reportLogoUrl = logoUrl || company?.logoUrl || "/img/icons/gr8booksneo-logo-wide.png";
-  const isOver = data.overShortAmount > 0;
-  const isShort = data.overShortAmount < 0;
+  const logoUrl = company?.logoUrl || "/img/icons/gr8booksneo-logo-wide.png";
   const isRevolving = data.fundType === "REVOLVING_FUND";
-  const countDate = data.countDate
-    ? formatTransactionDisplayDate(data.countDate)
-    : "";
-  const signatoryDateTime = (field: "preparedAt" | "witnessedAt" | "approvedAt") => {
-    const value = field in data ? (data as CountSheetRecord)[field] : null;
-    return value
-      ? formatDateTime(new Date(value), { timeZone: "Asia/Manila" })
-      : `${countDate} ${data.countTime}`;
-  };
+  const labels = PcfRfCountSheetVoucherLabels[data.fundType];
+  const countDate = data.countDate ? formatTransactionDisplayDate(data.countDate) : "";
+  const isShort = data.overShortAmount < 0;
+  const countTime = formatPcfRfCountTime(data.countTime);
+  const signatoryDateTime = (value: string | null | undefined) => (value ? formatDateTime(new Date(value), { timeZone: "Asia/Manila" }) : "");
+  const countedRows = data.denominations.filter((row) => row.quantity > 0 || row.kind !== null);
 
   return (
-    <div className="bg-white text-slate-900 p-8 max-w-[850px] mx-auto text-xs font-sans print:p-0 print:max-w-none">
-      {/* Header */}
-      <div className="grid grid-cols-[1fr_2fr_1fr] items-start border-b-2 border-slate-900 pb-3 mb-3">
+    <div className="mx-auto max-w-[850px] bg-white p-8 font-sans text-xs text-slate-900 print:max-w-none print:p-0">
+      <div className="mb-3 grid grid-cols-[1fr_2fr_1fr] items-start border-b-2 border-slate-900 pb-3">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element -- Print view supports company-hosted logo URLs. */}
-          <img src={reportLogoUrl} alt="Company logo" className="h-16 w-36 object-contain object-left" />
+          <img src={logoUrl} alt="Company logo" className="h-16 w-36 object-contain object-left" />
         </div>
-
-        {/* Company Details */}
         <div className="text-center">
-          <div className="font-bold text-sm text-slate-900 uppercase tracking-wide">{companyName || company?.name}</div>
-          <div className="text-[10px] text-slate-600">{companyAddress || company?.address}</div>
-          <div className="text-[10px] text-slate-600">{companyTin || company?.tin ? `VAT REG TIN: ${companyTin || company?.tin}` : ""}</div>
-          <div className="text-[10px] text-slate-600">{companyContact || [company?.contactNumber, company?.website].filter(Boolean).join(" | ")}</div>
+          <div className="text-sm font-bold uppercase tracking-wide text-slate-900">{company?.name}</div>
+          <div className="text-[10px] text-slate-600">{company?.address}</div>
+          <div className="text-[10px] text-slate-600">{company?.tin ? `VAT REG TIN: ${company.tin}` : ""}</div>
+          <div className="text-[10px] text-slate-600">{[company?.contactNumber, company?.website].filter(Boolean).join(" | ")}</div>
         </div>
       </div>
 
-      {/* Report Title */}
-      <h1 className="text-center text-lg font-black text-blue-950 uppercase tracking-wider mb-4">
-        {isRevolving ? "REVOLVING FUND" : "PETTY CASH"} COUNT SHEET
-      </h1>
+      <h1 className="mb-4 text-center text-lg font-black uppercase tracking-wider text-blue-950">{isRevolving ? "REVOLVING FUND" : "PETTY CASH"} COUNT SHEET</h1>
 
-      {/* Metadata 2-Column Grid */}
-      <div className="grid grid-cols-2 gap-x-8 gap-y-1 mb-4 text-xs font-medium text-slate-800">
-        <div className="flex items-baseline">
-          <span className="w-32 font-bold text-slate-900">Fund Type</span>
-          <span className="mr-2">:</span>
-          <span className="flex-1">{isRevolving ? "Revolving Fund" : "Petty Cash"}</span>
-        </div>
-        <div className="flex items-baseline">
-          <span className="w-24 font-bold text-slate-900">Date</span>
-          <span className="mr-2">:</span>
-          <span className="flex-1">{countDate}</span>
-        </div>
-
-        <div className="flex items-baseline">
-          <span className="w-32 font-bold text-slate-900">Custodian</span>
-          <span className="mr-2">:</span>
-          <span className="flex-1">{data.custodianName || "-"}</span>
-        </div>
-        <div className="flex items-baseline">
-          <span className="w-24 font-bold text-slate-900">Time</span>
-          <span className="mr-2">:</span>
-          <span className="flex-1">{data.countTime}</span>
-        </div>
-
-        <div className="flex items-baseline">
-          <span className="w-32 font-bold text-slate-900">Fund Code</span>
-          <span className="mr-2">:</span>
-          <span className="flex-1">{data.fundCode || "—"}</span>
-        </div>
-        <div className="flex items-baseline">
-          <span className="w-24 font-bold text-slate-900">Location</span>
-          <span className="mr-2">:</span>
-          <span className="flex-1">{data.location || "—"}</span>
-        </div>
-
-        <div className="flex items-baseline">
-          <span className="w-32 font-bold text-slate-900">Counted By</span>
-          <span className="mr-2">:</span>
-          <span className="flex-1">{data.countedBy || "—"}</span>
-        </div>
-        <div className="flex items-baseline">
-          <span className="w-24 font-bold text-slate-900">Remarks</span>
-          <span className="mr-2">:</span>
-          <span className="flex-1">{data.remarks || "—"}</span>
-        </div>
+      <div className="mb-4 grid grid-cols-2 gap-x-8 gap-y-1 text-xs font-medium text-slate-800">
+        <MetaRow label="Fund Type" value={PcfRfCountSheetFundTypeLabels[data.fundType]} labelWidth="w-32" />
+        <MetaRow label="Date" value={countDate} labelWidth="w-24" />
+        <MetaRow label="Custodian" value={data.custodianName} labelWidth="w-32" />
+        <MetaRow label="Time" value={countTime} labelWidth="w-24" />
+        <MetaRow label="Fund Code" value={data.fundCode} labelWidth="w-32" />
+        <MetaRow label="Location" value={data.location} labelWidth="w-24" />
+        <MetaRow label="Counted By" value={data.countedBy} labelWidth="w-32" />
+        <MetaRow label="Sheet No." value={data.sheetNo} labelWidth="w-24" />
       </div>
 
-      {/* Side-by-side Tables: A. CASH ON HAND & B. CHECKS ON HAND */}
-      <div className="grid grid-cols-2 gap-3 mb-3">
-        {/* Section A */}
-        <div className="border border-slate-300">
-          <div className="bg-sky-100 font-bold px-2 py-1 text-[11px] border-b border-slate-300 text-slate-900">
-            A. CASH ON HAND
-          </div>
-          <table className="w-full text-[11px]">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-700">
-                <th className="py-1 px-2 text-left border-r border-slate-200">Denomination</th>
-                <th className="py-1 px-2 text-center border-r border-slate-200 w-16">Qty</th>
-                <th className="py-1 px-2 text-right">Amount (₱)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {data.denominations.map((d, i) => (
-                <tr key={i}>
-                  <td className="py-0.5 px-2 border-r border-slate-200 font-medium">
-                    {d.label || formatAmount(Number(d.denomination))}
-                  </td>
-                  <td className="py-0.5 px-2 border-r border-slate-200 text-center font-medium">
-                    {d.quantity > 0 ? d.quantity : "-"}
-                  </td>
-                  <td className="py-0.5 px-2 text-right font-medium">
-                    {d.amount > 0 ? formatAmount(Number(d.amount)) : "-"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="bg-sky-50 border-t border-slate-300 font-bold">
-                <td colSpan={2} className="py-1 px-2 text-left text-slate-900">
-                  Total Cash On Hand
-                </td>
-                <td className="py-1 px-2 text-right text-blue-900 font-extrabold">
-                  ₱{formatAmount(data.totalCashOnHand)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-
-        {/* Section B */}
-        <div className="border border-slate-300 flex flex-col justify-between">
-          <div>
-            <div className="bg-sky-100 font-bold px-2 py-1 text-[11px] border-b border-slate-300 text-slate-900">
-              B. CHECKS ON HAND
-            </div>
-            <table className="w-full text-[11px]">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-700">
-                  <th className="py-1 px-2 text-left border-r border-slate-200">Bank / Payee</th>
-                  <th className="py-1 px-2 text-left border-r border-slate-200 w-24">Check No.</th>
-                  <th className="py-1 px-2 text-right w-24">Amount (₱)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {data.checks.length === 0 ? (
-                  <tr>
-                    <td colSpan={3} className="py-4 text-center text-slate-400 italic">
-                      None
-                    </td>
-                  </tr>
-                ) : (
-                  data.checks.map((c, i) => (
-                    <tr key={i}>
-                      <td className="py-0.5 px-2 border-r border-slate-200 font-medium">{c.bankPayee}</td>
-                      <td className="py-0.5 px-2 border-r border-slate-200 font-medium">{c.checkNo}</td>
-                      <td className="py-0.5 px-2 text-right font-medium">
-                        {formatAmount(Number(c.amount))}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          <div className="bg-sky-50 border-t border-slate-300 font-bold flex items-center justify-between px-2 py-1 text-[11px]">
-            <span className="text-slate-900">Total Checks On Hand</span>
-            <span className="text-blue-900 font-extrabold">
-              ₱{formatAmount(data.totalChecksOnHand)}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Full-width Highlight Ribbon: TOTAL CASH & CHECKS ON HAND (A + B) */}
-      <div className="border border-sky-300 bg-sky-100/70 p-2 flex items-center justify-between mb-3 text-xs">
-        <span className="font-bold text-slate-800 tracking-wider">TOTAL CASH & CHECKS ON HAND (A + B)</span>
-        <span className="font-black text-blue-950 text-sm">
-          ₱{formatAmount(data.totalCashAndChecks)}
-        </span>
-      </div>
-
-      {/* Section C: OUTSTANDING PETTY CASH VOUCHERS */}
-      <div className="border border-slate-300 mb-3">
-        <div className="bg-sky-100 font-bold px-2 py-1 text-[11px] border-b border-slate-300 text-slate-900">
-          C. OUTSTANDING {isRevolving ? "REVOLVING FUNDS (NOT YET REPLENISHED)" : "PETTY CASH VOUCHERS (NOT YET REIMBURSED)"}
-        </div>
+      <div className="mb-3 border border-slate-300">
+        <div className={sectionTitle}>A. CASH ON HAND</div>
         <table className="w-full text-[11px]">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-700">
-              <th className="py-1 px-2 text-left border-r border-slate-200 w-32">{isRevolving ? "RF No." : "PCV No."}</th>
-              <th className="py-1 px-2 text-center border-r border-slate-200 w-28">Date</th>
-              <th className="py-1 px-2 text-left border-r border-slate-200">Payee / Particulars</th>
-              <th className="py-1 px-2 text-right w-32">Amount (₱)</th>
+            <tr className={headRow}>
+              <th className="border-r border-slate-200 px-2 py-1 text-left">Denomination</th>
+              <th className="w-16 border-r border-slate-200 px-2 py-1 text-left">Type</th>
+              <th className="w-16 border-r border-slate-200 px-2 py-1 text-center">Qty</th>
+              <th className="px-2 py-1 text-right">Amount (₱)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {data.vouchers.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="py-3 text-center text-slate-400 italic">
-                  No outstanding vouchers.
-                </td>
+            {countedRows.map((row, index) => (
+              <tr key={`${row.kind ?? "any"}-${row.denomination}-${index}`}>
+                <td className={cell}>{row.label}</td>
+                <td className={cell}>{row.kind === "BILL" ? "Bill" : row.kind === "COIN" ? "Coin" : "—"}</td>
+                <td className={`${cell} text-center`}>{row.quantity > 0 ? row.quantity : "-"}</td>
+                <td className="px-2 py-0.5 text-right font-medium">{row.amount > 0 ? formatAmount(row.amount) : "-"}</td>
               </tr>
-            ) : (
-              data.vouchers.map((v, i) => (
-                <tr key={i}>
-                  <td className="py-0.5 px-2 border-r border-slate-200 font-medium">{v.pcvNo}</td>
-                  <td className="py-0.5 px-2 border-r border-slate-200 text-center font-medium">{formatTransactionDisplayDate(v.pcvDate) || "-"}</td>
-                  <td className="py-0.5 px-2 border-r border-slate-200 font-medium">{v.payeeParticulars}</td>
-                  <td className="py-0.5 px-2 text-right font-medium">
-                    {formatAmount(Number(v.amount))}
-                  </td>
-                </tr>
-              ))
-            )}
+            ))}
           </tbody>
           <tfoot>
-            <tr className="bg-sky-50 border-t border-slate-300 font-bold">
-              <td colSpan={3} className="py-1 px-2 text-right text-slate-900">
-                Total Outstanding {isRevolving ? "RFs" : "PCVs"}
-              </td>
-              <td className="py-1 px-2 text-right text-blue-900 font-extrabold">
-                ₱{formatAmount(data.totalOutstandingPcvs)}
-              </td>
+            <tr className="border-t border-slate-300 bg-sky-50 font-bold">
+              <td colSpan={3} className="px-2 py-1 text-left">Total Cash on Hand</td>
+              <td className="px-2 py-1 text-right font-extrabold text-blue-900">₱{formatAmount(data.totalCashOnHand)}</td>
             </tr>
           </tfoot>
         </table>
       </div>
 
-      {/* Side-by-side: D. SUMMARY & E. REMARKS */}
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        {/* Section D */}
-        <div className="border border-slate-300">
-          <div className="bg-sky-100 font-bold px-2 py-1 text-[11px] border-b border-slate-300 text-slate-900">
-            D. SUMMARY
-          </div>
-          <table className="w-full text-[11px]">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-700">
-                <th className="py-1 px-2 text-left">Particulars</th>
-                <th className="py-1 px-2 text-right w-32">Amount (₱)</th>
+      <div className="mb-3 border border-slate-300">
+        <div className={sectionTitle}>B. UNRELEASED CHECKS</div>
+        <table className="w-full text-[11px]">
+          <thead>
+            <tr className={headRow}>
+              <th className="w-20 border-r border-slate-200 px-2 py-1 text-left">Date</th>
+              <th className="w-24 border-r border-slate-200 px-2 py-1 text-left">DV No.</th>
+              <th className="border-r border-slate-200 px-2 py-1 text-left">Bank</th>
+              <th className="w-20 border-r border-slate-200 px-2 py-1 text-left">Check No.</th>
+              <th className="border-r border-slate-200 px-2 py-1 text-left">Payee</th>
+              <th className="w-24 px-2 py-1 text-right">Amt. (₱)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {data.checks.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="py-3 text-center italic text-slate-400">None</td>
               </tr>
-            </thead>
+            ) : (
+              data.checks.map((check, index) => (
+                <tr key={`${check.dvNo ?? "manual"}-${check.checkNo}-${index}`}>
+                  <td className={cell}>{formatTransactionDisplayDate(check.checkDate) || "-"}</td>
+                  <td className={cell}>{check.dvNo || "-"}</td>
+                  <td className={cell}>{check.bankName || check.bankPayee || "-"}</td>
+                  <td className={cell}>{check.checkNo}</td>
+                  <td className={cell}>{check.payee || "-"}</td>
+                  <td className="px-2 py-0.5 text-right font-medium">{formatAmount(check.amount)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-slate-300 bg-sky-50 font-bold">
+              <td colSpan={5} className="px-2 py-1 text-right">Total Unreleased Checks</td>
+              <td className="px-2 py-1 text-right font-extrabold text-blue-900">₱{formatAmount(data.totalUnreleasedChecks)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div className="mb-3 flex items-center justify-between border border-sky-300 bg-sky-100/70 p-2 text-xs">
+        <span className="font-bold tracking-wider text-slate-800">TOTAL CASH & UNRELEASED CHECKS (A + B)</span>
+        <span className="text-sm font-black text-blue-950">₱{formatAmount(data.totalCashAndChecks)}</span>
+      </div>
+
+      <div className="mb-3 border border-slate-300">
+        <div className={sectionTitle}>C. {labels.section.toUpperCase()} {isRevolving ? "(NOT YET REPLENISHED)" : "(NOT YET REIMBURSED)"}</div>
+        <table className="w-full text-[11px]">
+          <thead>
+            <tr className={headRow}>
+              <th className="w-28 border-r border-slate-200 px-2 py-1 text-left">{labels.number}</th>
+              <th className="w-20 border-r border-slate-200 px-2 py-1 text-left">Date</th>
+              <th className="border-r border-slate-200 px-2 py-1 text-left">Payee</th>
+              <th className="border-r border-slate-200 px-2 py-1 text-left">Particulars</th>
+              <th className="w-24 px-2 py-1 text-right">Amount (₱)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {data.vouchers.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="py-3 text-center italic text-slate-400">No outstanding vouchers.</td>
+              </tr>
+            ) : (
+              data.vouchers.map((voucher, index) => (
+                <tr key={`${voucher.voucherNo}-${index}`}>
+                  <td className={cell}>{voucher.voucherNo}</td>
+                  <td className={cell}>{formatTransactionDisplayDate(voucher.date) || "-"}</td>
+                  <td className={cell}>{voucher.payee || "-"}</td>
+                  <td className={cell}>{voucher.particulars || "-"}</td>
+                  <td className="px-2 py-0.5 text-right font-medium">{formatAmount(voucher.amount)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-slate-300 bg-sky-50 font-bold">
+              <td colSpan={4} className="px-2 py-1 text-right">{labels.total}</td>
+              <td className="px-2 py-1 text-right font-extrabold text-blue-900">₱{formatAmount(data.totalOutstandingPcvs)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div className="mb-6 grid grid-cols-2 gap-3">
+        <div className="border border-slate-300">
+          <div className={sectionTitle}>D. SUMMARY</div>
+          <table className="w-full text-[11px]">
             <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
               <tr>
-                <td className="py-1 px-2">Total Cash & Checks on Hand</td>
-                <td className="py-1 px-2 text-right font-semibold">
-                  {formatAmount(data.totalCashAndChecks)}
-                </td>
+                <td className="px-2 py-1">Total Cash & Unreleased Checks</td>
+                <td className="px-2 py-1 text-right font-semibold">{formatAmount(data.totalCashAndChecks)}</td>
               </tr>
               <tr>
-                <td className="py-1 px-2">Less: Outstanding {isRevolving ? "RFs" : "PCVs"}</td>
-                <td className="py-1 px-2 text-right font-semibold">
-                  {formatAmount(data.totalOutstandingPcvs)}
-                </td>
+                <td className="px-2 py-1">{labels.less}</td>
+                <td className="px-2 py-1 text-right font-semibold">{formatAmount(data.totalOutstandingPcvs)}</td>
               </tr>
-              <tr className="bg-slate-50 font-bold border-t border-b border-slate-200">
-                <td className="py-1 px-2 text-slate-900">Actual {isRevolving ? "Revolving Fund" : "Petty Cash"} on Hand</td>
-                <td className="py-1 px-2 text-right text-blue-900">
-                  {formatAmount(data.actualPettyCashOnHand)}
-                </td>
+              <tr className="border-y border-slate-200 bg-slate-50 font-bold">
+                <td className="px-2 py-1 text-slate-900">{labels.actual}</td>
+                <td className="px-2 py-1 text-right text-blue-900">{formatAmount(data.actualPettyCashOnHand)}</td>
               </tr>
               <tr>
-                <td className="py-1 px-2">Authorized Fund Amount</td>
-                <td className="py-1 px-2 text-right font-semibold">
-                  {formatAmount(data.authorizedFundAmount)}
-                </td>
+                <td className="px-2 py-1">Authorized Fund Amount</td>
+                <td className="px-2 py-1 text-right font-semibold">{formatAmount(data.authorizedFundAmount)}</td>
               </tr>
-              <tr className="bg-sky-50 font-bold border-t border-slate-300">
-                <td className="py-1 px-2 text-slate-900">Over (Short)</td>
-                <td className="py-1 px-2 text-right font-black text-blue-900">
-                  {isShort
-                    ? `(${formatAmount(Math.abs(data.overShortAmount))})`
-                    : formatAmount(data.overShortAmount)}
+              <tr className="border-t border-slate-300 bg-sky-50 font-bold">
+                <td className="px-2 py-1 text-slate-900">Over (Short)</td>
+                <td className="px-2 py-1 text-right font-black text-blue-900">
+                  {isShort ? `(${formatAmount(Math.abs(data.overShortAmount))})` : formatAmount(data.overShortAmount)}
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-
-        {/* Section E */}
-        <div className="border border-slate-300 flex flex-col">
-          <div className="bg-sky-100 font-bold px-2 py-1 text-[11px] border-b border-slate-300 text-slate-900">
-            E. REMARKS
-          </div>
-          <div className="p-3 text-[11px] text-slate-700 flex-1 leading-relaxed">
-            {data.remarks || "—"}
-          </div>
+        <div className="flex flex-col border border-slate-300">
+          <div className={sectionTitle}>E. REMARKS</div>
+          <div className="flex-1 p-3 text-[11px] leading-relaxed text-slate-700">{data.remarks || "—"}</div>
         </div>
       </div>
 
-      {/* Signatories (3 Columns) */}
-      <div className="grid grid-cols-3 gap-6 pt-4 border-t border-slate-200">
-        <div>
-          <div className="font-bold text-[11px] text-slate-800 mb-8">Prepared by:</div>
-          <div className="border-b border-slate-400 mb-1 w-full"></div>
-          <div className="font-bold text-[11px] text-slate-900">{data.preparedByName || ""}</div>
-          <div className="text-[10px] text-slate-600">{data.preparedByTitle || ""}</div>
-          <div className="text-[9px] text-slate-500 mt-0.5">{signatoryDateTime("preparedAt")}</div>
-        </div>
-
-        <div>
-          <div className="font-bold text-[11px] text-slate-800 mb-8">Witnessed by:</div>
-          <div className="border-b border-slate-400 mb-1 w-full"></div>
-          <div className="font-bold text-[11px] text-slate-900">{data.witnessedByName || ""}</div>
-          <div className="text-[10px] text-slate-600">{data.witnessedByTitle || ""}</div>
-          <div className="text-[9px] text-slate-500 mt-0.5">{signatoryDateTime("witnessedAt")}</div>
-        </div>
-
-        <div>
-          <div className="font-bold text-[11px] text-slate-800 mb-8">Approved by:</div>
-          <div className="border-b border-slate-400 mb-1 w-full"></div>
-          <div className="font-bold text-[11px] text-slate-900">{data.approvedByName || ""}</div>
-          <div className="text-[10px] text-slate-600">{data.approvedByTitle || ""}</div>
-          <div className="text-[9px] text-slate-500 mt-0.5">{signatoryDateTime("approvedAt")}</div>
-        </div>
+      <div className="grid grid-cols-3 gap-6 border-t border-slate-200 pt-4">
+        {[
+          // Prepared By is the user who created the sheet and Approved By the approver; Witnessed By is signed on paper.
+          { title: "Prepared by:", name: data.preparedBy ?? "", position: "", at: data.preparedAt },
+          { title: "Witnessed by:", name: "", position: "", at: null },
+          { title: "Approved by:", name: data.approvedBy ?? "", position: "", at: data.approvedAt },
+        ].map((signatory) => (
+          <div key={signatory.title}>
+            <div className="mb-8 text-[11px] font-bold text-slate-800">{signatory.title}</div>
+            <div className="mb-1 w-full border-b border-slate-400" />
+            <div className="text-[11px] font-bold text-slate-900">{signatory.name}</div>
+            <div className="text-[10px] text-slate-600">{signatory.position}</div>
+            <div className="mt-0.5 text-[9px] text-slate-500">{signatoryDateTime(signatory.at)}</div>
+          </div>
+        ))}
       </div>
     </div>
   );

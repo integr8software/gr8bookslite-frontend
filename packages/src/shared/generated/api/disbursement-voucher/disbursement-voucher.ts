@@ -26,6 +26,7 @@ import type {
 
 import type {
   CreateDisbursementVoucherDto,
+  DisbursementVoucherCheckReleaseListDto,
   DisbursementVoucherControllerFindAllV1Params,
   DisbursementVoucherControllerFindOneV1Params,
   DisbursementVoucherControllerGetAuditTrailV1Params,
@@ -33,6 +34,7 @@ import type {
   DisbursementVoucherControllerRemoveV1200,
   DisbursementVoucherListResponseDto,
   DisbursementVoucherSingleResponseDto,
+  SetDisbursementVoucherCheckReleaseDto,
   UpdateDisbursementVoucherDto,
   UpdateDisbursementVoucherStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -408,6 +410,162 @@ export function useDisbursementVoucherControllerGetAuditTrailV1<TData = Awaited<
 
 
 /**
+ * @summary List the checks of a disbursement voucher with their release status
+ */
+export const disbursementVoucherControllerListChecksV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<DisbursementVoucherCheckReleaseListDto>(
+      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}/checks`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDisbursementVoucherControllerListChecksV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-disbursement/disbursement-voucher/${id}/checks`
+    ] as const;
+    }
+
+
+export const getDisbursementVoucherControllerListChecksV1QueryOptions = <TData = Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDisbursementVoucherControllerListChecksV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>> = ({ signal }) => disbursementVoucherControllerListChecksV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DisbursementVoucherControllerListChecksV1QueryResult = NonNullable<Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>>
+export type DisbursementVoucherControllerListChecksV1QueryError = unknown
+
+
+export function useDisbursementVoucherControllerListChecksV1<TData = Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>,
+          TError,
+          Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDisbursementVoucherControllerListChecksV1<TData = Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>,
+          TError,
+          Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDisbursementVoucherControllerListChecksV1<TData = Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List the checks of a disbursement voucher with their release status
+ */
+
+export function useDisbursementVoucherControllerListChecksV1<TData = Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerListChecksV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDisbursementVoucherControllerListChecksV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Release a disbursement voucher check, or correct a recorded release (correction reason required). No journal entry is created.
+ */
+export const disbursementVoucherControllerSetCheckReleaseV1 = (
+    id: string,
+    setDisbursementVoucherCheckReleaseDto: SetDisbursementVoucherCheckReleaseDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<DisbursementVoucherCheckReleaseListDto>(
+      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}/checks/release`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: setDisbursementVoucherCheckReleaseDto, signal
+    },
+      options);
+    }
+
+
+
+export const getDisbursementVoucherControllerSetCheckReleaseV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementVoucherControllerSetCheckReleaseV1>>, TError,{id: string;data: SetDisbursementVoucherCheckReleaseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof disbursementVoucherControllerSetCheckReleaseV1>>, TError,{id: string;data: SetDisbursementVoucherCheckReleaseDto}, TContext> => {
+
+const mutationKey = ['disbursementVoucherControllerSetCheckReleaseV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disbursementVoucherControllerSetCheckReleaseV1>>, {id: string;data: SetDisbursementVoucherCheckReleaseDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  disbursementVoucherControllerSetCheckReleaseV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisbursementVoucherControllerSetCheckReleaseV1MutationResult = NonNullable<Awaited<ReturnType<typeof disbursementVoucherControllerSetCheckReleaseV1>>>
+    export type DisbursementVoucherControllerSetCheckReleaseV1MutationBody = SetDisbursementVoucherCheckReleaseDto
+    export type DisbursementVoucherControllerSetCheckReleaseV1MutationError = unknown
+
+    /**
+ * @summary Release a disbursement voucher check, or correct a recorded release (correction reason required). No journal entry is created.
+ */
+export const useDisbursementVoucherControllerSetCheckReleaseV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementVoucherControllerSetCheckReleaseV1>>, TError,{id: string;data: SetDisbursementVoucherCheckReleaseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof disbursementVoucherControllerSetCheckReleaseV1>>,
+        TError,
+        {id: string;data: SetDisbursementVoucherCheckReleaseDto},
+        TContext
+      > => {
+      return useMutation(getDisbursementVoucherControllerSetCheckReleaseV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Record a disbursement voucher view
  */
 export const disbursementVoucherControllerRecordViewV1 = (

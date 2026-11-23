@@ -9,29 +9,38 @@ import {
   useReactTable,
   type PaginationState,
 } from "@tanstack/react-table";
-import { CountSheetDefaultColumnOrder, CountSheetDefaultColumnVisibility, CountSheetDefaultSorting, CountSheetTablePreferencesModuleKey, CountSheetTablePreferencesStorageKey, CountSheetReportColumns } from "@gr8books/frontend/products/books/constants/cash-disbursement/count-sheet/CountSheetConstants";
+import {
+  PcfRfCountSheetDefaultColumnOrder,
+  PcfRfCountSheetDefaultColumnVisibility,
+  PcfRfCountSheetDefaultSorting,
+  PcfRfCountSheetStatusLabels,
+  PcfRfCountSheetTableColumns,
+  PcfRfCountSheetTablePreferencesModuleKey,
+  PcfRfCountSheetTablePreferencesStorageKey,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 import { isAmountInRange, isDateInRange } from "@gr8books/frontend/shared/utils/range.util";
-import { fetchCountSheetList } from "@gr8books/frontend/products/books/services/cash-disbursement/count-sheet/CountSheetApi";
-import type { CountSheetRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/count-sheet/CountSheetTypes";
+import { fetchPcfRfCountSheetList } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetApi";
+import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
+import type { PcfRfCountSheetRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 
-export function useCountSheetReport() {
+export function usePcfRfCountSheetListPage() {
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const queryKey = useMemo(() => ["count-sheet", "reports", activeCompanyId, activeBranchId] as const, [activeCompanyId, activeBranchId]);
+  const queryKey = useMemo(() => PcfRfCountSheetQueryKeys.list(activeCompanyId, activeBranchId), [activeCompanyId, activeBranchId]);
   const recordsQuery = useQuery({
     queryKey,
     enabled: activeCompanyId !== null,
-    queryFn: async (): Promise<CountSheetRecord[]> => {
-      const all: CountSheetRecord[] = [];
+    queryFn: async (): Promise<PcfRfCountSheetRecord[]> => {
+      const all: PcfRfCountSheetRecord[] = [];
       let page = 1;
       let totalPages = 1;
       do {
-        const result = await fetchCountSheetList({ page, limit: 100 });
+        const result = await fetchPcfRfCountSheetList({ page, limit: 100 });
         all.push(...result.records);
         totalPages = result.pagination.totalPages;
         page += 1;
@@ -43,7 +52,7 @@ export function useCountSheetReport() {
   const records = useMemo(() => recordsQuery.data ?? [], [recordsQuery.data]);
   const isLoading = recordsQuery.isLoading;
   const isRefreshing = recordsQuery.isFetching && !isLoading;
-  const error = recordsQuery.error instanceof Error ? recordsQuery.error.message : recordsQuery.error ? "Could not load the count sheet report." : null;
+  const error = recordsQuery.error instanceof Error ? recordsQuery.error.message : recordsQuery.error ? "Could not load PCF/RF Count Sheets." : null;
   const lastSyncedAt = recordsQuery.dataUpdatedAt ? new Date(recordsQuery.dataUpdatedAt) : undefined;
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -51,17 +60,19 @@ export function useCountSheetReport() {
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
-    defaultColumnOrder: CountSheetDefaultColumnOrder,
-    defaultColumnVisibility: CountSheetDefaultColumnVisibility,
-    defaultSorting: CountSheetDefaultSorting,
-    moduleKey: CountSheetTablePreferencesModuleKey,
-    storageKey: CountSheetTablePreferencesStorageKey,
+    defaultColumnOrder: PcfRfCountSheetDefaultColumnOrder,
+    defaultColumnVisibility: PcfRfCountSheetDefaultColumnVisibility,
+    defaultSorting: PcfRfCountSheetDefaultSorting,
+    moduleKey: PcfRfCountSheetTablePreferencesModuleKey,
+    storageKey: PcfRfCountSheetTablePreferencesStorageKey,
   });
-  const [selectedRecord, setSelectedRecord] = useState<CountSheetRecord | null>(null);
+  const [selectedRecord, setSelectedRecord] = useState<PcfRfCountSheetRecord | null>(null);
 
   const statusOptions = useMemo(() => [
     { label: "All statuses", value: "all" },
-    ...Array.from(new Set(records.map((record) => record.status))).sort().map((status) => ({ label: status, value: status })),
+    ...Array.from(new Set(records.map((record) => record.status)))
+      .map((status) => ({ label: PcfRfCountSheetStatusLabels[status], value: status }))
+      .sort((first, second) => first.label.localeCompare(second.label)),
   ], [records]);
 
   const filteredRecords = useMemo(() => {
@@ -78,7 +89,7 @@ export function useCountSheetReport() {
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   const table = useReactTable({
     data: filteredRecords,
-    columns: CountSheetReportColumns,
+    columns: PcfRfCountSheetTableColumns,
     state: { columnOrder, columnVisibility, pagination, sorting },
     onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,

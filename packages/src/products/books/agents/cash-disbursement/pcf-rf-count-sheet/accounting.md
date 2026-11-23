@@ -1,17 +1,15 @@
-# Count Sheet accounting and calculations
-
-## Implemented calculations
+# PCF/RF Count Sheet accounting and calculations
 
 ```text
 denomination amount = round(denomination * quantity, 2)
-cashOnHand = sum denomination amounts
-checksOnHand = sum entered check amounts
-cashAndChecks = cashOnHand + checksOnHand
-outstandingVouchers = sum entered voucher amounts
-actualPettyCashOnHand = cashAndChecks - outstandingVouchers
-overShort = actualPettyCashOnHand - authorizedFundAmount
+cashOnHand          = sum denomination amounts
+unreleasedChecks    = sum pulled unreleased check amounts
+cashAndChecks       = cashOnHand + unreleasedChecks
+outstandingVouchers = sum pulled outstanding PCV/RF amounts
+actualFundOnHand    = cashAndChecks - outstandingVouchers
+overShort           = actualFundOnHand - authorizedFundAmount
 ```
 
-Example: cash 8,000, checks 1,000, voucher evidence 1,000, authorized fund 10,000 produces actual 8,000 and over/short **-2,000** under current code. The frontend uses the same subtraction formula. Do not silently change this to an imprest reconciliation formula that adds vouchers; the intended accounting meaning needs confirmation. No correction journal is produced by either formula.
+The formula is unchanged by the 2026-11-22 rename; only "checks on hand" became "unreleased checks". The open policy question in [known issues](known-issues.md) K9 still applies. The count sheet posts no journal.
 
-Server create/update recompute totals; input denomination amount is not authoritative. Cash/check/voucher evidence is a count record, not a balanced posting journal. Fund establishment, replenishment payment and variance adjustment require their own accounting evidence; this module does not create them. Formula policy remains unresolved in [known issues](known-issues.md).
+**Check release creates no journal entry.** The DV already posted the disbursement; releasing a check records only the hand-over (date, released to, released by, remarks). Changing or undoing a release is an authorized correction (DV UPDATE plus a required reason). Every release and correction writes a DV audit event ("Check Released" / "Check Release Corrected") with before and after values.

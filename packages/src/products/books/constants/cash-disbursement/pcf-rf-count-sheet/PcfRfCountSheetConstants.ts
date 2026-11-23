@@ -1,28 +1,112 @@
-import { PettyCashCountDenominationItem, CountSheetFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/count-sheet/CountSheetTypes";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
-import type { CountSheetRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/count-sheet/CountSheetTypes";
+import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
+import type {
+  PcfRfCountSheetFundType,
+  PcfRfCountSheetRecord,
+  PcfRfCountSheetStatus,
+} from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 
-export const CountSheetModuleCode = "CS";
-export const CountSheetModuleTitle = "Count Sheet";
-export const CountSheetListLink = "/books/cash-disbursement/count-sheet";
-export const CountSheetAddLink = "/books/cash-disbursement/count-sheet/add";
-export const CountSheetPaginationStorageKey = "gr8booksneo.pccs.pagination.v1";
-export const CountSheetTablePreferencesStorageKey = "gr8booksneo:count-sheet:table-preferences";
-export const CountSheetTablePreferencesModuleKey = "cash-disbursement:count-sheet";
-export const CountSheetDefaultSorting: SortingState = [{ id: "countDate", desc: true }];
-export const CountSheetFundTypeOptions = [
-  { label: "Petty Cash", name: "Petty Cash", value: "PETTY_CASH" },
-  { label: "Revolving Fund", name: "Revolving Fund", value: "REVOLVING_FUND" },
+export const PcfRfCountSheetModuleCode = "PRCS";
+export const PcfRfCountSheetModuleTitle = "PCF/RF Count Sheet";
+export const PcfRfCountSheetHref = MODULE_ROUTE_MAP.PRCS;
+export const PcfRfCountSheetAddHref = `${PcfRfCountSheetHref}/add`;
+export const PcfRfCountSheetPaginationStorageKey = "gr8booksneo.pcf-rf-count-sheet.pagination.v1";
+export const PcfRfCountSheetTablePreferencesStorageKey = "gr8booksneo:pcf-rf-count-sheet:table-preferences";
+export const PcfRfCountSheetTablePreferencesModuleKey = "cash-disbursement:pcf-rf-count-sheet";
+export const PcfRfCountSheetDefaultSorting: SortingState = [{ id: "countDate", desc: true }];
+
+export const PcfRfCountSheetFundTypeLabels: Record<PcfRfCountSheetFundType, string> = {
+  PETTY_CASH: "Petty Cash",
+  REVOLVING_FUND: "Revolving Fund",
+};
+
+/** Options of the "New PCF/RF Count Sheet" menu; the choice is passed as ?fundType= to the add page. */
+export const PcfRfCountSheetNewOptions: { fundType: PcfRfCountSheetFundType; label: string; description: string }[] = [
+  { fundType: "PETTY_CASH", label: "Petty Cash Count Sheet", description: "Count the petty cash fund (PCF) against outstanding PCVs." },
+  { fundType: "REVOLVING_FUND", label: "Revolving Fund Count Sheet", description: "Count the revolving fund (RF) against unreplenished RFs." },
 ];
 
-export const CountSheetReportColumns: ColumnDef<CountSheetRecord>[] = [
+/** PCF/RF fund master (module PRFM). Count sheets pick their fund, custodian default and authorized amount from it. */
+export const PcfRfFundModuleCode = "PRFM";
+export const PcfRfFundHref = MODULE_ROUTE_MAP.PRFM;
+
+export const PcfRfCountSheetStatusLabels: Record<PcfRfCountSheetStatus, string> = {
+  DRAFT: "Draft",
+  FOR_APPROVAL: "For Approval",
+  SAVED: "Saved",
+  DISAPPROVED: "Disapproved",
+  CANCELLED: "Cancelled",
+};
+
+/** Only these statuses can be edited; every save re-pulls unreleased checks and outstanding vouchers. */
+export const PcfRfCountSheetEditableStatuses: readonly PcfRfCountSheetStatus[] = ["DRAFT", "DISAPPROVED"];
+
+/** Confirmation copy for the view page's status and approval actions. */
+export const PcfRfCountSheetActionCopy: Record<
+  "recall" | "reopen" | "cancel" | "uncancel" | "approve" | "disapprove",
+  { label: string; title: string; description: string; tone: "default" | "danger" }
+> = {
+  recall: { label: "Recall to Draft", title: "Recall to Draft?", description: "The sheet returns to Draft so it can be edited and submitted again.", tone: "default" },
+  reopen: { label: "Reopen as Draft", title: "Reopen as Draft?", description: "The saved sheet returns to Draft so it can be corrected.", tone: "default" },
+  cancel: { label: "Cancel Count Sheet", title: "Cancel this count sheet?", description: "A cancelled count sheet stays in history and cannot be edited.", tone: "danger" },
+  uncancel: { label: "Uncancel", title: "Uncancel this count sheet?", description: "The sheet returns to Saved.", tone: "default" },
+  approve: { label: "Approve", title: "Approve this count sheet?", description: "Your approval is recorded with the remarks below.", tone: "default" },
+  disapprove: { label: "Disapprove", title: "Disapprove this count sheet?", description: "The preparer can correct and resubmit a disapproved sheet.", tone: "danger" },
+};
+
+/** Count time shown before the user picks one (24-hour HH:mm). */
+export const PcfRfCountSheetDefaultCountTime = "14:00";
+
+export const PcfRfCountSheetVoucherLabels: Record<PcfRfCountSheetFundType, { section: string; number: string; total: string; less: string; actual: string; empty: string }> = {
+  PETTY_CASH: {
+    section: "Outstanding Petty Cash Vouchers",
+    number: "PCV No.",
+    total: "Total Outstanding PCVs",
+    less: "Less: Outstanding PCVs",
+    actual: "Actual Petty Cash on Hand",
+    empty: "No approved PCVs of this custodian are waiting for a valid replenishment.",
+  },
+  REVOLVING_FUND: {
+    section: "Outstanding Revolving Funds",
+    number: "RF No.",
+    total: "Total Outstanding RFs",
+    less: "Less: Outstanding RFs",
+    actual: "Actual Revolving Fund on Hand",
+    empty: "No approved RFs of this custodian are waiting for a valid replenishment.",
+  },
+};
+
+export const PcfRfCountSheetUnreleasedChecksEmptyText =
+  "No unreleased checks. Checks appear here when a Posted Disbursement Voucher pays the custodian by check and the check is not yet released.";
+
+/** Used only when the denomination reference cannot be loaded and the sheet has no saved rows. */
+export const PcfRfCountSheetFallbackDenominations: { value: number; kind: "BILL" | "COIN"; label: string }[] = [
+  { value: 1000, kind: "BILL", label: "PHP 1,000" },
+  { value: 500, kind: "BILL", label: "PHP 500" },
+  { value: 200, kind: "BILL", label: "PHP 200" },
+  { value: 100, kind: "BILL", label: "PHP 100" },
+  { value: 50, kind: "BILL", label: "PHP 50" },
+  { value: 20, kind: "BILL", label: "PHP 20" },
+  { value: 20, kind: "COIN", label: "PHP 20" },
+  { value: 10, kind: "COIN", label: "PHP 10" },
+  { value: 5, kind: "COIN", label: "PHP 5" },
+  { value: 1, kind: "COIN", label: "PHP 1" },
+  { value: 0.25, kind: "COIN", label: "25 centavos" },
+  { value: 0.1, kind: "COIN", label: "10 centavos" },
+  { value: 0.05, kind: "COIN", label: "5 centavos" },
+  { value: 0.01, kind: "COIN", label: "1 centavo" },
+];
+
+export const PcfRfCountSheetMaxQuantity = 1_000_000;
+
+export const PcfRfCountSheetTableColumns: ColumnDef<PcfRfCountSheetRecord>[] = [
   { accessorKey: "sheetNo", header: "Sheet No.", size: 145, meta: { label: "Sheet No." } },
   { accessorKey: "countDate", header: "Count Date", size: 125, meta: { label: "Count Date" } },
   { accessorKey: "fundType", header: "Fund Type", size: 125, meta: { label: "Fund Type" } },
   { accessorKey: "pettyCashFundName", header: "Fund", size: 180, meta: { label: "Fund" } },
   { accessorKey: "custodianName", header: "Custodian", size: 145, meta: { label: "Custodian" } },
   { accessorKey: "totalCashOnHand", header: "Cash", size: 115, meta: { label: "Cash", className: "text-right" } },
-  { accessorKey: "totalChecksOnHand", header: "Checks", size: 115, meta: { label: "Checks", className: "text-right" } },
+  { accessorKey: "totalUnreleasedChecks", header: "Unreleased Checks", size: 150, meta: { label: "Unreleased Checks", className: "text-right" } },
   { accessorKey: "totalOutstandingPcvs", header: "Outstanding Vouchers", size: 145, meta: { label: "Outstanding Vouchers", className: "text-right" } },
   { accessorKey: "actualPettyCashOnHand", header: "Actual Fund", size: 130, meta: { label: "Actual Fund", className: "text-right" } },
   { accessorKey: "overShortAmount", header: "Over / (Short)", size: 130, meta: { label: "Over / (Short)", className: "text-right" } },
@@ -34,15 +118,25 @@ export const CountSheetReportColumns: ColumnDef<CountSheetRecord>[] = [
   { id: "actions", header: "Actions", enableHiding: false, enableSorting: false, size: 135, meta: { label: "Actions", className: "text-center" } },
 ];
 
-export const CountSheetDefaultColumnOrder = CountSheetReportColumns.map((column) => column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""));
-export const CountSheetDefaultColumnVisibility: Record<string, boolean> = {
+export const PcfRfCountSheetMoneyColumns = new Set([
+  "totalCashOnHand",
+  "totalUnreleasedChecks",
+  "totalOutstandingPcvs",
+  "actualPettyCashOnHand",
+  "overShortAmount",
+]);
+
+export const PcfRfCountSheetDefaultColumnOrder = PcfRfCountSheetTableColumns.map((column) =>
+  column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""),
+);
+export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
   sheetNo: true,
   countDate: true,
   fundType: true,
   pettyCashFundName: true,
-  custodianName: false,
+  custodianName: true,
   totalCashOnHand: false,
-  totalChecksOnHand: false,
+  totalUnreleasedChecks: false,
   totalOutstandingPcvs: false,
   actualPettyCashOnHand: true,
   overShortAmount: false,
@@ -52,52 +146,4 @@ export const CountSheetDefaultColumnVisibility: Record<string, boolean> = {
   updatedAt: false,
   status: true,
   actions: true,
-};
-
-export const CountSheetDenominationsByCountry: Record<"PH", PettyCashCountDenominationItem[]> = {
-  PH: [
-    { denomination: 1000, label: "1,000.00", quantity: 0, amount: 0 },
-    { denomination: 500, label: "500.00", quantity: 0, amount: 0 },
-    { denomination: 200, label: "200.00", quantity: 0, amount: 0 },
-    { denomination: 100, label: "100.00", quantity: 0, amount: 0 },
-    { denomination: 50, label: "50.00", quantity: 0, amount: 0 },
-    { denomination: 20, label: "20.00", quantity: 0, amount: 0 },
-    { denomination: 10, label: "10.00", quantity: 0, amount: 0 },
-    { denomination: 5, label: "5.00", quantity: 0, amount: 0 },
-    { denomination: 1, label: "1.00", quantity: 0, amount: 0 },
-    { denomination: 0.25, label: "0.25", quantity: 0, amount: 0 },
-    { denomination: 0.10, label: "0.10", quantity: 0, amount: 0 },
-    { denomination: 0.05, label: "0.05", quantity: 0, amount: 0 },
-    { denomination: 0.01, label: "0.01", quantity: 0, amount: 0 },
-  ],
-};
-
-export const DefaultCountSheetFormValues: CountSheetFormValues = {
-  sheetNo: "",
-  countDate: new Date().toISOString().slice(0, 10),
-  countTime: "02:00 PM",
-  fundType: "PETTY_CASH",
-  pettyCashFundName: "Petty Cash",
-  fundCode: "PCF-001",
-  custodianName: "",
-  countedBy: "Accounting Department",
-  location: "Head Office",
-  remarks: "For replenishment",
-  totalCashOnHand: 0,
-  totalChecksOnHand: 0,
-  totalCashAndChecks: 0,
-  totalOutstandingPcvs: 0,
-  actualPettyCashOnHand: 0,
-  authorizedFundAmount: 5000,
-  overShortAmount: 0,
-  status: "Draft",
-  preparedByName: "",
-  preparedByTitle: "Accounting Staff",
-  witnessedByName: "",
-  witnessedByTitle: "Accounting Supervisor",
-  approvedByName: "",
-  approvedByTitle: "Finance Manager",
-  denominations: CountSheetDenominationsByCountry.PH.map((d) => ({ ...d })),
-  checks: [],
-  vouchers: [],
 };

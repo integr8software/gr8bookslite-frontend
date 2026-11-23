@@ -1,16 +1,14 @@
-# Count Sheet architecture
-
-## Implementation and UI
+# PCF/RF Count Sheet architecture
 
 | Layer | Source |
 | --- | --- |
-| UI | `packages/src/products/books/ui/cash-disbursement/count-sheet/`: overview/report detail, form/edit, denomination/check grids, unreimbursed picker, summary and print view |
-| API | `packages/src/products/books/services/cash-disbursement/count-sheet/CountSheetApi.ts` and generated count-sheet client |
-| Types/constants | `packages/src/products/books/{types,constants}/cash-disbursement/count-sheet/`; country denomination defaults and form state |
-| Report | `packages/src/products/books/hooks/cash-disbursement/count-sheet/useCountSheetReport.ts`; print view and customized reports |
-| Backend | `gr8bookslite-backend/src/books/cash-disbursement/count-sheet/`: controller/service, DTOs, include/mapper and specs |
-| Persistence | `PettyCashCountSheet`, `PettyCashCountDenomination`, `PettyCashCountCheck`, `PettyCashCountVoucher` in `gr8bookslite-backend/prisma/books/models/accounting.prisma` |
+| Routes | `app/books/cash-disbursement/pcf-rf-count-sheet/` (list, `add?fundType=`, `edit/[recordId]`, `view/[recordId]`) |
+| UI | `packages/src/products/books/ui/cash-disbursement/pcf-rf-count-sheet/`: `PcfRfCountSheetListPage`, `PcfRfCountSheetNewMenu`, `PcfRfCountSheetFormPage`, `PcfRfCountSheetViewPage`, `PcfRfCountSheetDenominationTable`, `PcfRfCountSheetUnreleasedChecksTable`, `PcfRfCountSheetOutstandingVouchersTable`, `PcfRfCountSheetSummaryCard`, `PcfRfCountSheetPrintView`, table row/actions/toolbar |
+| Hooks | `packages/src/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetFormPage.ts` (form state, live pulls, totals, save) and `usePcfRfCountSheetListPage.ts` |
+| Data / validation | `packages/src/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData.ts` (defaults, mappers, denomination merge, totals); `packages/src/products/books/validations/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetValidation.ts` (Zod) |
+| API | `packages/src/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetApi.ts`, `PcfRfCountSheetQueryKeys.ts`; generated `pcf-rf-count-sheet` and `currency-denominations` clients |
+| DV check release | `packages/src/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherCheckReleasePanel.tsx`, `hooks/.../disbursement-voucher/useDisbursementVoucherCheckRelease.ts` |
+| Report | `PcfRfCountSheetPrintView` and `packages/src/products/books/data/system-administration/customized-reports/PcfRfCountSheetStandardDocumentPreset.ts` |
+| Backend | `gr8bookslite-backend/src/books/cash-disbursement/pcf-rf-count-sheet/` (controller, service, `services/pcf-rf-count-sheet-sources.service.ts`, DTOs, mapper, specs); DV release in `gr8bookslite-backend/src/books/cash-disbursement/disbursement-voucher/services/disbursement-voucher-check-release.service.ts`; denominations in `gr8bookslite-backend/src/books/maintenance/currency-denomination/` |
 
-Normal user flow: select fund type and descriptor, custodian/counter/location/date/time, enter denominations and quantities, checks, optional unreimbursed voucher evidence, authorized fund amount and findings/signatories. Save Draft or submit. Server recalculates monetary totals. Review/print the persisted report and investigate variance. Names entered for signatories are snapshots, not Approval Management actions.
-
-The controller is JWT guarded, service uses company context/Core branch numbering, Prisma persists header and ordered evidence rows, mapper returns totals and report data. Form/component state handles denominations/checks/voucher selection; generated API adapter maps field aliases. Count evidence is not a source allocation or automatic fund ledger.
+Flow: choose Petty Cash or Revolving Fund from **New PCF/RF Count Sheet** -> custodian defaults to the employee party linked to the logged-in user -> enter whole-number quantities -> unreleased checks and outstanding vouchers load from the server for that custodian (refresh button and window focus refetch) -> Save Draft or Submit. The server pulls checks/vouchers again on every Draft save and freezes them on Submit.

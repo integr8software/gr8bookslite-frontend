@@ -4222,6 +4222,130 @@ export interface UpdateTermDto {
   status?: UpdateTermDtoStatus;
 }
 
+export type CurrencyDenominationDtoKind = typeof CurrencyDenominationDtoKind[keyof typeof CurrencyDenominationDtoKind];
+
+
+export const CurrencyDenominationDtoKind = {
+  BILL: 'BILL',
+  COIN: 'COIN',
+} as const;
+
+export interface CurrencyDenominationDto {
+  id: number;
+  countryCode: string;
+  currencyCode: string;
+  value: number;
+  kind: CurrencyDenominationDtoKind;
+  label: string;
+  sortOrder: number;
+}
+
+export interface CurrencyDenominationListDto {
+  currencyCode: string;
+  denominations: CurrencyDenominationDto[];
+}
+
+export type PcfRfFundResponseDtoFundType = typeof PcfRfFundResponseDtoFundType[keyof typeof PcfRfFundResponseDtoFundType];
+
+
+export const PcfRfFundResponseDtoFundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export interface PcfRfFundResponseDto {
+  id: string;
+  fundType: PcfRfFundResponseDtoFundType;
+  fundCode: string;
+  fundName: string;
+  /** @nullable */
+  custodianPartyId?: string | null;
+  custodianName: string;
+  authorizedAmount: number;
+  location: string;
+  /** @nullable */
+  branchUnitId?: number | null;
+  isActive: boolean;
+  remarks: string;
+  createdAt: string;
+  /** @nullable */
+  updatedAt?: string | null;
+}
+
+export interface PcfRfFundPaginationDto {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PcfRfFundPermissionsDto {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+}
+
+export interface PcfRfFundListResponseDto {
+  records: PcfRfFundResponseDto[];
+  pagination: PcfRfFundPaginationDto;
+  permissions: PcfRfFundPermissionsDto;
+}
+
+export type CreatePcfRfFundDtoFundType = typeof CreatePcfRfFundDtoFundType[keyof typeof CreatePcfRfFundDtoFundType];
+
+
+export const CreatePcfRfFundDtoFundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export interface CreatePcfRfFundDto {
+  fundType: CreatePcfRfFundDtoFundType;
+  /** @maxLength 50 */
+  fundCode: string;
+  /** @maxLength 150 */
+  fundName: string;
+  /** Custodian employee party ID */
+  custodianPartyId?: string;
+  /**
+     * Authorized (imprest) fund amount
+     * @minimum 0
+     */
+  authorizedAmount: number;
+  /** @maxLength 150 */
+  location?: string;
+  /** Branch Unit ID */
+  branchUnitId?: number;
+  isActive?: boolean;
+  /** @maxLength 500 */
+  remarks?: string;
+}
+
+export interface UpdatePcfRfFundDto {
+  /** @maxLength 50 */
+  fundCode?: string;
+  /** @maxLength 150 */
+  fundName?: string;
+  /** Custodian employee party ID */
+  custodianPartyId?: string;
+  /**
+     * Authorized (imprest) fund amount
+     * @minimum 0
+     */
+  authorizedAmount?: number;
+  /** @maxLength 150 */
+  location?: string;
+  /** Branch Unit ID */
+  branchUnitId?: number;
+  isActive?: boolean;
+  /** @maxLength 500 */
+  remarks?: string;
+}
+
+export interface UpdatePcfRfFundStatusDto {
+  isActive: boolean;
+}
+
 export type ProjectMaintenanceResponseDtoStatus = typeof ProjectMaintenanceResponseDtoStatus[keyof typeof ProjectMaintenanceResponseDtoStatus];
 
 
@@ -9448,8 +9572,8 @@ export interface PreviewCustomizedReportDto {
   requestForPaymentId?: string;
   /** Advances To Suppliers ID. Required when moduleCode is ATS. */
   advancesToSuppliersId?: string;
-  /** Count Sheet ID. Required when moduleCode is CS. */
-  pettyCashCountSheetId?: string;
+  /** PCF/RF Count Sheet ID. Required when moduleCode is PRCS. */
+  pcfRfCountSheetId?: string;
   /** @minimum 1 */
   branchUnitId?: number;
 }
@@ -18585,6 +18709,77 @@ export interface DisbursementVoucherListResponseDto {
   statistics?: DisbursementVoucherStatisticsDto;
 }
 
+export type DisbursementVoucherCheckReleaseDtoReleaseStatus = typeof DisbursementVoucherCheckReleaseDtoReleaseStatus[keyof typeof DisbursementVoucherCheckReleaseDtoReleaseStatus];
+
+
+export const DisbursementVoucherCheckReleaseDtoReleaseStatus = {
+  RELEASED: 'RELEASED',
+  UNRELEASED: 'UNRELEASED',
+} as const;
+
+export interface DisbursementVoucherCheckReleaseDto {
+  checkNo: string;
+  /** @nullable */
+  checkDate?: string | null;
+  bankName: string;
+  payee: string;
+  amount: number;
+  releaseStatus: DisbursementVoucherCheckReleaseDtoReleaseStatus;
+  /** @nullable */
+  releasedAt?: string | null;
+  /** @nullable */
+  releasedTo?: string | null;
+  /** @nullable */
+  releasedBy?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+  /** @nullable */
+  lastCorrectionReason?: string | null;
+}
+
+export interface DisbursementVoucherCheckReleaseListDto {
+  dvId: string;
+  dvNo: string;
+  /** True when the DV status allows recording releases (POSTED or CLOSED). */
+  canRelease: boolean;
+  checks: DisbursementVoucherCheckReleaseDto[];
+}
+
+/**
+ * RELEASED records a release; UNRELEASED undoes one (correction).
+ */
+export type SetDisbursementVoucherCheckReleaseDtoStatus = typeof SetDisbursementVoucherCheckReleaseDtoStatus[keyof typeof SetDisbursementVoucherCheckReleaseDtoStatus];
+
+
+export const SetDisbursementVoucherCheckReleaseDtoStatus = {
+  RELEASED: 'RELEASED',
+  UNRELEASED: 'UNRELEASED',
+} as const;
+
+export interface SetDisbursementVoucherCheckReleaseDto {
+  /**
+     * Check number on this Disbursement Voucher.
+     * @maxLength 80
+     */
+  checkNo: string;
+  /** RELEASED records a release; UNRELEASED undoes one (correction). */
+  status: SetDisbursementVoucherCheckReleaseDtoStatus;
+  /** Release date. Required when status is RELEASED. */
+  releasedAt?: string;
+  /**
+     * Person the check was released to. Required when status is RELEASED.
+     * @maxLength 255
+     */
+  releasedTo?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  /**
+     * Required when changing or undoing a check that is already released (authorized correction).
+     * @maxLength 500
+     */
+  correctionReason?: string;
+}
+
 export interface DisbursementVoucherSingleResponseDto {
   /** Disbursement Voucher Record */
   data: DisbursementVoucherRecordResponseDto;
@@ -20336,119 +20531,202 @@ export interface UpdatePettyCashReplenishmentStatusDto {
   reason?: string;
 }
 
-export type CountSheetSuggestionResponseDtoInputMode = typeof CountSheetSuggestionResponseDtoInputMode[keyof typeof CountSheetSuggestionResponseDtoInputMode];
+export type PcfRfCountSheetSuggestionResponseDtoInputMode = typeof PcfRfCountSheetSuggestionResponseDtoInputMode[keyof typeof PcfRfCountSheetSuggestionResponseDtoInputMode];
 
 
-export const CountSheetSuggestionResponseDtoInputMode = {
+export const PcfRfCountSheetSuggestionResponseDtoInputMode = {
   AUTO: 'AUTO',
   MANUAL: 'MANUAL',
 } as const;
 
-export interface CountSheetSuggestionResponseDto {
+export interface PcfRfCountSheetSuggestionResponseDto {
   sheetNo: string;
   temporarySheetNo: string;
   branchUnitId: number;
-  inputMode: CountSheetSuggestionResponseDtoInputMode;
+  inputMode: PcfRfCountSheetSuggestionResponseDtoInputMode;
 }
 
-export type CountSheetDefaultBankResponseDtoBankAccount = { [key: string]: unknown };
-
-export interface CountSheetDefaultBankResponseDto {
+export interface PcfRfCountSheetCustodianDefaultResponseDto {
+  /**
+     * Employee party linked to the logged-in user, if any.
+     * @nullable
+     */
+  partyId?: string | null;
   /** @nullable */
-  defaultBank: string | null;
-  bankAccount?: CountSheetDefaultBankResponseDtoBankAccount;
-}
-
-export interface CountSheetVoucherCandidateDto {
-  pcvId?: string;
-  pcvNo: string;
+  partyCode?: string | null;
   /** @nullable */
-  pcvDate?: string | null;
-  payeeParticulars: string;
-  amount: number;
+  partyName?: string | null;
 }
 
-export interface CountSheetVoucherCandidatesResponseDto {
-  records: CountSheetVoucherCandidateDto[];
-}
-
-export interface CountDenominationItemDto {
-  /** Denomination value */
-  denomination: number;
-  /**
-     * Quantity counted
-     * @minimum 0
-     */
-  quantity: number;
-  /** Computed amount (denomination * quantity) */
-  amount: number;
-}
-
-export interface CountCheckItemDto {
-  /**
-     * Bank / Payee (defaults to default bank if configured)
-     * @maxLength 150
-     */
-  bankPayee: string;
-  /**
-     * Check Number
-     * @maxLength 50
-     */
+export interface PcfRfUnreleasedCheckDto {
+  dvId: string;
+  dvNo: string;
+  /** @nullable */
+  date?: string | null;
+  bankName: string;
   checkNo: string;
-  /** Check Date */
-  checkDate?: string;
-  /** Check Amount */
+  payee: string;
   amount: number;
 }
 
-export interface CountVoucherItemDto {
-  /** PCV ID */
-  pcvId?: string;
-  /**
-     * PCV Number
-     * @maxLength 80
-     */
-  pcvNo: string;
-  /** PCV Date */
-  pcvDate?: string;
-  /** Payee / Particulars */
-  payeeParticulars?: string;
-  /** PCV Amount */
+export interface PcfRfUnreleasedChecksResponseDto {
+  records: PcfRfUnreleasedCheckDto[];
+  total: number;
+}
+
+export type PcfRfOutstandingVoucherDtoSourceModule = typeof PcfRfOutstandingVoucherDtoSourceModule[keyof typeof PcfRfOutstandingVoucherDtoSourceModule];
+
+
+export const PcfRfOutstandingVoucherDtoSourceModule = {
+  PCV: 'PCV',
+  RF: 'RF',
+} as const;
+
+export interface PcfRfOutstandingVoucherDto {
+  sourceModule: PcfRfOutstandingVoucherDtoSourceModule;
+  id: string;
+  voucherNo: string;
+  date: string;
+  payee: string;
+  particulars: string;
   amount: number;
 }
 
-export type CountSheetResponseDtoFundType = typeof CountSheetResponseDtoFundType[keyof typeof CountSheetResponseDtoFundType];
+export interface PcfRfOutstandingVouchersResponseDto {
+  records: PcfRfOutstandingVoucherDto[];
+  total: number;
+}
+
+export type PcfRfCountSheetDuplicateDtoStatus = typeof PcfRfCountSheetDuplicateDtoStatus[keyof typeof PcfRfCountSheetDuplicateDtoStatus];
 
 
-export const CountSheetResponseDtoFundType = {
+export const PcfRfCountSheetDuplicateDtoStatus = {
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  SAVED: 'SAVED',
+} as const;
+
+export interface PcfRfCountSheetDuplicateDto {
+  id: string;
+  sheetNo: string;
+  countTime: string;
+  status: PcfRfCountSheetDuplicateDtoStatus;
+}
+
+export interface PcfRfCountSheetDuplicatesResponseDto {
+  /** Submitted sheets for the same fund and date */
+  records: PcfRfCountSheetDuplicateDto[];
+}
+
+/**
+ * @nullable
+ */
+export type PcfRfCountSheetDenominationDtoKind = typeof PcfRfCountSheetDenominationDtoKind[keyof typeof PcfRfCountSheetDenominationDtoKind] | null;
+
+
+export const PcfRfCountSheetDenominationDtoKind = {
+  BILL: 'BILL',
+  COIN: 'COIN',
+} as const;
+
+export interface PcfRfCountSheetDenominationDto {
+  id: string;
+  denomination: number;
+  /** @nullable */
+  kind?: PcfRfCountSheetDenominationDtoKind;
+  quantity: number;
+  amount: number;
+  sortOrder: number;
+}
+
+export interface PcfRfCountSheetCheckDto {
+  /** @nullable */
+  id?: string | null;
+  /** @nullable */
+  dvId?: string | null;
+  /** @nullable */
+  dvNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
+  bankName: string;
+  checkNo: string;
+  payee: string;
+  /** Combined Bank / Payee text kept for rows saved before the DV pull. */
+  bankPayee: string;
+  amount: number;
+}
+
+export type PcfRfCountSheetVoucherDtoSourceModule = typeof PcfRfCountSheetVoucherDtoSourceModule[keyof typeof PcfRfCountSheetVoucherDtoSourceModule];
+
+
+export const PcfRfCountSheetVoucherDtoSourceModule = {
+  PCV: 'PCV',
+  RF: 'RF',
+} as const;
+
+export interface PcfRfCountSheetVoucherDto {
+  /** @nullable */
+  id?: string | null;
+  sourceModule: PcfRfCountSheetVoucherDtoSourceModule;
+  /** @nullable */
+  sourceId?: string | null;
+  voucherNo: string;
+  /** @nullable */
+  date?: string | null;
+  payee: string;
+  particulars: string;
+  amount: number;
+}
+
+export type PcfRfCountSheetResponseDtoFundType = typeof PcfRfCountSheetResponseDtoFundType[keyof typeof PcfRfCountSheetResponseDtoFundType];
+
+
+export const PcfRfCountSheetResponseDtoFundType = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export interface CountSheetResponseDto {
+export type PcfRfCountSheetResponseDtoStatus = typeof PcfRfCountSheetResponseDtoStatus[keyof typeof PcfRfCountSheetResponseDtoStatus];
+
+
+export const PcfRfCountSheetResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  SAVED: 'SAVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface PcfRfCountSheetResponseDto {
   id: string;
   sheetNo: string;
   /** @nullable */
   temporarySheetNo?: string | null;
+  /** @nullable */
+  branchUnitId?: number | null;
   countDate: string;
   countTime: string;
-  fundType: CountSheetResponseDtoFundType;
-  /** @nullable */
-  pettyCashFundId?: string | null;
+  fundType: PcfRfCountSheetResponseDtoFundType;
+  /**
+     * PCF/RF fund; null on sheets saved before the fund master
+     * @nullable
+     */
+  fundId?: string | null;
   pettyCashFundName: string;
   fundCode: string;
+  /** @nullable */
+  custodianPartyId?: string | null;
   custodianName: string;
   countedBy: string;
   location: string;
   remarks: string;
   totalCashOnHand: number;
-  totalChecksOnHand: number;
+  totalUnreleasedChecks: number;
   totalCashAndChecks: number;
   totalOutstandingPcvs: number;
   actualPettyCashOnHand: number;
   authorizedFundAmount: number;
   overShortAmount: number;
-  status: string;
+  status: PcfRfCountSheetResponseDtoStatus;
   /** @nullable */
   createdByUserId?: number | null;
   /** @nullable */
@@ -20457,48 +20735,85 @@ export interface CountSheetResponseDto {
   createdBy?: string | null;
   /** @nullable */
   updatedBy?: string | null;
-  preparedByName?: string;
-  preparedByTitle?: string;
   /** @nullable */
-  preparedAt?: string | null;
-  witnessedByName?: string;
-  witnessedByTitle?: string;
+  approvedByUserId?: number | null;
   /** @nullable */
-  witnessedAt?: string | null;
-  approvedByName?: string;
-  approvedByTitle?: string;
+  approvedBy?: string | null;
   /** @nullable */
   approvedAt?: string | null;
-  denominations: CountDenominationItemDto[];
-  checks: CountCheckItemDto[];
-  vouchers: CountVoucherItemDto[];
+  /** @nullable */
+  disapprovedAt?: string | null;
+  /** @nullable */
+  cancelledAt?: string | null;
+  denominations: PcfRfCountSheetDenominationDto[];
+  checks: PcfRfCountSheetCheckDto[];
+  vouchers: PcfRfCountSheetVoucherDto[];
   createdAt: string;
   /** @nullable */
   updatedAt?: string | null;
 }
 
-export interface CountSheetPaginationDto {
+export interface PcfRfCountSheetPaginationDto {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
 }
 
-export interface CountSheetListResponseDto {
-  records: CountSheetResponseDto[];
-  pagination: CountSheetPaginationDto;
+export interface PcfRfCountSheetListResponseDto {
+  records: PcfRfCountSheetResponseDto[];
+  pagination: PcfRfCountSheetPaginationDto;
 }
 
-export type CreateCountSheetDtoFundType = typeof CreateCountSheetDtoFundType[keyof typeof CreateCountSheetDtoFundType];
+/**
+ * Bill or coin (the same value can exist as both).
+ */
+export type PcfRfCountSheetDenominationItemDtoKind = typeof PcfRfCountSheetDenominationItemDtoKind[keyof typeof PcfRfCountSheetDenominationItemDtoKind];
 
 
-export const CreateCountSheetDtoFundType = {
+export const PcfRfCountSheetDenominationItemDtoKind = {
+  BILL: 'BILL',
+  COIN: 'COIN',
+} as const;
+
+export interface PcfRfCountSheetDenominationItemDto {
+  /**
+     * Denomination value
+     * @minimum 0.01
+     */
+  denomination: number;
+  /** Bill or coin (the same value can exist as both). */
+  kind?: PcfRfCountSheetDenominationItemDtoKind;
+  /**
+     * Whole-number quantity counted
+     * @minimum 0
+     * @maximum 1000000
+     */
+  quantity: number;
+}
+
+/**
+ * Chosen from the New PCF/RF Count Sheet menu.
+ */
+export type CreatePcfRfCountSheetDtoFundType = typeof CreatePcfRfCountSheetDtoFundType[keyof typeof CreatePcfRfCountSheetDtoFundType];
+
+
+export const CreatePcfRfCountSheetDtoFundType = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export interface CreateCountSheetDto {
-  fundType?: CreateCountSheetDtoFundType;
+export type CreatePcfRfCountSheetDtoStatus = typeof CreatePcfRfCountSheetDtoStatus[keyof typeof CreatePcfRfCountSheetDtoStatus];
+
+
+export const CreatePcfRfCountSheetDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+} as const;
+
+export interface CreatePcfRfCountSheetDto {
+  /** Chosen from the New PCF/RF Count Sheet menu. */
+  fundType: CreatePcfRfCountSheetDtoFundType;
   /** Branch Unit ID */
   branchUnitId?: number;
   /**
@@ -20508,80 +20823,41 @@ export interface CreateCountSheetDto {
   sheetNo?: string;
   /** Count Date */
   countDate: string;
-  /**
-     * Count Time
-     * @maxLength 30
-     */
+  /** Count Time, 24-hour HH:mm */
   countTime: string;
-  /** Petty Cash Fund ID */
-  pettyCashFundId?: string;
-  /**
-     * Petty Cash Fund Name
-     * @maxLength 150
-     */
-  pettyCashFundName: string;
-  /**
-     * Fund Code
-     * @maxLength 50
-     */
-  fundCode: string;
-  /**
-     * Custodian Name
-     * @maxLength 150
-     */
-  custodianName: string;
+  /** PCF/RF fund ID. Its fund type must match the sheet. */
+  fundId: string;
+  /** Custodian employee party ID. Defaults to the fund's custodian. */
+  custodianPartyId?: string;
   /**
      * Counted By
      * @maxLength 150
      */
   countedBy: string;
   /**
-     * Location
+     * Where the count took place. Defaults to the fund's location.
      * @maxLength 150
      */
-  location: string;
+  location?: string;
   /** Remarks / Findings */
   remarks?: string;
-  /** Authorized Fund Amount */
-  authorizedFundAmount?: number;
-  /** Status */
-  status?: string;
-  /** Prepared By Name */
-  preparedByName?: string;
-  /** Prepared By Title */
-  preparedByTitle?: string;
-  /** Prepared At */
-  preparedAt?: string;
-  /** Witnessed By Name */
-  witnessedByName?: string;
-  /** Witnessed By Title */
-  witnessedByTitle?: string;
-  /** Witnessed At */
-  witnessedAt?: string;
-  /** Approved By Name */
-  approvedByName?: string;
-  /** Approved By Title */
-  approvedByTitle?: string;
-  /** Approved At */
-  approvedAt?: string;
-  /** Denominations counted */
-  denominations: CountDenominationItemDto[];
-  /** Checks on hand */
-  checks: CountCheckItemDto[];
-  /** Outstanding PCVs */
-  vouchers: CountVoucherItemDto[];
+  status?: CreatePcfRfCountSheetDtoStatus;
+  /**
+     * Denominations counted
+     * @maxItems 100
+     */
+  denominations: PcfRfCountSheetDenominationItemDto[];
 }
 
-export type UpdateCountSheetDtoFundType = typeof UpdateCountSheetDtoFundType[keyof typeof UpdateCountSheetDtoFundType];
+export type UpdatePcfRfCountSheetDtoStatus = typeof UpdatePcfRfCountSheetDtoStatus[keyof typeof UpdatePcfRfCountSheetDtoStatus];
 
 
-export const UpdateCountSheetDtoFundType = {
-  PETTY_CASH: 'PETTY_CASH',
-  REVOLVING_FUND: 'REVOLVING_FUND',
+export const UpdatePcfRfCountSheetDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
 } as const;
 
-export interface UpdateCountSheetDto {
-  fundType?: UpdateCountSheetDtoFundType;
+export interface UpdatePcfRfCountSheetDto {
   /** Branch Unit ID */
   branchUnitId?: number;
   /**
@@ -20591,71 +20867,50 @@ export interface UpdateCountSheetDto {
   sheetNo?: string;
   /** Count Date */
   countDate?: string;
-  /**
-     * Count Time
-     * @maxLength 30
-     */
+  /** Count Time, 24-hour HH:mm */
   countTime?: string;
-  /** Petty Cash Fund ID */
-  pettyCashFundId?: string;
-  /**
-     * Petty Cash Fund Name
-     * @maxLength 150
-     */
-  pettyCashFundName?: string;
-  /**
-     * Fund Code
-     * @maxLength 50
-     */
-  fundCode?: string;
-  /**
-     * Custodian Name
-     * @maxLength 150
-     */
-  custodianName?: string;
+  /** PCF/RF fund ID. Its fund type must match the sheet. */
+  fundId?: string;
+  /** Custodian employee party ID. Defaults to the fund's custodian. */
+  custodianPartyId?: string;
   /**
      * Counted By
      * @maxLength 150
      */
   countedBy?: string;
   /**
-     * Location
+     * Where the count took place. Defaults to the fund's location.
      * @maxLength 150
      */
   location?: string;
   /** Remarks / Findings */
   remarks?: string;
-  /** Authorized Fund Amount */
-  authorizedFundAmount?: number;
-  /** Status */
-  status?: string;
-  /** Prepared By Name */
-  preparedByName?: string;
-  /** Prepared By Title */
-  preparedByTitle?: string;
-  /** Prepared At */
-  preparedAt?: string;
-  /** Witnessed By Name */
-  witnessedByName?: string;
-  /** Witnessed By Title */
-  witnessedByTitle?: string;
-  /** Witnessed At */
-  witnessedAt?: string;
-  /** Approved By Name */
-  approvedByName?: string;
-  /** Approved By Title */
-  approvedByTitle?: string;
-  /** Approved At */
-  approvedAt?: string;
-  /** Denominations counted */
-  denominations?: CountDenominationItemDto[];
-  /** Checks on hand */
-  checks?: CountCheckItemDto[];
-  /** Outstanding PCVs */
-  vouchers?: CountVoucherItemDto[];
+  status?: UpdatePcfRfCountSheetDtoStatus;
+  /**
+     * Denominations counted
+     * @maxItems 100
+     */
+  denominations?: PcfRfCountSheetDenominationItemDto[];
 }
 
-export interface CountSheetDeleteResponseDto {
+/**
+ * DRAFT recalls a For Approval or Disapproved sheet (or reopens a Saved one when approval is off). CANCELLED cancels. SAVED uncancels.
+ */
+export type UpdatePcfRfCountSheetStatusDtoStatus = typeof UpdatePcfRfCountSheetStatusDtoStatus[keyof typeof UpdatePcfRfCountSheetStatusDtoStatus];
+
+
+export const UpdatePcfRfCountSheetStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  CANCELLED: 'CANCELLED',
+  SAVED: 'SAVED',
+} as const;
+
+export interface UpdatePcfRfCountSheetStatusDto {
+  /** DRAFT recalls a For Approval or Disapproved sheet (or reopens a Saved one when approval is off). CANCELLED cancels. SAVED uncancels. */
+  status: UpdatePcfRfCountSheetStatusDtoStatus;
+}
+
+export interface PcfRfCountSheetDeleteResponseDto {
   message: string;
 }
 
@@ -23623,6 +23878,60 @@ export type TermsMaintenanceControllerFindOptionsV1IncludeHours = typeof TermsMa
 export const TermsMaintenanceControllerFindOptionsV1IncludeHours = {
   true: 'true',
   false: 'false',
+} as const;
+
+export type CurrencyDenominationControllerListV1Params = {
+currencyCode?: string;
+};
+
+export type PcfRfFundControllerFindAllV1Params = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+fundType?: PcfRfFundControllerFindAllV1FundType;
+isActive?: boolean;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+sortBy?: PcfRfFundControllerFindAllV1SortBy;
+sortOrder?: PcfRfFundControllerFindAllV1SortOrder;
+};
+
+export type PcfRfFundControllerFindAllV1FundType = typeof PcfRfFundControllerFindAllV1FundType[keyof typeof PcfRfFundControllerFindAllV1FundType];
+
+
+export const PcfRfFundControllerFindAllV1FundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type PcfRfFundControllerFindAllV1SortBy = typeof PcfRfFundControllerFindAllV1SortBy[keyof typeof PcfRfFundControllerFindAllV1SortBy];
+
+
+export const PcfRfFundControllerFindAllV1SortBy = {
+  fundCode: 'fundCode',
+  fundName: 'fundName',
+  fundType: 'fundType',
+  authorizedAmount: 'authorizedAmount',
+  location: 'location',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type PcfRfFundControllerFindAllV1SortOrder = typeof PcfRfFundControllerFindAllV1SortOrder[keyof typeof PcfRfFundControllerFindAllV1SortOrder];
+
+
+export const PcfRfFundControllerFindAllV1SortOrder = {
+  asc: 'asc',
+  desc: 'desc',
 } as const;
 
 export type ProjectMaintenanceControllerFindAllV1Params = {
@@ -28613,19 +28922,40 @@ export type PettyCashReplenishmentControllerRecordViewV1Params = {
 mode?: string;
 };
 
-export type CountSheetControllerSuggestSheetNumberV1Params = {
+export type PcfRfCountSheetControllerSuggestSheetNumberV1Params = {
 branchUnitId?: number;
 };
 
-export type CountSheetControllerFindUnreimbursedPcvsV1Params = {
-search?: string;
+export type PcfRfCountSheetControllerFindUnreleasedChecksV1Params = {
+custodianPartyId: string;
 };
 
-export type CountSheetControllerFindUnreimbursedRevolvingFundsV1Params = {
-search?: string;
+export type PcfRfCountSheetControllerFindOutstandingVouchersV1Params = {
+fundType: PcfRfCountSheetControllerFindOutstandingVouchersV1FundType;
+custodianPartyId: string;
 };
 
-export type CountSheetControllerFindAllV1Params = {
+export type PcfRfCountSheetControllerFindOutstandingVouchersV1FundType = typeof PcfRfCountSheetControllerFindOutstandingVouchersV1FundType[keyof typeof PcfRfCountSheetControllerFindOutstandingVouchersV1FundType];
+
+
+export const PcfRfCountSheetControllerFindOutstandingVouchersV1FundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type PcfRfCountSheetControllerFindDuplicatesV1Params = {
+/**
+ * PCF/RF fund ID
+ */
+fundId: string;
+countDate: string;
+/**
+ * The sheet being edited, left out of the result
+ */
+excludeId?: string;
+};
+
+export type PcfRfCountSheetControllerFindAllV1Params = {
 /**
  * Page number
  * @minimum 1
@@ -28663,13 +28993,13 @@ sortBy?: string;
 /**
  * Sort direction
  */
-sortOrder?: CountSheetControllerFindAllV1SortOrder;
+sortOrder?: PcfRfCountSheetControllerFindAllV1SortOrder;
 };
 
-export type CountSheetControllerFindAllV1SortOrder = typeof CountSheetControllerFindAllV1SortOrder[keyof typeof CountSheetControllerFindAllV1SortOrder];
+export type PcfRfCountSheetControllerFindAllV1SortOrder = typeof PcfRfCountSheetControllerFindAllV1SortOrder[keyof typeof PcfRfCountSheetControllerFindAllV1SortOrder];
 
 
-export const CountSheetControllerFindAllV1SortOrder = {
+export const PcfRfCountSheetControllerFindAllV1SortOrder = {
   asc: 'asc',
   desc: 'desc',
 } as const;
@@ -29067,6 +29397,8 @@ page?: number;
 limit?: number;
 };
 
+// Kept from the previous generated client: the backend warehouse-stock controller has no Swagger response types yet,
+// so Orval does not generate these. Remove once the backend declares them.
 export interface WarehouseStockItemResponseDto {
   id: string;
   warehouseId: string;

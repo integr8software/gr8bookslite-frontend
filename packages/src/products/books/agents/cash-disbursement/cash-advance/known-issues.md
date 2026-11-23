@@ -4,7 +4,7 @@ Issue IDs K1–K13 from the initial investigation are preserved under their prim
 
 ## K4 — Authorization and branch checks differ by entry point
 
-CA basic create/update/find-one service methods check company access but lack explicit owning-module CREATE/UPDATE/VIEW calls. Fund approval-history/audit/view methods are not uniform with list/detail VIEW checks. Count Sheet PCV lookup lacks the CS VIEW check present in RF lookup. Fund record find-one/edit/status paths commonly select company/ID without explicit user branch membership; branch validation often checks active unit, not membership.
+CA basic create/update/find-one service methods check company access but lack explicit owning-module CREATE/UPDATE/VIEW calls. Fund approval-history/audit/view methods are not uniform with list/detail VIEW checks. PCF/RF Count Sheet PCV lookup lacks the CS VIEW check present in RF lookup. Fund record find-one/edit/status paths commonly select company/ID without explicit user branch membership; branch validation often checks active unit, not membership.
 
 **Evidence:** owning services and `gr8bookslite-backend/src/common/utils/module-permissions.util.ts`; CA settlement `advance` has an explicit branch-membership check.
 

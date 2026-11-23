@@ -41,6 +41,8 @@ import { DisbursementVoucherReportPreview } from "@gr8books/frontend/products/bo
 import { AppSkeleton, AppSkeletonCard } from "@gr8books/frontend/shared/ui/feedback/AppSkeleton";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
+import { useDisbursementVoucherCheckRelease } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherCheckRelease";
+import { DisbursementVoucherCheckReleasePanel } from "./DisbursementVoucherCheckReleasePanel";
 
 import {
   type ModuleReferenceRow,
@@ -140,6 +142,11 @@ function DisbursementVoucherActionShell({
 }
 function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
   const { approvalHistory, auditTrail } = useDisbursementVoucherApprovalAudit(voucherAction.existingVoucher);
+  // Check release is recorded on saved vouchers only (view mode).
+  const checkRelease = useDisbursementVoucherCheckRelease(
+    voucherAction.isReadonly ? voucherAction.existingVoucher?.id : undefined,
+    voucherAction.values.partyName,
+  );
   const router = useRouter();
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
   const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
@@ -515,7 +522,15 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onUpdateEntry={voucherAction.handleUpdateEntry}
         onUpdateEntryFields={voucherAction.handleUpdateEntryFields}
       />
-      <TransactionSection number={hasCashAdvanceSummary ? 7 : isCashAdvanceFlow ? 6 : 7} title="Attachments, Approval & Audit" collapsible flush>
+      {checkRelease.checks.length > 0 ? (
+        <DisbursementVoucherCheckReleasePanel number={hasCashAdvanceSummary ? 7 : isCashAdvanceFlow ? 6 : 7} state={checkRelease} />
+      ) : null}
+      <TransactionSection
+        number={(hasCashAdvanceSummary ? 7 : isCashAdvanceFlow ? 6 : 7) + (checkRelease.checks.length > 0 ? 1 : 0)}
+        title="Attachments, Approval & Audit"
+        collapsible
+        flush
+      >
         <ModuleApprovalAuditPanel
           compact
           layout="three-column"

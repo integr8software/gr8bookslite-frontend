@@ -1,154 +1,87 @@
 "use client";
 
-import React from "react";
-import { Plus, Trash2 } from "lucide-react";
-import type { PettyCashCountCheckItem } from "@gr8books/frontend/products/books/types/cash-disbursement/count-sheet/CountSheetTypes";
-import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
-import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import Link from "next/link";
+import { DisbursementVoucherLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { PcfRfCountSheetUnreleasedChecksEmptyText } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import type { PcfRfCountSheetCheckItem } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
-type ChecksOnHandGridProps = {
-  checks: PettyCashCountCheckItem[];
-  onChange: (updated: PettyCashCountCheckItem[]) => void;
-  defaultBank?: string | null;
-  readOnly?: boolean;
-};
-
-export function ChecksOnHandGrid({
+/** Read-only unreleased checks in the required column order: Date, DV No., Bank, Check No., Payee, Amt. */
+export function PcfRfCountSheetUnreleasedChecksTable({
   checks,
-  onChange,
-  defaultBank = null,
-  readOnly = false,
-}: ChecksOnHandGridProps) {
-  const handleAddCheck = () => {
-    const newCheck: PettyCashCountCheckItem = {
-      bankPayee: defaultBank || "",
-      checkNo: "",
-      checkDate: new Date().toISOString().slice(0, 10),
-      amount: 0,
-    };
-    onChange([...checks, newCheck]);
-  };
-
-  const handleRemoveCheck = (index: number) => {
-    const updated = checks.filter((_, i) => i !== index);
-    onChange(updated);
-  };
-
-  const handleFieldChange = (index: number, field: "bankPayee" | "checkNo" | "amount", value: string) => {
-    const updated = [...checks];
-    updated[index] = {
-      ...updated[index],
-      [field]: field === "amount" ? parseMoneyNumberInput(value) : value,
-    };
-    onChange(updated);
-  };
-
-  const totalChecksOnHand = checks.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
-
+  total,
+  error,
+  isLoading = false,
+  emptyText = PcfRfCountSheetUnreleasedChecksEmptyText,
+  currency = "PHP",
+}: {
+  checks: PcfRfCountSheetCheckItem[];
+  total: number;
+  error?: string | null;
+  isLoading?: boolean;
+  emptyText?: string;
+  currency?: string;
+}) {
   return (
-    <div className="flex h-full flex-col bg-white">
-      <div className="flex justify-end border-b border-darknavy/10 px-3 py-2">
-        {!readOnly && (
-          <button
-            type="button"
-            onClick={handleAddCheck}
-            className="inline-flex h-8 items-center gap-1 rounded-md border border-darknavy/15 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm hover:bg-offwhite"
-          >
-            <Plus className="w-3 h-3" />
-            Add Check
-          </button>
-        )}
-      </div>
-
-      <div className="flex-1 overflow-auto">
-        <table className="w-full min-w-[27rem] text-sm border-collapse">
-          <thead>
-            <tr className="bg-darknavy/10 border-b border-darknavy/20 text-darknavy font-semibold">
-              <th className="py-1.5 px-3 text-left border-r border-slate-200">Bank / Payee</th>
-              <th className="py-1.5 px-3 text-left border-r border-slate-200 w-28">Check No.</th>
-              <th className="py-1.5 px-3 text-right w-28">Amount (₱)</th>
-              {!readOnly && <th className="py-1.5 px-2 text-center w-10"></th>}
+    <div className="overflow-x-auto bg-white">
+      <table className="w-full min-w-[40rem] border-collapse text-sm text-darknavy">
+        <caption className="sr-only">Unreleased checks of the custodian</caption>
+        <thead>
+          <tr className="border-b border-darknavy/20 bg-darknavy/10 font-semibold">
+            <th scope="col" className="w-28 px-3 py-2 text-left">Date</th>
+            <th scope="col" className="w-32 px-3 py-2 text-left">DV No.</th>
+            <th scope="col" className="px-3 py-2 text-left">Bank</th>
+            <th scope="col" className="w-28 px-3 py-2 text-left">Check No.</th>
+            <th scope="col" className="px-3 py-2 text-left">Payee</th>
+            <th scope="col" className="w-36 px-3 py-2 text-right">Amt. ({currency})</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-darknavy/5">
+          {error ? (
+            <tr>
+              <td colSpan={6} role="alert" className="px-3 py-5 text-center text-coralpink">
+                {error}
+              </td>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {checks.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={readOnly ? 3 : 4}
-                  className="py-6 text-center text-slate-400 italic font-medium"
-                >
-                  No checks on hand recorded.
-                </td>
-              </tr>
-            ) : (
-              checks.map((item, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-1 px-2 border-r border-slate-200">
-                    {readOnly ? (
-                      <span className="font-medium text-slate-700">{item.bankPayee || "-"}</span>
-                    ) : (
-                      <input
-                        type="text"
-                        value={item.bankPayee}
-                        placeholder={defaultBank || "Bank / Payee"}
-                        onChange={(e) => handleFieldChange(idx, "bankPayee", e.target.value)}
-                        className="w-full py-0.5 px-2 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
-                      />
-                    )}
-                  </td>
-                  <td className="py-1 px-2 border-r border-slate-200">
-                    {readOnly ? (
-                      <span className="font-medium text-slate-700">{item.checkNo || "-"}</span>
-                    ) : (
-                      <input
-                        type="text"
-                        value={item.checkNo}
-                        placeholder="000123"
-                        onChange={(e) => handleFieldChange(idx, "checkNo", e.target.value)}
-                        className="w-full py-0.5 px-2 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-800"
-                      />
-                    )}
-                  </td>
-                  <td className="py-1 px-2 text-right">
-                    {readOnly ? (
-                      <span className="font-semibold text-slate-800">
-                        {Number(item.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </span>
-                    ) : (
-                      <MoneyNumberField
-                        value={item.amount === 0 ? "" : String(item.amount)}
-                        aria-label={`Check ${idx + 1} amount`}
-                        placeholder="0.00"
-                        onValueChange={(value) => handleFieldChange(idx, "amount", value)}
-                        className="h-8 w-full border border-darknavy/15 bg-white px-2 text-right font-semibold text-darknavy outline-none focus:ring-2 focus:ring-skyblue/35"
-                      />
-                    )}
-                  </td>
-                  {!readOnly && (
-                    <td className="py-1 px-1 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCheck(idx)}
-                        className="text-slate-400 hover:text-rose-600 p-1 rounded hover:bg-rose-50 transition-colors"
-                        title="Remove row"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
+          ) : checks.length === 0 ? (
+            <tr>
+              <td colSpan={6} className="px-3 py-5 text-center text-darknavy/55">
+                {isLoading ? "Loading unreleased checks..." : emptyText}
+              </td>
+            </tr>
+          ) : (
+            checks.map((check, index) => (
+              <tr key={`${check.dvId ?? "manual"}-${check.checkNo}-${index}`} className="hover:bg-skyblue/5">
+                <td className="px-3 py-1.5">{formatTransactionDisplayDate(check.checkDate) || "-"}</td>
+                <td className="px-3 py-1.5 font-semibold">
+                  {check.dvId ? (
+                    <Link href={`${DisbursementVoucherLink}/view/${check.dvId}`} className="text-skyblue hover:underline">
+                      {check.dvNo}
+                    </Link>
+                  ) : (
+                    (check.dvNo ?? "-")
                   )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="bg-offwhite/70 border-t border-darknavy/20 px-3 py-2.5 flex items-center justify-between font-bold text-darknavy">
-        <span>Total Checks On Hand</span>
-        <span className="text-darknavy font-extrabold text-sm">
-          ₱{totalChecksOnHand.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-        </span>
-      </div>
+                </td>
+                <td className="px-3 py-1.5">{check.bankName || check.bankPayee || "-"}</td>
+                <td className="px-3 py-1.5 tabular-nums">{check.checkNo}</td>
+                <td className="px-3 py-1.5">{check.payee || "-"}</td>
+                <td className="px-3 py-1.5 text-right font-medium tabular-nums">{formatAmount(check.amount)}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+        <tfoot>
+          <tr className="border-t border-darknavy/20 bg-offwhite/70 font-bold">
+            <td colSpan={5} className="px-3 py-2.5 text-right">
+              Total Unreleased Checks
+            </td>
+            <td className="px-3 py-2.5 text-right tabular-nums">
+              {currency} {formatAmount(total)}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   );
 }

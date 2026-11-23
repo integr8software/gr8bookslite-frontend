@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
-import { CountSheetReportDetailPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/count-sheet/overview/CountSheetReportDetailPage";
+import { PcfRfCountSheetViewPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetViewPage";
 
-const PageTitle = "View Count Sheet";
+const PageTitle = "View PCF/RF Count Sheet";
 
 export const metadata: Metadata = {
   title: `${PageTitle} | ${AppName}`,
   description: `${PageTitle} page for ${AppName}.`,
 };
 
-export default function CashDisbursementCountSheetViewPage() {
-  return <CountSheetReportDetailPage />;
+export default function CashDisbursementPcfRfCountSheetViewPage() {
+  return <PcfRfCountSheetViewPage />;
 }

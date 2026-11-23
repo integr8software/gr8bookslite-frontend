@@ -137,9 +137,9 @@ const fields: CustomizeReportField[] = [
     align: "left",
   }),
 
-  // Section B: Checks On Hand Banner
+  // Section B: Unreleased Checks Banner
   field("sec-b-title", "Section B Title", 415, 202, 370, 20, {
-    value: "B. CHECKS ON HAND",
+    value: "B. UNRELEASED CHECKS",
     backgroundColor: headerBlue,
     bold: true,
     fontSize: 9,
@@ -152,7 +152,7 @@ const fields: CustomizeReportField[] = [
   field("col-a-amt", "Amount Header", 245, 222, 150, 18, { value: "Amount (₱)", bold: true, align: "center", backgroundColor: "#f8fafc" }),
 
   // Section B Column Headers
-  field("col-b-bank", "Bank Header", 415, 222, 150, 18, { value: "Bank / Payee", bold: true, align: "center", backgroundColor: "#f8fafc" }),
+  field("col-b-bank", "Bank Header", 415, 222, 150, 18, { value: "DV No. / Bank", bold: true, align: "center", backgroundColor: "#f8fafc" }),
   field("col-b-checkno", "Check No Header", 565, 222, 100, 18, { value: "Check No.", bold: true, align: "center", backgroundColor: "#f8fafc" }),
   field("col-b-amt", "Amount Header", 665, 222, 120, 18, { value: "Amount (₱)", bold: true, align: "center", backgroundColor: "#f8fafc" }),
 
@@ -160,13 +160,13 @@ const fields: CustomizeReportField[] = [
   field("sec-a-total-lbl", "Total Cash On Hand Label", 35, 412, 210, 22, { value: "Total Cash On Hand", bold: true }),
   field("sec-a-total-val", "Total Cash On Hand", 245, 412, 145, 22, { binding: "totalCashOnHand", bold: true, align: "right" }),
 
-  // Section B Checks Rows Summary
-  field("sec-b-total-lbl", "Total Checks On Hand Label", 420, 412, 210, 22, { value: "Total Checks On Hand", bold: true }),
-  field("sec-b-total-val", "Total Checks On Hand", 630, 412, 150, 22, { binding: "totalChecksOnHand", bold: true, align: "right" }),
+  // Section B Unreleased Checks Summary
+  field("sec-b-total-lbl", "Total Unreleased Checks Label", 420, 412, 210, 22, { value: "Total Unreleased Checks", bold: true }),
+  field("sec-b-total-val", "Total Unreleased Checks", 630, 412, 150, 22, { binding: "totalUnreleasedChecks", bold: true, align: "right" }),
 
-  // Combined Highlight Ribbon: Total Cash & Checks On Hand (A + B)
+  // Combined Highlight Ribbon: Total Cash & Unreleased Checks (A + B)
   field("ab-ribbon-bg", "Total A+B Background", 310, 442, 475, 34, { value: "", backgroundColor: paleBlue, zIndex: 0 }),
-  field("ab-ribbon-lbl", "Total A+B Label", 325, 450, 310, 20, { value: "TOTAL CASH & CHECKS ON HAND (A + B)", bold: true, fontSize: 11, color: navy }),
+  field("ab-ribbon-lbl", "Total A+B Label", 325, 450, 310, 20, { value: "TOTAL CASH & UNRELEASED CHECKS (A + B)", bold: true, fontSize: 11, color: navy }),
   field("ab-ribbon-val", "Total A+B Value", 640, 450, 140, 20, { binding: "totalCashAndChecks", bold: true, fontSize: 12, align: "right", color: navy }),
 
   // Section C: Outstanding PCVs Banner
@@ -199,7 +199,7 @@ const fields: CustomizeReportField[] = [
   field("col-d-part", "Particulars Header", 30, 674, 215, 18, { value: "Particulars", bold: true, align: "center", backgroundColor: "#f8fafc" }),
   field("col-d-amt", "Amount Header", 245, 674, 150, 18, { value: "Amount (₱)", bold: true, align: "center", backgroundColor: "#f8fafc" }),
 
-  field("sum-cash-lbl", "Total Cash & Checks Label", 35, 694, 205, 18, { value: "Total Cash & Checks on Hand" }),
+  field("sum-cash-lbl", "Total Cash & Unreleased Checks Label", 35, 694, 205, 18, { value: "Total Cash & Unreleased Checks" }),
   field("sum-cash-val", "Total Cash & Checks Value", 245, 694, 145, 18, { binding: "totalCashAndChecks", align: "right" }),
 
   field("sum-pcv-lbl", "Less Vouchers Label", 35, 712, 205, 18, { binding: "outstandingLessLabel" }),
@@ -310,7 +310,7 @@ const lines: CustomizeReportLine[] = [
   line("sig-line-app", 560, 852, 200, false, 1, "#64748b"),
 ];
 
-export const CountSheetStandardDocumentPreset: CustomizeReportLayout = {
+export const PcfRfCountSheetStandardDocumentPreset: CustomizeReportLayout = {
   fields,
   lines,
   pageSetup,
@@ -333,7 +333,7 @@ function getSignatory(signatories: FormSignatoryRow[], label: string) {
   return signatories.find((row) => row.label.toLowerCase().includes(label)) ?? null;
 }
 
-export function createCountSheetReportData(
+export function createPcfRfCountSheetReportData(
   values: Partial<Record<
     "currency" | "fundType" | "companyName" | "companyAddress" | "companyTinLine" | "companyContactLine" | "logoImageUrl" |
     "pettyCashFundName" | "custodianName" | "fundCode" | "countedBy" | "countDate" | "countTime" |
@@ -341,7 +341,7 @@ export function createCountSheetReportData(
     "witnessedByName" | "witnessedByTitle" | "witnessedAt" | "approvedByName" | "approvedByTitle" |
     "approvedAt", string
   >> & Partial<Record<
-    "totalCashOnHand" | "totalChecksOnHand" | "totalCashAndChecks" | "totalOutstandingPcvs" |
+    "totalCashOnHand" | "totalUnreleasedChecks" | "totalCashAndChecks" | "totalOutstandingPcvs" |
     "actualPettyCashOnHand" | "authorizedFundAmount" | "overShortAmount", string | number
   >> & { denominations?: unknown[]; checks?: unknown[]; vouchers?: unknown[] } = {},
   company?: WorkspaceCompanyRecord,
@@ -378,7 +378,7 @@ export function createCountSheetReportData(
     location: values.location || "Head Office",
     remarks: values.remarks || "For replenishment",
     totalCashOnHand: money(values.totalCashOnHand ?? 4910, currency),
-    totalChecksOnHand: money(values.totalChecksOnHand ?? 810, currency),
+    totalUnreleasedChecks: money(values.totalUnreleasedChecks ?? 810, currency),
     totalCashAndChecks: money(values.totalCashAndChecks ?? 5720, currency),
     totalOutstandingPcvs: money(values.totalOutstandingPcvs ?? 700, currency),
     actualPettyCashOnHand: money(values.actualPettyCashOnHand ?? 5020, currency),

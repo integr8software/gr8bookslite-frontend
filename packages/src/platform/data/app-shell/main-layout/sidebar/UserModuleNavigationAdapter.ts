@@ -85,11 +85,17 @@ export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNav
 }
 
 function mapItem(item: AuthUserModuleItem): MainNavigationItem {
-  if (item.moduleCode === "CS" || item.key === "cash-disbursement-petty-cash-count-sheet") {
+  // PCF/RF Count Sheet (PRCS). The old Count Sheet code and keys may still arrive in saved sidebar payloads during the rename.
+  if (
+    item.moduleCode === "PRCS" ||
+    item.moduleCode === "CS" ||
+    item.key === "cash-disbursement-count-sheet" ||
+    item.key === "cash-disbursement-petty-cash-count-sheet"
+  ) {
     return {
-      key: "cash-disbursement-count-sheet",
-      label: "Count Sheet",
-      href: "/books/cash-disbursement/count-sheet",
+      key: "cash-disbursement-pcf-rf-count-sheet",
+      label: "PCF/RF Count Sheet",
+      href: "/books/cash-disbursement/pcf-rf-count-sheet",
       accessKey: getAccessKey(item),
       permissionCode: item.permissionCode ?? undefined,
       requiredActions: item.requiredActions?.includes("view") ? ["view"] : undefined,

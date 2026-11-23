@@ -1,462 +1,303 @@
 "use client";
-import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle, FileText, Printer, Save, Trash2 } from "lucide-react";
-import toast from "react-hot-toast";
-import type {
-  PettyCashCountCheckItem,
-  PettyCashCountDenominationItem,
-  CountSheetFormValues,
-  PettyCashCountVoucherItem,
-} from "@gr8books/frontend/products/books/types/cash-disbursement/count-sheet/CountSheetTypes";
+import Link from "next/link";
+import { AlertTriangle, ArrowLeft, CheckCircle, FileText, Printer, RefreshCw, Save } from "lucide-react";
 import {
-  DefaultCountSheetFormValues,
-  CountSheetFundTypeOptions,
-  CountSheetListLink,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/count-sheet/CountSheetConstants";
-import {
-  createCountSheet,
-  fetchDefaultBank,
-  fetchSuggestedSheetNumber,
-  updateCountSheet,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/count-sheet/CountSheetApi";
-import { CashDenominationGrid } from "../components/CashDenominationGrid";
-import { ChecksOnHandGrid } from "../components/ChecksOnHandGrid";
-import { UnreimbursedPcvModal } from "../components/UnreimbursedPcvModal";
-import { CountSheetSummaryCard } from "../components/CountSheetSummaryCard";
-import { CountSheetPrintView } from "../components/CountSheetPrintView";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
-import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
+  PcfRfCountSheetFundTypeLabels,
+  PcfRfCountSheetHref,
+  PcfRfCountSheetStatusLabels,
+  PcfRfCountSheetVoucherLabels,
+  PcfRfFundHref,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import { formatPcfRfCountTime } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
+import { usePcfRfCountSheetFormPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetFormPage";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { TransactionDateInput, TransactionField, TransactionFieldClassName } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
-import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
-import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
-import { useCashAdvanceEmployeeOptions } from "@gr8books/frontend/products/books/hooks/party-management/useCashAdvanceEmployeeOptions";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
-import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { PcfRfCountSheetDenominationTable } from "./PcfRfCountSheetDenominationTable";
+import { PcfRfCountSheetOutstandingVouchersTable } from "./PcfRfCountSheetOutstandingVouchersTable";
+import { PcfRfCountSheetPrintView } from "./PcfRfCountSheetPrintView";
+import { PcfRfCountSheetSummaryCard } from "./PcfRfCountSheetSummaryCard";
+import { PcfRfCountSheetUnreleasedChecksTable } from "./PcfRfCountSheetUnreleasedChecksTable";
 
-type CountSheetFormProps = {
-  initialValues?: CountSheetFormValues;
-  isEdit?: boolean;
-};
+const money = (amount: number, deduction = false) => `${deduction ? "− " : ""}PHP ${formatAmount(amount)}`;
 
-export function CountSheetForm({
-  initialValues,
-  isEdit = false,
-}: CountSheetFormProps) {
-  const router = useRouter();
-  const accessToken = useAppStore((state) => state.accessToken);
-  const currentUserName = useAuthProfileQuery({ accessToken }).data?.user.name.trim() ?? "";
-  const { employeeOptions } = useCashAdvanceEmployeeOptions("count-sheet");
-  const [form, setForm] = useState<CountSheetFormValues>(
-    initialValues || { ...DefaultCountSheetFormValues },
+export function PcfRfCountSheetFormPage() {
+  const page = usePcfRfCountSheetFormPage();
+  const { values, totals } = page;
+  const fundLabel = PcfRfCountSheetFundTypeLabels[values.fundType];
+  const voucherLabels = PcfRfCountSheetVoucherLabels[values.fundType];
+
+  if (page.recordError) {
+    return <p role="alert" className="rounded-lg border border-coralpink/30 bg-coralpink/5 p-6 text-sm text-coralpink">{page.recordError}</p>;
+  }
+  if (page.isRecordLoading) return <p className="p-6 text-sm text-darknavy/60">Loading PCF/RF Count Sheet...</p>;
+  // A sheet that is no longer editable is redirected to its view page by the hook.
+  if (page.isReadOnlyRecord) return <p className="p-6 text-sm text-darknavy/60">Opening the read-only PCF/RF Count Sheet...</p>;
+
+  const fundOptions = page.fundOptions.map((fund) => ({
+    value: fund.id,
+    name: fund.isActive ? fund.fundName : `${fund.fundName} (inactive)`,
+    label: fund.fundCode,
+  }));
+
+  const refreshButton = (
+    <button
+      type="button"
+      onClick={page.refreshSources}
+      disabled={!page.isLive || page.sources.isFetching}
+      className={moduleHeaderActionClassNames.secondary}
+      title="Pull the latest unreleased checks and outstanding vouchers. The server pulls them again when you save."
+    >
+      <RefreshCw className={`h-4 w-4 ${page.sources.isFetching ? "animate-spin" : ""}`} aria-hidden="true" />
+      Refresh
+    </button>
   );
-  const custodianOptions = Array.from(new Set([currentUserName, form.custodianName, ...employeeOptions.map((employee) => employee.partyName)].filter(Boolean)))
-    .map((name) => ({ name, value: name }));
-  const [defaultBank, setDefaultBank] = useState<string | null>(null);
-  const [isPcvModalOpen, setIsPcvModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showPrintModal, setShowPrintModal] = useState(false);
-  const [isManualNumbering, setIsManualNumbering] = useState(false);
-
-  useEffect(() => {
-    if (!isEdit && currentUserName) {
-      setForm((current) => current.custodianName.trim() ? current : { ...current, custodianName: currentUserName });
-    }
-  }, [currentUserName, isEdit]);
-
-  // Initialize Default Bank and Suggest Sheet No
-  useEffect(() => {
-    fetchDefaultBank()
-      .then((res) => {
-        if (res?.defaultBank) {
-          setDefaultBank(res.defaultBank);
-        }
-      })
-      .catch((err) => console.error("Error fetching default bank", err));
-
-    fetchSuggestedSheetNumber()
-      .then((res) => {
-        setIsManualNumbering(res.inputMode === "MANUAL");
-        if (!isEdit && res.sheetNo) {
-          setForm((prev) => ({ ...prev, sheetNo: res.sheetNo }));
-        }
-      })
-      .catch((err) => console.error("Error suggesting sheet number", err));
-  }, [isEdit]);
-
-  // Real-time auto-reconciliation calculation
-  const totalCashOnHand = form.denominations.reduce((sum, d) => sum + (d.amount || 0), 0);
-  const totalChecksOnHand = form.checks.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
-  const totalCashAndChecks = Number((totalCashOnHand + totalChecksOnHand).toFixed(2));
-  const totalOutstandingPcvs = form.vouchers.reduce((sum, v) => sum + (Number(v.amount) || 0), 0);
-  const actualPettyCashOnHand = Number((totalCashAndChecks - totalOutstandingPcvs).toFixed(2));
-  const overShortAmount = Number((actualPettyCashOnHand - (form.authorizedFundAmount || 0)).toFixed(2));
-
-  // Sync calculated totals to form state
-  const handleDenominationsChange = (updated: PettyCashCountDenominationItem[]) => {
-    const cashTotal = updated.reduce((sum, d) => sum + (d.amount || 0), 0);
-    const combined = Number((cashTotal + totalChecksOnHand).toFixed(2));
-    const actual = Number((combined - totalOutstandingPcvs).toFixed(2));
-    const overShort = Number((actual - (form.authorizedFundAmount || 0)).toFixed(2));
-
-    setForm((prev) => ({
-      ...prev,
-      denominations: updated,
-      totalCashOnHand: cashTotal,
-      totalCashAndChecks: combined,
-      actualPettyCashOnHand: actual,
-      overShortAmount: overShort,
-    }));
-  };
-
-  const handleChecksChange = (updated: PettyCashCountCheckItem[]) => {
-    const checksTotal = updated.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
-    const combined = Number((totalCashOnHand + checksTotal).toFixed(2));
-    const actual = Number((combined - totalOutstandingPcvs).toFixed(2));
-    const overShort = Number((actual - (form.authorizedFundAmount || 0)).toFixed(2));
-
-    setForm((prev) => ({
-      ...prev,
-      checks: updated,
-      totalChecksOnHand: checksTotal,
-      totalCashAndChecks: combined,
-      actualPettyCashOnHand: actual,
-      overShortAmount: overShort,
-    }));
-  };
-
-  const handleApplyVouchers = (selected: PettyCashCountVoucherItem[]) => {
-    const pcvsTotal = selected.reduce((sum, v) => sum + (Number(v.amount) || 0), 0);
-    const actual = Number((totalCashAndChecks - pcvsTotal).toFixed(2));
-    const overShort = Number((actual - (form.authorizedFundAmount || 0)).toFixed(2));
-
-    setForm((prev) => ({
-      ...prev,
-      vouchers: selected,
-      totalOutstandingPcvs: pcvsTotal,
-      actualPettyCashOnHand: actual,
-      overShortAmount: overShort,
-    }));
-  };
-
-  const handleRemoveVoucher = (index: number) => {
-    const updated = form.vouchers.filter((_, i) => i !== index);
-    const pcvsTotal = updated.reduce((sum, v) => sum + (Number(v.amount) || 0), 0);
-    const actual = Number((totalCashAndChecks - pcvsTotal).toFixed(2));
-    const overShort = Number((actual - (form.authorizedFundAmount || 0)).toFixed(2));
-
-    setForm((prev) => ({
-      ...prev,
-      vouchers: updated,
-      totalOutstandingPcvs: pcvsTotal,
-      actualPettyCashOnHand: actual,
-      overShortAmount: overShort,
-    }));
-  };
-
-  const handleSave = async (status: string) => {
-    if (!form.countDate) {
-      toast.error("Please enter a valid count date.");
-      return;
-    }
-
-    try {
-      setIsSubmitting(true);
-      const payload: CountSheetFormValues = {
-        ...form,
-        totalCashOnHand,
-        totalChecksOnHand,
-        totalCashAndChecks,
-        totalOutstandingPcvs,
-        actualPettyCashOnHand,
-        overShortAmount,
-        status,
-      };
-
-      if (isEdit && form.id) {
-        await updateCountSheet(form.id, payload);
-        toast.success("Count sheet updated successfully.");
-      } else {
-        await createCountSheet(payload);
-        toast.success("Count sheet saved successfully.");
-      }
-      router.push(CountSheetListLink);
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Failed to save count sheet.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   return (
     <div className="grid gap-5 pb-16">
       <ModuleHeader
         variant="panel"
         titleAs="h1"
-        title={isEdit ? `Edit Count Sheet | ${form.sheetNo}` : "Add Count Sheet"}
-        description="Record physical count, checks on hand, and reconcile fund balance."
+        title={page.isEdit ? `Edit ${fundLabel} Count Sheet | ${values.sheetNo}` : `Add ${fundLabel} Count Sheet`}
+        description="Count the fund by denomination and reconcile it with unreleased checks and outstanding vouchers."
         eyebrow={
           <>
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-            Cash disbursement document
+            PCF/RF Count Sheet
           </>
         }
         actionsClassName="items-center justify-end gap-2"
         actions={
           <>
-            <button
-              type="button"
-              onClick={() => router.push(CountSheetListLink)}
-              className={moduleHeaderActionClassNames.secondary}
-            >
+            <button type="button" onClick={page.goBack} className={moduleHeaderActionClassNames.secondary}>
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </button>
-            <button
-              type="button"
-              onClick={() => setShowPrintModal(true)}
-              className={moduleHeaderActionClassNames.secondary}
-            >
+            <button type="button" onClick={page.openPreview} className={moduleHeaderActionClassNames.secondary}>
               <Printer className="h-4 w-4" aria-hidden="true" />
               Preview
             </button>
             <ModuleActionButton
-              disabled={isSubmitting}
+              disabled={page.isSubmitting}
               icon={CheckCircle}
               label="Submit Count Sheet"
-              onAction={() => handleSave("Submitted")}
-              menuItems={[{ icon: Save, label: "Save Draft", onSelect: () => handleSave("Draft") }]}
+              onAction={() => void page.save("FOR_APPROVAL")}
+              menuItems={[{ icon: Save, label: "Save Draft", onSelect: () => void page.save("DRAFT") }]}
             />
           </>
         }
       />
-      <div className="grid min-w-0 gap-5">
+
+      {page.duplicates.length ? (
+        <div role="status" className="flex items-start gap-2 rounded-lg border border-citron/60 bg-citron/15 px-4 py-3 text-sm text-darknavy">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>
+            This fund already has a submitted count on this date:{" "}
+            {page.duplicates.map((duplicate, index) => (
+              <span key={duplicate.id}>
+                {index > 0 ? ", " : ""}
+                <Link href={`${PcfRfCountSheetHref}/view/${duplicate.id}`} className="font-semibold text-skyblue hover:underline">
+                  {duplicate.sheetNo}
+                </Link>{" "}
+                ({formatPcfRfCountTime(duplicate.countTime)})
+              </span>
+            ))}
+            . You can still submit another count.
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid min-w-0 gap-3 xl:grid-cols-2">
         <TransactionSection number={1} title="General Information" collapsible className="transaction-form-panel transaction-compact-fields">
           <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
             <TransactionField compact label="Fund Type" isRequired>
+              <input className={TransactionFieldClassName} value={fundLabel} readOnly aria-readonly="true" />
+            </TransactionField>
+            <TransactionField compact label="Fund" isRequired error={page.errors.fundId ?? page.fundOptionsError ?? undefined}>
               <AppAdvancedDropdown
-                value={form.fundType}
-                options={CountSheetFundTypeOptions}
-                isClearable={false}
-                isSearchable={false}
-                onChange={(value) => {
-                  const fundType = String(value) as CountSheetFormValues["fundType"];
-                  setForm((previous) => ({ ...previous, fundType, pettyCashFundId: undefined,
-                    pettyCashFundName: fundType === "REVOLVING_FUND" ? "Revolving Fund" : "Petty Cash",
-                    fundCode: fundType === "REVOLVING_FUND" ? "RF-001" : "PCF-001", vouchers: [] }));
-                }}
+                value={values.fundId}
+                options={fundOptions}
+                placeholder={page.isFundOptionsLoading ? "Loading funds..." : `Select ${fundLabel.toLowerCase()} fund`}
+                searchPlaceholder="Search fund code or name"
+                emptyMessage="No active funds of this type."
+                onChange={(value) => page.setFund(String(value ?? ""))}
               />
+              {page.hasNoFunds ? (
+                <span className="text-xs text-darknavy/60">
+                  No active {fundLabel.toLowerCase()} funds.{" "}
+                  <Link href={PcfRfFundHref} className="font-semibold text-skyblue hover:underline">
+                    Add one in PCF/RF Fund Maintenance
+                  </Link>
+                  .
+                </span>
+              ) : null}
             </TransactionField>
             <TransactionField compact label="Fund Code">
-              <input className={TransactionFieldClassName} value={form.fundCode} onChange={(event) => setForm({ ...form, fundCode: event.target.value })} />
+              <input className={TransactionFieldClassName} value={values.fundCode} readOnly aria-readonly="true" />
             </TransactionField>
-            <TransactionField compact label="Custodian Name">
+            <TransactionField compact label="Custodian" isRequired error={page.errors.custodianPartyId}>
               <AppAdvancedDropdown
-                value={form.custodianName}
-                options={custodianOptions}
-                placeholder="Select custodian"
-                onChange={(value) => setForm((current) => ({ ...current, custodianName: String(value) }))}
+                value={values.custodianPartyId}
+                options={page.custodianOptions}
+                placeholder={page.isCustodianOptionsLoading ? "Loading employees..." : "Select custodian"}
+                searchPlaceholder="Search employee"
+                emptyMessage="No employees found."
+                onChange={(value) => page.setCustodian(String(value ?? ""))}
               />
+              {page.hasNoLinkedCustodian && !values.custodianPartyId ? (
+                <span className="text-xs text-darknavy/60">Your user is not linked to an employee party. Select the custodian.</span>
+              ) : null}
             </TransactionField>
             <TransactionField compact label="Location">
-              <input className={TransactionFieldClassName} value={form.location} onChange={(event) => setForm({ ...form, location: event.target.value })} />
+              <input className={TransactionFieldClassName} value={values.location} onChange={(event) => page.setField("location", event.target.value)} />
             </TransactionField>
             <TransactionField compact label="Counted By">
-              <input className={TransactionFieldClassName} value={form.countedBy} onChange={(event) => setForm({ ...form, countedBy: event.target.value })} />
+              <input className={TransactionFieldClassName} value={values.countedBy} onChange={(event) => page.setField("countedBy", event.target.value)} />
             </TransactionField>
           </div>
         </TransactionSection>
         <TransactionSection number={2} title="Count Information" collapsible className="transaction-form-panel transaction-compact-fields">
           <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
             <TransactionField compact label="Sheet No.">
-              <input className={TransactionFieldClassName} value={form.sheetNo} placeholder={!isManualNumbering || (isEdit && form.status === "Submitted") ? "" : "Temporary sheet number"} readOnly={!isManualNumbering || (isEdit && form.status === "Submitted")} onChange={(event) => setForm({ ...form, sheetNo: event.target.value })} />
+              <input
+                className={TransactionFieldClassName}
+                value={values.sheetNo}
+                readOnly={!page.isManualNumbering}
+                onChange={(event) => page.setField("sheetNo", event.target.value)}
+              />
             </TransactionField>
-            <TransactionField compact controlId="count-sheet-date" label="Count Date" isRequired>
-              <TransactionDateInput id="count-sheet-date" label="Count Date" value={form.countDate} onChange={(value) => setForm({ ...form, countDate: value })} className={TransactionFieldClassName} />
+            <TransactionField compact controlId="pcf-rf-count-sheet-date" label="Count Date" isRequired error={page.errors.countDate}>
+              <TransactionDateInput
+                id="pcf-rf-count-sheet-date"
+                label="Count Date"
+                value={values.countDate}
+                onChange={(value) => page.setField("countDate", value)}
+                className={TransactionFieldClassName}
+              />
             </TransactionField>
-            <TransactionField compact label="Count Time">
-              <input className={TransactionFieldClassName} value={form.countTime} placeholder="2:00 PM" onChange={(event) => setForm({ ...form, countTime: event.target.value })} />
+            <TransactionField compact controlId="pcf-rf-count-sheet-time" label="Count Time" isRequired error={page.errors.countTime}>
+              <input
+                id="pcf-rf-count-sheet-time"
+                type="time"
+                className={TransactionFieldClassName}
+                value={values.countTime}
+                onChange={(event) => page.setField("countTime", event.target.value)}
+              />
             </TransactionField>
             <TransactionField compact label="Status">
-              <input className={TransactionFieldClassName} value={form.status} readOnly />
+              <input className={TransactionFieldClassName} value={PcfRfCountSheetStatusLabels[values.status]} readOnly />
             </TransactionField>
           </div>
         </TransactionSection>
       </div>
 
-      <div className="grid min-w-0 gap-3 xl:grid-cols-2">
-        <TransactionSection number={3} title="Cash on Hand" collapsible flush className="min-w-0">
-          <CashDenominationGrid denominations={form.denominations} onChange={handleDenominationsChange} />
-        </TransactionSection>
-        <TransactionSection number={4} title="Checks on Hand" collapsible flush className="min-w-0">
-          <ChecksOnHandGrid checks={form.checks} onChange={handleChecksChange} defaultBank={defaultBank} />
-        </TransactionSection>
-      </div>
+      <TransactionSection number={3} title="Denomination Entry" collapsible flush className="min-w-0">
+        {page.isDenominationFallback ? (
+          <p role="status" className="border-b border-darknavy/10 bg-citron/10 px-3 py-2 text-xs text-darknavy">
+            The denomination list could not be loaded; the standard PHP denominations are shown.
+          </p>
+        ) : null}
+        <PcfRfCountSheetDenominationTable denominations={values.denominations} totalCashOnHand={totals.totalCashOnHand} onQuantityChange={page.setQuantity} />
+      </TransactionSection>
 
-      <TransactionSection number={5} title={form.fundType === "REVOLVING_FUND" ? "Outstanding Revolving Funds" : "Outstanding Petty Cash Vouchers"} collapsible flush
-        actions={
-          <button
-            type="button"
-            onClick={() => setIsPcvModalOpen(true)}
-            className={moduleHeaderActionClassNames.secondary}
-          >
-            <FileText className="h-4 w-4" aria-hidden="true" />
-            Select Outstanding {form.fundType === "REVOLVING_FUND" ? "RFs" : "PCVs"}
-          </button>
-        }>
-        <div className="overflow-x-auto">
-        <table className="w-full min-w-[44rem] text-sm">
-          <thead>
-            <tr className="bg-darknavy/10 border-b border-darknavy/20 text-darknavy font-semibold">
-              <th className="py-2 px-3 text-left w-36 border-r border-slate-200">{form.fundType === "REVOLVING_FUND" ? "RF No." : "PCV No."}</th>
-              <th className="py-2 px-3 text-center w-28 border-r border-slate-200">Date</th>
-              <th className="py-2 px-3 text-left border-r border-slate-200">Payee / Particulars</th>
-              <th className="py-2 px-3 text-right w-36">Amount (₱)</th>
-              <th className="py-2 px-2 text-center w-12"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {form.vouchers.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-6 text-center text-slate-400 italic font-medium">
-                  No outstanding vouchers selected. Use the selection button to add vouchers.
-                </td>
-              </tr>
-            ) : (
-              form.vouchers.map((v, i) => (
-                <tr key={i} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-1.5 px-3 border-r border-slate-200 font-semibold text-darknavy">{v.pcvNo}</td>
-                  <td className="py-1.5 px-3 border-r border-slate-200 text-center text-slate-600">{formatTransactionDisplayDate(v.pcvDate) || "-"}</td>
-                  <td className="py-1.5 px-3 border-r border-slate-200 text-slate-800">{v.payeeParticulars}</td>
-                  <td className="py-1.5 px-3 text-right font-semibold text-slate-900">
-                    {Number(v.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </td>
-                  <td className="py-1.5 px-2 text-center">
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveVoucher(i)}
-                      className="text-slate-400 hover:text-rose-600 p-1 rounded hover:bg-rose-50"
-                      title="Remove"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-          <tfoot>
-            <tr className="bg-offwhite/70 border-t border-darknavy/20 font-bold text-darknavy">
-              <td colSpan={3} className="py-2.5 px-3 text-right">
-                Total Outstanding {form.fundType === "REVOLVING_FUND" ? "RFs" : "PCVs"}
-              </td>
-              <td className="py-2.5 px-3 text-right text-darknavy font-extrabold text-sm">
-                ₱{totalOutstandingPcvs.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </td>
-              <td></td>
-            </tr>
-          </tfoot>
-        </table>
-        </div>
+      <TransactionSection number={4} title="Unreleased Checks" collapsible flush className="min-w-0" actions={refreshButton}>
+        <PcfRfCountSheetUnreleasedChecksTable
+          checks={page.checks}
+          total={totals.totalUnreleasedChecks}
+          error={page.sources.checksError}
+          isLoading={page.sources.isFetching}
+          emptyText={values.custodianPartyId ? undefined : "Select the custodian to pull unreleased checks."}
+        />
+      </TransactionSection>
+
+      <TransactionSection number={5} title={voucherLabels.section} collapsible flush className="min-w-0">
+        <PcfRfCountSheetOutstandingVouchersTable
+          fundType={values.fundType}
+          vouchers={page.vouchers}
+          total={totals.totalOutstandingPcvs}
+          error={page.sources.vouchersError}
+          isLoading={page.sources.isFetching}
+        />
       </TransactionSection>
 
       <TransactionTotalsSummary
         number={6}
-        title="Count Sheet Totals"
+        title="PCF/RF Count Sheet Totals"
         rows={[
-          { label: "Cash on Hand", value: formatCountSheetSummaryMoney(totalCashOnHand, "PHP") },
-          { label: "Checks on Hand", value: formatCountSheetSummaryMoney(totalChecksOnHand, "PHP") },
-          { label: "Outstanding Vouchers", value: formatCountSheetSummaryMoney(totalOutstandingPcvs, "PHP", true) },
+          { label: "Cash on Hand", value: money(totals.totalCashOnHand) },
+          { label: "Unreleased Checks", value: money(totals.totalUnreleasedChecks) },
+          { label: "Outstanding Vouchers", value: money(totals.totalOutstandingPcvs, true) },
         ]}
-        totalLabel="Actual Cash on Hand"
-        totalValue={formatCountSheetSummaryMoney(actualPettyCashOnHand, "PHP")}
-        className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
+        totalLabel={voucherLabels.actual}
+        totalValue={money(totals.actualPettyCashOnHand)}
+        className="[&_dd]:text-black [&_dt]:text-black [&_h2]:text-black"
       />
+
       <TransactionSection number={7} title="Reconciliation & Remarks" collapsible flush>
-      <CountSheetSummaryCard
-        fundType={form.fundType}
-        totalCashOnHand={totalCashOnHand}
-        totalChecksOnHand={totalChecksOnHand}
-        totalCashAndChecks={totalCashAndChecks}
-        totalOutstandingPcvs={totalOutstandingPcvs}
-        actualPettyCashOnHand={actualPettyCashOnHand}
-        authorizedFundAmount={form.authorizedFundAmount}
-        overShortAmount={overShortAmount}
-        remarks={form.remarks || ""}
-        onRemarksChange={(remarks) => setForm({ ...form, remarks })}
-        onAuthorizedAmountChange={(val) => {
-          const overShort = Number((actualPettyCashOnHand - val).toFixed(2));
-          setForm({ ...form, authorizedFundAmount: val, overShortAmount: overShort });
-        }}
-      />
+        <PcfRfCountSheetSummaryCard
+          fundType={values.fundType}
+          totalCashOnHand={totals.totalCashOnHand}
+          totalUnreleasedChecks={totals.totalUnreleasedChecks}
+          totalCashAndChecks={totals.totalCashAndChecks}
+          totalOutstandingPcvs={totals.totalOutstandingPcvs}
+          actualPettyCashOnHand={totals.actualPettyCashOnHand}
+          authorizedFundAmount={values.authorizedFundAmount}
+          overShortAmount={totals.overShortAmount}
+          remarks={values.remarks}
+          onRemarksChange={(remarks) => page.setField("remarks", remarks)}
+        />
       </TransactionSection>
 
       <TransactionSection number={8} title="Approval & Audit" collapsible flush>
-        <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Count Sheet" recordId={form.id} isUnsaved={!form.id} showApprovalDetails={false} />
+        <ModuleApprovalAuditPanel compact layout="three-column" moduleName="PCF/RF Count Sheet" recordId={values.id} isUnsaved={!values.id} showApprovalDetails={false} />
       </TransactionSection>
 
-      {/* Unreimbursed PCV Modal */}
-      <UnreimbursedPcvModal
-        fundType={form.fundType}
-        isOpen={isPcvModalOpen}
-        onClose={() => setIsPcvModalOpen(false)}
-        onSelect={handleApplyVouchers}
-        alreadySelectedPcvNos={form.vouchers.map((v) => v.pcvNo)}
+      <AppDialog
+        isOpen={page.isDuplicateConfirmOpen}
+        title="Submit another count for this fund?"
+        description={`${values.fundCode || "This fund"} already has ${page.duplicates.length === 1 ? "a submitted count" : `${page.duplicates.length} submitted counts`} on this date (${page.duplicates
+          .map((duplicate) => duplicate.sheetNo)
+          .join(", ")}). Submit this count as well?`}
+        confirmLabel="Submit Count Sheet"
+        tone="default"
+        isPending={page.isSubmitting}
+        onCancel={page.cancelDuplicateSubmit}
+        onConfirm={page.confirmDuplicateSubmit}
       />
 
-      {/* Print / Preview Modal */}
-      {showPrintModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-auto print:p-0 print:bg-white print:static print:inset-auto">
-          <div className="bg-white rounded-lg shadow-2xl border border-slate-300 w-full max-w-4xl overflow-hidden flex flex-col max-h-[95vh] print:border-none print:shadow-none print:max-h-none print:max-w-none print:w-full">
-            <div className="flex items-center justify-between px-6 py-3 border-b border-slate-200 bg-slate-100 print:hidden">
-              <span className="font-bold text-sm text-slate-800">Print Preview: {form.fundType === "REVOLVING_FUND" ? "Revolving Fund" : "Petty Cash"} Count Sheet</span>
+      {page.isPreviewOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Print preview: ${fundLabel} Count Sheet`}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-black/60 p-4 print:static print:inset-auto print:bg-white print:p-0"
+        >
+          <div className="flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-darknavy/15 bg-white shadow-2xl print:max-h-none print:max-w-none print:border-none print:shadow-none">
+            <div className="flex items-center justify-between border-b border-darknavy/10 bg-offwhite px-6 py-3 print:hidden">
+              <span className="text-sm font-bold text-darknavy">Print Preview: {fundLabel} Count Sheet</span>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded shadow-xs cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  Print Document
+                <button type="button" onClick={() => window.print()} className={moduleHeaderActionClassNames.primary}>
+                  <Printer className="h-4 w-4" aria-hidden="true" />
+                  Print
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowPrintModal(false)}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-800 rounded border border-slate-300 bg-white cursor-pointer"
-                >
+                <button type="button" onClick={page.closePreview} className={moduleHeaderActionClassNames.secondary}>
                   Close
                 </button>
               </div>
             </div>
-            <div className="overflow-auto p-4 flex-1 print:p-0 print:overflow-visible">
-              <CountSheetPrintView
-                data={{
-                  ...form,
-                  totalCashOnHand,
-                  totalChecksOnHand,
-                  totalCashAndChecks,
-                  totalOutstandingPcvs,
-                  actualPettyCashOnHand,
-                  overShortAmount,
-                }}
-              />
+            <div className="flex-1 overflow-auto p-4 print:overflow-visible print:p-0">
+              <PcfRfCountSheetPrintView data={page.printData} />
             </div>
           </div>
         </div>
-      )}
-      </div>
+      ) : null}
     </div>
   );
-}
-
-function formatCountSheetSummaryMoney(amount: number | string, currency: string, deduction = false) {
-  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
 }

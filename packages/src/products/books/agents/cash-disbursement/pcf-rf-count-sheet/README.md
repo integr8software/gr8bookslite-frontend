@@ -1,7 +1,11 @@
-# Count Sheet (CS)
+# PCF/RF Count Sheet (PRCS)
 
-Count Sheet records physical cash/check counts, voucher evidence, authorized amount and over/short for PETTY_CASH and REVOLVING_FUND. It does not replenish funds, reserve source amounts, clear CA or post adjustments.
+PCF/RF Count Sheet (formerly Count Sheet, code `CS`, renamed 2026-11-22 while in development) counts a petty cash fund (PCF) or revolving fund (RF) by denomination and reconciles it with the custodian's unreleased Disbursement Voucher checks and outstanding PCVs/RFs. It does not replenish funds, reserve source amounts, release checks or post adjustments.
 
 [Architecture](architecture.md) · [Database](database.md) · [API](api.md) · [Business rules](business-rules.md) · [Workflows](workflows.md) · [Statuses](statuses.md) · [Permissions](permissions.md) · [Accounting](accounting.md) · [Configuration](configuration.md) · [Testing](testing.md) · [Decisions](decisions.md) · [Known issues](known-issues.md)
 
-Read the business procedure under `packages/src/products/books/agents/cash-disbursement/processes/petty-cash/process.md` or `packages/src/products/books/agents/cash-disbursement/processes/revolving-fund/process.md`. This module owns count data/lifecycle; replenishment and payment are separate modules. Reviewed against source 10 November 2026.
+Business procedures: `packages/src/products/books/agents/cash-disbursement/processes/petty-cash/process.md` and `packages/src/products/books/agents/cash-disbursement/processes/revolving-fund/process.md`. Backend rules: `gr8bookslite-backend/docs/modules/cash-disbursement/pcf-rf-count-sheet/PCF_RF_COUNT_SHEET_DOCUMENTATION.md`.
+
+Fund master: PCF/RF Fund Maintenance (`PRFM`, route `/books/financial-maintenance/pcf-rf-fund`, API `/api/v1/maintenance/financial-management/pcf-rf-funds`). Approval: normal Approval Management setup with module scope `PRCS` (see [Statuses](statuses.md)).
+
+Identity: route `/books/cash-disbursement/pcf-rf-count-sheet`, module code `PRCS`, key `cash-disbursement-pcf-rf-count-sheet`, API `/api/v1/cash-disbursement/pcf-rf-count-sheet`. Legacy `CS`, `cash-disbursement-count-sheet`, `count-sheet` and `petty-cash-count-sheet` links map to it (`UserModuleNavigationAdapter.ts`, `next.config.ts`, customized-report ids).

@@ -1,16 +1,14 @@
-# Count Sheet module workflow
-
-The actual fund-count business activities are in the Petty Cash and Revolving Fund process guides under `packages/src/products/books/agents/cash-disbursement/processes/`.
+# PCF/RF Count Sheet workflow
 
 ```mermaid
 flowchart TD
- A[Choose fund type and enter count] --> B[Server recomputes evidence totals]
- B --> C{Draft or Submitted}
- C -->|Draft| D[Temporary sheet number]
- C -->|Submitted| E[Final sheet number]
- D --> F[Reload edit or submit]
- E --> G[Review report and variance]
- G --> H[Separate investigation or accounting action]
+ A[New PCF/RF Count Sheet: choose Petty Cash or Revolving Fund] --> B[Custodian defaults to logged-in user's employee party]
+ B --> C[Enter whole-number quantities per denomination]
+ B --> D[Server pulls unreleased DV checks and outstanding PCVs/RFs for the custodian]
+ C --> E{Save Draft or Submit}
+ D --> E
+ E -->|Draft| F[Temporary number; lists re-pulled on each save]
+ E -->|Submit| G[Final number; lists frozen]
+ H[DV: Release Check] -.removes check from future pulls.-> D
+ I[PCV/RF included in a valid replenishment] -.removes voucher from future pulls.-> D
 ```
-
-Create/update persist denomination, check and voucher rows transactionally, retaining omitted arrays on partial update. Lookups select unreplenished records by relation presence, not remaining amount. Neither selecting a voucher nor submitting count consumes replenishment availability. Current Submitted edit/delete behavior is permissive as documented in statuses/known issues. No adjustment journal follows automatically.

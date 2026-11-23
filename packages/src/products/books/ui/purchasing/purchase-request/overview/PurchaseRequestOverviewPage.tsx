@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ban, CheckCircle2, ClipboardList, FileClock, Plus, Search, Timer, XCircle } from "lucide-react";
+import { Ban, CheckCircle2, ClipboardList, FileClock, Plus, Search, Timer, Undo2, XCircle } from "lucide-react";
 import {
   PurchaseRequestHref,
   PurchaseRequestStatusFilterOptions,
@@ -65,6 +65,7 @@ export function PurchaseRequestOverviewPage() {
       />
 
       <ModuleStatisticCards
+        className="xl:grid-cols-7"
         compact
         columns="six"
         items={[
@@ -94,6 +95,15 @@ export function PurchaseRequestOverviewPage() {
             tone: "amber",
             isActive: statusFilter === "For Approval",
             onClick: () => setStatusFilter("For Approval"),
+          },
+          {
+            label: "Returned for Revision",
+            value: count("Returned for Revision"),
+            summary: "Needs requester corrections",
+            icon: Undo2,
+            tone: "violet",
+            isActive: statusFilter === "Returned for Revision",
+            onClick: () => setStatusFilter("Returned for Revision"),
           },
           {
             label: "Closed",

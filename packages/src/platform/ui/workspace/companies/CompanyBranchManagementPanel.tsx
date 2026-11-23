@@ -20,6 +20,7 @@ import type {
 import type {
 	WorkspaceCompanyBranchRecord,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
+import { useUsageAddOnAvailabilityQuery } from "@gr8books/frontend/platform/hooks/billing/useUsageAddOnAvailabilityQuery";
 import { AddOnPaymentNotice } from "@gr8books/frontend/platform/ui/billing/AddOnPaymentNotice";
 import { AddOnQuoteSummary } from "@gr8books/frontend/platform/ui/billing/AddOnQuoteSummary";
 import { BillingNoticeDialog } from "@gr8books/frontend/shared/ui/dialogs/BillingNoticeDialog";
@@ -168,6 +169,7 @@ function BranchSummaryCard({
 	onAddBranch: () => void;
 }) {
 	const visibleBranches = branches.slice(0, 3);
+	const { canAddBranch } = useUsageAddOnAvailabilityQuery();
 
 	return (
 		<div className="rounded-lg border border-darknavy/10 bg-offwhite/50 p-4">
@@ -193,7 +195,8 @@ function BranchSummaryCard({
 				<button
 					type="button"
 					onClick={onAddBranch}
-					disabled={isAddBranchOpen}
+					disabled={isAddBranchOpen || !canAddBranch}
+					title={canAddBranch ? undefined : "Additional branches and satellites are not available for purchase right now."}
 					className={`${moduleHeaderActionClassNames.primary} w-full disabled:cursor-not-allowed disabled:opacity-60`}
 				>
 					<Plus className="h-4 w-4" aria-hidden="true" />

@@ -1566,6 +1566,13 @@ export interface ManualCheckoutSessionResponseDto {
   status: ManualCheckoutSessionResponseDtoStatus;
 }
 
+export interface UsageAddOnAvailabilityResponseDto {
+  /** New branches and satellites can be purchased (shared Branch add-on is ACTIVE). */
+  branch: boolean;
+  /** New users can be purchased (User add-on is ACTIVE). */
+  user: boolean;
+}
+
 export type AddOnQuoteDtoPurpose = typeof AddOnQuoteDtoPurpose[keyof typeof AddOnQuoteDtoPurpose];
 
 

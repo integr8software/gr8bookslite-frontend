@@ -55,7 +55,8 @@ import type {
   SubscribeCompanyDto,
   SubscribeCompanyResponseDto,
   UpdateBillingDto,
-  UpdateBillingStatusDto
+  UpdateBillingStatusDto,
+  UsageAddOnAvailabilityResponseDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/frontend/shared/services/api/OrvalApiClient';
@@ -577,6 +578,98 @@ export const useBillingControllerCreateManualCheckoutSessionV1 = <TError = unkno
       return useMutation(getBillingControllerCreateManualCheckoutSessionV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Whether new branches/satellites and users can be purchased
+ */
+export const billingControllerGetUsageAddOnAvailabilityV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<UsageAddOnAvailabilityResponseDto>(
+      {url: `/api/v1/billing/usage-add-ons/availability`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getBillingControllerGetUsageAddOnAvailabilityV1QueryKey = () => {
+    return [
+    `/api/v1/billing/usage-add-ons/availability`
+    ] as const;
+    }
+
+
+export const getBillingControllerGetUsageAddOnAvailabilityV1QueryOptions = <TData = Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBillingControllerGetUsageAddOnAvailabilityV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>> = ({ signal }) => billingControllerGetUsageAddOnAvailabilityV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BillingControllerGetUsageAddOnAvailabilityV1QueryResult = NonNullable<Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>>
+export type BillingControllerGetUsageAddOnAvailabilityV1QueryError = unknown
+
+
+export function useBillingControllerGetUsageAddOnAvailabilityV1<TData = Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>,
+          TError,
+          Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingControllerGetUsageAddOnAvailabilityV1<TData = Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>,
+          TError,
+          Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingControllerGetUsageAddOnAvailabilityV1<TData = Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Whether new branches/satellites and users can be purchased
+ */
+
+export function useBillingControllerGetUsageAddOnAvailabilityV1<TData = Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingControllerGetUsageAddOnAvailabilityV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBillingControllerGetUsageAddOnAvailabilityV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Quote the prorated charge for adding a user or branch to a company
  */
 export const billingControllerGetAddOnQuoteV1 = (

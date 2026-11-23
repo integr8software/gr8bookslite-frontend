@@ -12,6 +12,7 @@ import {
   UserCog,
   Users,
 } from "lucide-react";
+import { useUsageAddOnAvailabilityQuery } from "@gr8books/frontend/platform/hooks/billing/useUsageAddOnAvailabilityQuery";
 import { useWorkspaceCompanyManagementStore } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyManagementStore";
 import type { WorkspaceCompanyUserRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import {
@@ -113,6 +114,8 @@ export function WorkspaceUsersManagementMain() {
     ];
   }, [users]);
 
+  const { canAddUser } = useUsageAddOnAvailabilityQuery();
+
   return (
     <section className="grid gap-5">
       <WorkspaceUsersSpotlightTutorial
@@ -136,7 +139,9 @@ export function WorkspaceUsersManagementMain() {
             type="button"
             data-spotlight-id="workspace-users-add"
             onClick={openAddDrawer}
-            className={moduleHeaderActionClassNames.primary}
+            disabled={!canAddUser}
+            title={canAddUser ? undefined : "Additional users are not available for purchase right now."}
+            className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-60`}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add User

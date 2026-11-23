@@ -10,12 +10,14 @@ import {
   AiAssistantNavigationStartEvent,
 } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import {
+  AiAssistantInitialMessages,
   LoadAiAssistantChatMessages,
   LoadAiAssistantChatOpenState,
   SaveAiAssistantPurchaseOrderPrefill,
   SaveAiAssistantDisbursementVoucherPrefill,
   SaveAiAssistantChatMessages,
   SaveAiAssistantChatOpenState,
+  SaveAiAssistantTransactionPrefill,
   SaveAiAssistantPurchaseRequestPrefill,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { DispatchAiAssistantAction } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantActionDispatcher";
@@ -82,7 +84,49 @@ import {
 } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementNumbering";
 import { fetchPaymentTypes } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeApi";
 import { PaymentTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeQueryKeys";
-import { fetchAccountsPayableVoucherCopyFromCandidates } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
+import {
+  createResponsibilityCenter,
+  fetchResponsibilityCenterClassifications,
+  fetchResponsibilityCenterTypes,
+  fetchResponsibilityCenters,
+} from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterApi";
+import { ResponsibilityCenterInitialFormValues } from "@gr8books/frontend/products/books/data/financial-maintenance/responsibility-center/ResponsibilityCenterData";
+import { validateResponsibilityCenterForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/responsibility-center/ResponsibilityCenterValidation";
+import { ResponsibilityCenterQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterQueryKeys";
+import { fetchJournalVoucherMaintenanceTypes } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
+import { createPaymentVoucherMaintenanceTypeAccountOptions } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherMaintenanceTypeData";
+import { fetchDisbursementTypes } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeApi";
+import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
+import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeTypes";
+import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
+import {
+  applyAssistantDvDisbursementType,
+  createAssistantDvLineDraft,
+  formatAssistantDvLines,
+} from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantDvLineData";
+import {
+  formatAssistantGuidedSummary,
+  getAssistantGuidedProgress,
+} from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantGuidedProgressData";
+import { validateAssistantDvLineDrafts } from "@gr8books/frontend/shared/validations/ai-assistant/AiAssistantDvValidation";
+import type {
+  ResponsibilityCenter,
+  ResponsibilityCenterFormValues,
+} from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+import {
+  fetchAccountsPayableVoucherCopyFromCandidates,
+  fetchAccountsPayableVoucherPostingAccountOptions,
+} from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
+import { ChartsOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
+import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
+import { ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
+import {
+  createAssistantApvLineDraft,
+  formatAssistantApvLines,
+  getActiveAssistantApvAccounts,
+} from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantApvLineData";
+import { validateAssistantApvForm } from "@gr8books/frontend/shared/validations/ai-assistant/AiAssistantApvValidation";
 import { AccountsPayableVoucherQueryKeys } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherQueryKeys";
 import type { AccountsPayableVoucherCopyFromCandidate } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
 import { ItemManagementQueryKeys } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementQueryKeys";
@@ -90,6 +134,7 @@ import { fetchPurchasableItemOptions } from "@gr8books/frontend/products/books/s
 import { PurchaseOrderQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-order/PurchaseOrderQueryKeys";
 import { fetchPurchaseOrders } from "@gr8books/frontend/products/books/services/purchasing/purchase-order/PurchaseOrderApi";
 import { fetchPurchaseRequests } from "@gr8books/frontend/products/books/services/purchasing/purchase-request/PurchaseRequestApi";
+import { getPurchaseOrderUsedSourceNos } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import { PurchaseRequestQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-request/PurchaseRequestQueryKeys";
 import type { PurchaseRequestRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
 import { createProject, fetchProjectOptions } from "@gr8books/frontend/products/books/services/project-maintenance/ProjectMaintenanceApi";
@@ -99,6 +144,8 @@ import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/s
 import type { PurchaseOrderRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type {
+  AiAssistantApvLineDraft,
+  AiAssistantDvLineDraft,
   AiAssistantChatMessage,
   AiAssistantPurchaseRequestItemPrefill,
   AiAssistantSuggestedChoice,
@@ -149,15 +196,18 @@ const GuidedSteps = {
   PoSourceChoice: "po_source_choice",
   SelectPurchaseRequest: "select_purchase_request",
   Project: "project",
+  ResponsibilityCenter: "responsibility_center",
   PurchaseRequestConfirm: "purchase_request_confirm",
   PurchaseOrderConfirm: "purchase_order_confirm",
   ApvSourceChoice: "apv_source_choice",
   SelectPurchaseOrder: "select_purchase_order",
+  ApvLines: "apv_lines",
   DvSourceChoice: "dv_source_choice",
   SelectApv: "select_apv",
   DvPayee: "dv_payee",
   DvPaymentMethod: "dv_payment_method",
   DisbursementVoucherConfirm: "disbursement_voucher_confirm",
+  DvLines: "dv_lines",
 } as const;
 
 type RequestedItem = { name: string; quantity?: number };
@@ -185,6 +235,9 @@ type GuidedFlow = {
   projectId?: string;
   projectCode?: string;
   projectName?: string;
+  responsibilityCenterId?: string;
+  responsibilityCenterCode?: string;
+  responsibilityCenterName?: string;
   partyId?: string;
   partyCode?: string;
   partyName?: string;
@@ -207,6 +260,8 @@ export function useAiAssistantChat() {
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const savedScrollTopRef = useRef(0);
   const shouldStickToBottomRef = useRef(true);
+  // Bumped by New Chat so replies to requests sent before it are dropped.
+  const chatSessionRef = useRef(0);
   const [isOpen, setIsOpen] = useState(() => LoadAiAssistantChatOpenState());
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -230,6 +285,11 @@ export function useAiAssistantChat() {
   const [missingProjectValues, setMissingProjectValues] = useState<ProjectMaintenanceFormValues>(ProjectMaintenanceInitialFormValues);
   const [isCreatingProject, setIsCreatingProject] = useState(false);
   const [missingProjectError, setMissingProjectError] = useState("");
+  const [isMissingResponsibilityCenterFormActive, setIsMissingResponsibilityCenterFormActive] = useState(false);
+  const [missingResponsibilityCenterValues, setMissingResponsibilityCenterValues] =
+    useState<ResponsibilityCenterFormValues>(ResponsibilityCenterInitialFormValues);
+  const [isCreatingResponsibilityCenter, setIsCreatingResponsibilityCenter] = useState(false);
+  const [missingResponsibilityCenterError, setMissingResponsibilityCenterError] = useState("");
   const [isMissingUomFormActive, setIsMissingUomFormActive] = useState(false);
   const [missingUomValues, setMissingUomValues] = useState<UnitOfMeasurementFormValues>(() => createUnitOfMeasurementFormValues());
   const [isCreatingUom, setIsCreatingUom] = useState(false);
@@ -244,6 +304,12 @@ export function useAiAssistantChat() {
   const [missingPartyEntityType, setMissingPartyEntityType] = useState("Corporation");
   const [isCreatingParty, setIsCreatingParty] = useState(false);
   const [missingPartyError, setMissingPartyError] = useState("");
+  const [apvLineDrafts, setApvLineDrafts] = useState<AiAssistantApvLineDraft[]>(() => [createAssistantApvLineDraft()]);
+  const [apvLinesError, setApvLinesError] = useState("");
+  const [dvLineDrafts, setDvLineDrafts] = useState<AiAssistantDvLineDraft[]>(() => [createAssistantDvLineDraft()]);
+  const [dvLinesError, setDvLinesError] = useState("");
+  // Line waiting for a Disbursement Type created from the chat; null when the drawer is closed.
+  const [dvTypeDrawerLineKey, setDvTypeDrawerLineKey] = useState<string | null>(null);
   const partyManagement = usePartyManagementStore();
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const itemNumberSetup = useMemo(
@@ -270,9 +336,12 @@ export function useAiAssistantChat() {
   const isApvSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectApv;
   const isPartyPickerActive = guidedFlow?.step === GuidedSteps.Supplier || guidedFlow?.step === GuidedSteps.PurchaseOrderSupplier;
   const isProjectPickerActive = guidedFlow?.step === GuidedSteps.Project;
+  const isResponsibilityCenterPickerActive = guidedFlow?.step === GuidedSteps.ResponsibilityCenter;
   const isDvPartyPickerActive = guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvPayee;
   const isPaymentMethodPickerActive =
     guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvPaymentMethod;
+  const isApvLinesFormActive = guidedFlow?.document === GuidedDocuments.AccountsPayableVoucher && guidedFlow.step === GuidedSteps.ApvLines;
+  const isDvLinesFormActive = guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvLines;
   const purchasableItemsQuery = useQuery({
     queryKey: ItemManagementQueryKeys.transactionOptions(activeCompanyId),
     queryFn: fetchPurchasableItemOptions,
@@ -303,7 +372,8 @@ export function useAiAssistantChat() {
   const sourcePurchaseOrdersQuery = useQuery({
     queryKey: PurchaseOrderQueryKeys.orders(),
     queryFn: fetchPurchaseOrders,
-    enabled: isPurchaseOrderSourcePickerActive && activeCompanyId !== null,
+    // Also loaded for the PR picker, to hide PRs already copied into a Purchase Order.
+    enabled: (isPurchaseOrderSourcePickerActive || isPurchaseRequestSourcePickerActive) && activeCompanyId !== null,
     staleTime: 30_000,
     retry: false,
   });
@@ -380,6 +450,78 @@ export function useAiAssistantChat() {
     staleTime: 60_000,
     retry: false,
   });
+  // Same source as the PR form's Responsibility Center dropdown.
+  const responsibilityCenterQuery = useQuery({
+    queryKey: ResponsibilityCenterQueryKeys.centers(),
+    queryFn: fetchResponsibilityCenters,
+    enabled: isResponsibilityCenterPickerActive && activeCompanyId !== null,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const isResponsibilityCenterFormOpen = isMissingResponsibilityCenterFormActive && isResponsibilityCenterPickerActive;
+  const responsibilityCenterClassificationsQuery = useQuery({
+    queryKey: ResponsibilityCenterQueryKeys.classifications(),
+    queryFn: fetchResponsibilityCenterClassifications,
+    enabled: isResponsibilityCenterFormOpen && activeCompanyId !== null,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const responsibilityCenterTypesQuery = useQuery({
+    queryKey: ResponsibilityCenterQueryKeys.types(),
+    queryFn: () => fetchResponsibilityCenterTypes(),
+    enabled: isResponsibilityCenterFormOpen && activeCompanyId !== null,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const activeResponsibilityCenters = useMemo(
+    () => (responsibilityCenterQuery.data?.centers ?? []).filter((center) => center.status === "Active" && center.code.trim()),
+    [responsibilityCenterQuery.data],
+  );
+  // Same Disbursement Type options as the DV detail table.
+  const dvMaintenanceTypesQuery = useQuery({
+    queryKey: DisbursementVoucherQueryKeys.voucherMaintenanceTypes(activeCompanyId),
+    queryFn: fetchJournalVoucherMaintenanceTypes,
+    enabled: isDvLinesFormActive && activeCompanyId !== null,
+    staleTime: 60_000,
+    retry: false,
+    refetchOnWindowFocus: true,
+  });
+  const dvDisbursementTypeOptions = useMemo(
+    () => createPaymentVoucherMaintenanceTypeAccountOptions(dvMaintenanceTypesQuery.data ?? []),
+    [dvMaintenanceTypesQuery.data],
+  );
+  // Same options as the APV Account / Allocation column.
+  const apvAccountLookupQuery = useQuery({
+    queryKey: AccountsPayableVoucherQueryKeys.lookup("posting-accounts", activeCompanyId, activeBranchId),
+    queryFn: fetchAccountsPayableVoucherPostingAccountOptions,
+    enabled: isApvLinesFormActive && activeCompanyId !== null,
+    staleTime: 60_000,
+    retry: false,
+    // Chart of Accounts opens in a new tab; refresh the accounts when the user returns.
+    refetchOnWindowFocus: true,
+  });
+  const accessToken = useAppStore((state) => state.accessToken);
+  const authProfileQuery = useAuthProfileQuery({ accessToken });
+  const effectiveRole = ResolveAuthProfileEffectiveRole(authProfileQuery.data);
+  // Same rule as Chart of Accounts: only admins may add accounts.
+  const canCreateChartAccount = effectiveRole === "ADMIN" || effectiveRole === "SUPER_ADMIN";
+  // Same permission the DV detail table uses for "Add Disbursement Type".
+  const disbursementTypeCompanyId = authProfileQuery.data?.activeCompanyId ?? null;
+  const disbursementTypeListQuery = useQuery({
+    queryKey: DisbursementTypeQueryKeys.list(disbursementTypeCompanyId, "disbursement"),
+    queryFn: () => fetchDisbursementTypes("disbursement"),
+    enabled: isDvLinesFormActive && Boolean(disbursementTypeCompanyId),
+    retry: false,
+  });
+  const canCreateDisbursementType = Boolean(disbursementTypeListQuery.data?.permissions.canCreate);
+  const disbursementTypePermissions = disbursementTypeListQuery.data?.permissions;
+  const canCreateResponsibilityCenter = canCreateChartAccount || Boolean(responsibilityCenterQuery.data?.permissions.canCreate);
+  const responsibilityCenterClassificationOptions = (responsibilityCenterClassificationsQuery.data ?? []).filter(
+    (classification) => classification.status === "ACTIVE",
+  );
+  const responsibilityCenterTypeOptions = (responsibilityCenterTypesQuery.data ?? []).filter(
+    (type) => type.status === "ACTIVE" && type.classificationId === missingResponsibilityCenterValues.classificationId,
+  );
   const matchingPurchaseRequestItems = useMemo(() => {
     const search = itemSearchText.trim().toLocaleLowerCase();
 
@@ -420,8 +562,11 @@ export function useAiAssistantChat() {
   const sourcePickerChoices = useMemo<AiAssistantSuggestedChoice[]>(() => {
     if (isPurchaseRequestSourcePickerActive) {
       const search = sourceSearchText.trim().toLocaleLowerCase();
+      // Same rule as the PO form's Copy From: a PR can be copied into only one Purchase Order.
+      const { usedPrNos } = getPurchaseOrderUsedSourceNos(sourcePurchaseOrdersQuery.data ?? []);
       return (sourcePurchaseRequestsQuery.data ?? [])
         .filter((request) => request.status === "Closed" && !/TMP-/i.test(request.transNo))
+        .filter((request) => !usedPrNos.has(request.transNo.trim().toLowerCase()))
         .filter((request) => !search || [request.transNo, request.vceName].some((value) => value.toLocaleLowerCase().includes(search)))
         .sort((left, right) => right.prDate.localeCompare(left.prDate))
         .slice(0, 3)
@@ -525,6 +670,13 @@ export function useAiAssistantChat() {
         .map(createProjectChoice);
     }
 
+    if (isResponsibilityCenterPickerActive) {
+      return activeResponsibilityCenters
+        .filter((center) => !search || [center.name, center.code].some((value) => value.toLocaleLowerCase().includes(search)))
+        .slice(0, 3)
+        .map(createResponsibilityCenterChoice);
+    }
+
     return [];
   }, [
     guidedFlow?.step,
@@ -535,6 +687,8 @@ export function useAiAssistantChat() {
     isPaymentMethodPickerActive,
     isPartyPickerActive,
     isProjectPickerActive,
+    isResponsibilityCenterPickerActive,
+    activeResponsibilityCenters,
     dvPartyLookupQuery.data,
     paymentTypesQuery.data,
     projectLookupQuery.data,
@@ -546,14 +700,18 @@ export function useAiAssistantChat() {
       ? paymentTypesQuery.isLoading
       : isPartyPickerActive
         ? vendorLookupQuery.isLoading
-        : isProjectPickerActive && projectLookupQuery.isLoading;
+        : isProjectPickerActive
+          ? projectLookupQuery.isLoading
+          : isResponsibilityCenterPickerActive && responsibilityCenterQuery.isLoading;
   const guidedLookupError = isDvPartyPickerActive
     ? Boolean(dvPartyLookupQuery.error)
     : isPaymentMethodPickerActive
       ? Boolean(paymentTypesQuery.error)
       : isPartyPickerActive
         ? Boolean(vendorLookupQuery.error)
-        : isProjectPickerActive && Boolean(projectLookupQuery.error);
+        : isProjectPickerActive
+          ? Boolean(projectLookupQuery.error)
+          : isResponsibilityCenterPickerActive && Boolean(responsibilityCenterQuery.error);
   const guidedLookupCompanyUnavailable = activeCompanyId === null;
   const guidedLookupNoMatches = !guidedLookupLoading && guidedLookupChoices.length === 0;
   const guidedLookupSearchPlaceholder = isDvPartyPickerActive
@@ -562,7 +720,9 @@ export function useAiAssistantChat() {
       ? "Search Payment Methods"
       : isPartyPickerActive
         ? "Search Vendors by name or code"
-        : "Search Projects by name or code";
+        : isResponsibilityCenterPickerActive
+          ? "Search Responsibility Centers by name or code"
+          : "Search Projects by name or code";
   const partyLookupSource = isDvPartyPickerActive ? (dvPartyLookupQuery.data ?? []) : (vendorLookupQuery.data ?? []);
   const searchedPartyName = guidedLookupSearchText.trim().toLocaleLowerCase();
   const canOfferProjectCreation =
@@ -570,6 +730,13 @@ export function useAiAssistantChat() {
     searchedPartyName.length > 1 &&
     !(projectLookupQuery.data ?? []).some((project) =>
       [project.projectName, project.projectCode, project.name].some((value) => value.trim().toLocaleLowerCase() === searchedPartyName),
+    );
+  const canOfferResponsibilityCenterCreation =
+    isResponsibilityCenterPickerActive &&
+    canCreateResponsibilityCenter &&
+    searchedPartyName.length > 1 &&
+    !activeResponsibilityCenters.some((center) =>
+      [center.name, center.code].some((value) => value.trim().toLocaleLowerCase() === searchedPartyName),
     );
   const canOfferPartyCreation =
     (isDvPartyPickerActive || isPartyPickerActive) &&
@@ -639,6 +806,210 @@ export function useAiAssistantChat() {
     setIsOpen(false);
   }
 
+  /**
+   * Starts a fresh conversation: clears visible messages, the typed draft, any guided draft in progress,
+   * open create forms and picker searches. No chat history is kept, so the previous conversation is discarded.
+   */
+  function startNewChat() {
+    resetChatSession();
+    setMessages(AiAssistantInitialMessages);
+    setSuggestedChoices(QuickStartChoices);
+    setGuidedFlow(null);
+    window.setTimeout(() => inputRef.current?.focus(), AiAssistantChatInputFocusDelayMs);
+  }
+
+  /** Drops in-flight replies and clears drafts, forms, searches and scroll state shared by New Chat and new documents. */
+  function resetChatSession() {
+    chatSessionRef.current += 1;
+    setInput("");
+    setIsSending(false);
+    setItemSearchText("");
+    setSourceSearchText("");
+    setGuidedLookupSearchText("");
+    setIsMissingItemFormActive(false);
+    setMissingItemName("");
+    setMissingItemCode("");
+    setMissingItemType("Goods");
+    setMissingItemCategoryId("");
+    setMissingItemUomId("");
+    setMissingItemCost("");
+    setMissingItemWholesalePrice("");
+    setIsCreatingItem(false);
+    setMissingItemError("");
+    setIsMissingProjectFormActive(false);
+    setMissingProjectValues(ProjectMaintenanceInitialFormValues);
+    setIsCreatingProject(false);
+    setMissingProjectError("");
+    setIsMissingResponsibilityCenterFormActive(false);
+    setMissingResponsibilityCenterValues(ResponsibilityCenterInitialFormValues);
+    setIsCreatingResponsibilityCenter(false);
+    setMissingResponsibilityCenterError("");
+    setIsMissingUomFormActive(false);
+    setMissingUomValues(createUnitOfMeasurementFormValues());
+    setIsCreatingUom(false);
+    setMissingUomError("");
+    setIsMissingPartyFormActive(false);
+    setMissingPartyName("");
+    setMissingPartyCode("");
+    setMissingPartyClassification("Non-Individual");
+    setMissingPartyType("Vendor");
+    setMissingPartyFirstName("");
+    setMissingPartyLastName("");
+    setMissingPartyEntityType("Corporation");
+    setIsCreatingParty(false);
+    setMissingPartyError("");
+    setApvLineDrafts([createAssistantApvLineDraft()]);
+    setApvLinesError("");
+    setDvLineDrafts([createAssistantDvLineDraft()]);
+    setDvLinesError("");
+    setDvTypeDrawerLineKey(null);
+    savedScrollTopRef.current = 0;
+    shouldStickToBottomRef.current = true;
+  }
+
+  function updateApvLineDraft(key: string, field: "particulars" | "amount", value: string) {
+    setApvLineDrafts((current) => current.map((draft) => (draft.key === key ? { ...draft, [field]: value } : draft)));
+    setApvLinesError("");
+  }
+
+  function setApvLineAccount(key: string, account: { id: string; accountNumber: string; accountName: string } | null) {
+    setApvLineDrafts((current) =>
+      current.map((draft) =>
+        draft.key === key
+          ? {
+              ...draft,
+              // "fallback:" ids are placeholders for accounts without a saved id; the APV resolves those by code.
+              accountId: account && !account.id.startsWith("fallback:") ? account.id : "",
+              accountCode: account?.accountNumber ?? "",
+              accountName: account?.accountName ?? "",
+            }
+          : draft,
+      ),
+    );
+    setApvLinesError("");
+  }
+
+  function addApvLineDraft() {
+    setApvLineDrafts((current) => [...current, createAssistantApvLineDraft()]);
+  }
+
+  function removeApvLineDraft(key: string) {
+    setApvLineDrafts((current) => (current.length > 1 ? current.filter((draft) => draft.key !== key) : [createAssistantApvLineDraft()]));
+    setApvLinesError("");
+  }
+
+  function openApvWithLines() {
+    if (!isApvLinesFormActive || !guidedFlow) return;
+    const party = { code: guidedFlow.supplierCode ?? "", name: guidedFlow.supplierName ?? "" };
+    const project = { code: guidedFlow.projectCode ?? "", name: guidedFlow.projectName ?? "" };
+    const { lines, error } = validateAssistantApvForm({ partyCode: party.code, drafts: apvLineDrafts });
+    if (error) {
+      setApvLinesError(error);
+      return;
+    }
+
+    setGuidedFlow(null);
+    setApvLinesError("");
+    setSuggestedChoices([]);
+    setMessages((current) => [
+      ...current,
+      {
+        role: "user",
+        content: [
+          `Party Name: ${party.name || party.code}`,
+          project.name ? `Project Name: ${project.name}` : "",
+          `APV expense lines:\n${formatAssistantApvLines(lines)}`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      },
+      {
+        role: "assistant",
+        content: `I opened a new Accounts Payable Voucher for ${party.name || party.code} with ${lines.length} expense line${lines.length === 1 ? "" : "s"}. Review VAT and EWT, then save.`,
+      },
+    ]);
+    SaveAiAssistantTransactionPrefill("APV", {
+      expenseLines: lines,
+      partyCode: party.code,
+      partyName: party.name,
+      projectCode: project.code || undefined,
+      projectName: project.name || undefined,
+    });
+    window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+    router.push(`${AccountsPayableVoucherHref}/add?assistant=1&assistantRequest=${Date.now()}`);
+  }
+
+  function updateDvLineDraft(key: string, field: "particulars" | "amount", value: string) {
+    setDvLineDrafts((current) => current.map((draft) => (draft.key === key ? { ...draft, [field]: value } : draft)));
+    setDvLinesError("");
+  }
+
+  function setDvLineDisbursementType(key: string, option: ModuleChartAccount | null) {
+    setDvLineDrafts((current) => current.map((draft) => (draft.key === key ? applyAssistantDvDisbursementType(draft, option) : draft)));
+    setDvLinesError("");
+  }
+
+  function addDvLineDraft() {
+    setDvLineDrafts((current) => [...current, createAssistantDvLineDraft()]);
+  }
+
+  function removeDvLineDraft(key: string) {
+    setDvLineDrafts((current) => (current.length > 1 ? current.filter((draft) => draft.key !== key) : [createAssistantDvLineDraft()]));
+    setDvLinesError("");
+  }
+
+  async function handleDisbursementTypeSaved(savedRecord?: DisbursementType) {
+    const lineKey = dvTypeDrawerLineKey;
+    setDvTypeDrawerLineKey(null);
+    const chatSession = chatSessionRef.current;
+    const refreshed = await queryClient.fetchQuery({
+      queryKey: DisbursementVoucherQueryKeys.voucherMaintenanceTypes(activeCompanyId),
+      queryFn: fetchJournalVoucherMaintenanceTypes,
+      staleTime: 0,
+    });
+    if (chatSession !== chatSessionRef.current || !lineKey || !savedRecord) return;
+    // Select the new type on the line that asked for it, matched by name in the refreshed options.
+    const savedName = savedRecord.disbursementTypeName.trim().toLocaleLowerCase();
+    const option = createPaymentVoucherMaintenanceTypeAccountOptions(refreshed).find(
+      (candidate) => candidate.accountName.trim().toLocaleLowerCase() === savedName,
+    );
+    if (option) setDvLineDisbursementType(lineKey, option);
+  }
+
+  function openDvWithLines() {
+    if (!isDvLinesFormActive || !guidedFlow) return;
+    const { lines, error } = validateAssistantDvLineDrafts(dvLineDrafts);
+    if (error) {
+      setDvLinesError(error);
+      return;
+    }
+
+    const flow = guidedFlow;
+    setGuidedFlow(null);
+    setDvLinesError("");
+    setSuggestedChoices([]);
+    setMessages((current) => [
+      ...current,
+      { role: "user", content: `DV detail lines:\n${formatAssistantDvLines(lines)}` },
+      {
+        role: "assistant",
+        content: `I opened a new Disbursement Voucher for ${flow.partyName ?? ""} with ${lines.length} detail line${lines.length === 1 ? "" : "s"}. ${flow.paymentMethod ? "Choose the bank account, review" : "Choose a Payment Method, review"} VAT and EWT, then save.`,
+      },
+    ]);
+    SaveAiAssistantDisbursementVoucherPrefill({
+      partyCode: flow.partyCode,
+      partyName: flow.partyName,
+      paymentMethod: flow.paymentMethod,
+      projectCode: flow.projectCode,
+      projectName: flow.projectName,
+      responsibilityCenterId: flow.responsibilityCenterId,
+      responsibilityCenterName: flow.responsibilityCenterName,
+      expenseLines: lines,
+    });
+    window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+    router.push(`${DisbursementVoucherAddLink}?assistant=1&assistantRequest=${Date.now()}`);
+  }
+
   function saveMessagesScroll(messagesContainer: HTMLDivElement) {
     savedScrollTopRef.current = messagesContainer.scrollTop;
     shouldStickToBottomRef.current = isScrolledNearBottom(messagesContainer);
@@ -682,6 +1053,7 @@ export function useAiAssistantChat() {
     setSuggestedChoices([]);
     setInput("");
     setIsSending(true);
+    const chatSession = chatSessionRef.current;
 
     try {
       const response = await SendAiAssistantMessage({
@@ -690,6 +1062,7 @@ export function useAiAssistantChat() {
         message: nextInput,
       });
 
+      if (chatSession !== chatSessionRef.current) return;
       setMessages((current) => [...current, { role: "assistant", content: response.message }]);
       setSuggestedChoices(QuickStartChoices);
       DispatchAiAssistantAction({
@@ -698,6 +1071,7 @@ export function useAiAssistantChat() {
         navigate: (route) => router.push(route),
       });
     } catch (error) {
+      if (chatSession !== chatSessionRef.current) return;
       setMessages((current) => [
         ...current,
         {
@@ -707,7 +1081,7 @@ export function useAiAssistantChat() {
       ]);
       setSuggestedChoices(QuickStartChoices);
     } finally {
-      setIsSending(false);
+      if (chatSession === chatSessionRef.current) setIsSending(false);
     }
   }
 
@@ -787,19 +1161,22 @@ export function useAiAssistantChat() {
           ? { document, step: GuidedSteps.ApvSourceChoice }
           : { document, step: GuidedSteps.DvSourceChoice };
     const assistantMessage = getGuidedQuestion(nextFlow);
+    const progressTitle = getAssistantGuidedProgress(nextFlow)?.title;
+    const introText = progressTitle
+      ? `Let’s prepare ${/^[AEIOU]/.test(progressTitle) ? "an" : "a"} ${progressTitle}. I’ll guide you step by step.\n\n`
+      : "";
     const assistantText = requestedItems?.length
-      ? `I found ${requestedItems.length} item${requestedItems.length === 1 ? "" : "s"} in your request. I’ll check each one against the catalog and ask for any missing quantities. ${assistantMessage.message}`
-      : assistantMessage.message;
+      ? `${introText}I found ${requestedItems.length} item${requestedItems.length === 1 ? "" : "s"} in your request. I’ll check each one against the catalog and ask for any missing quantities. ${assistantMessage.message}`
+      : `${introText}${assistantMessage.message}`;
 
-    setInput("");
-    setItemSearchText("");
-    setSourceSearchText("");
-    setGuidedLookupSearchText("");
+    // A new PR/PO/APV/DV starts a fresh chat: the previous conversation and drafts are cleared.
+    resetChatSession();
     setGuidedFlow(nextFlow);
     setSuggestedChoices(assistantMessage.choices);
-    setIsMissingItemFormActive(false);
-    setIsMissingPartyFormActive(false);
-    setMessages((current) => [...current, { role: "user", content: userLabel }, { role: "assistant", content: assistantText }]);
+    setMessages([
+      { role: "user", content: userLabel },
+      { role: "assistant", content: assistantText },
+    ]);
   }
 
   function handleGuidedResponse(
@@ -854,7 +1231,22 @@ export function useAiAssistantChat() {
       return;
     }
 
+    if (normalized === "__create_responsibility_center__") {
+      openMissingResponsibilityCenterForm(guidedLookupSearchText.trim());
+      return;
+    }
+
     if (activeFlow.document === GuidedDocuments.PurchaseRequest || activeFlow.document === GuidedDocuments.PurchaseOrder) {
+      handlePurchaseRequestGuidedResponse(activeFlow, value, normalized, selectedItem, matchingSource, matchingParty, matchingProject, appendAssistant);
+      return;
+    }
+
+    if (activeFlow.document === GuidedDocuments.DisbursementVoucher && DvSharedSteps.has(activeFlow.step)) {
+      handlePurchaseRequestGuidedResponse(activeFlow, value, normalized, selectedItem, matchingSource, matchingParty, matchingProject, appendAssistant);
+      return;
+    }
+
+    if (activeFlow.document === GuidedDocuments.AccountsPayableVoucher && SharedPartyProjectSteps.has(activeFlow.step)) {
       handlePurchaseRequestGuidedResponse(activeFlow, value, normalized, selectedItem, matchingSource, matchingParty, matchingProject, appendAssistant);
       return;
     }
@@ -1238,7 +1630,7 @@ export function useAiAssistantChat() {
             projectId: undefined,
             projectCode: undefined,
             projectName: "",
-            step: flow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderConfirm : GuidedSteps.PurchaseRequestConfirm,
+            step: getStepAfterProject(flow.document),
           };
           setGuidedLookupSearchText("");
           break;
@@ -1265,7 +1657,7 @@ export function useAiAssistantChat() {
               projectId: project.id,
               projectCode: project.code,
               projectName: project.name,
-              step: flow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderConfirm : GuidedSteps.PurchaseRequestConfirm,
+              step: getStepAfterProject(flow.document),
             };
             setGuidedLookupSearchText("");
             break;
@@ -1288,7 +1680,7 @@ export function useAiAssistantChat() {
           projectId: selectedProject.id,
           projectCode: selectedProject.code,
           projectName: selectedProject.name,
-          step: flow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderConfirm : GuidedSteps.PurchaseRequestConfirm,
+          step: getStepAfterProject(flow.document),
         };
         setGuidedLookupSearchText("");
         break;
@@ -1300,7 +1692,7 @@ export function useAiAssistantChat() {
             projectId: undefined,
             projectCode: undefined,
             projectName: "",
-            step: flow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderConfirm : GuidedSteps.PurchaseRequestConfirm,
+            step: getStepAfterProject(flow.document),
           };
           break;
         }
@@ -1310,6 +1702,52 @@ export function useAiAssistantChat() {
         }
         void resolveTypedProject(flow, value.trim(), appendAssistant);
         return;
+      case GuidedSteps.ResponsibilityCenter: {
+        if (normalized === "__skip_responsibility_center__" || normalized === "skip") {
+          setIsMissingResponsibilityCenterFormActive(false);
+          setGuidedLookupSearchText("");
+          nextFlow = {
+            ...flow,
+            responsibilityCenterId: undefined,
+            responsibilityCenterCode: undefined,
+            responsibilityCenterName: undefined,
+            step: getConfirmStep(flow.document),
+          };
+          break;
+        }
+        // Chips send the center code; a typed exact name or code also selects it.
+        const selectedCenter = activeResponsibilityCenters.find((center) =>
+          [center.code, center.name].some((candidate) => candidate.trim().toLocaleLowerCase() === normalized),
+        );
+        if (!selectedCenter) {
+          const typedCenter = value.trim();
+          if (typedCenter && !typedCenter.startsWith("__") && canCreateResponsibilityCenter) {
+            openMissingResponsibilityCenterForm(typedCenter);
+            appendAssistant(
+              `“${typedCenter}” isn’t an active Responsibility Center yet. Fill in the form below to add it, or skip this field.`,
+              getGuidedQuestion(flow).choices,
+            );
+            return;
+          }
+          appendAssistant(
+            typedCenter && !typedCenter.startsWith("__")
+              ? `“${typedCenter}” isn’t an active Responsibility Center. Choose one from the suggestions, or skip this field. Ask an administrator to add new Responsibility Centers.`
+              : "Choose an active Responsibility Center from the suggestions, or skip this field.",
+            getGuidedQuestion(flow).choices,
+          );
+          return;
+        }
+        setIsMissingResponsibilityCenterFormActive(false);
+        setGuidedLookupSearchText("");
+        nextFlow = {
+          ...flow,
+          responsibilityCenterId: selectedCenter.id,
+          responsibilityCenterCode: selectedCenter.code,
+          responsibilityCenterName: selectedCenter.name,
+          step: getConfirmStep(flow.document),
+        };
+        break;
+      }
       case GuidedSteps.PurchaseRequestConfirm:
         if (normalized === "__prepare__") {
           preparePurchaseRequestDraft(flow, appendAssistant);
@@ -1357,6 +1795,22 @@ export function useAiAssistantChat() {
     source: GuidedSourceRecord | undefined,
     appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
   ) {
+    const startLineEntry = () => {
+      setApvLineDrafts([createAssistantApvLineDraft()]);
+      setApvLinesError("");
+      setGuidedLookupSearchText("");
+      // Party and Project use the same chat pickers as PR/PO; the lines form follows the Project step.
+      const nextFlow: GuidedFlow = { ...flow, step: GuidedSteps.PurchaseOrderSupplier };
+      setGuidedFlow(nextFlow);
+      const nextPrompt = getGuidedQuestion(nextFlow);
+      appendAssistant(nextPrompt.message, nextPrompt.choices);
+    };
+
+    if (flow.step === GuidedSteps.ApvLines) {
+      appendAssistant("Fill in the expense lines in the form below, then choose Open APV.");
+      return;
+    }
+
     if (flow.step === GuidedSteps.ApvSourceChoice) {
       if (normalized === "__choose_po__") {
         setSourceSearchText("");
@@ -1367,10 +1821,7 @@ export function useAiAssistantChat() {
         return;
       }
       if (normalized === "__blank_apv__") {
-        setGuidedFlow(null);
-        appendAssistant("I opened a new Accounts Payable Voucher. Complete the supplier and expense details before saving.");
-        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
-        router.push(`${AccountsPayableVoucherHref}/add`);
+        startLineEntry();
         return;
       }
       appendAssistant("Choose a Purchase Order to copy, or start a blank Accounts Payable Voucher.", getGuidedQuestion(flow).choices);
@@ -1379,10 +1830,7 @@ export function useAiAssistantChat() {
 
     if (flow.step === GuidedSteps.SelectPurchaseOrder) {
       if (normalized === "__blank_apv__") {
-        setGuidedFlow(null);
-        appendAssistant("I opened a new Accounts Payable Voucher. Complete the supplier and expense details before saving.");
-        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
-        router.push(`${AccountsPayableVoucherHref}/add`);
+        startLineEntry();
         return;
       }
       if (source?.kind !== GuidedDocuments.PurchaseOrder) {
@@ -1482,7 +1930,7 @@ export function useAiAssistantChat() {
       case GuidedSteps.DvPaymentMethod: {
         if (normalized === "__skip_payment_method__") {
           setGuidedLookupSearchText("");
-          nextFlow = { ...flow, paymentMethod: undefined, step: GuidedSteps.DisbursementVoucherConfirm };
+          nextFlow = { ...flow, paymentMethod: undefined, step: GuidedSteps.Project };
           break;
         }
         const selectedPaymentType = (paymentTypesQuery.data ?? []).find(
@@ -1497,9 +1945,12 @@ export function useAiAssistantChat() {
           return;
         }
         setGuidedLookupSearchText("");
-        nextFlow = { ...flow, paymentMethod: selectedPaymentType.paymentType, step: GuidedSteps.DisbursementVoucherConfirm };
+        nextFlow = { ...flow, paymentMethod: selectedPaymentType.paymentType, step: GuidedSteps.Project };
         break;
       }
+      case GuidedSteps.DvLines:
+        appendAssistant("Fill in the detail lines in the form below, then choose Open DV.");
+        return;
       case GuidedSteps.DisbursementVoucherConfirm:
         if (normalized === "__prepare__") {
           prepareDisbursementVoucherDraft(flow, appendAssistant);
@@ -1552,6 +2003,7 @@ export function useAiAssistantChat() {
 
     setIsCreatingItem(true);
     setMissingItemError("");
+    const chatSession = chatSessionRef.current;
     try {
       const isService = missingItemType === "Services";
       const itemValues: ItemFormValues = {
@@ -1577,6 +2029,7 @@ export function useAiAssistantChat() {
       const createdItem = await createItem(createItemRecord(itemValues), activeBranchId ?? undefined);
       await queryClient.invalidateQueries({ queryKey: ItemManagementQueryKeys.items(activeCompanyId) });
       await queryClient.invalidateQueries({ queryKey: ItemManagementQueryKeys.transactionOptions(activeCompanyId) });
+      if (chatSession !== chatSessionRef.current) return;
 
       const activeFlow = guidedFlow;
       if (!activeFlow) return;
@@ -1607,6 +2060,7 @@ export function useAiAssistantChat() {
       ]);
       setSuggestedChoices(nextPrompt.choices);
     } catch (error) {
+      if (chatSession !== chatSessionRef.current) return;
       setMissingItemError(itemSaveError(error));
     } finally {
       setIsCreatingItem(false);
@@ -1651,6 +2105,7 @@ export function useAiAssistantChat() {
   ) {
     const key = typedName.toLocaleLowerCase();
     let vendors: PartyLookupOption[] = [];
+    const chatSession = chatSessionRef.current;
     try {
       vendors = await queryClient.fetchQuery({
         queryKey: [
@@ -1663,6 +2118,7 @@ export function useAiAssistantChat() {
     } catch {
       vendors = [];
     }
+    if (chatSession !== chatSessionRef.current) return;
     const vendor = vendors.find((party) =>
       [party.partyName, party.partyCode, party.name, party.value].some(
         (candidate) => String(candidate ?? "").trim().toLocaleLowerCase() === key,
@@ -1686,11 +2142,11 @@ export function useAiAssistantChat() {
     }
 
     // New supplier: show the in-chat Party form. Saving it creates the Vendor in Party Management.
-    if (flow.document === GuidedDocuments.PurchaseOrder) {
+    if (flow.document === GuidedDocuments.PurchaseOrder || flow.document === GuidedDocuments.AccountsPayableVoucher) {
       setGuidedFlow({ ...flow, supplierId: undefined, supplierCode: undefined, supplierName: typedName, step: GuidedSteps.PurchaseOrderSupplierCustom });
       openMissingPartyForm(typedName);
       appendAssistant(
-        `“${typedName}” isn’t an active Vendor yet. Fill in the form below to add it to Party Management. A Purchase Order needs an active Vendor.`,
+        `“${typedName}” isn’t an active Vendor yet. Fill in the form below to add it to Party Management. ${getGuidedDocumentLabel(flow.document)} needs an active Vendor.`,
       );
       return;
     }
@@ -1712,6 +2168,7 @@ export function useAiAssistantChat() {
   ) {
     const key = typedName.toLocaleLowerCase();
     let projects: ProjectMaintenanceLookupOption[] = [];
+    const chatSession = chatSessionRef.current;
     try {
       projects = await queryClient.fetchQuery({
         queryKey: ProjectMaintenanceQueryKeys.options(activeCompanyId),
@@ -1721,6 +2178,7 @@ export function useAiAssistantChat() {
     } catch {
       projects = [];
     }
+    if (chatSession !== chatSessionRef.current) return;
     const existingProject = projects.find(
       (project) =>
         project.status === ProjectMaintenanceStatuses.Active &&
@@ -1732,7 +2190,7 @@ export function useAiAssistantChat() {
         projectId: existingProject.id,
         projectCode: existingProject.projectCode,
         projectName: existingProject.projectName,
-        step: flow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderConfirm : GuidedSteps.PurchaseRequestConfirm,
+        step: getStepAfterProject(flow.document),
       };
       setIsMissingProjectFormActive(false);
       setGuidedFlow(nextFlow);
@@ -1775,10 +2233,12 @@ export function useAiAssistantChat() {
 
     setIsCreatingProject(true);
     setMissingProjectError("");
+    const chatSession = chatSessionRef.current;
     try {
       // Saved through the Project Maintenance API, which enforces server permissions and generates the project code.
       const createdProject = await createProject({ ...missingProjectValues, projectCode: "", status: "Active" });
       await queryClient.invalidateQueries({ queryKey: ProjectMaintenanceQueryKeys.all() });
+      if (chatSession !== chatSessionRef.current) return;
 
       const activeFlow = guidedFlow;
       if (!activeFlow) return;
@@ -1787,7 +2247,7 @@ export function useAiAssistantChat() {
         projectId: createdProject.id,
         projectCode: createdProject.projectCode,
         projectName: createdProject.projectName,
-        step: activeFlow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderConfirm : GuidedSteps.PurchaseRequestConfirm,
+        step: getStepAfterProject(activeFlow.document),
       };
       setGuidedFlow(nextFlow);
       setGuidedLookupSearchText("");
@@ -1803,9 +2263,86 @@ export function useAiAssistantChat() {
       ]);
       setSuggestedChoices(nextPrompt.choices);
     } catch (error) {
+      if (chatSession !== chatSessionRef.current) return;
       setMissingProjectError(error instanceof Error && error.message ? error.message : "Could not save the project. Please try again.");
     } finally {
       setIsCreatingProject(false);
+    }
+  }
+
+  function openMissingResponsibilityCenterForm(name: string) {
+    setMissingResponsibilityCenterValues({ ...ResponsibilityCenterInitialFormValues, name });
+    setMissingResponsibilityCenterError("");
+    setIsMissingResponsibilityCenterFormActive(true);
+    setIsMissingProjectFormActive(false);
+  }
+
+  function updateMissingResponsibilityCenterValue(key: "name" | "classificationId" | "typeId", value: string) {
+    setMissingResponsibilityCenterValues((current) => {
+      if (key === "classificationId") {
+        const classification = responsibilityCenterClassificationOptions.find((option) => option.id === value);
+        // A new classification clears the type, as in the Responsibility Center form.
+        return { ...current, classificationId: value, typeId: "", financialType: classification?.name ?? current.financialType };
+      }
+      if (key === "typeId") {
+        const type = responsibilityCenterTypeOptions.find((option) => option.id === value);
+        return { ...current, typeId: value, financialType: type?.classificationName ?? current.financialType };
+      }
+      return { ...current, name: value };
+    });
+    setMissingResponsibilityCenterError("");
+  }
+
+  async function saveMissingResponsibilityCenter() {
+    if (activeCompanyId === null) {
+      setMissingResponsibilityCenterError("Select a company before adding a Responsibility Center.");
+      return;
+    }
+    const errors = validateResponsibilityCenterForm(missingResponsibilityCenterValues, responsibilityCenterQuery.data?.centers ?? []);
+    const firstError = errors.name ?? errors.classificationId ?? errors.typeId ?? errors.code ?? errors.description;
+    if (firstError) {
+      setMissingResponsibilityCenterError(firstError);
+      return;
+    }
+
+    setIsCreatingResponsibilityCenter(true);
+    setMissingResponsibilityCenterError("");
+    const chatSession = chatSessionRef.current;
+    try {
+      // Saved through the Responsibility Center API, which enforces permissions and generates the code from the type.
+      const createdCenter = await createResponsibilityCenter({ ...missingResponsibilityCenterValues, code: "", status: "Active" });
+      await queryClient.invalidateQueries({ queryKey: ResponsibilityCenterQueryKeys.all() });
+      if (chatSession !== chatSessionRef.current) return;
+
+      const activeFlow = guidedFlow;
+      if (!activeFlow) return;
+      const nextFlow: GuidedFlow = {
+        ...activeFlow,
+        responsibilityCenterId: createdCenter.id,
+        responsibilityCenterCode: createdCenter.code,
+        responsibilityCenterName: createdCenter.name,
+        step: getConfirmStep(activeFlow.document),
+      };
+      setGuidedFlow(nextFlow);
+      setGuidedLookupSearchText("");
+      setIsMissingResponsibilityCenterFormActive(false);
+      const nextPrompt = getGuidedQuestion(nextFlow);
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: `Add ${createdCenter.name} as a Responsibility Center` },
+        {
+          role: "assistant",
+          content: `${createdCenter.name} (${createdCenter.code}) was added as a Responsibility Center and selected for this draft. ${nextPrompt.message}`,
+        },
+      ]);
+      setSuggestedChoices(nextPrompt.choices);
+    } catch (error) {
+      if (chatSession !== chatSessionRef.current) return;
+      setMissingResponsibilityCenterError(
+        error instanceof Error && error.message ? error.message : "Could not save the Responsibility Center. Please try again.",
+      );
+    } finally {
+      setIsCreatingResponsibilityCenter(false);
     }
   }
 
@@ -1833,15 +2370,18 @@ export function useAiAssistantChat() {
 
     setIsCreatingUom(true);
     setMissingUomError("");
+    const chatSession = chatSessionRef.current;
     try {
       // Saved through the Unit of Measurement module API, which enforces server permissions.
       const createdUnit = await createUnitOfMeasurement(missingUomValues);
       await queryClient.invalidateQueries({ queryKey: UnitOfMeasurementQueryKeys.all() });
       await queryClient.invalidateQueries({ queryKey: [...ItemManagementQueryKeys.items(activeCompanyId), "unit-options"] });
+      if (chatSession !== chatSessionRef.current) return;
       setMissingItemUomId(createdUnit.id);
       setIsMissingUomFormActive(false);
       setMissingUomValues(createUnitOfMeasurementFormValues());
     } catch (error) {
+      if (chatSession !== chatSessionRef.current) return;
       setMissingUomError(error instanceof Error && error.message ? error.message : "Could not save the unit of measure. Please try again.");
     } finally {
       setIsCreatingUom(false);
@@ -1860,7 +2400,7 @@ export function useAiAssistantChat() {
       return;
     }
     if (!isIndividual && !missingPartyEntityType) {
-      setMissingPartyError("Choose the organization type.");
+      setMissingPartyError("Choose the party entity.");
       return;
     }
     if (partyNumberSetup?.inputMode === "Manual" && !missingPartyCode.trim()) {
@@ -1874,6 +2414,7 @@ export function useAiAssistantChat() {
 
     setIsCreatingParty(true);
     setMissingPartyError("");
+    const chatSession = chatSessionRef.current;
     try {
       const formValues: PartyInformationFormValues = {
         ...PartyInformationInitialFormValues,
@@ -1889,6 +2430,7 @@ export function useAiAssistantChat() {
         defaultTaxTreatment: missingPartyType === "Vendor" ? "Inclusive" : "None",
       };
       const createdParty = await partyManagement.addRecord(createPartyInformationRecord(formValues));
+      if (chatSession !== chatSessionRef.current) return;
       const party: GuidedParty = {
         id: createdParty.id,
         code: createdParty.partyCodeNo,
@@ -1928,6 +2470,7 @@ export function useAiAssistantChat() {
       ]);
       setSuggestedChoices(nextPrompt.choices);
     } catch (error) {
+      if (chatSession !== chatSessionRef.current) return;
       setMissingPartyError(error instanceof Error ? error.message : "Could not save the party. Check the required fields and try again.");
     } finally {
       setIsCreatingParty(false);
@@ -1946,6 +2489,8 @@ export function useAiAssistantChat() {
       projectId: flow.projectId,
       projectCode: flow.projectCode,
       projectName: flow.projectName,
+      responsibilityCenterId: flow.responsibilityCenterId,
+      responsibilityCenterName: flow.responsibilityCenterName,
       remarks: "Prepared by Neo AI. Please review before saving.",
       items: flow.items?.length ? flow.items : [createGuidedPurchaseRequestItem(flow)],
     });
@@ -1964,6 +2509,8 @@ export function useAiAssistantChat() {
       projectId: flow.projectId,
       projectCode: flow.projectCode,
       projectName: flow.projectName,
+      responsibilityCenterId: flow.responsibilityCenterId,
+      responsibilityCenterName: flow.responsibilityCenterName,
       remarks: "Prepared by Neo AI. Please review before saving.",
       items: flow.items?.length ? flow.items : [createGuidedPurchaseRequestItem(flow)],
     });
@@ -1981,6 +2528,10 @@ export function useAiAssistantChat() {
       partyCode: flow.partyCode,
       partyName: flow.partyName,
       paymentMethod: flow.paymentMethod,
+      projectCode: flow.projectCode,
+      projectName: flow.projectName,
+      responsibilityCenterId: flow.responsibilityCenterId,
+      responsibilityCenterName: flow.responsibilityCenterName,
     });
     setGuidedFlow(null);
     appendAssistant(
@@ -1994,9 +2545,12 @@ export function useAiAssistantChat() {
 
   return {
     closeChat,
+    startNewChat,
     draftMenuChoices: PurchaseDocumentChoices,
     input,
-    inputPlaceholder: isDvPartyPickerActive
+    inputPlaceholder: isApvLinesFormActive || isDvLinesFormActive
+      ? "Fill in the lines form above..."
+      : isDvPartyPickerActive
       ? "Search active Parties above..."
       : isPaymentMethodPickerActive
         ? "Choose a Payment Method above..."
@@ -2006,6 +2560,8 @@ export function useAiAssistantChat() {
             : "Or type your own vendor..."
           : isProjectPickerActive
             ? "Or type your own project..."
+            : isResponsibilityCenterPickerActive
+              ? "Search or type a Responsibility Center..."
             : guidedFlow?.step === GuidedSteps.ProjectCustom
               ? "Type the project name..."
               : guidedFlow?.step === GuidedSteps.SupplierCustom || guidedFlow?.step === GuidedSteps.PurchaseOrderSupplierCustom
@@ -2017,8 +2573,49 @@ export function useAiAssistantChat() {
     isOpen,
     isSending,
     canGoBack: guidedFlow !== null,
+    guidedProgress: guidedFlow ? getAssistantGuidedProgress(guidedFlow) : null,
     goBack,
-    isGuidedLookupActive: isDvPartyPickerActive || isPaymentMethodPickerActive || isPartyPickerActive || isProjectPickerActive,
+    isGuidedLookupActive:
+      isDvPartyPickerActive || isPaymentMethodPickerActive || isPartyPickerActive || isProjectPickerActive || isResponsibilityCenterPickerActive,
+    isApvLinesFormActive,
+    apvLineDrafts,
+    apvAccountOptions: getActiveAssistantApvAccounts(apvAccountLookupQuery.data ?? []),
+    apvAccountsLoading: isApvLinesFormActive && activeCompanyId !== null && apvAccountLookupQuery.isLoading,
+    apvAccountsError: Boolean(apvAccountLookupQuery.error),
+    apvLinesError,
+    apvSupplierName: isApvLinesFormActive ? (guidedFlow?.supplierName ?? "") : "",
+    apvProjectName: isApvLinesFormActive ? (guidedFlow?.projectName ?? "") : "",
+    updateApvLineDraft,
+    setApvLineAccount,
+    addApvLineDraft,
+    removeApvLineDraft,
+    openApvWithLines,
+    accountCreateOptionVisible: isApvLinesFormActive && canCreateChartAccount,
+    isDvLinesFormActive,
+    dvLineDrafts,
+    dvDisbursementTypeOptions,
+    dvDisbursementTypesLoading: isDvLinesFormActive && activeCompanyId !== null && dvMaintenanceTypesQuery.isLoading,
+    dvDisbursementTypesError: Boolean(dvMaintenanceTypesQuery.error),
+    dvLinesError,
+    dvSummary: isDvLinesFormActive
+      ? {
+          partyName: guidedFlow?.partyName ?? "",
+          projectName: guidedFlow?.projectName ?? "",
+          responsibilityCenterName: guidedFlow?.responsibilityCenterName ?? "",
+        }
+      : null,
+    updateDvLineDraft,
+    setDvLineDisbursementType,
+    addDvLineDraft,
+    removeDvLineDraft,
+    openDvWithLines,
+    canCreateDisbursementType: isDvLinesFormActive && canCreateDisbursementType,
+    disbursementTypePermissions,
+    isDisbursementTypeDrawerOpen: isDvLinesFormActive && dvTypeDrawerLineKey !== null,
+    openDisbursementTypeDrawer: (lineKey: string) => setDvTypeDrawerLineKey(lineKey),
+    closeDisbursementTypeDrawer: () => setDvTypeDrawerLineKey(null),
+    handleDisbursementTypeSaved,
+    chartOfAccountsHref: ChartsOfAccountsHref,
     guidedLookupChoices,
     guidedLookupSearchText,
     guidedLookupSearchPlaceholder,
@@ -2032,7 +2629,9 @@ export function useAiAssistantChat() {
         ? "payment_method"
         : isPartyPickerActive
           ? "vendor"
-          : GuidedSteps.Project,
+          : isResponsibilityCenterPickerActive
+            ? "responsibility_center"
+            : GuidedSteps.Project,
     setGuidedLookupSearchText,
     isItemPickerActive,
     itemPickerChoices,
@@ -2114,6 +2713,18 @@ export function useAiAssistantChat() {
     partyRegistrationCodePreview: partyCodePreview,
     partyCreateOptionVisible: canOfferPartyCreation,
     projectCreateOptionVisible: canOfferProjectCreation,
+    responsibilityCenterCreateOptionVisible: canOfferResponsibilityCenterCreation && !isResponsibilityCenterFormOpen,
+    isMissingResponsibilityCenterFormActive: isResponsibilityCenterFormOpen,
+    missingResponsibilityCenterValues,
+    responsibilityCenterClassificationOptions,
+    responsibilityCenterTypeOptions,
+    responsibilityCenterFormOptionsLoading:
+      isResponsibilityCenterFormOpen && (responsibilityCenterClassificationsQuery.isLoading || responsibilityCenterTypesQuery.isLoading),
+    updateMissingResponsibilityCenterValue,
+    missingResponsibilityCenterBusy: isCreatingResponsibilityCenter,
+    missingResponsibilityCenterError,
+    saveMissingResponsibilityCenter,
+    closeMissingResponsibilityCenterForm: () => setIsMissingResponsibilityCenterFormActive(false),
     isMissingProjectFormActive,
     missingProjectValues,
     updateMissingProjectValue,
@@ -2133,7 +2744,7 @@ export function useAiAssistantChat() {
       ? "Search closed POs by number or supplier"
       : "Search APVs by voucher number or supplier",
     sourcePickerLoading: isPurchaseRequestSourcePickerActive
-      ? sourcePurchaseRequestsQuery.isLoading
+      ? sourcePurchaseRequestsQuery.isLoading || sourcePurchaseOrdersQuery.isLoading
       : isPurchaseOrderSourcePickerActive
       ? sourcePurchaseOrdersQuery.isLoading
       : isApvSourcePickerActive && sourceApvCandidatesQuery.isLoading,
@@ -2170,7 +2781,7 @@ function getGuidedQuestion(flow: GuidedFlow) {
       };
     case GuidedSteps.SelectPurchaseRequest:
       return {
-        message: "Choose a closed Purchase Request. Search by PR number or supplier.",
+        message: "Choose a closed Purchase Request that isn’t on a Purchase Order yet. Search by PR number or supplier.",
         choices: [{ label: "Start blank PO", value: "__blank_po__" }],
       };
     case GuidedSteps.PurchaseType:
@@ -2260,7 +2871,7 @@ function getGuidedQuestion(flow: GuidedFlow) {
       };
     case GuidedSteps.PurchaseOrderSupplier:
       return {
-        message: "Choose an active Vendor for the Purchase Order, or type your own. Search by name or code.",
+        message: `Choose an active Vendor for the ${getGuidedDocumentLabel(flow.document)}, or type your own. Search by name or code.`,
         choices: [{ label: "Type my own", value: "__type_supplier__" }],
       };
     case GuidedSteps.PurchaseOrderSupplierCustom:
@@ -2276,31 +2887,50 @@ function getGuidedQuestion(flow: GuidedFlow) {
           { label: "Skip project", value: "__skip_project__" },
         ],
       };
-    case GuidedSteps.PurchaseRequestConfirm: {
-      const supplierSummary = flow.supplierName
-        ? flow.supplierId
-          ? ` and Vendor ${flow.supplierName}`
-          : ` and supplier suggestion ${flow.supplierName}`
-        : "";
+    case GuidedSteps.ResponsibilityCenter:
       return {
-        message: `Ready to prepare a Purchase Request with ${formatPurchaseRequestItems(flow.items ?? [])}${supplierSummary}${flow.projectName ? ` for project ${formatProjectName(flow.projectName, flow.projectCode)}` : ""}?`,
+        message: `Choose the Responsibility Center for this ${getGuidedDocumentLabel(flow.document)}, or skip it. Search by name or code.`,
+        choices: [{ label: "Skip responsibility center", value: "__skip_responsibility_center__" }],
+      };
+    case GuidedSteps.PurchaseRequestConfirm: {
+      return {
+        message: formatAssistantGuidedSummary({
+          heading: `Here’s your Purchase Request${flow.purchaseType ? ` (${flow.purchaseType})` : ""}:`,
+          items: flow.items ?? [],
+          details: [
+            [flow.supplierId ? "Vendor" : "Supplier suggestion", flow.supplierName],
+            ...getProjectAndResponsibilityCenterDetails(flow),
+          ],
+          question: "Should I prepare the draft?",
+        }),
         choices: getConfirmChoices(),
       };
     }
     case GuidedSteps.PurchaseOrderConfirm: {
       return {
-        message: `Ready to prepare a Purchase Order with ${formatPurchaseRequestItems(flow.items ?? [])}${flow.supplierName ? ` for Vendor ${flow.supplierName}` : ""}${flow.projectName ? ` for project ${formatProjectName(flow.projectName, flow.projectCode)}` : ""}?`,
+        message: formatAssistantGuidedSummary({
+          heading: `Here’s your Purchase Order${flow.purchaseType ? ` (${flow.purchaseType})` : ""}:`,
+          items: flow.items ?? [],
+          details: [["Vendor", flow.supplierName], ...getProjectAndResponsibilityCenterDetails(flow)],
+          question: "Should I prepare the draft?",
+        }),
         choices: getConfirmChoices(),
       };
     }
     case GuidedSteps.ApvSourceChoice:
       return {
         message:
-          "Choose a closed Purchase Order to prefill the APV with its supplier, expense lines, amounts, currency, terms, and references. Or start a blank Accounts Payable Voucher.",
+          "Choose a closed Purchase Order to prefill the APV with its supplier, expense lines, amounts, currency, terms, and references. Or start a blank APV and enter the expense lines here.",
         choices: [
           { label: "Choose Purchase Order", value: "__choose_po__" },
           { label: "Start blank APV", value: "__blank_apv__" },
         ],
+      };
+    case GuidedSteps.ApvLines:
+      return {
+        message:
+          "Fill in the expense lines below: Account / Allocation, Particulars and Gross Amount. Add as many lines as you need, then choose Open APV.",
+        choices: [],
       };
     case GuidedSteps.SelectPurchaseOrder:
       return {
@@ -2334,12 +2964,55 @@ function getGuidedQuestion(flow: GuidedFlow) {
           : `Choose a Payment Method for ${flow.partyName}. Search active DV payment methods, or finish this choice in the form.`,
         choices: [{ label: "Choose later in the form", value: "__skip_payment_method__" }],
       };
+    case GuidedSteps.DvLines:
+      return {
+        message:
+          "Fill in the detail lines below: Disbursement Type, Particulars and Gross Amount. Add as many lines as you need, then choose Open DV.",
+        choices: [],
+      };
     case GuidedSteps.DisbursementVoucherConfirm:
       return {
-        message: `I’ll prepare a Disbursement Voucher for ${flow.partyName ?? ""}${flow.paymentMethod ? ` using ${flow.paymentMethod}` : ""}. Should I prepare the voucher form?`,
+        message: formatAssistantGuidedSummary({
+          heading: "Here’s your Disbursement Voucher:",
+          details: [
+            ["Payee", flow.partyName],
+            ["Payment Method", flow.paymentMethod],
+            ...getProjectAndResponsibilityCenterDetails(flow),
+          ],
+          question: "Should I prepare the voucher form?",
+        }),
         choices: getConfirmChoices(),
       };
   }
+}
+
+// Vendor and Project steps that the APV shares with the Purchase Order flow.
+const SharedPartyProjectSteps = new Set<GuidedStep>([
+  GuidedSteps.PurchaseOrderSupplier,
+  GuidedSteps.PurchaseOrderSupplierCustom,
+  GuidedSteps.Project,
+  GuidedSteps.ProjectCustom,
+]);
+
+/** Step after the Project picker, which PR, PO and APV share. */
+function getStepAfterProject(document: GuidedDocument): GuidedStep {
+  if (document === GuidedDocuments.AccountsPayableVoucher) return GuidedSteps.ApvLines;
+  return GuidedSteps.ResponsibilityCenter;
+}
+
+/** Step after the Responsibility Center picker: PR/PO confirm, or the DV lines form. */
+function getConfirmStep(document: GuidedDocument): GuidedStep {
+  if (document === GuidedDocuments.DisbursementVoucher) return GuidedSteps.DvLines;
+  return document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderConfirm : GuidedSteps.PurchaseRequestConfirm;
+}
+
+// Project and Responsibility Center steps that the DV shares with PR/PO.
+const DvSharedSteps = new Set<GuidedStep>([GuidedSteps.Project, GuidedSteps.ProjectCustom, GuidedSteps.ResponsibilityCenter]);
+
+function getGuidedDocumentLabel(document: GuidedDocument) {
+  if (document === GuidedDocuments.AccountsPayableVoucher) return "Accounts Payable Voucher";
+  if (document === GuidedDocuments.DisbursementVoucher) return "Disbursement Voucher";
+  return document === GuidedDocuments.PurchaseRequest ? "Purchase Request" : "Purchase Order";
 }
 
 function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
@@ -2397,17 +3070,30 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.PurchaseOrderSupplierCustom:
       return { ...flow, step: GuidedSteps.PurchaseOrderSupplier };
     case GuidedSteps.PurchaseOrderSupplier:
-      return { ...flow, items: flow.items?.slice(0, -1), step: GuidedSteps.ItemReview };
+      return flow.document === GuidedDocuments.AccountsPayableVoucher
+        ? { ...flow, step: GuidedSteps.ApvSourceChoice }
+        : { ...flow, items: flow.items?.slice(0, -1), step: GuidedSteps.ItemReview };
     case GuidedSteps.Project:
-      return { ...flow, step: flow.document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderSupplier : GuidedSteps.Supplier };
+      if (flow.document === GuidedDocuments.DisbursementVoucher) return { ...flow, step: GuidedSteps.DvPaymentMethod };
+      return {
+        ...flow,
+        step:
+          flow.document === GuidedDocuments.PurchaseOrder || flow.document === GuidedDocuments.AccountsPayableVoucher
+            ? GuidedSteps.PurchaseOrderSupplier
+            : GuidedSteps.Supplier,
+      };
     case GuidedSteps.ProjectCustom:
       return { ...flow, step: GuidedSteps.Project };
+    case GuidedSteps.ResponsibilityCenter:
+      return { ...flow, step: GuidedSteps.Project };
     case GuidedSteps.PurchaseRequestConfirm:
-      return { ...flow, step: GuidedSteps.Project };
+      return { ...flow, step: GuidedSteps.ResponsibilityCenter };
     case GuidedSteps.PurchaseOrderConfirm:
-      return { ...flow, step: GuidedSteps.Project };
+      return { ...flow, step: GuidedSteps.ResponsibilityCenter };
     case GuidedSteps.SelectPurchaseOrder:
       return { ...flow, step: GuidedSteps.ApvSourceChoice };
+    case GuidedSteps.ApvLines:
+      return { ...flow, step: GuidedSteps.Project };
     case GuidedSteps.SelectPurchaseRequest:
       return { ...flow, step: GuidedSteps.PoSourceChoice };
     case GuidedSteps.SelectApv:
@@ -2417,7 +3103,9 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.DvPaymentMethod:
       return { ...flow, step: GuidedSteps.DvPayee };
     case GuidedSteps.DisbursementVoucherConfirm:
-      return { ...flow, step: GuidedSteps.DvPaymentMethod };
+      return { ...flow, step: GuidedSteps.ResponsibilityCenter };
+    case GuidedSteps.DvLines:
+      return { ...flow, step: GuidedSteps.ResponsibilityCenter };
   }
 }
 
@@ -2581,6 +3269,24 @@ function isDefaultPaymentType(paymentType: PaymentTypeRecord, defaultTypeId?: st
   return paymentType.id.toLocaleLowerCase() === defaultTypeId || paymentType.paymentType.toLocaleLowerCase() === defaultTypeName;
 }
 
+function createResponsibilityCenterChoice(center: ResponsibilityCenter): AiAssistantSuggestedChoice {
+  return { label: `${center.name} · ${center.code}`, value: center.code };
+}
+
+function getProjectAndResponsibilityCenterDetails(flow: GuidedFlow): Array<readonly [string, string | undefined]> {
+  return [
+    ["Project", flow.projectName ? formatProjectName(flow.projectName, flow.projectCode) : undefined],
+    [
+      "Responsibility Center",
+      flow.responsibilityCenterName
+        ? flow.responsibilityCenterCode
+          ? `${flow.responsibilityCenterName} (${flow.responsibilityCenterCode})`
+          : flow.responsibilityCenterName
+        : undefined,
+    ],
+  ];
+}
+
 function createProjectChoice(project: ProjectMaintenanceLookupOption): AiAssistantSuggestedChoice {
   return {
     label: project.projectCode ? `${project.projectName} · ${project.projectCode}` : project.projectName,
@@ -2641,16 +3347,6 @@ function createGuidedPurchaseRequestItem(flow: GuidedFlow): AiAssistantPurchaseR
     uom: flow.uom,
     cost: flow.cost,
   };
-}
-
-function formatPurchaseRequestItems(items: AiAssistantPurchaseRequestItemPrefill[]) {
-  const itemSummary = items
-    .slice(0, 4)
-    .map((item) => `${item.quantity ?? 1} ${item.uom ?? ""} ${item.description ?? ""}`.trim())
-    .join("; ");
-  const moreItems = items.length > 4 ? `; and ${items.length - 4} more` : "";
-
-  return `${items.length} item${items.length === 1 ? "" : "s"}: ${itemSummary}${moreItems}`;
 }
 
 function formatProjectName(projectName: string, projectCode?: string) {

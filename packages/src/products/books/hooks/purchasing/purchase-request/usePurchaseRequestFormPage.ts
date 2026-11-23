@@ -43,6 +43,7 @@ import {
   createPurchaseRequest,
   discardPurchaseRequestDraft,
   fetchPurchaseRequestById,
+  fetchPurchaseRequestRequestorContext,
   fetchPurchaseRequestTypes,
   mapPurchaseRequestResponse,
   updatePurchaseRequest,
@@ -120,6 +121,15 @@ export function usePurchaseRequestFormPage() {
     retry: false,
   });
 
+  const requestorContextQuery = useQuery({
+    queryKey: PurchaseRequestQueryKeys.requestorContext(activeBranchId),
+    queryFn: () => fetchPurchaseRequestRequestorContext(activeBranchId),
+    enabled: Boolean(companyId) && !isReadonly,
+    retry: false,
+  });
+  const requestorContext = requestorContextQuery.data;
+  const canOverrideRequestor = requestorContext?.allowRequestorOverride === true;
+
   useEffect(() => {
     if (!assistantPrefill) {
       return;
@@ -127,6 +137,25 @@ export function usePurchaseRequestFormPage() {
 
     clearAssistantPurchaseRequestPrefill();
   }, [assistantPrefill]);
+
+  // A new request defaults its Requestor to the signed-in user.
+  useEffect(() => {
+    const defaultRequestor = requestorContext?.defaultRequestor;
+    if (mode !== PurchaseRequestAddMode || !defaultRequestor?.partyName) {
+      return;
+    }
+
+    setValues((current) =>
+      current.requestorPartyId || current.requestorName
+        ? current
+        : {
+            ...current,
+            requestorPartyId: defaultRequestor.partyId,
+            requestorCode: defaultRequestor.partyCode,
+            requestorName: defaultRequestor.partyName,
+          },
+    );
+  }, [mode, requestorContext]);
 
   useEffect(() => {
     if (mode === PurchaseRequestAddMode || !existingRequest || loadedRequestIdRef.current === existingRequest.id) {
@@ -252,6 +281,15 @@ export function usePurchaseRequestFormPage() {
       [field]: undefined,
       ...(field === "purchaseType" ? { items: undefined } : {}),
     }));
+  }
+
+  function selectRequestor(partyId: string, partyCode: string, partyName: string) {
+    if (isReadonly || !canOverrideRequestor) {
+      return;
+    }
+
+    setValues((current) => ({ ...current, requestorPartyId: partyId, requestorCode: partyCode, requestorName: partyName }));
+    setErrors((current) => ({ ...current, requestorName: undefined }));
   }
 
   function updateItem(itemId: string, field: keyof PurchaseRequestItem, value: string | number) {
@@ -467,6 +505,7 @@ export function usePurchaseRequestFormPage() {
   return {
     addItem,
     applyOcrValues,
+    canOverrideRequestor,
     copyFromSourceTransactions,
     errors,
     existingRequest,
@@ -484,6 +523,7 @@ export function usePurchaseRequestFormPage() {
     previewRecord,
     purchaseTypeOptions: purchaseTypeOptionsQuery.data?.length ? purchaseTypeOptionsQuery.data : PurchaseRequestTypeOptions,
     removeItem,
+    selectRequestor,
     serviceDescriptionOptions: serviceOptionsQuery.data ?? [],
     setShowPreview,
     showPreview,
@@ -571,6 +611,9 @@ function applyAssistantPurchaseRequestPrefill(
           cost: Number(item.cost) || 0,
         }))
       : values.items;
+  // Same as picking the header Responsibility Center: it also fills every line.
+  const responsibilityCenterId = prefill.responsibilityCenterId || values.responsibilityCenterId;
+  const responsibilityCenter = prefill.responsibilityCenterName || values.responsibilityCenter;
 
   return {
     ...values,
@@ -580,9 +623,13 @@ function applyAssistantPurchaseRequestPrefill(
     projectResponsibilityCenterId: prefill.projectId || values.projectResponsibilityCenterId,
     projectCode: prefill.projectCode || values.projectCode,
     projectName: prefill.projectName || values.projectName,
-    forDepartment: prefill.department || values.forDepartment,
+    responsibilityCenterId,
+    responsibilityCenter,
+    forDepartment: prefill.responsibilityCenterName || prefill.department || values.forDepartment,
     remarks: prefill.remarks || values.remarks,
-    items,
+    items: prefill.responsibilityCenterId
+      ? items.map((item) => ({ ...item, responsibilityCenterId, responsibilityCenter }))
+      : items,
   };
 }
 

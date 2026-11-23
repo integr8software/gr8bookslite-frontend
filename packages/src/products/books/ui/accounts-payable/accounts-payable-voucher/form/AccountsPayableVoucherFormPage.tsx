@@ -264,7 +264,7 @@ export function AccountsPayableVoucherFormPage() {
         termId={page.values.termId}
         termsOfPayment={page.values.terms}
         totalAmount={page.expenseTotals.totalAmountDue}
-        totalAmountLabel="Net Payable"
+        totalAmountLabel="Total Payable"
         onClose={() => setIsPaymentScheduleOpen(false)}
         onSave={(paymentSchedules) => page.updateHeaderField("paymentSchedules", paymentSchedules)}
       />

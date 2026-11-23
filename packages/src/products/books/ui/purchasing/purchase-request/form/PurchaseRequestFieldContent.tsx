@@ -9,9 +9,11 @@ type PurchaseRequestDetailsFormProps = {
   isReadonly: boolean;
   isCopyLocked?: boolean;
   isTransactionNumberReadonly: boolean;
+  canOverrideRequestor: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   purchaseTypeOptions: readonly string[];
   projectOptions: AppAdvancedDropdownOption[];
+  requestorOptions: AppAdvancedDropdownOption[];
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   values: PurchaseRequestFormValues;
   onOpenPartyDrawer: () => void;
@@ -19,11 +21,13 @@ type PurchaseRequestDetailsFormProps = {
   onOpenResponsibilityCenterDrawer: () => void;
   onSelectParty: (partyCode: string, partyName: string) => void;
   onSelectProject: (projectCode: string, projectName: string) => void;
+  onSelectRequestor: (partyId: string, partyCode: string, partyName: string) => void;
   onSelectResponsibilityCenter: (centerId: string, centerName: string) => void;
   onUpdateField: PurchaseRequestFieldUpdater<PurchaseRequestFormValues>;
 };
 
 export function PurchaseRequestDetailsForm({
+  canOverrideRequestor,
   isReadonly,
   isCopyLocked = false,
   isTransactionNumberReadonly,
@@ -32,11 +36,13 @@ export function PurchaseRequestDetailsForm({
   onOpenResponsibilityCenterDrawer,
   onSelectParty,
   onSelectProject,
+  onSelectRequestor,
   onSelectResponsibilityCenter,
   onUpdateField,
   partyOptions,
   purchaseTypeOptions,
   projectOptions,
+  requestorOptions,
   responsibilityCenterOptions,
   values,
 }: PurchaseRequestDetailsFormProps) {
@@ -45,6 +51,8 @@ export function PurchaseRequestDetailsForm({
         isReadonly={isReadonly}
         isCopyLocked={isCopyLocked}
         isTransactionNumberReadonly={isTransactionNumberReadonly}
+        canOverrideRequestor={canOverrideRequestor}
+        requestorOptions={requestorOptions}
         partyOptions={partyOptions}
         purchaseTypeOptions={purchaseTypeOptions}
         projectOptions={projectOptions}
@@ -55,6 +63,7 @@ export function PurchaseRequestDetailsForm({
         onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
         onSelectParty={onSelectParty}
         onSelectProject={onSelectProject}
+        onSelectRequestor={onSelectRequestor}
         onSelectResponsibilityCenter={onSelectResponsibilityCenter}
         onUpdateField={onUpdateField}
     />

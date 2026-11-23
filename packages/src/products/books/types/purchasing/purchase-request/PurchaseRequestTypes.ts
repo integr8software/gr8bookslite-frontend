@@ -50,7 +50,11 @@ export type PurchaseRequestRecord = {
   projectResponsibilityCenterId: string;
   vendorAddress: string;
   deliveryAddress: string;
+  /** Legacy value kept for older records; no longer shown on the form. */
   deliveryLocation: string;
+  requestorPartyId: string;
+  requestorCode: string;
+  requestorName: string;
   partialDelivery: boolean;
   vatInclusive: boolean;
   remarks: string;

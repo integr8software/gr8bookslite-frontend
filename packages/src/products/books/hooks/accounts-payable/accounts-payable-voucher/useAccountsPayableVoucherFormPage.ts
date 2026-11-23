@@ -20,6 +20,8 @@ import {
   syncAccountsPayableVoucherExpenseTaxAmounts,
   updateAccountsPayableVoucherFromForm,
 } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
+import { createAccountsPayableVoucherAssistantExpenseLines } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherAssistantPrefillData";
+import { TakeAiAssistantTransactionPrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { createAccountsPayableVoucherPurchaseOrderLines } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherPurchaseOrderData";
 import {
   buildJournalVoucherCopyFromRecords,
@@ -114,6 +116,15 @@ export function useAccountsPayableVoucherFormPage() {
   const recordId = params.recordId;
   const sourcePurchaseOrderId = searchParams.get("sourcePurchaseOrderId") ?? "";
   const autoCopiedPurchaseOrderIdRef = useRef<string | null>(null);
+  const assistantRequestId = searchParams.get("assistantRequest");
+  const appliedAssistantRequestIdRef = useRef<string | null>(null);
+  // Party / Project chosen in the AI assistant; the form controller applies them through its own selection logic.
+  const [assistantHeaderPrefill, setAssistantHeaderPrefill] = useState<{
+    partyCode: string;
+    partyName: string;
+    projectCode: string;
+    projectName: string;
+  } | null>(null);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const {
@@ -261,6 +272,12 @@ export function useAccountsPayableVoucherFormPage() {
   const purchaseOrderTotalsById = useMemo(
     () => new Map(purchaseOrders.map((order) => [order.id, getPurchaseOrderTotals(order).netAmount])),
     [purchaseOrders],
+  );
+  // Copy From is hidden once the voucher references a Purchase Order (copied now or on the saved draft).
+  const isCopyFromApplied = purchaseOrders.some(
+    (order) =>
+      usedByCurrentPurchaseOrderReferences.has(normalizePurchaseOrderReference(order.transNo)) ||
+      usedByCurrentPurchaseOrderReferences.has(normalizePurchaseOrderReference(order.id)),
   );
   const currentPartyName = values.partyName.trim().toLowerCase();
   const purchaseOrderCopyRecords = useMemo<AppCopyFromRecord[]>(
@@ -748,6 +765,46 @@ export function useAccountsPayableVoucherFormPage() {
     router,
     searchParams,
     sourcePurchaseOrderId,
+  ]);
+
+  // Expense lines collected in the AI assistant (Account / Allocation, Particulars, Gross Amount), applied once per request.
+  useEffect(() => {
+    if (
+      mode !== AccountsPayableVoucherAddMode ||
+      isReadonly ||
+      sourcePurchaseOrderId ||
+      searchParams.get("assistant") !== "1" ||
+      appliedAssistantRequestIdRef.current === assistantRequestId ||
+      taxCodesQuery.isLoading ||
+      postingAccountOptionsQuery.isLoading
+    ) {
+      return;
+    }
+
+    appliedAssistantRequestIdRef.current = assistantRequestId;
+    const prefill = TakeAiAssistantTransactionPrefill("APV");
+    if (prefill?.partyCode || prefill?.projectName) {
+      setAssistantHeaderPrefill({
+        partyCode: prefill.partyCode ?? "",
+        partyName: prefill.partyName ?? "",
+        projectCode: prefill.projectCode ?? "",
+        projectName: prefill.projectName ?? "",
+      });
+    }
+    const expenseLines = createAccountsPayableVoucherAssistantExpenseLines(prefill?.expenseLines ?? []);
+    if (expenseLines.length === 0) return;
+
+    setValues((current) => syncAccountsPayableVoucherWithGeneratedAccountingEntries({ ...current, expenseLines }, taxAccountingContext));
+    setErrors({});
+  }, [
+    assistantRequestId,
+    isReadonly,
+    mode,
+    postingAccountOptionsQuery.isLoading,
+    searchParams,
+    sourcePurchaseOrderId,
+    taxAccountingContext,
+    taxCodesQuery.isLoading,
   ]);
 
   function copyFromJournalVouchers(selectedRecords: JournalVoucherCopyFromCandidate[]) {
@@ -1326,6 +1383,9 @@ export function useAccountsPayableVoucherFormPage() {
     moveExpenseLine,
     needsRecord: mode === AccountsPayableVoucherEditMode || mode === AccountsPayableVoucherViewMode,
     sourcePurchaseOrderId,
+    isCopyFromApplied,
+    assistantHeaderPrefill,
+    clearAssistantHeaderPrefill: () => setAssistantHeaderPrefill(null),
     workflowPurchaseOrderId: workflowPurchaseOrder?.id || sourcePurchaseOrderId || workflowPurchaseOrderId,
     workflowPurchaseOrderNo:
       workflowPurchaseOrder?.transNo ||

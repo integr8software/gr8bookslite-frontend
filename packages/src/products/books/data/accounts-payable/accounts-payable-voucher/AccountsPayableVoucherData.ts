@@ -274,18 +274,24 @@ export function formatAccountsPayableVoucherSignedAmount(value: number, currency
 }
 
 /**
- * Display-only total for the AP Voucher Totals box when rows are hidden.
- * Starts from the saved amount due so it matches exactly when every row is visible.
- * VAT (Included) is already inside the invoice total, so hiding it changes nothing.
+ * Figures for the AP Voucher Totals box.
+ * Line `amount` is VAT-inclusive, so Invoice Total uses the VAT-exclusive `netAmount`.
+ * That way Total = Invoice Total + VAT rebuilds the gross without counting VAT twice.
+ * Total Payable = Total - Expanded Withholding Tax.
  */
-export function getAccountsPayableVoucherVisibleTotal(
-  totals: { atcAmount: number; grossAmount: number; totalAmountDue: number },
-  visible: { invoiceTotal: boolean; withholding: boolean },
-) {
-  let total = totals.totalAmountDue;
-  if (!visible.invoiceTotal) total -= totals.grossAmount;
-  if (!visible.withholding) total += totals.atcAmount;
-  return roundCurrency(total);
+export function getAccountsPayableVoucherTotalsSummary(totals: { atcAmount: number; netAmount: number; vatAmount: number }) {
+  const invoiceAmount = roundCurrency(totals.netAmount);
+  const vatAmount = roundCurrency(totals.vatAmount);
+  const total = roundCurrency(invoiceAmount + vatAmount);
+  const withholdingAmount = roundCurrency(totals.atcAmount);
+
+  return {
+    invoiceAmount,
+    vatAmount,
+    total,
+    withholdingAmount,
+    netAmount: roundCurrency(total - withholdingAmount),
+  };
 }
 
 export function accountsPayableVoucherExpenseLinesHaveItems(lines: AccountsPayableVoucherExpenseLine[]) {

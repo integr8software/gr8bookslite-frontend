@@ -39,6 +39,45 @@ For cash process draft preparation, `packages/src/products/books/hooks/ai-assist
 - `packages/src/shared/data/ai-assistant/AiAssistantData.ts`
 - `packages/src/shared/types/ai-assistant/AiAssistantTypes.ts`
 
+## New Chat
+
+Implemented on 2026-11-20. The header's New chat button (`startNewChat` in `useAiAssistantChat.ts`) clears the following:
+
+- the visible messages, which reset to the welcome message
+- the typed input
+- any guided draft in progress
+- the inline create forms for item, party, project and unit of measure
+- the picker search text
+- the draft menu
+
+Starting a new PR, PO, APV or DV also starts a fresh chat (`startGuidedSession` calls `resetChatSession`). This applies whether the user picks it from the draft menu, from a suggested choice, from "Start a new …"/"Start blank …", or by typing a request. The chat then shows only that document's conversation.
+
+Replies to requests sent before New Chat are dropped by a session counter (`chatSessionRef`). This covers AI replies, lookups and inline saves. A record already saved on the server stays saved.
+
+There is no separate chat history yet, so the previous conversation is discarded. If a history option is added later, New Chat may archive the conversation only when that option is enabled.
+
+## APV Expense Lines
+
+Implemented on 2026-11-20. Choosing "Start blank APV" runs the same chat steps as a Purchase Order:
+
+1. **Vendor picker** (`PurchaseOrderSupplier`). It includes search, "Type my own", and "Add … to Party Management". An APV, like a PO, needs an active Vendor.
+2. **Project picker** (`Project`). It includes search, "Type my own", "Skip project", and "Add … to Project Maintenance".
+3. **APV expense lines form** (`ApvLines`).
+
+The APV dispatches those shared steps (`SharedPartyProjectSteps`) to the PR/PO handler. `getStepAfterProject` sends APV to the lines form. Nothing is duplicated.
+
+Each row of the lines form has:
+
+- **Account / Allocation:** the same active posting accounts and dropdown as the APV column.
+- **Particulars**
+- **Gross Amount:** must be above zero.
+
+Rows can be added and removed. Blank rows are skipped. Validation names the first incomplete line. "Go back" from the form returns to the Project step.
+
+Admins (the same rule as Chart of Accounts) see a link to add a new account in Chart of Accounts. The list refreshes when they return. The chat itself never creates accounts.
+
+"Open APV" passes the lines, Vendor and Project through the transaction prefill. The APV Add form applies the lines once per `assistantRequest`. The form controller applies the Vendor through `selectParty` after its lookups load, so the address, terms, payable account and tax defaults behave as if the user had picked the party by hand. The user still reviews VAT and EWT before saving.
+
 ## Module Assistant Contract
 
 A module assistant should provide:
@@ -110,3 +149,45 @@ packages/src/shared/types/ai-assistant/
   AiAssistantTypes.ts
   AiAssistantCommandTypes.ts
 ```
+
+## Responsibility Center step (PR and PO)
+
+After the Project step, PR and PO ask for a Responsibility Center (`ResponsibilityCenter` step), then go to the confirm step. The APV skips it and goes to its lines form.
+
+- Choices come from the same source as the PR form dropdown (`ResponsibilityCenterQueryKeys.centers()`), limited to active centers that have a code. Search matches the name or code. A typed exact name or code also selects. "Skip responsibility center" leaves it blank.
+- The PR prefill sets the header Responsibility Center and fills every line, the same as picking it in the header (`forDepartment` takes the center name).
+- The PO has no header Responsibility Center, so the prefill sets it on each line. The PO lines table shows the Responsibility Center column when any line has one.
+- "Go back" from confirm returns to this step; from this step it returns to Project.
+- When no active center matches, the chat offers an "Add … as a Responsibility Center" form (Name, Classification, Type). The offer appears for a search of 2 or more characters, or for a typed name. The code is left blank so the backend generates it from the type. The form uses `validateResponsibilityCenterForm` (required fields, duplicate name or code) and `createResponsibilityCenter`. The new center is selected and the flow moves to confirm.
+- Only users who can create Responsibility Centers get the form: ADMIN/SUPER_ADMIN, or `permissions.canCreate` from the centers list, the same rule as the Responsibility Center store. Other users are told to ask an administrator.
+
+## DV Project and Responsibility Center
+
+A blank DV in the chat runs Payee, then Payment Method, then Project, then Responsibility Center, then the DV lines form (`DvLines`). The Project and Responsibility Center steps (`DvSharedSteps`) go to the PR/PO handler, so search, "Type my own", skip and the create forms all behave the same. `getConfirmStep` sends the DV to `DvLines`. Copying from an APV skips these steps; the APV supplies its own project.
+
+The DV prefill sets `projectName`, `projectCode` and `costCenter` to the project code, the same as the Project Name dropdown. It sets the Responsibility Center (name and id) on the DV's starting detail lines, including their tax details. Lines added later still default from `costCenter`, which is existing DV behavior.
+
+### DV lines form
+
+Each row has a Disbursement Type, Particulars and Gross Amount. Rows can be added and removed, and blank rows are skipped. Validation is in `shared/validations/ai-assistant/AiAssistantDvValidation.ts`, and it names the first incomplete line.
+
+- The Disbursement Type choices are the DV detail table's options: `DisbursementVoucherQueryKeys.voucherMaintenanceTypes` mapped by `createPaymentVoucherMaintenanceTypeAccountOptions`. Choosing one sets the type name, the account code and the account title, the same as the table column (`applyAssistantDvDisbursementType`).
+- "Add Disbursement Type" appears only with the Disbursement Type list's `permissions.canCreate`, the same check the DV form uses. It opens the standard `DisbursementTypeDrawer`, which is mounted only while the form is open. After a save, the options are refetched and the new type is selected on the line that asked for it, matched by name.
+- "Open DV" saves the lines in the DV prefill (`expenseLines`) and opens the DV add page. `createDisbursementVoucherAssistantExpenseLines` builds each row with the party, the Responsibility Center, debit = gross and tax details (`syncTaxDetailsAmount`). Once chart accounts load, the DV form adds its generated accounting rows once. The bank credit row follows when the user picks a bank account.
+- Tests: `shared/data/ai-assistant/AiAssistantDvLineData.test.ts`.
+
+## Step tracker and review layout
+
+- The panel is taller: 44rem on desktop and 36rem on phones, each capped by the viewport height. Width is 27rem.
+- While a guided PR, PO, APV or DV is in progress, a step tracker is pinned to the top of the messages. It is `AiAssistantGuidedProgress.tsx`, and the user can collapse it.
+- Stages are built by `getAssistantGuidedProgress(flow)` in `packages/src/shared/data/ai-assistant/AiAssistantGuidedProgressData.ts`. It maps each guided step value to one stage.
+  - PR: Type, Items, Vendor, Project, Responsibility Center, Review.
+  - PO: Source, Type, Items, Vendor, Project, Responsibility Center, Review.
+  - APV: Source, Vendor, Project, Expense lines.
+  - DV: Source, Payee, Payment Method, Project, Responsibility Center, Detail lines.
+- A done stage shows its answer. A done optional stage with no answer shows "Skipped". A new guided step must be added to this map, or the tracker hides for that step.
+- Each guided session opens with "Let’s prepare a … I’ll guide you step by step."
+- PR, PO and DV review messages come from `formatAssistantGuidedSummary`. It writes the heading, then one `✓ ` line per item, then the details, then the estimated total (priced items only), then the question.
+- The chat bubble renders `✓ ` lines with a check icon.
+- On the review step, the Prepare / Start over / Cancel choices show as full-width buttons. Prepare is the primary button. The values come from `AiAssistantReviewChoiceValues`.
+- Tests: `packages/src/shared/data/ai-assistant/AiAssistantGuidedProgressData.test.ts`.

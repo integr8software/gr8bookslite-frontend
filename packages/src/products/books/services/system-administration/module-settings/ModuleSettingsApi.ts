@@ -9,6 +9,7 @@ import type {
   SalesInvoiceSettingsResponseDto,
   SaveCashAdvanceSettingsDto,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 
 export type SalesInvoiceSettings = SalesInvoiceSettingsResponseDto;
 
@@ -38,13 +39,22 @@ export type CashAdvanceSettings = CashAdvanceSettingsResponseDto & {
   defaultLiquidationHours: number;
 };
 
-export type ModuleSettingsData = Omit<ModuleSettingsResponseDto, "cashAdvance"> & { cashAdvance: CashAdvanceSettings };
+export type PurchaseRequestSettings = { allowRequestorOverride: boolean };
+
+export type ModuleSettingsData = Omit<ModuleSettingsResponseDto, "cashAdvance"> & {
+  cashAdvance: CashAdvanceSettings;
+  purchaseRequest: PurchaseRequestSettings;
+};
 
 export async function fetchModuleSettings(branchUnitId?: number | null): Promise<ModuleSettingsData> {
-  const result = (await moduleSettingsControllerListV1(branchUnitId ? { branchUnitId } : undefined)) as ModuleSettingsData;
+  // purchaseRequest is optional until the generated client is regenerated.
+  const result = (await moduleSettingsControllerListV1(branchUnitId ? { branchUnitId } : undefined)) as Omit<ModuleSettingsData, "purchaseRequest"> & {
+    purchaseRequest?: Partial<PurchaseRequestSettings>;
+  };
   return {
     ...result,
     salesInvoice: { ...DefaultSalesInvoiceSettings, ...result.salesInvoice },
+    purchaseRequest: { allowRequestorOverride: result.purchaseRequest?.allowRequestorOverride ?? false },
     cashAdvance: {
       ...result.cashAdvance,
       limitSource: result.cashAdvance.limitSource ?? null,
@@ -76,4 +86,13 @@ export async function saveCashAdvanceSettings(settings: CashAdvanceSettings, bra
 
 export async function saveSalesInvoiceSettings(settings: SalesInvoiceSettings, branchUnitId?: number | null): Promise<SalesInvoiceSettings> {
   return (await moduleSettingsControllerSaveSalesInvoiceV1({ ...settings, ...(branchUnitId ? { branchUnitId } : {}) })).salesInvoice;
+export async function savePurchaseRequestSettings(
+  settings: PurchaseRequestSettings,
+  branchUnitId?: number | null,
+): Promise<PurchaseRequestSettings> {
+  const { data } = await ApiClient.put<{ purchaseRequest: PurchaseRequestSettings }>("/system-administration/module-settings/purchase-request", {
+    allowRequestorOverride: settings.allowRequestorOverride,
+    ...(branchUnitId ? { branchUnitId } : {}),
+  });
+  return data.purchaseRequest;
 }

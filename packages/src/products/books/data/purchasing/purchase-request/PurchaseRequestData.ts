@@ -6,7 +6,10 @@ import type {
   PurchaseRequestRecord,
   PurchaseRequestStatus,
 } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
+import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
+
+type PurchaseRequestPrintCompany = Pick<WorkspaceCompanyRecord, "address" | "contactNumber" | "logoUrl" | "name" | "tin" | "website">;
 
 const DefaultPurchaseRequestPrintHeader = {
   companyAddress: "Abc, 123, Sample, Malamig, City Of Mandaluyong, Ncr, Second District",
@@ -33,6 +36,22 @@ export const emptyPurchaseRequestItem: PurchaseRequestItem = {
   responsibilityCenterId: "",
   responsibilityCenter: "",
 };
+
+export function enrichPurchaseRequestPrintRecord(
+  record: PurchaseRequestRecord,
+  company?: PurchaseRequestPrintCompany | null,
+  fallbackLogoUrl = "",
+): PurchaseRequestRecord {
+  return {
+    ...record,
+    companyName: company?.name ?? record.companyName,
+    companyAddress: company?.address ?? record.companyAddress,
+    telephoneNo: company?.contactNumber ?? record.telephoneNo,
+    companyWebsite: company?.website ?? "",
+    vatRegTin: company?.tin ? FormatTinNumber(company.tin) : record.vatRegTin,
+    logoImageUrl: company?.logoUrl ?? (record.logoImageUrl || fallbackLogoUrl),
+  };
+}
 
 export function createBlankPurchaseRequestAccountingEntry(): PurchaseRequestAccountingEntry {
   return createPurchaseRequestAccountingEntry();
@@ -74,6 +93,9 @@ export function createPurchaseRequestFormValues(record?: PurchaseRequestRecord):
     vendorAddress: "",
     deliveryAddress: "",
     deliveryLocation: "",
+    requestorPartyId: "",
+    requestorCode: "",
+    requestorName: "",
     partialDelivery: false,
     vatInclusive: false,
     remarks: "",
@@ -257,6 +279,9 @@ function normalizePurchaseRequestRecordDefaults(record: Partial<PurchaseRequestR
     vendorAddress: record.vendorAddress ?? "",
     deliveryAddress: record.deliveryAddress ?? "",
     deliveryLocation: record.deliveryLocation ?? "",
+    requestorPartyId: record.requestorPartyId ?? "",
+    requestorCode: record.requestorCode ?? "",
+    requestorName: record.requestorName ?? "",
     partialDelivery: record.partialDelivery ?? false,
     vatInclusive: record.vatInclusive ?? false,
     remarks: record.remarks ?? "",
@@ -299,10 +324,11 @@ function normalizePurchaseRequestRecordDefaults(record: Partial<PurchaseRequestR
 function normalizePurchaseRequestStatus(status: unknown): PurchaseRequestStatus {
   const value = String(status ?? "");
 
-  if (value === "Draft" || value === "For Approval" || value === "Closed" || value === "Disapproved" || value === "Cancelled") {
+  if (value === "Draft" || value === "For Approval" || value === "Returned for Revision" || value === "Closed" || value === "Disapproved" || value === "Cancelled") {
     return value;
   }
 
+  if (value === "RETURNED_FOR_REVISION") return "Returned for Revision";
   if (value === "Open") return "For Approval";
   if (value === "Approved" || value === "Posted") return "Closed";
 

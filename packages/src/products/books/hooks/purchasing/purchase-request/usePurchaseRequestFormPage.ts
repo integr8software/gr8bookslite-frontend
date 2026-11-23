@@ -13,10 +13,10 @@ import {
   createPurchaseRequestFormValues,
   createPurchaseRequestId,
   createPurchaseRequestRecord,
+  enrichPurchaseRequestPrintRecord,
   emptyPurchaseRequestItem,
   PurchaseRequestMaterialPlanRecords,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";
-import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import type {
   PurchaseRequestFormErrors,
   PurchaseRequestFormValues,
@@ -36,12 +36,14 @@ import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/book
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
+import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { fetchServicesMaintenanceOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/services-maintenance/ServicesMaintenanceApi";
 import { ServicesMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/services-maintenance/ServicesMaintenanceQueryKeys";
 import {
   createPurchaseRequest,
   discardPurchaseRequestDraft,
   fetchPurchaseRequestById,
+  fetchPurchaseRequestRequestorContext,
   fetchPurchaseRequestTypes,
   mapPurchaseRequestResponse,
   updatePurchaseRequest,
@@ -119,6 +121,15 @@ export function usePurchaseRequestFormPage() {
     retry: false,
   });
 
+  const requestorContextQuery = useQuery({
+    queryKey: PurchaseRequestQueryKeys.requestorContext(activeBranchId),
+    queryFn: () => fetchPurchaseRequestRequestorContext(activeBranchId),
+    enabled: Boolean(companyId) && !isReadonly,
+    retry: false,
+  });
+  const requestorContext = requestorContextQuery.data;
+  const canOverrideRequestor = requestorContext?.allowRequestorOverride === true;
+
   useEffect(() => {
     if (!assistantPrefill) {
       return;
@@ -126,6 +137,25 @@ export function usePurchaseRequestFormPage() {
 
     clearAssistantPurchaseRequestPrefill();
   }, [assistantPrefill]);
+
+  // A new request defaults its Requestor to the signed-in user.
+  useEffect(() => {
+    const defaultRequestor = requestorContext?.defaultRequestor;
+    if (mode !== PurchaseRequestAddMode || !defaultRequestor?.partyName) {
+      return;
+    }
+
+    setValues((current) =>
+      current.requestorPartyId || current.requestorName
+        ? current
+        : {
+            ...current,
+            requestorPartyId: defaultRequestor.partyId,
+            requestorCode: defaultRequestor.partyCode,
+            requestorName: defaultRequestor.partyName,
+          },
+    );
+  }, [mode, requestorContext]);
 
   useEffect(() => {
     if (mode === PurchaseRequestAddMode || !existingRequest || loadedRequestIdRef.current === existingRequest.id) {
@@ -156,15 +186,10 @@ export function usePurchaseRequestFormPage() {
     }
 
     openedQrPdfRecordIdRef.current = record.id;
-    void openPurchaseRequestCustomizedReportPdf({
-      ...record,
-      companyName: workspaceCompany?.name ?? record.companyName,
-      companyAddress: workspaceCompany?.address ?? record.companyAddress,
-      telephoneNo: workspaceCompany?.contactNumber ?? record.telephoneNo,
-      companyWebsite: workspaceCompany?.website ?? "",
-      vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : record.vatRegTin,
-      logoImageUrl: workspaceCompany?.logoUrl ?? (record.logoImageUrl || companyLogoUrl),
-    }, { sameTab: true });
+    void openPurchaseRequestCustomizedReportPdf(
+      enrichPurchaseRequestPrintRecord(record, workspaceCompany, companyLogoUrl),
+      { sameTab: true },
+    );
   }, [
     authProfileQuery.isLoading,
     companyId,
@@ -185,15 +210,7 @@ export function usePurchaseRequestFormPage() {
 
   const previewRecord = useMemo(() => {
     const record = createPurchaseRequestRecord(values, params.recordId ?? "preview");
-    return {
-      ...record,
-      companyName: workspaceCompany?.name ?? record.companyName,
-      companyAddress: workspaceCompany?.address ?? record.companyAddress,
-      telephoneNo: workspaceCompany?.contactNumber ?? record.telephoneNo,
-      companyWebsite: workspaceCompany?.website ?? "",
-      vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : record.vatRegTin,
-      logoImageUrl: workspaceCompany?.logoUrl ?? (record.logoImageUrl || companyLogoUrl),
-    };
+    return enrichPurchaseRequestPrintRecord(record, workspaceCompany, companyLogoUrl);
   }, [companyLogoUrl, params.recordId, values, workspaceCompany]);
   const draft = useModuleDraft({
     enabled: !isReadonly && mode !== PurchaseRequestAddMode,
@@ -264,6 +281,15 @@ export function usePurchaseRequestFormPage() {
       [field]: undefined,
       ...(field === "purchaseType" ? { items: undefined } : {}),
     }));
+  }
+
+  function selectRequestor(partyId: string, partyCode: string, partyName: string) {
+    if (isReadonly || !canOverrideRequestor) {
+      return;
+    }
+
+    setValues((current) => ({ ...current, requestorPartyId: partyId, requestorCode: partyCode, requestorName: partyName }));
+    setErrors((current) => ({ ...current, requestorName: undefined }));
   }
 
   function updateItem(itemId: string, field: keyof PurchaseRequestItem, value: string | number) {
@@ -479,6 +505,7 @@ export function usePurchaseRequestFormPage() {
   return {
     addItem,
     applyOcrValues,
+    canOverrideRequestor,
     copyFromSourceTransactions,
     errors,
     existingRequest,
@@ -496,6 +523,7 @@ export function usePurchaseRequestFormPage() {
     previewRecord,
     purchaseTypeOptions: purchaseTypeOptionsQuery.data?.length ? purchaseTypeOptionsQuery.data : PurchaseRequestTypeOptions,
     removeItem,
+    selectRequestor,
     serviceDescriptionOptions: serviceOptionsQuery.data ?? [],
     setShowPreview,
     showPreview,
@@ -583,6 +611,9 @@ function applyAssistantPurchaseRequestPrefill(
           cost: Number(item.cost) || 0,
         }))
       : values.items;
+  // Same as picking the header Responsibility Center: it also fills every line.
+  const responsibilityCenterId = prefill.responsibilityCenterId || values.responsibilityCenterId;
+  const responsibilityCenter = prefill.responsibilityCenterName || values.responsibilityCenter;
 
   return {
     ...values,
@@ -592,9 +623,13 @@ function applyAssistantPurchaseRequestPrefill(
     projectResponsibilityCenterId: prefill.projectId || values.projectResponsibilityCenterId,
     projectCode: prefill.projectCode || values.projectCode,
     projectName: prefill.projectName || values.projectName,
-    forDepartment: prefill.department || values.forDepartment,
+    responsibilityCenterId,
+    responsibilityCenter,
+    forDepartment: prefill.responsibilityCenterName || prefill.department || values.forDepartment,
     remarks: prefill.remarks || values.remarks,
-    items,
+    items: prefill.responsibilityCenterId
+      ? items.map((item) => ({ ...item, responsibilityCenterId, responsibilityCenter }))
+      : items,
   };
 }
 

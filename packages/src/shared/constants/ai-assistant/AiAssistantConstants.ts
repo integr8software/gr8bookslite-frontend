@@ -85,3 +85,10 @@ export const AiAssistantLauncherCorner = {
   BottomLeft: "bottom-left",
   BottomRight: "bottom-right",
 } as const;
+
+/** Choice values on the review step. The chat shows these as full-width action buttons instead of pills. */
+export const AiAssistantReviewChoiceValues = {
+  Prepare: "__prepare__",
+  Restart: "__restart__",
+  Cancel: "__cancel__",
+} as const;

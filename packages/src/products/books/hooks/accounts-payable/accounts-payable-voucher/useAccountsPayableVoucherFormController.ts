@@ -473,6 +473,22 @@ export function useAccountsPayableVoucherFormController() {
     page.updateHeaderField("projectCode", projectName ? (project?.label ?? page.values.projectCode) : "");
   }
 
+  // Party / Project chosen in the AI assistant: applied once the lookups that party selection depends on have loaded.
+  useEffect(() => {
+    const prefill = page.assistantHeaderPrefill;
+    if (!prefill || partyOptionsQuery.isLoading || termOptionsQuery.isLoading || payableAccountOptionsQuery.isLoading || taxCodesQuery.isLoading) {
+      return;
+    }
+
+    const partyRecord = partyRecords.find((record) => record.partyCodeNo === prefill.partyCode);
+    if (partyRecord) selectParty(partyRecord);
+    if (prefill.projectName) {
+      page.updateHeaderField("projectName", prefill.projectName);
+      page.updateHeaderField("projectCode", prefill.projectCode);
+    }
+    page.clearAssistantHeaderPrefill();
+  });
+
   function selectCostCenter(responsibilityCenterId: string) {
     const center = responsibilityCenters.find((option) => option.id === responsibilityCenterId);
     page.updateHeaderField("responsibilityCenterId", responsibilityCenterId || undefined);

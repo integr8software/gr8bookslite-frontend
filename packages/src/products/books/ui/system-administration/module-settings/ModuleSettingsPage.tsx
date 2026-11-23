@@ -22,6 +22,7 @@ import { isWholeNumberText, preventNonWholeNumberInput, preventNonWholeNumberPas
 import { validateCashAdvanceSettingsNumbers } from "@gr8books/frontend/products/books/validations/system-administration/module-settings/ModuleSettingsValidation";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
+import { PurchaseRequestSettingsPanel } from "@gr8books/frontend/products/books/ui/system-administration/module-settings/PurchaseRequestSettingsPanel";
 import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { SalesInvoiceSettingsPanel } from "@gr8books/frontend/products/books/ui/system-administration/module-settings/SalesInvoiceSettingsPanel";
 import {
@@ -215,6 +216,8 @@ export function ModuleSettingsPage() {
               savedSettings={data.salesInvoice}
               onSaved={(salesInvoice) => setData({ ...data, salesInvoice })}
             />
+          {selectedCode === "PR" ? (
+            <PurchaseRequestSettingsPanel branches={data.branches} />
           ) : selectedCode !== "CA" ? (
             <div className={card}>
               <h2 className="text-lg font-semibold">{selected?.name}</h2>

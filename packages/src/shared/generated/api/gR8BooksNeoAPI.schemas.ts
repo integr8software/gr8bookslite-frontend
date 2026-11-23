@@ -1346,6 +1346,8 @@ export interface CompanySubscriptionPlanResponseDto {
   discountTiers: BillingPlanDiscountTierResponseDto[];
   moduleKeys: string[];
   modules: BillingPlanModuleResponseDto[];
+  /** Enabled, active system codes on the plan (e.g. BOOKS, PAYROLL, CRM). */
+  systemCodes: string[];
 }
 
 export interface BillingCustomerResponseDto {

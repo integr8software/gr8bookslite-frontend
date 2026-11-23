@@ -77,7 +77,7 @@ export function CompanyBranchManagementPanel({
 							className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-60`}
 						>
 							<Save className="h-4 w-4" aria-hidden="true" />
-							{branchManagement.addOnQuote ? "Pay & Save" : "Save Branch"}
+							{branchManagement.addOnQuote ? "Proceed to Payment" : "Save Branch"}
 						</button>
 					</div>
 				}
@@ -124,7 +124,7 @@ export function CompanyBranchManagementPanel({
 				}
 				targetName={branchManagement.branchValues.name}
 				confirmLabel={
-					branchManagement.addOnQuote ? "Pay & Save" : undefined
+					branchManagement.addOnQuote ? "Proceed to Payment" : undefined
 				}
 				pendingLabel={
 					branchManagement.addOnQuote ? "Processing payment..." : undefined

@@ -52,5 +52,5 @@ export function FormatAddOnPaymentNotice(quote: AddOnQuote) {
 export function FormatAddOnNoChargeReason(quote: AddOnQuote) {
   return quote.noChargeReason === "NO_ACTIVE_SUBSCRIPTION"
     ? "its subscription is not active or has no billing date"
-    : "its plan has no add-on price";
+    : "the add-on price is ₱0 (set it in Super Admin Add-Ons)";
 }

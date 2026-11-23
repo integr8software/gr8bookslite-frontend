@@ -38,7 +38,10 @@ export function AddOnQuoteSummary({
       ) : payers.length > 0 ? (
         <ul className="grid gap-2">
           {payers.map(({ companyId, companyName, quote }) => (
-            <li key={companyId} className="flex items-start justify-between gap-3">
+            <li
+              key={companyId}
+              className="flex items-start justify-between gap-3 rounded-lg border border-darknavy/10 bg-white px-3 py-2.5"
+            >
               <span className="min-w-0">
                 <span className="block truncate font-semibold">{companyName}</span>
                 <span className="block text-xs text-darknavy/60">{FormatAddOnPeriod(quote)}</span>
@@ -51,8 +54,7 @@ export function AddOnQuoteSummary({
       ) : null}
       {free.map(({ companyId, companyName, quote }) => (
         <p key={companyId} className="text-xs text-darknavy/60">
-          No add-on charge for {companyName}: {FormatAddOnNoChargeReason(quote)}. If you expected a payment, check the plan&apos;s
-          add-on price.
+          No add-on charge for {companyName}: {FormatAddOnNoChargeReason(quote)}.
         </p>
       ))}
     </section>

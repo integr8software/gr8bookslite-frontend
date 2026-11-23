@@ -13,10 +13,10 @@ import {
   createPurchaseRequestFormValues,
   createPurchaseRequestId,
   createPurchaseRequestRecord,
-  enrichPurchaseRequestPrintRecord,
   emptyPurchaseRequestItem,
   PurchaseRequestMaterialPlanRecords,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";
+import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import type {
   PurchaseRequestFormErrors,
   PurchaseRequestFormValues,
@@ -36,7 +36,6 @@ import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/book
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
-import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { fetchServicesMaintenanceOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/services-maintenance/ServicesMaintenanceApi";
 import { ServicesMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/services-maintenance/ServicesMaintenanceQueryKeys";
 import {
@@ -157,10 +156,15 @@ export function usePurchaseRequestFormPage() {
     }
 
     openedQrPdfRecordIdRef.current = record.id;
-    void openPurchaseRequestCustomizedReportPdf(
-      enrichPurchaseRequestPrintRecord(record, workspaceCompany, companyLogoUrl),
-      { sameTab: true },
-    );
+    void openPurchaseRequestCustomizedReportPdf({
+      ...record,
+      companyName: workspaceCompany?.name ?? record.companyName,
+      companyAddress: workspaceCompany?.address ?? record.companyAddress,
+      telephoneNo: workspaceCompany?.contactNumber ?? record.telephoneNo,
+      companyWebsite: workspaceCompany?.website ?? "",
+      vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : record.vatRegTin,
+      logoImageUrl: workspaceCompany?.logoUrl ?? (record.logoImageUrl || companyLogoUrl),
+    }, { sameTab: true });
   }, [
     authProfileQuery.isLoading,
     companyId,
@@ -181,7 +185,15 @@ export function usePurchaseRequestFormPage() {
 
   const previewRecord = useMemo(() => {
     const record = createPurchaseRequestRecord(values, params.recordId ?? "preview");
-    return enrichPurchaseRequestPrintRecord(record, workspaceCompany, companyLogoUrl);
+    return {
+      ...record,
+      companyName: workspaceCompany?.name ?? record.companyName,
+      companyAddress: workspaceCompany?.address ?? record.companyAddress,
+      telephoneNo: workspaceCompany?.contactNumber ?? record.telephoneNo,
+      companyWebsite: workspaceCompany?.website ?? "",
+      vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : record.vatRegTin,
+      logoImageUrl: workspaceCompany?.logoUrl ?? (record.logoImageUrl || companyLogoUrl),
+    };
   }, [companyLogoUrl, params.recordId, values, workspaceCompany]);
   const draft = useModuleDraft({
     enabled: !isReadonly && mode !== PurchaseRequestAddMode,

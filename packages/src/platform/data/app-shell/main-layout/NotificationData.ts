@@ -1,7 +1,6 @@
 import type { MainNotificationTab } from "@gr8books/frontend/platform/types/app-shell/MainLayoutTypes";
 import type { MainNotification } from "@gr8books/frontend/platform/types/app-shell/MainLayoutDomainTypes";
 import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
-import type { ApprovalOutcomeNotificationRecord } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import { getApprovalTransactionSourceHref } from "@gr8books/frontend/products/books/data/approval-management/ApprovalTransactionData";
 
 const ApprovalTransactionsHref = "/books/system-administration/approval-management/approval-transactions";
@@ -31,19 +30,6 @@ export function getApprovalNotifications(
       isRead: previous.get(id)?.body === body ? previous.get(id)!.isRead : false,
     }];
   });
-}
-
-export function getApprovalOutcomeNotifications(records: ApprovalOutcomeNotificationRecord[]): MainNotification[] {
-  return records.map((record) => ({
-    id: `approval-outcome-${record.id}`,
-    title: record.title,
-    body: record.body,
-    href:
-      getApprovalTransactionSourceHref({ moduleScope: record.moduleScope, referenceId: record.referenceId }) ??
-      ApprovalTransactionsHref,
-    time: new Date(record.createdAt).toLocaleString(),
-    isRead: record.isRead,
-  }));
 }
 
 export function getEmptyNotificationContent(tab: MainNotificationTab) {

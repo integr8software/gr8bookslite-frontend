@@ -54,7 +54,23 @@ export async function openPurchaseRequestCustomizedReportPdf(record: PurchaseReq
   const previewWindow = options?.sameTab ? null : window.open("", "_blank");
 
   try {
-    const pdfBlob = await createPurchaseRequestCustomizedReportPdfBlob(record);
+    const layout = await getSavedPurchaseRequestCustomizeReportLayout(record);
+    const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
+    const template = buildPurchaseRequestReportTemplate(layout);
+    const codeFormat = getPurchaseRequestCodeFormat(layout);
+    const qrOrigin = codeFormat === "qrcode" && record.id !== "preview" ? await fetchAppOrigin() : "";
+    const pdfBlob = await RenderCustomizeReportPdf({
+      template,
+      documentTitle: `${report.label} - ${record.transNo}`,
+      data: createPurchaseRequestCustomizeReportData(record, codeFormat, qrOrigin),
+      fileName: `${report.documentPrefix}-${record.transNo}`,
+      page: {
+        format: pageSetup.format,
+        height: pageSetup.height,
+        landscape: pageSetup.orientation === "landscape",
+        width: pageSetup.width,
+      },
+    });
     const pdfUrl = URL.createObjectURL(pdfBlob);
 
     if (options?.sameTab) {
@@ -68,30 +84,6 @@ export async function openPurchaseRequestCustomizedReportPdf(record: PurchaseReq
     previewWindow?.close();
     toast.error(error instanceof Error ? error.message : "Unable to generate customized purchase request preview.");
   }
-}
-
-export async function createPurchaseRequestCustomizedReportPdfBlob(record: PurchaseRequestRecord) {
-  const report = CustomizeReportModuleOptions.find((option) => option.id === "purchasing-purchase-request");
-  if (!report) throw new Error("Purchase Request PDF report is unavailable.");
-
-  const layout = await getSavedPurchaseRequestCustomizeReportLayout(record);
-  const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
-  const template = buildPurchaseRequestReportTemplate(layout);
-  const codeFormat = getPurchaseRequestCodeFormat(layout);
-  const qrOrigin = codeFormat === "qrcode" && record.id !== "preview" ? await fetchAppOrigin() : "";
-
-  return RenderCustomizeReportPdf({
-    template,
-    documentTitle: `${report.label} - ${record.transNo}`,
-    data: createPurchaseRequestCustomizeReportData(record, codeFormat, qrOrigin),
-    fileName: `${report.documentPrefix}-${record.transNo}`,
-    page: {
-      format: pageSetup.format,
-      height: pageSetup.height,
-      landscape: pageSetup.orientation === "landscape",
-      width: pageSetup.width,
-    },
-  });
 }
 
 export function createPurchaseRequestCustomizeReportPreviewHtml(record: PurchaseRequestRecord, qrOrigin: string) {

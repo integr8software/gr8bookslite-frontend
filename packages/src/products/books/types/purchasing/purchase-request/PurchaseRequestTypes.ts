@@ -4,7 +4,7 @@ import type { TransactionAttachment } from "@gr8books/frontend/products/books/ty
 
 export type PurchaseRequestFieldUpdater<TValues> = <Key extends keyof TValues>(key: Key, value: TValues[Key]) => void;
 
-export type PurchaseRequestStatus = "Draft" | "For Approval" | "Returned for Revision" | "Closed" | "Disapproved" | "Cancelled";
+export type PurchaseRequestStatus = "Draft" | "For Approval" | "Closed" | "Disapproved" | "Cancelled";
 
 export type PurchaseRequestItem = {
   id: string;

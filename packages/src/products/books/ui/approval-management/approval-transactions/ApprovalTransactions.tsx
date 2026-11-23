@@ -17,27 +17,24 @@ export function ApprovalTransactions() {
   const transactions = useApprovalTransactions();
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-5 md:grid md:flex-none">
-      <div className="hidden md:block">
-        <ModuleHeader
-          variant="panel"
-          titleAs="h1"
-          title="Approval Transactions"
-          description="Review approval transactions by module, rule, and approver."
-          eyebrow={
-            <>
-              <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Approval management
-            </>
-          }
-        />
-      </div>
+    <section className="grid min-h-0 gap-5">
+      <ModuleHeader
+        variant="panel"
+        titleAs="h1"
+        title="Approval Transactions"
+        description="Review approval transactions by module, rule, and approver."
+        eyebrow={
+          <>
+            <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Approval management
+          </>
+        }
+      />
 
       <ApprovalTransactionsMobileInbox
         rows={transactions.mobileRows}
-        summaryRows={transactions.allRows}
         pendingCount={transactions.mobilePendingCount}
-        allTransactionsCount={transactions.mobileAllTransactionCount}
+        totalCount={transactions.filteredRows.length}
         tab={transactions.mobileTab}
         visibleCount={transactions.mobileVisibleCount}
         filtersOpen={transactions.mobileFiltersOpen}
@@ -48,8 +45,6 @@ export function ApprovalTransactions() {
         selectedModuleCode={transactions.selectedModuleCode}
         selectedRuleId={transactions.selectedRuleId}
         selectedApproverId={transactions.selectedApproverId}
-        selectedDateRange={transactions.selectedDateRange}
-        activeCompanyName={transactions.activeCompanyName}
         isLoading={transactions.transactionsQuery.isLoading}
         isRefreshing={transactions.transactionsQuery.isFetching}
         onTabChange={transactions.setMobileTab}
@@ -59,7 +54,6 @@ export function ApprovalTransactions() {
         onModuleChange={transactions.setSelectedModuleCode}
         onRuleChange={transactions.setSelectedRuleId}
         onApproverChange={transactions.setSelectedApproverId}
-        onDateRangeChange={transactions.setSelectedDateRange}
         onRefresh={() => void transactions.transactionsQuery.refetch()}
         onReview={transactions.setPreviewTransaction}
       />
@@ -105,50 +99,28 @@ export function ApprovalTransactions() {
       <ApprovalTransactionPreview
         isApproving={transactions.approveMutation.isPending}
         isDisapproving={transactions.disapproveMutation.isPending}
-        isReturning={transactions.returnMutation.isPending}
         record={transactions.previewTransaction}
         onApprove={(record) => transactions.openActionDialog("approve", record)}
         onClose={() => transactions.setPreviewTransaction(null)}
         onDisapprove={(record) => transactions.openActionDialog("disapprove", record)}
-        onReturn={(record) => transactions.openActionDialog("return", record)}
       />
 
       <AppDialog
         maxWidthClassName={transactions.canSetApprovedAmount ? "max-w-3xl" : undefined}
         cancelLabel="Cancel"
-        confirmLabel={
-          transactions.actionDialog?.action === "return"
-            ? "Return for Revision"
-            : transactions.actionDialog?.action === "disapprove"
-              ? "Reject"
-              : "Approve"
-        }
+        confirmLabel={transactions.actionDialog?.action === "disapprove" ? "Disapprove" : "Approve"}
         description={
-          transactions.actionDialog?.action === "return"
-            ? "This will send the transaction back to the requester as a draft for corrections."
-            : transactions.actionDialog?.action === "disapprove"
-              ? "Are you sure you want to reject this transaction?"
-              : "Are you sure you want to approve this transaction?"
+          transactions.actionDialog?.action === "disapprove"
+            ? "Are you sure you want to disapprove this transaction?"
+            : "Are you sure you want to approve this transaction?"
         }
-        iconTone={
-          transactions.actionDialog?.action === "return"
-            ? "undo"
-            : transactions.actionDialog?.action === "disapprove"
-              ? "disapprove"
-              : "approve"
-        }
+        iconTone={transactions.actionDialog?.action === "disapprove" ? "disapprove" : "approve"}
         isOpen={Boolean(transactions.actionDialog)}
-        isPending={transactions.approveMutation.isPending || transactions.disapproveMutation.isPending || transactions.returnMutation.isPending}
+        isPending={transactions.approveMutation.isPending || transactions.disapproveMutation.isPending}
         isConfirmDisabled={Boolean(transactions.cashAdvanceApproval.error || transactions.cashAdvanceApproval.isLoading)}
-        pendingLabel={
-          transactions.actionDialog?.action === "return"
-            ? "Returning..."
-            : transactions.actionDialog?.action === "disapprove"
-              ? "Rejecting..."
-              : "Approving..."
-        }
+        pendingLabel={transactions.actionDialog?.action === "disapprove" ? "Disapproving..." : "Approving..."}
         title={transactions.actionDialog?.record ? `${transactions.actionDialog.record.referenceNo}` : "Approval Transaction"}
-        tone={transactions.actionDialog?.action === "return" ? "warning" : transactions.actionDialog?.action === "disapprove" ? "danger" : "success"}
+        tone={transactions.actionDialog?.action === "disapprove" ? "danger" : "success"}
         content={
           transactions.actionDialog ? (
             <>
@@ -171,21 +143,13 @@ export function ApprovalTransactions() {
                 </p>
               ) : null}
               <label className="block text-left">
-                <span className="text-sm font-semibold text-darknavy">
-                  Remarks{transactions.actionDialog.action === "approve" ? "" : <span className="text-rose-600"> *</span>}
-                </span>
+                <span className="text-sm font-semibold text-darknavy">Remarks</span>
                 <AppLimitedTextarea
                   id="approval-transaction-action-remarks"
                   value={transactions.actionDialog.remarks}
                   rows={4}
-                  placeholder={
-                    transactions.actionDialog.action === "return"
-                      ? "Explain what needs to be revised"
-                      : transactions.actionDialog.action === "disapprove"
-                        ? "Explain why this transaction is rejected"
-                        : "Add optional remarks for this approval"
-                  }
-                  disabled={transactions.approveMutation.isPending || transactions.disapproveMutation.isPending || transactions.returnMutation.isPending}
+                  placeholder="Add remarks for this action"
+                  disabled={transactions.approveMutation.isPending || transactions.disapproveMutation.isPending}
                   className="mt-2 min-h-24 w-full resize-none rounded-md border border-darknavy/10 bg-white px-3 py-2 text-sm font-medium text-darknavy shadow-sm outline-none transition placeholder:text-darknavy/28 focus:border-skyblue focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-darknavy/5"
                   onChange={(event) => transactions.updateActionRemarks(event.target.value)}
                 />

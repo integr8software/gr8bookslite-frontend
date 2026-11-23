@@ -15,23 +15,20 @@ export type PreviewableAttachment = {
 type AttachmentPreviewDialogProps = {
   attachment: PreviewableAttachment | null;
   onClose: () => void;
-  mode?: "dialog" | "inline";
 };
 
-export function AttachmentPreviewDialog({ attachment, onClose, mode = "dialog" }: AttachmentPreviewDialogProps) {
+export function AttachmentPreviewDialog({ attachment, onClose }: AttachmentPreviewDialogProps) {
   const [fileObjectUrl, setFileObjectUrl] = useState<{ id: string; url: string } | null>(null);
-  const isInline = mode === "inline";
 
   useEffect(() => {
-    const file = getAttachmentFile(attachment);
-    if (!attachment || !file) return;
-    const url = URL.createObjectURL(file);
+    if (!attachment?.file) return;
+    const url = URL.createObjectURL(attachment.file);
     setFileObjectUrl({ id: attachment.id, url });
     return () => URL.revokeObjectURL(url);
   }, [attachment]);
 
   useEffect(() => {
-    if (!attachment || isInline) return;
+    if (!attachment) return;
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -39,11 +36,11 @@ export function AttachmentPreviewDialog({ attachment, onClose, mode = "dialog" }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [attachment, isInline, onClose]);
+  }, [attachment, onClose]);
 
   if (!attachment) return null;
 
-  const source = attachment.dataUrl ?? (getAttachmentFile(attachment) && fileObjectUrl?.id === attachment.id ? fileObjectUrl.url : undefined);
+  const source = attachment.dataUrl ?? (attachment.file && fileObjectUrl?.id === attachment.id ? fileObjectUrl.url : undefined);
   const fileName = attachment.name.toLowerCase();
   const mimeType = attachment.type?.toLowerCase() ?? "";
   const isPdf = mimeType === "application/pdf" || fileName.endsWith(".pdf");
@@ -54,19 +51,15 @@ export function AttachmentPreviewDialog({ attachment, onClose, mode = "dialog" }
 
   const dialog = (
     <div
-      role={isInline ? "region" : "dialog"}
-      aria-modal={isInline ? undefined : true}
+      role="dialog"
+      aria-modal="true"
       aria-labelledby="attachment-preview-title"
-      className={isInline
-        ? "flex h-[48dvh] min-h-64 max-h-[35rem] w-full flex-col overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm"
-        : "fixed inset-0 z-[9999] flex items-center justify-center bg-darknavy/60 p-3 sm:p-6"}
-      onClick={isInline ? undefined : onClose}
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-darknavy/60 p-3 sm:p-6"
+      onClick={onClose}
     >
       <div
-        className={isInline
-          ? "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
-          : "flex h-[calc(100dvh-1.5rem)] max-h-[900px] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl sm:h-[calc(100dvh-3rem)]"}
-        onClick={isInline ? undefined : (event) => event.stopPropagation()}
+        className="flex h-[calc(100dvh-1.5rem)] max-h-[900px] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl sm:h-[calc(100dvh-3rem)]"
+        onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-darknavy/10 px-4 py-3">
           <div className="min-w-0">
@@ -84,16 +77,14 @@ export function AttachmentPreviewDialog({ attachment, onClose, mode = "dialog" }
                 Download
               </a>
             ) : null}
-            {!isInline ? (
-              <button
-                type="button"
-                onClick={onClose}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-darknavy/70 hover:bg-offwhite"
-                aria-label="Close attachment preview"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-darknavy/70 hover:bg-offwhite"
+              aria-label="Close attachment preview"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         </div>
         <div className="relative flex min-h-0 flex-1 items-center justify-center bg-offwhite/50">
@@ -123,19 +114,13 @@ export function AttachmentPreviewDialog({ attachment, onClose, mode = "dialog" }
     </div>
   );
 
-  if (isInline) return dialog;
   return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }
 
 function getAttachmentBlob(attachment: PreviewableAttachment) {
-  const file = getAttachmentFile(attachment);
-  if (file) return file;
+  if (attachment.file) return attachment.file;
   if (!attachment.dataUrl) throw new Error("File content is unavailable.");
   return dataUrlToBlob(attachment.dataUrl);
-}
-
-function getAttachmentFile(attachment: PreviewableAttachment | null): File | undefined {
-  return typeof Blob !== "undefined" && attachment?.file instanceof Blob ? attachment.file : undefined;
 }
 
 function WordAttachmentPreview({ attachment }: { attachment: PreviewableAttachment }) {

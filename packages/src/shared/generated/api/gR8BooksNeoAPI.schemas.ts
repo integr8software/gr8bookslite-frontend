@@ -8885,14 +8885,6 @@ export interface ApprovalTransactionActionDto {
   remarks?: string | null;
 }
 
-export interface ReturnApprovalTransactionDto {
-  /**
-     * Required reason explaining what the requester must revise.
-     * @maxLength 500
-     */
-  remarks: string;
-}
-
 export interface ApproverSetupModuleResponseDto {
   id: number;
   code: string;
@@ -9767,47 +9759,6 @@ export const UpdateDeliveryReceiptStatusDtoStatus = {
 export interface UpdateDeliveryReceiptStatusDto {
   /** New delivery receipt status */
   status: UpdateDeliveryReceiptStatusDtoStatus;
-}
-
-export interface WarehouseStockItemResponseDto {
-  id: string;
-  warehouseId: string;
-  warehouseCode: string;
-  warehouseName: string;
-  itemId: string;
-  itemCode: string;
-  itemName: string;
-  category: string;
-  uom: string;
-  unitCost: number;
-  onHand: number;
-  openingQuantity: number;
-  deliveredQuantity: number;
-  onHandExact: string;
-}
-
-export interface WarehouseStockMovementResponseDto {
-  id: string;
-  warehouseId: string;
-  itemId: string;
-  date: string;
-  referenceNumber: string;
-  quantityOut: number;
-  quantityOutExact: string;
-  balance: number;
-}
-
-export interface WarehouseStockItemOptionResponseDto {
-  id: string;
-  code: string;
-  name: string;
-}
-
-export interface WarehouseStockResponseDto {
-  stocks: WarehouseStockItemResponseDto[];
-  movements: WarehouseStockMovementResponseDto[];
-  canEditOpening: boolean;
-  itemOptions: WarehouseStockItemOptionResponseDto[];
 }
 
 export interface SaveWarehouseStockOpeningDto {
@@ -12770,56 +12721,6 @@ export interface UpdateServiceInvoiceStatusDto {
   status: UpdateServiceInvoiceStatusDtoStatus;
 }
 
-export interface ServiceQuotationDto {
-  id: string;
-  transNo: string;
-  /** Customer name */
-  partyName: string;
-  /** Quotation date */
-  prDate: string;
-  /** Draft, For Approval, Approved, or Disapproved */
-  status: string;
-  /** Gross amount */
-  amount: number;
-  /** @nullable */
-  approvedAt?: string | null;
-  /** @nullable */
-  temporaryId?: string | null;
-  branchUnitId: number;
-}
-
-export interface ServiceQuotationListResponseDto {
-  quotations: ServiceQuotationDto[];
-}
-
-export interface ServiceQuotationContainerResponseDto {
-  quotation: ServiceQuotationDto;
-}
-
-export type SaveServiceQuotationDtoFormValues = { [key: string]: unknown };
-
-export interface SaveServiceQuotationDto {
-  /** @minimum 1 */
-  branchUnitId: number;
-  /** @maxLength 80 */
-  transactionNo: string;
-  /** @maxLength 255 */
-  customerName: string;
-  quotationDate: string;
-  /** @minimum 0 */
-  grossAmount: number;
-  formValues: SaveServiceQuotationDtoFormValues;
-}
-
-export interface SaveServiceQuotationResponseDto {
-  quotation: ServiceQuotationDto;
-  message: string;
-}
-
-export interface ServiceQuotationMessageResponseDto {
-  message: string;
-}
-
 export interface BillingInvoiceDetailResponseDto {
   id: string;
   lineNumber: number;
@@ -15358,7 +15259,6 @@ export const CollectionReceiptSourceReferenceDtoModuleCode = {
   SQ: 'SQ',
   SO: 'SO',
   DR: 'DR',
-  SQS: 'SQS',
 } as const;
 
 export type CollectionReceiptSourceReferenceDtoSourceModule = typeof CollectionReceiptSourceReferenceDtoSourceModule[keyof typeof CollectionReceiptSourceReferenceDtoSourceModule];
@@ -15368,7 +15268,6 @@ export const CollectionReceiptSourceReferenceDtoSourceModule = {
   Sales_Quotation: 'Sales Quotation',
   Sales_Order: 'Sales Order',
   Delivery_Receipt: 'Delivery Receipt',
-  Service_Quotation: 'Service Quotation',
 } as const;
 
 export interface CollectionReceiptSourceReferenceDto {
@@ -15402,7 +15301,6 @@ export const CollectionReceiptCopyFromCandidateDtoSource = {
   Billing_Invoice: 'Billing Invoice',
   Billing_Statement: 'Billing Statement',
   Sales_Invoice: 'Sales Invoice',
-  Service_Invoice: 'Service Invoice',
 } as const;
 
 export interface CollectionReceiptCopyFromCandidateDto {
@@ -22196,13 +22094,10 @@ export type PurchaseRequestResponseDtoStatus = typeof PurchaseRequestResponseDto
 export const PurchaseRequestResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  RETURNED_FOR_REVISION: 'RETURNED_FOR_REVISION',
   POSTED: 'POSTED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
 } as const;
-
-export type PurchaseRequestResponseDtoAttachmentsItem = { [key: string]: unknown };
 
 export interface PurchaseRequestResponseDto {
   id: string;
@@ -22239,7 +22134,6 @@ export interface PurchaseRequestResponseDto {
   /** @nullable */
   remarks?: string | null;
   status: PurchaseRequestResponseDtoStatus;
-  attachments: PurchaseRequestResponseDtoAttachmentsItem[];
   items: PurchaseRequestEntryResponseDto[];
   createdAt: string;
   /** @nullable */
@@ -22329,11 +22223,7 @@ export interface PurchaseRequestItemDto {
   responsibilityCenter?: string | null;
 }
 
-export type CreatePurchaseRequestDtoAttachmentsItem = { [key: string]: unknown };
-
 export interface CreatePurchaseRequestDto {
-  /** Supporting attachments and OCR data */
-  attachments?: CreatePurchaseRequestDtoAttachmentsItem[];
   /** Keep the purchase request in Draft status. */
   saveAsDraft?: boolean;
   /** @minimum 1 */
@@ -22410,11 +22300,7 @@ export interface CreatePurchaseRequestDto {
   items: PurchaseRequestItemDto[];
 }
 
-export type UpdatePurchaseRequestDtoAttachmentsItem = { [key: string]: unknown };
-
 export interface UpdatePurchaseRequestDto {
-  /** Supporting attachments and OCR data */
-  attachments?: UpdatePurchaseRequestDtoAttachmentsItem[];
   /** Keep the purchase request in Draft status. */
   saveAsDraft?: boolean;
   /** @minimum 1 */
@@ -22497,7 +22383,6 @@ export type UpdatePurchaseRequestStatusDtoStatus = typeof UpdatePurchaseRequestS
 export const UpdatePurchaseRequestStatusDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  RETURNED_FOR_REVISION: 'RETURNED_FOR_REVISION',
   POSTED: 'POSTED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
@@ -23089,6 +22974,7 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
+
 export type FormSignatoriesControllerResolveV1Params = {
 unitId: number;
 moduleCodes: string;
@@ -23111,11 +22997,11 @@ export type ChartOfAccountsControllerFindAllV1AccountLevel = typeof ChartOfAccou
 
 
 export const ChartOfAccountsControllerFindAllV1AccountLevel = {
+  SPECIFIC: 'SPECIFIC',
   MAJOR: 'MAJOR',
   SUB1: 'SUB1',
   SUB2: 'SUB2',
   SUB3: 'SUB3',
-  SPECIFIC: 'SPECIFIC',
 } as const;
 
 export type ChartOfAccountsControllerFindAllV1Status = typeof ChartOfAccountsControllerFindAllV1Status[keyof typeof ChartOfAccountsControllerFindAllV1Status];
@@ -23162,11 +23048,11 @@ export type ChartOfAccountsControllerFindOptionsV1AccountLevel = typeof ChartOfA
 
 
 export const ChartOfAccountsControllerFindOptionsV1AccountLevel = {
+  SPECIFIC: 'SPECIFIC',
   MAJOR: 'MAJOR',
   SUB1: 'SUB1',
   SUB2: 'SUB2',
   SUB3: 'SUB3',
-  SPECIFIC: 'SPECIFIC',
 } as const;
 
 export type ChartOfAccountsControllerFindOptionsV1Status = typeof ChartOfAccountsControllerFindOptionsV1Status[keyof typeof ChartOfAccountsControllerFindOptionsV1Status];
@@ -23213,11 +23099,11 @@ export type ChartOfAccountsControllerFindPostingAccountsV1AccountLevel = typeof 
 
 
 export const ChartOfAccountsControllerFindPostingAccountsV1AccountLevel = {
+  SPECIFIC: 'SPECIFIC',
   MAJOR: 'MAJOR',
   SUB1: 'SUB1',
   SUB2: 'SUB2',
   SUB3: 'SUB3',
-  SPECIFIC: 'SPECIFIC',
 } as const;
 
 export type ChartOfAccountsControllerFindPostingAccountsV1Status = typeof ChartOfAccountsControllerFindPostingAccountsV1Status[keyof typeof ChartOfAccountsControllerFindPostingAccountsV1Status];
@@ -23264,11 +23150,11 @@ export type ChartOfAccountsControllerFindAllAccountsV1AccountLevel = typeof Char
 
 
 export const ChartOfAccountsControllerFindAllAccountsV1AccountLevel = {
+  SPECIFIC: 'SPECIFIC',
   MAJOR: 'MAJOR',
   SUB1: 'SUB1',
   SUB2: 'SUB2',
   SUB3: 'SUB3',
-  SPECIFIC: 'SPECIFIC',
 } as const;
 
 export type ChartOfAccountsControllerFindAllAccountsV1Status = typeof ChartOfAccountsControllerFindAllAccountsV1Status[keyof typeof ChartOfAccountsControllerFindAllAccountsV1Status];
@@ -23307,11 +23193,11 @@ export type ChartOfAccountsControllerFindNextCodeV1AccountLevel = typeof ChartOf
 
 
 export const ChartOfAccountsControllerFindNextCodeV1AccountLevel = {
+  SPECIFIC: 'SPECIFIC',
   MAJOR: 'MAJOR',
   SUB1: 'SUB1',
   SUB2: 'SUB2',
   SUB3: 'SUB3',
-  SPECIFIC: 'SPECIFIC',
 } as const;
 
 export type TermsMaintenanceControllerFindAllV1Params = {
@@ -27387,7 +27273,6 @@ export const CollectionReceiptControllerFindCopyFromCandidatesV1Source = {
   'billing-invoice': 'billing-invoice',
   'billing-statement': 'billing-statement',
   'sales-invoice': 'sales-invoice',
-  'service-invoice': 'service-invoice',
 } as const;
 
 export type CollectionReceiptControllerFindOneV1Params = {

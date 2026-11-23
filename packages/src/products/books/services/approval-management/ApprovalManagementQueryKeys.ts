@@ -5,16 +5,10 @@ export const ApprovalManagementQueryKeys = {
 		[...ApprovalManagementQueryKeys.all(companyId), "modules"] as const,
 	transactions: (companyId?: number | null) =>
 		[...ApprovalManagementQueryKeys.all(companyId), "transactions"] as const,
-	inboxTransactions: (companyId?: number | null) =>
-		[...ApprovalManagementQueryKeys.all(companyId), "transactions", "inbox"] as const,
-	notifications: (companyId?: number | null) =>
-		[...ApprovalManagementQueryKeys.all(companyId), "notifications"] as const,
 	workflows: (companyId?: number | null) =>
 		[...ApprovalManagementQueryKeys.all(companyId), "workflows"] as const,
 	transactionHistory: (moduleScope?: string, referenceId?: string | number | null) =>
 		["approval-management", "transaction-history", moduleScope, referenceId !== undefined && referenceId !== null ? String(referenceId) : referenceId] as const,
-	transactionAuditTrail: (moduleScope?: string, referenceId?: string | number | null) =>
-		["approval-management", "transaction-audit-trail", moduleScope, referenceId !== undefined && referenceId !== null ? String(referenceId) : referenceId] as const,
 	scopedTransactionHistory: (companyId?: number | null, moduleScope?: string, referenceId?: string | number | null) =>
 		["approval-management", "transaction-history", companyId, moduleScope, referenceId !== undefined && referenceId !== null ? String(referenceId) : referenceId] as const,
 };

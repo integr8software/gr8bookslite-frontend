@@ -70,7 +70,6 @@ export function AppTopbar({
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const SidebarIcon = isSidebarOpen ? PanelLeftClose : PanelLeftOpen;
-  const isApprovalTransactions = activeHref === "/books/system-administration/approval-management/approval-transactions";
   const resolvedTheme = ResolveAccountTheme(theme);
   const isDarkTheme = resolvedTheme === "midnight-dark";
   const ThemeToggleIcon = isDarkTheme ? Sun : Moon;
@@ -320,11 +319,7 @@ export function AppTopbar({
 
         <Link
           href={homeHref}
-          className={joinClasses(
-            isApprovalTransactions
-              ? "mr-1 inline-flex min-w-fit rounded-md px-1 py-1.5 text-base font-semibold transition hover:bg-darknavy/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 sm:px-2 sm:text-xl"
-              : "mr-1 hidden min-w-fit rounded-md px-2 py-1.5 text-xl font-semibold transition hover:bg-darknavy/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 sm:inline-flex",
-          )}
+          className="mr-1 hidden min-w-fit rounded-md px-2 py-1.5 text-xl font-semibold transition hover:bg-darknavy/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 sm:inline-flex"
         >
           <LogoText brandSuffixClassName="text-sm" />
         </Link>
@@ -401,10 +396,7 @@ export function AppTopbar({
             aria-expanded={isSearchOpen}
             data-main-search-root
             data-spotlight-id="workspace-search"
-            className={joinClasses(
-              "flex h-10 w-10 items-center justify-center rounded-full text-darknavy transition-all duration-200 ease-out hover:bg-darknavy/5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 motion-reduce:transition-none motion-reduce:active:scale-100 md:rounded-md xl:hidden",
-              isApprovalTransactions && "hidden md:flex",
-            )}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-darknavy transition-all duration-200 ease-out hover:bg-darknavy/5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 motion-reduce:transition-none motion-reduce:active:scale-100 md:rounded-md xl:hidden"
           >
             <Search className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -419,14 +411,7 @@ export function AppTopbar({
             >
               <Bell className="h-5 w-5" aria-hidden="true" />
               {unreadNotificationCount > 0 ? (
-                <span className={joinClasses(
-                  "absolute right-2 top-2 bg-skyblue text-white ring-2 ring-white",
-                  isApprovalTransactions
-                    ? "flex min-h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none"
-                    : "h-2.5 w-2.5 rounded-full shadow-[0_0_10px_rgb(var(--skyblue-rgb)/0.45)]",
-                )}>
-                  {isApprovalTransactions ? unreadNotificationCount : null}
-                </span>
+                <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-skyblue shadow-[0_0_10px_rgb(var(--skyblue-rgb)/0.45)] ring-2 ring-white" />
               ) : null}
             </button>
 
@@ -459,26 +444,18 @@ export function AppTopbar({
             aria-label={isDarkTheme ? "Switch to light mode" : "Switch to dark mode"}
             aria-pressed={isDarkTheme}
             title={isDarkTheme ? "Switch to light mode" : "Switch to dark mode"}
-            className={joinClasses(
-              "flex h-10 w-10 items-center justify-center rounded-full text-darknavy transition-all duration-200 ease-out hover:bg-darknavy/5 active:scale-95 disabled:cursor-wait disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 motion-reduce:transition-none motion-reduce:active:scale-100 md:rounded-md",
-              isApprovalTransactions && "hidden md:flex",
-            )}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-darknavy transition-all duration-200 ease-out hover:bg-darknavy/5 active:scale-95 disabled:cursor-wait disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 motion-reduce:transition-none motion-reduce:active:scale-100 md:rounded-md"
           >
             <ThemeToggleIcon className="h-5 w-5" aria-hidden="true" />
           </button>
 
-          <span className={isApprovalTransactions ? "hidden md:inline-flex" : undefined}>
-            <SpotlightTutorialButton activeHref={activeHref} />
-          </span>
+          <SpotlightTutorialButton activeHref={activeHref} />
 
           <button
             type="button"
             onClick={handleOpenHelp}
             aria-label="Help"
-            className={joinClasses(
-              "flex h-10 w-10 items-center justify-center rounded-full text-darknavy transition-all duration-200 ease-out hover:bg-darknavy/5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 motion-reduce:transition-none motion-reduce:active:scale-100 md:rounded-md",
-              isApprovalTransactions && "hidden md:flex",
-            )}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-darknavy transition-all duration-200 ease-out hover:bg-darknavy/5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 motion-reduce:transition-none motion-reduce:active:scale-100 md:rounded-md"
           >
             <CircleHelp className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -495,7 +472,7 @@ export function AppTopbar({
         </div>
       </div>
 
-      {hasMobileWorkspaceControls && !isApprovalTransactions ? (
+      {hasMobileWorkspaceControls ? (
         <nav
           aria-label="Mobile workspace controls"
           className={joinClasses(

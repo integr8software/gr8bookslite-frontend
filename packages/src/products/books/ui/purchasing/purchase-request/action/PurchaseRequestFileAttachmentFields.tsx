@@ -28,8 +28,6 @@ export function PurchaseRequestFileAttachmentFields({
       inputName={inputName}
       isReadonly={isReadonly}
       compact={compact}
-      preserveDataUrl
-      maxTotalFileSizeBytes={PurchaseRequestAttachmentMaxFileSizeBytes}
       uploadTitle={uploadTitle}
       enableOcr={true}
       maxFileSizeBytes={PurchaseRequestAttachmentMaxFileSizeBytes}

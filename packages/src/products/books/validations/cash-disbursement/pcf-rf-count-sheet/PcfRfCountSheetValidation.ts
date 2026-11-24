@@ -20,7 +20,7 @@ export const PcfRfCountSheetFormSchema = z.object({
   fundType: z.enum(["PETTY_CASH", "REVOLVING_FUND"], { message: "Select Petty Cash or Revolving Fund." }),
   countDate: z.string().trim().min(1, "Enter the date of count."),
   countTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter the time of count."),
-  custodianPartyId: z.string().trim().min(1, "Select a Custodian."),
+  custodianPartyId: z.string().trim().min(1, "Select a Custodian Name."),
   authorizedFundAmount: z.number().min(0, "The Authorized Fund Amount cannot be negative."),
   denominations: z.array(
     z.object({

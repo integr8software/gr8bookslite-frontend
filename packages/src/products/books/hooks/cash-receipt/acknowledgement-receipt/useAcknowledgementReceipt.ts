@@ -69,7 +69,7 @@ export function useAcknowledgementReceiptStore<
   TSelected = AcknowledgementReceiptStoreState,
   TReceipt = Parameters<typeof mapApiAcknowledgementReceipt>[0],
 >(selector?: (state: AcknowledgementReceiptStoreState) => TSelected, config: AcknowledgementReceiptModuleConfig<TReceipt> = {}) {
-  const receiptLabel = config.receiptLabel ?? "Acknowledgement receipt";
+  const receiptLabel = config.receiptLabel ?? "Acknowledgement Receipt";
   const api = (config.api ?? DefaultAcknowledgementReceiptApi) as AcknowledgementReceiptApi<TReceipt>;
   const queryClient = useQueryClient();
   const [receipts, setReceipts] = useState<AcknowledgementReceiptRecord[]>([]);
@@ -157,7 +157,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
   const isSourceDrivenAdd = mode === "add" && (
     assistantDraft || Boolean(searchParams.get("sourceCaNo") || searchParams.get("assistantSourceCode") || searchParams.get("source"))
   );
-  const receiptLabel = config.receiptLabel ?? "Acknowledgement receipt";
+  const receiptLabel = config.receiptLabel ?? "Acknowledgement Receipt";
   const api = (config.api ?? DefaultAcknowledgementReceiptApi) as AcknowledgementReceiptApi<TReceipt>;
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -383,9 +383,9 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
       setInitialValues(nextValues);
       draft.clearDraft();
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
-      toast.success(saveAsDraft
-        ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : `${receiptLabel} ${nextRecord.status === "For Approval" ? "submitted for approval" : "saved"}.`);
+      toast.success(nextRecord.status === "For Approval"
+        ? `${receiptLabel} submitted for approval.`
+        : `${receiptLabel} ${mode === "edit" ? "updated" : "created"} successfully.`);
       onSaved?.(nextRecord);
       return nextRecord;
     } catch {

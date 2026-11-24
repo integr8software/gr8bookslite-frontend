@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import {
+  PcfRfCountSheetFundTypeLabels,
   PcfRfCountSheetHref,
   PcfRfCountSheetStatusLabels,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
@@ -290,12 +291,12 @@ export function usePcfRfCountSheetFormPage() {
         void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all, refetchType: "none" });
         void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.lists, refetchType: "all" });
         void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.record(saved.id), refetchType: "all" });
+        // Same wording as the other cash disbursement documents.
+        const label = `${PcfRfCountSheetFundTypeLabels[saved.fundType]} Count Sheet`;
         toast.success(
           saved.status === "FOR_APPROVAL"
-            ? `${saved.sheetNo} submitted for approval.`
-            : saved.status === "SAVED"
-              ? `${saved.sheetNo} submitted.`
-              : `${saved.sheetNo} saved as draft.`,
+            ? `${label} submitted for approval.`
+            : `${label} ${isEdit ? "updated" : "created"} successfully.`,
         );
         router.push(saved.status === "DRAFT" ? PcfRfCountSheetHref : `${PcfRfCountSheetHref}/view/${saved.id}`);
       } catch (cause) {
@@ -304,7 +305,7 @@ export function usePcfRfCountSheetFormPage() {
         setIsSubmitting(false);
       }
     },
-    [activeBranchId, queryClient, router, values],
+    [activeBranchId, isEdit, queryClient, router, values],
   );
 
   const save = useCallback(

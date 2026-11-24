@@ -74,7 +74,7 @@ export function useCollectionReceiptStore<
   TReceipt = Parameters<typeof mapApiCollectionReceipt>[0],
 >(selector?: (state: CollectionReceiptStoreState) => TSelected, config: CollectionReceiptModuleConfig<TReceipt> = {}) {
   const queryClient = useQueryClient();
-  const receiptLabel = config.receiptLabel ?? "Collection receipt";
+  const receiptLabel = config.receiptLabel ?? "Collection Receipt";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<CollectionReceiptRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -162,7 +162,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     assistantDraft || Boolean(searchParams.get("sourceCaNo") || searchParams.get("assistantSourceCode") || searchParams.get("source"))
   );
   const queryClient = useQueryClient();
-  const receiptLabel = config.receiptLabel ?? "Collection receipt";
+  const receiptLabel = config.receiptLabel ?? "Collection Receipt";
   const transactionNumberCode = config.transactionNumberCode ?? "CR";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -386,9 +386,9 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       setInitialValues(nextValues);
       draft.clearDraft();
 
-      toast.success(saveAsDraft
-        ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : `${receiptLabel} ${nextRecord.status === "For Approval" ? "submitted for approval" : "saved"}.`);
+      toast.success(nextRecord.status === "For Approval"
+        ? `${receiptLabel} submitted for approval.`
+        : `${receiptLabel} ${mode === "edit" ? "updated" : "created"} successfully.`);
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       onSaved?.(nextRecord);
       return nextRecord;

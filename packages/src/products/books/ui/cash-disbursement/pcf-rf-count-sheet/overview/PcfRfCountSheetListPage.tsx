@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { FileText, Landmark, RefreshCw, Search, Wallet } from "lucide-react";
+import { FileText, Home, Landmark, RefreshCw, Search, Wallet } from "lucide-react";
 import {
   PcfRfCountSheetColumnWidths,
   PcfRfCountSheetHref,
@@ -37,7 +37,7 @@ export function PcfRfCountSheetListPage() {
         description="Count petty cash or revolving funds and review reconciliation reports."
         eyebrow={
           <>
-            <Landmark className="h-3.5 w-3.5" aria-hidden="true" /> Cash disbursement reports
+            <Home className="h-3.5 w-3.5" aria-hidden="true" /> Cash disbursement
           </>
         }
         actions={<PcfRfCountSheetNewMenu />}
@@ -73,13 +73,13 @@ export function PcfRfCountSheetListPage() {
         <ModuleTable
           variant="embedded"
           density="compact"
-          emptyDescription="No saved PCF/RF Count Sheets match these filters."
+          emptyDescription="Try another sheet no., custodian name, remarks, date range, amount range, or status."
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
-          emptyTitle="No PCF/RF Count Sheets found"
+          emptyTitle="No PCF/RF Count Sheets Found"
           isLoading={page.isLoading}
           lastSyncedAt={page.lastSyncedAt}
           minWidthClassName="min-w-full"
-          paginationLabel="PCF/RF Count Sheets"
+          paginationLabel="entries"
           paginationStorageKey={PcfRfCountSheetPaginationStorageKey}
           table={page.table}
           tableTitle="PCF/RF Count Sheet Reports"

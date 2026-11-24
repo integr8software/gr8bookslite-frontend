@@ -55,7 +55,7 @@ export function PcfRfCountSheetDenominationTable({
   return (
     <div ref={containerRef} className="bg-white">
       {/* Narrow, fixed columns keep the quantity and amount close to the denomination they belong to. */}
-      <table className="w-full max-w-xl table-fixed border-collapse text-sm text-darknavy">
+      <table className="w-full table-fixed border-collapse text-sm text-darknavy">
         <caption className="sr-only">Cash on hand by denomination</caption>
         <colgroup>
           <col />
@@ -63,7 +63,7 @@ export function PcfRfCountSheetDenominationTable({
           <col className="w-32 sm:w-36" />
         </colgroup>
         <thead>
-          <tr className="border-b border-darknavy/15 text-xs font-semibold uppercase tracking-wide text-darknavy/70">
+          <tr className="border-b border-skyblue/20 bg-skyblue/14 text-sm font-semibold text-darknavy">
             <th scope="col" className="px-3 py-2 text-left">Denomination</th>
             <th scope="col" className="px-2 py-2 text-center">Qty</th>
             <th scope="col" className="px-3 py-2 text-right">Amount ({currency})</th>
@@ -72,18 +72,18 @@ export function PcfRfCountSheetDenominationTable({
         {visibleGroups.map((group) => (
           <tbody key={group.title}>
             <tr>
-              <th scope="rowgroup" colSpan={3} className="px-3 pb-1 pt-2.5 text-left text-xs font-semibold text-darknavy/55">
+              <th scope="rowgroup" colSpan={3} className="px-3 pb-1 pt-2.5 text-left text-sm font-semibold text-darknavy">
                 {group.title}
               </th>
             </tr>
             {group.rows.map(({ row, index }) => (
               <tr key={`${row.kind ?? "any"}-${row.denomination}`} className="transition-colors hover:bg-skyblue/5">
-                <th scope="row" className="truncate px-3 py-1 text-left font-medium" title={row.label}>
+                <th scope="row" className="truncate px-3 py-1 text-left font-normal" title={row.label}>
                   {row.label}
                 </th>
                 <td className="px-2 py-0.5 text-center">
                   {readOnly ? (
-                    <span className="block pr-2 text-right font-medium tabular-nums">{row.quantity}</span>
+                    <span className="block pr-2 text-right tabular-nums">{row.quantity}</span>
                   ) : (
                     <input
                       type="text"
@@ -101,7 +101,7 @@ export function PcfRfCountSheetDenominationTable({
                     />
                   )}
                 </td>
-                <td className="px-3 py-1 text-right font-medium tabular-nums">{row.amount > 0 ? formatAmount(row.amount) : "-"}</td>
+                <td className="px-3 py-1 text-right tabular-nums">{row.amount > 0 ? formatAmount(row.amount) : "-"}</td>
               </tr>
             ))}
           </tbody>

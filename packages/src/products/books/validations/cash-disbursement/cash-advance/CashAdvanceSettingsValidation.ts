@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { SaveCashAdvanceSettingsDtoOverLimitSubmission } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
 const dueOffsetMessage = "Enter a whole-number Date Needed offset from 1 to 8760.";
 const liquidationHoursMessage = "Enter whole-number default liquidation hours from 1 to 8760.";
@@ -26,7 +27,7 @@ export const CashAdvanceRefundDocumentTypesSchema = z
   .max(CashAdvanceRefundDocumentOptions.length)
   .refine((types) => new Set(types).size === types.length, "Select each receipt module only once.");
 
-export const CashAdvanceOverLimitSubmissionSchema = z.enum(["BLOCK", "ALLOW_WITH_WARNING"], {
+export const CashAdvanceOverLimitSubmissionSchema = z.enum(SaveCashAdvanceSettingsDtoOverLimitSubmission, {
   error: "Choose whether Cash Advances may be submitted above the limit.",
 });
 

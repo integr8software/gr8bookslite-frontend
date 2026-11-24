@@ -45,8 +45,8 @@ import type {
   PcfRfCountSheetSaveStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import { validatePcfRfCountSheetForm } from "@gr8books/frontend/products/books/validations/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
-const errorMessage = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
 
 export function usePcfRfCountSheetFormPage() {
   const router = useRouter();
@@ -299,7 +299,7 @@ export function usePcfRfCountSheetFormPage() {
         );
         router.push(saved.status === "DRAFT" ? PcfRfCountSheetHref : `${PcfRfCountSheetHref}/view/${saved.id}`);
       } catch (cause) {
-        toast.error(errorMessage(cause, "Could not save the PCF/RF Count Sheet."));
+        toast.error(getApiErrorMessage(cause, "Could not save the PCF/RF Count Sheet."));
       } finally {
         setIsSubmitting(false);
       }
@@ -361,7 +361,7 @@ export function usePcfRfCountSheetFormPage() {
     isManualNumbering,
     isSubmitting,
     isRecordLoading: isEdit && recordQuery.isLoading,
-    recordError: recordQuery.error ? errorMessage(recordQuery.error, "Could not load the PCF/RF Count Sheet.") : null,
+    recordError: recordQuery.error ? getApiErrorMessage(recordQuery.error, "Could not load the PCF/RF Count Sheet.") : null,
     isDenominationFallback: denominationsQuery.isError,
     isCustodianOptionsLoading: custodianOptionsQuery.isLoading,
     responsibilityCenter: {
@@ -376,8 +376,8 @@ export function usePcfRfCountSheetFormPage() {
     hasNoLinkedCustodian: !isEdit && custodianDefaultQuery.isSuccess && !custodianDefaultQuery.data,
     sources: {
       isFetching: unreleasedChecksQuery.isFetching || outstandingVouchersQuery.isFetching,
-      checksError: unreleasedChecksQuery.error ? errorMessage(unreleasedChecksQuery.error, "Could not load unreleased checks.") : null,
-      vouchersError: outstandingVouchersQuery.error ? errorMessage(outstandingVouchersQuery.error, "Could not load outstanding vouchers.") : null,
+      checksError: unreleasedChecksQuery.error ? getApiErrorMessage(unreleasedChecksQuery.error, "Could not load unreleased checks.") : null,
+      vouchersError: outstandingVouchersQuery.error ? getApiErrorMessage(outstandingVouchersQuery.error, "Could not load outstanding vouchers.") : null,
       lastSyncedAt: Math.max(unreleasedChecksQuery.dataUpdatedAt, outstandingVouchersQuery.dataUpdatedAt) || null,
     },
     isPreviewOpen,

@@ -1,3 +1,4 @@
+import { SaveCashAdvanceSettingsDtoOverLimitSubmission } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
   CashAdvanceEmployeeLimitBalances,
   CashAdvanceLimitBalance,
@@ -103,8 +104,8 @@ export function buildCashAdvanceLimitSummary(
     result,
     overLimitSubmission: balances.overLimitSubmission,
     isOverLimit,
-    isBlocking: isOverLimit && balances.overLimitSubmission === "BLOCK",
-    requiresAcknowledgement: isOverLimit && balances.overLimitSubmission === "ALLOW_WITH_WARNING",
+    isBlocking: isOverLimit && balances.overLimitSubmission === SaveCashAdvanceSettingsDtoOverLimitSubmission.BLOCK,
+    requiresAcknowledgement: isOverLimit && balances.overLimitSubmission === SaveCashAdvanceSettingsDtoOverLimitSubmission.ALLOW_WITH_WARNING,
   };
 }
 
@@ -205,7 +206,7 @@ export function createCashAdvanceLimitSummaryFromEvaluation(evaluation: CashAdva
     result: evaluation.result as CashAdvanceLimitResult,
     overLimitSubmission,
     isOverLimit,
-    isBlocking: isOverLimit && overLimitSubmission === "BLOCK",
-    requiresAcknowledgement: isOverLimit && overLimitSubmission === "ALLOW_WITH_WARNING",
+    isBlocking: isOverLimit && overLimitSubmission === SaveCashAdvanceSettingsDtoOverLimitSubmission.BLOCK,
+    requiresAcknowledgement: isOverLimit && overLimitSubmission === SaveCashAdvanceSettingsDtoOverLimitSubmission.ALLOW_WITH_WARNING,
   };
 }

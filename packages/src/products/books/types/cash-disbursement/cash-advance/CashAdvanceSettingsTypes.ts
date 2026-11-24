@@ -1,6 +1,7 @@
 import type {
   CashAdvanceSettingsLayersResponseDto,
   CashAdvanceSettingsResponseDto,
+  SaveCashAdvanceSettingsDtoOverLimitSubmission,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
 /** Effective Cash Advance settings, as enforced by the backend for a company or branch. */
@@ -14,7 +15,7 @@ export type CashAdvanceSettings = CashAdvanceSettingsResponseDto & {
 };
 
 /** "Allow Cash Advance Submission Above Limit" policy. */
-export type CashAdvanceOverLimitSubmission = "BLOCK" | "ALLOW_WITH_WARNING";
+export type CashAdvanceOverLimitSubmission = SaveCashAdvanceSettingsDtoOverLimitSubmission;
 
 export type CashAdvanceSettingSource = "SYSTEM" | "COMPANY" | "BRANCH";
 

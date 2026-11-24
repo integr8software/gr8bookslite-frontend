@@ -1,4 +1,5 @@
 import type { CreatePcfRfCountSheetDto, PcfRfCountSheetResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import {
   PcfRfCountSheetDefaultCountTime,
@@ -49,6 +50,11 @@ export function formatDenominationLabel(value: number, kind: PcfRfDenominationKi
   if (value < 1) return `${Math.round(value * 100)} centavo${Math.round(value * 100) === 1 ? "" : "s"}`;
   const amount = value.toLocaleString("en-US", { maximumFractionDigits: 2 });
   return kind ? `PHP ${amount}` : amount;
+}
+
+/** List-page totals, e.g. "PHP 1,234.00". */
+export function formatPcfRfCountSheetTotal(value: number) {
+  return `PHP ${formatAmount(value)}`;
 }
 
 /** Digits only, no leading zeros, capped. Empty input means zero. */

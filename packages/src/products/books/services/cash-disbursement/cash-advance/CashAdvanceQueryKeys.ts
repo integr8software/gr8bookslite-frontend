@@ -9,6 +9,8 @@ export const CashAdvanceQueryKeys = {
   records: (companyId?: number | null) => [...CashAdvanceQueryKeys.all, "records", companyId] as const,
   record: (id: string) => [...CashAdvanceQueryKeys.all, "record", id] as const,
   transactionNo: () => [...CashAdvanceQueryKeys.all, "transaction-no"] as const,
+  /** Cash Advance Types offered on the Cash Advance form. */
+  types: () => [...CashAdvanceQueryKeys.all, "types"] as const,
   settings: (companyId: number | null, branchUnitId: number | null) => [...CashAdvanceQueryKeys.all, "settings", companyId, branchUnitId] as const,
   employeeBalances: (companyId: number | null, branchUnitId: number | null, cashAdvanceTypeId: string, partyCodes: string[], excludeId?: string) =>
     [...CashAdvanceQueryKeys.all, "employee-balances", companyId, branchUnitId, cashAdvanceTypeId, partyCodes, excludeId ?? ""] as const,

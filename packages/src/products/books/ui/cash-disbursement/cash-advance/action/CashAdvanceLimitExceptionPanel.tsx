@@ -1,3 +1,4 @@
+import { SaveCashAdvanceSettingsDtoOverLimitSubmission } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { createCashAdvanceLimitSummaryFromEvaluation } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceLimitData";
 import type { CashAdvanceLimitEvaluation } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceLimitTypes";
@@ -33,7 +34,7 @@ export function CashAdvanceLimitExceptionPanel({
         {evaluation.flagged ? "Submitted above limit. " : ""}
         Checked at submission on {new Date(evaluation.evaluatedAt).toLocaleString()} · Requested {formatAmount(summary.requested)} (
         {evaluation.baseCurrencyCode}) · Policy:{" "}
-        {evaluation.overLimitSubmission === "ALLOW_WITH_WARNING" ? "allow submission with warning" : "do not allow submission above limit"}.
+        {evaluation.overLimitSubmission === SaveCashAdvanceSettingsDtoOverLimitSubmission.ALLOW_WITH_WARNING ? "allow submission with warning" : "do not allow submission above limit"}.
       </p>
     </section>
   );

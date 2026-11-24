@@ -9,20 +9,17 @@ import {
   PcfRfCountSheetModuleTitle,
   PcfRfCountSheetPaginationStorageKey,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
-import { createPcfRfCountSheetPrintData, isPcfRfCountSheetEditable } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
+import { createPcfRfCountSheetPrintData, formatPcfRfCountSheetTotal, isPcfRfCountSheetEditable } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 import { usePcfRfCountSheetCustomizedReport } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetCustomizedReport";
 import { usePcfRfCountSheetListPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetListPage";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
-import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { PcfRfCountSheetNewMenu } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/overview/PcfRfCountSheetNewMenu";
 import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { PcfRfCountSheetReportFrame } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/reports/PcfRfCountSheetReportFrame";
 import { PcfRfCountSheetTableRow } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/overview/PcfRfCountSheetTableRow";
 import { PcfRfCountSheetTableToolbar } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/overview/PcfRfCountSheetTableToolbar";
-
-const money = (value: number) => `PHP ${formatAmount(value)}`;
 
 export function PcfRfCountSheetListPage() {
   const page = usePcfRfCountSheetListPage();
@@ -51,11 +48,11 @@ export function PcfRfCountSheetListPage() {
         isLoading={page.isLoading}
         items={[
           { label: "Count Sheets", value: page.filteredRecords.length, summary: "Matching reports", icon: FileText, tone: "blue" },
-          { label: "Cash & Unreleased Checks", value: money(total("totalCashAndChecks")), summary: "Total counted", icon: Wallet, tone: "cyan" },
-          { label: "Outstanding Vouchers", value: money(total("totalOutstandingPcvs")), summary: "Not yet replenished", icon: FileText, tone: "amber" },
+          { label: "Cash & Unreleased Checks", value: formatPcfRfCountSheetTotal(total("totalCashAndChecks")), summary: "Total counted", icon: Wallet, tone: "cyan" },
+          { label: "Outstanding Vouchers", value: formatPcfRfCountSheetTotal(total("totalOutstandingPcvs")), summary: "Not yet replenished", icon: FileText, tone: "amber" },
           {
             label: "Net Over / (Short)",
-            value: money(netOverShort),
+            value: formatPcfRfCountSheetTotal(netOverShort),
             summary: "Across matching reports",
             icon: Landmark,
             tone: netOverShort < 0 ? "red" : netOverShort > 0 ? "emerald" : "violet",

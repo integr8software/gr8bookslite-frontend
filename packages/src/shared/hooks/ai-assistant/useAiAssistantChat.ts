@@ -48,6 +48,7 @@ import {
 import { PaymentTypeStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/payment-type/PaymentTypeConstants";
 import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
+import { ResponsibilityCenterStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/responsibility-center/ResponsibilityCenterConstants";
 import {
   fetchPartyLookupOptions,
   fetchVendorLookupOptions,
@@ -480,7 +481,7 @@ export function useAiAssistantChat() {
     retry: false,
   });
   const activeResponsibilityCenters = useMemo(
-    () => (responsibilityCenterQuery.data?.centers ?? []).filter((center) => center.status === "Active" && center.code.trim()),
+    () => (responsibilityCenterQuery.data?.centers ?? []).filter((center) => center.status === ResponsibilityCenterStatuses.Active && center.code.trim()),
     [responsibilityCenterQuery.data],
   );
   // Same Disbursement Type options as the DV detail table.
@@ -2277,7 +2278,7 @@ export function useAiAssistantChat() {
     const chatSession = chatSessionRef.current;
     try {
       // Saved through the Project Maintenance API, which enforces server permissions and generates the project code.
-      const createdProject = await createProject({ ...missingProjectValues, projectCode: "", status: "Active" });
+      const createdProject = await createProject({ ...missingProjectValues, projectCode: "", status: ProjectMaintenanceStatuses.Active });
       await queryClient.invalidateQueries({ queryKey: ProjectMaintenanceQueryKeys.all() });
       if (chatSession !== chatSessionRef.current) return;
 
@@ -2351,7 +2352,7 @@ export function useAiAssistantChat() {
     const chatSession = chatSessionRef.current;
     try {
       // Saved through the Responsibility Center API, which enforces permissions and generates the code from the type.
-      const createdCenter = await createResponsibilityCenter({ ...missingResponsibilityCenterValues, code: "", status: "Active" });
+      const createdCenter = await createResponsibilityCenter({ ...missingResponsibilityCenterValues, code: "", status: ResponsibilityCenterStatuses.Active });
       await queryClient.invalidateQueries({ queryKey: ResponsibilityCenterQueryKeys.all() });
       if (chatSession !== chatSessionRef.current) return;
 
@@ -2463,7 +2464,7 @@ export function useAiAssistantChat() {
         classification: missingPartyClassification,
         partyEntityType: isIndividual ? "" : missingPartyEntityType,
         partyTypes: [missingPartyType],
-        status: "Active",
+        status: PartyInformationActiveStatus,
         partyName: isIndividual ? "" : trimmedName,
         firstName: isIndividual ? missingPartyFirstName.trim() : "",
         lastName: isIndividual ? missingPartyLastName.trim() : "",

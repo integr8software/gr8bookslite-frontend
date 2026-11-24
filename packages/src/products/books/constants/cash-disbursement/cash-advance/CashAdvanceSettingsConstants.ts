@@ -1,4 +1,5 @@
 import { CashAdvanceLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { SaveCashAdvanceSettingsDtoOverLimitSubmission } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
   CashAdvanceOverLimitSubmission,
   CashAdvanceSettings,
@@ -21,12 +22,12 @@ export const CashAdvanceSettingsTabs: readonly CashAdvanceSettingsTab[] = [
 
 export const CashAdvanceOverLimitSubmissionOptions: readonly { value: CashAdvanceOverLimitSubmission; label: string; description: string }[] = [
   {
-    value: "BLOCK",
+    value: SaveCashAdvanceSettingsDtoOverLimitSubmission.BLOCK,
     label: "Do not allow submission above limit",
     description: "Submission is blocked when the request exceeds the employee or the Cash Advance Type available balance. Drafts can still be saved.",
   },
   {
-    value: "ALLOW_WITH_WARNING",
+    value: SaveCashAdvanceSettingsDtoOverLimitSubmission.ALLOW_WITH_WARNING,
     label: "Allow submission with warning",
     description:
       "The submitter confirms a warning showing each exceeded limit. The request is flagged and the approver must acknowledge it. Requires an active Cash Advance approval workflow.",

@@ -26,6 +26,7 @@ import {
   useApprovalTransactionsForRecord,
   useTransactionApprovalHistory,
 } from "@gr8books/frontend/shared/hooks/approval-management/useTransactionApprovalHistory";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 /** Status actions offered outside approval; the backend enforces the same transitions and permissions. */
 export type PcfRfCountSheetStatusAction = "recall" | "reopen" | "cancel" | "uncancel";
@@ -53,7 +54,6 @@ export function getPcfRfCountSheetStatusActions(status: PcfRfCountSheetStatus, a
   }
 }
 
-const errorMessage = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
 
 export function usePcfRfCountSheetViewPage() {
   const { recordId } = useParams<{ recordId: string }>();
@@ -93,7 +93,7 @@ export function usePcfRfCountSheetViewPage() {
       await refreshAll();
       toast.success(`${updated.sheetNo} is now ${PcfRfCountSheetStatusLabels[updated.status]}.`);
     },
-    onError: (cause) => toast.error(errorMessage(cause, "Could not change the status of this count sheet.")),
+    onError: (cause) => toast.error(getApiErrorMessage(cause, "Could not change the status of this count sheet.")),
   });
 
   const decisionMutation = useMutation({
@@ -106,7 +106,7 @@ export function usePcfRfCountSheetViewPage() {
       await refreshAll();
       toast.success(action === "approve" ? "Count sheet approved." : "Count sheet disapproved.");
     },
-    onError: (cause, { action }) => toast.error(errorMessage(cause, action === "approve" ? "Could not approve this count sheet." : "Could not disapprove this count sheet.")),
+    onError: (cause, { action }) => toast.error(getApiErrorMessage(cause, action === "approve" ? "Could not approve this count sheet." : "Could not disapprove this count sheet.")),
   });
 
   async function confirmPendingAction() {
@@ -128,7 +128,7 @@ export function usePcfRfCountSheetViewPage() {
   return {
     record,
     isLoading: recordQuery.isLoading,
-    error: recordQuery.error ? errorMessage(recordQuery.error, "Could not load this PCF/RF Count Sheet.") : null,
+    error: recordQuery.error ? getApiErrorMessage(recordQuery.error, "Could not load this PCF/RF Count Sheet.") : null,
     canEdit: record ? isPcfRfCountSheetEditable(record.status) : false,
     statusActions: record ? getPcfRfCountSheetStatusActions(record.status, hasApprovalSetup) : [],
     hasApprovalSetup,

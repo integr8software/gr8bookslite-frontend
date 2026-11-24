@@ -24,7 +24,6 @@ import { TransactionSection } from "@gr8books/frontend/products/books/ui/transac
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { RequestForPaymentActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentActionHeader";
-import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 import { RequestForPaymentDetailsFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentDetailsFields";
 import { RequestForPaymentFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentFileAttachmentFields";
 import { RequestForPaymentEntrySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/entries/RequestForPaymentEntrySection";
@@ -102,9 +101,7 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
   return (
     <>
       <section className="grid gap-5">
-        <ModuleStickyActionHeader>
         <RequestForPaymentActionHeader page={page} copyFrom={copyFrom} onPreview={() => page.setIsPreviewOpen(true)} />
-        </ModuleStickyActionHeader>
         <RequestForPaymentDetailsFields
               page={page}
               onOpenBankDrawer={() => setIsBankDrawerOpen(true)}

@@ -12,9 +12,11 @@ import { SalesInvoiceStatusBadge } from "@gr8books/frontend/products/books/ui/sa
 
 export function SalesInvoiceTableRow({
 	onUpdateStatus,
+	onVoid,
 	row,
 }: {
 	onUpdateStatus: (record: SalesInvoiceRecord, status: SalesInvoiceStatus) => void;
+	onVoid: (record: SalesInvoiceRecord) => void;
 	row: Row<SalesInvoiceRecord>;
 }) {
 	const record = row.original;
@@ -26,7 +28,7 @@ export function SalesInvoiceTableRow({
 		dueDate: formatSalesInvoiceDate(record.dueDate),
 		amount: formatSalesInvoiceCurrency(record.amount),
 		status: <SalesInvoiceStatusBadge status={record.status} />,
-		actions: <SalesInvoiceRecordActions record={record} onUpdateStatus={onUpdateStatus} />,
+		actions: <SalesInvoiceRecordActions record={record} onUpdateStatus={onUpdateStatus} onVoid={onVoid} />,
 	};
 
 	return (

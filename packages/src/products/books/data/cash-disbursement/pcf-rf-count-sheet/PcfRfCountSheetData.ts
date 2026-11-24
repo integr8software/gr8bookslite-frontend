@@ -1,0 +1,299 @@
+import type { CreatePcfRfCountSheetDto, PcfRfCountSheetResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
+import {
+  PcfRfCountSheetDefaultCountTime,
+  PcfRfCountSheetEditableStatuses,
+  PcfRfCountSheetFallbackDenominations,
+  PcfRfCountSheetMaxQuantity,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import type {
+  PcfRfCountSheetCheckItem,
+  PcfRfCountSheetDenominationItem,
+  PcfRfCountSheetFormValues,
+  PcfRfCountSheetFundType,
+  PcfRfCountSheetPrintData,
+  PcfRfCountSheetRecord,
+  PcfRfCountSheetSaveStatus,
+  PcfRfCountSheetStatus,
+  PcfRfCountSheetTotals,
+  PcfRfCountSheetVoucherItem,
+  PcfRfDenominationKind,
+} from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
+
+type DenominationReference = { value: number; kind: PcfRfDenominationKind; label: string };
+
+const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const todayInManila = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+
+export function isPcfRfFundType(value: unknown): value is PcfRfCountSheetFundType {
+  return value === "PETTY_CASH" || value === "REVOLVING_FUND";
+}
+
+const KnownStatuses: readonly PcfRfCountSheetStatus[] = ["DRAFT", "FOR_APPROVAL", "SAVED", "DISAPPROVED", "CANCELLED"];
+
+/** Statuses arrive as API codes; anything unknown is treated as a draft so the sheet stays reachable. */
+export function toPcfRfCountSheetStatus(value: unknown): PcfRfCountSheetStatus {
+  return KnownStatuses.includes(value as PcfRfCountSheetStatus) ? (value as PcfRfCountSheetStatus) : "DRAFT";
+}
+
+export function isPcfRfCountSheetEditable(status: PcfRfCountSheetStatus) {
+  return PcfRfCountSheetEditableStatuses.includes(status);
+}
+
+/** Attachment metadata as saved on the sheet; the browser File object is never sent. */
+function toSavedAttachments(attachments: TransactionAttachment[]) {
+  return attachments.map(({ file: _file, ...attachment }) => attachment);
+}
+
+export function formatDenominationLabel(value: number, kind: PcfRfDenominationKind | null) {
+  if (value < 1) return `${Math.round(value * 100)} centavo${Math.round(value * 100) === 1 ? "" : "s"}`;
+  const amount = value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return kind ? `PHP ${amount}` : amount;
+}
+
+/** List-page totals, e.g. "PHP 1,234.00". */
+export function formatPcfRfCountSheetTotal(value: number) {
+  return `PHP ${formatAmount(value)}`;
+}
+
+/** Digits only, no leading zeros, capped. Empty input means zero. */
+export function parsePcfRfQuantity(input: string): number {
+  const digits = input.replace(/\D/g, "").slice(0, String(PcfRfCountSheetMaxQuantity).length);
+  const quantity = digits ? Number.parseInt(digits, 10) : 0;
+  return Math.min(quantity, PcfRfCountSheetMaxQuantity);
+}
+
+export function createDenominationItem(reference: DenominationReference, quantity = 0): PcfRfCountSheetDenominationItem {
+  return {
+    denomination: reference.value,
+    kind: reference.kind,
+    label: reference.label || formatDenominationLabel(reference.value, reference.kind),
+    quantity,
+    amount: roundMoney(reference.value * quantity),
+  };
+}
+
+/**
+ * Builds the denomination rows: every active reference denomination (bills, then coins), with saved quantities kept.
+ * Saved rows whose denomination is no longer in the reference are kept so an old count still adds up.
+ */
+export function mergeDenominationRows(references: DenominationReference[], saved: PcfRfCountSheetDenominationItem[]): PcfRfCountSheetDenominationItem[] {
+  const source = references.length ? references : PcfRfCountSheetFallbackDenominations;
+  const key = (value: number, kind: PcfRfDenominationKind | null) => `${kind ?? "ANY"}:${value.toFixed(2)}`;
+  const remaining = new Map(saved.map((row) => [key(row.denomination, row.kind), row]));
+  const rows = source.map((reference) => {
+    const match = remaining.get(key(reference.value, reference.kind)) ?? remaining.get(key(reference.value, null));
+    if (match) remaining.delete(key(match.denomination, match.kind));
+    return createDenominationItem(reference, match?.quantity ?? 0);
+  });
+  for (const legacy of remaining.values()) {
+    rows.push({ ...legacy, label: legacy.label || formatDenominationLabel(legacy.denomination, legacy.kind) });
+  }
+  return rows;
+}
+
+export function updateDenominationQuantity(rows: PcfRfCountSheetDenominationItem[], index: number, quantity: number) {
+  return rows.map((row, rowIndex) => (rowIndex === index ? { ...row, quantity, amount: roundMoney(row.denomination * quantity) } : row));
+}
+
+/** Actual fund on hand = cash + unreleased checks - outstanding vouchers; over/(short) = actual - authorized fund. */
+export function computePcfRfCountSheetTotals(input: {
+  denominations: PcfRfCountSheetDenominationItem[];
+  unreleasedChecks: number;
+  outstandingVouchers: number;
+  authorizedFundAmount: number;
+}): PcfRfCountSheetTotals {
+  const totalCashOnHand = roundMoney(input.denominations.reduce((sum, row) => sum + row.amount, 0));
+  const totalCashAndChecks = roundMoney(totalCashOnHand + input.unreleasedChecks);
+  const actualPettyCashOnHand = roundMoney(totalCashAndChecks - input.outstandingVouchers);
+  return {
+    totalCashOnHand,
+    totalUnreleasedChecks: roundMoney(input.unreleasedChecks),
+    totalCashAndChecks,
+    totalOutstandingPcvs: roundMoney(input.outstandingVouchers),
+    actualPettyCashOnHand,
+    overShortAmount: roundMoney(actualPettyCashOnHand - input.authorizedFundAmount),
+  };
+}
+
+export function sumPcfRfAmounts(rows: { amount: number }[]) {
+  return roundMoney(rows.reduce((sum, row) => sum + row.amount, 0));
+}
+
+/** A new sheet: the custodian defaults to the logged-in user's employee, and the authorized amount is entered by the user. */
+export function createDefaultPcfRfCountSheetValues(fundType: PcfRfCountSheetFundType): PcfRfCountSheetFormValues {
+  return {
+    sheetNo: "",
+    countDate: todayInManila(),
+    countTime: PcfRfCountSheetDefaultCountTime,
+    fundType,
+    custodianPartyId: "",
+    custodianCodeSnapshot: "",
+    custodianNameSnapshot: "",
+    responsibilityCenterId: "",
+    responsibilityCenterCode: "",
+    responsibilityCenterName: "",
+    remarks: "",
+    attachments: [],
+    authorizedFundAmount: 0,
+    status: "OPEN",
+    denominations: mergeDenominationRows([], []),
+  };
+}
+
+/** Time inputs need 24-hour HH:mm; older sheets may hold "2:00 PM". */
+export function toTimeInputValue(value: string) {
+  const text = value.trim().toUpperCase();
+  const twelveHour = /^(\d{1,2}):([0-5]\d)\s*(AM|PM)$/.exec(text);
+  if (twelveHour) {
+    const hour = Number(twelveHour[1]);
+    if (hour >= 1 && hour <= 12) return `${String((hour % 12) + (twelveHour[3] === "PM" ? 12 : 0)).padStart(2, "0")}:${twelveHour[2]}`;
+  }
+  const twentyFourHour = /^(\d{1,2}):([0-5]\d)$/.exec(text);
+  return twentyFourHour && Number(twentyFourHour[1]) <= 23 ? `${twentyFourHour[1].padStart(2, "0")}:${twentyFourHour[2]}` : "";
+}
+
+/** "14:05" -> "2:05 PM" for reports and lists. Text that is not a time is shown as is. */
+export function formatPcfRfCountTime(value: string) {
+  const time = toTimeInputValue(value);
+  if (!time) return value;
+  const [hour, minute] = time.split(":").map(Number);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+export function createPcfRfCountSheetFormValues(record: PcfRfCountSheetRecord): PcfRfCountSheetFormValues {
+  return {
+    id: record.id,
+    sheetNo: record.sheetNo,
+    countDate: record.countDate,
+    countTime: record.countTime,
+    fundType: record.fundType,
+    custodianPartyId: record.custodianPartyId ?? "",
+    custodianCodeSnapshot: record.custodianCodeSnapshot ?? "",
+    custodianNameSnapshot: record.custodianNameSnapshot,
+    responsibilityCenterId: record.responsibilityCenterId ?? "",
+    responsibilityCenterCode: record.responsibilityCenterCode ?? "",
+    responsibilityCenterName: record.responsibilityCenterName ?? "",
+    remarks: record.remarks,
+    attachments: record.attachments,
+    authorizedFundAmount: record.authorizedFundAmount,
+    status: record.status,
+    denominations: record.denominations,
+  };
+}
+
+export function createPcfRfCountSheetPrintData(record: PcfRfCountSheetRecord): PcfRfCountSheetPrintData {
+  const { attachments: _attachments, ...values } = createPcfRfCountSheetFormValues(record);
+  return {
+    ...values,
+    status: record.status,
+    totalCashOnHand: record.totalCashOnHand,
+    totalUnreleasedChecks: record.totalUnreleasedChecks,
+    totalCashAndChecks: record.totalCashAndChecks,
+    totalOutstandingPcvs: record.totalOutstandingPcvs,
+    actualPettyCashOnHand: record.actualPettyCashOnHand,
+    overShortAmount: record.overShortAmount,
+    checks: record.checks,
+    vouchers: record.vouchers,
+    preparedBy: record.createdBy ?? null,
+    preparedAt: record.createdAt ?? null,
+    approvedBy: record.approvedBy ?? null,
+    approvedAt: record.approvedAt ?? null,
+  };
+}
+
+/**
+ * The server resolves the custodian and responsibility center snapshots and recomputes every total.
+ * A new sheet is numbered and saved under the active branch; without one the server uses the first active unit.
+ */
+export function createPcfRfCountSheetPayload(
+  values: PcfRfCountSheetFormValues,
+  status: PcfRfCountSheetSaveStatus,
+  branchUnitId?: number | null,
+): CreatePcfRfCountSheetDto {
+  return {
+    ...(branchUnitId ? { branchUnitId } : {}),
+    fundType: values.fundType,
+    sheetNo: values.sheetNo || undefined,
+    countDate: values.countDate,
+    countTime: values.countTime,
+    ...(values.custodianPartyId ? { custodianPartyId: values.custodianPartyId } : {}),
+    responsibilityCenterId: values.responsibilityCenterId || null,
+    authorizedFundAmount: values.authorizedFundAmount,
+    remarks: values.remarks,
+    attachments: toSavedAttachments(values.attachments),
+    status,
+    // Amounts are recomputed by the server; unreleased checks and outstanding vouchers are pulled there.
+    denominations: values.denominations.map(({ denomination, kind, quantity }) => ({ denomination, quantity, ...(kind ? { kind } : {}) })),
+  };
+}
+
+export function mapPcfRfCountSheetRecord(dto: PcfRfCountSheetResponseDto): PcfRfCountSheetRecord {
+  const checks: PcfRfCountSheetCheckItem[] = dto.checks.map((check) => ({
+    id: check.id ?? null,
+    dvId: check.dvId ?? null,
+    dvNo: check.dvNo ?? null,
+    checkDate: check.checkDate ?? null,
+    bankName: check.bankName,
+    checkNo: check.checkNo,
+    payee: check.payee,
+    bankPayee: check.bankPayee,
+    amount: check.amount,
+  }));
+  const vouchers: PcfRfCountSheetVoucherItem[] = dto.vouchers.map((voucher) => ({
+    id: voucher.id ?? null,
+    sourceModule: voucher.sourceModule,
+    sourceId: voucher.sourceId ?? null,
+    voucherNo: voucher.voucherNo,
+    date: voucher.date ?? null,
+    payee: voucher.payee,
+    particulars: voucher.particulars,
+    amount: voucher.amount,
+  }));
+  return {
+    id: dto.id,
+    sheetNo: dto.sheetNo,
+    temporarySheetNo: dto.temporarySheetNo ?? null,
+    countDate: dto.countDate,
+    countTime: dto.countTime,
+    fundType: dto.fundType,
+    custodianPartyId: dto.custodianPartyId ?? null,
+    custodianCodeSnapshot: dto.custodianCodeSnapshot ?? null,
+    custodianNameSnapshot: dto.custodianNameSnapshot,
+    responsibilityCenterId: dto.responsibilityCenterId ?? null,
+    responsibilityCenterCode: dto.responsibilityCenterCode ?? null,
+    responsibilityCenterName: dto.responsibilityCenterName ?? null,
+    remarks: dto.remarks,
+    attachments: (dto.attachments ?? []) as TransactionAttachment[],
+    totalCashOnHand: dto.totalCashOnHand,
+    totalUnreleasedChecks: dto.totalUnreleasedChecks,
+    totalCashAndChecks: dto.totalCashAndChecks,
+    totalOutstandingPcvs: dto.totalOutstandingPcvs,
+    actualPettyCashOnHand: dto.actualPettyCashOnHand,
+    authorizedFundAmount: dto.authorizedFundAmount,
+    overShortAmount: dto.overShortAmount,
+    status: toPcfRfCountSheetStatus(dto.status),
+    createdByUserId: dto.createdByUserId ?? null,
+    updatedByUserId: dto.updatedByUserId ?? null,
+    createdBy: dto.createdBy ?? null,
+    updatedBy: dto.updatedBy ?? null,
+    approvedByUserId: dto.approvedByUserId ?? null,
+    approvedBy: dto.approvedBy ?? null,
+    approvedAt: dto.approvedAt ?? null,
+    disapprovedAt: dto.disapprovedAt ?? null,
+    cancelledAt: dto.cancelledAt ?? null,
+    denominations: dto.denominations.map((row) => ({
+      id: row.id,
+      denomination: row.denomination,
+      kind: row.kind ?? null,
+      label: formatDenominationLabel(row.denomination, row.kind ?? null),
+      quantity: row.quantity,
+      amount: row.amount,
+    })),
+    checks,
+    vouchers,
+    createdAt: dto.createdAt,
+    updatedAt: dto.updatedAt ?? null,
+  };
+}

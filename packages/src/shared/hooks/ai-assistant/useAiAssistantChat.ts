@@ -21,6 +21,12 @@ import {
   SaveAiAssistantPurchaseRequestPrefill,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { DispatchAiAssistantAction } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantActionDispatcher";
+import {
+  AiAssistantAccentColorNames,
+  getAiAssistantAccentColorLabel,
+  parseAiAssistantPreferenceIntent,
+} from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantPreferenceIntentData";
+import { useAccountPreferences } from "@gr8books/frontend/platform/hooks/account/useAccountPreferences";
 import { SendAiAssistantMessage } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantApi";
 import {
   DisbursementVoucherAddLink,
@@ -42,6 +48,7 @@ import {
 import { PaymentTypeStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/payment-type/PaymentTypeConstants";
 import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
+import { ResponsibilityCenterStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/responsibility-center/ResponsibilityCenterConstants";
 import {
   fetchPartyLookupOptions,
   fetchVendorLookupOptions,
@@ -105,6 +112,10 @@ import {
   createAssistantDvLineDraft,
   formatAssistantDvLines,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantDvLineData";
+import {
+  formatAssistantGuidedSummary,
+  getAssistantGuidedProgress,
+} from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantGuidedProgressData";
 import { validateAssistantDvLineDrafts } from "@gr8books/frontend/shared/validations/ai-assistant/AiAssistantDvValidation";
 import type {
   ResponsibilityCenter,
@@ -470,7 +481,7 @@ export function useAiAssistantChat() {
     retry: false,
   });
   const activeResponsibilityCenters = useMemo(
-    () => (responsibilityCenterQuery.data?.centers ?? []).filter((center) => center.status === "Active" && center.code.trim()),
+    () => (responsibilityCenterQuery.data?.centers ?? []).filter((center) => center.status === ResponsibilityCenterStatuses.Active && center.code.trim()),
     [responsibilityCenterQuery.data],
   );
   // Same Disbursement Type options as the DV detail table.
@@ -1023,10 +1034,45 @@ export function useAiAssistantChat() {
     await submitMessageText(nextInput);
   }
 
+  /**
+   * Personal display preferences (dark mode, accent color) are applied on the client: they live in
+   * the account preferences store, need no permission and no backend round trip.
+   */
+  function applyPreferenceIntent(message: string) {
+    const intent = parseAiAssistantPreferenceIntent(message);
+    if (!intent) return false;
+
+    const preferences = useAccountPreferences.getState();
+    const replies: string[] = [];
+    if (intent.theme) {
+      const nextTheme = intent.theme === "toggle"
+        ? (preferences.theme === "midnight-dark" ? "classic-light" : "midnight-dark")
+        : intent.theme;
+      preferences.setTheme(nextTheme);
+      replies.push(nextTheme === "midnight-dark" ? "Dark mode is on." : nextTheme === "classic-light" ? "Dark mode is off (light mode)." : "The theme now follows your system setting.");
+    }
+    if (intent.accentColor) {
+      preferences.setAccentColor(intent.accentColor);
+      replies.push(`The accent color is now ${getAiAssistantAccentColorLabel(intent.accentColor)}.`);
+    }
+    if (intent.unknownColor && !intent.accentColor) {
+      replies.push(`"${intent.unknownColor}" is not an available accent color. Choose one of: ${AiAssistantAccentColorNames.join(", ")}.`);
+    }
+
+    setMessages((current) => [...current, { role: "user", content: message }, { role: "assistant", content: replies.join(" ") }]);
+    setSuggestedChoices([]);
+    setInput("");
+    return true;
+  }
+
   async function submitMessageText(message: string) {
     const nextInput = message.trim();
 
     if (!nextInput || isSending) {
+      return;
+    }
+
+    if (!guidedFlow && applyPreferenceIntent(nextInput)) {
       return;
     }
 
@@ -1157,9 +1203,13 @@ export function useAiAssistantChat() {
           ? { document, step: GuidedSteps.ApvSourceChoice }
           : { document, step: GuidedSteps.DvSourceChoice };
     const assistantMessage = getGuidedQuestion(nextFlow);
+    const progressTitle = getAssistantGuidedProgress(nextFlow)?.title;
+    const introText = progressTitle
+      ? `Let’s prepare ${/^[AEIOU]/.test(progressTitle) ? "an" : "a"} ${progressTitle}. I’ll guide you step by step.\n\n`
+      : "";
     const assistantText = requestedItems?.length
-      ? `I found ${requestedItems.length} item${requestedItems.length === 1 ? "" : "s"} in your request. I’ll check each one against the catalog and ask for any missing quantities. ${assistantMessage.message}`
-      : assistantMessage.message;
+      ? `${introText}I found ${requestedItems.length} item${requestedItems.length === 1 ? "" : "s"} in your request. I’ll check each one against the catalog and ask for any missing quantities. ${assistantMessage.message}`
+      : `${introText}${assistantMessage.message}`;
 
     // A new PR/PO/APV/DV starts a fresh chat: the previous conversation and drafts are cleared.
     resetChatSession();
@@ -2228,7 +2278,7 @@ export function useAiAssistantChat() {
     const chatSession = chatSessionRef.current;
     try {
       // Saved through the Project Maintenance API, which enforces server permissions and generates the project code.
-      const createdProject = await createProject({ ...missingProjectValues, projectCode: "", status: "Active" });
+      const createdProject = await createProject({ ...missingProjectValues, projectCode: "", status: ProjectMaintenanceStatuses.Active });
       await queryClient.invalidateQueries({ queryKey: ProjectMaintenanceQueryKeys.all() });
       if (chatSession !== chatSessionRef.current) return;
 
@@ -2302,7 +2352,7 @@ export function useAiAssistantChat() {
     const chatSession = chatSessionRef.current;
     try {
       // Saved through the Responsibility Center API, which enforces permissions and generates the code from the type.
-      const createdCenter = await createResponsibilityCenter({ ...missingResponsibilityCenterValues, code: "", status: "Active" });
+      const createdCenter = await createResponsibilityCenter({ ...missingResponsibilityCenterValues, code: "", status: ResponsibilityCenterStatuses.Active });
       await queryClient.invalidateQueries({ queryKey: ResponsibilityCenterQueryKeys.all() });
       if (chatSession !== chatSessionRef.current) return;
 
@@ -2414,7 +2464,7 @@ export function useAiAssistantChat() {
         classification: missingPartyClassification,
         partyEntityType: isIndividual ? "" : missingPartyEntityType,
         partyTypes: [missingPartyType],
-        status: "Active",
+        status: PartyInformationActiveStatus,
         partyName: isIndividual ? "" : trimmedName,
         firstName: isIndividual ? missingPartyFirstName.trim() : "",
         lastName: isIndividual ? missingPartyLastName.trim() : "",
@@ -2565,6 +2615,7 @@ export function useAiAssistantChat() {
     isOpen,
     isSending,
     canGoBack: guidedFlow !== null,
+    guidedProgress: guidedFlow ? getAssistantGuidedProgress(guidedFlow) : null,
     goBack,
     isGuidedLookupActive:
       isDvPartyPickerActive || isPaymentMethodPickerActive || isPartyPickerActive || isProjectPickerActive || isResponsibilityCenterPickerActive,
@@ -2884,19 +2935,27 @@ function getGuidedQuestion(flow: GuidedFlow) {
         choices: [{ label: "Skip responsibility center", value: "__skip_responsibility_center__" }],
       };
     case GuidedSteps.PurchaseRequestConfirm: {
-      const supplierSummary = flow.supplierName
-        ? flow.supplierId
-          ? ` and Vendor ${flow.supplierName}`
-          : ` and supplier suggestion ${flow.supplierName}`
-        : "";
       return {
-        message: `Ready to prepare a Purchase Request with ${formatPurchaseRequestItems(flow.items ?? [])}${supplierSummary}${flow.projectName ? ` for project ${formatProjectName(flow.projectName, flow.projectCode)}` : ""}${formatResponsibilityCenterSummary(flow)}?`,
+        message: formatAssistantGuidedSummary({
+          heading: `Here’s your Purchase Request${flow.purchaseType ? ` (${flow.purchaseType})` : ""}:`,
+          items: flow.items ?? [],
+          details: [
+            [flow.supplierId ? "Vendor" : "Supplier suggestion", flow.supplierName],
+            ...getProjectAndResponsibilityCenterDetails(flow),
+          ],
+          question: "Should I prepare the draft?",
+        }),
         choices: getConfirmChoices(),
       };
     }
     case GuidedSteps.PurchaseOrderConfirm: {
       return {
-        message: `Ready to prepare a Purchase Order with ${formatPurchaseRequestItems(flow.items ?? [])}${flow.supplierName ? ` for Vendor ${flow.supplierName}` : ""}${flow.projectName ? ` for project ${formatProjectName(flow.projectName, flow.projectCode)}` : ""}${formatResponsibilityCenterSummary(flow)}?`,
+        message: formatAssistantGuidedSummary({
+          heading: `Here’s your Purchase Order${flow.purchaseType ? ` (${flow.purchaseType})` : ""}:`,
+          items: flow.items ?? [],
+          details: [["Vendor", flow.supplierName], ...getProjectAndResponsibilityCenterDetails(flow)],
+          question: "Should I prepare the draft?",
+        }),
         choices: getConfirmChoices(),
       };
     }
@@ -2955,7 +3014,15 @@ function getGuidedQuestion(flow: GuidedFlow) {
       };
     case GuidedSteps.DisbursementVoucherConfirm:
       return {
-        message: `I’ll prepare a Disbursement Voucher for ${flow.partyName ?? ""}${flow.paymentMethod ? ` using ${flow.paymentMethod}` : ""}${flow.projectName ? ` for project ${formatProjectName(flow.projectName, flow.projectCode)}` : ""}${formatResponsibilityCenterSummary(flow)}. Should I prepare the voucher form?`,
+        message: formatAssistantGuidedSummary({
+          heading: "Here’s your Disbursement Voucher:",
+          details: [
+            ["Payee", flow.partyName],
+            ["Payment Method", flow.paymentMethod],
+            ...getProjectAndResponsibilityCenterDetails(flow),
+          ],
+          question: "Should I prepare the voucher form?",
+        }),
         choices: getConfirmChoices(),
       };
   }
@@ -3248,8 +3315,18 @@ function createResponsibilityCenterChoice(center: ResponsibilityCenter): AiAssis
   return { label: `${center.name} · ${center.code}`, value: center.code };
 }
 
-function formatResponsibilityCenterSummary(flow: GuidedFlow) {
-  return flow.responsibilityCenterName ? ` and Responsibility Center ${flow.responsibilityCenterName} (${flow.responsibilityCenterCode})` : "";
+function getProjectAndResponsibilityCenterDetails(flow: GuidedFlow): Array<readonly [string, string | undefined]> {
+  return [
+    ["Project", flow.projectName ? formatProjectName(flow.projectName, flow.projectCode) : undefined],
+    [
+      "Responsibility Center",
+      flow.responsibilityCenterName
+        ? flow.responsibilityCenterCode
+          ? `${flow.responsibilityCenterName} (${flow.responsibilityCenterCode})`
+          : flow.responsibilityCenterName
+        : undefined,
+    ],
+  ];
 }
 
 function createProjectChoice(project: ProjectMaintenanceLookupOption): AiAssistantSuggestedChoice {
@@ -3312,16 +3389,6 @@ function createGuidedPurchaseRequestItem(flow: GuidedFlow): AiAssistantPurchaseR
     uom: flow.uom,
     cost: flow.cost,
   };
-}
-
-function formatPurchaseRequestItems(items: AiAssistantPurchaseRequestItemPrefill[]) {
-  const itemSummary = items
-    .slice(0, 4)
-    .map((item) => `${item.quantity ?? 1} ${item.uom ?? ""} ${item.description ?? ""}`.trim())
-    .join("; ");
-  const moreItems = items.length > 4 ? `; and ${items.length - 4} more` : "";
-
-  return `${items.length} item${items.length === 1 ? "" : "s"}: ${itemSummary}${moreItems}`;
 }
 
 function formatProjectName(projectName: string, projectCode?: string) {

@@ -18,7 +18,6 @@ import {
   getCashAdvanceViewLink,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
-import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 
 import {
   formatCashAdvanceAmount,
@@ -39,6 +38,7 @@ import type {
   CashAdvanceWorkflowDocument,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
+import { createCashAdvanceAdditionalReleaseReferences, getCashAdvanceRemainingReleaseAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceProcessData";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { CashAdvanceNotFound } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceNotFound";
 import { CashAdvanceDetailsFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceDetailsFields";
@@ -73,6 +73,7 @@ import {
 
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { ModuleTransactionTracker, type ModuleTransactionTrackerStep } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
+import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
 
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
@@ -97,6 +98,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const [isPaymentTypeDrawerOpen, setIsPaymentTypeDrawerOpen] = useState(false);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const form = useCashAdvanceActionForm(mode, recordId, () => router.push(CashAdvanceLink));
+  const canAddProjectName = useProjectMaintenanceStore().permissions.canCreate;
   const closure = useCashAdvanceClosure(form.record?.id, form.reloadRecord);
   // The approval amount row is the Cash Advance itself (one Advance Recipient per request).
   const approvalRowId = form.record?.id ?? "ca-recipient";
@@ -131,11 +133,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const linkedJournal = latestRelease && releaseSummary.data?.journalVouchers.find((journal) =>
     journal.sources?.some((source) => source.type === latestRelease.type && source.documentId === latestRelease.documentId) ||
     journal.sourceType === latestRelease.type && journal.sourceDocumentId === latestRelease.documentId);
-  const pendingReleaseAmount = releaseSummary.data?.pendingReleaseDocuments.reduce((sum, document) => sum + Number(document.amount), 0) ?? 0;
-  const remainingReleaseAmount = releaseSummary.data
-    ? Math.max(0, Number(releaseSummary.data.amounts.approved) - Number(releaseSummary.data.amounts.released) -
-      Number(releaseSummary.data.amounts.releaseCancelled) - pendingReleaseAmount)
-    : 0;
+  const remainingReleaseAmount = getCashAdvanceRemainingReleaseAmount(releaseSummary.data);
   const canCreateRelease = Boolean(form.record && releaseSummary.data &&
     form.record.status === CashAdvanceStatuses.Saved &&
     remainingReleaseAmount > 0);
@@ -202,10 +200,13 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   return (
     <>
       <section className="grid gap-5">
-        <ModuleStickyActionHeader>
           <CashAdvanceActionHeader
             approval={approval}
-            availabilityWarning={form.availabilityWarning}
+            limitWarning={form.limitWarning}
+            onAcknowledgeOverLimit={form.acknowledgeOverLimit}
+            limitAcknowledgement={form.limitAcknowledgement}
+            onConfirmLimitAcknowledgement={form.confirmLimitAcknowledgement}
+            onDismissLimitAcknowledgement={form.dismissLimitAcknowledgement}
             mode={mode}
             hasApprovalSetup={form.hasApprovalSetup}
             hasDiscardableChanges={form.hasDiscardableChanges}
@@ -241,8 +242,8 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             showDvOption={allowsDvRelease}
             onCreatePayment={(kind) => void handleCreatePayment(kind)}
           />
-        </ModuleStickyActionHeader>
         <CashAdvanceDetailsFields
+          canAddProjectName={canAddProjectName}
           currencyOptions={form.currencyOptions}
           errors={form.errors}
           isExchangeRateLoading={form.isExchangeRateLoading}
@@ -278,12 +279,16 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           transactionNo={form.record?.transNo ?? form.values.transNo}
           isView={isReadonly}
           statusSection={isReadonly ? <CashAdvanceStatusPanels summary={releaseSummary.data} isLoading={releaseSummary.isLoading} onRetry={() => void releaseSummary.refetch()} /> : undefined}
-          historySection={form.record ? <CashAdvanceSettlementHistory summary={releaseSummary.data} number={isReadonly ? 7 : 5} isLoading={releaseSummary.isLoading} onRetry={() => void releaseSummary.refetch()} /> : undefined}
+          historySection={form.record ? <CashAdvanceSettlementHistory summary={releaseSummary.data} number={isReadonly ? 8 : 6} isLoading={releaseSummary.isLoading} onRetry={() => void releaseSummary.refetch()} /> : undefined}
           line={recipientLine}
           recipientSection={
             <CashAdvanceRecipientFields
               values={form.values}
               errors={form.errors}
+              limitSummary={form.limitSummary}
+              isLimitSummaryLoading={form.isLimitSummaryLoading}
+              isLimitSummaryError={form.isLimitSummaryError}
+              limitEvaluation={form.record?.limitEvaluation ?? null}
               isReadonly={isReadonly}
               approvalRowId={approvalRowId}
               rowApproval={mode === "view" && form.record?.approvalAmountEnabled ? approval.canSetApprovedAmount ? approval.rowApproval : {
@@ -311,7 +316,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           releaseSection={form.record ?
             <>
               <CashAdvanceReleaseSection
-                number={isReadonly ? 6 : 4}
+                number={isReadonly ? 7 : 5}
                 currency={form.values.currency}
                 transactionNo={form.record?.transNo}
                 requestedAmount={(Number(form.values.amount.replaceAll(",", "")) || 0).toFixed(2)}
@@ -339,7 +344,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           accountTitle={form.values.accountTitle}
           remarks={form.values.remarks}
         />
-        <TransactionSection collapsible number={isReadonly ? 9 : form.record ? 7 : 5} title="Attachments, Approval & Audit" flush>
+        <TransactionSection collapsible number={isReadonly ? 10 : form.record ? 8 : 6} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
@@ -525,10 +530,9 @@ function CashAdvanceWorkflowTracker({
       ...(canCreateDv ? [{ code: "DV", documentNo: "DV", label: "Disburse Cash (Disbursement Voucher)", href: releaseHref("DV") }] : []),
       ...(canCreateCv ? [{ code: "CV", documentNo: "CV", label: "Disburse Cash (Cash Voucher)", href: releaseHref("CV"), alternativeToPrevious: canCreateDv }] : []),
     ] : [];
-    const additionalReleaseOptions: NonNullable<ModuleTransactionTrackerStep["references"]> = nextReleaseAmount > 0 && releaseStage.references.length > 0 ? [
-      ...(canCreateDv ? [{ label: `Create Disbursement Voucher release · ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("DV") }] : []),
-      ...(canCreateCv ? [{ label: `Create Cash Voucher release · ${releaseCurrency} ${formatCashAdvanceAmount(nextReleaseAmount)}`, href: releaseHref("CV") }] : []),
-    ] : [];
+    const additionalReleaseOptions: NonNullable<ModuleTransactionTrackerStep["references"]> = releaseStage.references.length > 0
+      ? createCashAdvanceAdditionalReleaseReferences({ amount: nextReleaseAmount, sourceCaNo: cashAdvance?.no, currency: releaseCurrency, canCreateCv, canCreateDv })
+      : [];
     const releaseStep: ModuleTransactionTrackerStep = additionalReleaseOptions.length
       ? { ...releaseStage, references: [...releaseStage.references, ...additionalReleaseOptions], referenceMenuLabel: "View releases or create another release" }
       : releaseStage;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { FileText, Search } from "lucide-react";
 import {
 	SalesInvoiceStatusFilterOptions,
@@ -23,9 +24,14 @@ import {
 import { SalesInvoiceListHeaderActions } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/overview/SalesInvoiceListHeaderActions";
 import { SalesInvoiceMetrics } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/overview/SalesInvoiceMetrics";
 import { SalesInvoiceTableRow } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/overview/SalesInvoiceTableRow";
+import { SalesInvoiceVoidDialog } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/overview/SalesInvoiceVoidDialog";
+import { SalesInvoiceNumberRegisterDialog } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/overview/SalesInvoiceNumberRegisterDialog";
+import type { SalesInvoiceRecord } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 
 export function SalesInvoiceListPage() {
-	const { invoices, isLoading, isRefreshing, lastSyncedAt, refreshRecords, updateInvoiceStatus } = useSalesInvoiceStore();
+	const { invoices, isLoading, isRefreshing, lastSyncedAt, refreshRecords, updateInvoiceStatus, voidInvoice } = useSalesInvoiceStore();
+	const [voidTarget, setVoidTarget] = useState<SalesInvoiceRecord | null>(null);
+	const [isRegisterOpen, setIsRegisterOpen] = useState(false);
 	const tableState = useSalesInvoiceTable(invoices);
 
 	return (
@@ -41,7 +47,7 @@ export function SalesInvoiceListPage() {
 						Sales
 					</>
 				}
-				actions={<SalesInvoiceListHeaderActions />}
+				actions={<SalesInvoiceListHeaderActions onOpenNumberRegister={() => setIsRegisterOpen(true)} />}
 			/>
 
 			<SalesInvoiceMetrics records={invoices} onStatusSelect={tableState.setStatusFilter} statusFilter={tableState.statusFilter} />
@@ -101,9 +107,19 @@ export function SalesInvoiceListPage() {
 						key={row.id}
 						row={row}
 						onUpdateStatus={updateInvoiceStatus}
+						onVoid={setVoidTarget}
 					/>
 				)}
 			/>
+			<SalesInvoiceVoidDialog
+				key={voidTarget?.id ?? "none"}
+				invoice={voidTarget}
+				onCancel={() => setVoidTarget(null)}
+				onConfirm={async (reason) => {
+					if (voidTarget && (await voidInvoice(voidTarget, reason))) setVoidTarget(null);
+				}}
+			/>
+			<SalesInvoiceNumberRegisterDialog isOpen={isRegisterOpen} onClose={() => setIsRegisterOpen(false)} />
 		</section>
 	);
 }

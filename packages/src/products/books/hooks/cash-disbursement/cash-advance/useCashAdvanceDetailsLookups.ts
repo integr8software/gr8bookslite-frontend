@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  fetchCashAdvanceDisbursementTypeOptions,
+  fetchCashAdvanceAdvanceAccountOptions,
   fetchCashAdvancePartyOptions,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
@@ -20,8 +20,8 @@ export function useCashAdvanceDetailsLookups(values: CashAdvanceFormValues) {
     queryFn: fetchCashAdvancePartyOptions,
   });
   const disbursementTypeQuery = useQuery({
-    queryKey: [CashAdvanceLookupQuerySegment, CashAdvanceLookupModuleSegment, "disbursement-type-options"],
-    queryFn: fetchCashAdvanceDisbursementTypeOptions,
+    queryKey: [CashAdvanceLookupQuerySegment, CashAdvanceLookupModuleSegment, "advance-account-options"],
+    queryFn: fetchCashAdvanceAdvanceAccountOptions,
   });
 
   const partyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
@@ -47,11 +47,11 @@ export function useCashAdvanceDetailsLookups(values: CashAdvanceFormValues) {
   const accountOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options: AppAdvancedDropdownOption[] = (disbursementTypeQuery.data ?? []).map((account) => ({
       ...account,
-      label: account.disbursementTypeName || account.name,
-      value: account.disbursementTypeId || account.value,
+      label: account.accountCode,
+      value: account.accountId,
     }));
 
-    if (values.accountCode && !options.some((option) => option.value === values.disbursementTypeId)) {
+    if (values.accountCode && !options.some((option) => option.accountCode === values.accountCode)) {
       options.unshift({
         name: values.accountTitle || values.accountCode,
         label: values.accountCode,

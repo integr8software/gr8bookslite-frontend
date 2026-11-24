@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
@@ -28,6 +28,7 @@ import { PettyCashReplenishmentApprovalDetail } from "@gr8books/frontend/product
 import { PettyCashReplenishmentFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentFileAttachmentFields";
 import { PettyCashReplenishmentDetailsFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentDetailsFields";
 import { PettyCashReplenishmentEntrySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentEntrySection";
+import { TransactionActionPageSkeleton } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionActionPageSkeleton";
 import { PettyCashReplenishmentNotFound } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentNotFound";
 import { PettyCashReplenishmentReportPreview } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/reports/PettyCashReplenishmentReportPreview";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
@@ -41,7 +42,6 @@ import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/wor
 import { ModuleScopePcv } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/usePettyCashVoucherApprovalAudit";
 import { ModuleScopePcr, usePettyCashReplenishmentApprovalAudit } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalAudit";
 
-import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 import { getPettyCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import {
   CashVoucherAddLink,
@@ -62,6 +62,15 @@ import {
 } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
+  // Search params are read during render; the boundary shows the page skeleton meanwhile (same as Purchase Request).
+  return (
+    <Suspense fallback={<TransactionActionPageSkeleton />}>
+      <PettyCashReplenishmentActionPageContent mode={mode} />
+    </Suspense>
+  );
+}
+
+function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
@@ -180,6 +189,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
+  if (page.isRecordLoading) return <TransactionActionPageSkeleton />;
   if (page.isRecordMissing) return <PettyCashReplenishmentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
     page.selectParty(record.partyCodeNo, getPartyDisplayName(record), record);
@@ -207,7 +217,6 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
   return (
     <>
       <section className="grid gap-5">
-        <ModuleStickyActionHeader>
         <PettyCashReplenishmentActionHeader
           canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
           confirmation={confirmation}
@@ -230,7 +239,6 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           onStepClick={handleTrackerStepClick}
           onCreatePayment={handleCreatePayment}
         />
-        </ModuleStickyActionHeader>
         <PettyCashReplenishmentDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}
           canAddProjectName={projectStore.permissions.canCreate}

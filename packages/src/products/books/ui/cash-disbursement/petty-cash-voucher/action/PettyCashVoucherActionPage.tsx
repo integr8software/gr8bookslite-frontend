@@ -35,6 +35,7 @@ import { PettyCashVoucherDetailsFields } from "@gr8books/frontend/products/books
 import { PettyCashVoucherFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherFileAttachmentFields";
 import { PettyCashVoucherApprovalDetail } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherApprovalDetail";
 import { PettyCashVoucherEntrySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherEntrySection";
+import { TransactionActionPageSkeleton } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionActionPageSkeleton";
 import { PettyCashVoucherNotFound } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherNotFound";
 import { PettyCashVoucherReportPreview } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherReportPreview";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
@@ -166,6 +167,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
     }
     router.push(nextHref);
   }
+  if (page.isRecordLoading) return <TransactionActionPageSkeleton />;
   if (page.isRecordMissing) return <PettyCashVoucherNotFound />;
   return (
     <>

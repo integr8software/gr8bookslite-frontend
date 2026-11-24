@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import {
   PartyManagementDrawerFormId,
@@ -88,6 +88,15 @@ export function PartyManagementDrawer({
     [editRecord, records, suggestedPartyType],
   );
   const [values, setValues] = useState<PartyInformationFormValues>(initialValues);
+  // The drawer stays mounted while closed, so useState above only captured the defaults of the first
+  // render. Re-seed the add form each time it opens so caller defaults (e.g. suggestedPartyType
+  // "Vendor" -> Non-Individual + Vendor) apply. Declared before useModuleDraft so a stored draft
+  // restored on open still takes precedence.
+  const wasOpenRef = useRef(isOpen);
+  useEffect(() => {
+    if (isOpen && !wasOpenRef.current && !editRecord) setValues(initialValues);
+    wasOpenRef.current = isOpen;
+  }, [editRecord, initialValues, isOpen]);
   const [syncedAddressSources, setSyncedAddressSources] = useState<Record<string, string>>({});
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const partyAccountOptions = usePartyManagementAccountOptions();

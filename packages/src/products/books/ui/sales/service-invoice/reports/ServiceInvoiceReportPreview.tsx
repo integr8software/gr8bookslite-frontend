@@ -130,7 +130,7 @@ function InvoiceFooter({
         <tbody>
           <TotalRow label="Amount" value={amount} />
           <TotalRow label="VAT Amount" value={vatAmount} />
-          <TotalRow label="EWT Amount" value={ewtAmount} />
+          <TotalRow label="CWT Amount" value={ewtAmount} />
           <TotalRow label="Net Amount" value={netAmount} />
         </tbody>
       </table>

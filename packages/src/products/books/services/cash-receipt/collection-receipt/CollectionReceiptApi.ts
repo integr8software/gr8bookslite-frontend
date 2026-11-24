@@ -48,6 +48,7 @@ type CollectionReceiptCopyFromCandidatesResponse = {
     partyName: string;
     responsibilityCenter?: string | null;
     remarks: string | null;
+    invoiceCwtAmount?: number;
     sourceReferences?: Array<{
       moduleCode: "SQ" | "SO" | "DR" | "SQS";
       moduleRefNo: string;
@@ -76,6 +77,7 @@ export async function fetchCollectionReceiptCopyFromCandidates(
     source: record.source,
     sourceNo: record.sourceNo,
     sourceReferences: record.sourceReferences ?? [],
+    invoiceCwtAmount: record.invoiceCwtAmount ?? 0,
     partyName: record.partyName,
     responsibilityCenter: record.responsibilityCenter ?? undefined,
     customerName: record.partyName,
@@ -245,6 +247,7 @@ function createFormValuesFromApi(receipt: CollectionReceiptResponseDto): Collect
 }
 
 function createLineEntriesFromApi(receipt: CollectionReceiptResponseDto): CollectionReceiptFormValues["lineEntries"] {
+  const invoiceCwtReferences = new Set((receipt as CollectionReceiptResponseDto & { invoiceCwtReferences?: string[] }).invoiceCwtReferences ?? []);
   const revenueEntries = receipt.journalEntries.filter((entry) => entry.credit > 0 && entry.accountCode !== "2010002005");
   return receipt.details.map((detail, index) => {
     const accountEntry = revenueEntries[index];
@@ -252,12 +255,14 @@ function createLineEntriesFromApi(receipt: CollectionReceiptResponseDto): Collec
     const credit = detail.grossAmount;
 
     return {
-      accountCode: accountEntry?.accountCode ?? "",
-      accountTitle: accountEntry?.accountTitle ?? "",
+      // The line's own saved account wins; older lines fall back to the journal entry.
+      accountId: detail.accountId ?? "",
+      accountCode: detail.accountCode ?? accountEntry?.accountCode ?? "",
+      accountTitle: detail.accountTitle ?? accountEntry?.accountTitle ?? "",
       bankName: receipt.bankName ?? "",
       checkDate: detail.checkDate ?? "",
       checkNo: detail.checkNo ?? "",
-      collectionType: detail.description,
+      collectionType: detail.accountId && detail.description === detail.accountTitle ? "" : detail.description,
       credit: credit.toFixed(2),
       customerName: detail.partyName ?? receipt.customerName,
       cwtCode: detail.cwtCode ?? "",
@@ -270,6 +275,7 @@ function createLineEntriesFromApi(receipt: CollectionReceiptResponseDto): Collec
       partyCode: detail.partyCode ?? receipt.customerCode,
       partyName: detail.partyName ?? receipt.customerName,
       referenceNo: detail.referenceNo ?? receipt.referenceNo ?? "",
+      invoiceCwtRecorded: invoiceCwtReferences.has(detail.referenceNo ?? receipt.referenceNo ?? ""),
       responsibilityCenter: detail.responsibilityCenter ?? "",
       vat: detail.vatAmount.toFixed(4),
       vatExempt: "0.0000",
@@ -300,7 +306,11 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
       return {
         cwtCode: cleanOptional(line.cwtCode),
         cwtPercent: toNumber(line.cwtPercent),
-        description: line.collectionType.trim(),
+        // Collection Type is optional when the line carries its own account (e.g. a Cash Advance refund).
+        description: line.collectionType.trim() || line.accountTitle.trim(),
+        accountId: cleanOptional(line.accountId),
+        accountCode: cleanOptional(line.accountCode),
+        accountTitle: cleanOptional(line.accountTitle),
         ewtAmount,
         grossAmount: grossReceipt,
         lineNumber: index + 1,

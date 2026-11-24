@@ -1,7 +1,7 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
-import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
+import { isCashAdvanceReleaseEntry, isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -514,6 +514,8 @@ export function useCashVoucherActionPage() {
         id: d.id ? String(d.id) : `entry-${index + 1}`,
         accountCode: (d.accountCode as string) || "",
         accountName: (d.accountTitle as string) || (d.accountName as string) || "",
+        disbursementTypeId: d.disbursementTypeId == null ? "" : String(d.disbursementTypeId),
+        disbursementType: (d.disbursementType as string) || (d.disbursementTypeSnapshot as string) || "",
         particulars: (d.particulars as string) || (d.remarks as string) || "",
         remarks: (d.remarks as string) || "",
         debit: Number(d.debit || 0),
@@ -674,12 +676,18 @@ export function useCashVoucherActionPage() {
   const isDirty =
     mode === CashVoucherFormModes.Add ? hasModuleDraftChanges(values, initialValues, ["transactionId", "voucherNo"]) : rawIsDirty;
   const cashAdvanceReleaseGuard = useCashAdvanceReleaseGuard();
+  // Source-driven Add pages never persist a draft, so copied settlement data cannot be restored
+  // later on a plain "Add" after the source was settled elsewhere.
+  const isSourceDrivenAdd =
+    mode === CashVoucherFormModes.Add && Boolean(sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo);
   const draft = useModuleDraft({
-    enabled: !isReadonly,
+    enabled: !isReadonly && !isSourceDrivenAdd,
+    // Legacy Add drafts that captured copied source data (e.g. a CA reimbursement) are dropped: the
+    // source may have been settled since, and restoring it fails on save.
+    shouldDiscard: mode === CashVoucherFormModes.Add ? (draftValues) => Boolean(draftValues.referenceModule) : undefined,
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:cash-voucher", recordId: params.recordId }),
-    restoreOnMount: mode !== CashVoucherFormModes.Add || !(sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo),
     restoreValues: mode === CashVoucherFormModes.Add ? restoreCashVoucherAddDraftValues : undefined,
     setValues,
     values,
@@ -955,8 +963,15 @@ export function useCashVoucherActionPage() {
   function handleUpdateEntryFields(entryId: string, updates: Partial<CashVoucherLineEntry>) {
     const sourceEntry = values.lineEntries.find((entry) => entry.id === entryId);
     if (sourceEntry && isPaymentVoucherSourceLockedEntry(sourceEntry)) {
-      if (!isCashAdvanceReleaseEntry(sourceEntry)) return;
-      updates = { debit: updates.debit ?? sourceEntry.debit, credit: updates.credit ?? sourceEntry.credit, taxDetails: updates.taxDetails ?? sourceEntry.taxDetails };
+      // Copied Cash Advance release/reimbursement rows: only Amount and Particulars are editable.
+      if (!isCashAdvanceSettlementEntry(sourceEntry)) return;
+      updates = {
+        debit: updates.debit ?? sourceEntry.debit,
+        credit: updates.credit ?? sourceEntry.credit,
+        taxDetails: updates.taxDetails ?? sourceEntry.taxDetails,
+        ...(updates.particulars !== undefined ? { particulars: updates.particulars } : {}),
+        ...(updates.remarks !== undefined ? { remarks: updates.remarks } : {}),
+      };
     }
     const isEditableExpenseEntry = sourceEntry !== undefined && !isGeneratedAccountingEntry(sourceEntry);
     if (sourceEntry && isGeneratedAccountingEntry(sourceEntry) && updates.atcCode !== undefined && sourceEntry.id.startsWith("auto-ewt-")) {
@@ -1170,7 +1185,7 @@ export function useCashVoucherActionPage() {
 
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
-      draft.clearDraft();
+      draft.suspend();
       setPendingSubmitValues(null);
       submitLockReleaseRef.current?.();
       submitLockReleaseRef.current = null;
@@ -1237,6 +1252,8 @@ export function useCashVoucherActionPage() {
     if (isReadonly || recordIds.length === 0) {
       return;
     }
+    // Copied source data is never kept as a draft.
+    if (mode === CashVoucherFormModes.Add) draft.suspend();
 
     const selectedReimbursements = findPaymentVoucherCopyCandidates(reimbursementCandidates, PaymentVoucherCopyPrefixes.CashAdvanceReimbursement, recordIds);
     if (selectedReimbursements.length > 0) {
@@ -1802,10 +1819,12 @@ export function useCashVoucherActionPage() {
       return createBlankCashVoucherLineEntry({
         copiedFrom: "Cash Advance",
         cashAdvanceDetailId: advance.id,
+        cashAdvanceAvailableAmount: disburseAmount,
         disbursementTypeId: advance.details[0]?.disbursementTypeId || "",
         disbursementType: advance.details[0]?.disbursementType || "",
-        accountCode: advance.details[0]?.accountCode || "1130-CA",
-        accountName: advance.details[0]?.accountTitle || "Employee Advance",
+        // The saved Cash Advance account is authoritative; the backend re-applies it on save.
+        accountCode: advance.details[0]?.accountCode || "",
+        accountName: advance.details[0]?.accountTitle || "",
         credit: 0,
         debit: disburseAmount,
         particulars,
@@ -1855,12 +1874,16 @@ export function useCashVoucherActionPage() {
       return;
     }
     const advance = selected[0];
+    if (advance.blockedReason) {
+      toast.error(advance.blockedReason);
+      return;
+    }
     const amount = advance.availableAmount;
     const refId = `CA-REIMBURSEMENT:${advance.id}`;
     const particulars = advance.remarks ?? "";
     const entry = createBlankCashVoucherLineEntry({
-      copiedFrom: "Cash Advance", accountCode: advance.accountCode, accountName: advance.accountTitle,
-      disbursementTypeId: advance.disbursementTypeId, disbursementType: advance.disbursementTypeName,
+      copiedFrom: "Cash Advance", cashAdvanceAvailableAmount: amount, accountCode: advance.accountCode, accountName: advance.accountTitle,
+      disbursementTypeId: advance.disbursementTypeId ?? "", disbursementType: advance.disbursementTypeName ?? "",
       credit: 0, debit: amount, particulars, partyCode: advance.partyCode, partyName: advance.partyName,
       refId, remarks: particulars, status: BalancedEntryStatus,
       taxDetails: { ...createTaxDetails(amount, "0%"), amount, grossAmount: amount, refId }, taxRate: "0%", vatType: "",
@@ -1869,6 +1892,10 @@ export function useCashVoucherActionPage() {
       ...current, ...mergeCopiedEntries(current, [entry]), currency: advance.currency,
       exchangeRate: String(advance.exchangeRate), partyCode: advance.partyCode, partyName: advance.partyName,
       referenceModule: "Cash Advance Reimbursement", voucherReferenceNo: `JV:${advance.journalVoucherNo}`,
+      // Project of the liquidation JV, else of the Cash Advance.
+      projectName: current.projectName || advance.projectName || "",
+      projectCode: current.projectCode || advance.projectCode || "",
+      costCenter: current.costCenter || advance.projectCode || "",
       remarks: particulars,
     }));
     toast.success(`Copied reimbursement for ${advance.transactionNo}.`);

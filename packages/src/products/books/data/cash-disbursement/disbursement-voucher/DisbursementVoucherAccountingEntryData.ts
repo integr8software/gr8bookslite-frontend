@@ -97,8 +97,13 @@ export function normalizeDisbursementLineEntryFields(entry: DisbursementLineEntr
   };
 }
 
-export function syncDisbursementReimbursementParticulars(entries: DisbursementLineEntry[], remarks: string) {
-  return entries.map((entry) => isCashAdvanceReimbursementReference(entry.refId) ? { ...entry, particulars: remarks, remarks } : entry);
+/** Reimbursement Particulars follow the header Remarks until the user edits them on the row. */
+export function syncDisbursementReimbursementParticulars(entries: DisbursementLineEntry[], remarks: string, previousRemarks: string) {
+  return entries.map((entry) => {
+    if (!isCashAdvanceReimbursementReference(entry.refId)) return entry;
+    const current = (entry.particulars ?? entry.remarks ?? "").trim();
+    return !current || current === previousRemarks.trim() ? { ...entry, particulars: remarks, remarks } : entry;
+  });
 }
 
 export function syncDisbursementLineEntryTaxDetails(entry: DisbursementLineEntry): DisbursementLineEntry {

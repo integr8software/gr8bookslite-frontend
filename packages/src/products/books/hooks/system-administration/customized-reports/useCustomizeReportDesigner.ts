@@ -36,6 +36,12 @@ import {
   getAccountsPayableVoucherTableSetup,
   isLegacyAccountsPayableVoucherLayout,
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
+import {
+  createPcfRfCountSheetAfterItemsHtml,
+  createPcfRfCountSheetSampleReportData,
+  getPcfRfCountSheetReportFundType,
+} from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PcfRfCountSheetStandardDocumentPreset";
+import { PcfRfCountSheetReports } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { DisbursementVoucherStandardDocumentPreset, getDisbursementVoucherTableSetup } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import {
   DefaultCustomizeReportModuleId,
@@ -63,6 +69,7 @@ import {
   migratePurchaseOrderCustomizeReportLines,
   getPurchaseRequestCustomizeReportTableSetup,
   migratePurchaseRequestCustomizeReportFields,
+  isPcfRfCountSheetReportId,
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportData";
 import { normalizeCashAdvanceLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
 import { normalizePettyCashVoucherLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
@@ -137,7 +144,7 @@ const BackendReportModuleCodes: Partial<Record<string, string>> = {
   "cash-disbursement-cash-advance": "CA",
   "cash-disbursement-petty-cash-voucher": "PCV",
   "cash-disbursement-petty-cash-replenishment": "PCR",
-  "cash-disbursement-count-sheet": "CS",
+  ...Object.fromEntries(Object.values(PcfRfCountSheetReports).map((report) => [report.reportId, report.layoutCode])),
   "cash-disbursement-revolving-fund": "RF",
   "cash-disbursement-revolving-fund-replenishment": "RFR",
   "cash-disbursement-request-for-payment": "RFP",
@@ -844,7 +851,7 @@ export function useCustomizeReportDesigner() {
         companyEmail: workspaceCompany?.email ? `Email: ${workspaceCompany.email}` : "",
       };
     }
-    if (selectedReport?.id === "cash-disbursement-count-sheet") {
+    if (isPcfRfCountSheetReportId(selectedReport?.id)) {
       return {
         ...data,
         companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
@@ -888,7 +895,9 @@ export function useCustomizeReportDesigner() {
         tableSetup,
         selectedReportId === AccountsPayableVoucherReportId && fields.some((field) => field.id.startsWith("apv-standard-"))
           ? getAccountsPayableVoucherPostTableTemplate(tableSetup)
-          : "",
+          : isPcfRfCountSheetReportId(selectedReportId)
+            ? createPcfRfCountSheetAfterItemsHtml(createPcfRfCountSheetSampleReportData(getPcfRfCountSheetReportFundType(selectedReportId)))
+            : "",
       ),
     [fields, lines, pageSetup, selectedReportId, tableSetup],
   );

@@ -40,6 +40,8 @@ export type CollectionReceiptRecord = {
 };
 
 export type CollectionReceiptLineEntry = {
+  /** Chart of Accounts ID saved on the line (e.g. a Cash Advance refund); empty when derived from the Collection Type. */
+  accountId?: string;
   id: string;
   accountCode: string;
   accountTitle: string;
@@ -63,6 +65,8 @@ export type CollectionReceiptLineEntry = {
   debit: string;
   credit: string;
   referenceNo: string;
+  // The referenced Sales Invoice already deducted CWT; this line must not withhold it again.
+  invoiceCwtRecorded?: boolean;
 };
 
 export type CollectionReceiptFormValues = {
@@ -113,10 +117,12 @@ export type CollectionReceiptSourceReference = {
 };
 
 export type CollectionReceiptCopyFromRecord = AppCopyFromRecord & {
+  accountId?: string;
   cashAdvanceRefundNo?: string;
   cashAdvanceRefundId?: string;
   sourceRecordId?: string;
   sourceReferences?: CollectionReceiptSourceReference[];
+  invoiceCwtAmount?: number;
   customerName?: string;
   partyCode?: string;
   paymentType?: string;

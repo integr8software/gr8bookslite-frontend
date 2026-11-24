@@ -10,6 +10,7 @@ Owner: CA request/copy/settlement services under `gr8bookslite-backend/src/books
 | Employee Advance candidates | CA VIEW/CREATE/UPDATE eligibility in source service; destination save has payment permission |
 | Settlement summary/mutation | CA action check, company and explicit branch membership for branch-scoped users; reserved role exception |
 | Offered settlement destinations | Destination module permissions plus CA readiness/settings |
+| Cash Advance Settings (screen, save, branch reset, employee limits) | `CA_SETTINGS:update` only (one permission covers view, edit and save); `CA:*` and `MS:*` do not grant it; reserved roles bypass. Frontend: `useCashAdvanceSettingsAccess` gates the overview Settings icon, the settings route and the Module Settings panel |
 
 Basic CRUD branch checks differ from settlement: company-scoped record lookup and active unit do not prove user branch membership. Destination settlement must match company/branch/employee/currency/rate and supported posted accounting evidence. Approvers follow configured routing and stable detail IDs; signatory snapshots do not grant access.
 

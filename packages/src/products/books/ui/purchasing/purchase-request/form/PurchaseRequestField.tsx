@@ -30,9 +30,11 @@ type PurchaseRequestSupplierFieldsProps = {
   isReadonly: boolean;
   isCopyLocked?: boolean;
   isTransactionNumberReadonly: boolean;
+  canOverrideRequestor: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   purchaseTypeOptions: readonly string[];
   projectOptions: AppAdvancedDropdownOption[];
+  requestorOptions: AppAdvancedDropdownOption[];
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   values: PurchaseRequestFormValues;
   onOpenPartyDrawer: () => void;
@@ -40,11 +42,13 @@ type PurchaseRequestSupplierFieldsProps = {
   onOpenResponsibilityCenterDrawer: () => void;
   onSelectParty: (partyCode: string, partyName: string) => void;
   onSelectProject: (projectCode: string, projectName: string) => void;
+  onSelectRequestor: (partyId: string, partyCode: string, partyName: string) => void;
   onSelectResponsibilityCenter: (centerId: string, centerName: string) => void;
   onUpdateField: PurchaseRequestFieldUpdater<PurchaseRequestFormValues>;
 };
 
 export function PurchaseRequestSupplierFields({
+  canOverrideRequestor,
   isReadonly,
   isCopyLocked = false,
   isTransactionNumberReadonly,
@@ -53,15 +57,18 @@ export function PurchaseRequestSupplierFields({
   onOpenResponsibilityCenterDrawer,
   onSelectParty,
   onSelectProject,
+  onSelectRequestor,
   onSelectResponsibilityCenter,
   onUpdateField,
   partyOptions,
   purchaseTypeOptions,
   projectOptions,
+  requestorOptions,
   responsibilityCenterOptions,
   values,
 }: PurchaseRequestSupplierFieldsProps) {
   const sourceReadOnly = isReadonly || isCopyLocked;
+  const requestorReadOnly = isReadonly || !canOverrideRequestor;
 
   return (
     <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
@@ -148,9 +155,9 @@ export function PurchaseRequestSupplierFields({
       </div>
       </TransactionSection>
 
-      <TransactionSection number={2} title="Request Information" collapsible>
-      <div className="transaction-compact-fields purchase-request-compact-fields grid min-w-0 gap-2.5 md:grid-cols-2">
-      <div className="grid min-w-0 content-start gap-2.5">
+      <TransactionSection number={2} title="Request Information" collapsible className="flex flex-col [&>div:last-child]:flex-1">
+      <div className="transaction-compact-fields purchase-request-compact-fields grid h-full min-w-0 gap-2.5 md:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-2.5">
         <PurchaseRequestFieldShell controlId="purchase-request-purchase-type" label="Purchase Type" isRequired>
           <AppAdvancedDropdown
             id="purchase-request-purchase-type"
@@ -168,22 +175,28 @@ export function PurchaseRequestSupplierFields({
             onChange={(selected) => onUpdateField("purchaseType", String(selected))}
           />
         </PurchaseRequestFieldShell>
-        <PurchaseRequestTextField
-          id="purchase-request-delivery-address"
-          label="Delivery Address"
-          maxLength={500}
-          readOnly={isReadonly}
-          value={values.deliveryAddress}
-          onChange={(value) => onUpdateField("deliveryAddress", value)}
-        />
-        <PurchaseRequestTextField
-          id="purchase-request-delivery-location"
-          label="Delivery Location"
-          maxLength={255}
-          readOnly={isReadonly}
-          value={values.deliveryLocation}
-          onChange={(value) => onUpdateField("deliveryLocation", value)}
-        />
+        <PurchaseRequestFieldShell controlId="purchase-request-requestor" label="Requestor">
+          <div className="grid gap-1.5">
+            <AppLookupDropdown
+              id="purchase-request-requestor"
+              className={PurchaseRequestDropdownClassName}
+              value={values.requestorPartyId || values.requestorName}
+              readOnly={requestorReadOnly}
+              options={requestorOptions}
+              placeholder="Select Requestor"
+              searchPlaceholder="Search employees"
+              emptyMessage="No matching employee found."
+              showSelectedDetails
+              onChange={(partyId) => {
+                const option = requestorOptions.find((candidate) => candidate.value === partyId);
+                onSelectRequestor(partyId, option?.label ?? "", option?.name ?? "");
+              }}
+            />
+            {!isReadonly && !canOverrideRequestor ? (
+              <p className="text-xs text-darknavy/60">Defaults to you. Changing the Requestor is turned off in Module Settings.</p>
+            ) : null}
+          </div>
+        </PurchaseRequestFieldShell>
         <PurchaseRequestFieldShell
           controlId="purchase-request-responsibility-center"
           label={PurchaseRequestResponsibilityCenterLabel}
@@ -207,6 +220,22 @@ export function PurchaseRequestSupplierFields({
             onChange={onSelectResponsibilityCenter}
           />
         </PurchaseRequestFieldShell>
+        {/* Same layout as PurchaseRequestFieldShell, but it grows to fill the column height. */}
+        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-stretch">
+          <label htmlFor="purchase-request-delivery-address" className="pt-2 text-sm font-semibold text-darknavy">
+            Delivery Address
+          </label>
+          <textarea
+            id="purchase-request-delivery-address"
+            value={values.deliveryAddress}
+            readOnly={isReadonly}
+            maxLength={500}
+            rows={3}
+            placeholder="Defaults to the supplier's delivery address"
+            onChange={(event) => onUpdateField("deliveryAddress", event.target.value)}
+            className={`${PurchaseRequestTextareaClassName} h-full resize-none`}
+          />
+        </div>
       </div>
 
       <div className="grid min-w-0 content-start gap-2.5">

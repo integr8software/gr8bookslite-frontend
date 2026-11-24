@@ -4,7 +4,7 @@ const reports = ["Cash Position", "Revolving Fund Reports", "Cash Advance Report
 const pettyCashReports = [
   "Petty Cash Voucher Register",
   "Petty Cash Replenishment Report",
-  "Count Sheet",
+  "PCF/RF Count Sheet",
   "Petty Cash Fund Summary",
   "Petty Cash Over / Short Report",
 ];

@@ -29,8 +29,7 @@ export function CashAdvanceTypeDrawer({
   onSaved: (type: CashAdvanceType) => void;
 }) {
   const [initialDraft] = useState<CashAdvanceTypeDraft>(() => ({
-    advanceDisbursementTypeId: record?.advanceDisbursementTypeId ?? null,
-    advanceDisbursementTypeName: record?.advanceDisbursementTypeName ?? null,
+    advanceAccountId: record?.advanceAccountId ?? null,
     advanceAccountCode: record?.advanceAccountCode ?? null,
     advanceAccountTitle: record?.advanceAccountTitle ?? null,
     code: record?.code ?? "",
@@ -44,6 +43,7 @@ export function CashAdvanceTypeDrawer({
     dueDateBasis: record?.dueDateBasis ?? null,
     defaultPaymentTypeId: record?.defaultPaymentTypeId ?? null,
     defaultPaymentTypeName: record?.defaultPaymentTypeName ?? null,
+    defaultDisbursementMethod: record?.defaultDisbursementMethod ?? null,
   }));
   const [draft, setDraft] = useState<CashAdvanceTypeDraft>(initialDraft);
   const [saving, setSaving] = useState(false);
@@ -106,12 +106,13 @@ export function CashAdvanceTypeDrawer({
         {
           ...(requireCode ? { code: values.code } : {}),
           name: values.name,
-          advanceDisbursementTypeId: values.advanceDisbursementTypeId,
+          advanceAccountId: values.advanceAccountId,
           description: values.description,
           liquidationTermId: values.liquidationTermId,
           limit: values.limitText,
           dueDateBasis: values.dueDateBasis,
           defaultPaymentTypeId: values.defaultPaymentTypeId,
+          defaultDisbursementMethod: values.defaultDisbursementMethod,
         },
         record?.id,
       );

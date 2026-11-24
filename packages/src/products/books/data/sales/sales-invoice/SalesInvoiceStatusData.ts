@@ -10,6 +10,12 @@ export function countSalesInvoicesByStatus(
   return invoices.filter((invoice) => invoice.status === status).length;
 }
 
+// An official SI No comes from the configured series; temporary numbers contain "TMP-".
+export function isOfficialSalesInvoiceNumber(transactionNo: string | undefined | null) {
+  const value = (transactionNo ?? "").trim();
+  return value !== "" && !value.includes("TMP-");
+}
+
 export function isSalesInvoiceActiveStatus(status: SalesInvoiceStatus) {
   return status === "Active" || status === "Posted";
 }

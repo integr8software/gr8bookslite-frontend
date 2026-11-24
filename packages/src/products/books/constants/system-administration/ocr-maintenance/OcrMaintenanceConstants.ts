@@ -121,6 +121,17 @@ export const SupportedOcrModules: readonly OcrSupportedModuleOption[] = [
     ],
   },
   {
+    // Scan-and-store only: matches the backend PRCS default; nothing is auto-filled into the count sheet.
+    moduleCode: "PRCS",
+    moduleName: "PCF/RF Count Sheet",
+    defaultDocumentType: "Cash Count Sheet",
+    category: "Cash Management",
+    defaultFieldRules: [
+      { id: "prcs-1", fieldKey: "documentDate", label: "Date of Count", dataType: "date", extractionEnabled: true, required: false, confidenceThreshold: 85, autoFill: false },
+      { id: "prcs-2", fieldKey: "totalAmount", label: "Total Cash Counted", dataType: "currency", extractionEnabled: true, required: false, confidenceThreshold: 90, autoFill: false },
+    ],
+  },
+  {
     moduleCode: "RFP",
     moduleName: "Request for Payment",
     defaultDocumentType: "Billing Statement / Supplier Invoice",

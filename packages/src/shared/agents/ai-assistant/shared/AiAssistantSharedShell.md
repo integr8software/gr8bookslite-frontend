@@ -175,3 +175,19 @@ Each row has a Disbursement Type, Particulars and Gross Amount. Rows can be adde
 - "Add Disbursement Type" appears only with the Disbursement Type list's `permissions.canCreate`, the same check the DV form uses. It opens the standard `DisbursementTypeDrawer`, which is mounted only while the form is open. After a save, the options are refetched and the new type is selected on the line that asked for it, matched by name.
 - "Open DV" saves the lines in the DV prefill (`expenseLines`) and opens the DV add page. `createDisbursementVoucherAssistantExpenseLines` builds each row with the party, the Responsibility Center, debit = gross and tax details (`syncTaxDetailsAmount`). Once chart accounts load, the DV form adds its generated accounting rows once. The bank credit row follows when the user picks a bank account.
 - Tests: `shared/data/ai-assistant/AiAssistantDvLineData.test.ts`.
+
+## Step tracker and review layout
+
+- The panel is taller: 44rem on desktop and 36rem on phones, each capped by the viewport height. Width is 27rem.
+- While a guided PR, PO, APV or DV is in progress, a step tracker is pinned to the top of the messages. It is `AiAssistantGuidedProgress.tsx`, and the user can collapse it.
+- Stages are built by `getAssistantGuidedProgress(flow)` in `packages/src/shared/data/ai-assistant/AiAssistantGuidedProgressData.ts`. It maps each guided step value to one stage.
+  - PR: Type, Items, Vendor, Project, Responsibility Center, Review.
+  - PO: Source, Type, Items, Vendor, Project, Responsibility Center, Review.
+  - APV: Source, Vendor, Project, Expense lines.
+  - DV: Source, Payee, Payment Method, Project, Responsibility Center, Detail lines.
+- A done stage shows its answer. A done optional stage with no answer shows "Skipped". A new guided step must be added to this map, or the tracker hides for that step.
+- Each guided session opens with "Let’s prepare a … I’ll guide you step by step."
+- PR, PO and DV review messages come from `formatAssistantGuidedSummary`. It writes the heading, then one `✓ ` line per item, then the details, then the estimated total (priced items only), then the question.
+- The chat bubble renders `✓ ` lines with a check icon.
+- On the review step, the Prepare / Start over / Cancel choices show as full-width buttons. Prepare is the primary button. The values come from `AiAssistantReviewChoiceValues`.
+- Tests: `packages/src/shared/data/ai-assistant/AiAssistantGuidedProgressData.test.ts`.

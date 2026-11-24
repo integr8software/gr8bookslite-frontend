@@ -4,7 +4,7 @@ Approval-aware, like Revolving Fund (since 2026-11-23). API codes and labels:
 
 | Code | Label | Editable | Reached by |
 | --- | --- | --- | --- |
-| `DRAFT` | Draft | Yes | New sheet, Save Draft, Recall, Reopen |
+| `DRAFT` | Draft | Yes | New sheet, Save As Draft, Recall, Reopen |
 | `FOR_APPROVAL` | For Approval | No | Submit when PRCS has an active approval rule with approvers |
 | `SAVED` | Saved | No | Approval in Approval Management, or Submit when PRCS has no active approval rule |
 | `DISAPPROVED` | Disapproved | Yes | Disapproval in Approval Management |

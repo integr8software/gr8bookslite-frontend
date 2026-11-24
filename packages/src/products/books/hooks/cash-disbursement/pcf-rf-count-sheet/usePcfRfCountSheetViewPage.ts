@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import {
+  PcfRfCountSheetFundTypeLabels,
   PcfRfCountSheetModuleCode,
   PcfRfCountSheetStatusLabels,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
@@ -91,7 +92,7 @@ export function usePcfRfCountSheetViewPage() {
     mutationFn: (action: PcfRfCountSheetStatusAction) => updatePcfRfCountSheetStatus(recordId, StatusActionTargets[action]),
     onSuccess: async (updated) => {
       await refreshAll();
-      toast.success(`${updated.sheetNo} is now ${PcfRfCountSheetStatusLabels[updated.status]}.`);
+      toast.success(`${PcfRfCountSheetFundTypeLabels[updated.fundType]} Count Sheet marked as ${PcfRfCountSheetStatusLabels[updated.status]}.`);
     },
     onError: (cause) => toast.error(getApiErrorMessage(cause, "Could not change the status of this count sheet.")),
   });
@@ -104,7 +105,7 @@ export function usePcfRfCountSheetViewPage() {
     onSuccess: async (_result, { action }) => {
       setApprovalRemarks("");
       await refreshAll();
-      toast.success(action === "approve" ? "Count sheet approved." : "Count sheet disapproved.");
+      toast.success(action === "approve" ? "Transaction approved." : "Transaction disapproved.");
     },
     onError: (cause, { action }) => toast.error(getApiErrorMessage(cause, action === "approve" ? "Could not approve this count sheet." : "Could not disapprove this count sheet.")),
   });

@@ -28,7 +28,7 @@ export function PcfRfCountSheetUnreleasedChecksTable({
       <table className="w-full min-w-[36rem] table-fixed border-collapse text-sm text-darknavy">
         <caption className="sr-only">Unreleased checks of the custodian</caption>
         <thead>
-          <tr className="border-b border-darknavy/15 text-xs font-semibold uppercase tracking-wide text-darknavy/70">
+          <tr className="border-b border-skyblue/20 bg-skyblue/14 text-sm font-semibold text-darknavy">
             <th scope="col" className="w-28 px-3 py-2 text-left">Date</th>
             <th scope="col" className="w-32 px-3 py-2 text-left">DV No.</th>
             <th scope="col" className="w-[22%] px-3 py-2 text-left">Bank</th>
@@ -66,7 +66,7 @@ export function PcfRfCountSheetUnreleasedChecksTable({
                 <td className="truncate px-3 py-1.5" title={check.bankName || check.bankPayee || undefined}>{check.bankName || check.bankPayee || "-"}</td>
                 <td className="truncate px-3 py-1.5 tabular-nums">{check.checkNo}</td>
                 <td className="truncate px-3 py-1.5" title={check.payee || undefined}>{check.payee || "-"}</td>
-                <td className="px-3 py-1.5 text-right font-medium tabular-nums">{formatAmount(check.amount)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{formatAmount(check.amount)}</td>
               </tr>
             ))
           )}

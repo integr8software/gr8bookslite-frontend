@@ -30,9 +30,9 @@ const labels: Record<DetailColumnId, string> = {
   netPayableAmount: "Net Amount", particulars: "Particulars", responsibilityCenter: "Responsibility Center", referenceNo: "Reference No",
 };
 const widths: Record<DetailColumnId, number> = {
-  partyName: 220, transactionDetail: 230, grossAmount: 110, vatType: 112, vatPercent: 70,
-  vatAmount: 100, netOfVat: 100, atcTreatment: 125, atc: 95, atcPercent: 105, atcAmount: 100,
-  netPayableAmount: 110, particulars: 220, responsibilityCenter: 190, referenceNo: 135,
+  partyName: 190, transactionDetail: 215, grossAmount: 115, vatType: 160, vatPercent: 70,
+  vatAmount: 95, netOfVat: 100, atcTreatment: 125, atc: 95, atcPercent: 105, atcAmount: 100,
+  netPayableAmount: 115, particulars: 220, responsibilityCenter: 190, referenceNo: 135,
 };
 const amountColumns = new Set<DetailColumnId>(["grossAmount", "vatAmount", "netOfVat", "atcAmount", "netPayableAmount"]);
 
@@ -40,7 +40,7 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
   // Employee advance rows are shown in the Liquidation Summary; keep them in form state for accounting.
   const details = useMemo(() => getJournalVoucherVisibleDetails(allDetails, isCashAdvanceProcess), [allDetails, isCashAdvanceProcess]);
   const preferences = useDataEntryTablePreferences<DetailColumnId>({
-    storageKey: "journal-voucher-detail-columns-v6",
+    storageKey: "journal-voucher-detail-columns-v7",
     defaultColumnOrder: columnIds,
     defaultVisibleColumnIds: defaultVisibleColumns,
     defaultColumnWidths: widths,
@@ -213,11 +213,6 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
       onFitColumnWidth={(id) => { if (columnIds.includes(id as DetailColumnId)) preferences.handleFitColumnWidth(id as DetailColumnId, rows, (row, columnId) => row[columnId]); }}
       onResetColumns={preferences.handleResetColumns}
     />
-    {!page.isReadonly && page.errors.detailErrors ? <ul role="alert" className="-mt-2 space-y-1 text-sm text-coralpink">
-      {rows.flatMap((row, index) => Object.entries(page.errors.detailErrors?.[row.id] ?? {}).map(([field, message]) =>
-        <li key={`${row.id}:${field}`}>Row {index + 1} — {labels[field as DetailColumnId]}: {message}</li>,
-      ))}
-    </ul> : null}
     </>
   );
 }

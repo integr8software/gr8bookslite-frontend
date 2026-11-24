@@ -120,7 +120,7 @@ export const PcfRfCountSheetTableColumns: ColumnDef<PcfRfCountSheetRecord>[] = [
   // Sorts by date, then time (countDate is YYYY-MM-DD and countTime HH:mm, so the text sorts chronologically).
   { id: "countDate", accessorFn: (record) => `${record.countDate} ${record.countTime}`, header: "Date and Time", size: 170, meta: { label: "Date and Time" } },
   { accessorKey: "fundType", header: "Fund Type", size: 125, meta: { label: "Fund Type" } },
-  { accessorKey: "custodianNameSnapshot", header: "Custodian", size: 160, meta: { label: "Custodian" } },
+  { accessorKey: "custodianNameSnapshot", header: "Custodian Name", size: 160, meta: { label: "Custodian Name" } },
   { accessorKey: "responsibilityCenterName", header: "Responsibility Center", size: 180, meta: { label: "Responsibility Center" } },
   { accessorKey: "totalCashOnHand", header: "Cash", size: 115, meta: { label: "Cash", className: "text-right" } },
   { accessorKey: "totalUnreleasedChecks", header: "Unreleased Checks", size: 150, meta: { label: "Unreleased Checks", className: "text-right" } },

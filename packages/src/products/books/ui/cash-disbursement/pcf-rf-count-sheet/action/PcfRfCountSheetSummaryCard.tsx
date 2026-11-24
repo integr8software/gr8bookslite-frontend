@@ -2,7 +2,7 @@
 
 import { PcfRfCountSheetVoucherLabels } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import type { PcfRfCountSheetFundType, PcfRfCountSheetTotals } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
-import { TransactionField } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
+import { TransactionField, TransactionFieldClassName } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
@@ -44,8 +44,8 @@ export function PcfRfCountSheetSummaryCard({
         <dl className="grid gap-1.5 text-sm">
           {rows.map((row) => (
             <div key={row.label} className="flex items-baseline justify-between gap-4">
-              <dt className="text-darknavy/70">{row.label}</dt>
-              <dd className="font-medium tabular-nums text-darknavy">{row.value}</dd>
+              <dt className="text-darknavy">{row.label}</dt>
+              <dd className="tabular-nums text-darknavy">{row.value}</dd>
             </div>
           ))}
           <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-darknavy/10 pt-2">
@@ -60,7 +60,7 @@ export function PcfRfCountSheetSummaryCard({
               value={authorizedFundAmount === 0 ? "" : String(authorizedFundAmount)}
               placeholder="0.00"
               onValueChange={(value) => onAuthorizedAmountChange(parseMoneyNumberInput(value))}
-              className="h-8 w-full border border-darknavy/10 bg-white px-3 text-right text-sm font-medium tabular-nums text-darknavy outline-none focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/15"
+              className={`${TransactionFieldClassName} text-right tabular-nums`}
             />
           </TransactionField>
         </div>
@@ -70,18 +70,18 @@ export function PcfRfCountSheetSummaryCard({
         </div>
       </div>
 
-      <div className="grid min-w-0 content-start gap-1.5">
-        <label htmlFor="pcf-rf-count-sheet-remarks" className="text-sm font-semibold text-darknavy">
-          Remarks / Findings
-        </label>
-        <textarea
-          id="pcf-rf-count-sheet-remarks"
-          value={remarks}
-          onChange={(event) => onRemarksChange(event.target.value)}
-          placeholder="Cash on hand is in order and ready for replenishment."
-          rows={4}
-          className="min-h-24 w-full resize-y rounded-lg border border-darknavy/10 bg-white px-3 py-2 text-sm font-medium text-darknavy outline-none placeholder:text-darknavy/35 focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/15"
-        />
+      {/* Same label and field style as other forms' Remarks; a plain textarea keeps the unlimited remarks column. */}
+      <div className="transaction-form-panel transaction-compact-fields min-w-0 content-start">
+        <TransactionField compact controlId="pcf-rf-count-sheet-remarks" label="Remarks / Findings">
+          <textarea
+            id="pcf-rf-count-sheet-remarks"
+            value={remarks}
+            onChange={(event) => onRemarksChange(event.target.value)}
+            placeholder="Cash on hand is in order and ready for replenishment."
+            rows={4}
+            className={`${TransactionFieldClassName} min-h-28 max-w-full resize-y py-3`}
+          />
+        </TransactionField>
       </div>
     </div>
   );

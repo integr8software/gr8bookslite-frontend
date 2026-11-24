@@ -7,11 +7,10 @@ import {
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import type { PcfRfCountSheetRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import { getColumnMetaClassName, joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { formatPcfRfCountTime } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 import { PcfRfCountSheetRecordActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/overview/PcfRfCountSheetRecordActions";
-
-const money = (value: number) => `₱${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export function PcfRfCountSheetTableRow({ row, onPreview, onDeleted }: {
   row: Row<PcfRfCountSheetRecord>;
@@ -24,11 +23,13 @@ export function PcfRfCountSheetTableRow({ row, onPreview, onDeleted }: {
         const id = cell.column.id;
         const value = cell.getValue();
         return (
-          <td key={cell.id} className={joinClasses("px-3 py-2.5 align-middle text-sm", getColumnMetaClassName(cell.column.columnDef.meta))}>
+          <td key={cell.id} className={joinClasses("px-4 py-4 align-middle text-sm text-darknavy",getColumnMetaClassName(cell.column.columnDef.meta))}>
             {id === "actions" ? (
               <PcfRfCountSheetRecordActions record={row.original} onPreview={onPreview} onDeleted={onDeleted} />
             ) : PcfRfCountSheetMoneyColumns.has(id) ? (
-              <span className={id === "overShortAmount" && Number(value) < 0 ? "font-semibold text-rose-700" : "font-medium"}>{money(Number(value) || 0)}</span>
+              <span className={joinClasses("font-semibold tabular-nums", id === "overShortAmount" && Number(value) < 0 && "text-coralpink")}>
+                {formatCurrency(Number(value) || 0)}
+              </span>
             ) : id === "createdBy" || id === "updatedBy" ? (
               <span>{String(value || "—")}</span>
             ) : id === "countDate" ? (

@@ -101,7 +101,6 @@ export function DisbursementVoucherDetailsFields({
             <AppLookupDropdown
               value={values.projectName}
               options={projectOptions}
-              showSelectedDetails
               readOnly={isReadonly}
               placeholder={isReadonly ? "" : "Select Project Name"}
               searchPlaceholder="Search Project Name"

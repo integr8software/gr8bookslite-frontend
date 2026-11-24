@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { ArrowLeft, Ban, Pencil, Printer, RotateCcw, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, FileText, Pencil, Printer, RotateCcw, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
   PcfRfCountSheetActionCopy,
   PcfRfCountSheetFundTypeLabels,
@@ -19,6 +19,8 @@ import {
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
+import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
+import { formatDateTime } from "@gr8books/frontend/shared/utils/date.util";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { PcfRfCountSheetReportFrame } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/reports/PcfRfCountSheetReportFrame";
 import { PcfRfCountSheetFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/action/PcfRfCountSheetFileAttachmentFields";
@@ -55,13 +57,32 @@ export function PcfRfCountSheetViewPage() {
   return (
     <section className="grid gap-5">
       <ModuleHeader
+        variant="panel"
         titleAs="h1"
-        title={record ? `${PcfRfCountSheetFundTypeLabels[record.fundType]} Count Sheet | ${record.sheetNo}` : PcfRfCountSheetModuleTitle}
-        description="Read-only PCF/RF Count Sheet report"
+        title={
+          record ? (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span>
+                View {PcfRfCountSheetFundTypeLabels[record.fundType]} Count Sheet | {record.sheetNo}
+              </span>
+              <ModuleStatusBadge status={PcfRfCountSheetStatusLabels[record.status]} />
+            </span>
+          ) : (
+            PcfRfCountSheetModuleTitle
+          )
+        }
+        description="Review the count, reconciliation, approval, and supporting files."
+        eyebrow={
+          <>
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Cash disbursement document
+          </>
+        }
+        actionsClassName="items-center justify-end gap-2"
         actions={
           <>
             <Link href={PcfRfCountSheetHref} className={moduleHeaderActionClassNames.secondary}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to reports
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
             </Link>
             {record && page.canEdit ? (
               <Link href={`${PcfRfCountSheetHref}/edit/${record.id}`} className={moduleHeaderActionClassNames.secondary}>
@@ -97,12 +118,9 @@ export function PcfRfCountSheetViewPage() {
         </p>
       ) : null}
 
-      {record ? (
+      {/* Status is shown in the title badge; this line only adds approver details. */}
+      {record && (record.status === "FOR_APPROVAL" || record.approvedBy) ? (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-darknavy print:hidden">
-          <span className="flex items-center gap-2">
-            <span className="font-semibold">Status</span>
-            <ModuleStatusBadge status={PcfRfCountSheetStatusLabels[record.status]} />
-          </span>
           {record.status === "FOR_APPROVAL" ? (
             <span>
               <span className="font-semibold">Current approver:</span>{" "}
@@ -112,7 +130,7 @@ export function PcfRfCountSheetViewPage() {
           {record.approvedBy ? (
             <span>
               <span className="font-semibold">Approved by:</span> {record.approvedBy}
-              {record.approvedAt ? ` · ${new Date(record.approvedAt).toLocaleString()}` : ""}
+              {record.approvedAt ? ` · ${formatDateTime(record.approvedAt)}` : ""}
             </span>
           ) : null}
         </div>
@@ -143,23 +161,10 @@ export function PcfRfCountSheetViewPage() {
                     maxLength={500}
                     className="min-h-16 resize-y rounded-md border-darknavy/10 px-3 py-2"
                   />
+                  {/* Same Approve / Disapprove buttons as the other cash disbursement documents. */}
                   <div className="flex flex-wrap justify-end gap-2">
-                    <button
-                      type="button"
-                      disabled={page.isActionPending}
-                      onClick={() => page.requestAction("disapprove")}
-                      className="inline-flex h-9 items-center gap-2 rounded-md border border-coralpink/25 px-3 font-semibold text-coralpink hover:bg-coralpink/10 disabled:opacity-50"
-                    >
-                      <ThumbsDown className="h-4 w-4" aria-hidden="true" /> Disapprove
-                    </button>
-                    <button
-                      type="button"
-                      disabled={page.isActionPending}
-                      onClick={() => page.requestAction("approve")}
-                      className="inline-flex h-9 items-center gap-2 rounded-md bg-skyblue px-3 font-semibold text-white hover:bg-skyblue/90 disabled:opacity-50"
-                    >
-                      <ThumbsUp className="h-4 w-4" aria-hidden="true" /> Approve
-                    </button>
+                    <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isActionPending} onAction={() => page.requestAction("approve")} />
+                    <ModuleActionButton variant="secondary" icon={ThumbsDown} label="Disapprove" disabled={page.isActionPending} onAction={() => page.requestAction("disapprove")} />
                   </div>
                 </div>
               ) : undefined

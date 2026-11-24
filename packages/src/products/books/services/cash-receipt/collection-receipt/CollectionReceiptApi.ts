@@ -48,6 +48,7 @@ type CollectionReceiptCopyFromCandidatesResponse = {
     partyName: string;
     responsibilityCenter?: string | null;
     remarks: string | null;
+    invoiceCwtAmount?: number;
     sourceReferences?: Array<{
       moduleCode: "SQ" | "SO" | "DR" | "SQS";
       moduleRefNo: string;
@@ -76,6 +77,7 @@ export async function fetchCollectionReceiptCopyFromCandidates(
     source: record.source,
     sourceNo: record.sourceNo,
     sourceReferences: record.sourceReferences ?? [],
+    invoiceCwtAmount: record.invoiceCwtAmount ?? 0,
     partyName: record.partyName,
     responsibilityCenter: record.responsibilityCenter ?? undefined,
     customerName: record.partyName,
@@ -245,6 +247,7 @@ function createFormValuesFromApi(receipt: CollectionReceiptResponseDto): Collect
 }
 
 function createLineEntriesFromApi(receipt: CollectionReceiptResponseDto): CollectionReceiptFormValues["lineEntries"] {
+  const invoiceCwtReferences = new Set((receipt as CollectionReceiptResponseDto & { invoiceCwtReferences?: string[] }).invoiceCwtReferences ?? []);
   const revenueEntries = receipt.journalEntries.filter((entry) => entry.credit > 0 && entry.accountCode !== "2010002005");
   return receipt.details.map((detail, index) => {
     const accountEntry = revenueEntries[index];
@@ -272,6 +275,7 @@ function createLineEntriesFromApi(receipt: CollectionReceiptResponseDto): Collec
       partyCode: detail.partyCode ?? receipt.customerCode,
       partyName: detail.partyName ?? receipt.customerName,
       referenceNo: detail.referenceNo ?? receipt.referenceNo ?? "",
+      invoiceCwtRecorded: invoiceCwtReferences.has(detail.referenceNo ?? receipt.referenceNo ?? ""),
       responsibilityCenter: detail.responsibilityCenter ?? "",
       vat: detail.vatAmount.toFixed(4),
       vatExempt: "0.0000",

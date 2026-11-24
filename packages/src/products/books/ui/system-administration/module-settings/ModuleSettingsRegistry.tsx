@@ -19,4 +19,18 @@ export const ModuleSettingsRegistry: Partial<Record<string, ComponentType<Module
       ),
     { loading: () => <div className="p-6">Loading Cash Advance settings...</div> },
   ),
+  PR: dynamic(
+    () =>
+      import("@gr8books/frontend/products/books/ui/system-administration/module-settings/PurchaseRequestSettingsPanel").then(
+        (module) => module.PurchaseRequestSettingsPanel,
+      ),
+    { loading: () => <div className="p-6">Loading Purchase Request settings...</div> },
+  ),
+  SI: dynamic(
+    () =>
+      import("@gr8books/frontend/products/books/ui/system-administration/module-settings/SalesInvoiceSettingsPanel").then(
+        (module) => module.SalesInvoiceSettingsRegistryPanel,
+      ),
+    { loading: () => <div className="p-6">Loading Sales Invoice settings...</div> },
+  ),
 };

@@ -100,8 +100,10 @@ export function applyCopyFromRecordToCollectionReceiptForm(
             referenceNo: record.sourceNo,
             vatType: record.vatType || "",
             vatPercent: record.vatPercent || "0",
-            cwtCode: record.cwtCode || "",
-            cwtPercent: record.cwtPercent || "0",
+            // CWT already deducted on the Sales Invoice: do not withhold it again on the collection.
+            cwtCode: Number(record.invoiceCwtAmount) > 0 ? "" : record.cwtCode || "",
+            cwtPercent: Number(record.invoiceCwtAmount) > 0 ? "0" : record.cwtPercent || "0",
+            invoiceCwtRecorded: Number(record.invoiceCwtAmount) > 0,
             particulars: record.source === "Sales Invoice" && /^service fees$/i.test((record.particulars || record.remarks || "").trim())
               ? `Collection of ${record.sourceNo}` : record.particulars || record.remarks || "",
             responsibilityCenter: record.responsibilityCenter || "",
@@ -185,8 +187,9 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
         referenceNo: record.sourceNo,
         vatType: record.vatType || "",
         vatPercent: record.vatPercent || "0",
-        cwtCode: record.cwtCode || "",
-        cwtPercent: record.cwtPercent || "0",
+        cwtCode: Number(record.invoiceCwtAmount) > 0 ? "" : record.cwtCode || "",
+        cwtPercent: Number(record.invoiceCwtAmount) > 0 ? "0" : record.cwtPercent || "0",
+        invoiceCwtRecorded: Number(record.invoiceCwtAmount) > 0,
         particulars: record.source === "Sales Invoice" && /^service fees$/i.test((record.particulars || record.remarks || "").trim())
           ? `Collection of ${record.sourceNo}` : record.particulars || record.remarks || "",
         responsibilityCenter: record.responsibilityCenter || "",

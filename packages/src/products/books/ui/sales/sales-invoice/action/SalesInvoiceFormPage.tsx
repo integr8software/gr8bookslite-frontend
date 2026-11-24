@@ -36,6 +36,11 @@ import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { SalesInvoiceShipmentPanel } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/action/SalesInvoiceShipmentPanel";
+import { SalesInvoiceAdjustmentsPanel } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/action/SalesInvoiceAdjustmentsPanel";
+import { findSalesInvoiceMemoAdjustments } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
+import { useCreditMemoStore } from "@gr8books/frontend/products/books/hooks/general-journal/credit-memo/useCreditMemo";
+import { useDebitMemoStore } from "@gr8books/frontend/products/books/hooks/general-journal/debit-memo/useDebitMemo";
 import { CollectionReceiptHref, CollectionReceiptStatuses } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { useCollectionReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
 import { fetchCollectionReceipt, updateCollectionReceipt } from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
@@ -207,6 +212,26 @@ export function SalesInvoiceFormPage() {
     return [...salesQuotationRows, ...salesOrderRows, ...deliveryReceiptRows];
   }, [invoiceForm.deliveryReceipts, invoiceForm.salesOrders, invoiceForm.values.drNo, invoiceForm.values.soNo, salesQuotations]);
   const totals = useMemo(() => calculateSalesInvoiceTotals(invoiceForm.values.lineItems), [invoiceForm.values.lineItems]);
+  const creditMemoStore = useCreditMemoStore();
+  const debitMemoStore = useDebitMemoStore();
+  // Credit/Debit Memos reference the SI No in their Reference No or entry Ref No (no link column).
+  const memoAdjustments = useMemo(
+    () =>
+      findSalesInvoiceMemoAdjustments(
+        mode === "add" ? "" : invoiceForm.values.transNo,
+        totals.netAmount,
+        creditMemoStore.records,
+        debitMemoStore.records,
+      ),
+    [creditMemoStore.records, debitMemoStore.records, invoiceForm.values.transNo, mode, totals.netAmount],
+  );
+  const memoCreateQuery =
+    mode !== "add" && recordId && invoiceForm.values.transNo.trim()
+      ? new URLSearchParams({ source: "sales-invoice", siNo: invoiceForm.values.transNo.trim(), partyCode: invoiceForm.values.vceCode }).toString()
+      : null;
+  const linkedDeliveryReceipts = invoiceForm.deliveryReceipts.filter((receipt) =>
+    splitReferenceNumbers(invoiceForm.values.drNo).includes(receipt.transactionNo),
+  );
   const linkedDeliveryReceipt = invoiceForm.deliveryReceipts.find((receipt) =>
     splitReferenceNumbers(invoiceForm.values.drNo).includes(receipt.transactionNo),
   );
@@ -392,8 +417,17 @@ export function SalesInvoiceFormPage() {
             },
           ]}
         />
+        {invoiceForm.values.void && invoiceForm.values.status === "Cancelled" ? (
+          <div role="status" className="rounded-lg border border-coralpink/40 bg-coralpink/10 px-4 py-3 text-sm text-darknavy">
+            <p className="font-semibold">Voided Sales Invoice</p>
+            <p className="mt-1">
+              Voided on {new Date(invoiceForm.values.void.voidedAt).toLocaleString()}
+              {invoiceForm.values.void.voidedByName ? ` by ${invoiceForm.values.void.voidedByName}` : ""}: {invoiceForm.values.void.reason}
+            </p>
+          </div>
+        ) : null}
         <div className="grid min-w-0 gap-5 xl:grid-cols-2">
-          <TransactionSection number={1} title="Customer Information" collapsible flush>
+          <TransactionSection number={1} title="Billing Information" collapsible flush>
             <div className="p-3 sm:p-4">
               <SalesInvoiceDetailsForm
                 section="customer"
@@ -415,6 +449,7 @@ export function SalesInvoiceFormPage() {
                 section="invoice"
                 isReadonly={isReadonly}
                 isTransactionNumberReadonly={invoiceForm.isTransactionNumberReadonly}
+                canEditTerms={invoiceForm.canEditTerms}
                 partyOptions={partyOptions}
                 projectOptions={projectOptions}
                 responsibilityCenterOptions={responsibilityCenterOptions}
@@ -429,29 +464,38 @@ export function SalesInvoiceFormPage() {
           </TransactionSection>
         </div>
         <ModuleReferenceTable number={3} collapsible rows={referenceRows} />
-        <TransactionSection number={4} title="Invoice Items" collapsible flush>
+        <TransactionSection number={4} title="Shipment Information" collapsible flush>
+          <SalesInvoiceShipmentPanel receipts={linkedDeliveryReceipts} />
+        </TransactionSection>
+        <TransactionSection number={5} title="Line Details" collapsible flush>
           <SalesInvoiceEntries
             entryView="items"
             accountRows={invoiceForm.values.accountEntries}
             isReadonly={isReadonly}
+            receiptLineBalances={invoiceForm.receiptLineBalances}
+            vatContext={invoiceForm.vatContext}
+            discountControls={invoiceForm.discountControls}
             rows={invoiceForm.values.lineItems}
             onAccountRowsChange={updateAccountEntries}
             onRowsChange={updateLineItems}
           />
         </TransactionSection>
         <TransactionTotalsSummary
+          number={6}
           title="Sales Invoice Totals"
           rows={[
             { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, invoiceForm.values.currency) },
             { label: "Discount", value: formatSummaryMoney(totals.discount, invoiceForm.values.currency, true) },
             { label: "Net before VAT", value: formatSummaryMoney(totals.netOfVatAmount, invoiceForm.values.currency) },
             { label: "VAT", value: formatSummaryMoney(totals.vatAmount, invoiceForm.values.currency) },
-            { label: "CWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) },
+            { label: "Total Invoice Amount", value: formatSummaryMoney(totals.lineTotal, invoiceForm.values.currency) },
+            { label: "Less: CWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) },
           ]}
-          totalLabel="Total Amount"
+          // Accounts Receivable is debited with this amount; CWT is debited to the CWT receivable.
+          totalLabel="Net Expected Collection"
           totalValue={formatSummaryMoney(totals.netAmount, invoiceForm.values.currency)}
         />
-        <TransactionSection number={5} title="Accounting Entries" collapsible flush>
+        <TransactionSection number={7} title="Journal Entries" collapsible flush>
           <SalesInvoiceEntries
             entryView="accounts"
             partyName={invoiceForm.values.vceName}
@@ -463,8 +507,18 @@ export function SalesInvoiceFormPage() {
             onRowsChange={updateLineItems}
           />
         </TransactionSection>
+        <TransactionSection number={8} title="Adjustments (Credit/Debit Memos)" collapsible flush>
+          <SalesInvoiceAdjustmentsPanel
+            adjustments={memoAdjustments}
+            invoiceAmount={totals.netAmount}
+            formatAmount={(amount) => formatSummaryMoney(amount, invoiceForm.values.currency)}
+            createQuery={memoCreateQuery}
+            canCreateCreditMemo={creditMemoStore.permissions.canCreate}
+            canCreateDebitMemo={debitMemoStore.permissions.canCreate}
+          />
+        </TransactionSection>
         <SalesDocumentSupportSections
-          number={6}
+          number={9}
           moduleName="Sales Invoice"
           apiPath="/sales/sales-invoice"
           recordId={recordId}
@@ -500,6 +554,7 @@ export function SalesInvoiceFormPage() {
         onCreateParty={(record) => {
           invoiceForm.updateField("vceCode", record.partyCodeNo);
           invoiceForm.updateField("vceName", getPartyDisplayName(record));
+          invoiceForm.applyCustomerDefaultTerms(record.termName);
           setIsPartyDrawerOpen(false);
         }}
       />

@@ -12,6 +12,9 @@ export type SalesInvoiceLineItem = {
   itemId?: string;
   /** Discount Maintenance record copied from the source SO line; resolves the Sales Discount account. */
   discountMaintenanceId?: string;
+  // "Percentage" computes the amount from discountRate; "Fixed" (default, older lines) uses the typed amount.
+  discountValueType?: "Percentage" | "Fixed";
+  discountRate?: string;
   amountDue: string;
   barcode: string;
   discount: string;
@@ -84,6 +87,34 @@ export type SalesInvoiceFormValues = {
   vceCode: string;
   vceName: string;
   lineItems: SalesInvoiceLineItem[];
+  // Set when an issued invoice is voided (kept as history if it is reactivated).
+  void?: SalesInvoiceVoidInfo;
+};
+
+export type SalesInvoiceVoidInfo = {
+  reason: string;
+  voidedAt: string;
+  voidedByUserId?: number;
+  voidedByName?: string;
+};
+
+export type SalesInvoiceNumberRegisterRow = {
+  id: string;
+  transactionNo: string;
+  invoiceDate: string;
+  customerName: string;
+  status: "Issued" | "Voided";
+  documentStatus: string;
+  issuedAt: string;
+  voidedAt: string | null;
+  voidedBy: string | null;
+  voidReason: string | null;
+};
+
+export type SalesInvoiceNumberRegister = {
+  branchUnitId: number;
+  rows: SalesInvoiceNumberRegisterRow[];
+  gaps: string[];
 };
 
 export type SalesInvoiceRecord = {

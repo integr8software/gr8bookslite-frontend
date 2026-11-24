@@ -48,7 +48,7 @@ export function BasicInformation({
 }: BasicInformationProps) {
   return (
     <ItemTabPanel
-      contentClassName={`item-basic-information-grid grid min-w-0 grid-cols-1 gap-4${hidePanelTitle ? "" : " mt-4"}`}
+      contentClassName={`item-basic-information-grid grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2${hidePanelTitle ? "" : " mt-4"}`}
       hideTitle={hidePanelTitle}
       title="Basic Information"
       titleAction={showQuickEntryLink ? (

@@ -33,7 +33,9 @@ import type {
   SaveCashAdvanceSettingsDto,
   SaveCashAdvanceSettingsResponseDto,
   SaveEmployeeCashAdvanceLimitDto,
-  SaveEmployeeCashAdvanceLimitResponseDto
+  SaveEmployeeCashAdvanceLimitResponseDto,
+  SaveSalesInvoiceSettingsDto,
+  SaveSalesInvoiceSettingsResponseDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/frontend/shared/services/api/OrvalApiClient';
@@ -371,6 +373,70 @@ export const useModuleSettingsControllerResetCashAdvanceBranchV1 = <TError = unk
         TContext
       > => {
       return useMutation(getModuleSettingsControllerResetCashAdvanceBranchV1MutationOptions(options), queryClient);
+    }
+    /**
+ * Saves the company default or a branch override when branchUnitId is provided.
+ * @summary Save Sales Invoice module settings
+ */
+export const moduleSettingsControllerSaveSalesInvoiceV1 = (
+    saveSalesInvoiceSettingsDto: SaveSalesInvoiceSettingsDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveSalesInvoiceSettingsResponseDto>(
+      {url: `/api/v1/system-administration/module-settings/sales-invoice`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: saveSalesInvoiceSettingsDto, signal
+    },
+      options);
+    }
+
+
+
+export const getModuleSettingsControllerSaveSalesInvoiceV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSettingsControllerSaveSalesInvoiceV1>>, TError,{data: SaveSalesInvoiceSettingsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof moduleSettingsControllerSaveSalesInvoiceV1>>, TError,{data: SaveSalesInvoiceSettingsDto}, TContext> => {
+
+const mutationKey = ['moduleSettingsControllerSaveSalesInvoiceV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof moduleSettingsControllerSaveSalesInvoiceV1>>, {data: SaveSalesInvoiceSettingsDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  moduleSettingsControllerSaveSalesInvoiceV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ModuleSettingsControllerSaveSalesInvoiceV1MutationResult = NonNullable<Awaited<ReturnType<typeof moduleSettingsControllerSaveSalesInvoiceV1>>>
+    export type ModuleSettingsControllerSaveSalesInvoiceV1MutationBody = SaveSalesInvoiceSettingsDto
+    export type ModuleSettingsControllerSaveSalesInvoiceV1MutationError = unknown
+
+    /**
+ * @summary Save Sales Invoice module settings
+ */
+export const useModuleSettingsControllerSaveSalesInvoiceV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSettingsControllerSaveSalesInvoiceV1>>, TError,{data: SaveSalesInvoiceSettingsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof moduleSettingsControllerSaveSalesInvoiceV1>>,
+        TError,
+        {data: SaveSalesInvoiceSettingsDto},
+        TContext
+      > => {
+      return useMutation(getModuleSettingsControllerSaveSalesInvoiceV1MutationOptions(options), queryClient);
     }
     /**
  * Returns active company employees with their Cash Advance limit, sorted by name.

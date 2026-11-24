@@ -1,13 +1,25 @@
 import {
   moduleSettingsControllerListV1,
   moduleSettingsControllerSaveCashAdvanceV1,
+  moduleSettingsControllerSaveSalesInvoiceV1,
 } from "@gr8books/frontend/shared/generated/api/module-settings/module-settings";
 import type {
   CashAdvanceSettingsResponseDto,
   ModuleSettingsResponseDto,
+  SalesInvoiceSettingsResponseDto,
   SaveCashAdvanceSettingsDto,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+
+export type SalesInvoiceSettings = SalesInvoiceSettingsResponseDto;
+
+export const DefaultSalesInvoiceSettings: SalesInvoiceSettings = {
+  allowTermsOverride: false,
+  vatRegistered: true,
+  pricesVatInclusive: false,
+  allowManualDiscounts: false,
+  maxLineDiscountPercent: 0,
+};
 
 export type CashAdvanceSettings = CashAdvanceSettingsResponseDto & {
   limitSource: "TYPE" | "EMPLOYEE" | null;
@@ -41,6 +53,7 @@ export async function fetchModuleSettings(branchUnitId?: number | null): Promise
   };
   return {
     ...result,
+    salesInvoice: { ...DefaultSalesInvoiceSettings, ...result.salesInvoice },
     purchaseRequest: { allowRequestorOverride: result.purchaseRequest?.allowRequestorOverride ?? false },
     cashAdvance: {
       ...result.cashAdvance,
@@ -69,6 +82,10 @@ export async function fetchModuleSettings(branchUnitId?: number | null): Promise
 export async function saveCashAdvanceSettings(settings: CashAdvanceSettings, branchUnitId?: number | null): Promise<CashAdvanceSettings> {
   const payload: SaveCashAdvanceSettingsDto = { ...settings, ...(branchUnitId ? { branchUnitId } : {}) };
   return (await moduleSettingsControllerSaveCashAdvanceV1(payload)).cashAdvance as CashAdvanceSettings;
+}
+
+export async function saveSalesInvoiceSettings(settings: SalesInvoiceSettings, branchUnitId?: number | null): Promise<SalesInvoiceSettings> {
+  return (await moduleSettingsControllerSaveSalesInvoiceV1({ ...settings, ...(branchUnitId ? { branchUnitId } : {}) })).salesInvoice;
 }
 
 export async function savePurchaseRequestSettings(

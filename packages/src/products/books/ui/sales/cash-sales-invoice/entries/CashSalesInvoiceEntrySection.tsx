@@ -209,7 +209,7 @@ const LineColumnConfigs = [
   column("Unit Price", "unitPrice", "amount", 150, "w-[9.5rem]"),
   column("Gross Amount", "grossAmount", "amount", 160, "w-[10rem]"),
   column("VAT Amount", "vatAmount", "amount", 150, "w-[9.5rem]"),
-  column("EWT Amount", "ewtAmount", "amount", 150, "w-[9.5rem]"),
+  column("CWT Amount", "ewtAmount", "amount", 150, "w-[9.5rem]"),
   column("Discount", "discountAmount", "amount", 150, "w-[9.5rem]"),
   column("Net Amount", "netAmount", "amount", 160, "w-[10rem]"),
   column("Res. Center", "responsibilityCenter", "text", 190, "w-[12rem]"),

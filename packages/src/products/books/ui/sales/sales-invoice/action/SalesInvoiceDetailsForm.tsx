@@ -16,6 +16,7 @@ type SalesInvoiceDetailsFormProps = {
   section: "customer" | "invoice";
   isReadonly: boolean;
   isTransactionNumberReadonly?: boolean;
+  canEditTerms?: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   projectOptions: AppAdvancedDropdownOption[];
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
@@ -31,6 +32,7 @@ export function SalesInvoiceDetailsForm({
   section,
   isReadonly,
   isTransactionNumberReadonly = false,
+  canEditTerms = false,
   onUpdateField,
   partyOptions,
   projectOptions,
@@ -170,7 +172,12 @@ export function SalesInvoiceDetailsForm({
               label="Terms of Payment"
               options={termOptions}
               placeholder="Select Terms of Payment"
-              readOnly={isReadonly}
+              readOnly={isReadonly || !canEditTerms}
+              helperText={
+                isReadonly
+                  ? undefined
+                  : `${values.drNo.trim() ? "From linked Delivery Receipt" : "From customer"}${canEditTerms ? "" : " · Changes need the override in Module Settings"}`
+              }
               value={values.terms}
               onChange={(value) => onUpdateField("terms", value)}
             />
@@ -178,7 +185,8 @@ export function SalesInvoiceDetailsForm({
               id="sales-invoice-due-date"
               isRequired={isFieldRequired("Due Date")}
               label="Due Date"
-              readOnly={isReadonly}
+              readOnly={isReadonly || Boolean(values.terms.trim())}
+              helperText={!isReadonly && values.terms.trim() ? "SI Date + terms" : undefined}
               type="date"
               value={values.dueDate}
               onChange={(value) => onUpdateField("dueDate", value)}
@@ -250,6 +258,7 @@ function TextField({
   type = "text",
   value,
   href,
+  helperText,
 }: {
   id: string;
   isRequired?: boolean;
@@ -259,6 +268,7 @@ function TextField({
   type?: "date" | "text";
   value: string;
   href?: string;
+  helperText?: string;
 }) {
   return (
     <FieldShell controlId={id} isRequired={isRequired} label={label}>
@@ -280,6 +290,7 @@ function TextField({
           </Link>
         ) : null}
       </div>
+      {helperText ? <p className="mt-1 text-xs text-darknavy/60">{helperText}</p> : null}
     </FieldShell>
   );
 }
@@ -321,6 +332,7 @@ function LookupField({
 }
 
 function SelectField({
+  helperText,
   id,
   isRequired = false,
   label,
@@ -330,6 +342,7 @@ function SelectField({
   readOnly,
   value,
 }: {
+  helperText?: string;
   id: string;
   isRequired?: boolean;
   label: string;
@@ -350,6 +363,7 @@ function SelectField({
         value={value}
         onChange={(nextValue) => onChange(String(nextValue))}
       />
+      {helperText ? <p className="mt-1 text-xs text-darknavy/60">{helperText}</p> : null}
     </FieldShell>
   );
 }

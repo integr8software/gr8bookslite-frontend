@@ -152,6 +152,10 @@ function renderCollectionCell(
     case "vatAmount":
       return <CollectionReceiptEntryReadOnlyAmount value={calculateCollectionReceiptVatAmount(row)} />;
     case "cwtCode":
+      if (row.invoiceCwtRecorded) {
+        // The Sales Invoice already deducted CWT; withholding it here would deduct it twice.
+        return <ModuleDataEntryReadonlyCell value="CWT recorded on SI" />;
+      }
       return (
         <CollectionReceiptEntryDropdown
           optionViewToggle
@@ -173,7 +177,7 @@ function renderCollectionCell(
           readOnly={isReadonly}
           onValueChange={(totalReceived) =>
             onUpdateEntry(row.id, {
-              grossReceipt: calculateCollectionReceiptGrossReceiptFromTotalReceived(totalReceived, row.cwtPercent),
+              grossReceipt: calculateCollectionReceiptGrossReceiptFromTotalReceived(totalReceived, row.invoiceCwtRecorded ? "0" : row.cwtPercent),
             })
           }
         />

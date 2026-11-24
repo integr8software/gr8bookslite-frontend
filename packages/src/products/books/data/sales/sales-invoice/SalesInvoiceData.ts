@@ -12,16 +12,29 @@ export type SalesInvoiceItemAmounts = {
   vatAmount: number;
 };
 
+// VAT rate of a VATable line from its vatRate field; older lines without a rate use 12%.
+export function getSalesInvoiceLineVatRate(item: Pick<SalesInvoiceLineItem, "vatRate" | "vatable" | "vatType">) {
+  const isVatable = String(item.vatable).toLowerCase() === "true" || item.vatType === "VATable";
+  if (!isVatable) return 0;
+  const rate = parseMoneyNumberInput(item.vatRate ?? "");
+  return rate > 0 ? rate : 12;
+}
+
 export function getSalesInvoiceItemAmounts(item: SalesInvoiceLineItem): SalesInvoiceItemAmounts {
   const price = Math.max(parseMoneyNumberInput(item.price), 0);
   const quantity = Math.max(parseMoneyNumberInput(item.quantity), 0);
   const grossAmount = roundSalesInvoiceMoney(price * quantity);
-  const discountAmount = roundSalesInvoiceMoney(Math.min(Math.max(parseMoneyNumberInput(item.discount), 0), grossAmount));
+  const rawDiscount =
+    item.discountValueType === "Percentage"
+      ? (grossAmount * Math.max(parseMoneyNumberInput(item.discountRate ?? ""), 0)) / 100
+      : parseMoneyNumberInput(item.discount);
+  const discountAmount = roundSalesInvoiceMoney(Math.min(Math.max(rawDiscount, 0), grossAmount));
   const grossAfterDiscount = roundSalesInvoiceMoney(Math.max(grossAmount - discountAmount, 0));
   const isVatable = String(item.vatable).toLowerCase() === "true" || item.vatType === "VATable";
   const isVatInclusive = isVatable && String(item.vatInc).toLowerCase() === "true";
+  const vatRate = getSalesInvoiceLineVatRate(item) / 100;
   const vatAmount = roundSalesInvoiceMoney(
-    !isVatable ? 0 : isVatInclusive ? (grossAfterDiscount / 1.12) * 0.12 : grossAfterDiscount * 0.12,
+    !isVatable ? 0 : isVatInclusive ? (grossAfterDiscount / (1 + vatRate)) * vatRate : grossAfterDiscount * vatRate,
   );
   const netOfVatAmount = roundSalesInvoiceMoney(isVatInclusive ? Math.max(grossAfterDiscount - vatAmount, 0) : grossAfterDiscount);
   const lineTotal = roundSalesInvoiceMoney(isVatable && !isVatInclusive ? grossAfterDiscount + vatAmount : grossAfterDiscount);
@@ -40,6 +53,12 @@ export function getSalesInvoiceItemAmounts(item: SalesInvoiceLineItem): SalesInv
     netOfVatAmount,
     vatAmount,
   };
+}
+
+// Line discount as a percent of the line gross (for the max line discount control).
+export function getSalesInvoiceLineDiscountPercent(item: SalesInvoiceLineItem) {
+  const { grossAmount, discountAmount } = getSalesInvoiceItemAmounts(item);
+  return grossAmount > 0 ? (discountAmount / grossAmount) * 100 : 0;
 }
 
 export function recalculateSalesInvoiceLineItem(item: SalesInvoiceLineItem): SalesInvoiceLineItem {

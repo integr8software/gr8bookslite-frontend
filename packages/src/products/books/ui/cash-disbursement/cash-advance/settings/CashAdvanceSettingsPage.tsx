@@ -51,11 +51,16 @@ export function CashAdvanceSettingsPage() {
             {getApiErrorMessage(scopeQuery.error, "Could not load branches.")}
           </div>
         ) : (
-          <CashAdvanceSettingsPanel
-            showTitle={false}
-            branches={scopeQuery.data.branches}
-            initialBranchUnitId={Number.isSafeInteger(requestedBranch) && requestedBranch > 0 ? requestedBranch : null}
-          />
+          <>
+            {scopeQuery.data.branches.length === 0 && (
+              <p className="text-sm text-darknavy/60">No branches are set up. These Cash Advance settings apply to the whole company.</p>
+            )}
+            <CashAdvanceSettingsPanel
+              showTitle={false}
+              branches={scopeQuery.data.branches}
+              initialBranchUnitId={Number.isSafeInteger(requestedBranch) && requestedBranch > 0 ? requestedBranch : null}
+            />
+          </>
         )}
       </main>
     </section>

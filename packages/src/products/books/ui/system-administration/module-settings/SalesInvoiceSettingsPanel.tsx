@@ -31,14 +31,19 @@ export function SalesInvoiceSettingsRegistryPanel({ branches }: { branches: Modu
   if (query.isPending) return <div className="p-6">Loading Sales Invoice settings...</div>;
   if (query.error) return <div className="p-6">{getApiErrorMessage(query.error, "Could not load Sales Invoice settings.")}</div>;
   return (
-    <SalesInvoiceSettingsPanel
-      key={branchId ?? "company"}
-      branchId={branchId}
-      branchScope={<ModuleSettingsBranchScopeSelect branches={branches} value={branchId} onChange={setBranchId} />}
-      savedSettings={query.data.salesInvoice}
-      // The panel invalidates the Module Settings queries after saving, which refreshes savedSettings.
-      onSaved={() => undefined}
-    />
+    <>
+      {branches.length === 0 && (
+        <p className="px-3 pb-2 text-sm text-darknavy/60">No branches are set up. These Sales Invoice settings apply to the whole company.</p>
+      )}
+      <SalesInvoiceSettingsPanel
+        key={branchId ?? "company"}
+        branchId={branchId}
+        branchScope={<ModuleSettingsBranchScopeSelect branches={branches} value={branchId} onChange={setBranchId} />}
+        savedSettings={query.data.salesInvoice}
+        // The panel invalidates the Module Settings queries after saving, which refreshes savedSettings.
+        onSaved={() => undefined}
+      />
+    </>
   );
 }
 

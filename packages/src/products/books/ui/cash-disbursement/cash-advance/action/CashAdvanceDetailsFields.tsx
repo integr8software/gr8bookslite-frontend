@@ -162,6 +162,7 @@ export function CashAdvanceDetailsFields({
   const cashAdvanceTypeOptions = cashAdvanceTypes
     .filter((item) => item.status === CashAdvanceTypeResponseDtoStatus.ACTIVE || item.id === values.cashAdvanceTypeId)
     .map((item) => ({ value: item.id, name: item.name, label: item.status === CashAdvanceTypeResponseDtoStatus.INACTIVE ? "Inactive" : !item.advanceAccountId ? "Advance Account required" : undefined }));
+  const hasNoActiveCashAdvanceTypes = cashAdvanceTypesQuery.isSuccess && cashAdvanceTypeOptions.length === 0;
   // Saved records keep their snapshotted basis; new ones follow the selected type, then Module Settings.
   const effectiveDueDateBasis =
     (isReadonly ? values.dueDateBasis : "") || selectedCashAdvanceType?.dueDateBasis || dueSettings?.defaultDueDateBasis || "CASH_RELEASE";
@@ -285,31 +286,40 @@ export function CashAdvanceDetailsFields({
                 }}
               />
             </TransactionField>
-            <TransactionField compact label="Cash Advance Type" isRequired error={errors.cashAdvanceTypeId}>
-              <AppAdvancedDropdown
-                value={values.cashAdvanceTypeId ?? ""}
-                options={cashAdvanceTypeOptions}
-                readOnly={isReadonly}
-                className="w-full min-w-0"
-                placeholder="Select Cash Advance Type"
-                searchPlaceholder="Search Cash Advance Type"
-                emptyMessage={cashAdvanceTypeEmptyMessage}
-                addAction={!isReadonly && typeMaintenanceAccess.canEdit ? { label: "Add Cash Advance Type", onClick: () => setIsTypeDialogOpen(true) } : undefined}
-                onChange={(value) => {
-                  const typeId = String(value ?? "");
-                  onUpdateField("cashAdvanceTypeId", typeId);
-                  // Default Payment Method: the Cash Advance Type default wins; otherwise keep the employee default already applied.
-                  const nextType = cashAdvanceTypes.find((item) => item.id === typeId);
-                  if (nextType?.defaultPaymentTypeName && nextType.defaultPaymentTypeName !== values.paymentMethod) {
-                    // Same as a manual Payment Method change: bank details belong to the previous method.
-                    onUpdateField("paymentMethod", nextType.defaultPaymentTypeName);
-                    onUpdateField("fromBankId", "");
-                    onUpdateField("fromAccountNo", "");
-                    onUpdateField("toBank", "");
-                    onUpdateField("toAccountNo", "");
-                  }
-                }}
-              />
+            <TransactionField compact controlId="ca-cash-advance-type" label="Cash Advance Type" isRequired error={errors.cashAdvanceTypeId}>
+              <div className="grid min-w-0 gap-1">
+                <AppAdvancedDropdown
+                  id="ca-cash-advance-type"
+                  value={values.cashAdvanceTypeId ?? ""}
+                  options={cashAdvanceTypeOptions}
+                  readOnly={isReadonly}
+                  className="w-full min-w-0"
+                  placeholder="Select Cash Advance Type"
+                  searchPlaceholder="Search Cash Advance Type"
+                  emptyMessage={cashAdvanceTypeEmptyMessage}
+                  addAction={!isReadonly && typeMaintenanceAccess.canEdit ? { label: "Add Cash Advance Type", onClick: () => setIsTypeDialogOpen(true) } : undefined}
+                  onChange={(value) => {
+                    const typeId = String(value ?? "");
+                    onUpdateField("cashAdvanceTypeId", typeId);
+                    // Default Payment Method: the Cash Advance Type default wins; otherwise keep the employee default already applied.
+                    const nextType = cashAdvanceTypes.find((item) => item.id === typeId);
+                    if (nextType?.defaultPaymentTypeName && nextType.defaultPaymentTypeName !== values.paymentMethod) {
+                      // Same as a manual Payment Method change: bank details belong to the previous method.
+                      onUpdateField("paymentMethod", nextType.defaultPaymentTypeName);
+                      onUpdateField("fromBankId", "");
+                      onUpdateField("fromAccountNo", "");
+                      onUpdateField("toBank", "");
+                      onUpdateField("toAccountNo", "");
+                    }
+                  }}
+                />
+                {hasNoActiveCashAdvanceTypes && !isReadonly && (
+                  <p className="text-xs text-darknavy/60">
+                    No active Cash Advance Types yet.{" "}
+                    {typeMaintenanceAccess.canEdit ? "Use Add Cash Advance Type to create one." : "Ask an administrator to add one."}
+                  </p>
+                )}
+              </div>
             </TransactionField>
             {effectiveDueDateBasis !== "CASH_RELEASE" && (
               effectiveDueDateBasis === "ACTUAL_ARRIVAL" ? (

@@ -36,7 +36,7 @@ export function PcfRfCountSheetOutstandingVouchersTable({
       <table className="w-full min-w-[36rem] table-fixed border-collapse text-sm text-darknavy">
         <caption className="sr-only">{labels.section}</caption>
         <thead>
-          <tr className="border-b border-darknavy/15 text-xs font-semibold uppercase tracking-wide text-darknavy/70">
+          <tr className="border-b border-skyblue/20 bg-skyblue/14 text-sm font-semibold text-darknavy">
             <th scope="col" className="w-32 px-3 py-2 text-left">{labels.number}</th>
             <th scope="col" className="w-28 px-3 py-2 text-left">Date</th>
             <th scope="col" className="w-[28%] px-3 py-2 text-left">Payee</th>
@@ -74,7 +74,7 @@ export function PcfRfCountSheetOutstandingVouchersTable({
                   <td className="px-3 py-1.5">{formatTransactionDisplayDate(voucher.date) || "-"}</td>
                   <td className="truncate px-3 py-1.5" title={voucher.payee || undefined}>{voucher.payee || "-"}</td>
                   <td className="truncate px-3 py-1.5" title={voucher.particulars || undefined}>{voucher.particulars || "-"}</td>
-                  <td className="px-3 py-1.5 text-right font-medium tabular-nums">{formatAmount(voucher.amount)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{formatAmount(voucher.amount)}</td>
                 </tr>
               );
             })

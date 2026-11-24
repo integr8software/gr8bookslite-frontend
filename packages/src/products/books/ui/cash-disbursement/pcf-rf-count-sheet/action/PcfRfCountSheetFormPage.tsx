@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, CheckCircle, FileText, Printer, RefreshCw, Save } from "lucide-react";
+import { AlertTriangle, ArrowLeft, FileText, RefreshCw } from "lucide-react";
 import {
   PcfRfCountSheetFormStatusLabels,
   PcfRfCountSheetFundTypeLabels,
@@ -20,7 +20,8 @@ import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
-import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
+import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
+import { ReportPreviewAction, ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import type { PcfRfCountSheetFundType } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import { PcfRfCountSheetFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/action/PcfRfCountSheetFileAttachmentFields";
 import { PcfRfCountSheetDenominationTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/entries/PcfRfCountSheetDenominationTable";
@@ -67,12 +68,23 @@ export function PcfRfCountSheetFormPage() {
       <ModuleHeader
         variant="panel"
         titleAs="h1"
-        title={page.isEdit ? `Edit ${fundLabel} Count Sheet | ${values.sheetNo}` : `Add ${fundLabel} Count Sheet`}
+        title={
+          page.isEdit ? (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span>
+                Edit {fundLabel} Count Sheet | {values.sheetNo}
+              </span>
+              <ModuleStatusBadge status={PcfRfCountSheetFormStatusLabels[values.status]} />
+            </span>
+          ) : (
+            `Add ${fundLabel} Count Sheet`
+          )
+        }
         description="Count the fund by denomination and reconcile it with unreleased checks and outstanding vouchers."
         eyebrow={
           <>
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-            PCF/RF Count Sheet
+            Cash disbursement document
           </>
         }
         actionsClassName="items-center justify-end gap-2"
@@ -82,16 +94,12 @@ export function PcfRfCountSheetFormPage() {
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </button>
-            <button type="button" onClick={page.openPreview} className={moduleHeaderActionClassNames.secondary}>
-              <Printer className="h-4 w-4" aria-hidden="true" />
-              Preview
-            </button>
+            <ReportPreviewAction onPreview={page.openPreview} />
             <ModuleActionButton
               disabled={page.isSubmitting}
-              icon={CheckCircle}
-              label="Submit Count Sheet"
+              label="Save"
               onAction={() => void page.save("FOR_APPROVAL")}
-              menuItems={[{ icon: Save, label: "Save Draft", onSelect: () => void page.save("DRAFT") }]}
+              menuItems={[{ label: "Save As Draft", onSelect: () => void page.save("DRAFT") }]}
             />
           </>
         }
@@ -111,103 +119,115 @@ export function PcfRfCountSheetFormPage() {
                 ({formatPcfRfCountTime(duplicate.countTime)})
               </span>
             ))}
-            . You can still submit another count.
+            . You can still save another count.
           </p>
         </div>
       ) : null}
 
-      <TransactionSection number={1} title="General Information" collapsible className="transaction-form-panel transaction-compact-fields">
-        <div className="transaction-form-columns grid min-w-0 content-start gap-x-6 gap-y-2.5">
-          <TransactionField compact label="Fund Type" isRequired error={page.errors.fundType}>
-            {page.canChangeFundType ? (
+      <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+        <TransactionSection number={1} title="General Information" collapsible className="transaction-form-panel transaction-compact-fields">
+          {/* One field per row, like the other forms' General Information. */}
+          <div className="grid min-w-0 content-start gap-2.5">
+            <TransactionField compact label="Fund Type" isRequired error={page.errors.fundType}>
+              {page.canChangeFundType ? (
+                <AppAdvancedDropdown
+                  value={values.fundType}
+                  options={FundTypeOptions}
+                  isSearchable={false}
+                  onChange={(value) => page.setFundType(String(value) as PcfRfCountSheetFundType)}
+                />
+              ) : (
+                <input className={TransactionFieldClassName} value={fundLabel} readOnly aria-readonly="true" />
+              )}
+            </TransactionField>
+            {/* An explicit control id keeps a real <label> (same font as other forms) despite the hint below the dropdown. */}
+            <TransactionField compact controlId="pcf-rf-count-sheet-custodian" label="Custodian Name" isRequired error={page.errors.custodianPartyId}>
               <AppAdvancedDropdown
-                value={values.fundType}
-                options={FundTypeOptions}
-                isSearchable={false}
-                onChange={(value) => page.setFundType(String(value) as PcfRfCountSheetFundType)}
+                id="pcf-rf-count-sheet-custodian"
+                value={values.custodianPartyId}
+                options={page.custodianOptions}
+                placeholder={page.isCustodianOptionsLoading ? "Loading employees..." : "Select Custodian Name"}
+                searchPlaceholder="Search employee"
+                emptyMessage="No employees found."
+                onChange={(value) => page.setCustodian(String(value ?? ""))}
               />
-            ) : (
-              <input className={TransactionFieldClassName} value={fundLabel} readOnly aria-readonly="true" />
-            )}
-          </TransactionField>
-          <TransactionField compact label="Custodian" isRequired error={page.errors.custodianPartyId}>
-            <AppAdvancedDropdown
-              value={values.custodianPartyId}
-              options={page.custodianOptions}
-              placeholder={page.isCustodianOptionsLoading ? "Loading employees..." : "Select Custodian"}
-              searchPlaceholder="Search employee"
-              emptyMessage="No employees found."
-              onChange={(value) => page.setCustodian(String(value ?? ""))}
-            />
-            {page.hasNoLinkedCustodian && !values.custodianPartyId ? (
-              <span className="text-xs text-darknavy/60">Your user is not linked to an employee. Select the custodian.</span>
-            ) : null}
-          </TransactionField>
-          <TransactionField compact label="Sheet No." isRequired={page.isManualNumbering} error={page.errors.sheetNo}>
-            <input
-              className={TransactionFieldClassName}
-              value={values.sheetNo}
-              readOnly={!page.isManualNumbering}
-              onChange={(event) => page.setField("sheetNo", event.target.value)}
-            />
-          </TransactionField>
-          <TransactionField compact label="Responsibility Center">
-            <AppLookupDropdown
-              value={values.responsibilityCenterCode}
-              options={page.responsibilityCenterOptions}
-              placeholder="Select Responsibility Center"
-              searchPlaceholder="Search Responsibility Center"
-              emptyMessage={page.responsibilityCenter.emptyMessage}
-              addAction={page.responsibilityCenter.addAction}
-              onOpen={page.responsibilityCenter.onOpen}
-              onSearchChange={page.responsibilityCenter.onSearchChange}
-              onChange={(code) => page.setResponsibilityCenter(code)}
-            />
-          </TransactionField>
-          <TransactionField compact controlId="pcf-rf-count-sheet-date" label="Date of Count" isRequired error={page.errors.countDate}>
-            <TransactionDateInput
-              id="pcf-rf-count-sheet-date"
-              label="Date of Count"
-              value={values.countDate}
-              onChange={(value) => page.setField("countDate", value)}
-              className={TransactionFieldClassName}
-            />
-          </TransactionField>
-          <TransactionField compact controlId="pcf-rf-count-sheet-time" label="Time of Count" isRequired error={page.errors.countTime}>
-            <input
-              id="pcf-rf-count-sheet-time"
-              type="time"
-              className={TransactionFieldClassName}
-              value={values.countTime}
-              onChange={(event) => page.setField("countTime", event.target.value)}
-            />
-          </TransactionField>
-          <TransactionField compact label="Status">
-            <input className={TransactionFieldClassName} value={PcfRfCountSheetFormStatusLabels[values.status]} readOnly aria-readonly="true" />
-          </TransactionField>
-        </div>
-      </TransactionSection>
+              {page.hasNoLinkedCustodian && !values.custodianPartyId ? (
+                <span className="text-xs text-darknavy/60">Your user is not linked to an employee. Select the custodian.</span>
+              ) : null}
+            </TransactionField>
+            <TransactionField compact label="Responsibility Center">
+              <AppLookupDropdown
+                value={values.responsibilityCenterCode}
+                options={page.responsibilityCenterOptions}
+                placeholder="Select Responsibility Center"
+                searchPlaceholder="Search Responsibility Center"
+                emptyMessage={page.responsibilityCenter.emptyMessage}
+                addAction={page.responsibilityCenter.addAction}
+                onOpen={page.responsibilityCenter.onOpen}
+                onSearchChange={page.responsibilityCenter.onSearchChange}
+                onChange={(code) => page.setResponsibilityCenter(code)}
+              />
+            </TransactionField>
+          </div>
+        </TransactionSection>
 
-      <TransactionSection number={2} title="Cash Count" collapsible flush className="min-w-0">
-        {page.isDenominationFallback ? (
-          <p role="status" className="border-b border-darknavy/10 bg-citron/10 px-3 py-2 text-xs text-darknavy">
-            The denomination list could not be loaded; the standard PHP denominations are shown.
-          </p>
-        ) : null}
-        <PcfRfCountSheetDenominationTable denominations={values.denominations} totalCashOnHand={totals.totalCashOnHand} onQuantityChange={page.setQuantity} />
-      </TransactionSection>
+        <TransactionSection number={2} title="Count Information" collapsible className="transaction-form-panel transaction-compact-fields">
+          <div className="transaction-form-columns grid min-w-0 content-start gap-x-6 gap-y-2.5">
+            <TransactionField compact label="Sheet No." isRequired={page.isManualNumbering} error={page.errors.sheetNo}>
+              <input
+                className={TransactionFieldClassName}
+                value={values.sheetNo}
+                readOnly={!page.isManualNumbering}
+                onChange={(event) => page.setField("sheetNo", event.target.value)}
+              />
+            </TransactionField>
+            <TransactionField compact controlId="pcf-rf-count-sheet-date" label="Date of Count" isRequired error={page.errors.countDate}>
+              <TransactionDateInput
+                id="pcf-rf-count-sheet-date"
+                label="Date of Count"
+                value={values.countDate}
+                onChange={(value) => page.setField("countDate", value)}
+                className={TransactionFieldClassName}
+              />
+            </TransactionField>
+            <TransactionField compact controlId="pcf-rf-count-sheet-time" label="Time of Count" isRequired error={page.errors.countTime}>
+              <input
+                id="pcf-rf-count-sheet-time"
+                type="time"
+                className={TransactionFieldClassName}
+                value={values.countTime}
+                onChange={(event) => page.setField("countTime", event.target.value)}
+              />
+            </TransactionField>
+            <TransactionField compact label="Status">
+              <input className={TransactionFieldClassName} value={PcfRfCountSheetFormStatusLabels[values.status]} readOnly aria-readonly="true" />
+            </TransactionField>
+          </div>
+        </TransactionSection>
+      </div>
 
-      <TransactionSection number={3} title="Unreleased Checks" collapsible flush className="min-w-0" actions={refreshButton}>
-        <PcfRfCountSheetUnreleasedChecksTable
-          checks={page.checks}
-          total={totals.totalUnreleasedChecks}
-          error={page.sources.checksError}
-          isLoading={page.sources.isFetching}
-          emptyText={values.custodianPartyId ? undefined : "Select the custodian to pull unreleased checks."}
-        />
-      </TransactionSection>
+      <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+        <TransactionSection number={3} title="Cash Count" collapsible flush className="min-w-0">
+          {page.isDenominationFallback ? (
+            <p role="status" className="border-b border-darknavy/10 bg-citron/10 px-3 py-2 text-sm text-darknavy">
+              The denomination list could not be loaded; the standard PHP denominations are shown.
+            </p>
+          ) : null}
+          <PcfRfCountSheetDenominationTable denominations={values.denominations} totalCashOnHand={totals.totalCashOnHand} onQuantityChange={page.setQuantity} />
+        </TransactionSection>
 
-      <TransactionSection number={4} title={voucherLabels.section} collapsible flush className="min-w-0">
+        <TransactionSection number={4} title="Unreleased Checks" collapsible flush className="min-w-0" actions={refreshButton}>
+          <PcfRfCountSheetUnreleasedChecksTable
+            checks={page.checks}
+            total={totals.totalUnreleasedChecks}
+            error={page.sources.checksError}
+            isLoading={page.sources.isFetching}
+            emptyText={values.custodianPartyId ? undefined : "Select the custodian to pull unreleased checks."}
+          />
+        </TransactionSection>
+      </div>
+
+      <TransactionSection number={5} title={voucherLabels.section} collapsible flush className="min-w-0">
         <PcfRfCountSheetOutstandingVouchersTable
           fundType={values.fundType}
           vouchers={page.vouchers}
@@ -217,7 +237,7 @@ export function PcfRfCountSheetFormPage() {
         />
       </TransactionSection>
 
-      <TransactionSection number={5} title="Reconciliation & Remarks" collapsible flush>
+      <TransactionSection number={6} title="Reconciliation & Remarks" collapsible flush>
         <PcfRfCountSheetSummaryCard
           fundType={values.fundType}
           totals={totals}
@@ -229,7 +249,7 @@ export function PcfRfCountSheetFormPage() {
         />
       </TransactionSection>
 
-      <TransactionSection number={6} title="Attachments, Approval & Audit" collapsible flush>
+      <TransactionSection number={7} title="Attachments, Approval & Audit" collapsible flush>
         <ModuleApprovalAuditPanel
           compact
           layout="three-column"
@@ -256,11 +276,11 @@ export function PcfRfCountSheetFormPage() {
 
       <AppDialog
         isOpen={page.isDuplicateConfirmOpen}
-        title="Submit another count for this custodian?"
+        title="Save another count for this custodian?"
         description={`${values.custodianNameSnapshot || "This custodian"} already has ${page.duplicates.length === 1 ? "a submitted count" : `${page.duplicates.length} submitted counts`} on this date (${page.duplicates
           .map((duplicate) => duplicate.sheetNo)
-          .join(", ")}). Submit this count as well?`}
-        confirmLabel="Submit Count Sheet"
+          .join(", ")}). Save this count as well?`}
+        confirmLabel="Save"
         tone="default"
         isPending={page.isSubmitting}
         onCancel={page.cancelDuplicateSubmit}

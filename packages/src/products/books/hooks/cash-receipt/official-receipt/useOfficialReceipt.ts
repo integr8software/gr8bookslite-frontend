@@ -71,7 +71,7 @@ export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, T
   config: OfficialReceiptModuleConfig<TReceipt> = {},
 ) {
   const queryClient = useQueryClient();
-  const receiptLabel = config.receiptLabel ?? "Official receipt";
+  const receiptLabel = config.receiptLabel ?? "Official Receipt";
   const api = (config.api ?? DefaultOfficialReceiptApi) as OfficialReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<OfficialReceiptRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -159,7 +159,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     assistantDraft || Boolean(searchParams.get("sourceCaNo") || searchParams.get("assistantSourceCode") || searchParams.get("source"))
   );
   const queryClient = useQueryClient();
-  const receiptLabel = config.receiptLabel ?? "Official receipt";
+  const receiptLabel = config.receiptLabel ?? "Official Receipt";
   const api = (config.api ?? DefaultOfficialReceiptApi) as OfficialReceiptApi<TReceipt>;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const transactionNumberSetup = useTransactionNumberSetupStore();
@@ -379,9 +379,9 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
       setValues(nextValues);
       setInitialValues(nextValues);
       draft.clearDraft();
-      toast.success(saveAsDraft
-        ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : `${receiptLabel} ${nextRecord.status === "For Approval" ? "submitted for approval" : "saved"}.`);
+      toast.success(nextRecord.status === "For Approval"
+        ? `${receiptLabel} submitted for approval.`
+        : `${receiptLabel} ${mode === "edit" ? "updated" : "created"} successfully.`);
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       onSaved?.(nextRecord);
       return nextRecord;

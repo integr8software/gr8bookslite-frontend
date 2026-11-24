@@ -117,7 +117,7 @@ const fields: CustomizeReportField[] = [
   field("company-contact", "Company Contact", 219, 68, 378, 14, { binding: "companyContactLine", fontSize: 10, align: "center", color: slate600 }),
   field("title", "Report Title", left, 104, width, 26, { binding: "reportTitle", fontSize: 18, bold: true, align: "center", color: blue950 }),
   ...metaField("fund-type", "Fund Type", "fundTypeLabel", 0, "left"),
-  ...metaField("custodian", "Custodian", "custodianName", 1, "left"),
+  ...metaField("custodian", "Custodian Name", "custodianName", 1, "left"),
   ...metaField("responsibility-center", "Responsibility Center", "responsibilityCenter", 2, "left"),
   ...metaField("count-date", "Date of Count", "countDate", 0, "right"),
   ...metaField("count-time", "Time of Count", "countTime", 1, "right"),

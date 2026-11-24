@@ -404,7 +404,6 @@ function JournalVoucherActionInner() {
                   id="journal-voucher-projectName"
                   value={page.values.projectName ?? ""}
                   options={projectOptions}
-                  showSelectedDetails
                   readOnly={page.isReadonly}
                   placeholder={page.isReadonly ? "" : "Select Project Name"}
                   searchPlaceholder="Search Project Name"

@@ -377,6 +377,7 @@ function CollectionReceiptActionInner<TReceipt>({
         <TransactionSection number={4 + caSectionOffset} title="Collection Details" collapsible flush className="overflow-hidden">
           <CollectionReceiptEntries
             entryView="collection"
+            isCopyLocked={isReceiptCopyLocked(receiptForm.values)}
             isReadonly={isReadonly}
             isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Debit Memo" || /check|debit memo/i.test(receiptForm.values.paymentType))}
             rows={receiptForm.values.lineEntries}
@@ -585,4 +586,10 @@ function CollectionReceiptLinkedReferenceTable({
       ) : null}
     </>
   );
+}
+
+/** A receipt filled by Copy From: its lines carry the source reference (saved with the receipt). */
+function isReceiptCopyLocked(values: { cashAdvanceRefundNo?: string; lineEntries: Array<{ referenceNo?: string; accountId?: string; collectionType?: string }> }) {
+  return Boolean(values.cashAdvanceRefundNo?.trim()) ||
+    values.lineEntries.some((line) => Boolean(line.referenceNo?.trim()) && Boolean(line.accountId?.trim() || line.collectionType?.trim()));
 }

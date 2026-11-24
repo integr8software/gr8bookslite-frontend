@@ -143,7 +143,7 @@ export function PcfRfCountSheetFormPage() {
               <span className="text-xs text-darknavy/60">Your user is not linked to an employee. Select the custodian.</span>
             ) : null}
           </TransactionField>
-          <TransactionField compact label="Sheet No.">
+          <TransactionField compact label="Sheet No." isRequired={page.isManualNumbering} error={page.errors.sheetNo}>
             <input
               className={TransactionFieldClassName}
               value={values.sheetNo}

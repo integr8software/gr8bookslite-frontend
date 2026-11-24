@@ -11,7 +11,7 @@ import { useOfficialReceiptEntryColumns } from "@gr8books/frontend/products/book
 import { useOfficialReceiptEntryRows } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceiptEntryRows";
 import { useOfficialReceiptEntryLookups, useOfficialReceiptEntryMaintenance } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceiptEntrySupport";
 import type { OfficialReceiptEntryView, OfficialReceiptLineEntry } from "@gr8books/frontend/products/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
-import { OfficialReceiptAccountingEntryView, OfficialReceiptCollectionEntryView } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptEntryColumns";
+import { OfficialReceiptAccountingEntryView, OfficialReceiptCollectionDetailsHiddenColumnIds, OfficialReceiptCollectionEntryView } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptEntryColumns";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { createOfficialReceiptAccountingColumns, createOfficialReceiptCollectionColumns } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/entries/OfficialReceiptEntryTableColumns";
@@ -21,6 +21,11 @@ type OfficialReceiptEntriesProps = {
   isReadonly: boolean;
   settlementAccount?: { accountCode: string; accountTitle: string };
   isMultiCheckNumber?: boolean;
+  /**
+   * The receipt was filled by Copy From: rows cannot be added, removed, reordered or cleared, and
+   * only Total Received and Particulars stay editable, so the copied source stays consistent.
+   */
+  isCopyLocked?: boolean;
   rows: OfficialReceiptLineEntry[];
   onOpenPartyDrawer: () => void;
   onRowsChange: (rows: OfficialReceiptLineEntry[]) => void;
@@ -31,6 +36,7 @@ export function OfficialReceiptEntries({
   isReadonly,
   settlementAccount,
   isMultiCheckNumber = false,
+  isCopyLocked = false,
   onOpenPartyDrawer,
   onRowsChange,
   rows,
@@ -42,6 +48,8 @@ export function OfficialReceiptEntries({
     if (entryView !== OfficialReceiptCollectionEntryView) return;
     let changed = false;
     const nextRows = rows.map((row) => {
+      // A copied line keeps its own account (accountId); only lookup-chosen types are re-synced.
+      if (row.accountId) return row;
       const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
       if (!account?.accountCode || (row.accountCode === account.accountCode && row.accountTitle === account.accountTitle)) return row;
       changed = true;
@@ -53,6 +61,7 @@ export function OfficialReceiptEntries({
   const variance = Math.abs(totals.debit - totals.credit);
   const accountingRows = useMemo(() => createOfficialReceiptAccountingRows(
     rows.map((row) => {
+      if (row.accountId) return row;
       const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
       return account?.accountCode ? { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" } : row;
     }),
@@ -86,7 +95,7 @@ export function OfficialReceiptEntries({
             isReadonly,
             rowHandlers.updateEntry,
             collectionColumnOrder,
-            isMultiCheckNumber ? [...visibleCollectionColumnIds, "checkNo", "checkDate"] : visibleCollectionColumnIds,
+            (isMultiCheckNumber ? [...visibleCollectionColumnIds, "checkNo" as const, "checkDate" as const] : visibleCollectionColumnIds).filter((columnId) => !OfficialReceiptCollectionDetailsHiddenColumnIds.has(columnId)),
             collectionColumnLabels,
             collectionColumnWidths,
             lookup.collectionTypeOptions,
@@ -100,6 +109,7 @@ export function OfficialReceiptEntries({
             lookup.canAddParty && !isReadonly ? onOpenPartyDrawer : undefined,
             maintenance.onAddCollectionType,
             maintenance.onAddResponsibilityCenter,
+            isCopyLocked ? new Set(["totalReceived", "particulars", ...(isMultiCheckNumber ? (["checkNo", "checkDate"] as const) : [])]) : undefined,
           )
         : createOfficialReceiptAccountingColumns(
             accountingColumnOrder,
@@ -116,6 +126,7 @@ export function OfficialReceiptEntries({
       collectionColumnWidths,
       entryView,
       isReadonly,
+      isCopyLocked,
       isMultiCheckNumber,
       lookup.partyOptions,
       lookup.collectionTypeOptions,
@@ -143,10 +154,12 @@ export function OfficialReceiptEntries({
       isSquare={entryView === OfficialReceiptAccountingEntryView}
       columns={columns}
       columnResetLabel="Default"
-      columnOptions={columnOptions.filter((option) => option.id !== "partyCode" && (isMultiCheckNumber || (option.id !== "checkNo" && option.id !== "checkDate")))}
+      columnOptions={columnOptions.filter((option) => (entryView !== OfficialReceiptCollectionEntryView || !OfficialReceiptCollectionDetailsHiddenColumnIds.has(option.id)) && option.id !== "partyCode" && (isMultiCheckNumber || (option.id !== "checkNo" && option.id !== "checkDate")))}
       description=""
       emptyRowLabel="entry"
-      isDraggable
+      isDraggable={!isCopyLocked}
+      hideAddButton={isCopyLocked}
+      hideRowActionMenu={isCopyLocked}
       isReadonly={entryView === OfficialReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
       rows={entryView === OfficialReceiptAccountingEntryView ? displayedAccountingRows : rows}
@@ -168,11 +181,11 @@ export function OfficialReceiptEntries({
       summaryRowHeader="Total"
       title={entryView === OfficialReceiptCollectionEntryView ? "Collection Details" : "Accounting Entries"}
       onAddRows={rowHandlers.addRows}
-      onClearRows={rowHandlers.clearRows}
-      onDuplicateRow={rowHandlers.duplicateRow}
-      onInsertRow={rowHandlers.insertRow}
-      onMoveRow={rowHandlers.moveRow}
-      onRemoveRow={rowHandlers.removeRow}
+      onClearRows={isCopyLocked ? undefined : rowHandlers.clearRows}
+      onDuplicateRow={isCopyLocked ? undefined : rowHandlers.duplicateRow}
+      onInsertRow={isCopyLocked ? undefined : rowHandlers.insertRow}
+      onMoveRow={isCopyLocked ? noopRowAction : rowHandlers.moveRow}
+      onRemoveRow={isCopyLocked ? noopRowAction : rowHandlers.removeRow}
       {...columnHandlers}
     />
     <CollectionTypeDrawer
@@ -192,3 +205,5 @@ export function OfficialReceiptEntries({
     </>
   );
 }
+
+function noopRowAction() {}

@@ -120,6 +120,9 @@ export type JournalVoucherRecord = {
   attachments?: TransactionAttachment[];
   documentDate: string;
   remarks: string;
+  /** Header Project Name (Project Maintenance code + name snapshot). */
+  projectCode?: string;
+  projectName?: string;
   currencyType: string;
   currencyRate: number;
   status: JournalVoucherStatus;

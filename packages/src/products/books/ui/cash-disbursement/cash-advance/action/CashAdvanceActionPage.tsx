@@ -73,6 +73,7 @@ import {
 
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { ModuleTransactionTracker, type ModuleTransactionTrackerStep } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
+import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
 
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
@@ -97,6 +98,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const [isPaymentTypeDrawerOpen, setIsPaymentTypeDrawerOpen] = useState(false);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const form = useCashAdvanceActionForm(mode, recordId, () => router.push(CashAdvanceLink));
+  const canAddProjectName = useProjectMaintenanceStore().permissions.canCreate;
   const closure = useCashAdvanceClosure(form.record?.id, form.reloadRecord);
   // The approval amount row is the Cash Advance itself (one Advance Recipient per request).
   const approvalRowId = form.record?.id ?? "ca-recipient";
@@ -241,6 +243,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             onCreatePayment={(kind) => void handleCreatePayment(kind)}
           />
         <CashAdvanceDetailsFields
+          canAddProjectName={canAddProjectName}
           currencyOptions={form.currencyOptions}
           errors={form.errors}
           isExchangeRateLoading={form.isExchangeRateLoading}

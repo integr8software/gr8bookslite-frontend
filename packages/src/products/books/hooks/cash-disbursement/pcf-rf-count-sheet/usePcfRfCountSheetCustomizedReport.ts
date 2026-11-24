@@ -47,7 +47,7 @@ export function usePcfRfCountSheetCustomizedReport(data: PcfRfCountSheetPrintDat
       await openCustomizedReportPdf(
         rendered.layout,
         rendered.reportData,
-        `${data?.sheetNo || "PRCS-draft"}`,
+        data?.sheetNo || `${report.layoutCode}-draft`,
         rendered.afterItemsHtml,
       );
     } catch (error) {

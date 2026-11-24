@@ -352,6 +352,11 @@ export function useJournalVoucherFormPage() {
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  function updateProject(projectCode: string, projectName: string) {
+    if (isReadonly) return;
+    setValues((current) => ({ ...current, projectCode, projectName }));
+  }
+
   function updateAttachments(attachments: TransactionAttachment[]) {
     if (!isReadonly) setValues((current) => ({ ...current, attachments }));
   }
@@ -1120,6 +1125,7 @@ export function useJournalVoucherFormPage() {
     handleConfirmCancelVoucher,
     handleInputChange,
     updateHeaderField,
+    updateProject,
     updateAttachments,
     applyOcrAttachments,
     handleSubmit,

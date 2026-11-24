@@ -197,9 +197,17 @@ export function createPcfRfCountSheetPrintData(record: PcfRfCountSheetRecord): P
   };
 }
 
-/** The server resolves the custodian and responsibility center snapshots and recomputes every total. */
-export function createPcfRfCountSheetPayload(values: PcfRfCountSheetFormValues, status: PcfRfCountSheetSaveStatus): CreatePcfRfCountSheetDto {
+/**
+ * The server resolves the custodian and responsibility center snapshots and recomputes every total.
+ * A new sheet is numbered and saved under the active branch; without one the server uses the first active unit.
+ */
+export function createPcfRfCountSheetPayload(
+  values: PcfRfCountSheetFormValues,
+  status: PcfRfCountSheetSaveStatus,
+  branchUnitId?: number | null,
+): CreatePcfRfCountSheetDto {
   return {
+    ...(branchUnitId ? { branchUnitId } : {}),
     fundType: values.fundType,
     sheetNo: values.sheetNo || undefined,
     countDate: values.countDate,

@@ -676,12 +676,18 @@ export function useCashVoucherActionPage() {
   const isDirty =
     mode === CashVoucherFormModes.Add ? hasModuleDraftChanges(values, initialValues, ["transactionId", "voucherNo"]) : rawIsDirty;
   const cashAdvanceReleaseGuard = useCashAdvanceReleaseGuard();
+  // Source-driven Add pages never persist a draft, so copied settlement data cannot be restored
+  // later on a plain "Add" after the source was settled elsewhere.
+  const isSourceDrivenAdd =
+    mode === CashVoucherFormModes.Add && Boolean(sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo);
   const draft = useModuleDraft({
-    enabled: !isReadonly,
+    enabled: !isReadonly && !isSourceDrivenAdd,
+    // Legacy Add drafts that captured copied source data (e.g. a CA reimbursement) are dropped: the
+    // source may have been settled since, and restoring it fails on save.
+    shouldDiscard: mode === CashVoucherFormModes.Add ? (draftValues) => Boolean(draftValues.referenceModule) : undefined,
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:cash-voucher", recordId: params.recordId }),
-    restoreOnMount: mode !== CashVoucherFormModes.Add || !(sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo),
     restoreValues: mode === CashVoucherFormModes.Add ? restoreCashVoucherAddDraftValues : undefined,
     setValues,
     values,
@@ -1179,7 +1185,7 @@ export function useCashVoucherActionPage() {
 
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
-      draft.clearDraft();
+      draft.suspend();
       setPendingSubmitValues(null);
       submitLockReleaseRef.current?.();
       submitLockReleaseRef.current = null;
@@ -1246,6 +1252,8 @@ export function useCashVoucherActionPage() {
     if (isReadonly || recordIds.length === 0) {
       return;
     }
+    // Copied source data is never kept as a draft.
+    if (mode === CashVoucherFormModes.Add) draft.suspend();
 
     const selectedReimbursements = findPaymentVoucherCopyCandidates(reimbursementCandidates, PaymentVoucherCopyPrefixes.CashAdvanceReimbursement, recordIds);
     if (selectedReimbursements.length > 0) {
@@ -1884,6 +1892,10 @@ export function useCashVoucherActionPage() {
       ...current, ...mergeCopiedEntries(current, [entry]), currency: advance.currency,
       exchangeRate: String(advance.exchangeRate), partyCode: advance.partyCode, partyName: advance.partyName,
       referenceModule: "Cash Advance Reimbursement", voucherReferenceNo: `JV:${advance.journalVoucherNo}`,
+      // Project of the liquidation JV, else of the Cash Advance.
+      projectName: current.projectName || advance.projectName || "",
+      projectCode: current.projectCode || advance.projectCode || "",
+      costCenter: current.costCenter || advance.projectCode || "",
       remarks: particulars,
     }));
     toast.success(`Copied reimbursement for ${advance.transactionNo}.`);

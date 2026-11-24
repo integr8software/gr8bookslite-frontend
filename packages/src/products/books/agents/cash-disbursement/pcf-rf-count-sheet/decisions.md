@@ -15,3 +15,6 @@
 | (2026-11-23) Responsibility center optional; attachments with OCR scan-and-store | Same as PCV, RF and CA; nothing is auto-filled from a scan. |
 | (2026-11-23) Normal approval setup like other modules, signatories removed | Requested by the user: statuses DRAFT/FOR_APPROVAL/SAVED/DISAPPROVED/CANCELLED, approval through Approval Management, Submitted sheets locked. |
 | (2026-11-23) Same fund + date is a warning, not a block | A second count on the same day can be legitimate (surprise count, recount). |
+| (2026-11-24) List shows the active branch only; new sheets are numbered and saved under the active branch | User decision. Before, the list ignored the branch and every new sheet went to the first active unit (head office). Edit keeps the sheet's stored branch. |
+| (2026-11-24) List columns are fixed width, not resizable | User request after the list froze; order, visibility and sorting are still saved per user. |
+| (2026-11-24) Default list columns: Sheet No., Date and Time (count date + time), Fund Type, Custodian, Actual Fund, Status, Actions | User decision; the other columns stay available in the column picker. |

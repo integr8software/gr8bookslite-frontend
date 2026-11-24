@@ -52,6 +52,8 @@ export function createAcknowledgementReceiptCollectionColumns(
   onAddParty?: () => void,
   onAddCollectionType?: (rowId: string) => void,
   onAddResponsibilityCenter?: (rowId: string) => void,
+  /** When set (copy-from receipts), only these columns stay editable. */
+  editableColumnIds?: ReadonlySet<AcknowledgementReceiptCollectionColumnId>,
 ): ModuleDataEntryColumn<AcknowledgementReceiptLineEntry>[] {
   return columnOrder
     .filter((columnId) => visibleColumnIds.includes(columnId) && columnId !== "partyCode")
@@ -62,7 +64,7 @@ export function createAcknowledgementReceiptCollectionColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row, _rowIndex, context) => renderCollectionCell(row, columnId, context, isReadonly, onUpdateEntry, collectionTypeOptions, vatTypeOptions, cwtCodeOptions, vatTaxes, cwtCodes, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage, onAddParty, onAddCollectionType, onAddResponsibilityCenter),
+      renderCell: (row, _rowIndex, context) => renderCollectionCell(row, columnId, context, isReadonly || Boolean(editableColumnIds && !editableColumnIds.has(columnId)), onUpdateEntry, collectionTypeOptions, vatTypeOptions, cwtCodeOptions, vatTaxes, cwtCodes, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage, onAddParty, onAddCollectionType, onAddResponsibilityCenter),
     }));
 }
 
@@ -105,6 +107,10 @@ function renderCollectionCell(
 ) {
   switch (columnId) {
     case "collectionType":
+      // A copied line without a Collection Type (e.g. a Cash Advance refund) shows its copied account.
+      if (isReadonly && !row.collectionType && row.accountTitle) {
+        return <ModuleDataEntryReadonlyCell value={row.accountTitle} />;
+      }
       return (
         <AcknowledgementReceiptEntryDropdown
           addAction={!isReadonly && onAddCollectionType ? { label: "Add Collection Type", onClick: () => onAddCollectionType(row.id) } : undefined}

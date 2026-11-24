@@ -7,6 +7,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 
 const ValidatedFields = new Set<keyof PcfRfCountSheetFormErrors>([
+  "sheetNo",
   "countDate",
   "countTime",
   "custodianPartyId",
@@ -33,15 +34,29 @@ export const PcfRfCountSheetFormSchema = z.object({
   ),
 });
 
-/** Same rules as the server: a draft may keep a zero authorized amount, but submitting needs one. */
+/** Manual numbering: the server treats a temporary (TMP-) number as no number and rejects the submit. */
+const ManualSheetNoSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter the Sheet No.")
+  .refine((sheetNo) => !sheetNo.includes("TMP-"), "Enter the Sheet No.; a temporary number cannot be submitted.");
+
+/**
+ * Same rules as the server: a draft may keep a zero authorized amount, but submitting needs one,
+ * and under manual numbering submitting needs a real sheet number.
+ */
 export function validatePcfRfCountSheetForm(
   values: PcfRfCountSheetFormValues,
   status: PcfRfCountSheetSaveStatus = "DRAFT",
+  options: { isManualNumbering?: boolean } = {},
 ): { success: true } | { success: false; errors: PcfRfCountSheetFormErrors; message: string } {
   const schema =
     status === "DRAFT"
       ? PcfRfCountSheetFormSchema
-      : PcfRfCountSheetFormSchema.extend({ authorizedFundAmount: z.number().positive("Enter the Authorized Fund Amount.") });
+      : PcfRfCountSheetFormSchema.extend({
+          authorizedFundAmount: z.number().positive("Enter the Authorized Fund Amount."),
+          ...(options.isManualNumbering ? { sheetNo: ManualSheetNoSchema } : {}),
+        });
   const result = schema.safeParse(values);
   if (result.success) return { success: true };
   const errors: PcfRfCountSheetFormErrors = {};

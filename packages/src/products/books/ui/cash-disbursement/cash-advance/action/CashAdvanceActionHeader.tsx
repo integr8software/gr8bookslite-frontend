@@ -257,7 +257,7 @@ export function CashAdvanceActionHeader({
             <>
               {requiresLimitExceptionAcknowledgement && record?.limitEvaluation ? (
                 <div className="mb-3 grid gap-2 text-left">
-                  <CashAdvanceLimitExceptionPanel evaluation={record.limitEvaluation} />
+                  <CashAdvanceLimitExceptionPanel evaluation={record.limitEvaluation} showStatus />
                   <label className="flex items-start gap-2 text-sm text-darknavy">
                     <input
                       type="checkbox"

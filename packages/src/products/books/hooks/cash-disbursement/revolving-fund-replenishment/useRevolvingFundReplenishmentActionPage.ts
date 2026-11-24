@@ -130,12 +130,12 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   }, [activeBranchId, mode]);
 
   const draft = useModuleDraft({
-    enabled: !isReadonly,
+    // Source-driven Add pages (copied from a RF) never persist a draft.
+    enabled: !isReadonly && !(mode === RevolvingFundReplenishmentActionModes.Add &&
+      typeof window !== "undefined" && (new URLSearchParams(window.location.search).has("sourceRfId") || new URLSearchParams(window.location.search).get("assistantSourceCode") === "RF")),
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:revolving-fund-replenishment", recordId: params.recordId }),
-    restoreOnMount: mode !== RevolvingFundReplenishmentActionModes.Add ||
-      !(typeof window !== "undefined" && (new URLSearchParams(window.location.search).has("sourceRfId") || new URLSearchParams(window.location.search).get("assistantSourceCode") === "RF")),
     setValues,
     values,
   });
@@ -329,7 +329,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
-      draft.clearDraft();
+      draft.suspend();
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory(ModuleScopeRfr, savedRecord.id) });
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.auditTrail(savedRecord.id) });

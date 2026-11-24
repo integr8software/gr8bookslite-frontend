@@ -13,6 +13,7 @@ import {
   PcfRfCountSheetDefaultColumnOrder,
   PcfRfCountSheetDefaultColumnVisibility,
   PcfRfCountSheetDefaultSorting,
+  PcfRfCountSheetInitialTableState,
   PcfRfCountSheetStatusLabels,
   PcfRfCountSheetTableColumns,
   PcfRfCountSheetTablePreferencesModuleKey,
@@ -40,7 +41,8 @@ export function usePcfRfCountSheetListPage() {
       let page = 1;
       let totalPages = 1;
       do {
-        const result = await fetchPcfRfCountSheetList({ page, limit: 100 });
+        // The list shows the active branch's count sheets only.
+        const result = await fetchPcfRfCountSheetList({ page, limit: 100, ...(activeBranchId ? { branchUnitId: activeBranchId } : {}) });
         all.push(...result.records);
         totalPages = result.pagination.totalPages;
         page += 1;
@@ -59,10 +61,9 @@ export function usePcfRfCountSheetListPage() {
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
-  // Order, visibility, widths and sorting are saved per user with the table preferences; widths start from the column sizes.
-  const { columnOrder, columnSizing, columnVisibility, sorting, setColumnOrder, setColumnSizing, setColumnVisibility, setSorting } = useTablePreferences({
+  // Order, visibility and sorting are saved per user with the table preferences. Columns have fixed widths (not resizable).
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
     defaultColumnOrder: PcfRfCountSheetDefaultColumnOrder,
-    defaultColumnSizing: {},
     defaultColumnVisibility: PcfRfCountSheetDefaultColumnVisibility,
     defaultSorting: PcfRfCountSheetDefaultSorting,
     moduleKey: PcfRfCountSheetTablePreferencesModuleKey,
@@ -92,12 +93,11 @@ export function usePcfRfCountSheetListPage() {
   const table = useReactTable({
     data: filteredRecords,
     columns: PcfRfCountSheetTableColumns,
-    defaultColumn: { minSize: 80, maxSize: 1200 },
-    enableColumnResizing: true,
-    columnResizeMode: "onChange",
-    state: { columnOrder, columnSizing, columnVisibility, pagination, sorting },
+    enableColumnResizing: false,
+    // The column picker's Default button resets to this; without it, Default turns every column on.
+    initialState: PcfRfCountSheetInitialTableState,
+    state: { columnOrder, columnVisibility, pagination, sorting },
     onColumnOrderChange: setColumnOrder,
-    onColumnSizingChange: setColumnSizing,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,

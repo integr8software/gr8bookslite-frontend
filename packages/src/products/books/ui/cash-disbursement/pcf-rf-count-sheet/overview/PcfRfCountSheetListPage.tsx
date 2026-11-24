@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { FileText, Landmark, RefreshCw, Search, Wallet } from "lucide-react";
 import {
+  PcfRfCountSheetColumnWidths,
   PcfRfCountSheetHref,
   PcfRfCountSheetModuleTitle,
   PcfRfCountSheetPaginationStorageKey,
@@ -86,8 +87,7 @@ export function PcfRfCountSheetListPage() {
           table={page.table}
           tableTitle="PCF/RF Count Sheet Reports"
           toolbar={<PcfRfCountSheetTableToolbar page={page} />}
-          useColumnSizing
-          enableColumnResizing
+          columnWidths={PcfRfCountSheetColumnWidths}
           renderRow={(row) => <PcfRfCountSheetTableRow key={row.id} row={row} onPreview={page.setSelectedRecord} onDeleted={page.refreshRecords} />}
         />
       </div>

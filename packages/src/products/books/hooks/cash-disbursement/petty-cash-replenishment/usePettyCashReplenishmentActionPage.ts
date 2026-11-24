@@ -123,12 +123,12 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   }, [activeBranchId, mode, searchParams]);
 
   const draft = useModuleDraft({
-    enabled: !isReadonly,
+    // Source-driven Add pages (copied from a PCV) never persist a draft.
+    enabled: !isReadonly && !(mode === PettyCashReplenishmentActionModes.Add &&
+      typeof window !== "undefined" && (new URLSearchParams(window.location.search).has("sourcePcvId") || new URLSearchParams(window.location.search).get("assistantSourceCode") === "PCV")),
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:petty-cash-replenishment", recordId: params.recordId }),
-    restoreOnMount: mode !== PettyCashReplenishmentActionModes.Add ||
-      !(typeof window !== "undefined" && (new URLSearchParams(window.location.search).has("sourcePcvId") || new URLSearchParams(window.location.search).get("assistantSourceCode") === "PCV")),
     setValues,
     values,
   });
@@ -320,7 +320,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
-      draft.clearDraft();
+      draft.suspend();
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("PCR", savedRecord.id) });
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.auditTrail(savedRecord.id) });

@@ -81,6 +81,8 @@ export function usePcfRfCountSheetViewPage() {
   const refreshAll = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all }),
+      // The list may be kept alive off-screen without remounting, so refetch it even when inactive.
+      queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.lists, refetchType: "all" }),
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) }),
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory(PcfRfCountSheetModuleCode, recordId) }),
     ]);

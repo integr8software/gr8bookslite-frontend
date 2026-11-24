@@ -597,7 +597,10 @@ export function useCashAdvanceActionForm(
       setLoadedRecord(nextRecord);
       setValues(refreshedValues);
       setInitialValues(refreshedValues);
-      draft.clearDraft();
+      // A workflow save keeps an Add page open on the saved record; stop autosaving so later
+      // edits are not stored under the shared Add key.
+      if (mode === CashAdvanceActionModes.Add) draft.suspend();
+      else draft.clearDraft();
       queryClient.setQueryData<CashAdvanceRecord[]>(CashAdvanceQueryKeys.records(activeCompanyId), (current = []) =>
         [nextRecord, ...current.filter((record) => record.id !== nextRecord.id)],
       );

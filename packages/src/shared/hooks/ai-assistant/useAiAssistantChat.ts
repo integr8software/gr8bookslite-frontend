@@ -21,6 +21,12 @@ import {
   SaveAiAssistantPurchaseRequestPrefill,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { DispatchAiAssistantAction } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantActionDispatcher";
+import {
+  AiAssistantAccentColorNames,
+  getAiAssistantAccentColorLabel,
+  parseAiAssistantPreferenceIntent,
+} from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantPreferenceIntentData";
+import { useAccountPreferences } from "@gr8books/frontend/platform/hooks/account/useAccountPreferences";
 import { SendAiAssistantMessage } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantApi";
 import {
   DisbursementVoucherAddLink,
@@ -1027,10 +1033,45 @@ export function useAiAssistantChat() {
     await submitMessageText(nextInput);
   }
 
+  /**
+   * Personal display preferences (dark mode, accent color) are applied on the client: they live in
+   * the account preferences store, need no permission and no backend round trip.
+   */
+  function applyPreferenceIntent(message: string) {
+    const intent = parseAiAssistantPreferenceIntent(message);
+    if (!intent) return false;
+
+    const preferences = useAccountPreferences.getState();
+    const replies: string[] = [];
+    if (intent.theme) {
+      const nextTheme = intent.theme === "toggle"
+        ? (preferences.theme === "midnight-dark" ? "classic-light" : "midnight-dark")
+        : intent.theme;
+      preferences.setTheme(nextTheme);
+      replies.push(nextTheme === "midnight-dark" ? "Dark mode is on." : nextTheme === "classic-light" ? "Dark mode is off (light mode)." : "The theme now follows your system setting.");
+    }
+    if (intent.accentColor) {
+      preferences.setAccentColor(intent.accentColor);
+      replies.push(`The accent color is now ${getAiAssistantAccentColorLabel(intent.accentColor)}.`);
+    }
+    if (intent.unknownColor && !intent.accentColor) {
+      replies.push(`"${intent.unknownColor}" is not an available accent color. Choose one of: ${AiAssistantAccentColorNames.join(", ")}.`);
+    }
+
+    setMessages((current) => [...current, { role: "user", content: message }, { role: "assistant", content: replies.join(" ") }]);
+    setSuggestedChoices([]);
+    setInput("");
+    return true;
+  }
+
   async function submitMessageText(message: string) {
     const nextInput = message.trim();
 
     if (!nextInput || isSending) {
+      return;
+    }
+
+    if (!guidedFlow && applyPreferenceIntent(nextInput)) {
       return;
     }
 

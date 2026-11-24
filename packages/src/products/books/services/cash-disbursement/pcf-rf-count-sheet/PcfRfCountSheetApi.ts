@@ -47,11 +47,15 @@ export async function fetchPcfRfCountSheetById(id: string): Promise<PcfRfCountSh
   return mapPcfRfCountSheetRecord(await pcfRfCountSheetControllerFindOneV1(id));
 }
 
-export async function savePcfRfCountSheet(values: PcfRfCountSheetFormValues, status: PcfRfCountSheetSaveStatus): Promise<PcfRfCountSheetRecord> {
-  const payload: CreatePcfRfCountSheetDto = createPcfRfCountSheetPayload(values, status);
+export async function savePcfRfCountSheet(
+  values: PcfRfCountSheetFormValues,
+  status: PcfRfCountSheetSaveStatus,
+  branchUnitId?: number | null,
+): Promise<PcfRfCountSheetRecord> {
+  const payload: CreatePcfRfCountSheetDto = createPcfRfCountSheetPayload(values, status, branchUnitId);
   if (values.id) {
-    // The fund type is fixed once the count sheet exists.
-    const { fundType: _fundType, ...update } = payload;
+    // The fund type and branch are fixed once the count sheet exists.
+    const { fundType: _fundType, branchUnitId: _branchUnitId, ...update } = payload;
     return mapPcfRfCountSheetRecord(await pcfRfCountSheetControllerUpdateV1(values.id, update));
   }
   return mapPcfRfCountSheetRecord(await pcfRfCountSheetControllerCreateV1(payload));

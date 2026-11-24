@@ -12,7 +12,7 @@ export const PcfRfCountSheetModuleCode = "PRCS";
 export const PcfRfCountSheetModuleTitle = "PCF/RF Count Sheet";
 export const PcfRfCountSheetHref = MODULE_ROUTE_MAP.PRCS;
 export const PcfRfCountSheetAddHref = `${PcfRfCountSheetHref}/add`;
-export const PcfRfCountSheetPaginationStorageKey = "gr8booksneo.pcf-rf-count-sheet.pagination.v1";
+export const PcfRfCountSheetPaginationStorageKey = "gr8booksneo:pcf-rf-count-sheet:pagination";
 export const PcfRfCountSheetTablePreferencesStorageKey = "gr8booksneo:pcf-rf-count-sheet:table-preferences";
 export const PcfRfCountSheetTablePreferencesModuleKey = "cash-disbursement:pcf-rf-count-sheet";
 export const PcfRfCountSheetDefaultSorting: SortingState = [{ id: "countDate", desc: true }];
@@ -117,7 +117,8 @@ export const PcfRfCountSheetMaxQuantity = 1_000_000;
 
 export const PcfRfCountSheetTableColumns: ColumnDef<PcfRfCountSheetRecord>[] = [
   { accessorKey: "sheetNo", header: "Sheet No.", size: 145, meta: { label: "Sheet No." } },
-  { accessorKey: "countDate", header: "Date of Count", size: 130, meta: { label: "Date of Count" } },
+  // Sorts by date, then time (countDate is YYYY-MM-DD and countTime HH:mm, so the text sorts chronologically).
+  { id: "countDate", accessorFn: (record) => `${record.countDate} ${record.countTime}`, header: "Date and Time", size: 170, meta: { label: "Date and Time" } },
   { accessorKey: "fundType", header: "Fund Type", size: 125, meta: { label: "Fund Type" } },
   { accessorKey: "custodianNameSnapshot", header: "Custodian", size: 160, meta: { label: "Custodian" } },
   { accessorKey: "responsibilityCenterName", header: "Responsibility Center", size: 180, meta: { label: "Responsibility Center" } },
@@ -142,15 +143,21 @@ export const PcfRfCountSheetMoneyColumns = new Set([
   "overShortAmount",
 ]);
 
+/** Fixed list column widths (the list has no resizable columns). */
+export const PcfRfCountSheetColumnWidths: Record<string, string> = Object.fromEntries(
+  PcfRfCountSheetTableColumns.map((column) => [column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""), `${column.size ?? 140}px`]),
+);
+
 export const PcfRfCountSheetDefaultColumnOrder = PcfRfCountSheetTableColumns.map((column) =>
   column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""),
 );
+/** Default list columns: Sheet No., Date and Time, Fund Type, Custodian, Actual Fund, Status and Actions. */
 export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
   sheetNo: true,
   countDate: true,
   fundType: true,
   custodianNameSnapshot: true,
-  responsibilityCenterName: true,
+  responsibilityCenterName: false,
   totalCashOnHand: false,
   totalUnreleasedChecks: false,
   totalOutstandingPcvs: false,
@@ -162,4 +169,13 @@ export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
   updatedAt: false,
   status: true,
   actions: true,
+};
+
+/**
+ * The list table's initial state. The column picker's Default button calls TanStack's reset functions, which reset to
+ * this state; without it, Default would turn every column on (the same as Show All).
+ */
+export const PcfRfCountSheetInitialTableState = {
+  columnOrder: PcfRfCountSheetDefaultColumnOrder,
+  columnVisibility: PcfRfCountSheetDefaultColumnVisibility,
 };

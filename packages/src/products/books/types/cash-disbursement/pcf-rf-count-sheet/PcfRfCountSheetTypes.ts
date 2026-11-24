@@ -131,7 +131,7 @@ export type PcfRfCountSheetCustodianOption = {
 };
 
 export type PcfRfCountSheetFormErrors = Partial<
-  Record<"countDate" | "countTime" | "custodianPartyId" | "fundType" | "authorizedFundAmount" | "denominations", string>
+  Record<"sheetNo" | "countDate" | "countTime" | "custodianPartyId" | "fundType" | "authorizedFundAmount" | "denominations", string>
 >;
 
 /** Everything the print view needs, whether it renders a saved record or an unsaved form. */

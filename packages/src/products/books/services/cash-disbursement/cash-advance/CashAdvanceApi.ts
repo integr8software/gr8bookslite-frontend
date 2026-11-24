@@ -60,6 +60,10 @@ export type CashAdvanceSettlementCandidate = {
   journalVoucherNo?: string;
   journalVoucherId?: string;
   remarks?: string | null;
+  /** Project of the liquidation JV, else of the Cash Advance (reimbursements). */
+  projectId?: string | null;
+  projectCode?: string | null;
+  projectName?: string | null;
   employeePayableAmount?: number;
   disbursementTypeId?: string;
   disbursementTypeName?: string;

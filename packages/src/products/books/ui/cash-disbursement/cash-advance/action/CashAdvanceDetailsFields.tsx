@@ -50,6 +50,7 @@ export function CashAdvanceDetailsFields({
   onOpenBankDrawer,
   onOpenPaymentTypeDrawer,
   onOpenProjectDrawer,
+  canAddProjectName = false,
   onUpdateCurrency,
   onSyncAccountFromDisbursementType,
   onUpdateField,
@@ -68,6 +69,8 @@ export function CashAdvanceDetailsFields({
   onOpenBankDrawer: () => void;
   onOpenPaymentTypeDrawer: () => void;
   onOpenProjectDrawer: () => void;
+  /** Project Maintenance create permission; gates the dropdown's Add action like DV/CV. */
+  canAddProjectName?: boolean;
   onUpdateCurrency: (currencyCode: string) => void;
   onSyncAccountFromDisbursementType: (disbursementTypeId: string, accountCode: string, accountTitle: string) => void;
   projectOptions: AppAdvancedDropdownOption[];
@@ -327,7 +330,7 @@ export function CashAdvanceDetailsFields({
                 readOnly={isReadonly}
                 placeholder={isReadonly ? "" : "Select Project Name"}
                 searchPlaceholder="Search Project Name"
-                addAction={!isReadonly ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+                addAction={!isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
                 onChange={(projectName) => {
                   const project = projectOptions.find((option) => option.value === projectName);
                   onUpdateField("projectName", projectName);

@@ -8,6 +8,7 @@ import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback
 import type { PcfRfCountSheetRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import { getColumnMetaClassName, joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { formatPcfRfCountTime } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 import { PcfRfCountSheetRecordActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/overview/PcfRfCountSheetRecordActions";
 
 const money = (value: number) => `₱${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -30,7 +31,13 @@ export function PcfRfCountSheetTableRow({ row, onPreview, onDeleted }: {
               <span className={id === "overShortAmount" && Number(value) < 0 ? "font-semibold text-rose-700" : "font-medium"}>{money(Number(value) || 0)}</span>
             ) : id === "createdBy" || id === "updatedBy" ? (
               <span>{String(value || "—")}</span>
-            ) : id === "countDate" || id === "createdAt" || id === "updatedAt" ? (
+            ) : id === "countDate" ? (
+              <span>
+                {row.original.countDate
+                  ? `${formatTransactionDisplayDate(row.original.countDate)} ${formatPcfRfCountTime(row.original.countTime)}`.trim()
+                  : "—"}
+              </span>
+            ) : id === "createdAt" || id === "updatedAt" ? (
               <span>{value ? formatTransactionDisplayDate(String(value)) : "—"}</span>
             ) : id === "fundType" ? (
               <span>{PcfRfCountSheetFundTypeLabels[value === "REVOLVING_FUND" ? "REVOLVING_FUND" : "PETTY_CASH"]}</span>

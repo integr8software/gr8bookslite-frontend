@@ -154,3 +154,58 @@ export const CashAdvanceRestrictingLimitLabels = {
   TYPE: "Restricted by the Cash Advance Type Limit",
   BOTH: "Both limits allow the same amount",
 } as const;
+
+/**
+ * Maps the evaluation stored at submission to the same summary shape the Add/Edit form shows, so
+ * the view page and approval dialog render one Limit Information layout. Values are the stored
+ * ones (base currency); nothing is re-evaluated here.
+ */
+export function createCashAdvanceLimitSummaryFromEvaluation(evaluation: CashAdvanceLimitEvaluation): CashAdvanceLimitSummary {
+  const toLine = (kind: CashAdvanceLimitKind, label: string, check: CashAdvanceLimitEvaluation["employee"]): CashAdvanceLimitLine => {
+    const limit = parseAmount(check.limit);
+    const available = parseAmount(check.available);
+    // Evaluations saved before existingOverLimit existed derive it from the signed remaining.
+    const existingOverLimit = parseAmount(check.existingOverLimit) ?? Math.max(0, -(parseAmount(check.remaining) ?? 0));
+    return {
+      kind,
+      label,
+      limit,
+      utilized: parseAmount(check.utilized) ?? 0,
+      available: limit === null ? null : available ?? 0,
+      existingOverLimit: limit === null ? 0 : existingOverLimit,
+      remainingAfter: parseAmount(check.remainingAfter),
+      excess: parseAmount(check.excess) ?? 0,
+      projectedOverLimit: parseAmount(check.exposureOverLimit) ?? 0,
+      exceeded: check.exceeded,
+    };
+  };
+  const employee = toLine("EMPLOYEE", "Employee Limit", evaluation.employee);
+  const type = toLine("TYPE", "Cash Advance Type Limit", evaluation.type);
+  const configured = [employee, type].filter((line) => line.available !== null);
+  const maximumAvailable = configured.length ? Math.min(...configured.map((line) => line.available ?? 0)) : null;
+  const restrictingLimit =
+    maximumAvailable === null
+      ? null
+      : employee.available !== null && type.available !== null && employee.available === type.available
+        ? "BOTH"
+        : employee.available === maximumAvailable
+          ? "EMPLOYEE"
+          : "TYPE";
+  const overLimitSubmission = evaluation.overLimitSubmission as CashAdvanceLimitSummary["overLimitSubmission"];
+  const isOverLimit = employee.exceeded || type.exceeded;
+  return {
+    currencyCode: evaluation.baseCurrencyCode,
+    requested: parseAmount(evaluation.requested) ?? 0,
+    employee,
+    type,
+    typeName: evaluation.type.cashAdvanceTypeName,
+    totalOngoing: employee.utilized,
+    maximumAvailable,
+    restrictingLimit,
+    result: evaluation.result as CashAdvanceLimitResult,
+    overLimitSubmission,
+    isOverLimit,
+    isBlocking: isOverLimit && overLimitSubmission === "BLOCK",
+    requiresAcknowledgement: isOverLimit && overLimitSubmission === "ALLOW_WITH_WARNING",
+  };
+}

@@ -29,10 +29,11 @@ export const CollectionReceiptCollectionProtectedColumnIds = new Set<CollectionR
   "partyName",
 ]);
 
+// Account Code / Title belong to the Accounting Entries view only, not the Collection Details.
+export const CollectionReceiptCollectionDetailsHiddenColumnIds: ReadonlySet<string> = new Set(["accountCode", "accountTitle"]);
+
 export const CollectionReceiptCollectionDefaultVisibleColumnIds = [
   "collectionType",
-  "accountCode",
-  "accountTitle",
   "totalReceived",
   "partyName",
   "particulars",

@@ -14,7 +14,7 @@ import {
   CashAdvanceLimitStatusChip,
   CashAdvanceLimitSummary,
 } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceLimitSummary";
-import { CashAdvanceLimitExceptionPanel } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceLimitExceptionPanel";
+import { CashAdvanceLimitEvaluationStatusChip, CashAdvanceLimitExceptionPanel } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceLimitExceptionPanel";
 
 /** One Cash Advance per accountable employee: the person responsible for the funds and the requested amount. */
 export function CashAdvanceRecipientFields({
@@ -132,7 +132,9 @@ export function CashAdvanceRecipientFields({
         number={4}
         title="Limit Information"
         actions={
-          !isReadonly && values.partyCode ? (
+          isReadonly ? (
+            limitEvaluation ? <CashAdvanceLimitEvaluationStatusChip evaluation={limitEvaluation} /> : undefined
+          ) : values.partyCode ? (
             <CashAdvanceLimitStatusChip summary={limitSummary ?? null} isLoading={isLimitSummaryLoading} isError={isLimitSummaryError} />
           ) : undefined
         }

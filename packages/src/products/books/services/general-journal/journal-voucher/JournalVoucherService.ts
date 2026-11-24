@@ -110,6 +110,9 @@ type ApiJournalVoucherListItem = {
 };
 
 type ApiJournalVoucher = ApiJournalVoucherListItem & {
+  projectId?: string | null;
+  projectCode?: string | null;
+  projectName?: string | null;
   submittedBy?: string | null;
   submittedAt?: string | null;
   postedBy?: string | null;
@@ -316,6 +319,8 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
     id: voucher.id,
     cvId: voucher.cvId,
     dvId: voucher.dvId,
+    projectCode: voucher.projectCode ?? "",
+    projectName: voucher.projectName ?? "",
     lines: voucher.lines.map((line) => ({
       accountCode: line.accountCode,
       accountTitle: line.accountTitle,
@@ -357,6 +362,8 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
 
   return {
     branchUnitId: branchUnitId ?? record.branchUnitId ?? null,
+    projectCode: cleanOptional(record.projectCode ?? ""),
+    projectName: cleanOptional(record.projectName ?? ""),
     currencyCode: record.currencyType.trim(),
     documentDate: record.documentDate,
     exchangeRate: toNumber(record.currencyRate, 1),

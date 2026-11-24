@@ -498,15 +498,21 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty = mode === DisbursementVoucherActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["voucherNo"]) : rawIsDirty;
   const cashAdvanceReleaseGuard = useCashAdvanceReleaseGuard();
+  // Source-driven Add pages (copy from CA / APV / PCR / RFR / PO / PR or an assistant prefill) never
+  // persist a draft: the copied data would otherwise be restored on a later plain "Add" after the
+  // source was settled elsewhere.
+  const isSourceDrivenAdd = mode === DisbursementVoucherActionModes.Add && Boolean(assistantPrefill || (
+    sourceApvId || sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo ||
+    sourcePurchaseOrderId || sourcePurchaseRequestId
+  ));
   const draft = useModuleDraft({
-    enabled: !isReadonly,
+    enabled: !isReadonly && !isSourceDrivenAdd,
+    // Legacy Add drafts that captured copied source data (e.g. a CA reimbursement) are dropped: the
+    // source may have been settled since, and restoring it fails on save.
+    shouldDiscard: mode === DisbursementVoucherActionModes.Add ? (draftValues) => Boolean(draftValues.referenceModule) : undefined,
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:disbursement-voucher", recordId: params.recordId }),
-    restoreOnMount: mode !== DisbursementVoucherActionModes.Add || (!assistantPrefill && !(
-      sourceApvId || sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo ||
-      sourcePurchaseOrderId || sourcePurchaseRequestId
-    )),
     setValues,
     values,
   });
@@ -1457,7 +1463,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       toast.success(isEdit ? "Disbursement Voucher updated successfully." : "Disbursement Voucher created successfully.");
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
-      draft.clearDraft();
+      // Stop autosaving: a workflow save keeps this page open, and later edits must not be stored
+      // under the shared Add key.
+      draft.suspend();
       setPendingSubmitValues(null);
       submitLockReleaseRef.current?.();
       submitLockReleaseRef.current = null;
@@ -1624,6 +1632,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     if (isReadonly || recordIds.length === 0) {
       return;
     }
+    // Copied source data is never kept as a draft.
+    if (mode === DisbursementVoucherActionModes.Add) draft.suspend();
 
     const selectedReimbursements = findPaymentVoucherCopyCandidates(reimbursementCandidates, PaymentVoucherCopyPrefixes.CashAdvanceReimbursement, recordIds);
     if (selectedReimbursements.length > 0) {
@@ -2380,6 +2390,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         lineEntries, partyCode: advance.partyCode, partyName: advance.partyName,
         paymentMethod, paymentDetails: { ...current.paymentDetails, payee: advance.partyName },
         referenceModule: "Cash Advance Reimbursement", voucherReferenceNo: `JV:${advance.journalVoucherNo}`,
+        // Project of the liquidation JV, else of the Cash Advance.
+        projectName: current.projectName || advance.projectName || "",
+        projectCode: current.projectCode || advance.projectCode || "",
+        costCenter: current.costCenter || advance.projectCode || "",
         remarks, taxDetails: createTaxDetails(amount, "0%"), taxRate: "0%",
       };
     });

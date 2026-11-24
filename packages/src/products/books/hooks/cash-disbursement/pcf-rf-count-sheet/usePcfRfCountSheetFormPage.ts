@@ -54,6 +54,7 @@ export function usePcfRfCountSheetFormPage() {
   const searchParams = useSearchParams();
   const { recordId } = useParams<{ recordId?: string }>();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const isEdit = Boolean(recordId);
   const requestedFundType = searchParams.get("fundType");
   const initialFundType = isPcfRfFundType(requestedFundType) ? requestedFundType : "PETTY_CASH";
@@ -109,9 +110,10 @@ export function usePcfRfCountSheetFormPage() {
 
   // Responsibility Center: the shared lookup; Add appears only for users who may create centers.
   const trimmedResponsibilityCenterSearch = responsibilityCenterSearch.trim();
+  // Searches are always fresh; the unfiltered list keeps the lookup's default stale time (an explicit undefined would reset it to 0).
   const responsibilityCenterQuery = useResponsibilityCenterLookup(
     trimmedResponsibilityCenterSearch ? { search: trimmedResponsibilityCenterSearch } : {},
-    { staleTime: trimmedResponsibilityCenterSearch ? 0 : undefined },
+    trimmedResponsibilityCenterSearch ? { staleTime: 0 } : undefined,
   );
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const canAddResponsibilityCenter = responsibilityCenterStore.permissions.canCreate;
@@ -153,10 +155,10 @@ export function usePcfRfCountSheetFormPage() {
           }));
   }, [custodianDefaultQuery.data, custodianTouched, isEdit]);
 
-  // Each fund type has its own sequence, so the suggestion follows the selected type.
+  // Each fund type has its own sequence per branch, so the suggestion follows the selected type and the active branch.
   const sheetNumberQuery = useQuery({
-    queryKey: PcfRfCountSheetQueryKeys.sheetNumber(activeCompanyId, values.fundType),
-    queryFn: () => fetchPcfRfSuggestedSheetNumber(values.fundType),
+    queryKey: PcfRfCountSheetQueryKeys.sheetNumber(activeCompanyId, activeBranchId, values.fundType),
+    queryFn: () => fetchPcfRfSuggestedSheetNumber(values.fundType, activeBranchId ?? undefined),
     enabled: activeCompanyId !== null && (!isEdit || Boolean(loadedRecord)),
     retry: false,
   });
@@ -165,7 +167,13 @@ export function usePcfRfCountSheetFormPage() {
     const suggestion = sheetNumberQuery.data;
     if (!suggestion) return;
     setIsManualNumbering(suggestion.inputMode === "MANUAL");
-    if (!isEdit && suggestion.sheetNo) setValues((current) => ({ ...current, sheetNo: suggestion.sheetNo }));
+    if (isEdit) return;
+    // Manual numbering: the user types the number, and a refetch keeps what was typed. The server rejects a temporary
+    // number on submit, so none is pre-filled; drafts still get their own temporary number from the server.
+    setValues((current) => {
+      const sheetNo = suggestion.inputMode === "MANUAL" ? (current.sheetNo.includes("TMP-") ? "" : current.sheetNo) : (suggestion.sheetNo ?? "");
+      return sheetNo === current.sheetNo ? current : { ...current, sheetNo };
+    });
   }, [isEdit, sheetNumberQuery.data, suggestedSheetNo]);
 
   // An editable sheet always shows the live pull; the server pulls again on save.
@@ -276,8 +284,12 @@ export function usePcfRfCountSheetFormPage() {
     async (status: PcfRfCountSheetSaveStatus) => {
       setIsSubmitting(true);
       try {
-        const saved = await savePcfRfCountSheet(values, status);
-        await queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
+        const saved = await savePcfRfCountSheet(values, status, activeBranchId);
+        // Mark the module stale without waiting for this form's live pulls, and refetch the list and the saved record
+        // in the background even when their pages are not mounted (Next can keep a visited page alive without remounting).
+        void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all, refetchType: "none" });
+        void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.lists, refetchType: "all" });
+        void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.record(saved.id), refetchType: "all" });
         toast.success(
           saved.status === "FOR_APPROVAL"
             ? `${saved.sheetNo} submitted for approval.`
@@ -292,13 +304,13 @@ export function usePcfRfCountSheetFormPage() {
         setIsSubmitting(false);
       }
     },
-    [queryClient, router, values],
+    [activeBranchId, queryClient, router, values],
   );
 
   const save = useCallback(
     async (status: PcfRfCountSheetSaveStatus) => {
       if (isSubmitting || isReadOnlyRecord) return;
-      const validation = validatePcfRfCountSheetForm(values, status);
+      const validation = validatePcfRfCountSheetForm(values, status, { isManualNumbering });
       if (!validation.success) {
         setErrors(validation.errors);
         toast.error(validation.message);
@@ -311,7 +323,7 @@ export function usePcfRfCountSheetFormPage() {
       }
       await persist(status);
     },
-    [duplicates.length, isReadOnlyRecord, isSubmitting, persist, values],
+    [duplicates.length, isManualNumbering, isReadOnlyRecord, isSubmitting, persist, values],
   );
 
   const confirmDuplicateSubmit = useCallback(async () => {

@@ -29,10 +29,11 @@ export const AcknowledgementReceiptCollectionProtectedColumnIds = new Set<Acknow
   "partyName",
 ]);
 
+// Account Code / Title belong to the Accounting Entries view only, not the Collection Details.
+export const AcknowledgementReceiptCollectionDetailsHiddenColumnIds: ReadonlySet<string> = new Set(["accountCode", "accountTitle"]);
+
 export const AcknowledgementReceiptCollectionDefaultVisibleColumnIds = [
   "collectionType",
-  "accountCode",
-  "accountTitle",
   "totalReceived",
   "partyName",
   "particulars",

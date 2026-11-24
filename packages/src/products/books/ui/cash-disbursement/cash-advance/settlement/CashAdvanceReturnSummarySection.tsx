@@ -91,17 +91,17 @@ export function CashAdvanceReturnSummarySection({
 
 function getStatusNotes(summary: CashAdvanceReturnSummary) {
   if (summary.state === "Over-Returned") {
-    return [{ ok: false, text: `This receipt returns ${formatAmount(summary.overReturned)} more than the unliquidated CA balance.` }];
+    return [{ ok: false, text: `This receipt returns ${formatAmount(summary.overReturned)} more than the unliquidated Cash Advance balance.` }];
   }
   if (summary.state === "Partially Settled") {
     return [
-      { ok: false, text: `${formatAmount(summary.remaining)} of this CA is still unliquidated after this receipt.` },
-      { ok: false, text: "This CA stays open until the remaining balance is liquidated or returned." },
+      { ok: false, text: `${formatAmount(summary.remaining)} of this Cash Advance is still unliquidated after this receipt.` },
+      { ok: false, text: "This Cash Advance stays open until the remaining balance is liquidated or returned." },
     ];
   }
   return [
-    { ok: true, text: "CA balance is fully accounted for." },
-    { ok: true, text: "This CA will be closed after this receipt is approved and posted." },
+    { ok: true, text: "Cash Advance balance is fully accounted for." },
+    { ok: true, text: "This Cash Advance will be closed after this receipt is approved and posted." },
   ];
 }
 

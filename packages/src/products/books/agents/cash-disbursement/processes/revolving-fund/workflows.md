@@ -12,7 +12,7 @@ flowchart TD
   F --> G[Copy RFR into CV or DV]
   G --> H[Payment Draft reserves source]
   H --> I[Post payment and journal]
-  C --> J[Count Sheet - REVOLVING_FUND]
+  C --> J[PCF/RF Count Sheet - REVOLVING_FUND]
   J --> K[Cash checks voucher evidence and variance]
 ```
 
@@ -28,7 +28,7 @@ flowchart TD
 | RFR approver | Approval Management or direct save without workflow | Saved RFR becomes a payment source; audit fields can include posted timestamp without a RFR journal |
 | CV/DV preparer | Copy Saved RFR using **Revolving Fund Replenishment**, `RFR:<number>` or accepted numeric legacy ID | Both CV and DV active reservations reduce remaining gross/net. Saved source/party/branch/currency and amount checked during destination save |
 | Payment approver | Destination payment approval/posting owns journals and cash/bank effect | Reconcile actual journal and reference; RFR preview is not posting evidence. Final replenishment-specific source revalidation parity is unverified/gapped |
-| Counter / CS user | Count Sheet with Revolving Fund type selects eligible unreplenished RF records and physical cash/check amounts | Stores count/variance only; no automatic RFR, payment or adjustment journal |
+| Counter / PRCS user | PCF/RF Count Sheet with Revolving Fund type pulls the custodian's outstanding RFs and unreleased DV checks and records physical cash | Stores count/variance only; no automatic RFR, payment or adjustment journal |
 
 ## Worked journey
 
@@ -40,7 +40,7 @@ For a canonical partial allocation of gross 560/net 550 from an RF gross 1,120/n
 
 RF source status changes are blocked by a noncancelled RFR using its source FK. RFR status changes are blocked by noncancelled CV/DV references. Cancelled/deleted children stop consumption; disapproved children can still block protected changes. Correct downstream documents first using their supported controls.
 
-Return Saved to Draft/restoration require approval disabled and usage checks. Delete Draft is distinct. There is no generic transition into RF/RFR Closed, and no CA-style settlement close/reopen. A Count Sheet Submitted state does not close a fund.
+Return Saved to Draft/restoration require approval disabled and usage checks. Delete Draft is distinct. There is no generic transition into RF/RFR Closed, and no CA-style settlement close/reopen. A PCF/RF Count Sheet Submitted state does not close a fund.
 
 A stale candidate must be reloaded; save-time canonical validation and payment-source validation should reject newly exhausted amounts. Currency equality does not enforce exchange-rate equality in the RF/RFR validators inspected. Attachments are form state through these write APIs and reload as empty.
 

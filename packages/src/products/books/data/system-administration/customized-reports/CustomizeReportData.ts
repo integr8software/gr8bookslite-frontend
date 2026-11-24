@@ -19,12 +19,19 @@ import { RevolvingFundStandardDocumentPreset } from "@gr8books/frontend/products
 import { RevolvingFundReplenishmentStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentStandardDocumentPreset";
 import { CashVoucherStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
-import { CountSheetStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CountSheetStandardDocumentPreset";
+import {
+  isPcfRfCountSheetReportId,
+  PcfRfCountSheetStandardDocumentPreset,
+} from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PcfRfCountSheetStandardDocumentPreset";
+import { PcfRfCountSheetReports } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { DisbursementVoucherStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import { SalesQuotationStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/SalesQuotationStandardDocumentPreset";
 import { CashAdvanceStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
 import { RequestForPaymentStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentStandardDocumentPreset";
 import { AdvancesToSuppliersStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersStandardDocumentPreset";
+
+/** PCF/RF Count Sheet report id; the Count Sheet and Petty Cash Count Sheet ids are kept for saved layouts. */
+export { isPcfRfCountSheetReportId };
 
 export const CustomizeReportStorageKey = "gr8booksneo.customizeReport.layout.v1";
 
@@ -3392,8 +3399,8 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
   if (reportId === "cash-disbursement-petty-cash-replenishment") {
     return PettyCashReplenishmentModulePreset;
   }
-  if (reportId === "cash-disbursement-count-sheet" || reportId === "cash-disbursement-petty-cash-count-sheet") {
-    return CountSheetStandardDocumentPreset;
+  if (isPcfRfCountSheetReportId(reportId)) {
+    return PcfRfCountSheetStandardDocumentPreset;
   }
   if (reportId === "cash-disbursement-revolving-fund") {
     return RevolvingFundStandardDocumentPreset;
@@ -3507,14 +3514,14 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     reportTitle: "Petty Cash Replenishment Report",
     documentPrefix: "PCR",
   },
-  {
-    id: "cash-disbursement-count-sheet",
-    label: "Count Sheet",
-    moduleCode: "CS",
+  ...Object.values(PcfRfCountSheetReports).map((report) => ({
+    id: report.reportId,
+    label: report.label,
+    moduleCode: report.layoutCode,
     category: "Cash Disbursement",
-    reportTitle: "Count Sheet",
-    documentPrefix: "CS",
-  },
+    reportTitle: report.label,
+    documentPrefix: "PRCS",
+  })),
   {
     id: "cash-disbursement-revolving-fund",
     label: "Revolving Fund",
@@ -4722,11 +4729,11 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
           description: "Landscape replenishment report with voucher details, tax totals, signatures, and summary.",
           layout: PettyCashReplenishmentStandardDocumentPreset,
         }
-      : template.id === "standard-document" && (reportId === "cash-disbursement-count-sheet" || reportId === "cash-disbursement-petty-cash-count-sheet")
+      : template.id === "standard-document" && isPcfRfCountSheetReportId(reportId)
       ? {
           ...template,
-          description: "Count sheet with cash denominations, checks on hand, unreimbursed PCVs, and fund reconciliation.",
-          layout: CountSheetStandardDocumentPreset,
+          description: "Count sheet with cash denominations, unreleased checks, outstanding vouchers, fund summary and signatures.",
+          layout: PcfRfCountSheetStandardDocumentPreset,
         }
       : template.id === "standard-document" && reportId === PurchaseRequestReportId
       ? {
@@ -4752,8 +4759,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
     PurchaseRequestReportId,
     "accounts-payable-accounts-payable-voucher",
     "cash-disbursement-petty-cash-replenishment",
-    "cash-disbursement-count-sheet",
-    "cash-disbursement-petty-cash-count-sheet",
+    ...Object.values(PcfRfCountSheetReports).map((report) => report.reportId),
     "cash-disbursement-disbursement-voucher",
   ]);
 

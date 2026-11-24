@@ -1,3 +1,4 @@
+import type { CashAdvanceLimitEvaluation, CashAdvanceLimitSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceLimitTypes";
 import type { DisbursementAttachment } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { FormSignatoryRow } from "@gr8books/frontend/products/books/types/system-administration/form-signatory/FormSignatoryTypes";
@@ -161,6 +162,8 @@ export type CashAdvanceRecord = {
   status: CashAdvanceStatus;
   displayStatus?: string;
   hasActiveVoucherUsage?: boolean;
+  /** Employee and type limit evaluation captured at submission; null for drafts and older records. */
+  limitEvaluation?: CashAdvanceLimitEvaluation | null;
   liquidationProgress?: string;
   settlementStatus?: string;
   settlementOutstanding?: string | null;
@@ -222,6 +225,12 @@ export type CashAdvanceRecipientFieldsProps = {
   onUpdateField: <Key extends keyof CashAdvanceFormValues>(key: Key, value: CashAdvanceFormValues[Key]) => void;
   onOpenRecipientDrawer: () => void;
   onOpenResponsibilityCenterDrawer: () => void;
+  /** Live employee and type limit evaluation (add/edit). */
+  limitSummary?: CashAdvanceLimitSummary | null;
+  isLimitSummaryLoading?: boolean;
+  isLimitSummaryError?: boolean;
+  /** Evaluation recorded at submission (view). */
+  limitEvaluation?: CashAdvanceLimitEvaluation | null;
 };
 
 export type CashAdvanceAccountingEntryTableProps = {

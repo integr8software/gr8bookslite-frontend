@@ -42,9 +42,20 @@ export function validateCashVoucherEntries(values: CashVoucherFormValues) {
     errors.lineEntries = "Entries must include both Debit and Credit values.";
   } else if (Math.abs(totalDebit - totalCredit) > 0.001) {
     errors.lineEntries = "Debit and Credit totals must balance before review.";
+  } else {
+    const capError = getCashAdvanceCopiedAmountError(values.lineEntries);
+    if (capError) errors.lineEntries = capError;
   }
 
   return errors;
+}
+
+/** Copied Cash Advance rows (release or reimbursement) may be lowered, never raised above what was available. */
+export function getCashAdvanceCopiedAmountError(entries: { debit: number; cashAdvanceAvailableAmount?: number }[]) {
+  const overCap = entries.find((entry) => entry.cashAdvanceAvailableAmount != null && entry.debit > entry.cashAdvanceAvailableAmount + 0.005);
+  if (!overCap?.cashAdvanceAvailableAmount) return undefined;
+  const available = overCap.cashAdvanceAvailableAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `Amount cannot exceed the available ${available}.`;
 }
 
 export function validateCashVoucherEntryDraft(draft: CashVoucherEntryDraft) {

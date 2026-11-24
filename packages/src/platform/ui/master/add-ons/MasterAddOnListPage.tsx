@@ -148,15 +148,15 @@ function MasterUsageAddOnPricing({
 }) {
 	return (
 		<section className="rounded-lg border border-darknavy/10 bg-white p-5 shadow-sm">
-			<h2 className="text-base font-semibold text-darknavy">Branch, Satellite &amp; User Add-Ons</h2>
+			<h2 className="text-base font-semibold text-darknavy">Branch / Satellite &amp; User Add-Ons</h2>
 			<p className="mt-1 text-sm text-darknavy/58">
 				Price of one extra unit. Adding one is charged prorated to the company&apos;s next monthly or yearly billing
-				date, and every renewal includes these extras on top of the plan. Inactive prices fall back to the
-				plan&apos;s unit price.
+				date, and every renewal includes these extras on top of the plan. While inactive, companies cannot
+				add new units; existing ones keep working and renew at the plan&apos;s unit price.
 			</p>
-			<div className="mt-4 grid gap-3 md:grid-cols-3">
+			<div className="mt-4 grid gap-3 md:grid-cols-2">
 				{isLoading
-					? [0, 1, 2].map((index) => <AppSkeleton key={index} className="h-32 rounded-lg" />)
+					? [0, 1].map((index) => <AppSkeleton key={index} className="h-32 rounded-lg" />)
 					: records.map((record) => {
 							const Icon = record.usageMetric === "USER" ? Users : GitBranch;
 

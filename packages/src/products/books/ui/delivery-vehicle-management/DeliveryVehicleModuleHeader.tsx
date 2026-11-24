@@ -1,4 +1,4 @@
-import { Gauge, Plus, Truck, Upload, Wrench } from "lucide-react";
+import { Plus, Truck, Upload, Wrench } from "lucide-react";
 import type { DeliveryVehicleModuleConfig } from "@gr8books/frontend/products/books/types/delivery-vehicle-management/DeliveryVehicleModuleTypes";
 import {
   ModuleHeader,
@@ -17,11 +17,7 @@ export function DeliveryVehicleModuleHeader({
   onImport,
 }: DeliveryVehicleModuleHeaderProps) {
   const Icon =
-    config.key === "vehicle-repair-maintenance"
-      ? Wrench
-      : config.key === "vehicle-types"
-        ? Gauge
-        : Truck;
+    config.key === "vehicle-repair-maintenance" ? Wrench : Truck;
 
   return (
     <ModuleHeader

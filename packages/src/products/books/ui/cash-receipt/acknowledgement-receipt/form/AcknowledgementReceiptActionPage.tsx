@@ -293,6 +293,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
         <TransactionSection number={4 + caSectionOffset} title="Collection Details" collapsible flush className="overflow-hidden">
           <AcknowledgementReceiptEntries
             entryView="collection"
+            isCopyLocked={isReceiptCopyLocked(receiptForm.values)}
             isReadonly={isReadonly}
             isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Debit Memo" || /check|debit memo/i.test(receiptForm.values.paymentType))}
             rows={receiptForm.values.lineEntries}
@@ -451,11 +452,11 @@ function AcknowledgementReceiptLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage = "No linked Cash Advance references.",
+  emptyMessage,
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<AcknowledgementReceiptLinkedReferenceOptions, "rows">) {
-  const { mergedRows, isLoading, isError, hasLinkedRows, retry } = useAcknowledgementReceiptLinkedReferences({
+  const { mergedRows, isLoading, isError, hasLinkedRows, hasCashAdvanceSource, retry } = useAcknowledgementReceiptLinkedReferences({
     referenceText,
     sourceCashAdvanceNo,
     sourceDocument,
@@ -468,12 +469,12 @@ function AcknowledgementReceiptLinkedReferenceTable({
     <>
       {isLoading ? (
         <p role="status" className="text-sm">
-          Loading Cash Advance references...
+          Loading linked references...
         </p>
       ) : null}
       {isError ? (
         <p role="alert" className="text-sm">
-          Could not load Cash Advance references.{" "}
+          {hasCashAdvanceSource ? "Could not load Cash Advance references." : "Could not load linked references."}{" "}
           <button type="button" className="underline" onClick={retry}>
             Retry
           </button>
@@ -482,11 +483,17 @@ function AcknowledgementReceiptLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage ?? (hasCashAdvanceSource ? "No linked Cash Advance references." : "No linked references.")}</p>) : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />
       ) : null}
     </>
   );
+}
+
+/** A receipt filled by Copy From: its lines carry the source reference (saved with the receipt). */
+function isReceiptCopyLocked(values: { cashAdvanceRefundNo?: string; lineEntries: Array<{ referenceNo?: string; accountId?: string; collectionType?: string }> }) {
+  return Boolean(values.cashAdvanceRefundNo?.trim()) ||
+    values.lineEntries.some((line) => Boolean(line.referenceNo?.trim()) && Boolean(line.accountId?.trim() || line.collectionType?.trim()));
 }

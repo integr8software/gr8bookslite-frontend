@@ -50,7 +50,8 @@ export const DefaultVisibleExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   ),
 ];
 
-export const DisbursementVoucherFrozenDetailColumnIds = new Set<ExpenseEntryColumnId>(["partyName", "disbursementType"]);
+// Party Code (hidden by default), Party Name and Disbursement Type stay first, in that order.
+export const DisbursementVoucherFrozenDetailColumnIds = new Set<ExpenseEntryColumnId>(["partyCode", "partyName", "disbursementType"]);
 export const ProtectedExpenseEntryColumnIds = new Set<ExpenseEntryColumnId>(["disbursementType", "amount"]);
 
 export const DisbursementAccountingGridTaxRateOptions = ["0%", "1%", "2%", "5%", "12%"];
@@ -135,6 +136,16 @@ export const DefaultExpenseEntryColumnWidths: Record<ExpenseEntryColumnId, numbe
   refId: 115,
 };
 
+// Cash Advance copies show five columns; wider defaults so they fill the grid.
+export const DisbursementVoucherCashAdvanceDetailColumnWidths: Record<ExpenseEntryColumnId, number> = {
+  ...DefaultExpenseEntryColumnWidths,
+  partyName: 240,
+  disbursementType: 260,
+  amount: 180,
+  particulars: 360,
+  refId: 180,
+};
+
 export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
   "accountCode",
   "accountName",
@@ -196,7 +207,9 @@ export const AccountingPartyFallbackValuePrefix = "entry-party:";
 export const MultiCheckColumnIds = new Set<string>(["checkNo", "checkStatus", "checkDate"]);
 
 export const DisbursementVoucherDetailTablePreferencesStorageKey = "gr8books:disbursement-voucher:detail-table-preferences-v2";
-export const DisbursementVoucherCashAdvanceDetailTablePreferencesStorageKey = `${DisbursementVoucherDetailTablePreferencesStorageKey}:cash-advance`;
+// v4: copied Cash Advance rows show Party, Disbursement Type (read-only Account Title), Amount, Particulars and Reference;
+// Account Code/Title columns belong to Accounting Entries.
+export const DisbursementVoucherCashAdvanceDetailTablePreferencesStorageKey = `${DisbursementVoucherDetailTablePreferencesStorageKey}:cash-advance:v4`;
 export const DisbursementVoucherAccountingTablePreferencesStorageKey = "gr8books:disbursement-voucher:accounting-table-preferences";
 export const CashDisbursementAccountingGridSessionStorageKey = "cash-disbursement-accounting-grid";
 

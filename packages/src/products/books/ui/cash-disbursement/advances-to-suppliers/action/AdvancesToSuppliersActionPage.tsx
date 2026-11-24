@@ -13,7 +13,6 @@ import type { DisbursementType } from "@gr8books/frontend/products/books/types/f
 import type { AdvancesToSuppliersActionMode } from "@gr8books/frontend/products/books/types/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { AdvancesToSuppliersActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersActionHeader";
-import { ModuleStickyActionHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 import { AdvancesToSuppliersApprovalAuditSection } from "@gr8books/frontend/products/books/ui/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersApprovalAuditSection";
 import { AdvancesToSuppliersDetailsFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersDetailsFields";
 import { AdvancesToSuppliersNotFound } from "@gr8books/frontend/products/books/ui/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersNotFound";
@@ -61,9 +60,7 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
   return (
     <>
       <section className="grid gap-5">
-        <ModuleStickyActionHeader>
         <AdvancesToSuppliersActionHeader page={page} onPreview={() => page.setIsPreviewOpen(true)} />
-        </ModuleStickyActionHeader>
         <AdvancesToSuppliersDetailsFields
             canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
             canAddPartyName={partyStore.permissions.canCreate}

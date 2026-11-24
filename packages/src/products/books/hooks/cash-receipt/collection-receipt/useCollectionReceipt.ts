@@ -74,7 +74,7 @@ export function useCollectionReceiptStore<
   TReceipt = Parameters<typeof mapApiCollectionReceipt>[0],
 >(selector?: (state: CollectionReceiptStoreState) => TSelected, config: CollectionReceiptModuleConfig<TReceipt> = {}) {
   const queryClient = useQueryClient();
-  const receiptLabel = config.receiptLabel ?? "Collection receipt";
+  const receiptLabel = config.receiptLabel ?? "Collection Receipt";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<CollectionReceiptRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -154,9 +154,15 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   onSaved?: (record: CollectionReceiptRecord) => void,
   config: CollectionReceiptModuleConfig<TReceipt> = {},
 ) {
-  const assistantDraft = useSearchParams().get("assistant") === "1";
+  const searchParams = useSearchParams();
+  const assistantDraft = searchParams.get("assistant") === "1";
+  // Source-driven Add pages (Cash Advance refund, Service Invoice, AI assistant prefill) never persist
+  // a draft: copied data must not be restored later on a plain "Add" after the source was settled.
+  const isSourceDrivenAdd = mode === CollectionReceiptAddMode && (
+    assistantDraft || Boolean(searchParams.get("sourceCaNo") || searchParams.get("assistantSourceCode") || searchParams.get("source"))
+  );
   const queryClient = useQueryClient();
-  const receiptLabel = config.receiptLabel ?? "Collection receipt";
+  const receiptLabel = config.receiptLabel ?? "Collection Receipt";
   const transactionNumberCode = config.transactionNumberCode ?? "CR";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -181,12 +187,13 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
     : JSON.stringify(values) !== JSON.stringify(initialValues);
   const draft = useModuleDraft({
-    enabled: mode === CollectionReceiptAddMode || (mode === "edit" && loadedRecord?.id === recordId),
-    restoreOnMount: !assistantDraft,
+    enabled: !isSourceDrivenAdd && (mode === CollectionReceiptAddMode || (mode === "edit" && loadedRecord?.id === recordId)),
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-receipt:collection-receipt", recordId }),
     restoreValues: restoreDraftValues,
+    // Legacy Add drafts holding a copied Cash Advance refund are dropped instead of restored.
+    shouldDiscard: mode === CollectionReceiptAddMode ? (draftValues) => Boolean(draftValues.cashAdvanceRefundNo) : undefined,
     setValues,
     values,
   });
@@ -301,6 +308,8 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     if (recordIds.length === 0) {
       return;
     }
+    // Copied source data is never kept as a draft.
+    if (mode === CollectionReceiptAddMode) draft.suspend();
 
     const availableCopyRecords = config.copyFromRecords ?? CollectionReceiptCopyFromRecords;
     const selectedRecords = availableCopyRecords.filter((record) => recordIds.includes(record.id));
@@ -365,7 +374,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
           const nextValues = createCollectionReceiptFormValuesFromRecord(nextRecord);
           setValues(nextValues);
           setInitialValues(nextValues);
-          draft.clearDraft();
+          if (mode === CollectionReceiptAddMode) draft.suspend(); else draft.clearDraft();
           toast.error(`${receiptLabel} was saved as a draft, but could not be sent for approval.`);
           return;
         }
@@ -377,9 +386,9 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       setInitialValues(nextValues);
       draft.clearDraft();
 
-      toast.success(saveAsDraft
-        ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : `${receiptLabel} ${nextRecord.status === "For Approval" ? "submitted for approval" : "saved"}.`);
+      toast.success(nextRecord.status === "For Approval"
+        ? `${receiptLabel} submitted for approval.`
+        : `${receiptLabel} ${mode === "edit" ? "updated" : "created"} successfully.`);
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       onSaved?.(nextRecord);
       return nextRecord;

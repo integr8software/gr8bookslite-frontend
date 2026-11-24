@@ -4,11 +4,14 @@ export const CashAdvanceQueryKeys = {
   cashAdvanceSource: (activeCompanyId: number | null, activeBranchId: number | null, cashAdvanceNo: string) =>
     ["cash-advance-workflow", "source", activeCompanyId, activeBranchId, cashAdvanceNo] as const,
   settlement: (id: string) => ["cash-advance", id, "settlement"] as const,
-  disbursementTypeOptions: () => ["cash-disbursement", "cash-advance", "disbursement-type-options"] as const,
+  advanceAccountOptions: () => ["cash-disbursement", "cash-advance", "advance-account-options"] as const,
   all: ["cash-advance"] as const,
   records: (companyId?: number | null) => [...CashAdvanceQueryKeys.all, "records", companyId] as const,
   record: (id: string) => [...CashAdvanceQueryKeys.all, "record", id] as const,
   transactionNo: () => [...CashAdvanceQueryKeys.all, "transaction-no"] as const,
+  /** Cash Advance Types offered on the Cash Advance form. */
+  types: () => [...CashAdvanceQueryKeys.all, "types"] as const,
+  settings: (companyId: number | null, branchUnitId: number | null) => [...CashAdvanceQueryKeys.all, "settings", companyId, branchUnitId] as const,
   employeeBalances: (companyId: number | null, branchUnitId: number | null, cashAdvanceTypeId: string, partyCodes: string[], excludeId?: string) =>
     [...CashAdvanceQueryKeys.all, "employee-balances", companyId, branchUnitId, cashAdvanceTypeId, partyCodes, excludeId ?? ""] as const,
   settlementCandidates: (purpose: "REFUND" | "REIMBURSEMENT", companyId: number | null, branchUnitId: number | null, documentType?: "AR" | "CR" | "OR" | "CV" | "DV") =>

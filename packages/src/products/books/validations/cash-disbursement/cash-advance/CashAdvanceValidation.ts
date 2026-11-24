@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import {
+  describeCashAdvanceLimitBlock,
+  describeCashAdvanceLimitFieldError,
+  describeCashAdvanceLimitWarning,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceLimitData";
+import type { CashAdvanceLimitSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceLimitTypes";
 import { CashAdvanceStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import type {
   CashAdvanceFormErrors,
@@ -74,24 +80,21 @@ export function validateCashAdvanceForm(values: CashAdvanceFormValues): CashAdva
   return errors;
 }
 
-// Uses the Advance Recipient's server-computed Cash Advance Balance: the applicable limit less outstanding
-// advances, already excluding the record being edited. An empty balance means no limit applies.
-export function getCashAdvanceAvailabilityWarning(values: CashAdvanceFormValues): string | null {
-  const available = values.cashAdvanceBalance?.trim() ?? "";
-  if (!available || !values.partyCode.trim()) return null;
-  return parseMoneyNumberInput(values.amount) > parseMoneyNumberInput(available)
-    ? `${values.partyName || "The Advance Recipient"} has a Cash Advance Amount that exceeds the Cash Advance Balance.`
-    : null;
+/**
+ * Blocking limit message for a submission under the "Do not allow submission above limit"
+ * policy; null when submission may proceed (drafts are never blocked). The backend repeats
+ * this check inside the submission transaction.
+ */
+export function getCashAdvanceLimitSubmissionError(summary: CashAdvanceLimitSummary | null, formatMoney: (value: number) => string): string | null {
+  return summary?.isBlocking ? describeCashAdvanceLimitBlock(summary, formatMoney) : null;
 }
 
-export function validateCashAdvanceAmountsWithinBalances(values: CashAdvanceFormValues) {
-  const warning = getCashAdvanceAvailabilityWarning(values);
-  if (warning) {
-    return {
-      isValid: false,
-      message: warning,
-    };
-  }
+/** Short Cash Advance Amount field error for a blocked submission; null when submission may proceed. */
+export function getCashAdvanceLimitFieldError(summary: CashAdvanceLimitSummary | null): string | null {
+  return summary?.isBlocking ? describeCashAdvanceLimitFieldError(summary) : null;
+}
 
-  return { isValid: true, message: null };
+/** Warning the submitter must confirm under the "Allow submission with warning" policy. */
+export function getCashAdvanceLimitWarning(summary: CashAdvanceLimitSummary | null, formatMoney: (value: number) => string): string | null {
+  return summary?.requiresAcknowledgement ? describeCashAdvanceLimitWarning(summary, formatMoney) : null;
 }

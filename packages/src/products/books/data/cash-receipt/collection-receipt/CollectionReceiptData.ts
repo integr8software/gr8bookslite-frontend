@@ -84,6 +84,7 @@ export function applyCopyFromRecordToCollectionReceiptForm(
       ? record.lineEntries.map((entry) => ({ ...entry }))
       : [
           createBlankCollectionReceiptLineEntry({
+          accountId: record.accountId || "",
           accountCode: record.accountCode || "",
           accountTitle: record.accountTitle || "",
             collectionType: record.collectionType || "",
@@ -99,8 +100,10 @@ export function applyCopyFromRecordToCollectionReceiptForm(
             referenceNo: record.sourceNo,
             vatType: record.vatType || "",
             vatPercent: record.vatPercent || "0",
-            cwtCode: record.cwtCode || "",
-            cwtPercent: record.cwtPercent || "0",
+            // CWT already deducted on the Sales Invoice: do not withhold it again on the collection.
+            cwtCode: Number(record.invoiceCwtAmount) > 0 ? "" : record.cwtCode || "",
+            cwtPercent: Number(record.invoiceCwtAmount) > 0 ? "0" : record.cwtPercent || "0",
+            invoiceCwtRecorded: Number(record.invoiceCwtAmount) > 0,
             particulars: record.source === "Sales Invoice" && /^service fees$/i.test((record.particulars || record.remarks || "").trim())
               ? `Collection of ${record.sourceNo}` : record.particulars || record.remarks || "",
             responsibilityCenter: record.responsibilityCenter || "",
@@ -168,6 +171,7 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
     return [
       createBlankCollectionReceiptLineEntry({
         id: `copied-line-${record.id}-${index}-${Date.now()}`,
+          accountId: record.accountId || "",
           accountCode: record.accountCode || "",
           accountTitle: record.accountTitle || "",
         collectionType: record.collectionType || "",
@@ -183,8 +187,9 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
         referenceNo: record.sourceNo,
         vatType: record.vatType || "",
         vatPercent: record.vatPercent || "0",
-        cwtCode: record.cwtCode || "",
-        cwtPercent: record.cwtPercent || "0",
+        cwtCode: Number(record.invoiceCwtAmount) > 0 ? "" : record.cwtCode || "",
+        cwtPercent: Number(record.invoiceCwtAmount) > 0 ? "0" : record.cwtPercent || "0",
+        invoiceCwtRecorded: Number(record.invoiceCwtAmount) > 0,
         particulars: record.source === "Sales Invoice" && /^service fees$/i.test((record.particulars || record.remarks || "").trim())
           ? `Collection of ${record.sourceNo}` : record.particulars || record.remarks || "",
         responsibilityCenter: record.responsibilityCenter || "",
@@ -617,4 +622,16 @@ export function getCashAdvanceReference(referenceText: string) {
       .join(":")
       .trim() ?? ""
   );
+}
+
+/**
+ * Reference the receipt workflow tracker uses to find the source chain (SQ → SO → DR → SI, or SQS → SVI).
+ * The saved reference wins; a receipt opened from a source record falls back to that record's number.
+ */
+export function resolveReceiptWorkflowReferenceNo(
+  referenceNo: string | null | undefined,
+  linkedSourceNo?: string | null,
+  urlSourceNo?: string | null,
+) {
+  return [referenceNo, linkedSourceNo, urlSourceNo].map((value) => value?.trim() ?? "").find(Boolean) ?? "";
 }

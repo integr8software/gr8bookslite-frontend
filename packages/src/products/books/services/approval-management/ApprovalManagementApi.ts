@@ -36,6 +36,7 @@ type UpsertApprovalWorkflowResponse = {
 
 type ApprovalTransactionsResponse = {
   transactions: ApprovalTransactionApiRecord[];
+  historyTransactions?: ApprovalTransactionApiRecord[];
 };
 
 export type ApprovalTransactionHistoryEvent = {
@@ -44,6 +45,30 @@ export type ApprovalTransactionHistoryEvent = {
   actor: string;
   createdAt: string;
   remarks: string;
+};
+
+export type ApprovalTransactionAuditEvent = {
+  id: string;
+  action: string;
+  label: string;
+  actorName: string;
+  description: string;
+  createdAt: string;
+};
+
+export type ApprovalTransactionAuditTrail = {
+  events: ApprovalTransactionAuditEvent[];
+  total: number;
+};
+
+export type ApprovalOutcomeNotificationRecord = {
+  id: string;
+  title: string;
+  body: string;
+  moduleScope: string;
+  referenceId: string;
+  isRead: boolean;
+  createdAt: string;
 };
 
 type UpsertApprovalWorkflowPayload = {
@@ -108,19 +133,59 @@ export async function InactivateApprovalManagementWorkflow(workflowId: string) {
   return mapApprovalWorkflowApiRecord(response);
 }
 
+export async function GetApprovalTransactionInbox() {
+  const response = await OrvalApiClient<ApprovalTransactionsResponse>({
+    method: "GET",
+    url: "/api/v1/system-administration/approval-management/transactions/inbox",
+  });
+
+  return {
+    historyTransactions: response.historyTransactions ?? [],
+    transactions: response.transactions,
+  };
+}
+
 export async function GetApprovalTransactions() {
   const response = await OrvalApiClient<ApprovalTransactionsResponse>({
     method: "GET",
     url: "/api/v1/system-administration/approval-management/transactions",
   });
-
   return response.transactions;
+}
+
+export async function GetApprovalOutcomeNotifications() {
+  const response = await OrvalApiClient<{ notifications: ApprovalOutcomeNotificationRecord[] }>({
+    method: "GET",
+    url: "/api/v1/system-administration/approval-management/notifications",
+  });
+  return response.notifications;
+}
+
+export async function MarkApprovalOutcomeNotificationRead(notificationId: string) {
+  return OrvalApiClient<{ message: string }>({
+    method: "PATCH",
+    url: `/api/v1/system-administration/approval-management/notifications/${encodeURIComponent(notificationId)}/read`,
+  });
+}
+
+export async function MarkAllApprovalOutcomeNotificationsRead() {
+  return OrvalApiClient<{ updatedCount: number }>({
+    method: "PATCH",
+    url: "/api/v1/system-administration/approval-management/notifications/read-all",
+  });
 }
 
 export async function GetApprovalTransactionHistory({ moduleId, referenceId }: { moduleId: string; referenceId: string }) {
   return OrvalApiClient<ApprovalTransactionHistoryEvent[]>({
     method: "GET",
     url: `/api/v1/system-administration/approval-management/transactions/${encodeURIComponent(moduleId)}/${encodeURIComponent(referenceId)}/history`,
+  });
+}
+
+export async function GetApprovalTransactionAuditTrail({ moduleId, referenceId }: { moduleId: string; referenceId: string }) {
+  return OrvalApiClient<ApprovalTransactionAuditTrail>({
+    method: "GET",
+    url: `/api/v1/system-administration/approval-management/transactions/${encodeURIComponent(moduleId)}/${encodeURIComponent(referenceId)}/audit-trail`,
   });
 }
 
@@ -142,6 +207,20 @@ export async function DisapproveApprovalTransaction({
   transactionId: string;
 }) {
   return approvalManagementControllerDisapproveTransactionV1(encodeURIComponent(transactionId), data) as Promise<ApprovalTransactionApiRecord>;
+}
+
+export async function ReturnApprovalTransactionForRevision({
+  data,
+  transactionId,
+}: {
+  data: ApprovalManagementControllerApproveTransactionV1MutationBody;
+  transactionId: string;
+}) {
+  return OrvalApiClient<ApprovalTransactionApiRecord>({
+    method: "POST",
+    url: `/api/v1/system-administration/approval-management/transactions/${encodeURIComponent(transactionId)}/return-for-revision`,
+    data,
+  });
 }
 
 function mapApprovalWorkflowApiRecord(workflow: ApprovalWorkflowApiRecord): ApprovalManagementRecord {

@@ -3,6 +3,7 @@ import { OrvalApiClient } from "@gr8books/frontend/shared/services/api/OrvalApiC
 import type {
   ApiSalesInvoiceStatus,
   SalesInvoiceFormValues,
+  SalesInvoiceNumberRegister,
   SalesInvoiceRecord,
   SalesInvoiceStatus,
 } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
@@ -57,6 +58,23 @@ export async function updateSalesInvoiceStatus(id: string, status: SalesInvoiceS
     data: { status },
   });
   return mapSalesInvoice(response.invoice);
+}
+
+export async function voidSalesInvoice(id: string, reason: string) {
+  const response = await OrvalApiClient<{ invoice: ApiSalesInvoice }>({
+    url: `/sales/sales-invoice/${encodeURIComponent(id)}/void`,
+    method: "PATCH",
+    data: { reason },
+  });
+  return mapSalesInvoice(response.invoice);
+}
+
+export async function fetchSalesInvoiceNumberRegister(branchUnitId: number) {
+  return OrvalApiClient<SalesInvoiceNumberRegister>({
+    url: "/sales/sales-invoice/number-register",
+    method: "GET",
+    params: { branchUnitId },
+  });
 }
 
 function normalizeSalesInvoiceStatus(status: string): SalesInvoiceStatus {

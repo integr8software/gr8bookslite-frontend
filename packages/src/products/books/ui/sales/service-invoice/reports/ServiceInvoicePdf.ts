@@ -153,7 +153,7 @@ function createTotalsTable(values: ServiceInvoiceFormValues): TableCell {
 			body: [
 				totalRow("Amount", values.grossAmount),
 				totalRow("VAT Amount", values.vatAmount),
-				totalRow("EWT Amount", values.ewtAmount),
+				totalRow("CWT Amount", values.ewtAmount),
 				totalRow("Net Amount", values.netAmount),
 			],
 		},

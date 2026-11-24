@@ -184,7 +184,10 @@ export const JournalVoucherFwtTaxType = "FWT";
 
 export const JournalVoucherDefaultStatus = ["ACTIVE"] as const;
 
-export const JournalVoucherExpensesToLiquidateTitle = "Expenses to Liquidate";
+export const JournalVoucherLiquidationDetailsTitle = "Liquidation Details";
+export const JournalVoucherLiquidationVendorNameLabel = "Vendor Name";
+/** Cash Advance liquidation details label the expense column by its Disbursement Type. */
+export const JournalVoucherLiquidationDisbursementTypeLabel = "Disbursement Type";
 
 export const JournalVoucherLiquidationSummaryTitle = "Cash Advance Liquidation Summary";
 

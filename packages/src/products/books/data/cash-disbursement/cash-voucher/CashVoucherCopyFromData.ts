@@ -20,11 +20,17 @@ export const PaymentVoucherCopyPrefixes = {
   RevolvingFundReplenishment: "RFR",
 } as const;
 
-type ReferencedVoucherEntry = { id: string; refId?: string; cashAdvanceDetailId?: string; copiedFrom?: "Cash Advance"; debit?: number; credit?: number; taxDetails?: { refId?: string } };
+type ReferencedVoucherEntry = { id: string; refId?: string; cashAdvanceDetailId?: string; copiedFrom?: "Cash Advance"; particulars?: string; remarks?: string; debit?: number; credit?: number; taxDetails?: { refId?: string } };
 
 export function isCashAdvanceReleaseEntry(entry: ReferencedVoucherEntry) {
   return entry.copiedFrom === "Cash Advance" || Boolean(entry.cashAdvanceDetailId) ||
     [entry.refId, entry.taxDetails?.refId].some((reference) => /^(CA:|CA-DETAIL:)/i.test(reference?.trim() ?? ""));
+}
+
+/** Copied Cash Advance release or reimbursement rows. Their account is fixed; only Amount and Particulars are editable. */
+export function isCashAdvanceSettlementEntry(entry: ReferencedVoucherEntry) {
+  return isCashAdvanceReleaseEntry(entry) ||
+    [entry.refId, entry.taxDetails?.refId].some((reference) => /^CA-REIMBURSEMENT:/i.test(reference?.trim() ?? ""));
 }
 
 export function isPaymentVoucherSourceLockedEntry(entry: ReferencedVoucherEntry) {
@@ -42,8 +48,9 @@ export function preservePaymentVoucherSourceEntries<TEntry extends ReferencedVou
   const result = nextEntries.map((entry) => {
     const original = lockedById.get(entry.id);
     if (!original) return entry;
-    return isCashAdvanceReleaseEntry(original)
-      ? { ...original, debit: entry.debit, credit: entry.credit, taxDetails: entry.taxDetails }
+    // Copied Cash Advance rows keep their edited Amount and Particulars; everything else stays as copied.
+    return isCashAdvanceSettlementEntry(original)
+      ? { ...original, debit: entry.debit, credit: entry.credit, taxDetails: entry.taxDetails, particulars: entry.particulars, remarks: entry.remarks }
       : original;
   });
   const nextIds = new Set(result.map((entry) => entry.id));

@@ -358,3 +358,16 @@ export function getDisbursementVoucherStatusDialogCopy(
     tone: "warning" as const,
   };
 }
+
+// Disbursement Voucher Totals rows. Labels double as keys in saved column settings.
+export const DisbursementVoucherTotalsRowLabels = {
+  netOfVat: "Net of VAT",
+  vat: "VAT",
+  grossAmount: "Gross Amount",
+  withholding: "Expanded Withholding Tax",
+} as const;
+
+export const DisbursementVoucherTotalsNetDisbursementLabel = "Net Disbursement";
+
+// Bumped when the totals rows changed; old saved settings list labels that no longer exist.
+export const DisbursementVoucherTotalsCustomizationKey = "disbursement-voucher:visible-totals:v2";

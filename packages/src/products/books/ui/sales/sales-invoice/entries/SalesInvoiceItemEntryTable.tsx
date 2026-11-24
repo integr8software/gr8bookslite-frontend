@@ -2,14 +2,19 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { createBlankSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import { recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
+import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { SalesInvoiceLineItem } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
+import type { SalesInvoiceReceiptLineBalance, SalesInvoiceVatContext } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import {
   ModuleDataEntry,
   type ModuleDataEntryClearAction,
   type ModuleDataEntryExportOption,
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
-import { createSalesInvoiceItemColumns } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/entries/SalesInvoiceEntryColumns";
+import {
+  createSalesInvoiceItemColumns,
+  type SalesInvoiceDiscountControls,
+} from "@gr8books/frontend/products/books/ui/sales/sales-invoice/entries/SalesInvoiceEntryColumns";
 import {
   calculateSalesInvoiceItemEntrySummary,
   createSalesInvoiceColumnOptions,
@@ -18,13 +23,25 @@ import {
 
 type SalesInvoiceItemEntryTableProps = {
   isReadonly: boolean;
+  receiptLineBalances?: Record<string, SalesInvoiceReceiptLineBalance>;
   rows: SalesInvoiceLineItem[];
   title: ReactNode;
+  vatContext?: SalesInvoiceVatContext;
+  discountControls?: SalesInvoiceDiscountControls;
   onRowsChange: (rows: SalesInvoiceLineItem[]) => void;
 };
 
-export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, title }: SalesInvoiceItemEntryTableProps) {
+export function SalesInvoiceItemEntryTable({
+  discountControls,
+  isReadonly,
+  onRowsChange,
+  receiptLineBalances,
+  rows,
+  title,
+  vatContext,
+}: SalesInvoiceItemEntryTableProps) {
   const sellableItems = useItemManagementStore(selectSellableItems);
+  const discountOptions = useDiscountMaintenanceStore((state) => state.discounts);
   const [visibleColumnIds, setVisibleColumnIds] = useState(() => new Set(SalesInvoiceDefaultItemColumnIds));
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesInvoiceLineItem>) => {
@@ -33,8 +50,8 @@ export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, tit
     [onRowsChange, rows],
   );
   const columns = useMemo(
-    () => createSalesInvoiceItemColumns(isReadonly, updateEntry, sellableItems),
-    [isReadonly, sellableItems, updateEntry],
+    () => createSalesInvoiceItemColumns(isReadonly, updateEntry, sellableItems, receiptLineBalances, vatContext, discountOptions, discountControls),
+    [discountControls, discountOptions, isReadonly, receiptLineBalances, sellableItems, updateEntry, vatContext],
   );
   const columnOptions = useMemo(() => createSalesInvoiceColumnOptions(columns, columns.map((column) => column.id)).map((option) => ({ ...option, isVisible: visibleColumnIds.has(option.id) })), [columns, visibleColumnIds]);
   const summary = useMemo(() => calculateSalesInvoiceItemEntrySummary(rows), [rows]);
@@ -154,4 +171,4 @@ const EntryExportOptions = [
   { id: "pdf", label: "PDF", onSelect: () => undefined },
 ] satisfies ModuleDataEntryExportOption[];
 
-const SalesInvoiceDefaultItemColumnIds = ["itemCode", "name", "uom", "quantity", "price", "discount", "vatAmount", "ewtType", "ewtAmount", "lineTotal"];
+const SalesInvoiceDefaultItemColumnIds = ["itemCode", "name", "uom", "quantity", "drQty", "unservedDrQty", "price", "discountMaintenanceId", "discountValueType", "discountRate", "discount", "vatRate", "vatAmount", "ewtType", "ewtAmount", "lineTotal", "netAmount"];

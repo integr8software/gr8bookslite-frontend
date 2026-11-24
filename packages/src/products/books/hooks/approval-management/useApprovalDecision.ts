@@ -51,12 +51,25 @@ export function useApprovalDecision({
       (item.referenceId === referenceId || item.referenceNo === referenceNo),
   );
 
-  async function decide(action: "approve" | "disapprove", remarks: string, cashAdvanceRows?: CashAdvanceRowApproval[]) {
+  async function decide(
+    action: "approve" | "disapprove",
+    remarks: string,
+    cashAdvanceRows?: CashAdvanceRowApproval[],
+    options: { limitExceptionAcknowledged?: boolean } = {},
+  ) {
     if (!transaction?.canUpdateStatus) return false;
 
     setIsPending(true);
     try {
-      const payload = { transactionId: transaction.id, data: { remarks: remarks.trim() || null, ...(action === "approve" && cashAdvanceRows !== undefined ? { cashAdvanceRows } : {}) } };
+      const payload = {
+        transactionId: transaction.id,
+        data: {
+          remarks: remarks.trim() || null,
+          ...(action === "approve" && cashAdvanceRows !== undefined ? { cashAdvanceRows } : {}),
+          // A Cash Advance submitted above a limit needs the approver's explicit acknowledgement.
+          ...(action === "approve" && options.limitExceptionAcknowledged ? { limitExceptionAcknowledged: true } : {}),
+        },
+      };
       const updatedTransaction = action === "approve"
         ? await ApproveApprovalTransaction(payload)
         : await DisapproveApprovalTransaction(payload);

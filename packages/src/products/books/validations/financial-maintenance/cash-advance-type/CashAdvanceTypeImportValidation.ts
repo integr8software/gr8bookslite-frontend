@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  CashAdvanceTypeCashDisbursementMethod,
+  CashAdvanceTypeCashDisbursementMethodName,
+} from "@gr8books/frontend/products/books/constants/financial-maintenance/cash-advance-type/CashAdvanceTypeConstants";
 import type {
   CashAdvanceTypeImportCellErrors,
   CashAdvanceTypeImportColumnId,
@@ -12,7 +16,7 @@ import {
 } from "@gr8books/frontend/products/books/validations/financial-maintenance/cash-advance-type/CashAdvanceTypeValidation";
 
 export const CashAdvanceTypeImportSchema = z.object({
-  advanceAccount: z.string().trim().min(1, "Advance Account is required."),
+  advanceAccount: z.string().trim().min(1, "Advance Disbursement Type is required."),
   code: z.string().trim().max(120, "Code is too long."),
   name: z.string().trim().min(1, "Name is required.").max(150, "Name is too long."),
   description: z.string().trim().max(500, "Description is too long."),
@@ -71,19 +75,22 @@ export function validateCashAdvanceTypeImportRows(
     const term = row.values.liquidationTerm.trim() ? findCashAdvanceTypeImportTerm(row.values.liquidationTerm, lookups.terms) : null;
     if (term === undefined) addError("liquidationTerm", `Liquidation Term "${row.values.liquidationTerm}" was not found.`);
 
-    const payment = row.values.defaultPaymentMethod.trim()
+    const isCashDisbursement = normalize(row.values.defaultPaymentMethod) === normalize(CashAdvanceTypeCashDisbursementMethodName);
+    const payment = row.values.defaultPaymentMethod.trim() && !isCashDisbursement
       ? findCashAdvanceTypeImportPaymentMethod(row.values.defaultPaymentMethod, lookups.paymentTypes)
       : null;
-    if (payment === undefined) addError("defaultPaymentMethod", `Payment Method "${row.values.defaultPaymentMethod}" was not found.`);
+    if (payment === undefined) addError("defaultPaymentMethod", `Disbursement Method "${row.values.defaultPaymentMethod}" was not found.`);
 
     const advanceAccounts = lookups.advanceAccounts.filter((account) =>
-      account.value === row.values.advanceAccount.trim() || normalize(account.name) === normalize(row.values.advanceAccount));
-    if (advanceAccounts.length !== 1) addError("advanceAccount", "Select a unique active Advance Account by name or ID.");
+      account.value === row.values.advanceAccount.trim() ||
+      normalize(account.name) === normalize(row.values.advanceAccount) ||
+      normalize(account.code) === normalize(row.values.advanceAccount));
+    if (advanceAccounts.length !== 1) addError("advanceAccount", "Select a unique active posting account by title, code or ID.");
     const hasErrors = Object.values(cellErrors).some((errors) => Boolean(errors?.length));
     const value =
       parsed.success && !hasErrors
         ? {
-            advanceDisbursementTypeId: advanceAccounts[0]?.value ?? null,
+            advanceAccountId: advanceAccounts[0]?.value ?? null,
             code: parsed.data.code,
             name: parsed.data.name,
             description: parsed.data.description,
@@ -91,6 +98,7 @@ export function validateCashAdvanceTypeImportRows(
             limit: parsed.data.limit,
             dueDateBasis: parsed.data.dueDateBasis || null,
             defaultPaymentTypeId: payment ? String(payment.value) : null,
+            defaultDisbursementMethod: isCashDisbursement ? CashAdvanceTypeCashDisbursementMethod : null,
             status: parsed.data.status,
           }
         : undefined;

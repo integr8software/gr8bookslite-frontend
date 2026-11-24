@@ -27,7 +27,15 @@ export function usePurchaseRequestListPage() {
   const [dateRange, setDateRangeState] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRangeState] = useState<AmountRangeValue>({ from: "", to: "" });
   const [statusFilter, setStatusFilterState] = useState("all");
+  const [requestorFilter, setRequestorFilterState] = useState("all");
   const [sorting, setSorting] = useState<SortingState>([{ id: "prDate", desc: true }]);
+
+  const requestorFilterOptions = useMemo(() => {
+    const names = [...new Set(requests.map((request) => request.requestorName.trim()).filter(Boolean))].sort((first, second) =>
+      first.localeCompare(second),
+    );
+    return [{ label: "All", value: "all" }, ...names.map((name) => ({ label: name, value: name }))];
+  }, [requests]);
 
   const filteredRequests = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -42,21 +50,23 @@ export function usePurchaseRequestListPage() {
           request.status,
           request.projectCode,
           request.projectName,
+          request.requestorName,
           request.remarks,
         ]
           .join(" ")
           .toLowerCase()
           .includes(normalizedQuery) &&
         (statusFilter === "all" || request.status === statusFilter) &&
+        (requestorFilter === "all" || request.requestorName.trim() === requestorFilter) &&
         isDateInRange(request.prDate, dateRange) &&
         isAmountInRange(getPurchaseRequestTotal(request), amountRange),
     );
-  }, [amountRange, dateRange, query, requests, statusFilter]);
+  }, [amountRange, dateRange, query, requestorFilter, requests, statusFilter]);
   const columns = useMemo<ColumnDef<PurchaseRequestRecord>[]>(
     () => [
       createColumn("transNo", "PR No.", "w-[9%]"),
       createColumn("prDate", "Date", "w-[8%]"),
-      createColumn("preparedBy", "Requested By", "w-[10%]"),
+      createColumn("requestorName", "Requestor", "w-[10%]"),
       createColumn("forDepartment", "Department / RC", "w-[11%]"),
       createColumn("vceName", "Supplier", "w-[8%]"),
       createColumn("purchaseType", "Purchase Type", "w-[11%]"),
@@ -110,6 +120,11 @@ export function usePurchaseRequestListPage() {
     table.setPageIndex(0);
   }
 
+  function setRequestorFilter(value: string) {
+    setRequestorFilterState(value);
+    table.setPageIndex(0);
+  }
+
   function setDateRange(value: DateRangeValue) {
     setDateRangeState(value);
     table.setPageIndex(0);
@@ -131,8 +146,11 @@ export function usePurchaseRequestListPage() {
     lastSyncedAt,
     query,
     refreshRecords,
+    requestorFilter,
+    requestorFilterOptions,
     setAmountRange,
     setDateRange,
+    setRequestorFilter,
     setStatusFilter,
     statusFilter,
     table,

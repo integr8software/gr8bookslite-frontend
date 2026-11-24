@@ -55,6 +55,8 @@ export function createOfficialReceiptCollectionColumns(
   onAddParty?: () => void,
   onAddCollectionType?: (rowId: string) => void,
   onAddResponsibilityCenter?: (rowId: string) => void,
+  /** When set (copy-from receipts), only these columns stay editable. */
+  editableColumnIds?: ReadonlySet<OfficialReceiptCollectionColumnId>,
 ): ModuleDataEntryColumn<OfficialReceiptLineEntry>[] {
   return columnOrder
     .filter((columnId) => visibleColumnIds.includes(columnId) && columnId !== "partyCode")
@@ -65,7 +67,7 @@ export function createOfficialReceiptCollectionColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row, _rowIndex, context) => renderCollectionCell(row, columnId, context, isReadonly, onUpdateEntry, collectionTypeOptions, vatTypeOptions, cwtCodeOptions, vatTaxes, cwtCodes, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage, onAddParty, onAddCollectionType, onAddResponsibilityCenter),
+      renderCell: (row, _rowIndex, context) => renderCollectionCell(row, columnId, context, isReadonly || Boolean(editableColumnIds && !editableColumnIds.has(columnId)), onUpdateEntry, collectionTypeOptions, vatTypeOptions, cwtCodeOptions, vatTaxes, cwtCodes, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage, onAddParty, onAddCollectionType, onAddResponsibilityCenter),
     }));
 }
 
@@ -108,6 +110,10 @@ function renderCollectionCell(
 ) {
   switch (columnId) {
     case "collectionType":
+      // A copied line without a Collection Type (e.g. a Cash Advance refund) shows its copied account.
+      if (isReadonly && !row.collectionType && row.accountTitle) {
+        return <ModuleDataEntryReadonlyCell value={row.accountTitle} />;
+      }
       return (
         <OfficialReceiptEntryDropdown
           addAction={!isReadonly && onAddCollectionType ? { label: "Add Collection Type", onClick: () => onAddCollectionType(row.id) } : undefined}
@@ -117,8 +123,14 @@ function renderCollectionCell(
           value={row.collectionType}
           onChange={(collectionType) => {
             const account = collectionTypeOptions.find((option) => option.value === collectionType);
+            // Collection Type is optional: clearing it keeps a line's own saved account (e.g. a Cash Advance refund).
+            if (!collectionType && row.accountId) {
+              onUpdateEntry(row.id, { collectionType: "" });
+              return;
+            }
             onUpdateEntry(row.id, {
               collectionType,
+              accountId: "",
               accountCode: account?.accountCode ?? "",
               accountTitle: account?.accountTitle ?? "",
             });

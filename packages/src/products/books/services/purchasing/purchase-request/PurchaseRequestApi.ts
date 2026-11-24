@@ -21,6 +21,7 @@ import type {
   PurchaseRequestRecord,
   PurchaseRequestStatus,
 } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 
 export async function fetchPurchaseRequests(): Promise<PurchaseRequestRecord[]> {
   const response = await purchaseRequestControllerFindAllV1({ page: 1, limit: 100 });
@@ -33,10 +34,41 @@ export async function fetchPurchaseRequestTypes(): Promise<string[]> {
   return response.purchaseTypes.filter((option) => option.status === "ACTIVE").map((option) => option.name);
 }
 
+export type PurchaseRequestRequestorContext = {
+  allowRequestorOverride: boolean;
+  defaultRequestor: { partyId: string; partyCode: string; partyName: string };
+};
+
+type PurchaseRequestRequestorContextResponse = {
+  allowRequestorOverride: boolean;
+  defaultRequestor: { partyId: string | null; partyCode: string | null; partyName: string | null };
+};
+
+// Requestor fields are not in the generated client yet; regenerate with `pnpm api:generate` to type them.
+type PurchaseRequestRequestorResponseFields = {
+  requestorPartyId?: string | null;
+  requestorCode?: string | null;
+  requestorName?: string | null;
+};
+
+export async function fetchPurchaseRequestRequestorContext(branchUnitId?: number | null): Promise<PurchaseRequestRequestorContext> {
+  const { data: response } = await ApiClient.get<PurchaseRequestRequestorContextResponse>("/purchasing/purchase-request/requestor-context", {
+    params: branchUnitId ? { branchUnitId } : undefined,
+  });
+  return {
+    allowRequestorOverride: response.allowRequestorOverride,
+    defaultRequestor: {
+      partyId: response.defaultRequestor.partyId ?? "",
+      partyCode: response.defaultRequestor.partyCode ?? "",
+      partyName: response.defaultRequestor.partyName ?? "",
+    },
+  };
+}
+
 export type PurchaseRequestApprovalHistory = {
   createdAt: string;
   submittedAt: string | null;
-  status: "DRAFT" | "FOR_APPROVAL" | "POSTED" | "DISAPPROVED" | "CANCELLED";
+  status: "DRAFT" | "FOR_APPROVAL" | "RETURNED_FOR_REVISION" | "POSTED" | "DISAPPROVED" | "CANCELLED";
   postedAt: string | null;
   disapprovedAt: string | null;
   approvers: Array<{
@@ -81,7 +113,7 @@ export async function fetchPurchaseRequestById(recordId: string): Promise<Purcha
   return mapPurchaseRequestResponse(response.purchaseRequest);
 }
 
-export function mapPurchaseRequestResponse(response: PurchaseRequestResponseDto): PurchaseRequestRecord {
+export function mapPurchaseRequestResponse(response: PurchaseRequestResponseDto & PurchaseRequestRequestorResponseFields): PurchaseRequestRecord {
   const defaults = createPurchaseRequestFormValues();
 
   return {
@@ -103,9 +135,13 @@ export function mapPurchaseRequestResponse(response: PurchaseRequestResponseDto)
         vendorAddress: response.vendorAddress ?? "",
         deliveryAddress: response.deliveryAddress ?? "",
         deliveryLocation: response.deliveryLocation ?? "",
+        requestorPartyId: response.requestorPartyId ?? "",
+        requestorCode: response.requestorCode ?? "",
+        requestorName: response.requestorName ?? "",
         partialDelivery: response.partialDelivery ?? false,
         vatInclusive: response.vatInclusive ?? false,
         remarks: response.remarks ?? "",
+        attachments: mapPurchaseRequestAttachments(response.attachments ?? []),
         forDepartment: response.forDepartment ?? "",
         responsibilityCenterId: "",
         responsibilityCenter: response.forDepartment ?? "",
@@ -144,12 +180,23 @@ function mapPurchaseRequestStatus(status: PurchaseRequestResponseDto["status"]):
   const statuses: Record<PurchaseRequestResponseDto["status"], PurchaseRequestStatus> = {
     DRAFT: "Draft",
     FOR_APPROVAL: "For Approval",
+    RETURNED_FOR_REVISION: "Returned for Revision",
     POSTED: "Closed",
     DISAPPROVED: "Disapproved",
     CANCELLED: "Cancelled",
   };
 
   return statuses[status];
+}
+
+function mapPurchaseRequestAttachments(attachments: Record<string, unknown>[]): TransactionAttachment[] {
+  return attachments.map((attachment) => {
+    // Attachment responses are JSON metadata and file data URLs. A browser File
+    // object cannot survive JSON serialization, so discard any stale `file` field.
+    const persistedAttachment = { ...attachment };
+    delete persistedAttachment.file;
+    return persistedAttachment as unknown as TransactionAttachment;
+  });
 }
 
 export async function updatePurchaseRequest(
@@ -165,7 +212,11 @@ export async function discardPurchaseRequestDraft(id: string): Promise<void> {
   await ApiClient.delete(`/purchasing/purchase-request/${id}/draft`);
 }
 
-function toPurchaseRequestPayload(values: PurchaseRequestFormValues, branchUnitId?: number | null, saveAsDraft = false): CreatePurchaseRequestDto {
+function toPurchaseRequestPayload(
+  values: PurchaseRequestFormValues,
+  branchUnitId?: number | null,
+  saveAsDraft = false,
+): CreatePurchaseRequestDto & { requestorPartyId?: string } {
   return {
     branchUnitId: branchUnitId ?? undefined,
     saveAsDraft,
@@ -180,6 +231,8 @@ function toPurchaseRequestPayload(values: PurchaseRequestFormValues, branchUnitI
     projectResponsibilityCenterId: values.projectResponsibilityCenterId || null,
     deliveryAddress: values.deliveryAddress.trim() || null,
     deliveryLocation: values.deliveryLocation.trim() || null,
+    // Omit when unset so the backend keeps the saved Requestor (or uses the signed-in user on create).
+    requestorPartyId: values.requestorPartyId || undefined,
     partialDelivery: values.partialDelivery,
     vatInclusive: values.vatInclusive,
     currency: values.currency,
@@ -187,6 +240,7 @@ function toPurchaseRequestPayload(values: PurchaseRequestFormValues, branchUnitI
     forDepartment: values.responsibilityCenter.trim() || values.forDepartment.trim() || null,
     bomNo: values.bomNo.trim() || null,
     remarks: values.remarks.trim() || null,
+    attachments: (values.attachments ?? []) as unknown as CreatePurchaseRequestDto["attachments"],
     items: values.items.map((item) => ({
       id: /^\d+$/.test(item.id) ? item.id : undefined,
       itemId: item.itemId || null,

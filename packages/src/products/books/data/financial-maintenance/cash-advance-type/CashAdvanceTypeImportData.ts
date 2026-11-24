@@ -158,8 +158,8 @@ function normalizeCashAdvanceTypeImportHeader(value: string): CashAdvanceTypeImp
   if (["liquidationterm", "term", "liquidation"].includes(normalized)) return "liquidationTerm";
   if (["limit", "cashadvancelimit", "amountlimit"].includes(normalized)) return "limit";
   if (["duedatebasis", "duebasis", "basis"].includes(normalized)) return "dueDateBasis";
-  if (["defaultpaymentmethod", "paymentmethod", "defaultpaymenttype", "paymenttype"].includes(normalized)) return "defaultPaymentMethod";
-  if (normalized === "advanceaccount") return "advanceAccount";
+  if (["defaultdisbursementmethod", "disbursementmethod", "defaultpaymentmethod", "paymentmethod", "defaultpaymenttype", "paymenttype"].includes(normalized)) return "defaultPaymentMethod";
+  if (["advancedisbursementtype", "advanceaccount"].includes(normalized)) return "advanceAccount";
   if (normalized === "status") return "status";
   return null;
 }

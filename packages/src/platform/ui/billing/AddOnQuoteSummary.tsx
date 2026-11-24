@@ -1,6 +1,5 @@
 import {
   FormatAddOnAmount,
-  FormatAddOnNoChargeReason,
   FormatAddOnPaymentMethod,
   FormatAddOnPeriod,
 } from "@gr8books/frontend/platform/data/billing/AddOnBillingData";
@@ -15,9 +14,9 @@ export function AddOnQuoteSummary({
   quotes: AddOnCompanyQuote[];
 }) {
   const payers = quotes.filter((entry) => entry.quote.requiresPayment);
-  const free = quotes.filter((entry) => !entry.quote.requiresPayment);
 
-  if (quotes.length === 0 && !isLoading) {
+  // Free adds (₱0 price / no active subscription) need no payment section at all.
+  if (payers.length === 0 && !(isLoading && quotes.length === 0)) {
     return null;
   }
 
@@ -52,11 +51,6 @@ export function AddOnQuoteSummary({
           ))}
         </ul>
       ) : null}
-      {free.map(({ companyId, companyName, quote }) => (
-        <p key={companyId} className="text-xs text-darknavy/60">
-          No add-on charge for {companyName}: {FormatAddOnNoChargeReason(quote)}.
-        </p>
-      ))}
     </section>
   );
 }

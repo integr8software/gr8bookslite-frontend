@@ -1346,6 +1346,8 @@ export interface CompanySubscriptionPlanResponseDto {
   discountTiers: BillingPlanDiscountTierResponseDto[];
   moduleKeys: string[];
   modules: BillingPlanModuleResponseDto[];
+  /** Enabled, active system codes on the plan (e.g. BOOKS, PAYROLL, CRM). */
+  systemCodes: string[];
 }
 
 export interface BillingCustomerResponseDto {
@@ -1564,6 +1566,13 @@ export interface ManualCheckoutSessionResponseDto {
   checkoutSessionId: string;
   checkoutUrl: string;
   status: ManualCheckoutSessionResponseDtoStatus;
+}
+
+export interface UsageAddOnAvailabilityResponseDto {
+  /** New branches and satellites can be purchased (shared Branch add-on is ACTIVE). */
+  branch: boolean;
+  /** New users can be purchased (User add-on is ACTIVE). */
+  user: boolean;
 }
 
 export type AddOnQuoteDtoPurpose = typeof AddOnQuoteDtoPurpose[keyof typeof AddOnQuoteDtoPurpose];

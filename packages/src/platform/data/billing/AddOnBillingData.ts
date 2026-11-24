@@ -48,9 +48,3 @@ export function FormatAddOnPaymentNotice(quote: AddOnQuote) {
     ? `${amount} will be deducted from your ${quote.paymentMethod.brand ?? "saved card"} •••• ${quote.paymentMethod.last4 ?? "----"}.`
     : `you will be taken to PayMongo checkout to pay ${amount} before it is saved.`;
 }
-
-export function FormatAddOnNoChargeReason(quote: AddOnQuote) {
-  return quote.noChargeReason === "NO_ACTIVE_SUBSCRIPTION"
-    ? "its subscription is not active or has no billing date"
-    : "its plan has no add-on price";
-}

@@ -2,6 +2,7 @@ import toast from "react-hot-toast";
 import {
   billingControllerChargeAddOnV1,
   billingControllerGetAddOnQuoteV1,
+  billingControllerGetUsageAddOnAvailabilityV1,
 } from "@gr8books/frontend/shared/generated/api/billing/billing";
 import { GetAddOnPlanName } from "@gr8books/frontend/platform/data/billing/AddOnBillingData";
 import { SaveAddOnPendingCheckoutDraft } from "@gr8books/frontend/platform/data/billing/AddOnPendingCheckoutData";
@@ -20,6 +21,11 @@ import type {
 
 export function GetAddOnQuote(companyId: string | number, purpose: AddOnPurpose): Promise<AddOnQuote> {
   return billingControllerGetAddOnQuoteV1({ companyId: Number(companyId), purpose });
+}
+
+/** Whether new branches/satellites and users can be purchased (their usage add-on is active). */
+export function GetUsageAddOnAvailability() {
+  return billingControllerGetUsageAddOnAvailabilityV1();
 }
 
 /**

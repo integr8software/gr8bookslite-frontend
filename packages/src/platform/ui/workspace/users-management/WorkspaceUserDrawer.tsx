@@ -26,6 +26,8 @@ type WorkspaceUserDrawerProps = {
 	isOpen: boolean;
 	mode: WorkspaceUserActionMode;
 	onClose: () => void;
+	/** Hide the drawer but keep what was typed (backdrop click, Escape). */
+	onDismiss?: () => void;
 	showSpotlightTutorial?: boolean;
 	user?: WorkspaceCompanyUserRecord;
 };
@@ -34,6 +36,7 @@ export function WorkspaceUserDrawer({
 	isOpen,
 	mode,
 	onClose,
+	onDismiss,
 	showSpotlightTutorial = true,
 	user,
 }: WorkspaceUserDrawerProps) {
@@ -43,6 +46,7 @@ export function WorkspaceUserDrawer({
 			isOpen={isOpen}
 			mode={mode}
 			onClose={onClose}
+			onDismiss={onDismiss}
 			showSpotlightTutorial={showSpotlightTutorial}
 			user={user}
 		/>
@@ -53,6 +57,7 @@ function WorkspaceUserDrawerPanel({
 	isOpen,
 	mode,
 	onClose,
+	onDismiss,
 	showSpotlightTutorial = true,
 	user,
 }: WorkspaceUserDrawerProps) {
@@ -83,6 +88,7 @@ function WorkspaceUserDrawerPanel({
 				eyebrow="Users management"
 				maxWidthClassName="max-w-5xl"
 				onClose={onClose}
+				onDismiss={onDismiss}
 				spotlightId="workspace-user-drawer"
 				actions={
 					form.mode === "view" && form.existingUser ? (
@@ -125,7 +131,7 @@ function WorkspaceUserDrawerPanel({
 								{form.isSaving
 									? "Saving..."
 									: form.addOnQuotes.length > 0
-										? "Pay & Save User"
+										? "Proceed to Payment"
 										: "Save User"}
 							</button>
 						) : null}
@@ -207,7 +213,7 @@ function WorkspaceUserDrawerPanel({
 				isPending={form.isSaving}
 				targetType="user"
 				targetName={form.values.name}
-				confirmLabel={form.addOnQuotes.length > 0 ? "Pay & Save User" : undefined}
+				confirmLabel={form.addOnQuotes.length > 0 ? "Proceed to Payment" : undefined}
 				pendingLabel={form.addOnQuotes.length > 0 ? "Processing payment..." : undefined}
 				content={form.addOnQuotes.length > 0 ? <AddOnPaymentNotice quotes={form.addOnQuotes} /> : undefined}
 				onCancel={() => setIsSaveUserConfirmOpen(false)}

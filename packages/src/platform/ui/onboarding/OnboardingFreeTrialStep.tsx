@@ -57,6 +57,12 @@ export function OnboardingFreeTrialStep({ plans, handlePlanSelection, isSubmitti
 
   const [activeSystem, setActiveSystem] = useState<SystemKey>(initialSystem);
 
+  // Only offer system tabs that have at least one plan; hide the switcher when Books is the only one.
+  const availableSystems = useMemo(
+    () => SystemKeys.filter((sysKey) => plans.some((plan) => plan.name !== "Additional Company" && getPlanSystem(plan) === sysKey)),
+    [plans],
+  );
+
   const visiblePlans = useMemo(() => {
     return plans.filter((plan) => {
       if (plan.name === "Additional Company") return false;
@@ -111,27 +117,29 @@ export function OnboardingFreeTrialStep({ plans, handlePlanSelection, isSubmitti
         </div>
 
         {/* Simple system switcher centered on top */}
-        <div className="flex justify-center border-b border-darknavy/10 bg-offwhite/30 px-6 py-4">
-          <div className="inline-flex rounded-full border border-darknavy/15 bg-white p-1 shadow-sm">
-            {SystemKeys.map((sysKey) => {
-              const isActive = activeSystem === sysKey;
+        {availableSystems.length > 1 ? (
+          <div className="flex justify-center border-b border-darknavy/10 bg-offwhite/30 px-6 py-4">
+            <div className="inline-flex rounded-full border border-darknavy/15 bg-white p-1 shadow-sm">
+              {availableSystems.map((sysKey) => {
+                const isActive = activeSystem === sysKey;
 
-              return (
-                <button
-                  key={sysKey}
-                  type="button"
-                  onClick={() => setActiveSystem(sysKey)}
-                  disabled={isSubmitting}
-                  className={`rounded-full px-6 py-2 text-sm font-medium transition ${
-                    isActive ? "bg-darknavy text-offwhite" : "text-darknavy/70 hover:bg-darknavy/5"
-                  } disabled:cursor-not-allowed disabled:opacity-60`}
-                >
-                  {SystemLabels[sysKey]}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={sysKey}
+                    type="button"
+                    onClick={() => setActiveSystem(sysKey)}
+                    disabled={isSubmitting}
+                    className={`rounded-full px-6 py-2 text-sm font-medium transition ${
+                      isActive ? "bg-darknavy text-offwhite" : "text-darknavy/70 hover:bg-darknavy/5"
+                    } disabled:cursor-not-allowed disabled:opacity-60`}
+                  >
+                    {SystemLabels[sysKey]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        ) : null}
 
         {visiblePlans.length === 0 ? (
           <div className="p-12 text-center text-sm font-medium text-darknavy/60">

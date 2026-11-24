@@ -43,6 +43,8 @@ type ModuleDrawerProps = {
 	onBeforeSaveConfirm?: () => boolean;
 	onCancel?: () => void;
 	onClose: () => void;
+	/** Backdrop click and Escape: hide without discarding the form. Defaults to `onClose`. */
+	onDismiss?: () => void;
 	position?: ModuleDrawerPosition;
 	savingLabel?: string;
 	showCloseButton?: boolean;
@@ -101,6 +103,7 @@ export function ModuleDrawer({
 	onBeforeSaveConfirm,
 	onCancel,
 	onClose,
+	onDismiss,
 	position = "right",
 	savingLabel = ModuleSavingLabel,
 	showCloseButton = true,
@@ -131,6 +134,11 @@ export function ModuleDrawer({
 			onClose();
 		}
 	}, [isSaving, onClose]);
+	const handleDismiss = useCallback(() => {
+		if (!isSaving) {
+			(onDismiss ?? onClose)();
+		}
+	}, [isSaving, onDismiss, onClose]);
 	const handleCancel = useCallback(() => {
 		if (!isSaving) {
 			(onCancel ?? onClose)();
@@ -190,7 +198,7 @@ export function ModuleDrawer({
 
 		function handleKeyDown(event: KeyboardEvent) {
 			if (event.key === "Escape" && !isModalDialogOpen()) {
-				handleClose();
+				handleDismiss();
 			}
 		}
 
@@ -199,7 +207,7 @@ export function ModuleDrawer({
 		return () => {
 			document.removeEventListener("keydown", handleKeyDown);
 		};
-	}, [handleClose, isOpen]);
+	}, [handleDismiss, isOpen]);
 
 	const drawerLayer = (
 		<AnimatePresence>
@@ -212,7 +220,7 @@ export function ModuleDrawer({
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
-					onClick={handleClose}
+					onClick={handleDismiss}
 				/>
 				<motion.aside
 					role="dialog"

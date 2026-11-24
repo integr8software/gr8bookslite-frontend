@@ -51,7 +51,7 @@ export function CashAdvanceDuplicateReleaseDialog({
           {conflict?.cashAdvances.map((advance) => (
             <div key={advance.cashAdvanceId || advance.transactionNo} className="rounded border border-darknavy/15 p-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold">CA {advance.transactionNo}</span>
+                <span className="font-semibold">Cash Advance {advance.transactionNo}</span>
                 <span>This release: {formatAmount(advance.requestedAmount)}</span>
               </div>
               {advance.likelyDuplicate && (
@@ -71,7 +71,7 @@ export function CashAdvanceDuplicateReleaseDialog({
                 <tbody>
                   {advance.existing.map((release) => (
                     <tr key={release.key} className="border-t border-darknavy/10">
-                      <td className="py-1 pr-2">{release.type} {release.transactionNo}</td>
+                      <td className="py-1 pr-2">{release.type === "CV" ? "Cash Voucher" : "Disbursement Voucher"} {release.transactionNo}</td>
                       <td className="py-1 pr-2">{release.status.replaceAll("_", " ")}</td>
                       <td className="py-1 pr-2">{release.documentDate}</td>
                       <td className="py-1 text-right tabular-nums">{formatAmount(release.amount)}</td>
@@ -82,7 +82,9 @@ export function CashAdvanceDuplicateReleaseDialog({
             </div>
           ))}
           <label className="grid gap-1">
-            Reason for this installment release *
+            <span>
+              Reason for this installment release<span className="ml-1 text-coralpink" aria-hidden="true">*</span>
+            </span>
             <textarea
               className="min-h-20 rounded border border-darknavy/20 px-3 py-2"
               maxLength={500}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, CirclePause, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCashAdvanceMaintenanceAccess } from "@gr8books/frontend/products/books/hooks/financial-maintenance/useCashAdvanceMaintenanceAccess";
+import { useCashAdvanceSettingsAccess } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceSettingsAccess";
 import { useEmployeeCashAdvanceLimitEditing } from "@gr8books/frontend/products/books/hooks/financial-maintenance/cash-advance-employee-limit/useEmployeeCashAdvanceLimitEditing";
 import {
   fetchEmployeeCashAdvanceLimits,
@@ -25,7 +25,8 @@ import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/scree
 
 /** `embedded` renders inside the Module Settings "Limits" tab: compact header, no page title or statistic cards. */
 export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedded?: boolean } = {}) {
-  const access = useCashAdvanceMaintenanceAccess();
+  // Employee limits are Cash Advance settings: the backend requires CA_SETTINGS:update to read and save them.
+  const access = useCashAdvanceSettingsAccess();
   const queryClient = useQueryClient();
   const partyStore = usePartyManagementStore();
   const [employees, setEmployees] = useState<EmployeeCashAdvanceLimit[]>([]);

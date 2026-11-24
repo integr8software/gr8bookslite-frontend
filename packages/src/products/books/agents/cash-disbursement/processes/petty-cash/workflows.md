@@ -18,7 +18,7 @@ flowchart TD
   I --> J[Copy PCR into CV or DV]
   J --> K[Payment Draft reserves across CV and DV]
   K --> L[Post payment and matching journal]
-  E --> M[Count Sheet evidence lookup]
+  E --> M[PCF/RF Count Sheet evidence lookup]
   M --> N[Count denominations checks and voucher amounts]
   N --> O[Submit count and review variance]
 ```
@@ -37,7 +37,7 @@ Count lookup has known filters different from replenishment and no allocation ef
 | Approve PCR / approver | Configured flow or direct Saved when no workflow | PCR eligible for CV/DV; still not bank payment or PCR journal posting |
 | Pay / CV or DV preparer | Copy Saved PCR; same source party/branch/currency, available gross and net, correct reference module/ID | Draft and For Approval reserve across both voucher types; posted destination journal supplies payment. Missing account, unbalanced journal or exhausted source rejects |
 | Verify / reviewer | Open references, preview/report, approval history and audit; compare PCR net amount with paid voucher and posted journal | Reconcile actual disbursement; report preview alone proves neither posting nor supplier payment |
-| Count / CS user | Count Sheet for PETTY_CASH: enter physical money/checks and voucher evidence, authorized amount and signatories | Draft/Submitted record and variance only; no automatic fund or ledger adjustment |
+| Count / PRCS user | PCF/RF Count Sheet for PETTY_CASH: enter physical money; unreleased DV checks and outstanding vouchers are pulled for the custodian; authorized amount and signatories | Draft/Submitted record and variance only; no automatic fund or ledger adjustment |
 
 ## Example
 

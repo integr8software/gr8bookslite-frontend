@@ -82,6 +82,7 @@ export function applyCopyFromRecordToAcknowledgementReceiptForm(
       ? record.lineEntries.map((entry) => ({ ...entry }))
       : [
           createBlankAcknowledgementReceiptLineEntry({
+          accountId: record.accountId || "",
           accountCode: record.accountCode || "",
           accountTitle: record.accountTitle || "",
             collectionType: record.collectionType || "",
@@ -165,6 +166,7 @@ export function applyCopyFromRecordsToAcknowledgementReceiptForm(
     return [
       createBlankAcknowledgementReceiptLineEntry({
         id: `copied-line-${record.id}-${index}-${Date.now()}`,
+          accountId: record.accountId || "",
           accountCode: record.accountCode || "",
           accountTitle: record.accountTitle || "",
         collectionType: record.collectionType || "",

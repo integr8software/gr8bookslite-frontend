@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { flexRender } from "@tanstack/react-table";
-import { ListPlus, Plus, ReceiptText, Search } from "lucide-react";
+import { ListPlus, Plus, ReceiptText, Search, Settings } from "lucide-react";
 import {
   CashAdvanceTablePaginationStorageKey,
   CashAdvanceAddLink,
@@ -21,9 +21,14 @@ import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/scree
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useCashAdvanceSettingsAccess } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceSettingsAccess";
+import { CashAdvanceSettingsHref } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceSettingsConstants";
 
 export function CashAdvanceOverviewPage() {
   const hasApprovalSetup = useHasActiveApprovalWorkflow("CA");
+  const settingsAccess = useCashAdvanceSettingsAccess();
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const { deleteEntry, entries, isLoading, lastSyncedAt, refreshRecords, updateEntryStatus } = useCashAdvanceStore();
   const tableState = useCashAdvanceTable(entries);
 
@@ -42,6 +47,15 @@ export function CashAdvanceOverviewPage() {
         }
         actions={
           <>
+            {settingsAccess.canManage && (
+              <Link
+                href={activeBranchId ? `${CashAdvanceSettingsHref}?branchUnitId=${activeBranchId}` : CashAdvanceSettingsHref}
+                className={moduleHeaderActionClassNames.secondary}
+              >
+                <Settings className="h-4 w-4" aria-hidden="true" />
+                Settings
+              </Link>
+            )}
             <Link href={CashAdvanceQuickEntryLink} className={moduleHeaderActionClassNames.secondary}>
               <ListPlus className="h-4 w-4" aria-hidden="true" />
               Quick Entry

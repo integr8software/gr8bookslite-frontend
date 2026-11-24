@@ -17,13 +17,13 @@
 - Entries refresh when the configured data loads, unless the form is in view mode or the invoice is Approved, Posted, Closed, or Cancelled.
 - The titles `Output Tax`, `Sales`, and `Sales Discount` are not posting accounts in the default Chart of Accounts. That is why codes were blank before this rule (2026-11-19).
 
-Regression: `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFactories.test.ts` (`npx tsx --test <file>`).
+Regression: none automated for the factories. `SalesInvoiceFactories.test.ts` was removed with the other frontend `*.test.ts` files on 2026-11-23; `packages/src/products/books/validations/sales/sales-invoice/SalesInvoiceValidation.test.ts` (`npx tsx --test <file>`) covers the save validations.
 
 ## Payment terms
 
 - Default (2026-11-23): first linked Delivery Receipt terms, else the customer master terms (`Party.termName`). Only an active term is used; otherwise Terms stays blank. Sales Orders have no terms, so the SO is covered through the DR.
 - Picking a customer with no linked DR sets Terms and recalculates Due Date (SI Date + terms). Copy from DR uses the first DR terms, falling back to the customer terms. A party created from the drawer passes its terms through `applyCustomerDefaultTerms`.
-- Resolver: `resolveSalesInvoiceDefaultTerms` in `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFactories.ts` (test in `SalesInvoiceFactories.test.ts`).
+- Resolver: `resolveSalesInvoiceDefaultTerms` in `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFactories.ts`.
 - Authorized edit: the Terms field is read-only unless Module Settings > Sales Invoice > "Allow payment terms override" (`allowTermsOverride`, default off) is on. `useSalesInvoiceActionForm` exposes `canEditTerms`.
 - The backend enforces the same rule on save and stores `sales_invoices.terms_snapshot` plus `term_id`. Blank terms and terms already saved on the invoice stay accepted, so older records can still be saved.
 
@@ -32,7 +32,7 @@ Regression: `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFa
 - Rule (2026-11-23): Due Date = SI Date + payment terms. Example: 17 Nov 2026 + 120 Days = 17 Mar 2027. Month and Year terms clamp to the month end.
 - Frontend: `calculateSalesInvoiceDueDate` recalculates on SI Date, Terms, customer and DR copy. The Due Date field is read-only while Terms is set (helper text "SI Date + terms") and editable only when Terms is blank.
 - Backend: `SalesInvoiceService.resolveHeaderReferences` recomputes `due_date` from `invoiceDate` and the matched term with `calculateTermDueDate` (`gr8bookslite-backend` `src/books/maintenance/terms-maintenance/terms-due-date.util.ts`). Without a matched term it keeps the submitted due date.
-- Tests: `SalesInvoiceFactories.test.ts`, backend `sales-invoice.service.spec.ts` and `terms-due-date.util.spec.ts`.
+- Tests: backend `sales-invoice.service.spec.ts` and `terms-due-date.util.spec.ts`.
 
 ## DR Qty / Unserved DR Qty
 
@@ -40,7 +40,7 @@ Regression: `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFa
 - The invoice being edited is excluded, so its own lines do not reduce what it can take.
 - Calc: `calculateSalesInvoiceReceiptLineBalances` / `sumInvoicedDeliveryReceiptLineQuantity` in `data/sales/sales-invoice/SalesInvoiceFactories.ts`. Copy from DR uses the same count. The hook exposes `receiptLineBalances`.
 - Every save (drafts too) runs `validateSalesInvoiceReceiptQuantities` (`validations/sales/sales-invoice/SalesInvoiceValidation.ts`): "QTY for <item> exceeds the Unserved DR Qty (<n>)." The backend checks the same rule on every save.
-- Tests: `SalesInvoiceFactories.test.ts`, `SalesInvoiceValidation.test.ts`, backend `sales-invoice.service.spec.ts`.
+- Tests: `SalesInvoiceValidation.test.ts`, backend `sales-invoice.service.spec.ts`.
 
 ## VAT
 
@@ -52,7 +52,7 @@ Regression: `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFa
 - Inclusive: SO line flag, else customer Default Tax Treatment "Inclusive", else a legacy "… Inclusive" item VAT type, else the SI setting "Selling prices are VAT inclusive".
 - `getSalesInvoiceItemAmounts` uses the line `vatRate` (older lines without one use 12%). The grid shows a read-only VAT Rate column. Changing the customer re-resolves VAT on lines not copied from a DR.
 - The backend rejects VAT lines when the company is Non-VAT.
-- Test: `SalesInvoiceFactories.test.ts`.
+- Test: none automated (frontend factory test removed 2026-11-23).
 
 ## Accounting entries
 
@@ -61,7 +61,7 @@ Regression: `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFa
 - Sales account (2026-11-23, "Correct SI Journal Classification"): the item category's **effective** Sales account, including the account inherited by `INHERIT` subcategories. It comes from `fetchItemCategoryOptions` (the category list endpoint has no `effectiveAccountEntries`, which made every line fall back to "VAT Sales").
   - Example: ₱55,000 + ₱6,600 VAT − ₱1,100 CWT gives Dr AR 60,500 / Dr CWT 1,100 / Cr Output VAT 6,600 / Cr 4010200002 Sales - Computers & Accessories 55,000.
 - Submitting (any non-draft save) runs `validateSalesInvoiceAccountEntries`: entries exist, every amount has an account code, debits equal credits. The backend runs the same check and writes the SI journal (`journal_entry_header` with `reference_type = 'SI'`). See `gr8bookslite-backend` `docs/modules/sales/sales-invoice-journal.md`.
-- Tests: `SalesInvoiceFactories.test.ts`, `SalesInvoiceValidation.test.ts`.
+- Test: `SalesInvoiceValidation.test.ts`.
 
 ## Numbering
 
@@ -75,7 +75,7 @@ Regression: `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFa
 - 2026-11-23. Applicable CWT rate per line (`resolveSalesInvoiceLineCwt`, `data/sales/sales-invoice/SalesInvoiceFactories.ts`): linked SO line `ewtRate`, else the customer's Default Sales CWT (`defaultSalesCwtTaxSourceKey` rate from the `sales-cwt` options), else none. Applied on item pick, Copy From DR and customer change (lines not from a DR); the CWT % stays editable.
 - CWT = net of VAT × rate. Net Expected Collection = Total Invoice Amount − CWT; it is the Accounts Receivable debit. Totals panel: Total Invoice Amount, Less: CWT, Net Expected Collection. Grid adds an "Expected Collection" column.
 - CWT is debited to the **receivable** account 1010104008 (asset). The backend seed and migration `20261123120000_cwt_receivable_account` repoint the `CREDITABLE_WITHHOLDING_TAX_ACCOUNT` role from 2010002001 (liability). The SI also falls back to the asset account if the configured one is a liability.
-- Test: `SalesInvoiceFactories.test.ts`.
+- Test: none automated (frontend factory test removed 2026-11-23).
 - Labels (2026-11-23, "Rename EWT to CWT"): all user-visible withholding labels in SI, Cash Sales Invoice and Service Invoice say **CWT**. Internal field names stay `ewtAmount` / `ewtType` / `withEwt` (stored JSON keys).
 - No double deduction:
   - SI AR is already net of CWT.
@@ -88,7 +88,7 @@ Regression: `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFa
 - Grid columns: Discount (Discount Maintenance, Sales), Disc. Type, Disc. Rate %, Disc. Amount (`discountColumns` in `ui/sales/sales-invoice/entries/SalesInvoiceEntryColumns.tsx`).
 - Controls (Module Settings > Sales Invoice): "Allow manual line discounts" (off means only the Discount Maintenance pick is editable, and DR-copied lines keep the SO discount read-only) and "Max line discount %" (0 = no limit). `validateSalesInvoiceDiscounts` runs on every save; the backend `assertDiscountsAllowed` checks the same. Lines unchanged from the saved invoice are accepted.
 - Copy From DR keeps a percentage SO discount as Percentage with the same rate; a fixed one is prorated.
-- Tests: `SalesInvoiceFactories.test.ts`, `SalesInvoiceValidation.test.ts`, backend `sales-invoice.service.spec.ts`.
+- Tests: `SalesInvoiceValidation.test.ts`, backend `sales-invoice.service.spec.ts`.
 
 ## Partial invoicing and reversals
 
@@ -107,7 +107,7 @@ Regression: `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFa
   1. The linked SO line: price, discount prorated to the invoiced qty, VAT type/inclusive and CWT rate.
   2. The item master selling price and tax treatment (`getSalesInvoiceItemPricing`, also used when picking an item by hand).
   3. Price 0, for the user to fill in.
-- Test: `SalesInvoiceFactories.test.ts`.
+- Test: none automated (frontend factory test removed 2026-11-23).
 
 ## Layout
 
@@ -120,4 +120,4 @@ Regression: `packages/src/products/books/data/sales/sales-invoice/SalesInvoiceFa
 - CM and DM have no Sales Invoice link column. `findSalesInvoiceMemoAdjustments` (`data/sales/sales-invoice/SalesInvoiceFactories.ts`) matches a memo when its Reference No (split on `,`/`;`) or any entry Ref No equals the SI No. Cancelled memos are ignored.
 - Adjusted Balance = SI net amount − posted CMs + posted DMs. Draft and For Approval memos are listed but do not change the balance.
 - "Create Credit Memo" / "Create Debit Memo" (shown on saved invoices when the user can create memos) open `/add?source=sales-invoice&siNo=<SI No>&partyCode=<customer>`. `useCreditMemoFormPage` / `useDebitMemoFormPage` set Reference No and select the customer once.
-- Test: `SalesInvoiceFactories.test.ts`.
+- Test: none automated (frontend factory test removed 2026-11-23).

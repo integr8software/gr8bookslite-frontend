@@ -405,6 +405,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     isPreviewOpen,
     isReadonly,
     isRecordMissing: mode !== RevolvingFundActionModes.Add && !recordQuery.isLoading && !record,
+    isRecordLoading: mode !== RevolvingFundActionModes.Add && recordQuery.isLoading,
     isSubmitting: saveMutation.isPending || updateStatusMutation.isPending,
     mode,
     moveItem,

@@ -41,11 +41,19 @@ export function getCustomizedReportPreviewHeight(layout: CustomizeReportLayout, 
   return Math.ceil(Math.max(layout.pageSetup.height, tableHeight + endSectionHeight + endSectionMarginTop, fieldHeight) + getCashFundTopSpacing(layout) + 24);
 }
 
-function getTemplate(layout: CustomizeReportLayout) {
+// afterItemsHtml is final HTML for fixed sections that follow the items table (for example PCF/RF Count Sheet B-E).
+function getTemplate(layout: CustomizeReportLayout, afterItemsHtml = "") {
   const page = getPageSetupWithDefaults(layout.pageSetup);
   return {
     page,
-    template: buildReportTemplate(layout.fields, layout.lines, page, getTableSetupWithDefaults(layout.tableSetup), "", getCashFundTopSpacing(layout)),
+    template: buildReportTemplate(
+      layout.fields,
+      layout.lines,
+      page,
+      getTableSetupWithDefaults(layout.tableSetup),
+      afterItemsHtml,
+      getCashFundTopSpacing(layout),
+    ),
   };
 }
 
@@ -55,8 +63,8 @@ function escapeValue(value: unknown) {
     .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
-export function createCustomizedReportPreviewHtml(layout: CustomizeReportLayout, data: ReportData) {
-  const { template } = getTemplate(layout);
+export function createCustomizedReportPreviewHtml(layout: CustomizeReportLayout, data: ReportData, afterItemsHtml = "") {
+  const { template } = getTemplate(layout, afterItemsHtml);
   return template
     .replace(/{{#each items}}([\s\S]*?){{\/each}}/g, (_match, rowTemplate: string) =>
       data.items.map((item) =>
@@ -67,10 +75,10 @@ export function createCustomizedReportPreviewHtml(layout: CustomizeReportLayout,
     .replace("</head>", "<style>html,body{background:#f8fafc}.report-page{margin-inline:auto}</style></head>");
 }
 
-export async function openCustomizedReportPdf(layout: CustomizeReportLayout, data: ReportData, fileName: string) {
+export async function openCustomizedReportPdf(layout: CustomizeReportLayout, data: ReportData, fileName: string, afterItemsHtml = "") {
   const previewWindow = window.open("", "_blank");
   try {
-    const { page, template } = getTemplate(layout);
+    const { page, template } = getTemplate(layout, afterItemsHtml);
     const blob = await RenderCustomizeReportPdf({
       template, data, fileName,
       page: {

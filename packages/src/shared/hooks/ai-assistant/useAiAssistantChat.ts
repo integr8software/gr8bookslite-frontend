@@ -21,6 +21,12 @@ import {
   SaveAiAssistantPurchaseRequestPrefill,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { DispatchAiAssistantAction } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantActionDispatcher";
+import {
+  AiAssistantAccentColorNames,
+  getAiAssistantAccentColorLabel,
+  parseAiAssistantPreferenceIntent,
+} from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantPreferenceIntentData";
+import { useAccountPreferences } from "@gr8books/frontend/platform/hooks/account/useAccountPreferences";
 import { SendAiAssistantMessage } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantApi";
 import {
   DisbursementVoucherAddLink,
@@ -42,6 +48,7 @@ import {
 import { PaymentTypeStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/payment-type/PaymentTypeConstants";
 import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
 import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
+import { ResponsibilityCenterStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/responsibility-center/ResponsibilityCenterConstants";
 import {
   fetchPartyLookupOptions,
   fetchVendorLookupOptions,
@@ -474,7 +481,7 @@ export function useAiAssistantChat() {
     retry: false,
   });
   const activeResponsibilityCenters = useMemo(
-    () => (responsibilityCenterQuery.data?.centers ?? []).filter((center) => center.status === "Active" && center.code.trim()),
+    () => (responsibilityCenterQuery.data?.centers ?? []).filter((center) => center.status === ResponsibilityCenterStatuses.Active && center.code.trim()),
     [responsibilityCenterQuery.data],
   );
   // Same Disbursement Type options as the DV detail table.
@@ -1027,10 +1034,45 @@ export function useAiAssistantChat() {
     await submitMessageText(nextInput);
   }
 
+  /**
+   * Personal display preferences (dark mode, accent color) are applied on the client: they live in
+   * the account preferences store, need no permission and no backend round trip.
+   */
+  function applyPreferenceIntent(message: string) {
+    const intent = parseAiAssistantPreferenceIntent(message);
+    if (!intent) return false;
+
+    const preferences = useAccountPreferences.getState();
+    const replies: string[] = [];
+    if (intent.theme) {
+      const nextTheme = intent.theme === "toggle"
+        ? (preferences.theme === "midnight-dark" ? "classic-light" : "midnight-dark")
+        : intent.theme;
+      preferences.setTheme(nextTheme);
+      replies.push(nextTheme === "midnight-dark" ? "Dark mode is on." : nextTheme === "classic-light" ? "Dark mode is off (light mode)." : "The theme now follows your system setting.");
+    }
+    if (intent.accentColor) {
+      preferences.setAccentColor(intent.accentColor);
+      replies.push(`The accent color is now ${getAiAssistantAccentColorLabel(intent.accentColor)}.`);
+    }
+    if (intent.unknownColor && !intent.accentColor) {
+      replies.push(`"${intent.unknownColor}" is not an available accent color. Choose one of: ${AiAssistantAccentColorNames.join(", ")}.`);
+    }
+
+    setMessages((current) => [...current, { role: "user", content: message }, { role: "assistant", content: replies.join(" ") }]);
+    setSuggestedChoices([]);
+    setInput("");
+    return true;
+  }
+
   async function submitMessageText(message: string) {
     const nextInput = message.trim();
 
     if (!nextInput || isSending) {
+      return;
+    }
+
+    if (!guidedFlow && applyPreferenceIntent(nextInput)) {
       return;
     }
 
@@ -2236,7 +2278,7 @@ export function useAiAssistantChat() {
     const chatSession = chatSessionRef.current;
     try {
       // Saved through the Project Maintenance API, which enforces server permissions and generates the project code.
-      const createdProject = await createProject({ ...missingProjectValues, projectCode: "", status: "Active" });
+      const createdProject = await createProject({ ...missingProjectValues, projectCode: "", status: ProjectMaintenanceStatuses.Active });
       await queryClient.invalidateQueries({ queryKey: ProjectMaintenanceQueryKeys.all() });
       if (chatSession !== chatSessionRef.current) return;
 
@@ -2310,7 +2352,7 @@ export function useAiAssistantChat() {
     const chatSession = chatSessionRef.current;
     try {
       // Saved through the Responsibility Center API, which enforces permissions and generates the code from the type.
-      const createdCenter = await createResponsibilityCenter({ ...missingResponsibilityCenterValues, code: "", status: "Active" });
+      const createdCenter = await createResponsibilityCenter({ ...missingResponsibilityCenterValues, code: "", status: ResponsibilityCenterStatuses.Active });
       await queryClient.invalidateQueries({ queryKey: ResponsibilityCenterQueryKeys.all() });
       if (chatSession !== chatSessionRef.current) return;
 
@@ -2422,7 +2464,7 @@ export function useAiAssistantChat() {
         classification: missingPartyClassification,
         partyEntityType: isIndividual ? "" : missingPartyEntityType,
         partyTypes: [missingPartyType],
-        status: "Active",
+        status: PartyInformationActiveStatus,
         partyName: isIndividual ? "" : trimmedName,
         firstName: isIndividual ? missingPartyFirstName.trim() : "",
         lastName: isIndividual ? missingPartyLastName.trim() : "",

@@ -52,3 +52,9 @@ Existing assertions cover policy/approved release amounts/source usage, net sett
 | ALL04 | Preview/report and audit | Supplier details/remarks/IDs and cash totals preserved; rendered layouts manually reviewed |
 
 Existing manual scenarios: `docs/cash-advance-uat-test-scenarios.md`, `docs/cash-advance-insufficient-test-guide.md`. The historically cited `packages/src/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi.test.ts` is absent; current frontend coverage is not established by that reference. Real company/branch/auth, lock/migration, browser/check-default/settlement-display, attachment and PDF QA remain open.
+
+## Limits and settings (2026-11-20)
+
+- Frontend `*.test.ts` files, including `CashAdvanceLimitData.test.ts`, were removed on 2026-11-23; limit rules have no frontend automated coverage.
+- The `scripts/test-cash-advance-*.cjs` files cited above are not present in this checkout.
+- Backend: `settings/cash-advance-settings.service.spec.ts`, `services/cash-advance-limit.service.spec.ts`, `utils/cash-advance-limit.util.spec.ts`, approval acknowledgement in `approval-management.service.spec.ts`.

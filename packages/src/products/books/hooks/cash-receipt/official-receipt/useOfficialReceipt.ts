@@ -151,7 +151,13 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
   onSaved?: (record: OfficialReceiptRecord) => void,
   config: OfficialReceiptModuleConfig<TReceipt> = {},
 ) {
-  const assistantDraft = useSearchParams().get("assistant") === "1";
+  const searchParams = useSearchParams();
+  const assistantDraft = searchParams.get("assistant") === "1";
+  // Source-driven Add pages (Cash Advance refund, Service Invoice, AI assistant prefill) never persist
+  // a draft: copied data must not be restored later on a plain "Add" after the source was settled.
+  const isSourceDrivenAdd = mode === "add" && (
+    assistantDraft || Boolean(searchParams.get("sourceCaNo") || searchParams.get("assistantSourceCode") || searchParams.get("source"))
+  );
   const queryClient = useQueryClient();
   const receiptLabel = config.receiptLabel ?? "Official receipt";
   const api = (config.api ?? DefaultOfficialReceiptApi) as OfficialReceiptApi<TReceipt>;
@@ -175,12 +181,13 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
     : JSON.stringify(values) !== JSON.stringify(initialValues);
   const draft = useModuleDraft({
-    enabled: mode === "add" || (mode === "edit" && loadedRecord?.id === recordId),
-    restoreOnMount: !assistantDraft,
+    enabled: !isSourceDrivenAdd && (mode === "add" || (mode === "edit" && loadedRecord?.id === recordId)),
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-receipt:official-receipt", recordId }),
     restoreValues: restoreDraftValues,
+    // Legacy Add drafts holding a copied Cash Advance refund are dropped instead of restored.
+    shouldDiscard: mode === "add" ? (draftValues) => Boolean(draftValues.cashAdvanceRefundNo) : undefined,
     setValues,
     values,
   });
@@ -298,6 +305,8 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     if (recordIds.length === 0) {
       return;
     }
+    // Copied source data is never kept as a draft.
+    if (mode === "add") draft.suspend();
 
     const availableCopyRecords = config.copyFromRecords ?? OfficialReceiptCopyFromRecords;
     const selectedRecords = availableCopyRecords.filter((record) => recordIds.includes(record.id));
@@ -359,7 +368,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
           const nextValues = createOfficialReceiptFormValuesFromRecord(nextRecord);
           setValues(nextValues);
           setInitialValues(nextValues);
-          draft.clearDraft();
+          if (mode === "add") draft.suspend(); else draft.clearDraft();
           toast.error(`${receiptLabel} was saved as a draft, but could not be sent for approval.`);
           return;
         }

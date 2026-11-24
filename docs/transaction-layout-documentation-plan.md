@@ -27,7 +27,7 @@ MainLayout
        Accounting Entries (when used)
 ```
 
-The form header should remain visible while the transaction form scrolls. Account for the fixed application top bar, use an opaque background, and keep focused fields visible below the sticky header. Use one page scroll; a dense grid may scroll horizontally within its own region.
+Decision 2026-11-23 (supersedes the earlier sticky-header guidance in this document): the title header and the process flow tracker are not sticky. They scroll with the page, following the Purchase Request layout. A `grid gap-5` page holds the `ModuleHeader` panel, then `ModuleTransactionTracker`, then the form. While loading, pages show `TransactionActionPageSkeleton` (or their module skeleton), and process trackers keep their step frame instead of loading text. Use one page scroll; a dense grid may scroll horizontally within its own region.
 
 ## Form header
 

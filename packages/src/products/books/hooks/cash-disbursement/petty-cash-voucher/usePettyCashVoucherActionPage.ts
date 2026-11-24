@@ -394,6 +394,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     isPreviewOpen,
     isReadonly,
     isRecordMissing: mode !== PettyCashVoucherFormModes.Add && !recordQuery.isLoading && !record,
+    isRecordLoading: mode !== PettyCashVoucherFormModes.Add && recordQuery.isLoading,
     isSubmitting: saveMutation.isPending || updateStatusMutation.isPending,
     mode,
     moveItem,

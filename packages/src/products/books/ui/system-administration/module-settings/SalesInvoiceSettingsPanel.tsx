@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import type { ModuleSettingsBranchResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import {
   ModuleSettingsChoiceInputClassName,
   ModuleSettingsChoiceLabelClassName,
@@ -11,11 +14,38 @@ import {
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import {
   DefaultSalesInvoiceSettings,
+  fetchModuleSettings,
   saveSalesInvoiceSettings,
   type SalesInvoiceSettings,
 } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import { ModuleSettingsBranchScopeSelect } from "@gr8books/frontend/products/books/ui/system-administration/module-settings/ModuleSettingsBranchScopeSelect";
 
 const card = "min-w-0 rounded-lg border border-darknavy/15 bg-white p-3 sm:p-5";
+
+/** Module Settings registry entry: owns the branch scope and loads the settings for it. */
+export function SalesInvoiceSettingsRegistryPanel({ branches }: { branches: ModuleSettingsBranchResponseDto[] }) {
+  const companyId = useAppStore((state) => state.activeCompanyId);
+  const [branchId, setBranchId] = useState<number | null>(null);
+  const query = useQuery({ queryKey: ModuleSettingsQueryKeys.settings(companyId, branchId), queryFn: () => fetchModuleSettings(branchId) });
+
+  if (query.isPending) return <div className="p-6">Loading Sales Invoice settings...</div>;
+  if (query.error) return <div className="p-6">{getApiErrorMessage(query.error, "Could not load Sales Invoice settings.")}</div>;
+  return (
+    <>
+      {branches.length === 0 && (
+        <p className="px-3 pb-2 text-sm text-darknavy/60">No branches are set up. These Sales Invoice settings apply to the whole company.</p>
+      )}
+      <SalesInvoiceSettingsPanel
+        key={branchId ?? "company"}
+        branchId={branchId}
+        branchScope={<ModuleSettingsBranchScopeSelect branches={branches} value={branchId} onChange={setBranchId} />}
+        savedSettings={query.data.salesInvoice}
+        // The panel invalidates the Module Settings queries after saving, which refreshes savedSettings.
+        onSaved={() => undefined}
+      />
+    </>
+  );
+}
 
 export function SalesInvoiceSettingsPanel({
   branchId,

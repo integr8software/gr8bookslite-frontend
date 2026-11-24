@@ -1,8 +1,8 @@
 "use client";
 
 import { useCashAdvanceTypeAdvanceAccount } from "@gr8books/frontend/products/books/hooks/financial-maintenance/cash-advance-type/useCashAdvanceTypeAdvanceAccount";
-import { DisbursementTypeQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeQuickAddDialog";
 import { useState } from "react";
+import { ChartsOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsDrawer";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
@@ -12,7 +12,11 @@ import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/
 import { usePaymentTypeLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentTypeLookup";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
 import { PaymentTypeQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeQuickAddDialog";
-import { CashAdvanceTypeDueDateBasisOptions } from "@gr8books/frontend/products/books/constants/financial-maintenance/cash-advance-type/CashAdvanceTypeConstants";
+import {
+  CashAdvanceTypeCashDisbursementMethod,
+  CashAdvanceTypeCashDisbursementMethodName,
+  CashAdvanceTypeDueDateBasisOptions,
+} from "@gr8books/frontend/products/books/constants/financial-maintenance/cash-advance-type/CashAdvanceTypeConstants";
 import type { CashAdvanceTypeDraft } from "@gr8books/frontend/products/books/types/financial-maintenance/cash-advance-type/CashAdvanceTypeTypes";
 import { formatMoneyNumberDisplayValue, formatMoneyNumberInput, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
@@ -36,6 +40,18 @@ export function CashAdvanceTypeFields({
   const canAddPaymentType = usePaymentTypeStore((state) => state.permissions.canCreate);
   const isReadonly = mode === "view";
   const advanceAccount = useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly });
+  const isCashDisbursement = draft.defaultDisbursementMethod === CashAdvanceTypeCashDisbursementMethod;
+  // Cash (Cash Voucher) first, then Payment Types (Disbursement Voucher). A Payment Type literally named "Cash" is hidden to avoid a duplicate.
+  const paymentTypeDisbursementOptions = paymentTypeOptions
+    .filter((option) => option.name.trim().toLowerCase() !== "cash")
+    .map((option) => ({ ...option, label: option.classification || undefined }));
+  const disbursementMethodOptions = [
+    { value: CashAdvanceTypeCashDisbursementMethod, name: CashAdvanceTypeCashDisbursementMethodName, label: CashAdvanceTypeCashDisbursementMethodName },
+    ...(!isCashDisbursement && draft.defaultPaymentTypeId && !paymentTypeDisbursementOptions.some((option) => option.value === draft.defaultPaymentTypeId)
+      ? [{ value: draft.defaultPaymentTypeId, name: draft.defaultPaymentTypeName ?? "Selected disbursement method" }]
+      : []),
+    ...paymentTypeDisbursementOptions,
+  ];
 
   return (
     <>
@@ -56,25 +72,25 @@ export function CashAdvanceTypeFields({
             onChange={(event) => setDraft({ ...draft, code: event.target.value })}
           />
         </FormField>
-        <FormField label="Advance Account" required>
+        <FormField label="Account Title" required>
           <AppAdvancedDropdown
             readOnly={isReadonly}
-            value={draft.advanceDisbursementTypeId ?? ""}
+            value={draft.advanceAccountId ?? ""}
             options={advanceAccount.options}
-            addAction={advanceAccount.canAdd ? { label: "Add Disbursement Type", onClick: advanceAccount.openDialog } : undefined}
-            emptyMessage={advanceAccount.isError ? "Unable to load Advance Accounts." : "No active Advance Accounts found."}
-            placeholder="Select Advance Account"
-            searchPlaceholder="Search Disbursement Type"
+            addAction={advanceAccount.canAdd ? { label: "Add Account Title", onClick: advanceAccount.openDialog } : undefined}
+            emptyMessage={advanceAccount.isError ? "Unable to load accounts." : "No active posting accounts found."}
+            placeholder="Select Account Title"
+            searchPlaceholder="Search account title or code"
             onChange={advanceAccount.selectAccount}
           />
           {advanceAccount.isError && !isReadonly && (
             <button type="button" className="text-left text-sm text-coralpink underline" onClick={advanceAccount.retry}>
-              Unable to load Advance Accounts. Retry
+              Unable to load accounts. Retry
             </button>
           )}
         </FormField>
-        <FormField label="Account Title">
-          <input value={draft.advanceAccountTitle ?? ""} readOnly />
+        <FormField label="Account Code">
+          <input value={draft.advanceAccountCode ?? ""} placeholder="Auto-filled from Account Title" readOnly />
         </FormField>
         <FormField label="Liquidation Term">
           <AppAdvancedDropdown
@@ -127,28 +143,31 @@ export function CashAdvanceTypeFields({
             ))}
           </select>
         </FormField>
-        <FormField label="Default Payment Method">
+        <FormField label="Default Disbursement Method">
           <AppAdvancedDropdown
             className="w-full min-w-0"
             readOnly={isReadonly}
             addAction={
               !isReadonly && canAddPaymentType ? { label: "Add Payment Type", onClick: () => setIsPaymentTypeDialogOpen(true) } : undefined
             }
-            options={
-              draft.defaultPaymentTypeId && !paymentTypeOptions.some((option) => option.value === draft.defaultPaymentTypeId)
-                ? [
-                    { value: draft.defaultPaymentTypeId, name: draft.defaultPaymentTypeName ?? "Selected payment method" },
-                    ...paymentTypeOptions,
-                  ]
-                : paymentTypeOptions
-            }
-            placeholder="Select Default Payment Method"
-            searchPlaceholder="Search Payment Method"
-            value={draft.defaultPaymentTypeId ?? ""}
+            options={disbursementMethodOptions}
+            preserveOptionOrder
+            placeholder="Select Default Disbursement Method"
+            searchPlaceholder="Search Disbursement Method"
+            value={isCashDisbursement ? CashAdvanceTypeCashDisbursementMethod : (draft.defaultPaymentTypeId ?? "")}
             onChange={(value) => {
               const id = String(value ?? "");
+              if (id === CashAdvanceTypeCashDisbursementMethod) {
+                setDraft({
+                  ...draft,
+                  defaultDisbursementMethod: CashAdvanceTypeCashDisbursementMethod,
+                  defaultPaymentTypeId: null,
+                  defaultPaymentTypeName: CashAdvanceTypeCashDisbursementMethodName,
+                });
+                return;
+              }
               const paymentType = paymentTypeOptions.find((option) => option.value === id);
-              setDraft({ ...draft, defaultPaymentTypeId: id || null, defaultPaymentTypeName: paymentType?.name ?? null });
+              setDraft({ ...draft, defaultDisbursementMethod: null, defaultPaymentTypeId: id || null, defaultPaymentTypeName: paymentType?.name ?? null });
             }}
           />
         </FormField>
@@ -170,10 +189,14 @@ export function CashAdvanceTypeFields({
         </FormField>
       </div>
       {advanceAccount.isDialogOpen && (
-        <DisbursementTypeQuickAddDialog
+        <ChartsOfAccountsDrawer
+          account={null}
+          accounts={advanceAccount.accountTree}
           isOpen
+          isSaving={advanceAccount.isSaving}
+          mode="add"
           onClose={advanceAccount.closeDialog}
-          onSaved={advanceAccount.handleSaved}
+          onSave={(values) => { void advanceAccount.saveAccount(values); }}
         />
       )}
       {isTermDialogOpen && termDropdown.permissions.canCreate && (
@@ -192,7 +215,12 @@ export function CashAdvanceTypeFields({
           isOpen
           onClose={() => setIsPaymentTypeDialogOpen(false)}
           onSaved={(paymentType) => {
-            setDraft((current) => ({ ...current, defaultPaymentTypeId: paymentType.id, defaultPaymentTypeName: paymentType.paymentType }));
+            setDraft((current) => ({
+              ...current,
+              defaultDisbursementMethod: null,
+              defaultPaymentTypeId: paymentType.id,
+              defaultPaymentTypeName: paymentType.paymentType,
+            }));
             void paymentTypesQuery.refetch();
             setIsPaymentTypeDialogOpen(false);
           }}

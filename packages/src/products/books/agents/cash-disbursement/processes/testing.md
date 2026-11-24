@@ -5,7 +5,7 @@
 Both runs used the existing backend Jest configuration and mocked test fixtures. Working directory: `gr8bookslite-backend`.
 
 ```powershell
-node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --silent --testPathPatterns='cash-disbursement/(cash-advance|petty-cash-voucher|petty-cash-replenishment|revolving-fund|revolving-fund-replenishment|count-sheet)|general-journal/journal-voucher|system-administration/(approval-management|module-settings)'
+node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --silent --testPathPatterns='cash-disbursement/(cash-advance|petty-cash-voucher|petty-cash-replenishment|revolving-fund|revolving-fund-replenishment|pcf-rf-count-sheet)|general-journal/journal-voucher|system-administration/(approval-management|module-settings)'
 ```
 
 Result: **33 suites passed; 368 tests passed**.
@@ -32,7 +32,7 @@ All backend paths below have prefix `gr8bookslite-backend/src/books/`.
 | PCR | `cash-disbursement/petty-cash-replenishment/` service/controller/mapper/copy-source specs | Repeated PCV references accepted, mixed source parties, separate custodian/supplier IDs, selected tax IDs, source usage and reversal/deletion, generated-row exclusion |
 | RF | `cash-disbursement/revolving-fund/` service/controller/mapper/DTO specs | Approval without direct posting flag, readiness, usage after cancelled/active replenishment, source disbursement type and VAT/EWT whitelist |
 | RFR | `cash-disbursement/revolving-fund-replenishment/` service/controller/mapper/copy-source specs | Usage/cancellation, source-ID filters, separate account/type and tax IDs, readiness, generated-row exclusion; no full multi-supplier frontend-to-service assertion found |
-| Count Sheet | `cash-disbursement/count-sheet/count-sheet.service.spec.ts` | Temporary displayed number and final number on submission; not full count/variance or lookup eligibility coverage |
+| PCF/RF Count Sheet | `cash-disbursement/pcf-rf-count-sheet/pcf-rf-count-sheet.service.spec.ts` | Temporary displayed number and final number on submission; not full count/variance or lookup eligibility coverage |
 | Approval/settings | `system-administration/{approval-management,module-settings}/*.spec.ts` | CA amount approval, final settlement validation, module settings and inheritance; not proof of all fund approval authorization/source guards |
 | CV/DV and AR/CR/OR | Corresponding cash-disbursement/cash-receipt suites in second run | Accounting/source/service/controller/mapper regressions present; mocked tests do not certify full tenant/branch/real-payment behavior |
 
@@ -78,15 +78,15 @@ Use isolated test company/branch/accounts and configured employee/supplier defau
 
 ## Regression priorities
 
-Issue ownership: K1/K6/K13 are retained under Petty Cash Replenishment; K2/K3 under Revolving Fund Replenishment; K4/K10/K11/K12 under Cash Advance; K5/K7 under Petty Cash Voucher; K8/K9 under Count Sheet. Each module index links its findings and tests.
+Issue ownership: K1/K6/K13 are retained under Petty Cash Replenishment; K2/K3 under Revolving Fund Replenishment; K4/K10/K11/K12 under Cash Advance; K5/K7 under Petty Cash Voucher; K8/K9 under PCF/RF Count Sheet. Each module index links its findings and tests.
 
-First add boundary tests for raw-reference bypass and RF multi-supplier/mixed-party conflicts; helper-only tests cannot catch these mapper-to-service mismatches. Then cover authorization/direct approval, final approval source revalidation, Count Sheet filters/formula/lifecycle and durable attachment expectations.
+First add boundary tests for raw-reference bypass and RF multi-supplier/mixed-party conflicts; helper-only tests cannot catch these mapper-to-service mismatches. Then cover authorization/direct approval, final approval source revalidation, PCF/RF Count Sheet filters/formula/lifecycle and durable attachment expectations.
 
 Unit tests can protect computations and called guards. A real database is needed for FK/migration/locking guarantees; a browser/API cycle is needed for client labels, read-only state, query refresh, navigation, check defaults and all three CA settlement displays.
 
 
 ## Documentation reorganization verification
 
-Technical references now live under CA, PCV, PCR, RF, RFR and Count Sheet. The Cash Disbursement root contains only its README index. Each of the three process folders has a business procedure and a separate system workflow. All 13 issue IDs and 19 original invariant rows are retained under module owners; existing CA settlement corrections and the Request for Payment guide are preserved.
+Technical references now live under CA, PCV, PCR, RF, RFR and PCF/RF Count Sheet. The Cash Disbursement root contains only its README index. Each of the three process folders has a business procedure and a separate system workflow. All 13 issue IDs and 19 original invariant rows are retained under module owners; existing CA settlement corrections and the Request for Payment guide are preserved.
 
 Post-write checks verified relative links, concrete source paths, JSON/fence/table structure, changed-file scope and a clean backend checkout. The historical missing frontend test remains explicitly labelled. No production tests were rerun for this Markdown-only reorganization.

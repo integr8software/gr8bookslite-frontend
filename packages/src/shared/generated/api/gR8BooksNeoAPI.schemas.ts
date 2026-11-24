@@ -4222,6 +4222,29 @@ export interface UpdateTermDto {
   status?: UpdateTermDtoStatus;
 }
 
+export type CurrencyDenominationDtoKind = typeof CurrencyDenominationDtoKind[keyof typeof CurrencyDenominationDtoKind];
+
+
+export const CurrencyDenominationDtoKind = {
+  BILL: 'BILL',
+  COIN: 'COIN',
+} as const;
+
+export interface CurrencyDenominationDto {
+  id: number;
+  countryCode: string;
+  currencyCode: string;
+  value: number;
+  kind: CurrencyDenominationDtoKind;
+  label: string;
+  sortOrder: number;
+}
+
+export interface CurrencyDenominationListDto {
+  currencyCode: string;
+  denominations: CurrencyDenominationDto[];
+}
+
 export type ProjectMaintenanceResponseDtoStatus = typeof ProjectMaintenanceResponseDtoStatus[keyof typeof ProjectMaintenanceResponseDtoStatus];
 
 
@@ -6563,8 +6586,8 @@ export interface UpdateBankAccountStatusDto {
 }
 
 export interface CashAdvanceTypeAccountOptionDto {
-  disbursementTypeId: string;
-  disbursementTypeName: string;
+  /** Chart of Accounts ID. */
+  accountId: string;
   accountCode: string;
   accountTitle: string;
 }
@@ -6584,6 +6607,16 @@ export const CashAdvanceTypeResponseDtoDueDateBasis = {
   ACTUAL_ARRIVAL: 'ACTUAL_ARRIVAL',
 } as const;
 
+/**
+ * @nullable
+ */
+export type CashAdvanceTypeResponseDtoDefaultDisbursementMethod = typeof CashAdvanceTypeResponseDtoDefaultDisbursementMethod[keyof typeof CashAdvanceTypeResponseDtoDefaultDisbursementMethod] | null;
+
+
+export const CashAdvanceTypeResponseDtoDefaultDisbursementMethod = {
+  CASH: 'CASH',
+} as const;
+
 export type CashAdvanceTypeResponseDtoStatus = typeof CashAdvanceTypeResponseDtoStatus[keyof typeof CashAdvanceTypeResponseDtoStatus];
 
 
@@ -6593,10 +6626,11 @@ export const CashAdvanceTypeResponseDtoStatus = {
 } as const;
 
 export interface CashAdvanceTypeResponseDto {
-  /** @nullable */
-  advanceDisbursementTypeId: string | null;
-  /** @nullable */
-  advanceDisbursementTypeName: string | null;
+  /**
+     * Advance Account (Chart of Accounts ID).
+     * @nullable
+     */
+  advanceAccountId: string | null;
   /** @nullable */
   advanceAccountCode: string | null;
   /** @nullable */
@@ -6616,8 +6650,13 @@ export interface CashAdvanceTypeResponseDto {
   dueDateBasis: CashAdvanceTypeResponseDtoDueDateBasis;
   /** @nullable */
   defaultPaymentTypeId: string | null;
-  /** @nullable */
+  /**
+     * Default Disbursement Method name; 'Cash' when defaultDisbursementMethod is CASH.
+     * @nullable
+     */
   defaultPaymentTypeName: string | null;
+  /** @nullable */
+  defaultDisbursementMethod: CashAdvanceTypeResponseDtoDefaultDisbursementMethod;
   status: CashAdvanceTypeResponseDtoStatus;
   /** @nullable */
   term: number | null;
@@ -6651,12 +6690,23 @@ export const SaveCashAdvanceTypeDtoDueDateBasis = {
   ACTUAL_ARRIVAL: 'ACTUAL_ARRIVAL',
 } as const;
 
+/**
+ * Built-in Default Disbursement Method. CASH (released through a Cash Voucher) clears defaultPaymentTypeId; do not send both. Omit to keep the stored value.
+ * @nullable
+ */
+export type SaveCashAdvanceTypeDtoDefaultDisbursementMethod = typeof SaveCashAdvanceTypeDtoDefaultDisbursementMethod[keyof typeof SaveCashAdvanceTypeDtoDefaultDisbursementMethod] | null;
+
+
+export const SaveCashAdvanceTypeDtoDefaultDisbursementMethod = {
+  CASH: 'CASH',
+} as const;
+
 export interface SaveCashAdvanceTypeDto {
   /**
-     * Advance Account Disbursement Type ID. Required for active types.
+     * Advance Account (Chart of Accounts ID, active posting account). Required for active types. Omit to keep the stored value.
      * @nullable
      */
-  advanceDisbursementTypeId?: string | null;
+  advanceAccountId?: string | null;
   /**
      * Required when Cash Advance Type Maintenance numbering is Manual; generated when Auto.
      * @maxLength 120
@@ -6679,10 +6729,15 @@ export interface SaveCashAdvanceTypeDto {
      */
   dueDateBasis?: SaveCashAdvanceTypeDtoDueDateBasis;
   /**
-     * Default Payment Method (Payment Type ID) prefilled on new Cash Advances of this type.
+     * Default Disbursement Method (Payment Type ID) prefilled on new Cash Advances of this type. Released through a Disbursement Voucher.
      * @nullable
      */
   defaultPaymentTypeId?: string | null;
+  /**
+     * Built-in Default Disbursement Method. CASH (released through a Cash Voucher) clears defaultPaymentTypeId; do not send both. Omit to keep the stored value.
+     * @nullable
+     */
+  defaultDisbursementMethod?: SaveCashAdvanceTypeDtoDefaultDisbursementMethod;
 }
 
 export interface SaveCashAdvanceTypeResponseDto {
@@ -8883,6 +8938,8 @@ export interface ApprovalTransactionActionDto {
      * @nullable
      */
   remarks?: string | null;
+  /** Approver confirms the Cash Advance limit exception. Required to approve a Cash Advance submitted above a limit. */
+  limitExceptionAcknowledged?: boolean;
 }
 
 export interface ReturnApprovalTransactionDto {
@@ -9165,14 +9222,14 @@ export const CashAdvanceSettingsResponseDtoDueOffsetUnit = {
 } as const;
 
 /**
- * @nullable
+ * Allow Cash Advance Submission Above Limit.
  */
-export type CashAdvanceSettingsResponseDtoLimitSource = typeof CashAdvanceSettingsResponseDtoLimitSource[keyof typeof CashAdvanceSettingsResponseDtoLimitSource] | null;
+export type CashAdvanceSettingsResponseDtoOverLimitSubmission = typeof CashAdvanceSettingsResponseDtoOverLimitSubmission[keyof typeof CashAdvanceSettingsResponseDtoOverLimitSubmission];
 
 
-export const CashAdvanceSettingsResponseDtoLimitSource = {
-  TYPE: 'TYPE',
-  EMPLOYEE: 'EMPLOYEE',
+export const CashAdvanceSettingsResponseDtoOverLimitSubmission = {
+  BLOCK: 'BLOCK',
+  ALLOW_WITH_WARNING: 'ALLOW_WITH_WARNING',
 } as const;
 
 export type CashAdvanceSettingsResponseDtoAllowedRefundDocumentTypesItem = typeof CashAdvanceSettingsResponseDtoAllowedRefundDocumentTypesItem[keyof typeof CashAdvanceSettingsResponseDtoAllowedRefundDocumentTypesItem];
@@ -9204,12 +9261,18 @@ export interface CashAdvanceSettingsResponseDto {
   /** Elapsed hours to liquidate when the Cash Advance Type has no Liquidation Term. */
   defaultLiquidationHours: number;
   allowLiquidationTermOverride: boolean;
-  /** @nullable */
+  /**
+     * Company default employee limit, used when an employee has no limit.
+     * @nullable
+     */
   defaultLimit: number | null;
-  /** @nullable */
-  limitSource: CashAdvanceSettingsResponseDtoLimitSource;
-  allowPartyLimitOverride: boolean;
-  allowConcurrentRequests: boolean;
+  /**
+     * Fallback Employee Payable account (Chart of Accounts ID) for reimbursements when the employee has no Employee Payable Disbursement Type.
+     * @nullable
+     */
+  employeePayableAccountId: string | null;
+  /** Allow Cash Advance Submission Above Limit. */
+  overLimitSubmission: CashAdvanceSettingsResponseDtoOverLimitSubmission;
   allowMultipleRefundDestinations: boolean;
   /**
      * @minItems 1
@@ -9234,143 +9297,9 @@ export interface SalesInvoiceSettingsResponseDto {
 export interface ModuleSettingsResponseDto {
   modules: ModuleSettingsModuleResponseDto[];
   branches: ModuleSettingsBranchResponseDto[];
+  /** Effective Cash Advance settings for the requested scope. */
   cashAdvance: CashAdvanceSettingsResponseDto;
   salesInvoice: SalesInvoiceSettingsResponseDto;
-}
-
-export type SaveCashAdvanceSettingsDtoDefaultDueDateBasis = typeof SaveCashAdvanceSettingsDtoDefaultDueDateBasis[keyof typeof SaveCashAdvanceSettingsDtoDefaultDueDateBasis];
-
-
-export const SaveCashAdvanceSettingsDtoDefaultDueDateBasis = {
-  CASH_RELEASE: 'CASH_RELEASE',
-  ACTUAL_ARRIVAL: 'ACTUAL_ARRIVAL',
-  ACTIVITY_COMPLETION: 'ACTIVITY_COMPLETION',
-} as const;
-
-export type SaveCashAdvanceSettingsDtoRequestPolicy = typeof SaveCashAdvanceSettingsDtoRequestPolicy[keyof typeof SaveCashAdvanceSettingsDtoRequestPolicy];
-
-
-export const SaveCashAdvanceSettingsDtoRequestPolicy = {
-  BLOCK_ANY: 'BLOCK_ANY',
-  BLOCK_OVERDUE: 'BLOCK_OVERDUE',
-  SPECIAL_APPROVAL: 'SPECIAL_APPROVAL',
-  WITHIN_LIMIT: 'WITHIN_LIMIT',
-} as const;
-
-/**
- * How Cash Advance releases are copied into a Journal Voucher.
- */
-export type SaveCashAdvanceSettingsDtoJournalVoucherReleaseMode = typeof SaveCashAdvanceSettingsDtoJournalVoucherReleaseMode[keyof typeof SaveCashAdvanceSettingsDtoJournalVoucherReleaseMode];
-
-
-export const SaveCashAdvanceSettingsDtoJournalVoucherReleaseMode = {
-  COMBINED: 'COMBINED',
-  SEPARATE: 'SEPARATE',
-} as const;
-
-export type SaveCashAdvanceSettingsDtoDueOffsetUnit = typeof SaveCashAdvanceSettingsDtoDueOffsetUnit[keyof typeof SaveCashAdvanceSettingsDtoDueOffsetUnit];
-
-
-export const SaveCashAdvanceSettingsDtoDueOffsetUnit = {
-  HOURS: 'HOURS',
-  DAYS: 'DAYS',
-} as const;
-
-/**
- * Use the selected limit source, then the company default. Omit to preserve existing settings.
- * @nullable
- */
-export type SaveCashAdvanceSettingsDtoLimitSource = typeof SaveCashAdvanceSettingsDtoLimitSource[keyof typeof SaveCashAdvanceSettingsDtoLimitSource] | null;
-
-
-export const SaveCashAdvanceSettingsDtoLimitSource = {
-  TYPE: 'TYPE',
-  EMPLOYEE: 'EMPLOYEE',
-} as const;
-
-export type SaveCashAdvanceSettingsDtoAllowedRefundDocumentTypesItem = typeof SaveCashAdvanceSettingsDtoAllowedRefundDocumentTypesItem[keyof typeof SaveCashAdvanceSettingsDtoAllowedRefundDocumentTypesItem];
-
-
-export const SaveCashAdvanceSettingsDtoAllowedRefundDocumentTypesItem = {
-  AR: 'AR',
-  CR: 'CR',
-  OR: 'OR',
-} as const;
-
-export interface SaveCashAdvanceSettingsDto {
-  defaultDueDateBasis?: SaveCashAdvanceSettingsDtoDefaultDueDateBasis;
-  requestPolicy?: SaveCashAdvanceSettingsDtoRequestPolicy;
-  allowPartialReturns?: boolean;
-  allowExcessReimbursement?: boolean;
-  allowMultipleLiquidationJvs?: boolean;
-  /** Stored for future payroll integration. */
-  autoSalaryDeduction?: boolean;
-  /** Stored for future notification delivery. */
-  reminderEnabled?: boolean;
-  /**
-     * @minimum 1
-     * @maximum 365
-     */
-  reminderDaysBefore?: number;
-  /** Stored for future notification delivery. */
-  overdueAlertsEnabled?: boolean;
-  /** Stored for future work-calendar integration. */
-  useBusinessHours?: boolean;
-  /** Enable approval of amounts per Cash Advance employee row. */
-  approvalAmountEnabled?: boolean;
-  /** Automatically close reconciled Cash Advances after final settlement. */
-  autoCloseEnabled?: boolean;
-  /** How Cash Advance releases are copied into a Journal Voucher. */
-  journalVoucherReleaseMode?: SaveCashAdvanceSettingsDtoJournalVoucherReleaseMode;
-  /**
-     * Branch override; omit for the company default.
-     * @minimum 1
-     */
-  branchUnitId?: number;
-  /**
-     * @minimum 1
-     * @maximum 8760
-     */
-  dueOffset: number;
-  dueOffsetUnit: SaveCashAdvanceSettingsDtoDueOffsetUnit;
-  /**
-     * Default number of calendar days from the CA Date when the employee has no Liquidation Term.
-     * @minimum 0
-     * @maximum 3650
-     */
-  defaultLiquidationDueDays?: number;
-  /**
-     * Default elapsed hours to liquidate when the Cash Advance Type has no Liquidation Term. Counted from the due date basis (fund release or travel arrival).
-     * @minimum 1
-     * @maximum 8760
-     */
-  defaultLiquidationHours?: number;
-  /** Allow selecting a different Liquidation Term from the employee default on a Cash Advance. */
-  allowLiquidationTermOverride?: boolean;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  defaultLimit?: number | null;
-  /**
-     * Use the selected limit source, then the company default. Omit to preserve existing settings.
-     * @nullable
-     */
-  limitSource?: SaveCashAdvanceSettingsDtoLimitSource;
-  allowPartyLimitOverride: boolean;
-  allowConcurrentRequests: boolean;
-  /**
-     * Allowed receipt modules for unused Cash Advance returns. Select at least one.
-     * @minItems 1
-     * @maxItems 3
-     */
-  allowedRefundDocumentTypes?: SaveCashAdvanceSettingsDtoAllowedRefundDocumentTypesItem[];
-  /** Allow partial Cash Advance refunds across AR, CR and OR. Defaults to one receipt module. */
-  allowMultipleRefundDestinations?: boolean;
-}
-
-export interface SaveCashAdvanceSettingsResponseDto {
-  cashAdvance: CashAdvanceSettingsResponseDto;
 }
 
 export interface SaveSalesInvoiceSettingsDto {
@@ -9390,36 +9319,6 @@ export interface SaveSalesInvoiceSettingsDto {
 
 export interface SaveSalesInvoiceSettingsResponseDto {
   salesInvoice: SalesInvoiceSettingsResponseDto;
-}
-
-export interface EmployeeCashAdvanceLimitResponseDto {
-  /** Employee party ID. */
-  id: string;
-  /** Employee party code. */
-  code: string;
-  /** Employee full name, falling back to the party name or code. */
-  name: string;
-  /**
-     * Employee Cash Advance limit, or null when none is set.
-     * @nullable
-     */
-  limit: number | null;
-}
-
-export interface EmployeeCashAdvanceLimitListResponseDto {
-  records: EmployeeCashAdvanceLimitResponseDto[];
-}
-
-export interface SaveEmployeeCashAdvanceLimitDto {
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  limit?: number | null;
-}
-
-export interface SaveEmployeeCashAdvanceLimitResponseDto {
-  record: EmployeeCashAdvanceLimitResponseDto;
 }
 
 export type OcrFieldRuleDtoDataType = typeof OcrFieldRuleDtoDataType[keyof typeof OcrFieldRuleDtoDataType];
@@ -9619,8 +9518,8 @@ export interface PreviewCustomizedReportDto {
   requestForPaymentId?: string;
   /** Advances To Suppliers ID. Required when moduleCode is ATS. */
   advancesToSuppliersId?: string;
-  /** Count Sheet ID. Required when moduleCode is CS. */
-  pettyCashCountSheetId?: string;
+  /** PCF/RF Count Sheet ID. Required when moduleCode is PCCS (petty cash) or RFCS (revolving fund). */
+  pcfRfCountSheetId?: string;
   /** @minimum 1 */
   branchUnitId?: number;
 }
@@ -10084,35 +9983,100 @@ export interface AiAssistantTranscriptionUploadDto {
   audio: Blob;
 }
 
+export interface CashAdvanceLimitBalanceDto {
+  /**
+     * Configured limit, or null when none applies (never treated as zero).
+     * @nullable
+     */
+  limit: string | null;
+  /** Utilized balance counted against this limit, in base currency. */
+  utilized: string;
+  /**
+     * Signed limit less utilized; negative when already over.
+     * @nullable
+     */
+  remaining: string | null;
+  /**
+     * Available balance: remaining floored at zero.
+     * @nullable
+     */
+  available: string | null;
+  /** Over-limit exposure that already exists (max of zero and the negated remaining). */
+  existingOverLimit: string;
+}
+
+export interface CashAdvanceTypeLimitBalanceDto {
+  /**
+     * Configured limit, or null when none applies (never treated as zero).
+     * @nullable
+     */
+  limit: string | null;
+  /** Utilized balance counted against this limit, in base currency. */
+  utilized: string;
+  /**
+     * Signed limit less utilized; negative when already over.
+     * @nullable
+     */
+  remaining: string | null;
+  /**
+     * Available balance: remaining floored at zero.
+     * @nullable
+     */
+  available: string | null;
+  /** Over-limit exposure that already exists (max of zero and the negated remaining). */
+  existingOverLimit: string;
+  /** @nullable */
+  cashAdvanceTypeId: string | null;
+  /** @nullable */
+  cashAdvanceTypeName: string | null;
+}
+
 /**
+ * Limit that sets the maximum available amount.
  * @nullable
  */
-export type CashAdvanceEmployeeBalanceDtoLimitSource = typeof CashAdvanceEmployeeBalanceDtoLimitSource[keyof typeof CashAdvanceEmployeeBalanceDtoLimitSource] | null;
+export type CashAdvanceEmployeeBalanceDtoRestrictingLimit = typeof CashAdvanceEmployeeBalanceDtoRestrictingLimit[keyof typeof CashAdvanceEmployeeBalanceDtoRestrictingLimit] | null;
 
 
-export const CashAdvanceEmployeeBalanceDtoLimitSource = {
-  TYPE: 'TYPE',
+export const CashAdvanceEmployeeBalanceDtoRestrictingLimit = {
   EMPLOYEE: 'EMPLOYEE',
+  TYPE: 'TYPE',
+  BOTH: 'BOTH',
+} as const;
+
+/**
+ * Allow Cash Advance Submission Above Limit.
+ */
+export type CashAdvanceEmployeeBalanceDtoOverLimitSubmission = typeof CashAdvanceEmployeeBalanceDtoOverLimitSubmission[keyof typeof CashAdvanceEmployeeBalanceDtoOverLimitSubmission];
+
+
+export const CashAdvanceEmployeeBalanceDtoOverLimitSubmission = {
+  BLOCK: 'BLOCK',
+  ALLOW_WITH_WARNING: 'ALLOW_WITH_WARNING',
 } as const;
 
 export interface CashAdvanceEmployeeBalanceDto {
   partyId: string;
   partyCode: string;
   partyName: string;
+  /** Company base currency of every amount. */
+  baseCurrencyCode: string;
+  /** Employee limit across all Cash Advance Types. */
+  employee: CashAdvanceLimitBalanceDto;
+  /** Type limit for this employee within the selected type. */
+  type: CashAdvanceTypeLimitBalanceDto;
   /**
-     * Applicable Cash Advance limit, or null when none applies.
+     * Maximum additional amount within every configured limit; null when no limit is configured.
      * @nullable
      */
-  limit: string | null;
-  /** Outstanding advances counted against the limit. */
-  outstanding: string;
+  maximumAvailable: string | null;
   /**
-     * Cash Advance Balance: limit less outstanding, floored at zero.
+     * Limit that sets the maximum available amount.
      * @nullable
      */
-  balance: string | null;
-  /** @nullable */
-  limitSource: CashAdvanceEmployeeBalanceDtoLimitSource;
+  restrictingLimit: CashAdvanceEmployeeBalanceDtoRestrictingLimit;
+  /** Allow Cash Advance Submission Above Limit. */
+  overLimitSubmission: CashAdvanceEmployeeBalanceDtoOverLimitSubmission;
   hasActiveAdvance: boolean;
 }
 
@@ -10123,6 +10087,102 @@ export interface CashAdvanceEmployeeBalancesResponseDto {
 export interface UpdateCashAdvanceEventDateDto {
   /** Actual arrival or activity completion date (YYYY-MM-DD) or exact ISO date-time. */
   eventDate: string;
+}
+
+export type CashAdvanceLimitCheckDtoKind = typeof CashAdvanceLimitCheckDtoKind[keyof typeof CashAdvanceLimitCheckDtoKind];
+
+
+export const CashAdvanceLimitCheckDtoKind = {
+  EMPLOYEE: 'EMPLOYEE',
+  TYPE: 'TYPE',
+} as const;
+
+export interface CashAdvanceLimitCheckDto {
+  kind: CashAdvanceLimitCheckDtoKind;
+  /** @nullable */
+  limit: string | null;
+  utilized: string;
+  /** @nullable */
+  remaining: string | null;
+  /** @nullable */
+  available: string | null;
+  /** Over-limit exposure that existed before this request. Absent in evaluations saved before 2026-11-20. */
+  existingOverLimit?: string;
+  /** @nullable */
+  remainingAfter: string | null;
+  exposureOverLimit: string;
+  /** Portion of the request above this limit. */
+  excess: string;
+  exceeded: boolean;
+}
+
+export type CashAdvanceTypeLimitCheckDtoKind = typeof CashAdvanceTypeLimitCheckDtoKind[keyof typeof CashAdvanceTypeLimitCheckDtoKind];
+
+
+export const CashAdvanceTypeLimitCheckDtoKind = {
+  EMPLOYEE: 'EMPLOYEE',
+  TYPE: 'TYPE',
+} as const;
+
+export interface CashAdvanceTypeLimitCheckDto {
+  kind: CashAdvanceTypeLimitCheckDtoKind;
+  /** @nullable */
+  limit: string | null;
+  utilized: string;
+  /** @nullable */
+  remaining: string | null;
+  /** @nullable */
+  available: string | null;
+  /** Over-limit exposure that existed before this request. Absent in evaluations saved before 2026-11-20. */
+  existingOverLimit?: string;
+  /** @nullable */
+  remainingAfter: string | null;
+  exposureOverLimit: string;
+  /** Portion of the request above this limit. */
+  excess: string;
+  exceeded: boolean;
+  /** @nullable */
+  cashAdvanceTypeId: string | null;
+  /** @nullable */
+  cashAdvanceTypeName: string | null;
+}
+
+export type CashAdvanceLimitEvaluationDtoResult = typeof CashAdvanceLimitEvaluationDtoResult[keyof typeof CashAdvanceLimitEvaluationDtoResult];
+
+
+export const CashAdvanceLimitEvaluationDtoResult = {
+  WITHIN_LIMITS: 'WITHIN_LIMITS',
+  EXCEEDS_EMPLOYEE: 'EXCEEDS_EMPLOYEE',
+  EXCEEDS_TYPE: 'EXCEEDS_TYPE',
+  EXCEEDS_BOTH: 'EXCEEDS_BOTH',
+  NO_LIMIT: 'NO_LIMIT',
+} as const;
+
+export type CashAdvanceLimitEvaluationDtoOverLimitSubmission = typeof CashAdvanceLimitEvaluationDtoOverLimitSubmission[keyof typeof CashAdvanceLimitEvaluationDtoOverLimitSubmission];
+
+
+export const CashAdvanceLimitEvaluationDtoOverLimitSubmission = {
+  BLOCK: 'BLOCK',
+  ALLOW_WITH_WARNING: 'ALLOW_WITH_WARNING',
+} as const;
+
+export interface CashAdvanceLimitEvaluationDto {
+  /** Requested amount in base currency. */
+  requested: string;
+  employee: CashAdvanceLimitCheckDto;
+  type: CashAdvanceTypeLimitCheckDto;
+  result: CashAdvanceLimitEvaluationDtoResult;
+  evaluatedAt: string;
+  overLimitSubmission: CashAdvanceLimitEvaluationDtoOverLimitSubmission;
+  /** Submitted above a limit under the allow-with-warning policy. */
+  flagged: boolean;
+  /** @nullable */
+  acknowledgedByUserId: number | null;
+  currencyCode: string;
+  baseCurrencyCode: string;
+  exchangeRate: string;
+  partyCode: string;
+  partyName: string;
 }
 
 export interface CashAdvanceAccountingEntryDto {
@@ -10226,6 +10286,8 @@ export interface CreateCashAdvanceDto {
   toAccountNo?: string;
   status?: CreateCashAdvanceDtoStatus;
   accountingEntries?: CashAdvanceAccountingEntryDto[];
+  /** Submitter confirms the over-limit warning. Required to submit above a limit when company policy allows it. */
+  overLimitAcknowledged?: boolean;
 }
 
 /**
@@ -10356,6 +10418,11 @@ export interface CashAdvanceRecordResponseDto {
   status: CashAdvanceRecordResponseDtoStatus;
   /** An active Cash Voucher or Disbursement Voucher uses this Cash Advance. */
   hasActiveVoucherUsage?: boolean;
+  /**
+     * Employee and type limit evaluation captured at submission; null for drafts and older records.
+     * @nullable
+     */
+  limitEvaluation?: CashAdvanceLimitEvaluationDto | null;
   /** Derived status shown on the Cash Advance list. */
   displayStatus?: string;
   /** Aggregate liquidation progress derived from posted evidence. */
@@ -10746,6 +10813,8 @@ export interface UpdateCashAdvanceDto {
   toAccountNo?: string;
   status?: UpdateCashAdvanceDtoStatus;
   accountingEntries?: CashAdvanceAccountingEntryDto[];
+  /** Submitter confirms the over-limit warning. Required to submit above a limit when company policy allows it. */
+  overLimitAcknowledged?: boolean;
 }
 
 export type UpdateCashAdvanceStatusDtoStatus = typeof UpdateCashAdvanceStatusDtoStatus[keyof typeof UpdateCashAdvanceStatusDtoStatus];
@@ -10764,6 +10833,214 @@ export interface UpdateCashAdvanceStatusDto {
   status: UpdateCashAdvanceStatusDtoStatus;
   /** Reason for status transition */
   reason?: string;
+  /** Submitter confirms the over-limit warning. Required to submit above a limit when company policy allows it. */
+  overLimitAcknowledged?: boolean;
+}
+
+/**
+ * Layer that supplies the effective value.
+ */
+export type CashAdvanceSettingSourceResponseDtoSource = typeof CashAdvanceSettingSourceResponseDtoSource[keyof typeof CashAdvanceSettingSourceResponseDtoSource];
+
+
+export const CashAdvanceSettingSourceResponseDtoSource = {
+  SYSTEM: 'SYSTEM',
+  COMPANY: 'COMPANY',
+  BRANCH: 'BRANCH',
+} as const;
+
+export interface CashAdvanceSettingSourceResponseDto {
+  /** Setting key. */
+  key: string;
+  /** Layer that supplies the effective value. */
+  source: CashAdvanceSettingSourceResponseDtoSource;
+}
+
+export interface CashAdvanceSettingsLayersResponseDto {
+  /**
+     * Branch being edited; null for the company default.
+     * @nullable
+     */
+  branchUnitId: number | null;
+  /** Values the backend enforces for this scope. */
+  effective: CashAdvanceSettingsResponseDto;
+  /** System defaults used when nothing is configured. */
+  defaults: CashAdvanceSettingsResponseDto;
+  /** Company values a branch inherits. */
+  company: CashAdvanceSettingsResponseDto;
+  sources: CashAdvanceSettingSourceResponseDto[];
+}
+
+export type SaveCashAdvanceSettingsDtoDefaultDueDateBasis = typeof SaveCashAdvanceSettingsDtoDefaultDueDateBasis[keyof typeof SaveCashAdvanceSettingsDtoDefaultDueDateBasis];
+
+
+export const SaveCashAdvanceSettingsDtoDefaultDueDateBasis = {
+  CASH_RELEASE: 'CASH_RELEASE',
+  ACTUAL_ARRIVAL: 'ACTUAL_ARRIVAL',
+  ACTIVITY_COMPLETION: 'ACTIVITY_COMPLETION',
+} as const;
+
+export type SaveCashAdvanceSettingsDtoRequestPolicy = typeof SaveCashAdvanceSettingsDtoRequestPolicy[keyof typeof SaveCashAdvanceSettingsDtoRequestPolicy];
+
+
+export const SaveCashAdvanceSettingsDtoRequestPolicy = {
+  BLOCK_ANY: 'BLOCK_ANY',
+  BLOCK_OVERDUE: 'BLOCK_OVERDUE',
+  SPECIAL_APPROVAL: 'SPECIAL_APPROVAL',
+  WITHIN_LIMIT: 'WITHIN_LIMIT',
+} as const;
+
+/**
+ * How Cash Advance releases are copied into a Journal Voucher.
+ */
+export type SaveCashAdvanceSettingsDtoJournalVoucherReleaseMode = typeof SaveCashAdvanceSettingsDtoJournalVoucherReleaseMode[keyof typeof SaveCashAdvanceSettingsDtoJournalVoucherReleaseMode];
+
+
+export const SaveCashAdvanceSettingsDtoJournalVoucherReleaseMode = {
+  COMBINED: 'COMBINED',
+  SEPARATE: 'SEPARATE',
+} as const;
+
+/**
+ * Omit to keep the current value.
+ */
+export type SaveCashAdvanceSettingsDtoDueOffsetUnit = typeof SaveCashAdvanceSettingsDtoDueOffsetUnit[keyof typeof SaveCashAdvanceSettingsDtoDueOffsetUnit];
+
+
+export const SaveCashAdvanceSettingsDtoDueOffsetUnit = {
+  HOURS: 'HOURS',
+  DAYS: 'DAYS',
+} as const;
+
+/**
+ * Allow Cash Advance Submission Above Limit. BLOCK rejects submission; ALLOW_WITH_WARNING submits it flagged for approval.
+ */
+export type SaveCashAdvanceSettingsDtoOverLimitSubmission = typeof SaveCashAdvanceSettingsDtoOverLimitSubmission[keyof typeof SaveCashAdvanceSettingsDtoOverLimitSubmission];
+
+
+export const SaveCashAdvanceSettingsDtoOverLimitSubmission = {
+  BLOCK: 'BLOCK',
+  ALLOW_WITH_WARNING: 'ALLOW_WITH_WARNING',
+} as const;
+
+export type SaveCashAdvanceSettingsDtoAllowedRefundDocumentTypesItem = typeof SaveCashAdvanceSettingsDtoAllowedRefundDocumentTypesItem[keyof typeof SaveCashAdvanceSettingsDtoAllowedRefundDocumentTypesItem];
+
+
+export const SaveCashAdvanceSettingsDtoAllowedRefundDocumentTypesItem = {
+  AR: 'AR',
+  CR: 'CR',
+  OR: 'OR',
+} as const;
+
+export interface SaveCashAdvanceSettingsDto {
+  defaultDueDateBasis?: SaveCashAdvanceSettingsDtoDefaultDueDateBasis;
+  requestPolicy?: SaveCashAdvanceSettingsDtoRequestPolicy;
+  allowPartialReturns?: boolean;
+  allowExcessReimbursement?: boolean;
+  allowMultipleLiquidationJvs?: boolean;
+  /** Stored for future payroll integration. */
+  autoSalaryDeduction?: boolean;
+  /** Stored for future notification delivery. */
+  reminderEnabled?: boolean;
+  /**
+     * @minimum 1
+     * @maximum 365
+     */
+  reminderDaysBefore?: number;
+  /** Stored for future notification delivery. */
+  overdueAlertsEnabled?: boolean;
+  /** Stored for future work-calendar integration. */
+  useBusinessHours?: boolean;
+  /** Enable approval of amounts per Cash Advance employee row. */
+  approvalAmountEnabled?: boolean;
+  /** Automatically close reconciled Cash Advances after final settlement. */
+  autoCloseEnabled?: boolean;
+  /** How Cash Advance releases are copied into a Journal Voucher. */
+  journalVoucherReleaseMode?: SaveCashAdvanceSettingsDtoJournalVoucherReleaseMode;
+  /**
+     * Branch override; omit for the company default.
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * Omit to keep the current value.
+     * @minimum 1
+     * @maximum 8760
+     */
+  dueOffset?: number;
+  /** Omit to keep the current value. */
+  dueOffsetUnit?: SaveCashAdvanceSettingsDtoDueOffsetUnit;
+  /**
+     * Default number of calendar days from the CA Date when the employee has no Liquidation Term.
+     * @minimum 0
+     * @maximum 3650
+     */
+  defaultLiquidationDueDays?: number;
+  /**
+     * Default elapsed hours to liquidate when the Cash Advance Type has no Liquidation Term. Counted from the due date basis (fund release or travel arrival).
+     * @minimum 1
+     * @maximum 8760
+     */
+  defaultLiquidationHours?: number;
+  /** Allow selecting a different Liquidation Term from the employee default on a Cash Advance. */
+  allowLiquidationTermOverride?: boolean;
+  /**
+     * Company default employee Cash Advance limit, used when an employee has no limit. Null clears it; omit to keep the current value.
+     * @minimum 0
+     * @nullable
+     */
+  defaultLimit?: number | null;
+  /**
+     * Fallback Employee Payable account (Chart of Accounts ID, active posting account) used for reimbursements when the employee has no Employee Payable Disbursement Type. Null clears it.
+     * @nullable
+     * @pattern ^[1-9]\d*$
+     */
+  employeePayableAccountId?: string | null;
+  /** Allow Cash Advance Submission Above Limit. BLOCK rejects submission; ALLOW_WITH_WARNING submits it flagged for approval. */
+  overLimitSubmission?: SaveCashAdvanceSettingsDtoOverLimitSubmission;
+  /**
+     * Allowed receipt modules for unused Cash Advance returns. Select at least one.
+     * @minItems 1
+     * @maxItems 3
+     */
+  allowedRefundDocumentTypes?: SaveCashAdvanceSettingsDtoAllowedRefundDocumentTypesItem[];
+  /** Allow partial Cash Advance refunds across AR, CR and OR. Defaults to one receipt module. */
+  allowMultipleRefundDestinations?: boolean;
+}
+
+export interface SaveCashAdvanceSettingsResponseDto {
+  cashAdvance: CashAdvanceSettingsResponseDto;
+  layers: CashAdvanceSettingsLayersResponseDto;
+}
+
+export interface EmployeeCashAdvanceLimitResponseDto {
+  /** Employee party ID. */
+  id: string;
+  /** Employee party code. */
+  code: string;
+  /** Employee full name, falling back to the party name or code. */
+  name: string;
+  /**
+     * Employee Cash Advance limit, or null when none is set.
+     * @nullable
+     */
+  limit: number | null;
+}
+
+export interface EmployeeCashAdvanceLimitListResponseDto {
+  records: EmployeeCashAdvanceLimitResponseDto[];
+}
+
+export interface SaveEmployeeCashAdvanceLimitDto {
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  limit?: number | null;
+}
+
+export interface SaveEmployeeCashAdvanceLimitResponseDto {
+  record: EmployeeCashAdvanceLimitResponseDto;
 }
 
 export interface AccountsPayableVoucherCopyFromCandidateDetailDto {
@@ -14716,6 +14993,15 @@ export interface OfficialReceiptDetailResponseDto {
   /** @nullable */
   checkDate?: string | null;
   description: string;
+  /**
+     * Account (Chart of Accounts ID) saved on the line.
+     * @nullable
+     */
+  accountId?: string | null;
+  /** @nullable */
+  accountCode?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
   /** @nullable */
   partyCode?: string | null;
   /** @nullable */
@@ -14887,10 +15173,29 @@ export interface OfficialReceiptDetailDto {
   checkNo?: string | null;
   /** @nullable */
   checkDate?: string | null;
+  /**
+     * Collection Type name, or the account title when the line has no Collection Type.
+     * @maxLength 250
+     */
+  description: string;
+  /**
+     * Account (Chart of Accounts ID) credited by this line, e.g. a Cash Advance refund.
+     * @maxLength 30
+     * @nullable
+     */
+  accountId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  accountCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  accountTitle?: string | null;
   /** @minimum 1 */
   lineNumber: number;
-  /** @maxLength 250 */
-  description: string;
   /**
      * @maxLength 500
      * @nullable
@@ -15228,6 +15533,15 @@ export interface CollectionReceiptDetailResponseDto {
   /** @nullable */
   checkDate?: string | null;
   description: string;
+  /**
+     * Account (Chart of Accounts ID) saved on the line.
+     * @nullable
+     */
+  accountId?: string | null;
+  /** @nullable */
+  accountCode?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
   /** @nullable */
   partyCode?: string | null;
   /** @nullable */
@@ -15490,6 +15804,22 @@ export interface CollectionReceiptDetailDto {
      * @maxLength 250
      */
   description: string;
+  /**
+     * Account (Chart of Accounts ID) credited by this line, e.g. a Cash Advance refund.
+     * @maxLength 30
+     * @nullable
+     */
+  accountId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  accountCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  accountTitle?: string | null;
   /**
      * @maxLength 500
      * @nullable
@@ -15827,6 +16157,15 @@ export interface AcknowledgementReceiptDetailResponseDto {
   /** @nullable */
   checkDate?: string | null;
   description: string;
+  /**
+     * Account (Chart of Accounts ID) saved on the line.
+     * @nullable
+     */
+  accountId?: string | null;
+  /** @nullable */
+  accountCode?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
   /** @nullable */
   partyCode?: string | null;
   /** @nullable */
@@ -16003,6 +16342,22 @@ export interface AcknowledgementReceiptDetailDto {
      * @maxLength 250
      */
   description: string;
+  /**
+     * Account (Chart of Accounts ID) credited by this line, e.g. a Cash Advance refund.
+     * @maxLength 30
+     * @nullable
+     */
+  accountId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  accountCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  accountTitle?: string | null;
   /**
      * @maxLength 500
      * @nullable
@@ -18425,6 +18780,77 @@ export interface DisbursementVoucherListResponseDto {
   statistics?: DisbursementVoucherStatisticsDto;
 }
 
+export type DisbursementVoucherCheckReleaseDtoReleaseStatus = typeof DisbursementVoucherCheckReleaseDtoReleaseStatus[keyof typeof DisbursementVoucherCheckReleaseDtoReleaseStatus];
+
+
+export const DisbursementVoucherCheckReleaseDtoReleaseStatus = {
+  RELEASED: 'RELEASED',
+  UNRELEASED: 'UNRELEASED',
+} as const;
+
+export interface DisbursementVoucherCheckReleaseDto {
+  checkNo: string;
+  /** @nullable */
+  checkDate?: string | null;
+  bankName: string;
+  payee: string;
+  amount: number;
+  releaseStatus: DisbursementVoucherCheckReleaseDtoReleaseStatus;
+  /** @nullable */
+  releasedAt?: string | null;
+  /** @nullable */
+  releasedTo?: string | null;
+  /** @nullable */
+  releasedBy?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+  /** @nullable */
+  lastCorrectionReason?: string | null;
+}
+
+export interface DisbursementVoucherCheckReleaseListDto {
+  dvId: string;
+  dvNo: string;
+  /** True when the DV status allows recording releases (POSTED or CLOSED). */
+  canRelease: boolean;
+  checks: DisbursementVoucherCheckReleaseDto[];
+}
+
+/**
+ * RELEASED records a release; UNRELEASED undoes one (correction).
+ */
+export type SetDisbursementVoucherCheckReleaseDtoStatus = typeof SetDisbursementVoucherCheckReleaseDtoStatus[keyof typeof SetDisbursementVoucherCheckReleaseDtoStatus];
+
+
+export const SetDisbursementVoucherCheckReleaseDtoStatus = {
+  RELEASED: 'RELEASED',
+  UNRELEASED: 'UNRELEASED',
+} as const;
+
+export interface SetDisbursementVoucherCheckReleaseDto {
+  /**
+     * Check number on this Disbursement Voucher.
+     * @maxLength 80
+     */
+  checkNo: string;
+  /** RELEASED records a release; UNRELEASED undoes one (correction). */
+  status: SetDisbursementVoucherCheckReleaseDtoStatus;
+  /** Release date. Required when status is RELEASED. */
+  releasedAt?: string;
+  /**
+     * Person the check was released to. Required when status is RELEASED.
+     * @maxLength 255
+     */
+  releasedTo?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  /**
+     * Required when changing or undoing a check that is already released (authorized correction).
+     * @maxLength 500
+     */
+  correctionReason?: string;
+}
+
 export interface DisbursementVoucherSingleResponseDto {
   /** Disbursement Voucher Record */
   data: DisbursementVoucherRecordResponseDto;
@@ -20176,119 +20602,208 @@ export interface UpdatePettyCashReplenishmentStatusDto {
   reason?: string;
 }
 
-export type CountSheetSuggestionResponseDtoInputMode = typeof CountSheetSuggestionResponseDtoInputMode[keyof typeof CountSheetSuggestionResponseDtoInputMode];
+export type PcfRfCountSheetSuggestionResponseDtoInputMode = typeof PcfRfCountSheetSuggestionResponseDtoInputMode[keyof typeof PcfRfCountSheetSuggestionResponseDtoInputMode];
 
 
-export const CountSheetSuggestionResponseDtoInputMode = {
+export const PcfRfCountSheetSuggestionResponseDtoInputMode = {
   AUTO: 'AUTO',
   MANUAL: 'MANUAL',
 } as const;
 
-export interface CountSheetSuggestionResponseDto {
+export interface PcfRfCountSheetSuggestionResponseDto {
   sheetNo: string;
   temporarySheetNo: string;
   branchUnitId: number;
-  inputMode: CountSheetSuggestionResponseDtoInputMode;
+  inputMode: PcfRfCountSheetSuggestionResponseDtoInputMode;
 }
 
-export type CountSheetDefaultBankResponseDtoBankAccount = { [key: string]: unknown };
-
-export interface CountSheetDefaultBankResponseDto {
+export interface PcfRfCountSheetCustodianDefaultResponseDto {
+  /**
+     * Employee party linked to the logged-in user, if any.
+     * @nullable
+     */
+  partyId?: string | null;
   /** @nullable */
-  defaultBank: string | null;
-  bankAccount?: CountSheetDefaultBankResponseDtoBankAccount;
-}
-
-export interface CountSheetVoucherCandidateDto {
-  pcvId?: string;
-  pcvNo: string;
+  partyCode?: string | null;
   /** @nullable */
-  pcvDate?: string | null;
-  payeeParticulars: string;
-  amount: number;
+  partyName?: string | null;
 }
 
-export interface CountSheetVoucherCandidatesResponseDto {
-  records: CountSheetVoucherCandidateDto[];
-}
-
-export interface CountDenominationItemDto {
-  /** Denomination value */
-  denomination: number;
-  /**
-     * Quantity counted
-     * @minimum 0
-     */
-  quantity: number;
-  /** Computed amount (denomination * quantity) */
-  amount: number;
-}
-
-export interface CountCheckItemDto {
-  /**
-     * Bank / Payee (defaults to default bank if configured)
-     * @maxLength 150
-     */
-  bankPayee: string;
-  /**
-     * Check Number
-     * @maxLength 50
-     */
+export interface PcfRfUnreleasedCheckDto {
+  dvId: string;
+  dvNo: string;
+  /** @nullable */
+  date?: string | null;
+  bankName: string;
   checkNo: string;
-  /** Check Date */
-  checkDate?: string;
-  /** Check Amount */
+  payee: string;
   amount: number;
 }
 
-export interface CountVoucherItemDto {
-  /** PCV ID */
-  pcvId?: string;
-  /**
-     * PCV Number
-     * @maxLength 80
-     */
-  pcvNo: string;
-  /** PCV Date */
-  pcvDate?: string;
-  /** Payee / Particulars */
-  payeeParticulars?: string;
-  /** PCV Amount */
+export interface PcfRfUnreleasedChecksResponseDto {
+  records: PcfRfUnreleasedCheckDto[];
+  total: number;
+}
+
+export type PcfRfOutstandingVoucherDtoSourceModule = typeof PcfRfOutstandingVoucherDtoSourceModule[keyof typeof PcfRfOutstandingVoucherDtoSourceModule];
+
+
+export const PcfRfOutstandingVoucherDtoSourceModule = {
+  PCV: 'PCV',
+  RF: 'RF',
+} as const;
+
+export interface PcfRfOutstandingVoucherDto {
+  sourceModule: PcfRfOutstandingVoucherDtoSourceModule;
+  id: string;
+  voucherNo: string;
+  date: string;
+  payee: string;
+  particulars: string;
   amount: number;
 }
 
-export type CountSheetResponseDtoFundType = typeof CountSheetResponseDtoFundType[keyof typeof CountSheetResponseDtoFundType];
+export interface PcfRfOutstandingVouchersResponseDto {
+  records: PcfRfOutstandingVoucherDto[];
+  total: number;
+}
+
+export type PcfRfCountSheetDuplicateDtoStatus = typeof PcfRfCountSheetDuplicateDtoStatus[keyof typeof PcfRfCountSheetDuplicateDtoStatus];
 
 
-export const CountSheetResponseDtoFundType = {
+export const PcfRfCountSheetDuplicateDtoStatus = {
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  SAVED: 'SAVED',
+} as const;
+
+export interface PcfRfCountSheetDuplicateDto {
+  id: string;
+  sheetNo: string;
+  countTime: string;
+  status: PcfRfCountSheetDuplicateDtoStatus;
+}
+
+export interface PcfRfCountSheetDuplicatesResponseDto {
+  /** Submitted sheets for the same fund type, custodian and date */
+  records: PcfRfCountSheetDuplicateDto[];
+}
+
+/**
+ * @nullable
+ */
+export type PcfRfCountSheetDenominationDtoKind = typeof PcfRfCountSheetDenominationDtoKind[keyof typeof PcfRfCountSheetDenominationDtoKind] | null;
+
+
+export const PcfRfCountSheetDenominationDtoKind = {
+  BILL: 'BILL',
+  COIN: 'COIN',
+} as const;
+
+export interface PcfRfCountSheetDenominationDto {
+  id: string;
+  denomination: number;
+  /** @nullable */
+  kind?: PcfRfCountSheetDenominationDtoKind;
+  quantity: number;
+  amount: number;
+  sortOrder: number;
+}
+
+export interface PcfRfCountSheetCheckDto {
+  /** @nullable */
+  id?: string | null;
+  /** @nullable */
+  dvId?: string | null;
+  /** @nullable */
+  dvNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
+  bankName: string;
+  checkNo: string;
+  payee: string;
+  /** Combined Bank / Payee text kept for rows saved before the DV pull. */
+  bankPayee: string;
+  amount: number;
+}
+
+export type PcfRfCountSheetVoucherDtoSourceModule = typeof PcfRfCountSheetVoucherDtoSourceModule[keyof typeof PcfRfCountSheetVoucherDtoSourceModule];
+
+
+export const PcfRfCountSheetVoucherDtoSourceModule = {
+  PCV: 'PCV',
+  RF: 'RF',
+} as const;
+
+export interface PcfRfCountSheetVoucherDto {
+  /** @nullable */
+  id?: string | null;
+  sourceModule: PcfRfCountSheetVoucherDtoSourceModule;
+  /** @nullable */
+  sourceId?: string | null;
+  voucherNo: string;
+  /** @nullable */
+  date?: string | null;
+  payee: string;
+  particulars: string;
+  amount: number;
+}
+
+export type PcfRfCountSheetResponseDtoFundType = typeof PcfRfCountSheetResponseDtoFundType[keyof typeof PcfRfCountSheetResponseDtoFundType];
+
+
+export const PcfRfCountSheetResponseDtoFundType = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export interface CountSheetResponseDto {
+export type PcfRfCountSheetResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+export type PcfRfCountSheetResponseDtoStatus = typeof PcfRfCountSheetResponseDtoStatus[keyof typeof PcfRfCountSheetResponseDtoStatus];
+
+
+export const PcfRfCountSheetResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  SAVED: 'SAVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface PcfRfCountSheetResponseDto {
   id: string;
   sheetNo: string;
   /** @nullable */
   temporarySheetNo?: string | null;
+  /** @nullable */
+  branchUnitId?: number | null;
   countDate: string;
   countTime: string;
-  fundType: CountSheetResponseDtoFundType;
+  fundType: PcfRfCountSheetResponseDtoFundType;
   /** @nullable */
-  pettyCashFundId?: string | null;
-  pettyCashFundName: string;
-  fundCode: string;
-  custodianName: string;
-  countedBy: string;
-  location: string;
+  custodianPartyId?: string | null;
+  /**
+     * Custodian party code at the time of the last save
+     * @nullable
+     */
+  custodianCodeSnapshot?: string | null;
+  /** Custodian name at the time of the last save */
+  custodianNameSnapshot: string;
+  /** @nullable */
+  responsibilityCenterId?: string | null;
+  /** @nullable */
+  responsibilityCenterCode?: string | null;
+  /** @nullable */
+  responsibilityCenterName?: string | null;
+  attachments: PcfRfCountSheetResponseDtoAttachmentsItem[];
   remarks: string;
   totalCashOnHand: number;
-  totalChecksOnHand: number;
+  totalUnreleasedChecks: number;
   totalCashAndChecks: number;
   totalOutstandingPcvs: number;
   actualPettyCashOnHand: number;
   authorizedFundAmount: number;
   overShortAmount: number;
-  status: string;
+  status: PcfRfCountSheetResponseDtoStatus;
   /** @nullable */
   createdByUserId?: number | null;
   /** @nullable */
@@ -20297,48 +20812,87 @@ export interface CountSheetResponseDto {
   createdBy?: string | null;
   /** @nullable */
   updatedBy?: string | null;
-  preparedByName?: string;
-  preparedByTitle?: string;
   /** @nullable */
-  preparedAt?: string | null;
-  witnessedByName?: string;
-  witnessedByTitle?: string;
+  approvedByUserId?: number | null;
   /** @nullable */
-  witnessedAt?: string | null;
-  approvedByName?: string;
-  approvedByTitle?: string;
+  approvedBy?: string | null;
   /** @nullable */
   approvedAt?: string | null;
-  denominations: CountDenominationItemDto[];
-  checks: CountCheckItemDto[];
-  vouchers: CountVoucherItemDto[];
+  /** @nullable */
+  disapprovedAt?: string | null;
+  /** @nullable */
+  cancelledAt?: string | null;
+  denominations: PcfRfCountSheetDenominationDto[];
+  checks: PcfRfCountSheetCheckDto[];
+  vouchers: PcfRfCountSheetVoucherDto[];
   createdAt: string;
   /** @nullable */
   updatedAt?: string | null;
 }
 
-export interface CountSheetPaginationDto {
+export interface PcfRfCountSheetPaginationDto {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
 }
 
-export interface CountSheetListResponseDto {
-  records: CountSheetResponseDto[];
-  pagination: CountSheetPaginationDto;
+export interface PcfRfCountSheetListResponseDto {
+  records: PcfRfCountSheetResponseDto[];
+  pagination: PcfRfCountSheetPaginationDto;
 }
 
-export type CreateCountSheetDtoFundType = typeof CreateCountSheetDtoFundType[keyof typeof CreateCountSheetDtoFundType];
+/**
+ * Bill or coin (the same value can exist as both).
+ */
+export type PcfRfCountSheetDenominationItemDtoKind = typeof PcfRfCountSheetDenominationItemDtoKind[keyof typeof PcfRfCountSheetDenominationItemDtoKind];
 
 
-export const CreateCountSheetDtoFundType = {
+export const PcfRfCountSheetDenominationItemDtoKind = {
+  BILL: 'BILL',
+  COIN: 'COIN',
+} as const;
+
+export interface PcfRfCountSheetDenominationItemDto {
+  /**
+     * Denomination value
+     * @minimum 0.01
+     */
+  denomination: number;
+  /** Bill or coin (the same value can exist as both). */
+  kind?: PcfRfCountSheetDenominationItemDtoKind;
+  /**
+     * Whole-number quantity counted
+     * @minimum 0
+     * @maximum 1000000
+     */
+  quantity: number;
+}
+
+/**
+ * Chosen from the New PCF/RF Count Sheet menu.
+ */
+export type CreatePcfRfCountSheetDtoFundType = typeof CreatePcfRfCountSheetDtoFundType[keyof typeof CreatePcfRfCountSheetDtoFundType];
+
+
+export const CreatePcfRfCountSheetDtoFundType = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export interface CreateCountSheetDto {
-  fundType?: CreateCountSheetDtoFundType;
+export type CreatePcfRfCountSheetDtoAttachmentsItem = { [key: string]: unknown };
+
+export type CreatePcfRfCountSheetDtoStatus = typeof CreatePcfRfCountSheetDtoStatus[keyof typeof CreatePcfRfCountSheetDtoStatus];
+
+
+export const CreatePcfRfCountSheetDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+} as const;
+
+export interface CreatePcfRfCountSheetDto {
+  /** Chosen from the New PCF/RF Count Sheet menu. */
+  fundType: CreatePcfRfCountSheetDtoFundType;
   /** Branch Unit ID */
   branchUnitId?: number;
   /**
@@ -20346,82 +20900,50 @@ export interface CreateCountSheetDto {
      * @maxLength 80
      */
   sheetNo?: string;
-  /** Count Date */
+  /** Date of Count (when the physical cash count took place) */
   countDate: string;
-  /**
-     * Count Time
-     * @maxLength 30
-     */
+  /** Time of Count, 24-hour HH:mm. New sheets default to 08:00. */
   countTime: string;
-  /** Petty Cash Fund ID */
-  pettyCashFundId?: string;
+  /** Custodian employee party ID. Defaults to the employee party linked to the logged-in user. */
+  custodianPartyId?: string;
   /**
-     * Petty Cash Fund Name
-     * @maxLength 150
+     * Responsibility Center ID
+     * @maxLength 40
+     * @nullable
      */
-  pettyCashFundName: string;
+  responsibilityCenterId?: string | null;
   /**
-     * Fund Code
-     * @maxLength 50
+     * Authorized fund amount entered by the user. Required (greater than zero) to submit.
+     * @minimum 0
      */
-  fundCode: string;
-  /**
-     * Custodian Name
-     * @maxLength 150
-     */
-  custodianName: string;
-  /**
-     * Counted By
-     * @maxLength 150
-     */
-  countedBy: string;
-  /**
-     * Location
-     * @maxLength 150
-     */
-  location: string;
+  authorizedFundAmount?: number;
   /** Remarks / Findings */
   remarks?: string;
-  /** Authorized Fund Amount */
-  authorizedFundAmount?: number;
-  /** Status */
-  status?: string;
-  /** Prepared By Name */
-  preparedByName?: string;
-  /** Prepared By Title */
-  preparedByTitle?: string;
-  /** Prepared At */
-  preparedAt?: string;
-  /** Witnessed By Name */
-  witnessedByName?: string;
-  /** Witnessed By Title */
-  witnessedByTitle?: string;
-  /** Witnessed At */
-  witnessedAt?: string;
-  /** Approved By Name */
-  approvedByName?: string;
-  /** Approved By Title */
-  approvedByTitle?: string;
-  /** Approved At */
-  approvedAt?: string;
-  /** Denominations counted */
-  denominations: CountDenominationItemDto[];
-  /** Checks on hand */
-  checks: CountCheckItemDto[];
-  /** Outstanding PCVs */
-  vouchers: CountVoucherItemDto[];
+  /**
+     * Attachment metadata (OCR scan-and-store)
+     * @maxItems 50
+     * @nullable
+     */
+  attachments?: CreatePcfRfCountSheetDtoAttachmentsItem[] | null;
+  status?: CreatePcfRfCountSheetDtoStatus;
+  /**
+     * Denominations counted
+     * @maxItems 100
+     */
+  denominations: PcfRfCountSheetDenominationItemDto[];
 }
 
-export type UpdateCountSheetDtoFundType = typeof UpdateCountSheetDtoFundType[keyof typeof UpdateCountSheetDtoFundType];
+export type UpdatePcfRfCountSheetDtoAttachmentsItem = { [key: string]: unknown };
+
+export type UpdatePcfRfCountSheetDtoStatus = typeof UpdatePcfRfCountSheetDtoStatus[keyof typeof UpdatePcfRfCountSheetDtoStatus];
 
 
-export const UpdateCountSheetDtoFundType = {
-  PETTY_CASH: 'PETTY_CASH',
-  REVOLVING_FUND: 'REVOLVING_FUND',
+export const UpdatePcfRfCountSheetDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
 } as const;
 
-export interface UpdateCountSheetDto {
-  fundType?: UpdateCountSheetDtoFundType;
+export interface UpdatePcfRfCountSheetDto {
   /** Branch Unit ID */
   branchUnitId?: number;
   /**
@@ -20429,73 +20951,57 @@ export interface UpdateCountSheetDto {
      * @maxLength 80
      */
   sheetNo?: string;
-  /** Count Date */
+  /** Date of Count (when the physical cash count took place) */
   countDate?: string;
-  /**
-     * Count Time
-     * @maxLength 30
-     */
+  /** Time of Count, 24-hour HH:mm. New sheets default to 08:00. */
   countTime?: string;
-  /** Petty Cash Fund ID */
-  pettyCashFundId?: string;
+  /** Custodian employee party ID. Defaults to the employee party linked to the logged-in user. */
+  custodianPartyId?: string;
   /**
-     * Petty Cash Fund Name
-     * @maxLength 150
+     * Responsibility Center ID
+     * @maxLength 40
+     * @nullable
      */
-  pettyCashFundName?: string;
+  responsibilityCenterId?: string | null;
   /**
-     * Fund Code
-     * @maxLength 50
+     * Authorized fund amount entered by the user. Required (greater than zero) to submit.
+     * @minimum 0
      */
-  fundCode?: string;
-  /**
-     * Custodian Name
-     * @maxLength 150
-     */
-  custodianName?: string;
-  /**
-     * Counted By
-     * @maxLength 150
-     */
-  countedBy?: string;
-  /**
-     * Location
-     * @maxLength 150
-     */
-  location?: string;
+  authorizedFundAmount?: number;
   /** Remarks / Findings */
   remarks?: string;
-  /** Authorized Fund Amount */
-  authorizedFundAmount?: number;
-  /** Status */
-  status?: string;
-  /** Prepared By Name */
-  preparedByName?: string;
-  /** Prepared By Title */
-  preparedByTitle?: string;
-  /** Prepared At */
-  preparedAt?: string;
-  /** Witnessed By Name */
-  witnessedByName?: string;
-  /** Witnessed By Title */
-  witnessedByTitle?: string;
-  /** Witnessed At */
-  witnessedAt?: string;
-  /** Approved By Name */
-  approvedByName?: string;
-  /** Approved By Title */
-  approvedByTitle?: string;
-  /** Approved At */
-  approvedAt?: string;
-  /** Denominations counted */
-  denominations?: CountDenominationItemDto[];
-  /** Checks on hand */
-  checks?: CountCheckItemDto[];
-  /** Outstanding PCVs */
-  vouchers?: CountVoucherItemDto[];
+  /**
+     * Attachment metadata (OCR scan-and-store)
+     * @maxItems 50
+     * @nullable
+     */
+  attachments?: UpdatePcfRfCountSheetDtoAttachmentsItem[] | null;
+  status?: UpdatePcfRfCountSheetDtoStatus;
+  /**
+     * Denominations counted
+     * @maxItems 100
+     */
+  denominations?: PcfRfCountSheetDenominationItemDto[];
 }
 
-export interface CountSheetDeleteResponseDto {
+/**
+ * DRAFT recalls a For Approval or Disapproved sheet (or reopens a Saved one when approval is off). CANCELLED cancels. SAVED uncancels.
+ */
+export type UpdatePcfRfCountSheetStatusDtoStatus = typeof UpdatePcfRfCountSheetStatusDtoStatus[keyof typeof UpdatePcfRfCountSheetStatusDtoStatus];
+
+
+export const UpdatePcfRfCountSheetStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  CANCELLED: 'CANCELLED',
+  SAVED: 'SAVED',
+} as const;
+
+export interface UpdatePcfRfCountSheetStatusDto {
+  /** DRAFT recalls a For Approval or Disapproved sheet (or reopens a Saved one when approval is off). CANCELLED cancels. SAVED uncancels. */
+  status: UpdatePcfRfCountSheetStatusDtoStatus;
+}
+
+export interface PcfRfCountSheetDeleteResponseDto {
   message: string;
 }
 
@@ -23477,6 +23983,10 @@ export const TermsMaintenanceControllerFindOptionsV1IncludeHours = {
   false: 'false',
 } as const;
 
+export type CurrencyDenominationControllerListV1Params = {
+currencyCode?: string;
+};
+
 export type ProjectMaintenanceControllerFindAllV1Params = {
 /**
  * Search across project code, project name, or description
@@ -25323,7 +25833,7 @@ export type CashAdvanceControllerEmployeeBalancesV1Params = {
  */
 partyCodes: string;
 /**
- * Selected Cash Advance Type ID; required for TYPE-sourced limits.
+ * Selected Cash Advance Type ID; its type limit is evaluated for the employee.
  */
 cashAdvanceTypeId?: string;
 /**
@@ -25523,6 +26033,13 @@ all?: string;
 
 export type CashAdvanceControllerRecordViewV1Params = {
 mode?: string;
+};
+
+export type ModuleSettingsControllerGetCashAdvanceV1Params = {
+/**
+ * Branch to read; omit for the company default.
+ */
+branchUnitId?: number;
 };
 
 export type AccountsPayableVoucherControllerFindAllV1Params = {
@@ -28458,19 +28975,58 @@ export type PettyCashReplenishmentControllerRecordViewV1Params = {
 mode?: string;
 };
 
-export type CountSheetControllerSuggestSheetNumberV1Params = {
+export type PcfRfCountSheetControllerSuggestSheetNumberV1Params = {
+fundType: PcfRfCountSheetControllerSuggestSheetNumberV1FundType;
 branchUnitId?: number;
 };
 
-export type CountSheetControllerFindUnreimbursedPcvsV1Params = {
-search?: string;
+export type PcfRfCountSheetControllerSuggestSheetNumberV1FundType = typeof PcfRfCountSheetControllerSuggestSheetNumberV1FundType[keyof typeof PcfRfCountSheetControllerSuggestSheetNumberV1FundType];
+
+
+export const PcfRfCountSheetControllerSuggestSheetNumberV1FundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type PcfRfCountSheetControllerFindUnreleasedChecksV1Params = {
+custodianPartyId: string;
 };
 
-export type CountSheetControllerFindUnreimbursedRevolvingFundsV1Params = {
-search?: string;
+export type PcfRfCountSheetControllerFindOutstandingVouchersV1Params = {
+fundType: PcfRfCountSheetControllerFindOutstandingVouchersV1FundType;
+custodianPartyId: string;
 };
 
-export type CountSheetControllerFindAllV1Params = {
+export type PcfRfCountSheetControllerFindOutstandingVouchersV1FundType = typeof PcfRfCountSheetControllerFindOutstandingVouchersV1FundType[keyof typeof PcfRfCountSheetControllerFindOutstandingVouchersV1FundType];
+
+
+export const PcfRfCountSheetControllerFindOutstandingVouchersV1FundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type PcfRfCountSheetControllerFindDuplicatesV1Params = {
+fundType: PcfRfCountSheetControllerFindDuplicatesV1FundType;
+/**
+ * Custodian employee party ID
+ */
+custodianPartyId: string;
+countDate: string;
+/**
+ * The sheet being edited, left out of the result
+ */
+excludeId?: string;
+};
+
+export type PcfRfCountSheetControllerFindDuplicatesV1FundType = typeof PcfRfCountSheetControllerFindDuplicatesV1FundType[keyof typeof PcfRfCountSheetControllerFindDuplicatesV1FundType];
+
+
+export const PcfRfCountSheetControllerFindDuplicatesV1FundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type PcfRfCountSheetControllerFindAllV1Params = {
 /**
  * Page number
  * @minimum 1
@@ -28508,13 +29064,13 @@ sortBy?: string;
 /**
  * Sort direction
  */
-sortOrder?: CountSheetControllerFindAllV1SortOrder;
+sortOrder?: PcfRfCountSheetControllerFindAllV1SortOrder;
 };
 
-export type CountSheetControllerFindAllV1SortOrder = typeof CountSheetControllerFindAllV1SortOrder[keyof typeof CountSheetControllerFindAllV1SortOrder];
+export type PcfRfCountSheetControllerFindAllV1SortOrder = typeof PcfRfCountSheetControllerFindAllV1SortOrder[keyof typeof PcfRfCountSheetControllerFindAllV1SortOrder];
 
 
-export const CountSheetControllerFindAllV1SortOrder = {
+export const PcfRfCountSheetControllerFindAllV1SortOrder = {
   asc: 'asc',
   desc: 'desc',
 } as const;

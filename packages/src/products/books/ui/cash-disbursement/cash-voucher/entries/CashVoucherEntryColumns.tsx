@@ -1,4 +1,4 @@
-import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
+import { isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 import { isCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 import { CashVoucherAccountingPartyFallbackValuePrefix } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import type { CashVoucherAccountingTableColumnId } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
@@ -233,6 +233,7 @@ export function createCashVoucherExpenseEntryColumns({
   disbursementAccounts,
   expenseColumnLabels,
   expenseColumnWidths,
+  isCashAdvanceFlow = false,
   isReadonly,
   lineErrors = {},
   onAddDisbursementType,
@@ -268,6 +269,10 @@ export function createCashVoucherExpenseEntryColumns({
       width: expenseColumnWidths.disbursementType,
       widthClassName: "w-[18rem]",
       renderCell: (entry) => {
+        // Copied Cash Advance rows: read-only, showing the row's Account Title.
+        if (isCashAdvanceFlow && isCashAdvanceSettlementEntry(entry)) {
+          return <ModuleDataEntryReadonlyCell value={entry.accountName || entry.disbursementType || ""} />;
+        }
         const isInvalid = Boolean(
           lineErrors[entry.id]?.disbursementType || lineErrors[entry.id]?.accountName || lineErrors[entry.id]?.accountCode,
         );
@@ -324,7 +329,7 @@ export function createCashVoucherExpenseEntryColumns({
             value={entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount}
             placeholder=""
             isInvalid={isInvalid}
-            readOnly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isCashAdvanceReleaseEntry(entry))}
+            readOnly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isCashAdvanceSettlementEntry(entry))}
             onChange={(value) => {
               const numValue = parseMoneyNumberInput(value);
               const taxDetails = syncTaxDetailsAmount(entry.taxDetails, numValue, entry.taxRate);
@@ -517,6 +522,19 @@ export function createCashVoucherExpenseEntryColumns({
       header: expenseColumnLabels.particulars,
       id: "particulars",
       width: expenseColumnWidths.particulars,
+      // Copied Cash Advance release/reimbursement rows keep Particulars editable.
+      renderCell: (entry, _rowIndex, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          value={entry.particulars ?? entry.remarks ?? ""}
+          isReadonly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isCashAdvanceSettlementEntry(entry))}
+          dialogTitle="Particulars"
+          placeholder=""
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => updateExpenseEntryFields(entry.id, { particulars: value })}
+        />
+      ),
     },
     responsibilityCenterCode: {
       header: expenseColumnLabels.responsibilityCenterCode,

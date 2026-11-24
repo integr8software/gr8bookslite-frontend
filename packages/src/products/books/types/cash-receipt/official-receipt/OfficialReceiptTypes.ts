@@ -40,6 +40,8 @@ export type OfficialReceiptRecord = {
 };
 
 export type OfficialReceiptLineEntry = {
+  /** Chart of Accounts ID saved on the line (e.g. a Cash Advance refund); empty when derived from the Collection Type. */
+  accountId?: string;
   id: string;
   accountCode: string;
   accountTitle: string;
@@ -104,6 +106,7 @@ export type OfficialReceiptTotals = {
 };
 
 export type OfficialReceiptCopyFromRecord = AppCopyFromRecord & {
+  accountId?: string;
   cashAdvanceRefundNo?: string;
   cashAdvanceRefundId?: string;
   customerName?: string;

@@ -8,8 +8,10 @@
 | Active company and branch | Company access and active company unit; draft update retains existing branch | Service `create`, `update`, `resolveBranchUnitId`; test foreign company and stale branch |
 | Date Needed | Between document date and configured offset; separate liquidation due logic | `createRows`, `dateNeededAt`; boundary and time-unit tests |
 | Liquidation term | Company/active selected term; requestor/employee default and configured override/fallback | `createRows`; selected/inactive/missing term and days fallback |
-| Employee concurrent request | For each resolved employee party code, company-wide For Approval/Posted CA detail exists -> reject if concurrent requests disabled | `assertRequestPolicy`; Closed no longer counts |
-| Employee monetary limit | Sum active approved-or-requested row amounts plus new requested amount must not exceed party override or default; null unlimited | Same method; not actual cash outstanding and not merely branch-local |
+| Employee concurrent request | Request policies (BLOCK_ANY, BLOCK_OVERDUE, SPECIAL_APPROVAL, WITHIN_LIMIT) apply; with no configured limit an active advance blocks another request | Backend `CashAdvanceLimitService.assertSubmission`; Closed no longer counts |
+| Employee limit | Employee utilization across all types plus the request must not exceed the employee limit (or Company Default Employee Limit); null unlimited, zero enforced | Backend `services/cash-advance-limit.service.ts`; frontend `CashAdvanceLimitData.ts` mirror |
+| Cash Advance Type limit | That employee's utilization of the same type plus the request must not exceed the type limit; checked independently of the employee limit | Same; each excess reported separately |
+| Above-limit submission | BLOCK rejects; ALLOW_WITH_WARNING needs submitter acknowledgement and an active CA approval rule, and is flagged for approver acknowledgement | `overLimitSubmission`; `limitEvaluation` persisted |
 | Amount approval | One approval row per CA, keyed by the CA ID; approved amount 0..requested and positive; original request preserved | Approval Management CA amount branch; negative, excessive, foreign/missing/duplicate row tests |
 | Release authorization | Stored approved amount when present, otherwise requested; setting changes do not silently erase historical approval | Copy-source/settlement services; partial releases and disabled setting with existing approval |
 

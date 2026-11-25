@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { ArrowLeft, Check, Save } from "lucide-react";
+import { ArrowLeft, Check, RefreshCw, Save } from "lucide-react";
 import {
   BankDepositHref,
   BankDepositSourceRoutes,
@@ -52,6 +52,8 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const readOnly = mode === "view";
   const branchUnitId = record?.branchUnitId ?? activeBranchId;
 
@@ -60,6 +62,7 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
     async function load() {
       setLoading(true);
       setError("");
+      setLoadFailed(false);
       try {
         const existing = id ? await fetchBankDeposit(id) : null;
         const sourceBranchId = existing?.branchUnitId ?? activeBranchId;
@@ -84,7 +87,10 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
           setSelected(new Set(existing.details.map(sourceKey)));
         } else if (activeBanks.length) setBankAccountId(activeBanks.find((bank) => bank.isDefault)?.id ?? activeBanks[0].id);
       } catch (reason) {
-        if (active) setError(reason instanceof Error ? reason.message : "Could not load bank deposit data.");
+        if (active) {
+          setLoadFailed(true);
+          setError(reason instanceof Error ? reason.message : "Could not load bank deposit data.");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -93,7 +99,7 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
     return () => {
       active = false;
     };
-  }, [id, activeBranchId]);
+  }, [id, activeBranchId, reloadKey]);
 
   const allSources = useMemo(() => {
     const rows = new Map<string, BankDepositSource>();
@@ -105,6 +111,7 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
   const selectedBank = banks.find((bank) => bank.id === bankAccountId);
   const selectedCurrency = selectedBank?.currencyCode?.toUpperCase() || selectedSources[0]?.currencyCode || record?.currencyCode || "PHP";
   const total = selectedSources.reduce((sum, source) => sum + source.amount, 0);
+  const canSaveDraft = branchUnitId !== null && Boolean(bankAccountId && depositDate && selectedSources.length);
 
   function toggleSource(source: BankDepositSource) {
     const key = sourceKey(source);
@@ -205,7 +212,7 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
           {error}
         </p>
       )}
-      <section className="grid gap-4 rounded-lg border border-darknavy/10 bg-white p-4 md:grid-cols-2 xl:grid-cols-4">
+      <section className={`grid gap-4 rounded-lg border border-darknavy/10 bg-white p-4 md:grid-cols-2 ${record ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
         <label className="grid gap-1.5 text-sm font-medium text-darknavy">
           Bank Account
           <select
@@ -245,11 +252,13 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
             placeholder="Optional bank reference"
           />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium text-darknavy">
-          Status
-          <input readOnly value={record?.status ?? "DRAFT"} className="h-10 rounded-md border border-darknavy/10 bg-offwhite px-3" />
-        </label>
-        <label className="grid gap-1.5 text-sm font-medium text-darknavy md:col-span-2 xl:col-span-4">
+        {record && (
+          <label className="grid gap-1.5 text-sm font-medium text-darknavy">
+            Status
+            <input readOnly value={record.status} className="h-10 rounded-md border border-darknavy/10 bg-offwhite px-3" />
+          </label>
+        )}
+        <label className={`grid gap-1.5 text-sm font-medium text-darknavy md:col-span-2 ${record ? "xl:col-span-4" : "xl:col-span-3"}`}>
           Remarks
           <textarea
             disabled={readOnly || saving}
@@ -275,11 +284,11 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
         </header>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left text-sm">
-            <thead className="bg-offwhite text-xs uppercase text-darknavy/60">
+            <thead className="module-table-header text-xs font-semibold text-darknavy/75">
               <tr>
                 {["", "Source", "Receipt No.", "Receipt Date", "Customer", "Payment", "Check No.", "Amount"].map((label, index) => (
-                  <th key={index} className="px-3 py-3">
-                    {label}
+                  <th key={index} scope="col" className={`px-3 py-3 ${label === "Amount" ? "text-right" : ""}`}>
+                    {label || <span className="sr-only">Select receipt</span>}
                   </th>
                 ))}
               </tr>
@@ -287,8 +296,25 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
             <tbody>
               {allSources.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-darknavy/60">
-                    No eligible posted cash or check receipts are available.
+                  <td colSpan={8} className="px-4 py-10 text-center">
+                    <p className="font-medium text-darknavy">
+                      {loadFailed ? "Receipt items could not be loaded" : "No eligible receipt items in this branch"}
+                    </p>
+                    <p className="mt-1 text-sm text-darknavy/60">
+                      {loadFailed
+                        ? "Check the message above, then try refreshing the receipt items."
+                        : "Post a cash or check receipt, then return here to add it to a bank deposit."}
+                    </p>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => setReloadKey((current) => current + 1)}
+                        className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-skyblue hover:underline"
+                      >
+                        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                        Refresh receipt items
+                      </button>
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -300,7 +326,7 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
                     (selectedBank?.currencyCode || selectedSources[0]?.currencyCode) && source.currencyCode !== selectedCurrency,
                   );
                   return (
-                    <tr key={key} className="border-t border-darknavy/8">
+                    <tr key={key} className={`border-t border-darknavy/8 transition-colors ${isSelected ? "bg-skyblue/5" : "hover:bg-offwhite"}`}>
                       <td className="px-3 py-3">
                         <input
                           type="checkbox"
@@ -325,7 +351,7 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
                         {source.paymentMethod} · {source.currencyCode}
                       </td>
                       <td className="px-3 py-3">{source.checkNo || "—"}</td>
-                      <td className="px-3 py-3 text-right font-semibold">{formatMoney(source.amount, source.currencyCode)}</td>
+                      <td className="px-3 py-3 text-right font-semibold tabular-nums">{formatMoney(source.amount, source.currencyCode)}</td>
                     </tr>
                   );
                 })
@@ -336,7 +362,12 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
       </section>
       {!readOnly && (
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" disabled={saving} onClick={() => void saveDraft()} className={moduleHeaderActionClassNames.secondary}>
+          <button
+            type="button"
+            disabled={saving || !canSaveDraft}
+            onClick={() => void saveDraft()}
+            className={`${moduleHeaderActionClassNames.secondary} disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white`}
+          >
             <Save className="h-4 w-4" aria-hidden="true" />
             {saving ? "Saving…" : "Save as Draft"}
           </button>

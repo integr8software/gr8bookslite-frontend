@@ -1,4 +1,10 @@
 export type BankDepositStatus = "DRAFT" | "POSTED" | "CANCELLED";
+export type BankDepositStatusFilter = BankDepositStatus | "all";
+export type BankDepositListFilters = {
+  query: string;
+  status: BankDepositStatusFilter;
+  dateRange: { from: string; to: string };
+};
 export type BankDepositSourceType = "OFFICIAL_RECEIPT" | "COLLECTION_RECEIPT" | "ACKNOWLEDGEMENT_RECEIPT" | "PROVISIONAL_RECEIPT";
 
 export type BankDepositSource = {

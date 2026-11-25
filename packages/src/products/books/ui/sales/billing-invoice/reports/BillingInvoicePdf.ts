@@ -18,6 +18,10 @@ export function openBillingInvoicePdf(values: BillingInvoiceFormValues) {
 	pdfMake.createPdf(createBillingInvoicePdfDefinition(values)).open();
 }
 
+export function createBillingInvoicePdfBlob(values: BillingInvoiceFormValues): Promise<Blob> {
+	return pdfMake.createPdf(createBillingInvoicePdfDefinition(values)).getBlob();
+}
+
 function createBillingInvoicePdfDefinition(
 	values: BillingInvoiceFormValues,
 ): TDocumentDefinitions {

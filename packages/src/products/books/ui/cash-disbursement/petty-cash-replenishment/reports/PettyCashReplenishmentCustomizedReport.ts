@@ -88,15 +88,9 @@ export async function openPettyCashReplenishmentCustomizedPdf(
   company?: WorkspaceCompanyRecord,
   signatories: FormSignatoryRow[] = [],
 ) {
-  const page = getPageSetupWithDefaults(layout.pageSetup);
   const previewWindow = window.open("", "_blank");
   try {
-    const blob = await RenderCustomizeReportPdf({
-      template: getTemplate(layout),
-      data: createPettyCashReplenishmentReportData(values, company, signatories),
-      fileName: `PCR-${values.transactionNo || "preview"}`,
-      page: { format: page.format, height: page.height, landscape: page.orientation === "landscape", width: page.width },
-    });
+    const blob = await createPettyCashReplenishmentCustomizedPdfBlob(values, layout, company, signatories);
     const url = URL.createObjectURL(blob);
     if (previewWindow) previewWindow.location.href = url;
     else window.location.href = url;
@@ -104,4 +98,19 @@ export async function openPettyCashReplenishmentCustomizedPdf(
     previewWindow?.close();
     throw error;
   }
+}
+
+export function createPettyCashReplenishmentCustomizedPdfBlob(
+  values: PettyCashReplenishmentFormValues,
+  layout: CustomizeReportLayout,
+  company?: WorkspaceCompanyRecord,
+  signatories: FormSignatoryRow[] = [],
+) {
+  const page = getPageSetupWithDefaults(layout.pageSetup);
+  return RenderCustomizeReportPdf({
+    template: getTemplate(layout),
+    data: createPettyCashReplenishmentReportData(values, company, signatories),
+    fileName: `PCR-${values.transactionNo || "preview"}`,
+    page: { format: page.format, height: page.height, landscape: page.orientation === "landscape", width: page.width },
+  });
 }

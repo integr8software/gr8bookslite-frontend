@@ -117,6 +117,7 @@ export function mapPurchaseOrderResponse(response: PurchaseOrderResponseDto): Pu
   return createPurchaseOrderRecord(
     {
       ...defaults,
+      branchUnitId: response.branchUnitId,
       purchaseRequestId: response.purchaseRequestId ?? "",
       copyFromSource: response.items.some((item) => Boolean(item.canvassNo))
         ? "Canvass"

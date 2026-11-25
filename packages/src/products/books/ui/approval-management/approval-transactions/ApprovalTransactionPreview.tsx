@@ -46,6 +46,7 @@ import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useA
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { fetchApprovalPreviewSource, hasConnectedApprovalAttachments, hasConnectedApprovalPreview, type ApprovalPreviewAttachment, type ApprovalPreviewSource } from "@gr8books/frontend/products/books/services/approval-management/ApprovalPreviewSource";
+import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 
 type Props = {
   isApproving: boolean;
@@ -82,7 +83,7 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
     retry: false,
   });
   const connectedPreviewQuery = useQuery({
-    queryKey: ["approval-preview-source", companyId, record?.moduleScope, record?.referenceId],
+    queryKey: ApprovalManagementQueryKeys.previewSource(companyId, record?.moduleScope, record?.referenceId),
     queryFn: () => fetchApprovalPreviewSource(record!.moduleScope, record!.referenceId!),
     enabled: Boolean(record?.referenceId && hasConnectedApprovalPreview(record.moduleScope) && (activeTab === "document" || (activeTab === "attachments" && hasConnectedApprovalAttachments(record.moduleScope)))),
     retry: false,

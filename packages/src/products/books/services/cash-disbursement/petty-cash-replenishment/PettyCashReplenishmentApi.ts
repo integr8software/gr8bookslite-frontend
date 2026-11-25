@@ -265,6 +265,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
 
   return {
     id: dto.id,
+    branchUnitId: dto.branchUnitId,
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     partyCode: dto.partyCodeSnapshot ?? dto.partyCode ?? "",

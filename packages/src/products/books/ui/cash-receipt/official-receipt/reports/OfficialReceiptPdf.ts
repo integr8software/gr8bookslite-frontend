@@ -13,6 +13,10 @@ export function openOfficialReceiptPdf(values: OfficialReceiptFormValues) {
 	pdfMake.createPdf(createOfficialReceiptPdfDefinition(values)).open();
 }
 
+export function createOfficialReceiptPdfBlob(values: OfficialReceiptFormValues): Promise<Blob> {
+	return pdfMake.createPdf(createOfficialReceiptPdfDefinition(values)).getBlob();
+}
+
 function createOfficialReceiptPdfDefinition(
 	values: OfficialReceiptFormValues,
 ): TDocumentDefinitions {

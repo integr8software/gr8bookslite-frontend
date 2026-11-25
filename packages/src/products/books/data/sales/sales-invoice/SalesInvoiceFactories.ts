@@ -445,7 +445,7 @@ function toSalesInvoiceAccount(code: string | null | undefined, title: string | 
   return accountCode ? { accountCode, accountTitle: title?.trim() || accountCode } : undefined;
 }
 
-function findTaxDefaultAccount(options: TaxDefaultAccountOption[]) {
+export function findTaxDefaultAccount(options: TaxDefaultAccountOption[]) {
   const usable = options.filter((option) => option.status === "ACTIVE" && option.defaultAccountCode?.trim());
   const preferred = usable.find((option) => !option.taxExempt) ?? usable[0];
   return preferred ? toSalesInvoiceAccount(preferred.defaultAccountCode, preferred.defaultAccountTitle) : undefined;
@@ -478,7 +478,7 @@ export function resolveSalesInvoiceReceivableAccount(
   return trade ? toSalesInvoiceAccount(trade.accountCode, trade.accountTitle) : undefined;
 }
 
-function findPostingAccountByTitle(accounts: SalesInvoiceAccount[], title: string) {
+export function findPostingAccountByTitle(accounts: SalesInvoiceAccount[], title: string) {
   const matches = accounts.filter((account) => account.accountTitle.trim().toLowerCase() === title.toLowerCase());
   return matches.length === 1 ? matches[0] : undefined;
 }

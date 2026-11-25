@@ -63,13 +63,6 @@ export const ServiceInvoiceTermOptions = [
 	{ name: "Net 30", value: "Net 30" },
 ];
 
-export const ServiceInvoiceDescriptionOptions = [
-	{ name: "--Select Description--", value: "" },
-	{ name: "Professional services", value: "Professional services" },
-	{ name: "Consulting services", value: "Consulting services" },
-	{ name: "Maintenance services", value: "Maintenance services" },
-];
-
 export const ServiceInvoiceDefaultAccountOptions = [
 	{ name: "Accounts Receivable - Trade", value: "Accounts Receivable - Trade" },
 	{ name: "Service Revenue", value: "Service Revenue" },
@@ -202,7 +195,8 @@ export function createServiceInvoiceFormValues(): ServiceInvoiceFormValues {
 		donation: "0.00",
 		partnersClientCode: "",
 		partnersClientName: "",
-		transactionNo: "SVI-2026-0004",
+		// Filled from the backend number suggestion (Transaction Number Setup, module SVI) on Add.
+		transactionNo: "",
 		documentDate: today,
 		sjNo: "",
 		joNo: "",
@@ -319,80 +313,122 @@ export function calculateServiceInvoiceTotals(
 	);
 }
 
-export function createServiceInvoiceAccountingEntries({
-	defaultAccount,
-	lineEntries,
-}: Pick<
-	ServiceInvoiceFormValues,
-	"defaultAccount" | "lineEntries"
->): ServiceInvoiceAccountingEntry[] {
-	const totals = calculateServiceInvoiceTotals(lineEntries);
-	const receivableAmount = Math.max(0, totals.grossAmount);
-	const discountAmount = Math.max(0, totals.discountAmount);
-	const vatAmount = Math.max(0, totals.vatAmount);
-	const serviceAmount = Math.max(
-		0,
-		receivableAmount + discountAmount - vatAmount,
-	);
+export type ServiceInvoiceAccount = { accountCode: string; accountTitle: string };
 
-	return [
+/**
+ * Real chart accounts for the SVI journal (no hardcoded codes):
+ * - accountsReceivable: customer's Default Receivable Account, else posting "Accounts Receivable - Trade".
+ * - outputVat: Tax Maintenance `output-sales` default, else posting "Output VAT".
+ * - salesDiscount: posting "Sales Discount - Trade" / "Sales Discount".
+ * - revenueAccountFor: the line service's Services Maintenance revenue account, else posting "Service Revenue".
+ */
+export type ServiceInvoiceAccountContext = {
+	accountsReceivable?: ServiceInvoiceAccount;
+	outputVat?: ServiceInvoiceAccount;
+	salesDiscount?: ServiceInvoiceAccount;
+	revenueAccountFor?: (line: ServiceInvoiceLineEntry) => ServiceInvoiceAccount | undefined;
+};
+
+const ServiceInvoiceRevenueEntryId = "service-revenue";
+
+function roundServiceInvoiceMoney(value: number) {
+	return Math.round(value * 100) / 100;
+}
+
+function getServiceInvoiceLineRevenue(line: ServiceInvoiceLineEntry) {
+	return (
+		parseMoneyNumberInput(line.grossAmount) +
+		parseMoneyNumberInput(line.discountAmount) -
+		parseMoneyNumberInput(line.vatAmount)
+	);
+}
+
+function createServiceInvoiceAccountingEntry(
+	entry: Pick<ServiceInvoiceAccountingEntry, "id" | "accountCode" | "accountTitle" | "debit" | "credit">,
+	previous?: ServiceInvoiceAccountingEntry,
+): ServiceInvoiceAccountingEntry {
+	return {
+		partyCode: "",
+		partyName: "",
+		particulars: "",
+		vatType: "",
+		atcCode: "",
+		responsibilityCenter: "",
+		refNo: "",
+		...previous,
+		...entry,
+	};
+}
+
+export function createServiceInvoiceAccountingEntries(
+	{ lineEntries }: Pick<ServiceInvoiceFormValues, "lineEntries">,
+	context: ServiceInvoiceAccountContext = {},
+	existingEntries: ServiceInvoiceAccountingEntry[] = [],
+): ServiceInvoiceAccountingEntry[] {
+	const totals = calculateServiceInvoiceTotals(lineEntries);
+	const receivableAmount = roundServiceInvoiceMoney(Math.max(0, totals.grossAmount));
+	const discountAmount = roundServiceInvoiceMoney(Math.max(0, totals.discountAmount));
+	const vatAmount = roundServiceInvoiceMoney(Math.max(0, totals.vatAmount));
+	const revenueAmount = roundServiceInvoiceMoney(Math.max(0, receivableAmount + discountAmount - vatAmount));
+
+	// Revenue is split per Services Maintenance revenue account; rounding remainder goes to the largest group.
+	const revenueGroups = new Map<string, ServiceInvoiceAccount & { amount: number }>();
+	for (const line of lineEntries) {
+		const amount = getServiceInvoiceLineRevenue(line);
+		if (amount <= 0) continue;
+		const account = context.revenueAccountFor?.(line);
+		const key = account?.accountCode ?? "";
+		const group = revenueGroups.get(key) ?? { accountCode: account?.accountCode ?? "", accountTitle: account?.accountTitle ?? "Service Revenue", amount: 0 };
+		group.amount += amount;
+		revenueGroups.set(key, group);
+	}
+	const revenueEntries = [...revenueGroups.values()].map((group) => ({ ...group, amount: roundServiceInvoiceMoney(group.amount) }));
+	if (revenueEntries.length > 0) {
+		const remainder = roundServiceInvoiceMoney(revenueAmount - revenueEntries.reduce((sum, group) => sum + group.amount, 0));
+		const largest = revenueEntries.reduce((max, group) => (group.amount > max.amount ? group : max), revenueEntries[0]);
+		largest.amount = roundServiceInvoiceMoney(largest.amount + remainder);
+	}
+
+	const standardEntries = [
 		{
 			id: "accounts-receivable",
-			accountCode: "AR-TRADE",
-			accountTitle: defaultAccount || "Accounts Receivable - Trade",
+			accountCode: context.accountsReceivable?.accountCode ?? "",
+			accountTitle: context.accountsReceivable?.accountTitle ?? "Accounts Receivable - Trade",
 			debit: receivableAmount,
 			credit: 0,
-			partyCode: "",
-			partyName: "",
-			particulars: "",
-			vatType: "",
-			atcCode: "",
-			responsibilityCenter: "",
-			refNo: "",
 		},
 		{
 			id: "sales-discount",
-			accountCode: "SALES-DISC",
-			accountTitle: "Sales Discount",
+			accountCode: context.salesDiscount?.accountCode ?? "",
+			accountTitle: context.salesDiscount?.accountTitle ?? "Sales Discount",
 			debit: discountAmount,
 			credit: 0,
-			partyCode: "",
-			partyName: "",
-			particulars: "",
-			vatType: "",
-			atcCode: "",
-			responsibilityCenter: "",
-			refNo: "",
 		},
 		{
 			id: "output-tax",
-			accountCode: "VAT-OUT",
-			accountTitle: "Output Tax",
+			accountCode: context.outputVat?.accountCode ?? "",
+			accountTitle: context.outputVat?.accountTitle ?? "Output VAT",
 			debit: 0,
 			credit: vatAmount,
-			partyCode: "",
-			partyName: "",
-			particulars: "",
-			vatType: "",
-			atcCode: "",
-			responsibilityCenter: "",
-			refNo: "",
 		},
-		{
-			id: "service-fees",
-			accountCode: "SRV-FEE",
-			accountTitle: "Service Fees",
+		...revenueEntries.map((group, index) => ({
+			id: index === 0 ? ServiceInvoiceRevenueEntryId : `${ServiceInvoiceRevenueEntryId}:${group.accountCode || index}`,
+			accountCode: group.accountCode,
+			accountTitle: group.accountTitle,
 			debit: 0,
-			credit: serviceAmount,
-			partyCode: "",
-			partyName: "",
-			particulars: "",
-			vatType: "",
-			atcCode: "",
-			responsibilityCenter: "",
-			refNo: "",
-		},
-	];
+			credit: group.amount,
+		})),
+	].filter((entry) => entry.debit > 0 || entry.credit > 0);
+
+	return standardEntries.map((entry) => {
+		const previous = existingEntries.find((candidate) => candidate.id === entry.id);
+		// A resolved account wins; otherwise keep an account the user picked on the same row.
+		const keepsPrevious = !entry.accountCode && Boolean(previous?.accountCode.trim());
+		return createServiceInvoiceAccountingEntry(
+			keepsPrevious ? { ...entry, accountCode: previous!.accountCode, accountTitle: previous!.accountTitle } : entry,
+			previous,
+		);
+	});
 }
 
 export function getInitialServiceInvoices() {

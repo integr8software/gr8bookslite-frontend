@@ -36,15 +36,18 @@ export function SalesQuotationFieldShell({
   controlId,
   isRequired = false,
   label,
+  wideLabel = false,
 }: {
   children: ReactNode;
   controlId: string;
   isRequired?: boolean;
   label: string;
+  /** Widen the label column so long labels such as "Service Quotation Date" stay on one line. */
+  wideLabel?: boolean;
 }) {
   return (
-    <div className="grid min-w-0 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start">
-      <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
+    <div className={`grid min-w-0 gap-2 sm:items-start ${wideLabel ? "sm:grid-cols-[12rem_minmax(0,1fr)]" : "sm:grid-cols-[10rem_minmax(0,1fr)]"}`}>
+      <label htmlFor={controlId} className={`pt-2 text-sm font-semibold text-darknavy ${wideLabel ? "sm:whitespace-nowrap" : ""}`}>
         {label}
         {isRequired ? <span className="ml-1 text-coralpink">*</span> : null}
       </label>
@@ -60,6 +63,7 @@ export function SalesQuotationTextField({
   onChange,
   readOnly,
   value,
+  wideLabel,
 }: {
   id: string;
   isRequired?: boolean;
@@ -67,9 +71,10 @@ export function SalesQuotationTextField({
   onChange: (value: string) => void;
   readOnly: boolean;
   value: string;
+  wideLabel?: boolean;
 }) {
   return (
-    <SalesQuotationFieldShell controlId={id} label={label} isRequired={isRequired}>
+    <SalesQuotationFieldShell controlId={id} label={label} isRequired={isRequired} wideLabel={wideLabel}>
       <input
         id={id}
         value={value}
@@ -88,6 +93,7 @@ export function SalesQuotationDateField({
   onChange,
   readOnly,
   value,
+  wideLabel,
 }: {
   id: string;
   isRequired?: boolean;
@@ -95,9 +101,10 @@ export function SalesQuotationDateField({
   onChange: (value: string) => void;
   readOnly: boolean;
   value: string;
+  wideLabel?: boolean;
 }) {
   return (
-    <SalesQuotationFieldShell controlId={id} label={label} isRequired={isRequired}>
+    <SalesQuotationFieldShell controlId={id} label={label} isRequired={isRequired} wideLabel={wideLabel}>
       <input
         id={id}
         type="date"

@@ -7517,6 +7517,9 @@ export interface ServiceMaintenanceOptionResponseDto {
   name: string;
   serviceType: ServiceMaintenanceOptionResponseDtoServiceType;
   status: ServiceMaintenanceOptionResponseDtoStatus;
+  /** Revenue account credited when this service is invoiced. */
+  revenueAccountCode: string;
+  revenueAccountTitle: string;
 }
 
 export interface ServiceMaintenanceOptionsResponseDto {
@@ -12826,6 +12829,8 @@ export interface ServiceInvoiceJournalEntryDto {
 export type CreateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 
 export interface CreateServiceInvoiceDto {
+  /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
+  submitForApproval?: boolean;
   attachments?: CreateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
@@ -12952,6 +12957,8 @@ export interface SaveServiceInvoiceResponseDto {
 export type UpdateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 
 export interface UpdateServiceInvoiceDto {
+  /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
+  submitForApproval?: boolean;
   attachments?: UpdateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;

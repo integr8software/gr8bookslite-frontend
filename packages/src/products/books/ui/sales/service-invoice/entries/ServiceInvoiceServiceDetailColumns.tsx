@@ -1,6 +1,4 @@
-import {
-	ServiceInvoiceDescriptionOptions,
-} from "@gr8books/frontend/products/books/data/sales/service-invoice/ServiceInvoiceData";
+import { useServiceInvoiceServiceOptions } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoiceServiceOptions";
 import type { ServiceInvoiceLineEntry } from "@gr8books/frontend/products/books/types/sales/service-invoice/ServiceInvoiceTypes";
 import {
 	AppAdvancedDropdown,
@@ -16,6 +14,7 @@ type ServiceInvoiceServiceDetailColumnKind =
 	| "amount"
 	| "boolean"
 	| "dropdown"
+	| "service"
 	| "text";
 
 type ServiceInvoiceServiceDetailColumnConfig = {
@@ -113,6 +112,20 @@ function ServiceInvoiceEntryCell({
 		);
 	}
 
+	if (column.kind === "service") {
+		return (
+			<ServiceDropdown
+				id={fieldId}
+				name={fieldName}
+				readOnly={isReadonly}
+				value={value}
+				onChange={(nextValue) =>
+					onUpdateEntry(row.id, { [column.id]: nextValue })
+				}
+			/>
+		);
+	}
+
 	if (column.kind === "dropdown") {
 		return (
 			<EntryDropdown
@@ -192,6 +205,40 @@ function EntryDropdown({
 	);
 }
 
+/** Service line picker backed by Services Maintenance; keeps a saved value visible even if that service is no longer active. */
+function ServiceDropdown({
+	id,
+	name,
+	onChange,
+	readOnly,
+	value,
+}: {
+	id: string;
+	name: string;
+	onChange: (value: string) => void;
+	readOnly: boolean;
+	value: string;
+}) {
+	const serviceOptions = useServiceInvoiceServiceOptions();
+	const options =
+		value && !serviceOptions.some((option) => option.value === value)
+			? [{ name: value, value }, ...serviceOptions]
+			: serviceOptions;
+
+	return (
+		<AppAdvancedDropdown
+			id={id}
+			name={name}
+			className={EntryDropdownClassName}
+			value={value}
+			options={options}
+			placeholder="Select service"
+			readOnly={readOnly}
+			onChange={(nextValue) => onChange(String(nextValue ?? ""))}
+		/>
+	);
+}
+
 function EntryAmountInput({
 	id,
 	isInvalid,
@@ -223,10 +270,9 @@ const ServiceInvoiceServiceDetailColumnConfigs = [
 	column(
 		"Professional Service Type",
 		"description",
-		"dropdown",
+		"service",
 		260,
 		"w-[16.25rem]",
-		ServiceInvoiceDescriptionOptions,
 	),
 	column("Amount", "amount", "amount", 120, "w-[7.5rem]"),
 	column("QTY", "quantity", "amount", 100, "w-[6.25rem]"),

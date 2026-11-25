@@ -86,7 +86,7 @@ export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNav
 
   for (const item of fallbackBankDeposits) {
     const bankDeposit = mapItem(item, "cashReceipt");
-    const cashReceiptSection = sections.find((section) => section.key === "cash-receipt");
+    const cashReceiptSection = sections.find((section) => section.title.trim().toLowerCase() === "cash receipt");
     if (cashReceiptSection) {
       cashReceiptSection.items.push(bankDeposit);
       continue;

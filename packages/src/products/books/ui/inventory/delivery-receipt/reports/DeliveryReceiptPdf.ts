@@ -4,11 +4,19 @@ import {
 	formatInventoryReportDate,
 	formatInventoryReportNumber,
 } from "@gr8books/frontend/products/books/ui/inventory/shared/report/InventoryReportLayout";
-import { openInventoryReportPdf } from "@gr8books/frontend/products/books/ui/inventory/shared/report/InventoryReportPdf";
+import { createInventoryReportPdfBlob, openInventoryReportPdf } from "@gr8books/frontend/products/books/ui/inventory/shared/report/InventoryReportPdf";
 import { DeliveryReceiptReportColumns } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/reports/DeliveryReceiptReportPreview";
 
 export function openDeliveryReceiptPdf(values: DeliveryReceiptFormValues) {
-	openInventoryReportPdf({
+	openInventoryReportPdf(createDeliveryReceiptPdfInput(values));
+}
+
+export function createDeliveryReceiptPdfBlob(values: DeliveryReceiptFormValues): Promise<Blob> {
+	return createInventoryReportPdfBlob(createDeliveryReceiptPdfInput(values));
+}
+
+function createDeliveryReceiptPdfInput(values: DeliveryReceiptFormValues) {
+	return {
 		title: "Delivery Receipt",
 		afterTitle: [
 			`Delivery Receipt Date: ${formatInventoryReportDate(values.documentDate)}`,
@@ -35,5 +43,5 @@ export function openDeliveryReceiptPdf(values: DeliveryReceiptFormValues) {
 				quantity: formatInventoryReportNumber(entry.quantity),
 				warehouse: entry.warehouse,
 			})),
-	});
+	};
 }

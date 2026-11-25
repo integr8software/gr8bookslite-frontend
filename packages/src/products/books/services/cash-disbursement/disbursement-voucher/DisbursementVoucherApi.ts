@@ -297,6 +297,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
         : record.amount || displayAmount;
   return {
     ...record,
+    branchUnitId: record.branchUnitId,
     transactionId: record.id,
     lineEntries: rawDetails.map((detail, index) => ({
       id: detail.id ?? `line-${index + 1}`,

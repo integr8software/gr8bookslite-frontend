@@ -219,6 +219,7 @@ export type PettyCashReplenishmentFormValues = {
 
 export type PettyCashReplenishmentRecord = {
   id: string;
+  branchUnitId?: number | null;
   transactionNo: string;
   documentDate: string;
   partyCode: string;

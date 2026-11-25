@@ -57,6 +57,7 @@ export type PurchaseOrderItem = {
 
 export type PurchaseOrderRecord = {
   id: string;
+  branchUnitId?: number;
   partyId?: string;
   vceCode: string;
   vceName: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, RefreshCw, Search } from "lucide-react";
 import { BankDepositHref } from "@gr8books/frontend/products/books/constants/cash-receipt/bank-deposit/BankDepositConstants";
 import { fetchBankDeposits } from "@gr8books/frontend/products/books/services/cash-receipt/bank-deposit/BankDepositApi";
@@ -15,26 +15,36 @@ function formatMoney(amount: number, currencyCode: string) {
 
 export function BankDepositListPage() {
   const branchValue = useAppStore((state) => state.activeBranchId);
-  const branchUnitId = Number(branchValue) || 1;
   const [deposits, setDeposits] = useState<BankDeposit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const requestId = useRef(0);
 
   async function refresh() {
+    const currentRequest = ++requestId.current;
+    if (branchValue === null) {
+      setDeposits([]);
+      setLoading(false);
+      setError("Select an active branch to view bank deposits.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
-      setDeposits(await fetchBankDeposits(branchUnitId));
+      const result = await fetchBankDeposits(branchValue);
+      if (currentRequest === requestId.current) setDeposits(result);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not load bank deposits.");
+      if (currentRequest === requestId.current) {
+        setError(reason instanceof Error ? reason.message : "Could not load bank deposits.");
+      }
     } finally {
-      setLoading(false);
+      if (currentRequest === requestId.current) setLoading(false);
     }
   }
 
   useEffect(() => {
     void refresh();
-  }, [branchUnitId]);
+  }, [branchValue]);
 
   return (
     <section className="grid gap-4">
@@ -50,10 +60,12 @@ export function BankDepositListPage() {
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Refresh
             </button>
-            <Link href={`${BankDepositHref}/add`} className={moduleHeaderActionClassNames.primary}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              New Deposit
-            </Link>
+            {branchValue !== null && (
+              <Link href={`${BankDepositHref}/add`} className={moduleHeaderActionClassNames.primary}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New Deposit
+              </Link>
+            )}
           </>
         }
       />

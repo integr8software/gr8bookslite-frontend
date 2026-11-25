@@ -30,19 +30,22 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/s
 function formatMoney(amount: number, currencyCode: string) {
   return new Intl.NumberFormat("en-PH", { style: "currency", currency: currencyCode || "PHP" }).format(amount);
 }
+function localToday() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
 type Mode = "add" | "edit" | "view";
 
 export function BankDepositFormPage({ mode }: { mode: Mode }) {
   const router = useRouter();
   const params = useParams<{ recordId?: string }>();
   const id = params?.recordId;
-  const branchValue = useAppStore((state) => state.activeBranchId);
-  const branchUnitId = Number(branchValue) || 1;
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const [banks, setBanks] = useState<Awaited<ReturnType<typeof fetchBanks>>["banks"]>([]);
   const [eligibleSources, setEligibleSources] = useState<BankDepositSource[]>([]);
   const [record, setRecord] = useState<BankDeposit | null>(null);
   const [bankAccountId, setBankAccountId] = useState("");
-  const [depositDate, setDepositDate] = useState(new Date().toISOString().slice(0, 10));
+  const [depositDate, setDepositDate] = useState(localToday);
   const [depositSlipNo, setDepositSlipNo] = useState("");
   const [remarks, setRemarks] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -50,6 +53,7 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const readOnly = mode === "view";
+  const branchUnitId = record?.branchUnitId ?? activeBranchId;
 
   useEffect(() => {
     let active = true;
@@ -57,10 +61,15 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
       setLoading(true);
       setError("");
       try {
-        const [bankResult, sourceResult, existing] = await Promise.all([
+        const existing = id ? await fetchBankDeposit(id) : null;
+        const sourceBranchId = existing?.branchUnitId ?? activeBranchId;
+        if (sourceBranchId === null) {
+          if (active) setError("Select an active branch before creating a bank deposit.");
+          return;
+        }
+        const [bankResult, sourceResult] = await Promise.all([
           fetchBanks(),
-          fetchEligibleBankDepositSources(branchUnitId),
-          id ? fetchBankDeposit(id) : Promise.resolve(null),
+          fetchEligibleBankDepositSources(sourceBranchId),
         ]);
         if (!active) return;
         const activeBanks = bankResult.banks.filter((bank) => bank.status === "Active");
@@ -84,7 +93,7 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
     return () => {
       active = false;
     };
-  }, [id, branchUnitId]);
+  }, [id, activeBranchId]);
 
   const allSources = useMemo(() => {
     const rows = new Map<string, BankDepositSource>();
@@ -107,7 +116,7 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
   }
 
   async function saveDraft() {
-    if (!bankAccountId || !depositDate || selected.size === 0) {
+    if (branchUnitId === null || !bankAccountId || !depositDate || selected.size === 0) {
       setError("Piliin ang bank account, deposit date, at kahit isang cash o check receipt.");
       return;
     }

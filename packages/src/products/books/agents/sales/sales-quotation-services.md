@@ -148,6 +148,8 @@ Service-line grid requirements:
 - Retain quantity, unit, gross amount, VAT amount, CWT, discount, net amount, VATable, VAT Inc., VAT Type, and Responsibility Center. Quantity and unit support hours, sessions, trips, or other service measures.
 - Preserve the existing row operations: add, insert, duplicate, move, remove, clear, export affordances, readonly mode, column visibility, and total footer.
 - Do not expose inventory-only fields such as item code, barcode, item category, stock availability, item cost, or inventory UOM options.
+- SVI step (2026-11-25): Approved goes to Service Invoice add; Disapproved shows a resubmit error; Draft and For Approval show `showApprovalRequiredToast` (moduleCode `SQS`) that opens Approval Management, same as Sales Quotation → Sales Order. A For Approval record is not re-saved. Backend already lists Draft SQS as pending (`findPendingServiceQuotations`).
+- Implemented (2026-11-25): `SalesQuotationEntrySection` with `itemSource="services-maintenance"` drops `itemCode`/`barcode`/`itemCategory` columns and relabels `itemName` → Service, `uom` → Unit, `itemPrice` → Service Rate; dropdown placeholder "Select service", header button "Add Service". Row field names (`itemName`, `itemPrice`) are unchanged. Goods Sales Quotation keeps item labels.
 
 Amount calculations remain the Sales Quotation calculation pattern:
 

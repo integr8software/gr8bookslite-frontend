@@ -19,6 +19,7 @@ import type { Discount } from "@gr8books/frontend/products/books/types/financial
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
@@ -43,6 +44,8 @@ type SalesLineControls = {
   isItemLocked?: boolean;
   isDiscountLocked?: boolean;
   addItemLabel?: string;
+  itemPlaceholder?: string;
+  itemSearchPlaceholder?: string;
   /** Order and name amount columns like the SQ totals summary: DISCT AMT, LESS DISCR, NET AMT, VAT, TOTAL AMT. */
   useSummaryColumnOrder?: boolean;
   onAddItem?: (rowId: string) => void;
@@ -248,8 +251,8 @@ function SalesQuotationEntryCell({
             ? { label: controls.addItemLabel ?? "Add Item", onClick: () => controls.onAddItem?.(row.id) }
             : undefined
         }
-        placeholder="Select item"
-        searchPlaceholder="Search item code or name"
+        placeholder={controls.itemPlaceholder ?? "Select item"}
+        searchPlaceholder={controls.itemSearchPlaceholder ?? "Search item code or name"}
         className={entryDropdownClassName()}
         onChange={(nextValue) => {
           const item = itemOptions.find((option) => option.id === String(nextValue));
@@ -291,7 +294,7 @@ function SalesQuotationEntryCell({
             name={fieldName}
             value={value}
             readOnly={isReadonly || isCwtRateFromParty}
-            onValueChange={(nextValue) => onUpdateEntry(row.id, { ewtRate: Number(nextValue) || 0 })}
+            onValueChange={(nextValue) => onUpdateEntry(row.id, { ewtRate: parseMoneyNumberInput(nextValue) })}
             className={entryCellControlClassName("pr-7 text-right tabular-nums")}
             aria-label="CWT rate"
           />
@@ -310,7 +313,7 @@ function SalesQuotationEntryCell({
           onValueChange={(nextValue) =>
             onUpdateEntry(row.id, {
               discountMaintenanceId: "",
-              ...(isFixedDiscount ? { discountAmount: Number(nextValue) || 0 } : { discountPercent: Number(nextValue) || 0 }),
+              ...(isFixedDiscount ? { discountAmount: parseMoneyNumberInput(nextValue) } : { discountPercent: parseMoneyNumberInput(nextValue) }),
             })
           }
           className={entryCellControlClassName("text-right tabular-nums")}
@@ -326,7 +329,8 @@ function SalesQuotationEntryCell({
         readOnly={isReadonly}
         maxValue={column.id === "quantity" ? controls.getQuantityLimit?.(row.id) : undefined}
         onMaxExceeded={column.id === "quantity" ? controls.onQuantityLimitExceeded : undefined}
-        onValueChange={(nextValue) => onUpdateEntry(row.id, { [column.id]: Number(nextValue) })}
+        // MoneyNumberField sends formatted text ("1,000.00"); Number() would turn it into NaN and blank the totals.
+        onValueChange={(nextValue) => onUpdateEntry(row.id, { [column.id]: parseMoneyNumberInput(nextValue) })}
         className={entryCellControlClassName("text-right tabular-nums")}
       />
     );

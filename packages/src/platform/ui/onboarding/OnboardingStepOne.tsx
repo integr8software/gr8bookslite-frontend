@@ -251,8 +251,8 @@ export function OnboardingStepOne({
           name="tin"
           type="text"
           inputMode="numeric"
-          placeholder="123-456-789-000000"
-          maxLength={18}
+          placeholder="123-456-789-00000"
+          maxLength={17}
           value={tinInput.value}
           onChange={tinInput.onChange}
           errors={errors.tin}

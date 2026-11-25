@@ -22,6 +22,14 @@ export function openRevolvingFundReplenishmentPdf(
   pdfMake.createPdf(createPdfDefinition(values, signatories, company)).open();
 }
 
+export function createRevolvingFundReplenishmentPdfBlob(
+  values: RevolvingFundReplenishmentFormValues,
+  signatories: FormSignatoryRow[] = [],
+  company?: WorkspaceCompanyRecord,
+): Promise<Blob> {
+  return pdfMake.createPdf(createPdfDefinition(values, signatories, company)).getBlob();
+}
+
 function createPdfDefinition(
   values: RevolvingFundReplenishmentFormValues,
   signatories: FormSignatoryRow[],

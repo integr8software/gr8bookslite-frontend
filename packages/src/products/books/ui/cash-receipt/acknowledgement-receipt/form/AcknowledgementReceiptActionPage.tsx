@@ -49,10 +49,13 @@ import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/part
 import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { useCashAdvanceReturnSummary } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceReturnSummary";
+import { CashAdvanceReturnSummarySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/settlement/CashAdvanceReturnSummarySection";
 
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import { AcknowledgementReceiptProcessTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/acknowledgement-receipt/form/AcknowledgementReceiptProcessTracker";
 import { useAcknowledgementReceiptLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-receipt/acknowledgement-receipt/useAcknowledgementReceiptWorkflowSources";
 
 type AcknowledgementReceiptActionPageProps<
@@ -105,10 +108,13 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   const refundCopyRecords = useMemo(() => (refundCandidatesQuery.data ?? []).map(mapCashAdvanceRefundCopyRecord), [refundCandidatesQuery.data]);
   const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...refundCopyRecords, ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : [])];
   const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), "Cash Advance Refund", ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : [])];
+  // Add mode has no recordId until navigation; without the saved id the refetched CA settlement counts this receipt twice (flashes Over-Returned).
+  const [savedReceiptId, setSavedReceiptId] = useState<string>();
   const receiptForm = useAcknowledgementReceiptActionForm(
     mode,
     recordId,
     (savedReceipt) => {
+      setSavedReceiptId(savedReceipt.id);
       if (savedReceipt.status === "For Approval") {
         showApprovalRequiredToast({
           moduleCode: "AR", moduleLabel: receiptLabel, documentNo: savedReceipt.transactionNo || savedReceipt.receiptNo, referenceId: savedReceipt.id,
@@ -146,6 +152,13 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCandidatesQuery.isFetchedAfterMount, refundCandidatesQuery.isFetching, refundCandidatesQuery.data, refundCopyRecords, receiptForm]);
   const receiptCurrency = useAcknowledgementReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateAcknowledgementReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
+  const cashAdvanceReturn = useCashAdvanceReturnSummary({
+    sourceCashAdvanceNo: receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : ""),
+    receiptType: "AR",
+    receiptId: recordId ?? savedReceiptId,
+    currentReturn: receiptTotals.grossReceipt - receiptTotals.ewt,
+  });
+  const caSectionOffset = cashAdvanceReturn.hasSource ? 1 : 0;
   const paymentTypeStore = usePaymentTypeStore();
   const bankStore = useBankMasterfileStore();
   const cashAccountsQuery = useCashVoucherDefaultAccounts();
@@ -205,7 +218,13 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
-        <ReceiptWorkflowTracker code="AR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />
+        {/* Cash Advance refunds use the CA process; other receipts use the shared receipt workflow. */}
+        {recordId || receiptForm.values.cashAdvanceRefundId ? <AcknowledgementReceiptProcessTracker
+          documentId={recordId}
+          receiptNo={receiptForm.values.receiptNo}
+          copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]}
+          fallback={<ReceiptWorkflowTracker code="AR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
+        /> : <ReceiptWorkflowTracker code="AR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <AcknowledgementReceiptDetailsForm
@@ -244,8 +263,17 @@ function AcknowledgementReceiptActionInner<TReceipt>({
             />
           </TransactionSection>
         </div>
+        {cashAdvanceReturn.hasSource ? (
+          <CashAdvanceReturnSummarySection
+            number={3}
+            summary={cashAdvanceReturn.summary}
+            isLoading={cashAdvanceReturn.isLoading}
+            isError={cashAdvanceReturn.isError}
+            onRetry={cashAdvanceReturn.retry}
+          />
+        ) : null}
         <AcknowledgementReceiptLinkedReferenceTable referenceText="" sourceCashAdvanceNo={receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : "")} receiptType="AR" receiptId={recordId} currentDocumentNo={receiptForm.values.receiptNo}
-          number={3}
+          number={3 + caSectionOffset}
           collapsible
           rows={
             receiptForm.values.referenceNo.trim()
@@ -262,9 +290,10 @@ function AcknowledgementReceiptActionInner<TReceipt>({
               : []
           }
         />
-        <TransactionSection number={4} title="Collection Details" collapsible flush className="overflow-hidden">
+        <TransactionSection number={4 + caSectionOffset} title="Collection Details" collapsible flush className="overflow-hidden">
           <AcknowledgementReceiptEntries
             entryView="collection"
+            isCopyLocked={isReceiptCopyLocked(receiptForm.values)}
             isReadonly={isReadonly}
             isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Debit Memo" || /check|debit memo/i.test(receiptForm.values.paymentType))}
             rows={receiptForm.values.lineEntries}
@@ -275,7 +304,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
         <TransactionTotalsSummary
           customizationKey="acknowledgement-receipt:visible-totals"
           className="[&_dt]:text-black [&_dd]:text-black"
-          number={5}
+          number={5 + caSectionOffset}
           title="Acknowledgement Receipt Totals"
           rows={[
             { label: "Subtotal (Gross Amount)", value: formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt) },
@@ -286,7 +315,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           totalLabel="Total Amount Received"
           totalValue={formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
         />
-        <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
+        <TransactionSection number={6 + caSectionOffset} title="Accounting Entries" collapsible flush className="overflow-hidden">
           <AcknowledgementReceiptEntries
             entryView="accounting"
             isReadonly={isReadonly}
@@ -298,7 +327,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
         </TransactionSection>
         <SalesDocumentSupportSections
           moduleCode="AR"
-          number={7}
+          number={7 + caSectionOffset}
           moduleName={receiptLabel}
           apiPath="/cash-receipt/acknowledgement-receipt"
           recordId={recordId}
@@ -423,11 +452,11 @@ function AcknowledgementReceiptLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage = "No linked Cash Advance references.",
+  emptyMessage,
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<AcknowledgementReceiptLinkedReferenceOptions, "rows">) {
-  const { mergedRows, isLoading, isError, hasLinkedRows, retry } = useAcknowledgementReceiptLinkedReferences({
+  const { mergedRows, isLoading, isError, hasLinkedRows, hasCashAdvanceSource, retry } = useAcknowledgementReceiptLinkedReferences({
     referenceText,
     sourceCashAdvanceNo,
     sourceDocument,
@@ -440,12 +469,12 @@ function AcknowledgementReceiptLinkedReferenceTable({
     <>
       {isLoading ? (
         <p role="status" className="text-sm">
-          Loading Cash Advance references...
+          Loading linked references...
         </p>
       ) : null}
       {isError ? (
         <p role="alert" className="text-sm">
-          Could not load Cash Advance references.{" "}
+          {hasCashAdvanceSource ? "Could not load Cash Advance references." : "Could not load linked references."}{" "}
           <button type="button" className="underline" onClick={retry}>
             Retry
           </button>
@@ -454,11 +483,17 @@ function AcknowledgementReceiptLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage ?? (hasCashAdvanceSource ? "No linked Cash Advance references." : "No linked references.")}</p>) : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />
       ) : null}
     </>
   );
+}
+
+/** A receipt filled by Copy From: its lines carry the source reference (saved with the receipt). */
+function isReceiptCopyLocked(values: { cashAdvanceRefundNo?: string; lineEntries: Array<{ referenceNo?: string; accountId?: string; collectionType?: string }> }) {
+  return Boolean(values.cashAdvanceRefundNo?.trim()) ||
+    values.lineEntries.some((line) => Boolean(line.referenceNo?.trim()) && Boolean(line.accountId?.trim() || line.collectionType?.trim()));
 }

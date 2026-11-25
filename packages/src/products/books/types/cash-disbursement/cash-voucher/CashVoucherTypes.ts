@@ -218,6 +218,8 @@ export type CashVoucherTransactionRecord = {
 export type CashVoucherLineEntry = {
   id: string;
   copiedFrom?: "Cash Advance";
+  /** Available Cash Advance amount when copied (release or reimbursement); the row Amount cannot exceed it. */
+  cashAdvanceAvailableAmount?: number;
   sourceDocumentId?: string;
   sourceDocumentName?: string;
   isOcrGenerated?: boolean;

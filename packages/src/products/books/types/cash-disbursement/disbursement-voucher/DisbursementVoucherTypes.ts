@@ -165,6 +165,8 @@ export type DisbursementTransactionRecord = {
 export type DisbursementLineEntry = {
   id: string;
   copiedFrom?: "Cash Advance";
+  /** Available Cash Advance amount when copied (release or reimbursement); the row Amount cannot exceed it. */
+  cashAdvanceAvailableAmount?: number;
   accountCode: string;
   accountName: string;
   disbursementType?: string;
@@ -221,6 +223,7 @@ export type DisbursementVoucherFileAttachmentFieldsProps = {
 
 export type DisbursementVoucherRecord = {
   id: string;
+  branchUnitId?: number | null;
   journalEntryNo?: string | null;
   referenceId?: string | null;
   transactionId: string;

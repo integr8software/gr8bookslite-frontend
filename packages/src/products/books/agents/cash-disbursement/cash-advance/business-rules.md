@@ -4,16 +4,18 @@
 
 | Rule | Implemented check / reason | Verification |
 | --- | --- | --- |
-| Draft versus submission | Incomplete Draft is allowed. Submission requires a default account and at least one party/nonzero employee row; frontend has its own row checks | `CashAdvanceValidation.ts`; backend `assertCashAdvanceDtoReady` / `assertCashAdvanceRowsReady` |
+| Draft versus submission | Incomplete Draft is allowed. Submission requires a Requestor, an Advance Recipient, a default account and a nonzero amount; frontend mirrors these checks | `CashAdvanceValidation.ts`; backend `assertCashAdvanceDtoReady` / `assertCashAdvanceRowsReady` |
 | Active company and branch | Company access and active company unit; draft update retains existing branch | Service `create`, `update`, `resolveBranchUnitId`; test foreign company and stale branch |
 | Date Needed | Between document date and configured offset; separate liquidation due logic | `createRows`, `dateNeededAt`; boundary and time-unit tests |
 | Liquidation term | Company/active selected term; requestor/employee default and configured override/fallback | `createRows`; selected/inactive/missing term and days fallback |
-| Employee concurrent request | For each resolved employee party code, company-wide For Approval/Posted CA detail exists -> reject if concurrent requests disabled | `assertRequestPolicy`; Closed no longer counts |
-| Employee monetary limit | Sum active approved-or-requested row amounts plus new requested amount must not exceed party override or default; null unlimited | Same method; not actual cash outstanding and not merely branch-local |
-| Amount approval | Stable detail IDs; approved amount 0..requested per row, positive total; original request preserved | Approval Management CA amount branch; negative, excessive, foreign/missing/duplicate row tests |
+| Employee concurrent request | Request policies (BLOCK_ANY, BLOCK_OVERDUE, SPECIAL_APPROVAL, WITHIN_LIMIT) apply; with no configured limit an active advance blocks another request | Backend `CashAdvanceLimitService.assertSubmission`; Closed no longer counts |
+| Employee limit | Employee utilization across all types plus the request must not exceed the employee limit (or Company Default Employee Limit); null unlimited, zero enforced | Backend `services/cash-advance-limit.service.ts`; frontend `CashAdvanceLimitData.ts` mirror |
+| Cash Advance Type limit | That employee's utilization of the same type plus the request must not exceed the type limit; checked independently of the employee limit | Same; each excess reported separately |
+| Above-limit submission | BLOCK rejects; ALLOW_WITH_WARNING needs submitter acknowledgement and an active CA approval rule, and is flagged for approver acknowledgement | `overLimitSubmission`; `limitEvaluation` persisted |
+| Amount approval | One approval row per CA, keyed by the CA ID; approved amount 0..requested and positive; original request preserved | Approval Management CA amount branch; negative, excessive, foreign/missing/duplicate row tests |
 | Release authorization | Stored approved amount when present, otherwise requested; setting changes do not silently erase historical approval | Copy-source/settlement services; partial releases and disabled setting with existing approval |
 
-Header/display snapshots do not replace stable party/detail/account IDs. A valid-looking employee name alone does not make a settlement eligible.
+Header/display snapshots do not replace stable party/account IDs. A valid-looking employee name alone does not make a settlement eligible.
 
 ## Release and liquidation
 
@@ -31,7 +33,7 @@ Owners: `gr8bookslite-backend/src/books/cash-disbursement/cash-advance/copy-from
 
 | Condition | Effect |
 | --- | --- |
-| More than one matching employee detail | Current settlement path rejects; do not assume multi-employee CA can settle as one balance |
+| Advance Recipient is not an employee | Settlement rejects; every CA has exactly one Advance Recipient (decision 2026-11-18) |
 | No qualifying final posted liquidation | Refund/reimbursement not ready |
 | Pending liquidation | Must post/cancel before new settlement |
 | Pending refund | Reserves employee advance and reduces further liquidation availability |
@@ -51,6 +53,14 @@ CA active-voucher usage blocks request status changes/deletion. The response fla
 
 ## Regression requirements
 
-Do not reimburse EWT twice; do not add an unconfigured offset; do not count reimbursement as Released; do not replace detail IDs with transaction numbers; do not apply approval amounts as destructive changes to requested history; do not make the list's settlement math differ from CA/JV details. Retain existing `settlement.md` examples and frontend corrections in the README.
+Do not reimburse EWT twice; do not add an unconfigured offset; do not count reimbursement as Released; do not replace Copy From source IDs (the CA ID) with transaction numbers; do not apply approval amounts as destructive changes to requested history; do not make the list's settlement math differ from CA/JV details. Retain existing `settlement.md` examples and frontend corrections in the README.
 
 Backend utility/service specs assert settlement scenarios; missing browser/real-database coverage is listed in module testing. Attachment UI persistence and local CRUD authorization gaps remain documented issues, not authorized fixes.
+
+## One Advance Recipient per Cash Advance (2026-11-18)
+
+- A Cash Advance has a **Requestor** (who files it) and one **Advance Recipient** (the employee accountable for the funds). Limits, balances, Copy From and settlement use the Advance Recipient. There are no employee rows; the backend `cash_advance_details` table was removed.
+- The form edits the recipient, amount, Responsibility Center and Particulars as fields (`ui/cash-disbursement/cash-advance/action/CashAdvanceRecipientFields.tsx`). Tables, reports and approval use the one-line view from `getCashAdvanceRecipientLine` in `data/cash-disbursement/cash-advance/CashAdvanceData.ts`.
+- Entry presentation: the Advance Recipient section omits the Disbursement Type display; account mapping still follows Cash Advance Type. Quick Entry remains an Overview action, with no promotional prompt on the Add form.
+- Several employees: use **Quick Entry** (`/quick-entry`, `ui/cash-disbursement/cash-advance/quick-entry/`). Each row becomes one **draft** CA through backend `POST /cash-disbursement/cash-advance/quick-entry` in one transaction (max 50). A failing row rolls back all rows and the backend message starts with `Row N:`, which the page shows on that row. The template and upload accept names or codes, and dates as YYYY-MM-DD. The same recipient on several rows only warns.
+- CV/DV `cashAdvanceDetailId` keeps its name for compatibility but now carries the CA ID.

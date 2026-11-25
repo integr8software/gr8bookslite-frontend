@@ -14,7 +14,11 @@ export type BillingMode = "MANUAL" | "AUTO";
 export type ManualBillingPurpose =
   | "ONBOARDING"
   | "RENEWAL"
-  | "ADDITIONAL_COMPANY";
+  | "ADDITIONAL_COMPANY"
+  | "ADDITIONAL_USER"
+  | "ADDITIONAL_BRANCH"
+  | "ADDITIONAL_SATELLITE"
+  | "RENEWAL_ADDON";
 
 export type ManualBillingCheckoutStatus =
   | "pending"

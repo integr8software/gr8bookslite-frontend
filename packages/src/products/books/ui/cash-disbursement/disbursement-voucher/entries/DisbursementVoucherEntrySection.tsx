@@ -19,11 +19,18 @@ import { DisbursementVoucherAccountingEntryTable } from "@gr8books/frontend/prod
 import { createDisbursementAccountingEntryColumns } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryColumns";
 import { DisbursementVoucherDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherDetailEntryTable";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import {
+  DisbursementVoucherTotalsCustomizationKey,
+  DisbursementVoucherTotalsNetDisbursementLabel,
+  DisbursementVoucherTotalsRowLabels,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { getDisbursementVoucherTotalsSummary } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
+    sectionOffset = 0,
     bankAccount,
     canAddDisbursementType,
     canAddPartyName,
@@ -81,6 +88,11 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     entries,
     livePartyOptions,
     liveResponsibilityCenterOptions,
+  });
+  const totalsSummary = getDisbursementVoucherTotalsSummary({
+    atcAmount: getExpenseEntryColumnTotal(expenseRows, "atcAmount"),
+    netAmount: getExpenseEntryColumnTotal(expenseRows, "netAmount"),
+    vatAmount: getExpenseEntryColumnTotal(expenseRows, "vatAmount"),
   });
 
   const updateExpenseEntryFields = useCallback(
@@ -155,6 +167,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   return (
     <div className="grid gap-5">
       <DisbursementVoucherDetailEntryTable
+        sectionNumber={4 + sectionOffset}
         key={isCashAdvanceFlow ? "cash-advance" : "standard"}
         isCashAdvanceFlow={isCashAdvanceFlow}
         accountingColumns={detailColumns}
@@ -185,27 +198,25 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         vatOptions={vatOptions}
       />
       {!isCashAdvanceFlow && <TransactionTotalsSummary
-        customizationKey="disbursement-voucher:visible-totals"
+        customizationKey={DisbursementVoucherTotalsCustomizationKey}
         number={5}
         title="Disbursement Voucher Totals"
         rows={[
+          { label: DisbursementVoucherTotalsRowLabels.netOfVat, value: formatDisbursementVoucherSummaryMoney(totalsSummary.netOfVat, currency) },
+          { label: DisbursementVoucherTotalsRowLabels.vat, value: formatDisbursementVoucherSummaryMoney(totalsSummary.vatAmount, currency) },
+          { label: DisbursementVoucherTotalsRowLabels.grossAmount, value: formatDisbursementVoucherSummaryMoney(totalsSummary.grossAmount, currency) },
+          // Withholding is a deduction, so it shows in parentheses.
           {
-            label: "Subtotal (Gross Amount)",
-            value: formatDisbursementVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "amount"), currency),
-          },
-          { label: "Net of VAT", value: formatDisbursementVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "netAmount"), currency) },
-          { label: "Input VAT", value: formatDisbursementVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "vatAmount"), currency) },
-          {
-            label: "Less: Withholding Tax",
-            value: formatDisbursementVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "atcAmount"), currency, true),
+            label: DisbursementVoucherTotalsRowLabels.withholding,
+            value: formatDisbursementVoucherSummaryMoney(totalsSummary.withholdingAmount, currency, true),
           },
         ]}
-        totalLabel="Amount for Disbursement"
-        totalValue={formatDisbursementVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "disburseAmount"), currency)}
+        totalLabel={DisbursementVoucherTotalsNetDisbursementLabel}
+        totalValue={formatDisbursementVoucherSummaryMoney(totalsSummary.netDisbursement, currency)}
         className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
       />}
       <DisbursementVoucherAccountingEntryTable
-        sectionNumber={isCashAdvanceFlow ? 5 : 6}
+        sectionNumber={(isCashAdvanceFlow ? 5 : 6) + sectionOffset}
         accountingColumns={accountingColumns}
         accountingRows={entries}
         errors={errors}

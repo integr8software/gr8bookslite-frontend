@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useId, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 type QuickAddDialogProps = {
   children: ReactNode;
+  className?: string;
   error?: string;
   isOpen: boolean;
   isPending: boolean;
@@ -15,6 +17,7 @@ type QuickAddDialogProps = {
 
 export function QuickAddDialog({
   children,
+  className,
   error,
   isOpen,
   isPending,
@@ -46,7 +49,7 @@ export function QuickAddDialog({
 
   if (!isOpen) return null;
 
-  return (
+  const dialog = (
     <div
       role="presentation"
       className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/20 px-4 py-6 backdrop-blur-[1px]"
@@ -58,7 +61,7 @@ export function QuickAddDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-md rounded-lg border border-darknavy/10 bg-white p-5 shadow-[0_28px_90px_rgba(33,39,56,0.24)]"
+        className={`w-full max-w-md rounded-lg border border-darknavy/10 bg-white p-5 shadow-[0_28px_90px_rgba(33,39,56,0.24)] ${className ?? ""}`}
       >
         <h2 id={titleId} className="text-base font-semibold text-darknavy">
           {title}
@@ -86,4 +89,6 @@ export function QuickAddDialog({
       </section>
     </div>
   );
+
+  return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }

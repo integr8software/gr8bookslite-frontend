@@ -58,6 +58,7 @@ Key behavior:
 - Can render nested options, disabled options, `href` options, descriptions, tooltips, and list/grid views.
 - Uses a portal by default so the menu can escape table cells, cards, and overflow containers.
 - Recalculates portal position on open, resize, and scroll.
+- Body-portaled menus retain the standard layer of 130, raised above any higher ancestor layer of their owning control. This keeps dropdowns inside quick-add modals (layer 150) above the modal backdrop without raising background dropdowns above unrelated dialogs. Keep this calculation in `packages/src/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdownHelpers.ts`; regression command: `node --test scripts/test-advanced-dropdown-portal.cjs`.
 - Provides keyboard support for arrow keys, Enter, Escape, Tab, and Space.
 - Clears selection through the clear button when `isClearable` is true.
 - Calls `onSelectOption` with the selected option, which is useful when a caller needs metadata beyond the selected value.

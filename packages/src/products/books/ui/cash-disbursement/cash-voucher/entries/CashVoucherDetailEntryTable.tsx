@@ -6,6 +6,7 @@ import {
   CashVoucherCashAdvanceDetailColumnIds,
   CashVoucherDefaultDetailColumnIds,
   CashVoucherDetailColumnWidths,
+  CashVoucherCashAdvanceDetailColumnWidths,
   CashVoucherDefaultVisibleDetailColumnIds,
   CashVoucherDetailColumnLabels,
   CashVoucherFrozenDetailColumnIds,
@@ -26,6 +27,7 @@ import type { ModuleDataEntryColumnOption } from "@gr8books/frontend/products/bo
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 export function CashVoucherDetailEntryTable({
+  sectionNumber = 4,
   accountingColumns,
   canAddDisbursementType,
   canAddResponsibilityCenter,
@@ -69,7 +71,7 @@ export function CashVoucherDetailEntryTable({
     storageKey: isCashAdvanceFlow ? CashVoucherCashAdvanceDetailTablePreferencesStorageKey : CashVoucherDetailTablePreferencesStorageKey,
     defaultColumnOrder: CashVoucherDefaultDetailColumnIds,
     defaultVisibleColumnIds: isCashAdvanceFlow ? CashVoucherCashAdvanceDetailColumnIds : CashVoucherDefaultVisibleDetailColumnIds,
-    defaultColumnWidths: CashVoucherDetailColumnWidths,
+    defaultColumnWidths: isCashAdvanceFlow ? CashVoucherCashAdvanceDetailColumnWidths : CashVoucherDetailColumnWidths,
     defaultColumnLabels: defaultColumnLabels,
     protectedColumnIds: CashVoucherProtectedDetailColumnIds,
   });
@@ -109,6 +111,7 @@ export function CashVoucherDetailEntryTable({
         disbursementAccounts,
         expenseColumnLabels: displayColumnLabels,
         expenseColumnWidths,
+        isCashAdvanceFlow,
         isReadonly,
         lineErrors: visibleLineErrors,
         onAddDisbursementType,
@@ -129,6 +132,7 @@ export function CashVoucherDetailEntryTable({
       disbursementAccounts,
       displayColumnLabels,
       expenseColumnWidths,
+      isCashAdvanceFlow,
       isReadonly,
       visibleLineErrors,
       onAddDisbursementType,
@@ -209,13 +213,15 @@ export function CashVoucherDetailEntryTable({
   return (
     <ModuleDataEntry rowNumberColumnWidth={48} bordered
       isRowReadonly={isPaymentVoucherSourceLockedEntry}
-      sectionNumber={4}
+      sectionNumber={sectionNumber}
       integratedHeader
       collapsible
       collapseOnHeaderClick
       autoGrow
       fitColumnsToContainer
       addButtonLabel="Add Entry"
+      // Copied Cash Advance references cannot gain or lose rows; use Discard to start over.
+      hideAddButton={isCashAdvanceFlow}
       title={title}
       emptyRowLabel="row"
       error={errors.lineEntries}
@@ -227,7 +233,7 @@ export function CashVoucherDetailEntryTable({
       isReadonly={isReadonly}
       onAddRows={onAddEntries}
       onClearRow={(rowId) => updateExpenseEntryFields(rowId, createBlankCashVoucherLineEntry({ id: rowId }))}
-      onClearRows={onClearEntries}
+      onClearRows={isCashAdvanceFlow ? undefined : onClearEntries}
       onDuplicateRow={onDuplicateEntry}
       onInsertRow={onInsertEntry}
       onMoveRow={onMoveEntry}

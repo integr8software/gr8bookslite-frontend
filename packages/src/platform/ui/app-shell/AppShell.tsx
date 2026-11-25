@@ -108,6 +108,7 @@ function AppShellContent({ children, className }: AppShellProps) {
   } = useMainLayout();
   const payrollPreviewCompany = usePayrollPreviewCompany();
   const isPayrollPreview = activeHref === "/payroll" || activeHref.startsWith("/payroll/");
+  const isApprovalTransactions = activeHref === "/books/system-administration/approval-management/approval-transactions";
   const sidebarActiveHref =
     isPayrollPreview && activeHref === PayrollSetupHref
       ? getPayrollSetupTabHref(getPayrollSetupTab(searchParams.get("tab")))
@@ -146,8 +147,9 @@ function AppShellContent({ children, className }: AppShellProps) {
     !isSuperAdminSidebarIdentity && (canAccessMaster || canAccessWorkspace || canSwitchCompany || availableCompanies.length > 0);
   const hasBranchControls =
     !isPayrollPreview && isCompanyScope && (branchDropdownItems.length > 0 || isProfileLoading || isTopbarContextLoading);
-  const mobileTopbarOffsetClassName =
-    hasCompanySwitcher && hasBranchControls
+  const mobileTopbarOffsetClassName = isApprovalTransactions
+    ? "pt-[3.25rem]"
+    : hasCompanySwitcher && hasBranchControls
       ? "pt-[9.8125rem] sm:pt-[6.8125rem] md:pt-[3.25rem]"
       : hasCompanySwitcher || hasBranchControls
         ? "pt-[6.8125rem] md:pt-[3.25rem]"
@@ -277,13 +279,18 @@ function AppShellContent({ children, className }: AppShellProps) {
         <main
           className={joinClasses(
             "isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] bg-offwhite px-3 py-4 motion-reduce:transition-none sm:px-5 lg:px-6",
+            isApprovalTransactions && "px-2 py-2 sm:px-5 sm:py-4 lg:px-6",
             isSidebarTransitionEnabled && "transition-[margin] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
             (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-78",
           )}
         >
-          <AppPageHeader breadcrumbs={displayedBreadcrumbs} />
-          <div className="min-w-0 w-full">{shouldShowBranchContent ? children : <NoBranchAccess companyName={currentCompany.name} />}</div>
-          <div className="mt-auto w-full pt-4">
+          <div className={isApprovalTransactions ? "hidden md:block" : undefined}>
+            <AppPageHeader breadcrumbs={displayedBreadcrumbs} />
+          </div>
+          <div className={joinClasses("min-w-0 w-full", isApprovalTransactions && "min-h-0 flex flex-1 flex-col")}>
+            {shouldShowBranchContent ? children : <NoBranchAccess companyName={currentCompany.name} />}
+          </div>
+          <div className={joinClasses("mt-auto w-full pt-4", isApprovalTransactions && "hidden md:block")}>
             <AppFooter />
           </div>
         </main>
@@ -298,7 +305,7 @@ function AppShellContent({ children, className }: AppShellProps) {
           onSelectArticle={setSelectedHelpArticleKey}
         />
       ) : null}
-      <AiAssistantChat />
+      {isApprovalTransactions ? null : <AiAssistantChat />}
       <MaintenanceSpotlightTutorial />
     </div>
   );

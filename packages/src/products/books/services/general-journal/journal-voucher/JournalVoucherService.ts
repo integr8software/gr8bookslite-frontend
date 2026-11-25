@@ -110,6 +110,9 @@ type ApiJournalVoucherListItem = {
 };
 
 type ApiJournalVoucher = ApiJournalVoucherListItem & {
+  projectId?: string | null;
+  projectCode?: string | null;
+  projectName?: string | null;
   submittedBy?: string | null;
   submittedAt?: string | null;
   postedBy?: string | null;
@@ -229,6 +232,7 @@ export async function fetchJournalVoucherLookups(): Promise<JournalVoucherLookup
     parties: response.data.parties ?? [],
     responsibilityCenters: response.data.responsibilityCenters ?? [],
     taxCodes: response.data.taxCodes ?? [],
+    cashAdvanceEmployeePayableAccountId: response.data.cashAdvanceEmployeePayableAccountId ?? null,
   };
 }
 
@@ -315,6 +319,8 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
     id: voucher.id,
     cvId: voucher.cvId,
     dvId: voucher.dvId,
+    projectCode: voucher.projectCode ?? "",
+    projectName: voucher.projectName ?? "",
     lines: voucher.lines.map((line) => ({
       accountCode: line.accountCode,
       accountTitle: line.accountTitle,
@@ -356,6 +362,8 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
 
   return {
     branchUnitId: branchUnitId ?? record.branchUnitId ?? null,
+    projectCode: cleanOptional(record.projectCode ?? ""),
+    projectName: cleanOptional(record.projectName ?? ""),
     currencyCode: record.currencyType.trim(),
     documentDate: record.documentDate,
     exchangeRate: toNumber(record.currencyRate, 1),
@@ -373,10 +381,13 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
       responsibilityCenter: cleanOptional(line.responsibilityCenter),
       vatType: cleanOptional(line.vatType),
     })),
-    sourceDetails: (record.sourceDetails ?? []).map((detail) => ({
-      ...detail,
-      atcTreatment: cleanOptional(detail.atcTreatment) ?? "None",
-    })),
+    sourceDetails: (record.sourceDetails ?? []).map((detail) => {
+      // Process identities are local form context; posting resolves saved voucher allocations.
+      const payload = { ...detail, atcTreatment: cleanOptional(detail.atcTreatment) ?? "None" };
+      delete payload.cashAdvanceId;
+      delete payload.cashAdvanceNo;
+      return payload;
+    }),
     attachments: record.attachments ?? [],
     status: mapStatusToApi(record.status),
     remarks,

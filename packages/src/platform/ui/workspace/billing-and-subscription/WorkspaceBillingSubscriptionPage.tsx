@@ -239,10 +239,10 @@ function AddOnMiniSummary({ addOns }: { addOns: WorkspaceBillingAddOnQuote[] }) 
 		<div className="grid gap-1.5">
 			{addOns.map((addOn) => (
 				<div key={addOn.key} className="flex items-center gap-2 text-xs">
-					{addOn.key === "branch" ? (
-						<GitBranch className="h-3.5 w-3.5 text-darknavy/45" />
-					) : (
+					{addOn.key === "user" ? (
 						<Users className="h-3.5 w-3.5 text-darknavy/45" />
+					) : (
+						<GitBranch className="h-3.5 w-3.5 text-darknavy/45" />
 					)}
 					<span className="font-semibold text-darknavy">{addOn.actualCount}</span>
 					<span className="text-darknavy/55">{addOn.label}</span>

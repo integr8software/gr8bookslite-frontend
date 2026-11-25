@@ -1,0 +1,79 @@
+import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { formatCashAdvanceAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
+import type { CashAdvanceProcessDocumentType, CashAdvanceProcessSource } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceProcessTypes";
+import type { SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
+
+export function getCashAdvanceProcessStage(role?: CashAdvanceProcessSource["role"]) {
+  return role === "ADVANCE_RELEASE" ? "RELEASE" : role === "LIQUIDATION" ? "LIQUIDATION" : "SETTLEMENT";
+}
+
+export function getCopiedCashAdvanceVoucherSources(entries: Array<{ cashAdvanceDetailId?: string; refId?: string }>): CashAdvanceProcessSource[] {
+  const sources = entries.flatMap((entry): CashAdvanceProcessSource[] => {
+    const reimbursementId = /^CA-REIMBURSEMENT(?:-OFFSET)?:(\d+)$/i.exec(entry.refId ?? "")?.[1];
+    const id = entry.cashAdvanceDetailId || reimbursementId;
+    return id ? [{ id, role: reimbursementId ? "REIMBURSEMENT" : "ADVANCE_RELEASE" }] : [];
+  });
+  return Array.from(new Map(sources.map((source) => [source.id, source])).values());
+}
+
+const CashAdvanceProcessDocumentLabels: Record<CashAdvanceProcessDocumentType, string> = {
+  CV: "Cash Voucher",
+  DV: "Disbursement Voucher",
+  JV: "Journal Voucher",
+  AR: "Acknowledgement Receipt",
+  CR: "Collection Receipt",
+  OR: "Official Receipt",
+};
+
+/**
+ * Step frame shown while the Cash Advance workflow loads, so the tracker keeps its place like other
+ * process trackers instead of flashing text. The source role, when known, decides the current stage.
+ */
+export function createCashAdvanceLoadingSteps(documentType: CashAdvanceProcessDocumentType, documentNo?: string, role?: CashAdvanceProcessSource["role"]) {
+  const currentStep = role
+    ? getCashAdvanceProcessStage(role)
+    : documentType === "JV"
+      ? "LIQUIDATION"
+      : documentType === "CV" || documentType === "DV"
+        ? "RELEASE"
+        : "SETTLEMENT";
+  const current = { label: CashAdvanceProcessDocumentLabels[documentType], documentNo: documentNo || documentType };
+  const steps = [
+    { code: "CA", label: "Cash Advance" },
+    { code: "RELEASE", label: "Release (CV/DV)" },
+    { code: "LIQUIDATION", label: "Liquidation (JV)" },
+    { code: "SETTLEMENT", label: "Settlement" },
+  ].map((step) => (step.code === currentStep ? { ...step, ...current } : step));
+  return { currentStep, steps };
+}
+
+/** Approved amount still available to release: approved − released − cancelled releases − pending release vouchers. */
+export function getCashAdvanceRemainingReleaseAmount(summary: SettlementSummary | undefined) {
+  if (!summary) return 0;
+  const pending = summary.pendingReleaseDocuments.reduce((sum, document) => sum + Number(document.amount), 0);
+  return Math.max(0, Number(summary.amounts.approved) - Number(summary.amounts.released) - Number(summary.amounts.releaseCancelled) - pending);
+}
+
+/** "Create … release" menu entries for a partially released Cash Advance, until it is fully released. */
+export function createCashAdvanceAdditionalReleaseReferences({
+  amount,
+  sourceCaNo,
+  currency,
+  canCreateCv,
+  canCreateDv,
+}: {
+  amount: number;
+  sourceCaNo?: string;
+  currency: string;
+  canCreateCv: boolean;
+  canCreateDv: boolean;
+}): Array<{ label: string; href: string }> {
+  if (!(amount > 0)) return [];
+  const query = sourceCaNo ? `?${new URLSearchParams({ sourceCaNo })}` : "";
+  const value = `${currency} ${formatCashAdvanceAmount(amount)}`;
+  return [
+    ...(canCreateDv ? [{ label: `Create Disbursement Voucher release · ${value}`, href: `${DisbursementVoucherAddLink}${query}` }] : []),
+    ...(canCreateCv ? [{ label: `Create Cash Voucher release · ${value}`, href: `${CashVoucherAddLink}${query}` }] : []),
+  ];
+}

@@ -153,7 +153,6 @@ export function usePartyInformationTabs({
     "customerAdvanceAccount",
     "defaultPayableAccount",
     "vendorAdvanceAccount",
-    "employeeAdvanceAccount",
     "employeePayableAccount",
     "cashAdvanceLimit",
     "purchaseType",

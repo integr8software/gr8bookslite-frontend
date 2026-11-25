@@ -13,6 +13,10 @@ import type { SwitcherVariant } from "@gr8books/frontend/platform/types/app-shel
 import { getCompanySwitcherDescription } from "@gr8books/frontend/platform/data/app-shell/TopbarDisplayData";
 import { getSwitcherMenuClassName } from "./TopbarHelpers";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useCurrentBillingSubscriptionQuery } from "@gr8books/frontend/platform/hooks/billing/useCurrentBillingSubscriptionQuery";
+
+const ActiveSubscriptionStatuses = new Set(["ACTIVE", "TRIALING"]);
 
 type CompanySwitcherProps = {
   activeHref: string;
@@ -54,6 +58,13 @@ export function CompanySwitcher({
   onToggle,
 }: CompanySwitcherProps) {
   const router = useRouter();
+  const accessToken = useAppStore((state) => state.accessToken);
+  const subscription = useCurrentBillingSubscriptionQuery({ accessToken }).data?.subscription;
+  const subscribedSystemCodes = subscription && ActiveSubscriptionStatuses.has(subscription.status) ? (subscription.plan.systemCodes ?? []) : [];
+  // Accounting (Books) is always shown; CRM/Payroll only when the active plan includes that system.
+  const visibleProducts = TopbarProducts.filter(
+    (product) => product.key === "accounting" || subscribedSystemCodes.includes(product.key.toUpperCase()),
+  );
   const [selectedProductKey, setSelectedProductKey] = useState<TopbarProductKey>(() => getProductKeyFromHref(activeHref));
   const isAdministrationActive = activeNavigationScope !== "company";
   const selectedProduct = TopbarProducts.find((product) => product.key === selectedProductKey) ?? TopbarProducts[0];
@@ -156,7 +167,7 @@ export function CompanySwitcher({
             <div className="px-1 pb-1">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-darknavy/45">Products</p>
               <div className="space-y-1">
-                {TopbarProducts.map((product) => {
+                {visibleProducts.map((product) => {
                   const ProductIcon = TopbarProductIcons[product.key];
                   const isSelected = product.key === selectedProductKey;
 

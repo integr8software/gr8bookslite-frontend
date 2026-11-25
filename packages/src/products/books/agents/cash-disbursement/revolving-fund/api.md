@@ -23,7 +23,7 @@ RF VIEW; saved RF remaining gross/net per supplier snapshot. Fully consumed deta
 
 Header: branchUnitId, documentDate, partyId/code/name, optional RC/project, currencyCode or currency, exchangeRate, remarks and status. Details: dates, supplier partyId and supplierCode/name or snapshots, disbursementTypeId and linked account, particulars, grossAmount, netOfVatAmount, VAT ID/rate/amount, ATC ID/treatment/rate/amount and netPayableAmount. See [database](database.md) for fields and the source DTOs for optionality, aliases and bounds. Numeric fund DTO amounts differ from CA's string-oriented money contract.
 
-Candidate availability is for replenishment preparation, not payment posting. Source filters, per-supplier remaining allocation, and count-sheet eligibility differ; do not substitute one endpoint for another.
+Candidate availability is for replenishment preparation, not payment posting. Source filters, per-supplier remaining allocation, and PCF/RF Count Sheet eligibility differ; do not substitute one endpoint for another.
 
 ## Errors
 

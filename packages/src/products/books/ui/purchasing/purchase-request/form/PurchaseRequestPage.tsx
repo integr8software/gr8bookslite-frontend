@@ -67,6 +67,7 @@ const PurchaseRequestApprovalStatus = {
   Disapproved: "DISAPPROVED",
   ForApproval: "FOR_APPROVAL",
   Rejected: "REJECTED",
+  ReturnedForRevision: "RETURNED FOR REVISION",
 } as const;
 
 export function PurchaseRequestActionPage() {
@@ -289,6 +290,12 @@ function PurchaseRequestActionPageInner() {
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [saveAsDraft, setSaveAsDraft] = useState(false);
   const [isDiscardDialogOpen, setIsDiscardDialogOpen] = useState(false);
+  const requestorOptions = useMemo(
+    () => createRequestorOptions(partyStore.records, page.values),
+    [page.values.requestorPartyId, page.values.requestorCode, page.values.requestorName, partyStore.records],
+  );
+  // Last Delivery Address filled in from a supplier; a different value is a user override and is kept.
+  const autoDeliveryAddressRef = useRef<string | null>(null);
   const partyOptions = useMemo(
     () => createPartyOptions(partyStore.records, page.values),
     [page.values.vceCode, page.values.vceName, partyStore.records],
@@ -391,6 +398,7 @@ function PurchaseRequestActionPageInner() {
 
     if (selectedParty) {
       page.updateField("vendorAddress", formatPartyAddress(getPurchaseRequestPartyAddress(selectedParty)));
+      applySupplierDeliveryAddress(selectedParty);
       page.updateField("purchaseType", getDefaultPartyPurchaseType(selectedParty.purchaseType));
       page.updateResponsibilityCenter(
         selectedParty.defaultResponsibilityCenterId ?? "",
@@ -401,6 +409,15 @@ function PurchaseRequestActionPageInner() {
       page.updateField("purchaseType", "");
       page.updateResponsibilityCenter("", "");
     }
+  }
+
+  function applySupplierDeliveryAddress(party: PartyInformationRecord) {
+    const current = page.values.deliveryAddress.trim();
+    if (current && current !== autoDeliveryAddressRef.current) return;
+
+    const nextAddress = formatPartyAddress(getPurchaseRequestDeliveryAddress(party));
+    autoDeliveryAddressRef.current = nextAddress;
+    page.updateField("deliveryAddress", nextAddress);
   }
 
   function updateSelectedProject(projectCode: string, projectName: string) {
@@ -516,6 +533,8 @@ function PurchaseRequestActionPageInner() {
         isReadonly={page.isReadonly}
         isCopyLocked={page.hasCopiedFromSource}
         isTransactionNumberReadonly={page.isTransactionNumberReadonly}
+        canOverrideRequestor={page.canOverrideRequestor}
+        requestorOptions={requestorOptions}
         partyOptions={partyOptions}
         purchaseTypeOptions={page.purchaseTypeOptions}
         projectOptions={projectOptions}
@@ -526,6 +545,7 @@ function PurchaseRequestActionPageInner() {
         onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
         onSelectParty={updateSelectedParty}
         onSelectProject={updateSelectedProject}
+        onSelectRequestor={page.selectRequestor}
         onSelectResponsibilityCenter={page.updateResponsibilityCenter}
         onUpdateField={page.updateField}
       />
@@ -614,6 +634,7 @@ function PurchaseRequestActionPageInner() {
           page.updateField("vceCode", record.partyCodeNo);
           page.updateField("vceName", getPartyDisplayName(record));
           page.updateField("vendorAddress", formatPartyAddress(getPurchaseRequestPartyAddress(record)));
+          applySupplierDeliveryAddress(record);
           page.updateField("purchaseType", getDefaultPartyPurchaseType(record.purchaseType));
           page.updateResponsibilityCenter(
             record.defaultResponsibilityCenterId ?? "",
@@ -742,7 +763,7 @@ function buildPurchaseRequestApprovalTimeline({
   if (assignedApprovers.length > 0) {
     const hasPendingApprover = history.approvers.some((approver) => {
       const status = approver.status.toUpperCase();
-      return status !== PurchaseRequestApprovalStatus.Approved && status !== PurchaseRequestApprovalStatus.Disapproved && status !== PurchaseRequestApprovalStatus.Rejected;
+      return status !== PurchaseRequestApprovalStatus.Approved && status !== PurchaseRequestApprovalStatus.Disapproved && status !== PurchaseRequestApprovalStatus.Rejected && status !== PurchaseRequestApprovalStatus.ReturnedForRevision;
     });
 
     events.push({
@@ -758,17 +779,18 @@ function buildPurchaseRequestApprovalTimeline({
     const status = approver.status.toUpperCase();
     const isApproved = status === PurchaseRequestApprovalStatus.Approved;
     const isRejected = status === PurchaseRequestApprovalStatus.Disapproved || status === PurchaseRequestApprovalStatus.Rejected;
+    const isReturnedForRevision = status === PurchaseRequestApprovalStatus.ReturnedForRevision || status === "RETURN_FOR_REVISION";
     const isActive = !isApproved && !isRejected && history.status === PurchaseRequestApprovalStatus.ForApproval && !activeApproverAssigned;
     if (isActive) activeApproverAssigned = true;
 
-    if (assignedApprovers.length > 0 && !isApproved && !isRejected) continue;
+    if (assignedApprovers.length > 0 && !isApproved && !isRejected && !isReturnedForRevision) continue;
 
     events.push({
-      label: `Approval ${approver.sequence} · ${approver.name}`,
-      detail: approver.remarks?.trim() || (isApproved ? "Approved" : isRejected ? "Disapproved" : isActive ? "Awaiting this approver" : "Waiting in approval queue"),
+      label: isReturnedForRevision ? `Returned for Revision · ${approver.name}` : `Approval ${approver.sequence} · ${approver.name}`,
+      detail: approver.remarks?.trim() || (isReturnedForRevision ? "Returned to requester for corrections." : isApproved ? "Approved" : isRejected ? "Disapproved" : isActive ? "Awaiting this approver" : "Waiting in approval queue"),
       timestamp: approver.approvedAt,
       completed: isApproved,
-      rejected: isRejected,
+      rejected: isRejected || isReturnedForRevision,
       active: isActive,
     });
   }
@@ -841,6 +863,44 @@ function getPurchaseRequestPartyAddress(record: PartyInformationRecord) {
     record.addresses.find((address) => address.isDefault) ??
     record.address
   );
+}
+
+/** Supplier's maintained delivery address, otherwise its main address. */
+function getPurchaseRequestDeliveryAddress(record: PartyInformationRecord) {
+  return record.addresses.find((address) => address.isDelivery) ?? record.address;
+}
+
+function createRequestorOptions(
+  records: PartyInformationRecord[],
+  values: Pick<PurchaseRequestFormValues, "requestorPartyId" | "requestorCode" | "requestorName">,
+): AppAdvancedDropdownOption[] {
+  const options: AppAdvancedDropdownOption[] = records
+    .filter(
+      (record) =>
+        record.status === "Active" &&
+        record.id.trim() &&
+        record.partyTypes.some((partyType) => partyType.trim().toUpperCase() === "EMPLOYEE"),
+    )
+    .map((record) => ({
+      label: record.partyCodeNo,
+      name: getPartyDisplayName(record),
+      selectedDetails: record.partyCodeNo,
+      value: record.id,
+    }));
+  const currentValue = values.requestorPartyId || values.requestorName;
+
+  // Keep a saved or default Requestor visible even when it is not in the employee list.
+  if (currentValue && !options.some((option) => option.value === currentValue)) {
+    options.unshift({
+      disabled: true,
+      label: values.requestorCode || values.requestorName,
+      name: values.requestorName || values.requestorCode,
+      selectedDetails: values.requestorCode || undefined,
+      value: currentValue,
+    });
+  }
+
+  return options;
 }
 
 function formatPartyAddress(address?: PartyAddress | null) {

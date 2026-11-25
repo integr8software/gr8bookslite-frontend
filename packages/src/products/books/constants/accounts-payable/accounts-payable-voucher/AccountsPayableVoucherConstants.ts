@@ -260,7 +260,13 @@ export const AccountsPayableVoucherrefetchOnMount = ["always"] as const;
 
 // AP Voucher Totals rows. Ids double as labels and as keys in saved column settings.
 export const AccountsPayableVoucherTotalsRowLabels = {
-  invoiceTotal: "Invoice Total",
-  vatIncluded: "VAT (Included)",
-  withholding: "Withholding Amount",
+  invoiceAmount: "Invoice Total",
+  vat: "VAT",
+  total: "Total",
+  withholding: "Expanded Withholding Tax",
 } as const;
+
+export const AccountsPayableVoucherTotalsNetAmountLabel = "Total Payable";
+
+// Bumped when the totals rows changed; old saved settings list ids that no longer exist.
+export const AccountsPayableVoucherTotalsCustomizationKey = "accounts-payable-voucher:visible-totals:v3";

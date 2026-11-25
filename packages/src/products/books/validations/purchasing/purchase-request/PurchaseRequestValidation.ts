@@ -66,7 +66,7 @@ export const PurchaseRequestFormValidationSchema = z
 		projectName: z.string(),
 		purchaseType: requiredText("Select a purchase type."),
 		remarks: z.string(),
-		status: z.enum(["Draft", "For Approval", "Closed", "Disapproved", "Cancelled"]),
+		status: z.enum(["Draft", "For Approval", "Returned for Revision", "Closed", "Disapproved", "Cancelled"]),
 		telephoneNo: requiredText("Enter the telephone number."),
 		transNo: requiredText("Enter a transaction number."),
 		vatRegTin: requiredText("Enter the VAT Reg TIN."),

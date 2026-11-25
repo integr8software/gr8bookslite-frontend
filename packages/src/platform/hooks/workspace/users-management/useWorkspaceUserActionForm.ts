@@ -2,9 +2,27 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 import { WorkspaceUsersManagementHref } from "@gr8books/frontend/platform/constants/workspace/WorkspaceCompanyConstants";
 import { InitialWorkspaceCompanyUserFormValues } from "@gr8books/frontend/platform/data/workspace/companies/WorkspaceCompanyData";
 import { useWorkspaceCompanyManagementStore } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyManagementStore";
+import { FormatAddOnAmount } from "@gr8books/frontend/platform/data/billing/AddOnBillingData";
+import {
+	ClearAddOnPendingCheckoutDraft,
+	SaveAddOnPendingCheckoutDraft,
+} from "@gr8books/frontend/platform/data/billing/AddOnPendingCheckoutData";
+import {
+	GetAddOnQuote,
+	RunAddOnDraft,
+} from "@gr8books/frontend/platform/services/billing/AddOnBillingApi";
+import { WorkspaceCompanyQueryKeys } from "@gr8books/frontend/platform/services/workspace/companies/WorkspaceCompanyQueryKeys";
+import { WorkspaceUserQueryKeys } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserQueryKeys";
+import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import type {
+	AddOnCompanyQuote,
+	AddOnQuote,
+} from "@gr8books/frontend/platform/types/billing/AddOnBillingTypes";
 import { ApiClientError } from "@gr8books/frontend/shared/services/api/ApiClient";
 import type { WorkspaceAvailableEmployeePartiesResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { GetAvailableWorkspaceEmployeeParties } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserApi";
@@ -31,6 +49,7 @@ export function useWorkspaceUserActionForm(
 	options: WorkspaceUserActionFormOptions = {},
 ) {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const pathname = usePathname();
 	const params = useParams<{ userId?: string }>();
 	const {
@@ -110,6 +129,68 @@ export function useWorkspaceUserActionForm(
 	const partyLookupError = failedPartyLookupScope === partyLookupScope && Boolean(partyLookupScope);
 	const isPartyLookupReady = mode !== "add" || !partyLookupScope || (loadedPartyLookupScope === partyLookupScope && !partyLookupError);
 	const [pendingCompanyId, setPendingCompanyId] = useState<string | null>(null);
+	// Every added user is paid first (prorated per company); quotes load as soon as companies are assigned.
+	const addOnCompanyIds =
+		mode === "add"
+			? values.companyAssignments
+					.map((assignment) => assignment.companyId)
+					.join(",")
+			: "";
+	// Bumped after a failed save so the quotes reload and pick up a payment that was made but not used.
+	const [addOnRefresh, setAddOnRefresh] = useState(0);
+	const addOnScope = addOnCompanyIds ? `${addOnCompanyIds}#${addOnRefresh}` : "";
+	const [loadedAddOns, setLoadedAddOns] = useState<{
+		failed: boolean;
+		quotes: { companyId: string; quote: AddOnQuote }[];
+		scope: string;
+	}>({ failed: false, quotes: [], scope: "" });
+	useEffect(() => {
+		if (!addOnScope) return;
+		let cancelled = false;
+		void Promise.all(
+			addOnCompanyIds.split(",").map(async (companyId) => ({
+				companyId,
+				quote: await GetAddOnQuote(companyId, "ADDITIONAL_USER"),
+			})),
+		)
+			.then((quotes) => {
+				if (!cancelled) {
+					setLoadedAddOns({
+						failed: false,
+						quotes,
+						scope: addOnScope,
+					});
+				}
+			})
+			.catch(() => {
+				if (!cancelled) {
+					setLoadedAddOns({ failed: true, quotes: [], scope: addOnScope });
+				}
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [addOnScope, addOnCompanyIds]);
+	const isCheckingAddOns =
+		Boolean(addOnScope) && loadedAddOns.scope !== addOnScope;
+	const addOnSummaryQuotes = useMemo<AddOnCompanyQuote[]>(
+		() =>
+			loadedAddOns.scope === addOnScope
+				? loadedAddOns.quotes.map((entry) => ({
+						...entry,
+						companyName:
+							companies.find((company) => company.id === entry.companyId)
+								?.name ?? "Company",
+					}))
+				: [],
+		[addOnScope, companies, loadedAddOns],
+	);
+	const addOnQuotes = useMemo(
+		() => addOnSummaryQuotes.filter((entry) => entry.quote.requiresPayment),
+		[addOnSummaryQuotes],
+	);
+	const hasAddOnQuoteError =
+		loadedAddOns.scope === addOnScope && loadedAddOns.failed;
 
 	const availableCompanies = useMemo(
 		() =>
@@ -352,13 +433,64 @@ export function useWorkspaceUserActionForm(
 				return true;
 			}
 
-			await addCompanyUser({
+			const newUser = {
 				companyAssignments: values.companyAssignments,
 				partyAssignments: values.partyAssignments,
 				contactNumber: values.contactNumber.trim(),
 				email: values.email.trim(),
 				name: values.name.trim(),
-			});
+			};
+
+			if (hasAddOnQuoteError || isCheckingAddOns) {
+				toast.error("Could not check the billing for this user. Please try again.");
+
+				return false;
+			}
+
+			if (addOnQuotes.length > 0) {
+				// Pay first, one chargeable company at a time; the user is created when the last one is paid.
+				const draft = {
+					kind: "user" as const,
+					payments: [],
+					queue: addOnQuotes.map((entry) => ({
+						amountLabel: FormatAddOnAmount(entry.quote),
+						billingMode: entry.quote.billingMode,
+						companyId: entry.companyId,
+						companyName: entry.companyName,
+						paidAttemptId: entry.quote.unusedPaymentAttemptId,
+					})),
+					returnTo: WorkspaceUsersManagementHref,
+					values: newUser,
+				};
+
+				SaveAddOnPendingCheckoutDraft(draft);
+
+				if ((await RunAddOnDraft(draft)) === "created") {
+					ClearAddOnPendingCheckoutDraft();
+					void queryClient.invalidateQueries({
+						queryKey: WorkspaceUserQueryKeys.users(),
+					});
+					void queryClient.invalidateQueries({
+						queryKey: WorkspaceCompanyQueryKeys.companies(),
+					});
+					void queryClient.invalidateQueries({
+						queryKey: PartyManagementQueryKeys.all(),
+					});
+					void queryClient.invalidateQueries({
+						queryKey: WorkspaceCompanyQueryKeys.managementSummaries(),
+					});
+					toast.success("Workspace user created.");
+					options.onSaved?.();
+
+					if (!options.onSaved) {
+						router.push(WorkspaceUsersManagementHref);
+					}
+				}
+
+				return true;
+			}
+
+			await addCompanyUser(newUser);
 			options.onSaved?.();
 
 			if (!options.onSaved) {
@@ -366,6 +498,10 @@ export function useWorkspaceUserActionForm(
 			}
 			return true;
 		} catch (error) {
+			if (addOnQuotes.length > 0) {
+				setAddOnRefresh((count) => count + 1);
+			}
+
 			if (isWorkspaceUserEmailTakenError(error)) {
 				setErrors((current) => ({
 					...current,
@@ -398,6 +534,8 @@ export function useWorkspaceUserActionForm(
 	}
 
 	return {
+		addOnQuotes,
+		addOnSummaryQuotes,
 		availableParties,
 		isPartyLookupReady,
 		partyLookupError,
@@ -411,8 +549,9 @@ export function useWorkspaceUserActionForm(
 		existingUser,
 		isLoading,
 		isReadonly,
-		isSaving,
+		isSaving: isSaving || isCheckingAddOns,
 		mode,
+		isCheckingAddOns,
 		openCompanyAssignmentConfirm,
 		pendingCompanyId,
 		removeCompanyAssignment,

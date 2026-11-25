@@ -83,6 +83,15 @@ const DefaultSalesQuotationColumnWidths: Record<string, number> = {
   netAmount: 110,
 };
 
+/** Services Maintenance records have no item code, barcode, or category, so those inventory columns are dropped. */
+const ServiceSourceHiddenColumnIds = ["itemCode", "barcode", "itemCategory"];
+
+const ServiceSourceColumnHeaders: Record<string, string> = {
+  itemName: "Service",
+  uom: "Unit",
+  itemPrice: "Service Rate",
+};
+
 export function SalesQuotationEntrySection({
   error,
   isReadonly,
@@ -132,13 +141,21 @@ export function SalesQuotationEntrySection({
   );
   const totals = useMemo(() => getSalesQuotationTotals({ items: rows }), [rows]);
   const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(
-    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, true, {
-      isDiscountLocked: discountReadonly,
-      addItemLabel: isServiceSource ? "Add Service" : undefined,
-      useSummaryColumnOrder,
-      onAddItem: canCreateItem ? (rowId) => setDrawer({ rowId, type: "item" }) : undefined,
-      onAddDiscount: canCreateDiscount && !discountReadonly ? (rowId) => setDrawer({ rowId, type: "discount", mode: "add" }) : undefined,
-    }),
+    () => {
+      const lineColumns = createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, true, {
+        isDiscountLocked: discountReadonly,
+        addItemLabel: isServiceSource ? "Add Service" : undefined,
+        itemPlaceholder: isServiceSource ? "Select service" : undefined,
+        itemSearchPlaceholder: isServiceSource ? "Search service name" : undefined,
+        useSummaryColumnOrder,
+        onAddItem: canCreateItem ? (rowId) => setDrawer({ rowId, type: "item" }) : undefined,
+        onAddDiscount: canCreateDiscount && !discountReadonly ? (rowId) => setDrawer({ rowId, type: "discount", mode: "add" }) : undefined,
+      });
+      if (!isServiceSource) return lineColumns;
+      return lineColumns
+        .filter((column) => !ServiceSourceHiddenColumnIds.includes(column.id))
+        .map((column) => ({ ...column, header: ServiceSourceColumnHeaders[column.id] ?? column.header }));
+    },
     [canCreateDiscount, canCreateItem, discountOptions, discountReadonly, isCwtRateFromParty, isReadonly, isServiceSource, itemOptions, setDrawer, updateEntry, useSummaryColumnOrder],
   );
   const visibleColumns = useMemo(
@@ -235,6 +252,7 @@ export function SalesQuotationEntrySection({
   return (
     <div className="sales-quotation-entry">
       <ModuleDataEntry
+        addButtonLabel={isServiceSource ? "Add Service" : undefined}
         columns={visibleColumns}
         columnOptions={columnOptions}
         description=""

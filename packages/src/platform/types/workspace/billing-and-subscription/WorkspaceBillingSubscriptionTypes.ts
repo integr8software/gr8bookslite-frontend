@@ -25,7 +25,7 @@ export type WorkspaceBillingCompanyStatus =
 
 export type WorkspaceBillingCycleLabel = "Monthly" | "Every 3 months" | "Annual";
 
-export type WorkspaceBillingUnitKey = "branch" | "user";
+export type WorkspaceBillingUnitKey = "branch" | "satellite" | "user";
 
 export type WorkspaceBillingInvoiceLineItem = {
 	amount: number;
@@ -101,6 +101,12 @@ export type WorkspaceBillingAddOnQuote = {
 	reductionTooltip: string;
 };
 
+export type WorkspaceBillingModuleAddOn = {
+	addOnId: number;
+	billingAmount: number;
+	name: string;
+};
+
 export type WorkspaceBillingRenewalState = "Overdue" | "Due today" | "Due soon" | "Scheduled";
 
 export type WorkspaceBillingSummary = {
@@ -116,6 +122,9 @@ export type WorkspaceBillingCompanyAccount = {
 	addOnTotal: number;
 	addOns: WorkspaceBillingAddOnQuote[];
 	baseAmount: number;
+	moduleAddOns: WorkspaceBillingModuleAddOn[];
+	/** Unpaid renewal add-on charges (AUTO renewals bill extras separately); paid with "Pay add-ons". */
+	openAddOnDue: number;
 	billingCycle: WorkspaceBillingCycleLabel;
 	billingMode: BillingMode;
 	branchCount: number;

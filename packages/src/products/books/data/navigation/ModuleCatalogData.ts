@@ -62,6 +62,8 @@ export const MODULE_ROUTE_MAP = {
   DVMR: "/books/delivery-vehicle-management/vehicle-repair-maintenance",
   DSM: "/books/financial-maintenance/discount-maintenance",
   TM: "/books/financial-maintenance/terms-maintenance",
+  CATM: "/books/financial-maintenance/cash-advance-type",
+  CAEL: "/books/financial-maintenance/cash-advance-employee-limit",
   PT: "/books/financial-maintenance/payment-type",
   RC: "/books/financial-maintenance/responsibility-center",
   OR: "/books/cash-receipt/official-receipt",
@@ -76,7 +78,7 @@ export const MODULE_ROUTE_MAP = {
   CA: "/books/cash-disbursement/cash-advance",
   PCV: "/books/cash-disbursement/petty-cash-voucher",
   PCR: "/books/cash-disbursement/petty-cash-replenishment",
-  CS: "/books/cash-disbursement/count-sheet",
+  PRCS: "/books/cash-disbursement/pcf-rf-count-sheet",
   RF: "/books/cash-disbursement/revolving-fund",
   RFR: "/books/cash-disbursement/revolving-fund-replenishment",
   RFP: "/books/cash-disbursement/request-for-payment",
@@ -171,7 +173,7 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "maintenance-delivery-vehicle-management-delivery-vehicles":
     "Maintain vehicles, capacity, ownership, assignment, registration, and status.",
   "maintenance-delivery-vehicle-management-vehicle-types":
-    "Maintain vehicle type setup, capacity defaults, specifications, and handling rules.",
+    "Maintain vehicle type codes, names, descriptions, and status.",
   "maintenance-delivery-vehicle-management-vehicle-repair-maintenance":
     "Schedule inspections, record defects, manage maintenance requests, repairs, and service history.",
   "maintenance-items": "Maintain item master records.",
@@ -203,7 +205,7 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "cash-disbursement-petty-cash": "Record petty cash vouchers.",
   "cash-disbursement-petty-cash-voucher": "Record petty cash vouchers.",
   "cash-disbursement-petty-cash-replenishment": "Replenish petty cash funds.",
-  "cash-disbursement-count-sheet": "Count petty cash or a revolving fund and generate a reconciliation report.",
+  "cash-disbursement-pcf-rf-count-sheet": "Count petty cash or a revolving fund by denomination, with unreleased custodian checks and outstanding vouchers.",
   "cash-disbursement-revolving-fund-replenishment": "Replenish revolving funds.",
   "cash-disbursement-revolving-fund": "Manage revolving fund activity.",
   "cash-disbursement-request-for-payment": "Create and track payment requests.",
@@ -295,6 +297,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
   section("maintenance", "Maintenance", "/maintenance", "maintenance", "maintenance.chartOfAccounts", [
     moduleItem("maintenance-charts-of-accounts", "Chart of Accounts", "COA", "maintenance.chartOfAccounts"),
     moduleItem("maintenance-disbursement-type", "Disbursement Type Maintenance", "DTM", "maintenance.defaultAccount"),
+    moduleItem("maintenance-cash-advance-type", "Cash Advance Type Maintenance", "CATM", "cashDisbursement"),
     moduleItem("maintenance-collection-type", "Collection Type Maintenance", "CTM", "maintenance.defaultAccount"),
     moduleItem("maintenance-bank-masterfile", "Bank Masterfile", "BM", "maintenance.bankMasterfile"),
     moduleItem("maintenance-services-maintenance", "Services Maintenance", "SM", "maintenance.servicesMaintenance"),
@@ -346,7 +349,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
     moduleItem("cash-disbursement-cash-advance", "Cash Advance", "CA", "cashDisbursement"),
     moduleItem("cash-disbursement-petty-cash-voucher", "Petty Cash Voucher", "PCV", "cashDisbursement"),
     moduleItem("cash-disbursement-petty-cash-replenishment", "Petty Cash Replenishment", "PCR", "cashDisbursement"),
-    moduleItem("cash-disbursement-count-sheet", "Count Sheet", "CS", "cashDisbursement"),
+    moduleItem("cash-disbursement-pcf-rf-count-sheet", "PCF/RF Count Sheet", "PRCS", "cashDisbursement"),
     moduleItem("cash-disbursement-revolving-fund", "Revolving Fund", "RF", "cashDisbursement"),
     moduleItem("cash-disbursement-revolving-fund-replenishment", "Revolving Replenishment", "RFR", "cashDisbursement"),
     moduleItem("cash-disbursement-request-for-payment", "Request For Payment", "RFP", "cashDisbursement"),

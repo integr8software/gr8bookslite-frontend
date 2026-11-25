@@ -1,3 +1,4 @@
+import type { CashAdvanceLimitEvaluation, CashAdvanceLimitSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceLimitTypes";
 import type { DisbursementAttachment } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { FormSignatoryRow } from "@gr8books/frontend/products/books/types/system-administration/form-signatory/FormSignatoryTypes";
@@ -19,10 +20,10 @@ export type CashAdvanceEmployeeOption = {
   cashAdvanceLimit: string;
   partyCode: string;
   partyName: string;
-  employeeAdvanceDisbursementTypeId?: string;
   defaultResponsibilityCenterName?: string;
 };
 
+/** One-line view of a Cash Advance (one Advance Recipient per request) for tables, reports and approval. */
 export type CashAdvanceItem = {
   id: string;
   partyCode: string;
@@ -68,6 +69,11 @@ export type CashAdvanceAccountingColumnId =
   | "particulars";
 
 export type CashAdvanceFormValues = {
+  cashAdvanceTypeId?: string;
+  expectedEventDate?: string;
+  actualEventDate?: string;
+  expectedEventAt?: string;
+  actualEventAt?: string;
   accountCode: string;
   accountTitle: string;
   disbursementTypeId?: string;
@@ -76,14 +82,27 @@ export type CashAdvanceFormValues = {
   currency: string;
   documentDate: string;
   liquidationDueDate?: string;
+  // Exact liquidation due instant (ISO); empty until the fund release posts for a fund-release basis.
+  liquidationDueAt?: string;
+  releasedAt?: string;
+  dueDateBasis?: string;
   liquidationTermId?: string;
   liquidationTermName?: string;
   dateNeededAt?: string;
   exchangeRate: string;
-  items: CashAdvanceItem[];
   accountingEntries: CashAdvanceAccountingEntry[];
+  // Advance Recipient: the employee accountable for the funds.
   partyCode: string;
   partyName: string;
+  // Requestor: who files the request.
+  requestorCode: string;
+  requestorName: string;
+  amount: string;
+  approvedAmount?: string | null;
+  particulars: string;
+  responsibilityCenter: string;
+  cashAdvanceBalance: string;
+  cashAdvanceLimit: string;
   projectCode: string;
   projectName: string;
   paymentMethod: string;
@@ -100,16 +119,30 @@ export type CashAdvanceFormValues = {
 };
 
 export type CashAdvanceRecord = {
+  cashAdvanceTypeId?: string;
+  cashAdvanceTypeName?: string;
+  expectedEventDate?: string;
+  actualEventDate?: string;
+  expectedEventAt?: string;
+  actualEventAt?: string;
   approvalAmountEnabled?: boolean;
   id: string;
   transNo: string;
   documentDate: string;
   liquidationDueDate?: string;
+  // Exact liquidation due instant (ISO); empty until the fund release posts for a fund-release basis.
+  liquidationDueAt?: string;
+  releasedAt?: string;
+  dueDateBasis?: string;
   liquidationTermId?: string;
   liquidationTermName?: string;
   dateNeededAt?: string;
   partyCode: string;
   partyName: string;
+  requestorCode?: string;
+  requestorName?: string;
+  particulars?: string;
+  approvedAmount?: string | null;
   projectCode?: string;
   projectName?: string;
   paymentMethod?: string;
@@ -129,6 +162,8 @@ export type CashAdvanceRecord = {
   status: CashAdvanceStatus;
   displayStatus?: string;
   hasActiveVoucherUsage?: boolean;
+  /** Employee and type limit evaluation captured at submission; null for drafts and older records. */
+  limitEvaluation?: CashAdvanceLimitEvaluation | null;
   liquidationProgress?: string;
   settlementStatus?: string;
   settlementOutstanding?: string | null;
@@ -140,7 +175,7 @@ export type CashAdvanceRecord = {
   updatedBy?: string;
 };
 
-export type CashAdvanceFormErrors = Partial<Record<keyof CashAdvanceFormValues | "items", string>>;
+export type CashAdvanceFormErrors = Partial<Record<keyof CashAdvanceFormValues, string>>;
 export type CashAdvanceFormController = ReturnType<typeof useCashAdvanceActionForm>;
 export type CashAdvanceTableState = ReturnType<typeof useCashAdvanceTable>;
 
@@ -166,48 +201,36 @@ export type CashAdvanceStoreState = {
 };
 
 export type CashAdvanceEntrySectionProps = {
-  rowApproval?: CashAdvanceRowApprovalState;
-  originalItems?: CashAdvanceItem[];
+  statusSection?: ReactNode;
+  historySection?: ReactNode;
+  isView?: boolean;
+  recordId?: string;
+  transactionNo?: string;
   releaseSection?: ReactNode;
-  canAddDisbursementType: boolean;
+  recipientSection: ReactNode;
   accountCode?: string;
   accountTitle?: string;
   remarks?: string;
-  error?: string;
-  itemError?: string;
-  disbursementTypeError?: string;
-  accountingRows?: CashAdvanceAccountingEntry[];
-  isReadonly: boolean;
-  rows: CashAdvanceItem[];
-  onAccountingRowsChange?: (rows: CashAdvanceAccountingEntry[]) => void;
-  onAddAccountingRows?: (count: number) => void;
-  onAddRows: (count: number) => void;
-  onAddDisbursementType: (rowId: string) => void;
-  onOpenAccountingPartyDrawer?: (rowId: string) => void;
-  onOpenAccountingResponsibilityCenterDrawer?: (rowId: string) => void;
-  onOpenItemResponsibilityCenterDrawer: (rowId: string) => void;
-  onOpenItemPartyDrawer: (rowId: string) => void;
-  responsibilityCenterOptions?: AppAdvancedDropdownOption[];
-  onRowsChange: (rows: CashAdvanceItem[]) => void;
+  line: CashAdvanceItem;
 };
 
-export type CashAdvanceDetailEntryTableProps = {
-  rowApproval?: CashAdvanceRowApprovalState;
-  originalItems?: CashAdvanceItem[];
-  employeeEmptyMessage?: string;
-  canAddDisbursementType: boolean;
-  error?: string;
-  itemError?: string;
-  disbursementTypeError?: string;
-  employeeOptions: CashAdvanceEmployeeOption[];
+export type CashAdvanceRecipientFieldsProps = {
+  values: CashAdvanceFormValues;
+  errors: CashAdvanceFormErrors;
   isReadonly: boolean;
+  rowApproval?: CashAdvanceRowApprovalState;
+  approvalRowId: string;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
-  rows: CashAdvanceItem[];
-  onAddRows: (count: number) => void;
-  onAddDisbursementType: (rowId: string) => void;
-  onOpenPartyDrawer: (rowId: string) => void;
-  onOpenResponsibilityCenterDrawer: (rowId: string) => void;
-  onRowsChange: (rows: CashAdvanceItem[]) => void;
+  onSelectRecipient: (employee: CashAdvanceEmployeeOption | null, previous?: CashAdvanceEmployeeOption) => void;
+  onUpdateField: <Key extends keyof CashAdvanceFormValues>(key: Key, value: CashAdvanceFormValues[Key]) => void;
+  onOpenRecipientDrawer: () => void;
+  onOpenResponsibilityCenterDrawer: () => void;
+  /** Live employee and type limit evaluation (add/edit). */
+  limitSummary?: CashAdvanceLimitSummary | null;
+  isLimitSummaryLoading?: boolean;
+  isLimitSummaryError?: boolean;
+  /** Evaluation recorded at submission (view). */
+  limitEvaluation?: CashAdvanceLimitEvaluation | null;
 };
 
 export type CashAdvanceAccountingEntryTableProps = {
@@ -219,24 +242,6 @@ export type CashAdvanceAccountingEntryTableProps = {
   onOpenResponsibilityCenterDrawer: (rowId: string) => void;
   onRowsChange: (rows: CashAdvanceAccountingEntry[]) => void;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
-};
-
-export type CashAdvanceItemColumnsParams = {
-  originalItems?: CashAdvanceItem[];
-  employeeEmptyMessage?: string;
-  canAddDisbursementType: boolean;
-  disbursementTypeEmptyMessage: string;
-  itemError?: string;
-  disbursementTypeError?: string;
-  disbursementTypeOptions: AppAdvancedDropdownOption[];
-  employeeOptions: CashAdvanceEmployeeOption[];
-  isReadonly: boolean;
-  onOpenItemPartyDrawer: (rowId: string) => void;
-  onAddDisbursementType: (rowId: string) => void;
-  onOpenItemResponsibilityCenterDrawer: (rowId: string) => void;
-  onUpdateEntry: (rowId: string, updates: Partial<CashAdvanceItem>) => void;
-  responsibilityCenterOptions: AppAdvancedDropdownOption[];
-  rows: CashAdvanceItem[];
 };
 
 export type CashAdvanceAccountingColumnsParams = {

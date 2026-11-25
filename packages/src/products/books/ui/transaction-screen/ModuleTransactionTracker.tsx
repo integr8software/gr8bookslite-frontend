@@ -9,6 +9,7 @@ export type ModuleTransactionTrackerStep = {
   href?: string;
   alternativeToPrevious?: boolean;
   references?: Array<{ label: string; href?: string }>;
+  referenceMenuLabel?: string;
   dropdownItems?: ModuleActionMenuItem[];
   /** When set, the step is a choice point: a menu lets the user pick one of these steps. */
   choices?: ModuleTransactionTrackerStep[];
@@ -24,6 +25,10 @@ type ModuleTransactionTrackerProps = {
 
 const stepIcons: Record<string, LucideIcon> = {
   B: FileText,
+  CA: FileText,
+  RELEASE: WalletCards,
+  LIQUIDATION: ClipboardList,
+  SETTLEMENT: ReceiptText,
   CR: ReceiptText,
   AR: ReceiptText,
   OR: ReceiptText,
@@ -59,7 +64,7 @@ export function ModuleTransactionTracker({
   const isFund = variant === "fund";
   const viewOnlySteps = steps.map((step) => ({
     ...step,
-    href: getViewOnlyHref(step.href),
+    href: getViewOnlyHref(step.href ?? (step.references?.length === 1 ? step.references[0].href : undefined)),
   }));
 
   return (
@@ -100,7 +105,7 @@ export function ModuleTransactionTracker({
             isCurrent ? "bg-skyblue/12" : isFund ? "rounded-lg border border-slate-200 bg-white" : "rounded-md"
           } ${step.href || onStepClick ? "cursor-pointer transition hover:bg-skyblue/8" : ""}`;
           const referenceItems: ModuleActionMenuItem[] = (step.references ?? []).map((reference) => reference.href
-            ? { type: "link", icon: WalletCards, label: reference.label, href: reference.href }
+            ? { type: "link", icon: WalletCards, label: reference.label, href: getViewOnlyHref(reference.href)! }
             : { type: "button", icon: WalletCards, label: reference.label, disabled: true, onSelect: () => undefined });
           const choiceItems: ModuleActionMenuItem[] = (step.choices ?? []).map((choice) => {
             const ChoiceIcon = stepIcons[choice.code] ?? FileText;
@@ -164,12 +169,13 @@ export function ModuleTransactionTracker({
                   label={`Choose ${step.label}`}
                 />
               ) : null}
-              {!step.dropdownItems?.length && referenceItems.length > 0 ? (
+              {/* A single reference is already the step link, so the menu needs two or more. */}
+              {!step.dropdownItems?.length && referenceItems.length > 1 ? (
                 <ModuleActionMenu
                   className="shrink-0"
                   icon={ChevronDown}
                   items={referenceItems}
-                  label={`View ${step.label} references`}
+                  label={step.referenceMenuLabel ?? `View ${step.label} references`}
                 />
               ) : null}
               {index < steps.length - 1 ? (

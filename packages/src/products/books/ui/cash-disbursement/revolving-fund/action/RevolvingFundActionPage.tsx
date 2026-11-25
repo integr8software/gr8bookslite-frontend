@@ -49,6 +49,7 @@ import { RevolvingFundDetailsFields } from "@gr8books/frontend/products/books/ui
 import { RevolvingFundFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundFileAttachmentFields";
 import { RevolvingFundApprovalDetail } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundApprovalDetail";
 import { RevolvingFundEntrySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundEntrySection";
+import { TransactionActionPageSkeleton } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionActionPageSkeleton";
 import { RevolvingFundNotFound } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundNotFound";
 import { RevolvingFundReportPreview } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/reports/RevolvingFundReportPreview";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
@@ -139,6 +140,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     const existingRfrId = relatedRfr?.id ?? new URLSearchParams(window.location.search).get("workflowRfrId");
     router.push(existingRfrId ? getRevolvingFundReplenishmentViewLink(existingRfrId) : nextHref);
   }
+  if (page.isRecordLoading) return <TransactionActionPageSkeleton />;
   if (page.isRecordMissing) return <RevolvingFundNotFound />;
   function handleOpenDisbursementTypeDrawer(rowId: string) {
     setPendingDisbursementTypeItemId(rowId);

@@ -1,14 +1,26 @@
 import type { ReactNode } from "react";
 import type { Row, Table } from "@tanstack/react-table";
 
+export type ModuleTableSizingColumn = {
+	id: string;
+	width: number;
+	minWidth: number;
+	preserveWidth?: boolean;
+};
+
 export type ModuleTableProps<TData> = {
+	columnWidths?: Record<string, string>;
 	emptyDescription?: string;
 	emptyIcon?: ReactNode;
 	emptyTitle?: string;
 	enableColumnReorder?: boolean;
+	enableColumnResizing?: boolean;
+	fitColumnsToContainer?: boolean;
 	isLoading?: boolean;
 	isSyncing?: boolean;
 	lastSyncedAt?: number | string | Date | null;
+	showSyncDate?: boolean;
+	syncTimestampLabel?: string;
 	maxHeightClassName?: string;
 	minWidthClassName?: string;
 	paginationLabel?: string;

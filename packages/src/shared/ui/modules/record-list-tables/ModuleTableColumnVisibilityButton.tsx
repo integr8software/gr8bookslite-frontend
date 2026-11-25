@@ -241,6 +241,7 @@ export function ModuleTableColumnVisibilityButton<TData>({
                       onClick={() => {
                         table.resetColumnOrder();
                         table.resetColumnVisibility();
+                        table.resetColumnSizing();
                       }}
                       className={joinClasses(
                         "rounded-md px-2 py-1 text-xs font-semibold text-darknavy/65 transition hover:bg-darknavy/5 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2",

@@ -2,7 +2,17 @@ export type SettlementPurpose = "ADVANCE_RELEASE" | "REIMBURSEMENT" | "REFUND";
 export type CashAdvanceRefundDocumentType = "AR" | "CR" | "OR";
 export type CashAdvanceLiquidationProgress = "Not Started" | "For Liquidation" | "Partially Liquidated" | "For Settlement" | "Fully Liquidated";
 export type CashAdvanceFinancialStatus = "Open" | "Liquidated" | "Closed" | "Cancelled" | "Reconciliation Required";
+export type CashAdvanceReleaseConfirmation = {
+  documentType: string;
+  documentId: string;
+  reason: string;
+  confirmedBy: string | null;
+  confirmedAt: string;
+};
+
 export type SettlementSummary = {
+  // Additional fund releases explicitly confirmed as intentional installments.
+  releaseConfirmations?: CashAdvanceReleaseConfirmation[];
   approvalAmountEnabled?: boolean;
   id?: string;
   transactionNo?: string;
@@ -79,4 +89,26 @@ export type SettlementSummary = {
     sourceDocumentId: string;
     sources?: Array<{ type: "CV" | "DV"; documentId: string }>;
   }>;
+};
+
+export type CashAdvanceReturnState = "Fully Settled" | "Partially Settled" | "Over-Returned";
+
+/** Cash Advance balance shown on AR/CR/OR receipts that return unused cash: A − B − C − D. */
+export type CashAdvanceReturnSummary = {
+  cashAdvanceId: string;
+  cashAdvanceNo: string;
+  employeeName: string;
+  cashAdvanceDate: string;
+  currencyCode: string;
+  /** A */
+  released: number;
+  /** B */
+  liquidated: number;
+  /** C — effective refund receipts other than the current one. */
+  previouslyReturned: number;
+  /** D */
+  currentReturn: number;
+  remaining: number;
+  overReturned: number;
+  state: CashAdvanceReturnState;
 };

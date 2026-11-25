@@ -714,3 +714,28 @@ export function generateDefaultPaymentSchedule(
     ? [...downpaymentItems, { ...items[0], installmentNo: 2, remarks: "Balance payment after downpayment" }]
     : items;
 }
+
+/**
+ * PR and Canvass numbers already copied into a Purchase Order. A source can be copied only once, so
+ * Copy From (form and AI assistant) hides these. Cancelled orders free their sources; `excludeOrderId`
+ * leaves out the order being edited.
+ */
+export function getPurchaseOrderUsedSourceNos(orders: readonly PurchaseOrderRecord[], excludeOrderId?: string) {
+  const usedPrNos = new Set<string>();
+  const usedCanvassNos = new Set<string>();
+
+  orders
+    .filter((order) => order.id !== excludeOrderId && order.status !== "Cancelled")
+    .forEach((order) => {
+      order.prNo?.split(/[;,]/).forEach((no) => {
+        const trimmed = no.trim().toLowerCase();
+        if (trimmed) usedPrNos.add(trimmed);
+      });
+      order.items?.forEach((item) => {
+        if (item.linePrNo?.trim()) usedPrNos.add(item.linePrNo.trim().toLowerCase());
+        if (item.canvassNo?.trim()) usedCanvassNos.add(item.canvassNo.trim().toLowerCase());
+      });
+    });
+
+  return { usedPrNos, usedCanvassNos };
+}

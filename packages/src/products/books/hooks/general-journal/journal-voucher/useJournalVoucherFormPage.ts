@@ -135,8 +135,9 @@ export function useJournalVoucherFormPage() {
       taxCodes: lookupsQuery.data?.taxCodes ?? [],
       parties: partyStore.records,
       maintenanceTypes: maintenanceTypesQuery.data ?? [],
+      employeePayableFallbackAccountId: lookupsQuery.data?.cashAdvanceEmployeePayableAccountId ?? null,
     }),
-    [lookupsQuery.data?.accounts, lookupsQuery.data?.taxCodes, partyStore.records, maintenanceTypesQuery.data],
+    [lookupsQuery.data?.accounts, lookupsQuery.data?.taxCodes, lookupsQuery.data?.cashAdvanceEmployeePayableAccountId, partyStore.records, maintenanceTypesQuery.data],
   );
   const [values, setValues] = useState<JournalVoucherFormValues>(() => createJournalVoucherFormValues(existingRecord));
   const [initialValues, setInitialValues] = useState<JournalVoucherFormValues>(values);
@@ -351,6 +352,11 @@ export function useJournalVoucherFormPage() {
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  function updateProject(projectCode: string, projectName: string) {
+    if (isReadonly) return;
+    setValues((current) => ({ ...current, projectCode, projectName }));
+  }
+
   function updateAttachments(attachments: TransactionAttachment[]) {
     if (!isReadonly) setValues((current) => ({ ...current, attachments }));
   }
@@ -521,9 +527,15 @@ export function useJournalVoucherFormPage() {
         const partyTaxes = accountChanged || partyChanged
           ? normalizeJournalVoucherPartyTaxes(patched, taxAccountingContext.taxCodes, party, partyChanged || directionChanged, !suppressWithholding)
           : null;
+        // CA expenses are purchases: a new party fills its default Input VAT whatever its party type.
         const inputVat = partyTaxes && isCashAdvanceExpenseFlow
-          ? resolveJournalVoucherTaxCode(taxAccountingContext.taxCodes, partyTaxes.vatType, [JournalVoucherInputVatTaxType]) ??
-            resolveJournalVoucherTaxCode(taxAccountingContext.taxCodes, detail.vatType, [JournalVoucherInputVatTaxType])
+          ? partyChanged
+            ? resolveJournalVoucherTaxCode(
+              taxAccountingContext.taxCodes.filter((tax) => tax.status?.trim().toUpperCase() !== "INACTIVE"),
+              party?.defaultPurchaseInputVatTaxSourceKey,
+              [JournalVoucherInputVatTaxType],
+            )
+            : resolveJournalVoucherTaxCode(taxAccountingContext.taxCodes, detail.vatType, [JournalVoucherInputVatTaxType])
           : null;
         const next = partyTaxes
           ? { ...patched, ...partyTaxes, ...(isCashAdvanceExpenseFlow ? {
@@ -745,6 +757,7 @@ export function useJournalVoucherFormPage() {
           const releaseAmount = selectedAmounts.get(`${prefix}:${voucher.id}`) ?? getJournalVoucherPaymentSourceBalance(prefix, voucher, usages, existingRecord?.id);
           const originalDebit = detailEntries.reduce((sum, entry) => sum + Math.max(0, Number(entry.debit || 0)), 0);
           let allocated = 0;
+          const advanceSource = usages.find((usage) => usage.id === `source:${prefix}:${voucher.id}`);
           return detailEntries.map((entry, entryIndex) => {
             const disbursementTypeId = "disbursementTypeId" in entry ? entry.disbursementTypeId : undefined;
             const maintenanceType = resolveJournalVoucherCopiedDisbursementType({
@@ -769,6 +782,8 @@ export function useJournalVoucherFormPage() {
             const grossAmount = availableAmount ?? Number(taxDetails?.grossAmount ?? Math.max(Number(entry.debit || 0), Number(entry.credit || 0)));
             return createJournalVoucherDetail({
               source: prefix,
+              cashAdvanceId: advanceSource?.cashAdvanceId,
+              cashAdvanceNo: advanceSource?.cashAdvanceNo,
               voucherNo: voucher.voucherNo,
               maintenanceTypeId: maintenanceType?.id ?? "",
               maintenanceTypeSource: maintenanceType?.source ?? "",
@@ -1073,7 +1088,15 @@ export function useJournalVoucherFormPage() {
   }
 
   useCashProcessAssistantPrefill("JV", mode === JournalVoucherAddMode, setValues);
+  const cashAdvanceProcessSources = Array.from(new Map(displayValues.sourceDetails.flatMap((detail) => {
+    if (detail.source !== "CV" && detail.source !== "DV") return [];
+    if (detail.cashAdvanceId) return [{ id: detail.cashAdvanceId, no: detail.cashAdvanceNo, role: "LIQUIDATION" as const }];
+    // Reloaded detail rows keep voucher references; resolve their saved CA allocation from usage data.
+    return (paymentSourceUsageQuery.data ?? []).filter((usage) => usage.id.startsWith("source:") && usage.cashAdvanceId && usage.sources.some((source) => source.source === detail.source && source.voucherNo === detail.voucherNo))
+      .map((usage) => ({ id: usage.cashAdvanceId!, no: usage.cashAdvanceNo, role: "LIQUIDATION" as const }));
+  }).map((source) => [source.id, source])).values());
   return {
+    cashAdvanceProcessSources,
     addDetails,
     isCashAdvanceExpenseFlow,
     hasPaymentSource: Boolean(paymentSourceId || paymentSourceNo),
@@ -1102,6 +1125,7 @@ export function useJournalVoucherFormPage() {
     handleConfirmCancelVoucher,
     handleInputChange,
     updateHeaderField,
+    updateProject,
     updateAttachments,
     applyOcrAttachments,
     handleSubmit,
@@ -1135,6 +1159,8 @@ type JournalVoucherTaxAccountingContext = {
   taxCodes: JournalVoucherLookupTax[];
   parties: Array<{ partyCodeNo: string; employeePayableAccount: string }>;
   maintenanceTypes: JournalVoucherMaintenanceType[];
+  /** Cash Advance settings account used when the employee has no Employee Payable Disbursement Type. */
+  employeePayableFallbackAccountId?: string | null;
 };
 
 type JournalVoucherTaxAccountFallback = {
@@ -1182,7 +1208,9 @@ function syncJournalVoucherWithGeneratedTaxLines(
   const getPayableAccount = (partyCode: string) => {
     const employee = taxAccountingContext.parties.find((party) => party.partyCodeNo === partyCode);
     const payableType = taxAccountingContext.maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && type.id === employee?.employeePayableAccount);
-    return taxAccountingContext.accounts.find((account) => account.id === payableType?.accountId);
+    // Same order as the backend settlement: the employee's payable type, then the Cash Advance settings account.
+    const payableAccountId = payableType?.accountId ?? taxAccountingContext.employeePayableFallbackAccountId ?? undefined;
+    return taxAccountingContext.accounts.find((account) => account.id === payableAccountId);
   };
   const advancePartyCodes = [...new Set(advanceLines.map((line) => line.partyCode).filter(Boolean))];
   const advanceIds = new Set(advanceLines.map((line) => line.id));

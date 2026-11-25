@@ -1,0 +1,2 @@
+export const ModuleSettingsChoiceLabelClassName = "flex min-h-6 items-center gap-2 text-sm leading-5";
+export const ModuleSettingsChoiceInputClassName = "m-0 h-4 w-4 shrink-0 self-center accent-darknavy";

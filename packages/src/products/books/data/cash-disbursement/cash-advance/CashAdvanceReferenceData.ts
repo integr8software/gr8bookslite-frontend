@@ -62,33 +62,41 @@ export function createCashAdvanceReferenceRows(summary: SettlementSummary, inclu
   return Array.from(new Map(rows.map((row) => [row.href ?? row.moduleRefNo, row])).values());
 }
 
-export function createCashAdvanceWorkflowStages(summary: SettlementSummary) {
+export function createCashAdvanceWorkflowStages(summary: SettlementSummary, pendingOutcome?: "For Refund" | "For Reimbursement" | null) {
   const documents = [...summary.documents, ...(summary.pendingReleaseDocuments ?? []).map((document) => ({ ...document, purpose: "ADVANCE_RELEASE" as const }))];
   const uniqueDocuments = Array.from(new Map(documents.map((document) => [`${document.type}:${document.documentId}`, document])).values());
   const documentReference = (document: typeof uniqueDocuments[number]) => ({
     label: `${moduleNames[document.type]} ${document.number ?? `#${document.documentId}`} · ${summary.currencyCode} ${formatCashAdvanceAmount(Number(document.amount))} · ${document.status}`,
     href: documentHref(document),
+    documentNo: document.number ?? `${document.type} #${document.documentId}`,
+    moduleLabel: moduleNames[document.type],
   });
   const releases = uniqueDocuments.filter((document) => document.purpose === "ADVANCE_RELEASE").map(documentReference);
-  const liquidations = (summary.journalVouchers ?? []).map((journal) => ({
+  const liquidations = Array.from(new Map((summary.journalVouchers ?? []).map((journal) => [journal.id, journal])).values()).map((journal) => ({
     label: `Journal Voucher ${journal.number} · ${journal.amount == null ? "Amount unavailable" : `${summary.currencyCode} ${formatCashAdvanceAmount(Number(journal.amount))}`} · ${journal.status}`,
     href: `${JournalVoucherHref}/view/${journal.id}`,
+    documentNo: journal.number,
+    moduleLabel: "Journal Voucher",
   }));
   const settlements = uniqueDocuments.filter((document) => document.purpose !== "ADVANCE_RELEASE").map((document) => {
     const reference = documentReference(document);
     return { ...reference, label: `${document.purpose === "REFUND" ? "Refund" : "Reimbursement"} · ${reference.label}` };
   });
-  const stage = (code: string, label: string, references: Array<{ label: string; href: string }>) => ({
+  const hasRefund = uniqueDocuments.some((document) => document.purpose === "REFUND");
+  const hasReimbursement = uniqueDocuments.some((document) => document.purpose === "REIMBURSEMENT");
+  const outcome = settlements.length === 0 && pendingOutcome ? pendingOutcome : summary.outcome;
+  const stage = (code: string, label: string, references: Array<{ label: string; href: string; documentNo: string; moduleLabel: string }>) => ({
     code,
-    label,
-    documentNo: references.length ? `${references.length} ${references.length === 1 ? "transaction" : "transactions"}` : undefined,
+    label: references.length === 1 ? references[0].moduleLabel : label,
+    documentNo: references.length === 1 ? references[0].documentNo : references.length ? `${references.length} transactions` : undefined,
     href: references.length === 1 ? references[0].href : undefined,
     references,
   });
   return [
-    stage("DV/CV", "Releases (CV/DV)", releases),
-    stage("JV", "Liquidations (JV)", liquidations),
-    stage("SETTLEMENT", "Settlements (CV/DV/AR/CR/OR)", settlements),
+    stage("RELEASE", "Release (CV/DV)", releases),
+    stage("LIQUIDATION", "Liquidation (JV)", liquidations),
+    // An unposted liquidation JV previews its own outcome until settlement documents exist.
+    stage("SETTLEMENT", hasRefund && hasReimbursement ? "Settlement" : hasRefund || outcome === "For Refund" ? "Return Fund (AR/CR/OR)" : hasReimbursement || outcome === "For Reimbursement" ? "Reimbursement (CV/DV)" : "Settlement", settlements),
   ];
 }
 

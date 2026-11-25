@@ -7,7 +7,8 @@ import {
   ApproveApprovalTransaction,
   DisapproveApprovalTransaction,
   GetApprovalManagementModules,
-  GetApprovalTransactions,
+  GetApprovalTransactionInbox,
+  ReturnApprovalTransactionForRevision,
 } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import { PurchaseOrderQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-order/PurchaseOrderQueryKeys";
@@ -45,7 +46,7 @@ import { CashVoucherQueryKeys } from "@gr8books/frontend/products/books/services
 import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 
-type ApprovalTransactionAction = "approve" | "disapprove";
+type ApprovalTransactionAction = "approve" | "disapprove" | "return";
 type ApprovalTransactionActionVariables = Parameters<typeof ApproveApprovalTransaction>[0];
 
 export type ApprovalTransactionActionDialogState = {
@@ -64,6 +65,7 @@ export function useApprovalTransactions() {
   const handledDeepLinkRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeCompanyName = useAppStore((state) => state.activeCompanyName);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const [query, setQuery] = useState("");
   const [mobileTab, setMobileTab] = useState<"mine" | "all">("mine");
@@ -72,6 +74,7 @@ export function useApprovalTransactions() {
   const [selectedModuleCode, setSelectedModuleCode] = useState(AllModulesFilter);
   const [selectedRuleId, setSelectedRuleId] = useState(AllRulesFilter);
   const [selectedApproverId, setSelectedApproverId] = useState(AllApproversFilter);
+  const [selectedDateRange, setSelectedDateRange] = useState("30");
   const [previewTransaction, setPreviewTransaction] = useState<ApprovalTransactionRow | null>(null);
   const [actionDialog, setActionDialog] = useState<ApprovalTransactionActionDialogState | null>(null);
   const eligibleForAmountApproval = Boolean(
@@ -89,12 +92,14 @@ export function useApprovalTransactions() {
     placeholderData: [],
   });
   const transactionsQuery = useQuery({
-    queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
-    queryFn: GetApprovalTransactions,
+    queryKey: ApprovalManagementQueryKeys.inboxTransactions(activeCompanyId),
+    queryFn: GetApprovalTransactionInbox,
     enabled: activeCompanyId !== null,
-    placeholderData: [],
+    placeholderData: { historyTransactions: [], transactions: [] },
   });
-  const rows = useMemo(() => (transactionsQuery.data ?? []).map(mapApprovalTransactionRow), [transactionsQuery.data]);
+  const rows = useMemo(() => (transactionsQuery.data?.transactions ?? []).map(mapApprovalTransactionRow), [transactionsQuery.data]);
+  const historyRows = useMemo(() => (transactionsQuery.data?.historyTransactions ?? []).map(mapApprovalTransactionRow), [transactionsQuery.data]);
+  const allRows = useMemo(() => [...rows, ...historyRows], [historyRows, rows]);
 
   useEffect(() => {
     const deepLinkKey = `${deepLinkModuleCode}:${deepLinkReferenceId ?? ""}`;
@@ -105,7 +110,7 @@ export function useApprovalTransactions() {
     }
 
     handledDeepLinkRef.current = deepLinkKey;
-    const targetTransaction = rows.find((row) => row.moduleScope === deepLinkModuleCode && row.referenceId === deepLinkReferenceId);
+    const targetTransaction = allRows.find((row) => row.moduleScope === deepLinkModuleCode && row.referenceId === deepLinkReferenceId);
 
     setSelectedModuleCode(deepLinkModuleCode);
     setQuery(targetTransaction?.referenceNo ?? deepLinkReferenceNo ?? "");
@@ -115,13 +120,13 @@ export function useApprovalTransactions() {
 
     const returnQuery = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "";
     router.replace(`${ApprovalManagementHref}/approval-transactions${returnQuery}`, { scroll: false });
-  }, [deepLinkModuleCode, deepLinkReferenceId, deepLinkReferenceNo, returnTo, router, rows, transactionsQuery.isFetchedAfterMount]);
+  }, [allRows, deepLinkModuleCode, deepLinkReferenceId, deepLinkReferenceNo, returnTo, router, transactionsQuery.isFetchedAfterMount]);
 
-  const moduleOptions = useMemo(() => createModuleOptions(rows, modulesQuery.data ?? []), [modulesQuery.data, rows]);
-  const ruleOptions = useMemo(() => createRuleOptions(rows, selectedModuleCode), [rows, selectedModuleCode]);
+  const moduleOptions = useMemo(() => createModuleOptions(allRows, modulesQuery.data ?? []), [allRows, modulesQuery.data]);
+  const ruleOptions = useMemo(() => createRuleOptions(allRows, selectedModuleCode), [allRows, selectedModuleCode]);
   const approverOptions = useMemo(
-    () => createApproverOptions(rows, selectedModuleCode, selectedRuleId),
-    [rows, selectedModuleCode, selectedRuleId],
+    () => createApproverOptions(allRows, selectedModuleCode, selectedRuleId),
+    [allRows, selectedModuleCode, selectedRuleId],
   );
   const filteredRows = useMemo(
     () =>
@@ -135,17 +140,28 @@ export function useApprovalTransactions() {
       ),
     [query, rows, selectedApproverId, selectedModuleCode, selectedRuleId],
   );
-  const mobileRows = useMemo(
-    () => (mobileTab === "mine" ? filteredRows.filter((row) => row.canAct) : filteredRows),
-    [filteredRows, mobileTab],
+  const mobileRows = useMemo(() => {
+    const filtered = mobileTab === "mine"
+      ? filteredRows.filter((row) => row.canAct)
+      : allRows.filter((row) => matchesTransactionFilters(row, {
+        approverId: selectedApproverId,
+        moduleCode: selectedModuleCode,
+        query,
+        ruleId: selectedRuleId,
+      }));
+    return filtered.filter((row) => matchesMobileDateRange(row.transaction.requestedAt, selectedDateRange));
+  }, [allRows, filteredRows, mobileTab, query, selectedApproverId, selectedDateRange, selectedModuleCode, selectedRuleId]);
+  const mobilePendingCount = useMemo(
+    () => filteredRows.filter((row) => row.canAct && matchesMobileDateRange(row.transaction.requestedAt, selectedDateRange)).length,
+    [filteredRows, selectedDateRange],
   );
-  const mobilePendingCount = useMemo(() => filteredRows.filter((row) => row.canAct).length, [filteredRows]);
 
   useEffect(() => {
     setMobileVisibleCount(20);
-  }, [mobileTab, query, selectedModuleCode, selectedRuleId, selectedApproverId]);
+  }, [mobileTab, query, selectedDateRange, selectedModuleCode, selectedRuleId, selectedApproverId]);
   const approveMutation = useTransactionStatusMutation("approve", ApproveApprovalTransaction, closeAfterApproval);
   const disapproveMutation = useTransactionStatusMutation("disapprove", DisapproveApprovalTransaction, closeActionSurfaces);
+  const returnMutation = useTransactionStatusMutation("return", ReturnApprovalTransactionForRevision, closeActionSurfaces);
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   const table = useReactTable({
@@ -170,16 +186,20 @@ export function useApprovalTransactions() {
 
   return {
     actionDialog,
+    activeCompanyName,
+    allRows,
     approveMutation,
     approverOptions,
     cancelActionDialog,
     confirmActionDialog,
     disapproveMutation,
+    returnMutation,
     filteredRows,
     moduleOptions,
     mobileFiltersOpen,
     mobilePendingCount,
     mobileRows,
+    mobileAllTransactionCount: allRows.length,
     mobileTab,
     mobileVisibleCount,
     openActionDialog,
@@ -187,11 +207,13 @@ export function useApprovalTransactions() {
     query,
     ruleOptions,
     selectedApproverId,
+    selectedDateRange,
     selectedModuleCode,
     selectedRuleId,
     setPreviewTransaction,
     setQuery,
     setSelectedApproverId,
+    setSelectedDateRange,
     setSelectedModuleCode,
     setSelectedRuleId,
     setMobileFiltersOpen,
@@ -223,18 +245,31 @@ export function useApprovalTransactions() {
         if (CashAdvanceRelatedApprovalModules.includes(updatedTransaction.moduleScope)) {
           await queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
         }
-        queryClient.setQueryData<ApprovalTransactionApiRecord[]>(
-          ApprovalManagementQueryKeys.transactions(activeCompanyId),
-          (transactions = []) =>
-            transactions.map((transaction) => (transaction.id === updatedTransaction.id ? updatedTransaction : transaction)),
+        queryClient.setQueryData<Awaited<ReturnType<typeof GetApprovalTransactionInbox>>>(
+          ApprovalManagementQueryKeys.inboxTransactions(activeCompanyId),
+          (current) => {
+            if (!current) return current;
+            const isCompleted = [ApprovedStatus, "Disapproved", "Returned for Revision"].includes(updatedTransaction.status);
+            return {
+              transactions: action === "return"
+                ? current.transactions.filter((transaction) => transaction.id !== updatedTransaction.id)
+                : isCompleted
+                  ? current.transactions.filter((transaction) => transaction.id !== updatedTransaction.id)
+                  : current.transactions.map((transaction) => transaction.id === updatedTransaction.id ? updatedTransaction : transaction),
+              historyTransactions: isCompleted
+                ? [updatedTransaction, ...current.historyTransactions.filter((transaction) => transaction.id !== updatedTransaction.id)]
+                : current.historyTransactions,
+            };
+          },
         );
-        if (action === "approve") {
+        if (action === "approve" || action === "return") {
           await Promise.all([
             queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() }),
             queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.recordPrefix() }),
             queryClient.invalidateQueries({ queryKey: PurchaseRequestQueryKeys.requests() }),
           ]);
         }
+        await queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.inboxTransactions(activeCompanyId) });
         if (updatedTransaction.moduleScope === "B") {
           await queryClient.invalidateQueries({ queryKey: BillingQueryKeys.all(activeCompanyId, activeBranchId) });
         }
@@ -254,7 +289,9 @@ export function useApprovalTransactions() {
         toast.success(
           action === "approve" && updatedTransaction.status !== ApprovedStatus
             ? "Approval recorded. Waiting for the remaining approver(s)."
-            : `Transaction ${action === "approve" ? "approved" : "disapproved"}.`,
+            : action === "return"
+              ? "Transaction returned for revision."
+              : `Transaction ${action === "approve" ? "approved" : "disapproved"}.`,
         );
         onDone(updatedTransaction);
       },
@@ -262,9 +299,9 @@ export function useApprovalTransactions() {
     });
   }
 
-  function openActionDialog(action: ApprovalTransactionAction, record: ApprovalTransactionRow) {
+  function openActionDialog(action: ApprovalTransactionAction, record: ApprovalTransactionRow, remarks = "") {
     cashAdvanceApproval.reset();
-    setActionDialog({ action, record, remarks: "" });
+    setActionDialog({ action, record, remarks });
   }
 
   function updateActionRemarks(remarks: string) {
@@ -272,7 +309,7 @@ export function useApprovalTransactions() {
   }
 
   function cancelActionDialog() {
-    if (approveMutation.isPending || disapproveMutation.isPending) {
+    if (approveMutation.isPending || disapproveMutation.isPending || returnMutation.isPending) {
       return;
     }
 
@@ -281,6 +318,11 @@ export function useApprovalTransactions() {
 
   function confirmActionDialog() {
     if (!actionDialog) {
+      return;
+    }
+
+    if ((actionDialog.action === "disapprove" || actionDialog.action === "return") && !actionDialog.remarks.trim()) {
+      toast.error(actionDialog.action === "return" ? "Add a remark before returning this transaction." : "Add a remark before rejecting this transaction.");
       return;
     }
 
@@ -299,8 +341,12 @@ export function useApprovalTransactions() {
       approveMutation.mutate(payload);
       return;
     }
+    if (actionDialog.action === "disapprove") {
+      disapproveMutation.mutate(payload);
+      return;
+    }
 
-    disapproveMutation.mutate(payload);
+    returnMutation.mutate({ data: { remarks: actionDialog.remarks.trim() }, transactionId: actionDialog.record.id });
   }
 
   function closeActionSurfaces() {
@@ -314,4 +360,12 @@ export function useApprovalTransactions() {
       router.push(returnTo);
     }
   }
+}
+
+function matchesMobileDateRange(requestedAt: string, range: string) {
+  if (range === "all") return true;
+  const requestedAtMs = new Date(requestedAt).getTime();
+  const days = Number(range);
+  if (!Number.isFinite(requestedAtMs) || !Number.isFinite(days)) return false;
+  return requestedAtMs >= Date.now() - days * 24 * 60 * 60 * 1000;
 }

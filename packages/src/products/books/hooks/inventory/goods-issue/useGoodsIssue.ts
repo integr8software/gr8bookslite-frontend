@@ -31,6 +31,8 @@ import type {
   GoodsIssueStatus,
 } from "@gr8books/frontend/products/books/types/inventory/goods-issue/GoodsIssueTypes";
 import { validateGoodsIssueForm } from "@gr8books/frontend/products/books/validations/inventory/goods-issue/GoodsIssueValidation";
+import { useDeliveryReceiptStore } from "@gr8books/frontend/products/books/hooks/inventory/delivery-receipt/useDeliveryReceipt";
+import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 
@@ -73,6 +75,13 @@ export function useGoodsIssueActionForm(mode: GoodsIssueActionMode, recordId?: s
   const [loadedRecord, setLoadedRecord] = useState<GoodsIssueRecord | null>(initialRecord);
   const [values, setValues] = useState<GoodsIssueFormValues>(() =>
     initialRecord ? createGoodsIssueFormValuesFromRecord(initialRecord) : createGoodsIssueFormValues(),
+  );
+  const deliveryReceipts = useDeliveryReceiptStore((state) => state.receipts);
+  const salesOrders = useSalesOrderStore((state) => state.orders);
+  // DR/SO numbers a Goods Issue may not reference: sales deliveries are recorded on the DR.
+  const salesDocumentNumbers = useMemo(
+    () => [...deliveryReceipts.map((receipt) => receipt.transactionNo), ...salesOrders.map((order) => order.transNo)],
+    [deliveryReceipts, salesOrders],
   );
 
   function updateField<Key extends keyof GoodsIssueFormValues>(key: Key, value: GoodsIssueFormValues[Key]) {
@@ -134,7 +143,7 @@ export function useGoodsIssueActionForm(mode: GoodsIssueActionMode, recordId?: s
   }
 
   function submitIssue() {
-    const validation = validateGoodsIssueForm(values);
+    const validation = validateGoodsIssueForm(values, salesDocumentNumbers);
 
     if (!validation.isValid) {
       toast.error(validation.message ?? "Review the goods issue details.");

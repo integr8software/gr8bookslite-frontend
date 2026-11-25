@@ -27,6 +27,12 @@ export function isCashAdvanceReleaseEntry(entry: ReferencedVoucherEntry) {
     [entry.refId, entry.taxDetails?.refId].some((reference) => /^(CA:|CA-DETAIL:)/i.test(reference?.trim() ?? ""));
 }
 
+/** Copied Cash Advance release or reimbursement rows. Their account is fixed; only Amount and Particulars are editable. */
+export function isCashAdvanceSettlementEntry(entry: ReferencedVoucherEntry) {
+  return isCashAdvanceReleaseEntry(entry) ||
+    [entry.refId, entry.taxDetails?.refId].some((reference) => /^CA-REIMBURSEMENT:/i.test(reference?.trim() ?? ""));
+}
+
 export function isPaymentVoucherSourceLockedEntry(entry: ReferencedVoucherEntry) {
   return entry.copiedFrom === "Cash Advance" ||
     [entry.refId, entry.taxDetails?.refId].some((reference) => /^(PCR:|RFR:|CA:|CA-DETAIL:|CA-REIMBURSEMENT:)/i.test(reference?.trim() ?? ""));
@@ -46,7 +52,8 @@ export function preservePaymentVoucherSourceEntries<TEntry extends ReferencedVou
       ...original,
       particulars: entry.particulars,
       remarks: entry.remarks,
-      ...(isCashAdvanceReleaseEntry(original) ? { debit: entry.debit, credit: entry.credit, taxDetails: entry.taxDetails } : {}),
+      // Copied Cash Advance release/reimbursement rows keep their edited Amount.
+      ...(isCashAdvanceSettlementEntry(original) ? { debit: entry.debit, credit: entry.credit, taxDetails: entry.taxDetails } : {}),
     };
   });
   const nextIds = new Set(result.map((entry) => entry.id));

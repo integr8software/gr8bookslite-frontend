@@ -34,6 +34,7 @@ export type AcknowledgementReceiptRecord = {
   receiptNo: string;
   referenceNo: string;
   cashAdvanceRefundNo?: string;
+  cashAdvanceRefundId?: string;
   remarks: string;
   status: AcknowledgementReceiptStatus;
   updatedBy?: string | null;
@@ -41,6 +42,8 @@ export type AcknowledgementReceiptRecord = {
 };
 
 export type AcknowledgementReceiptLineEntry = {
+  /** Chart of Accounts ID saved on the line (e.g. a Cash Advance refund); empty when derived from the Collection Type. */
+  accountId?: string;
   id: string;
   accountCode: string;
   accountTitle: string;
@@ -72,6 +75,7 @@ export type AcknowledgementReceiptFormValues = {
   receiptDate: string;
   referenceNo: string;
   cashAdvanceRefundNo?: string;
+  cashAdvanceRefundId?: string;
   customerName: string;
   partyCode: string;
   paymentType: string;
@@ -104,7 +108,9 @@ export type AcknowledgementReceiptTotals = {
 };
 
 export type AcknowledgementReceiptCopyFromRecord = AppCopyFromRecord & {
+  accountId?: string;
   cashAdvanceRefundNo?: string;
+  cashAdvanceRefundId?: string;
   customerName?: string;
   partyCode?: string;
   paymentType?: string;

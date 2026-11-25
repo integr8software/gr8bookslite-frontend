@@ -8,13 +8,16 @@ import {
 	type ColumnDef,
 	type PaginationState,
 } from "@tanstack/react-table";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
 	MasterAddOnTableColumns,
 	MasterAddOnAllFilterValue,
 	type MasterAddOnStatusFilterValue,
 } from "@gr8books/frontend/platform/constants/master/add-ons/MasterAddOnConstants";
-import { MasterAddOnMockRecords } from "@gr8books/frontend/platform/data/master/add-ons/MasterAddOnMockData";
+import { useMasterAddOnsQuery } from "@gr8books/frontend/platform/hooks/master/add-ons/useMasterAddOnsQuery";
+import { updateMasterAddOnStatus } from "@gr8books/frontend/platform/services/master/add-ons/MasterAddOnApi";
+import { MasterAddOnQueryKeys } from "@gr8books/frontend/platform/services/master/add-ons/MasterAddOnQueryKeys";
 import type {
 	MasterAddOnRecord,
 	MasterAddOnTableColumnKey,
@@ -32,9 +35,20 @@ export function useMasterAddOnListPage() {
 	const [pagination, setPagination] =
 		useState<PaginationState>(InitialPagination);
 
-	// Mock data — replace with a real query when the backend is ready.
-	const records = useMemo(() => MasterAddOnMockRecords, []);
-	const isLoading = false;
+	const queryClient = useQueryClient();
+	const addOnsQuery = useMasterAddOnsQuery();
+	const records = useMemo(() => addOnsQuery.data?.addOns ?? [], [addOnsQuery.data]);
+	const usageAddOns = addOnsQuery.data?.usageAddOns ?? [];
+	const statusMutation = useMutation({
+		mutationFn: updateMasterAddOnStatus,
+		onSuccess: async (result) => {
+			await queryClient.invalidateQueries({ queryKey: MasterAddOnQueryKeys.all });
+			toast.success(result.message);
+		},
+		onError: (error: Error) => {
+			toast.error(error.message || "Unable to update add-on status.");
+		},
+	});
 
 	const filteredRecords = useMemo(() => {
 		const normalizedQuery = query.trim().toLowerCase();
@@ -94,7 +108,7 @@ export function useMasterAddOnListPage() {
 			(record) => record.status === "Inactive",
 		).length;
 		const linkedModules = new Set(
-			records.flatMap((record) => record.featureIds),
+			records.flatMap((record) => record.moduleCodes),
 		).size;
 
 		return {
@@ -106,15 +120,16 @@ export function useMasterAddOnListPage() {
 	}, [records]);
 
 	function toggleRecordStatus(recordId: string) {
-		const record = records.find((candidate) => candidate.id === recordId);
+		const record = [...records, ...usageAddOns].find((candidate) => candidate.id === recordId);
 
 		if (!record) {
 			return;
 		}
 
-		toast(
-			"Status update is not connected yet. Open Edit for add-on changes.",
-		);
+		statusMutation.mutate({
+			recordId,
+			status: record.status === "Active" ? "Inactive" : "Active",
+		});
 	}
 
 	function resetFilters() {
@@ -127,9 +142,9 @@ export function useMasterAddOnListPage() {
 		filteredRecords,
 		hasActiveFilters:
 			query.trim().length > 0 || statusFilter !== MasterAddOnAllFilterValue,
-		isLoading,
-		isRefreshing: false,
-		lastSyncedAt: Date.now(),
+		isLoading: addOnsQuery.isLoading,
+		isRefreshing: addOnsQuery.isFetching && !addOnsQuery.isLoading,
+		lastSyncedAt: addOnsQuery.dataUpdatedAt,
 		query,
 		records,
 		resetFilters,
@@ -139,6 +154,7 @@ export function useMasterAddOnListPage() {
 		summary,
 		table,
 		toggleRecordStatus,
+		usageAddOns,
 	};
 }
 
@@ -161,7 +177,7 @@ function createColumn(
 	if (key === "modules") {
 		return {
 			id: key,
-			accessorFn: (record) => `${record.featureIds.length} module(s)`,
+			accessorFn: (record) => `${record.moduleCodes.length} module(s)`,
 			header: label,
 			enableSorting: false,
 			meta: { className },

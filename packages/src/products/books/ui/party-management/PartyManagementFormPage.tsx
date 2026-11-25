@@ -38,7 +38,7 @@ function PartyManagementFormPageInner() {
   const disbursementTypes = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [accountTitleDialog, setAccountTitleDialog] = useState<ChartAccountQuickAddDialogState>(null);
-  const [disbursementTypeField, setDisbursementTypeField] = useState<"employeeAdvanceAccount" | "employeePayableAccount" | null>(null);
+  const [disbursementTypeField, setDisbursementTypeField] = useState<"employeePayableAccount" | null>(null);
   const [termDrawerField, setTermDrawerField] = useState<"termId" | "liquidationTermId" | null>(null);
   const [isRcDialogOpen, setIsRcDialogOpen] = useState(false);
   const [isPaymentTypeDialogOpen, setIsPaymentTypeDialogOpen] = useState(false);
@@ -117,7 +117,7 @@ function PartyManagementFormPageInner() {
           canAddResponsibilityCenter
           canAddPaymentType
           onAddAccountTitle={openAccountTitleDialog}
-          onAddDisbursementType={(field = "employeeAdvanceAccount") => setDisbursementTypeField(field)}
+          onAddDisbursementType={(field = "employeePayableAccount") => setDisbursementTypeField(field)}
           onAddTerm={setTermDrawerField}
           onAddResponsibilityCenter={() => setIsRcDialogOpen(true)}
           onAddPaymentType={() => setIsPaymentTypeDialogOpen(true)}

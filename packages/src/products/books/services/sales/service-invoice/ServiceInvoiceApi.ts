@@ -108,13 +108,16 @@ export async function fetchServiceInvoiceNumberSuggestion(
 	);
 }
 
+// submitForApproval: Save (not Save as Draft) asks the backend to route the invoice to Approval Management.
 export async function createServiceInvoice(
 	values: ServiceInvoiceFormValues,
 	branchUnitId?: number | null,
+	submitForApproval = false,
 ): Promise<ServiceInvoiceRecord> {
-	const response = await serviceInvoiceControllerCreateV1(
-		toApiServiceInvoicePayload(values, branchUnitId),
-	);
+	const response = await serviceInvoiceControllerCreateV1({
+		...toApiServiceInvoicePayload(values, branchUnitId),
+		submitForApproval,
+	});
 
 	return mapApiServiceInvoice(response.invoice);
 }
@@ -122,14 +125,15 @@ export async function createServiceInvoice(
 export async function updateServiceInvoice(
 	record: ServiceInvoiceRecord,
 	branchUnitId?: number | null,
+	submitForApproval = false,
 ): Promise<ServiceInvoiceRecord> {
-	const response = await serviceInvoiceControllerUpdateV1(
-		record.id,
-		toApiServiceInvoicePayload(
+	const response = await serviceInvoiceControllerUpdateV1(record.id, {
+		...toApiServiceInvoicePayload(
 			record.formValues ?? createFormValuesFromRecord(record),
 			branchUnitId,
 		),
-	);
+		submitForApproval,
+	});
 
 	return mapApiServiceInvoice(response.invoice);
 }

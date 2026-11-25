@@ -77,6 +77,8 @@ export type JournalVoucherMaintenanceType = {
 };
 
 export type JournalVoucherSourceDetail = {
+  cashAdvanceId?: string;
+  cashAdvanceNo?: string;
   detailId?: string;
   date?: string;
   partyId?: string;
@@ -118,6 +120,9 @@ export type JournalVoucherRecord = {
   attachments?: TransactionAttachment[];
   documentDate: string;
   remarks: string;
+  /** Header Project Name (Project Maintenance code + name snapshot). */
+  projectCode?: string;
+  projectName?: string;
   currencyType: string;
   currencyRate: number;
   status: JournalVoucherStatus;
@@ -199,6 +204,8 @@ export type JournalVoucherLookups = {
   parties: JournalVoucherLookupParty[];
   responsibilityCenters: JournalVoucherLookupResponsibilityCenter[];
   taxCodes: JournalVoucherLookupTax[];
+  /** Company Cash Advance fallback Employee Payable account for employees without an Employee Payable Disbursement Type. */
+  cashAdvanceEmployeePayableAccountId: string | null;
 };
 
 export type JournalVoucherWorkflowDocument = { id?: string; no?: string };
@@ -211,4 +218,40 @@ export type JournalVoucherLinkedReferenceOptions = {
   receiptId?: string;
   currentDocumentNo?: string;
   rows: ModuleReferenceRow[];
+};
+
+export type JournalVoucherLiquidationState = "Partially Liquidated" | "Fully Liquidated" | "Over-Liquidated";
+
+export type JournalVoucherLiquidationOutcome = "For Refund" | "For Reimbursement";
+
+export type JournalVoucherLiquidationHistoryRow = {
+  id: string;
+  date: string;
+  documentNo: string;
+  amount: number;
+  isCurrent: boolean;
+};
+
+export type JournalVoucherLiquidationSummary = {
+  cashAdvanceId: string;
+  cashAdvanceNo: string;
+  employeeName: string;
+  cashAdvanceType: string;
+  cashAdvanceDate: string;
+  liquidationDueDate: string;
+  /** A: total released for the Cash Advance. */
+  released: number;
+  /** B: posted liquidation JVs other than this one. */
+  previouslyLiquidated: number;
+  /** C: this JV's net expenses. */
+  currentLiquidation: number;
+  /** B + C */
+  totalLiquidated: number;
+  /** max(0, A − B − C) */
+  remaining: number;
+  /** max(0, B + C − A) */
+  overLiquidated: number;
+  state: JournalVoucherLiquidationState;
+  pendingOutcome: JournalVoucherLiquidationOutcome | null;
+  history: JournalVoucherLiquidationHistoryRow[];
 };

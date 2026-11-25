@@ -10,6 +10,8 @@ import {
 } from "@gr8books/frontend/platform/hooks/workspace/users-management/useWorkspaceUserActionForm";
 import type { WorkspaceCompanyUserRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+import { AddOnPaymentNotice } from "@gr8books/frontend/platform/ui/billing/AddOnPaymentNotice";
+import { AddOnQuoteSummary } from "@gr8books/frontend/platform/ui/billing/AddOnQuoteSummary";
 import { BillingNoticeDialog } from "@gr8books/frontend/shared/ui/dialogs/BillingNoticeDialog";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 
@@ -24,6 +26,8 @@ type WorkspaceUserDrawerProps = {
 	isOpen: boolean;
 	mode: WorkspaceUserActionMode;
 	onClose: () => void;
+	/** Hide the drawer but keep what was typed (backdrop click, Escape). */
+	onDismiss?: () => void;
 	showSpotlightTutorial?: boolean;
 	user?: WorkspaceCompanyUserRecord;
 };
@@ -32,6 +36,7 @@ export function WorkspaceUserDrawer({
 	isOpen,
 	mode,
 	onClose,
+	onDismiss,
 	showSpotlightTutorial = true,
 	user,
 }: WorkspaceUserDrawerProps) {
@@ -41,6 +46,7 @@ export function WorkspaceUserDrawer({
 			isOpen={isOpen}
 			mode={mode}
 			onClose={onClose}
+			onDismiss={onDismiss}
 			showSpotlightTutorial={showSpotlightTutorial}
 			user={user}
 		/>
@@ -51,6 +57,7 @@ function WorkspaceUserDrawerPanel({
 	isOpen,
 	mode,
 	onClose,
+	onDismiss,
 	showSpotlightTutorial = true,
 	user,
 }: WorkspaceUserDrawerProps) {
@@ -81,6 +88,7 @@ function WorkspaceUserDrawerPanel({
 				eyebrow="Users management"
 				maxWidthClassName="max-w-5xl"
 				onClose={onClose}
+				onDismiss={onDismiss}
 				spotlightId="workspace-user-drawer"
 				actions={
 					form.mode === "view" && form.existingUser ? (
@@ -120,7 +128,11 @@ function WorkspaceUserDrawerPanel({
 								) : (
 									<Save className="h-4 w-4" aria-hidden="true" />
 								)}
-								{form.isSaving ? "Saving..." : "Save User"}
+								{form.isSaving
+									? "Saving..."
+									: form.addOnQuotes.length > 0
+										? "Proceed to Payment"
+										: "Save User"}
 							</button>
 						) : null}
 					</div>
@@ -175,6 +187,12 @@ function WorkspaceUserDrawerPanel({
 						/>
 					</div>
 
+					{form.mode === "add" ? (
+						<AddOnQuoteSummary
+							isLoading={form.isCheckingAddOns}
+							quotes={form.addOnSummaryQuotes}
+						/>
+					) : null}
 				</form>
 
 			</ModuleDrawer>
@@ -195,6 +213,9 @@ function WorkspaceUserDrawerPanel({
 				isPending={form.isSaving}
 				targetType="user"
 				targetName={form.values.name}
+				confirmLabel={form.addOnQuotes.length > 0 ? "Proceed to Payment" : undefined}
+				pendingLabel={form.addOnQuotes.length > 0 ? "Processing payment..." : undefined}
+				content={form.addOnQuotes.length > 0 ? <AddOnPaymentNotice quotes={form.addOnQuotes} /> : undefined}
 				onCancel={() => setIsSaveUserConfirmOpen(false)}
 				onConfirm={handleConfirmSaveUser}
 			/>

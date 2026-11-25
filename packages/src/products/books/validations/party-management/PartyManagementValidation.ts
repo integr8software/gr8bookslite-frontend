@@ -83,7 +83,6 @@ export const PartyInformationFormSchema = z
     defaultPayableAccount: z.string().trim(),
     vendorAdvanceAccount: z.string().trim(),
     purchaseType: z.array(z.enum(PartyPurchaseTypeOptions)).default([]),
-    employeeAdvanceAccount: z.string().trim(),
     employeePayableAccount: z.string().trim(),
     cashAdvanceLimit: z
       .string()
@@ -167,13 +166,6 @@ export const PartyInformationFormSchema = z
     }
 
     if (values.partyTypes.includes("Employee")) {
-      if (!values.employeeAdvanceAccount.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Default Employee Advance Account is required.",
-          path: ["employeeAdvanceAccount"],
-        });
-      }
       if (!values.employeePayableAccount.trim()) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -336,8 +328,7 @@ export function validatePartyInformationForm(values: PartyInformationFormValues)
       errors.vendorAdvanceAccount = issue.message;
     } else if (field === "purchaseType" && !errors.purchaseType) {
       errors.purchaseType = issue.message;
-    } else if (field === "employeeAdvanceAccount" && !errors.employeeAdvanceAccount) {
-      errors.employeeAdvanceAccount = issue.message;
+
     } else if (field === "employeePayableAccount" && !errors.employeePayableAccount) {
       errors.employeePayableAccount = issue.message;
     } else if (field === "cashAdvanceLimit" && !errors.cashAdvanceLimit) {

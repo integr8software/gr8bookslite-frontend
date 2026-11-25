@@ -182,6 +182,14 @@ Main shell entry points:
 - `packages/src/platform/ui/app-shell/sidebar/*`
 - `packages/src/platform/ui/app-shell/notifications/*`
 
+Platform Add-Ons are available at `/master/add-ons` (list, add, edit, view). They are API-backed through
+`GET|POST|PATCH /master/add-ons` (`packages/src/platform/services/master/add-ons/`), with Zod validation in
+`validations/master/add-ons/`. The form lists real modules from `/master/module-systems/modules` grouped by
+system. The list's "Branch, Satellite & User Add-Ons" cards edit the per-unit monthly/yearly price
+(`usageMetric` records); when active, that price drives the prorated add-branch/satellite/user charge and
+the renewal extras, otherwise the plan's unit price applies. Granted module add-ons and extra units appear as
+lines in the company Billing page total.
+
 Platform BIR Reports are available at `/master/bir-reports`. The route renders
 `packages/src/platform/ui/master/bir-reports/MasterBirReportsPage.tsx`; mock records and report
 definitions live under `packages/src/platform/data/master/bir-reports/` and

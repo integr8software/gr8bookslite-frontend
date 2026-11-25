@@ -176,7 +176,7 @@ export function normalizeJournalVoucherPartyTaxes(
 ) {
   const allowed = getJournalVoucherPartyTaxTypes(detail.maintenanceTypeSource, party);
   const purchase = allowed.vat.includes(JournalVoucherInputVatTaxType);
-  const vatValue = applyDefaults && !detail.partyName?.trim() ? "" : detail.vatType;
+  const vatValue = applyDefaults ? purchase ? party?.defaultPurchaseInputVatTaxSourceKey : party?.defaultSalesOutputVatTaxSourceKey : detail.vatType;
   const findSelected = (value: string | undefined, types: string[]) => resolveJournalVoucherTaxCode(
     taxCodes.filter(tax => tax.status?.trim().toUpperCase() !== "INACTIVE"), value, types,
   );
@@ -248,6 +248,8 @@ export function createJournalVoucherInitialFormValues(): JournalVoucherFormValue
     attachments: [],
     documentDate: new Date().toISOString().slice(0, 10),
     remarks: "",
+    projectCode: "",
+    projectName: "",
     currencyType: "PHP",
     currencyRate: 1,
     status: "For Approval",
@@ -348,6 +350,8 @@ export function createJournalVoucherFormValues(record?: JournalVoucherRecord): J
     attachments: record.attachments ?? [],
     documentDate: record.documentDate,
     remarks,
+    projectCode: record.projectCode ?? "",
+    projectName: record.projectName ?? "",
     currencyType: record.currencyType,
     currencyRate: record.currencyRate,
     status: record.status,
@@ -586,7 +590,7 @@ export function reconcileJournalVoucherAdvance(
       ...advances[0],
       id: JournalVoucherEmployeePayableLineId,
       accountCode: payableAccount?.accountCode ?? "",
-      accountTitle: payableAccount?.accountTitle ?? "Employee Payable (configure in Party Management)",
+      accountTitle: payableAccount?.accountTitle ?? "Employee Payable (configure on the employee or in Cash Advance Settings)",
       // Rebuild this derived line from expenses when reopening, even after database IDs change.
       refNo: "",
       debit: 0,

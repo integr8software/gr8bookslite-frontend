@@ -94,7 +94,7 @@ export function DisbursementVoucherActionHeader({
             {mode === "view" ? (
               <ModuleTransactionViewActions
                 backHref={returnLink}
-                onPreview={() => onPreview?.("standard")}
+                previewAction={onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
                 editHref={transaction && voucher && canEditDisbursementVoucherStatus(voucher.status)
                   ? getDisbursementVoucherEditLink(transaction.id)
                   : undefined}

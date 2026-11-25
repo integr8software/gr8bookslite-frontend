@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   Ban,
   CheckCircle2,
@@ -52,10 +53,12 @@ import {
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { DeliveryReceiptRecordActions } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/overview/DeliveryReceiptRecordActions";
+import { DeliveryReceiptReverseDialog } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/overview/DeliveryReceiptReverseDialog";
 
 export function DeliveryReceiptOverviewPage() {
-  const { receipts, lastSyncedAt, updateReceiptStatus } = useDeliveryReceiptStore();
+  const { receipts, lastSyncedAt, updateReceiptStatus, reverseReceipt } = useDeliveryReceiptStore();
   const tableState = useDeliveryReceiptTable(receipts);
+  const [receiptToReverse, setReceiptToReverse] = useState<DeliveryReceiptRecord | null>(null);
 
   return (
     <section className="grid gap-3">
@@ -127,11 +130,22 @@ export function DeliveryReceiptOverviewPage() {
             <td className="px-4 py-4 text-center">
               <DeliveryReceiptRecordActions
                 record={original}
+                onReverse={setReceiptToReverse}
                 onUpdateStatus={updateReceiptStatus}
               />
             </td>
           </tr>
         )}
+      />
+      <DeliveryReceiptReverseDialog
+        key={receiptToReverse?.id ?? "none"}
+        receipt={receiptToReverse}
+        onCancel={() => setReceiptToReverse(null)}
+        onConfirm={async (reason) => {
+          if (!receiptToReverse) return;
+          const reversed = await reverseReceipt(receiptToReverse, reason);
+          if (reversed) setReceiptToReverse(null);
+        }}
       />
     </section>
   );

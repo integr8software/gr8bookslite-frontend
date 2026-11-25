@@ -1,3 +1,4 @@
+import type { CashAdvanceReleaseConfirmationDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   disbursementVoucherControllerCreateV1,
@@ -115,6 +116,7 @@ export async function createDisbursementVoucherApi(payload: {
   amount?: string | number;
   remarks?: string;
   status?: DisbursementVoucherStatus;
+  cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
   details: DisbursementLineEntry[];
 }, taxCodes: AlphanumericTaxCode[] = []): Promise<DisbursementVoucherRecord> {
   const details = getDisbursementVoucherPayloadDetails(payload.details, payload.status);
@@ -197,6 +199,7 @@ export async function updateDisbursementVoucherApi(
     amount?: string | number;
     remarks?: string;
     status?: DisbursementVoucherStatus;
+    cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
     details?: DisbursementLineEntry[];
   }>,
   taxCodes: AlphanumericTaxCode[] = [],
@@ -294,6 +297,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
         : record.amount || displayAmount;
   return {
     ...record,
+    branchUnitId: record.branchUnitId,
     transactionId: record.id,
     lineEntries: rawDetails.map((detail, index) => ({
       id: detail.id ?? `line-${index + 1}`,

@@ -23,6 +23,7 @@ import type {
   BankDeposit,
   BankDepositFormValues,
   BankDepositSource,
+  BankDepositSourceWarning,
 } from "@gr8books/frontend/products/books/types/cash-receipt/bank-deposit/BankDepositTypes";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -43,6 +44,7 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const [banks, setBanks] = useState<Awaited<ReturnType<typeof fetchBanks>>["banks"]>([]);
   const [eligibleSources, setEligibleSources] = useState<BankDepositSource[]>([]);
+  const [sourceWarnings, setSourceWarnings] = useState<BankDepositSourceWarning[]>([]);
   const [record, setRecord] = useState<BankDeposit | null>(null);
   const [bankAccountId, setBankAccountId] = useState("");
   const [depositDate, setDepositDate] = useState(localToday);
@@ -77,7 +79,8 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
         if (!active) return;
         const activeBanks = bankResult.banks.filter((bank) => bank.status === "Active");
         setBanks(activeBanks);
-        setEligibleSources(sourceResult);
+        setEligibleSources(sourceResult.sources);
+        setSourceWarnings(sourceResult.warnings);
         if (existing) {
           setRecord(existing);
           setBankAccountId(existing.bankAccount.id);
@@ -282,6 +285,21 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
             <p className="text-lg font-bold text-darknavy">{formatMoney(total, selectedCurrency)}</p>
           </div>
         </header>
+        {!readOnly && sourceWarnings.length > 0 && (
+          <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p className="font-semibold">Check receipts need complete check details</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {sourceWarnings.map((source) => (
+                <li key={`${source.sourceType}:${source.sourceDetailId}`}>
+                  <Link href={`${BankDepositSourceRoutes[source.sourceType]}/view/${source.sourceTransactionId}`} className="font-semibold underline">
+                    {source.sourceTransactionNo}
+                  </Link>
+                  {" — Check number is missing. Review the posted source receipt before depositing this check."}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left text-sm">
             <thead className="module-table-header text-xs font-semibold text-darknavy/75">
@@ -303,7 +321,9 @@ export function BankDepositFormPage({ mode }: { mode: Mode }) {
                     <p className="mt-1 text-sm text-darknavy/60">
                       {loadFailed
                         ? "Check the message above, then try refreshing the receipt items."
-                        : "Post a cash or check receipt, then return here to add it to a bank deposit."}
+                        : sourceWarnings.length > 0
+                          ? "The check receipts listed above need complete check details before they can be selected."
+                          : "Post a cash or check receipt, then return here to add it to a bank deposit."}
                     </p>
                     {!readOnly && (
                       <button

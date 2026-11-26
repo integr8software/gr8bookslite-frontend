@@ -4,6 +4,7 @@ import type {
   BankDeposit,
   BankDepositFormValues,
   BankDepositSource,
+  BankDepositSourceWarning,
 } from "@gr8books/frontend/products/books/types/cash-receipt/bank-deposit/BankDepositTypes";
 
 export async function fetchBankDeposits(branchUnitId: number) {
@@ -12,10 +13,10 @@ export async function fetchBankDeposits(branchUnitId: number) {
 }
 
 export async function fetchEligibleBankDepositSources(branchUnitId: number) {
-  const { data } = await ApiClient.get<{ sources: BankDepositSource[] }>(`${BankDepositApiPath}/eligible-sources`, {
+  const { data } = await ApiClient.get<{ sources: BankDepositSource[]; warnings?: BankDepositSourceWarning[] }>(`${BankDepositApiPath}/eligible-sources`, {
     params: { branchUnitId },
   });
-  return data.sources;
+  return { sources: data.sources, warnings: data.warnings ?? [] };
 }
 
 export async function fetchBankDeposit(id: string) {

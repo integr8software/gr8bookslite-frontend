@@ -7,6 +7,14 @@ export type BankDepositListFilters = {
 };
 export type BankDepositSourceType = "OFFICIAL_RECEIPT" | "COLLECTION_RECEIPT" | "ACKNOWLEDGEMENT_RECEIPT" | "PROVISIONAL_RECEIPT";
 
+export type BankDepositSourceWarning = {
+  sourceType: BankDepositSourceType;
+  sourceDetailId: string;
+  sourceTransactionId: string;
+  sourceTransactionNo: string;
+  reason: "MISSING_CHECK_NUMBER";
+};
+
 export type BankDepositSource = {
   sourceType: BankDepositSourceType;
   sourceDetailId: string;

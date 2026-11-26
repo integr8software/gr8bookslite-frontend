@@ -9,11 +9,20 @@ let socket: Socket | null = null;
 let hasWarnedMissingUrl = false;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let retryCount = 0;
+let stableTimer: ReturnType<typeof setTimeout> | null = null;
+const StableConnectionMs = 10_000;
 const RetryDelaysMs = [5_000, 15_000, 30_000, 60_000, 60_000];
 const handlers = new Map<RealtimeEventName, Set<RealtimeHandler>>();
 
 function BindHandlers(target: Socket) {
   handlers.forEach((set, event) => set.forEach((handler) => target.on(event, handler)));
+}
+
+function CancelStableTimer() {
+  if (stableTimer) {
+    clearTimeout(stableTimer);
+    stableTimer = null;
+  }
 }
 
 function CancelRetry() {
@@ -77,10 +86,19 @@ export const RealtimeSocket = {
 
     socket = created;
     created.on("connect", () => {
-      retryCount = 0;
       CancelRetry();
+      // The server may reject the ticket right after `connect`, so only a connection that
+      // survives a while resets the backoff; otherwise a rejected ticket would retry forever.
+      CancelStableTimer();
+      stableTimer = setTimeout(() => {
+        stableTimer = null;
+        if (socket === created) {
+          retryCount = 0;
+        }
+      }, StableConnectionMs);
     });
     created.on("disconnect", (reason) => {
+      CancelStableTimer();
       if (reason === "io server disconnect") {
         ScheduleRetry(created, () => created.connect());
       }
@@ -97,6 +115,7 @@ export const RealtimeSocket = {
 
   disconnect() {
     CancelRetry();
+    CancelStableTimer();
     retryCount = 0;
     socket?.disconnect();
     socket = null;

@@ -95,8 +95,9 @@ export function useApprovalTransactions() {
     queryKey: ApprovalManagementQueryKeys.inboxTransactions(activeCompanyId),
     queryFn: GetApprovalTransactionInbox,
     enabled: activeCompanyId !== null,
-    placeholderData: { historyTransactions: [], transactions: [] },
+    placeholderData: { canMonitorAll: false, historyTransactions: [], transactions: [] },
   });
+  const canMonitorAll = transactionsQuery.data?.canMonitorAll ?? false;
   const rows = useMemo(() => (transactionsQuery.data?.transactions ?? []).map(mapApprovalTransactionRow), [transactionsQuery.data]);
   const historyRows = useMemo(() => (transactionsQuery.data?.historyTransactions ?? []).map(mapApprovalTransactionRow), [transactionsQuery.data]);
   const allRows = useMemo(() => [...rows, ...historyRows], [historyRows, rows]);
@@ -130,7 +131,7 @@ export function useApprovalTransactions() {
   );
   const filteredRows = useMemo(
     () =>
-      rows.filter((row) =>
+      allRows.filter((row) =>
         matchesTransactionFilters(row, {
           approverId: selectedApproverId,
           moduleCode: selectedModuleCode,
@@ -138,19 +139,19 @@ export function useApprovalTransactions() {
           ruleId: selectedRuleId,
         }),
       ),
-    [query, rows, selectedApproverId, selectedModuleCode, selectedRuleId],
+    [allRows, query, selectedApproverId, selectedModuleCode, selectedRuleId],
   );
   const mobileRows = useMemo(() => {
     const filtered = mobileTab === "mine"
       ? filteredRows.filter((row) => row.canAct)
-      : allRows.filter((row) => matchesTransactionFilters(row, {
+      : (canMonitorAll ? allRows : historyRows).filter((row) => matchesTransactionFilters(row, {
         approverId: selectedApproverId,
         moduleCode: selectedModuleCode,
         query,
         ruleId: selectedRuleId,
       }));
     return filtered.filter((row) => matchesMobileDateRange(row.transaction.requestedAt, selectedDateRange));
-  }, [allRows, filteredRows, mobileTab, query, selectedApproverId, selectedDateRange, selectedModuleCode, selectedRuleId]);
+  }, [allRows, canMonitorAll, filteredRows, historyRows, mobileTab, query, selectedApproverId, selectedDateRange, selectedModuleCode, selectedRuleId]);
   const mobilePendingCount = useMemo(
     () => filteredRows.filter((row) => row.canAct && matchesMobileDateRange(row.transaction.requestedAt, selectedDateRange)).length,
     [filteredRows, selectedDateRange],
@@ -188,6 +189,7 @@ export function useApprovalTransactions() {
     actionDialog,
     activeCompanyName,
     allRows,
+    canMonitorAll,
     approveMutation,
     approverOptions,
     cancelActionDialog,
@@ -199,7 +201,7 @@ export function useApprovalTransactions() {
     mobileFiltersOpen,
     mobilePendingCount,
     mobileRows,
-    mobileAllTransactionCount: allRows.length,
+    mobileAllTransactionCount: canMonitorAll ? allRows.length : historyRows.length,
     mobileTab,
     mobileVisibleCount,
     openActionDialog,
@@ -251,11 +253,10 @@ export function useApprovalTransactions() {
             if (!current) return current;
             const isCompleted = [ApprovedStatus, "Disapproved", "Returned for Revision"].includes(updatedTransaction.status);
             return {
-              transactions: action === "return"
+              ...current,
+              transactions: action === "return" || isCompleted || !current.canMonitorAll
                 ? current.transactions.filter((transaction) => transaction.id !== updatedTransaction.id)
-                : isCompleted
-                  ? current.transactions.filter((transaction) => transaction.id !== updatedTransaction.id)
-                  : current.transactions.map((transaction) => transaction.id === updatedTransaction.id ? updatedTransaction : transaction),
+                : current.transactions.map((transaction) => transaction.id === updatedTransaction.id ? updatedTransaction : transaction),
               historyTransactions: isCompleted
                 ? [updatedTransaction, ...current.historyTransactions.filter((transaction) => transaction.id !== updatedTransaction.id)]
                 : current.historyTransactions,

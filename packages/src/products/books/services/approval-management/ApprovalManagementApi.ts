@@ -37,6 +37,7 @@ type UpsertApprovalWorkflowResponse = {
 type ApprovalTransactionsResponse = {
   transactions: ApprovalTransactionApiRecord[];
   historyTransactions?: ApprovalTransactionApiRecord[];
+  canMonitorAll?: boolean;
 };
 
 export type ApprovalTransactionHistoryEvent = {
@@ -140,6 +141,7 @@ export async function GetApprovalTransactionInbox() {
   });
 
   return {
+    canMonitorAll: response.canMonitorAll ?? false,
     historyTransactions: response.historyTransactions ?? [],
     transactions: response.transactions,
   };

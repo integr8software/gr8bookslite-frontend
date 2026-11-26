@@ -5,4 +5,7 @@ export const RealtimeEvents = {
   dataChanged: "data.changed",
 } as const;
 
+// Referenced directly so Next inlines it at build time.
+export const RealtimeEnabled = Boolean(process.env.NEXT_PUBLIC_REALTIME_URL?.trim());
+
 export const RealtimeNamespace = "/realtime";

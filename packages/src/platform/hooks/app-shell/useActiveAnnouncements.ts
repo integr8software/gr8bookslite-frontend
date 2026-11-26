@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RealtimeEvents } from "@gr8books/frontend/platform/constants/realtime/RealtimeConstants";
+import { RealtimeEnabled, RealtimeEvents } from "@gr8books/frontend/platform/constants/realtime/RealtimeConstants";
 import { useRealtimeInvalidate } from "@gr8books/frontend/platform/hooks/realtime/useRealtimeInvalidate";
 import {
   AcknowledgeAnnouncement,
@@ -21,7 +21,7 @@ export function useActiveAnnouncements(companyId: number | null, enabled: boolea
     queryKey,
     queryFn: GetActiveAnnouncements,
     enabled,
-    refetchInterval: 300_000,
+    refetchInterval: RealtimeEnabled ? 300_000 : 60_000,
     refetchOnWindowFocus: true,
     retry: false,
   });
@@ -41,6 +41,10 @@ export function useActiveAnnouncements(companyId: number | null, enabled: boolea
     () => announcements.filter((announcement) => announcement.severity === "CRITICAL" && !announcement.isAcknowledged).at(-1) ?? null,
     [announcements],
   );
+  const { reset: resetAcknowledge } = acknowledgeMutation;
+  const criticalId = criticalAnnouncement?.id;
+  // A failed acknowledge must not carry over to the next critical announcement.
+  useEffect(() => resetAcknowledge(), [criticalId, resetAcknowledge]);
 
   return {
     announcements,

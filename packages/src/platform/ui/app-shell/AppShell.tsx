@@ -312,6 +312,7 @@ function AppShellContent({ children, className }: AppShellProps) {
       {isApprovalTransactions ? null : <AiAssistantChat />}
       <MaintenanceSpotlightTutorial />
       <AnnouncementCriticalModal
+        key={announcementState.criticalAnnouncement?.id}
         criticalAnnouncement={announcementState.criticalAnnouncement}
         hasAcknowledgeError={announcementState.hasAcknowledgeError}
         isAcknowledging={announcementState.isAcknowledging}

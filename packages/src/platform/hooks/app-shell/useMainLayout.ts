@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RealtimeEvents } from "@gr8books/frontend/platform/constants/realtime/RealtimeConstants";
+import { RealtimeEnabled, RealtimeEvents } from "@gr8books/frontend/platform/constants/realtime/RealtimeConstants";
 import { useActiveAnnouncements } from "@gr8books/frontend/platform/hooks/app-shell/useActiveAnnouncements";
 import { useRealtimeConnection } from "@gr8books/frontend/platform/hooks/realtime/useRealtimeConnection";
 import { useRealtimeInvalidate } from "@gr8books/frontend/platform/hooks/realtime/useRealtimeInvalidate";
@@ -222,7 +222,7 @@ export function useMainLayout() {
     queryFn: GetApprovalOutcomeNotifications,
     enabled: Boolean(accessToken) && isAuthSessionReady && storedActiveCompanyId !== null,
     placeholderData: [],
-    refetchInterval: 300_000,
+    refetchInterval: RealtimeEnabled ? 300_000 : 60_000,
     retry: false,
   });
   useRealtimeConnection(storedActiveCompanyId, Boolean(accessToken) && isAuthSessionReady);

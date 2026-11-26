@@ -14,7 +14,7 @@ export function AnnouncementCriticalModal({ criticalAnnouncement, hasAcknowledge
       isOpen
       tone="danger"
       title={criticalAnnouncement.title}
-      description={criticalAnnouncement.body}
+      description={<span className="whitespace-pre-line">{criticalAnnouncement.body}</span>}
       confirmLabel="Acknowledge"
       pendingLabel="Acknowledging..."
       isPending={isAcknowledging}

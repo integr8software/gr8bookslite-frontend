@@ -64,7 +64,7 @@ export const RealtimeSocket = {
       return;
     }
 
-    // The auth callback runs on every (re)connect, so each handshake gets a fresh single-use ticket.
+    // The auth callback runs on every (re)connect, so each handshake gets a fresh ticket (reusable within its 60s lifetime).
     const created: Socket = io(`${baseUrl}${RealtimeNamespace}`, {
       autoConnect: false,
       auth: (callback) => {

@@ -51,6 +51,7 @@ import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks
 import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
 import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequest";
 import { useTransactionAuditTrail } from "@gr8books/frontend/shared/hooks/audit-logs/useTransactionAuditTrail";
+import { useRecordApprovalTimeline } from "@gr8books/frontend/shared/hooks/approval-management/useTransactionApprovalHistory";
 import { useTaxes } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 import type { PurchaseOrderTermScheduleContext } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import type { AccountsPayableVoucherPartyAddTarget } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableTypes";
@@ -71,6 +72,7 @@ export function useAccountsPayableVoucherFormController() {
   const page = useAccountsPayableVoucherFormPage();
   const router = useRouter();
   const audit = useTransactionAuditTrail("Accounts Payable Voucher", page.existingRecord?.id);
+  const approval = useRecordApprovalTimeline("APV", page.existingRecord);
   const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const cashVouchers = useCashVoucherStore((state) => state.vouchers);
   const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
@@ -255,7 +257,7 @@ export function useAccountsPayableVoucherFormController() {
     if (isPaymentStep && page.values.status !== "Posted") {
       const savedApv = page.isReadonly
         ? page.existingRecord
-          ? { id: page.existingRecord.id, transactionNo: page.existingRecord.transactionNo }
+          ? { id: page.existingRecord.id, status: page.existingRecord.status, transactionNo: page.existingRecord.transactionNo }
           : undefined
         : await page.saveForWorkflow();
       if (!savedApv) return;
@@ -264,6 +266,11 @@ export function useAccountsPayableVoucherFormController() {
       if (page.workflowPurchaseOrderNo) query.set("sourcePurchaseOrderNo", page.workflowPurchaseOrderNo);
       if (page.workflowPurchaseRequestId) query.set("sourcePurchaseRequestId", page.workflowPurchaseRequestId);
       if (page.workflowPurchaseRequestNo) query.set("sourcePurchaseRequestNo", page.workflowPurchaseRequestNo);
+      // No active APV approval rule: the voucher posted on save, so continue straight to payment.
+      if (savedApv.status === "Posted") {
+        router.push(`${paymentAddLink}?${query.toString()}`);
+        return;
+      }
       showApprovalRequiredToast({
         moduleCode: AccountsPayableVoucherModuleCode,
         moduleLabel: "AP Voucher",
@@ -498,6 +505,7 @@ export function useAccountsPayableVoucherFormController() {
   return {
     page,
     audit,
+    approval,
     partyStore,
     canCreateTerms: termsMaintenanceStore.permissions.canCreate,
     isPayableAccountLoading: payableAccountOptionsQuery.isLoading,

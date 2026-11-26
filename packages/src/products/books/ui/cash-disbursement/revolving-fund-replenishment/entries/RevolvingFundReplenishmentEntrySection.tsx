@@ -296,10 +296,10 @@ export function RevolvingFundReplenishmentEntrySection({
             label: "Subtotal (Gross Amount)",
             value: formatRevolvingFundReplenishmentSummaryMoney(page.totals.totalAmount, page.values.currency),
           },
-          { label: "Net of VAT", value: formatRevolvingFundReplenishmentSummaryMoney(page.totals.netAmount, page.values.currency) },
-          { label: "Input VAT", value: formatRevolvingFundReplenishmentSummaryMoney(page.totals.vatAmount, page.values.currency) },
+          { label: "Net of Value Added Tax", value: formatRevolvingFundReplenishmentSummaryMoney(page.totals.netAmount, page.values.currency) },
+          { label: "Input Value Added Tax", value: formatRevolvingFundReplenishmentSummaryMoney(page.totals.vatAmount, page.values.currency) },
           {
-            label: "Less: Withholding Tax",
+            label: "Less: Expanded Withholding Tax",
             value: formatRevolvingFundReplenishmentSummaryMoney(page.totals.ewtAmount, page.values.currency, true),
           },
         ]}

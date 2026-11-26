@@ -21,7 +21,6 @@ function CashVoucherLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage = isReimbursement ? "No linked Journal Voucher." : "No linked Cash Advance references.",
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<CashVoucherLinkedReferenceOptions, "rows">) {
@@ -53,7 +52,7 @@ function CashVoucherLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />

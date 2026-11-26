@@ -208,6 +208,11 @@ export type PettyCashVoucherOverviewPageState = ReturnType<typeof usePettyCashVo
 export type PettyCashVoucherItem = {
   id: string;
   copyFromReference?: string;
+  /** Copy From source ids, saved as foreign keys on the line. */
+  requestForPaymentId?: string;
+  requestForPaymentDetailId?: string;
+  accountsPayableVoucherId?: string;
+  accountsPayableVoucherDetailId?: string;
   disbursementType: string;
   disbursementTypeId?: string;
   accountCode?: string;
@@ -240,10 +245,13 @@ export type PettyCashVoucherItemColumnId = Exclude<
   keyof PettyCashVoucherItem,
   "id"
   | "copyFromReference"
+  | "requestForPaymentId"
+  | "requestForPaymentDetailId"
+  | "accountsPayableVoucherId"
+  | "accountsPayableVoucherDetailId"
   | "partyId"
   | "disbursementTypeId"
   | "remarks"
-  | "grossAmount"
   | "accountCode"
   | "accountTitle"
   | "vatTypeId"

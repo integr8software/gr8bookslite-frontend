@@ -42,6 +42,12 @@ export type CollectionReceiptRecord = {
 export type CollectionReceiptLineEntry = {
   /** Chart of Accounts ID saved on the line (e.g. a Cash Advance refund); empty when derived from the Collection Type. */
   accountId?: string;
+  /** Copy From source document, saved as a foreign key on the line (one per source type). */
+  billingId?: string;
+  billingInvoiceId?: string;
+  billingStatementId?: string;
+  salesInvoiceId?: string;
+  serviceInvoiceId?: string;
   id: string;
   accountCode: string;
   accountTitle: string;
@@ -81,6 +87,8 @@ export type CollectionReceiptFormValues = {
   partyCode: string;
   paymentType: string;
   paymentId: string;
+  /** Payment Type classification label ("Cash", "Check", ...). Cash is decided by classification, never by name. */
+  paymentClassification: string;
   settlementAccountCode?: string;
   settlementAccountTitle?: string;
   bankName: string;
@@ -121,11 +129,15 @@ export type CollectionReceiptCopyFromRecord = AppCopyFromRecord & {
   cashAdvanceRefundNo?: string;
   cashAdvanceRefundId?: string;
   sourceRecordId?: string;
+  /** Copy From source kind: billing, billing-invoice, billing-statement, sales-invoice or service-invoice. */
+  sourceKind?: string;
   sourceReferences?: CollectionReceiptSourceReference[];
   invoiceCwtAmount?: number;
   customerName?: string;
   partyCode?: string;
   paymentType?: string;
+  paymentId?: string;
+  paymentClassification?: string;
   bankName?: string;
   checkNo?: string;
   checkDate?: string;

@@ -53,6 +53,10 @@ type PettyCashVoucherResponseExtras = {
 
 type PettyCashVoucherDetailExtras = {
   type?: string | null;
+  requestForPaymentId?: string | null;
+  requestForPaymentDetailId?: string | null;
+  accountsPayableVoucherId?: string | null;
+  accountsPayableVoucherDetailId?: string | null;
 };
 
 type PettyCashVoucherQueryParams = NonNullable<Parameters<typeof pettyCashVoucherControllerFindAllV1>[0]>;
@@ -178,6 +182,10 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     const disbursementType = d.disbursementType ?? d.disbursementTypeSnapshot ?? d.type ?? "";
     return {
       id: d.id ? String(d.id) : `item-${index + 1}`,
+      requestForPaymentId: d.requestForPaymentId ?? undefined,
+      requestForPaymentDetailId: d.requestForPaymentDetailId ?? undefined,
+      accountsPayableVoucherId: d.accountsPayableVoucherId ?? undefined,
+      accountsPayableVoucherDetailId: d.accountsPayableVoucherDetailId ?? undefined,
       partyId: d.partyId ?? "",
       disbursementType,
       disbursementTypeId: d.disbursementTypeId ?? "",
@@ -268,6 +276,10 @@ export function mapPettyCashVoucherFormValuesToCreateDto(
   const details = items.map((item, index) => ({
     lineNumber: index + 1,
     partyId: item.partyId || undefined,
+    requestForPaymentId: item.requestForPaymentId || undefined,
+    requestForPaymentDetailId: item.requestForPaymentDetailId || undefined,
+    accountsPayableVoucherId: item.accountsPayableVoucherId || undefined,
+    accountsPayableVoucherDetailId: item.accountsPayableVoucherDetailId || undefined,
     itemDate: item.date || undefined,
     supplierCode: item.supplierCode,
     supplierName: item.supplierName,

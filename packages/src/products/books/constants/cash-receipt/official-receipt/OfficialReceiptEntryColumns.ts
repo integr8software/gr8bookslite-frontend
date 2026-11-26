@@ -49,7 +49,7 @@ export const OfficialReceiptCollectionColumnLabels: Record<
   accountCode: "Account Code",
   accountTitle: "Account Title",
   grossReceipt: "Gross Amount",
-  netOfVat: "Net of VAT",
+  netOfVat: "Net of Value Added Tax",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   vatAmount: "VAT Amount",

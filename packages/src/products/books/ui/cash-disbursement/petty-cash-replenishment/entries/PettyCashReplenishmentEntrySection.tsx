@@ -293,9 +293,9 @@ export function PettyCashReplenishmentEntrySection({
         title="Petty Cash Replenishment Totals"
         rows={[
           { label: "Subtotal (Gross Amount)", value: formatPettyCashReplenishmentSummaryMoney(page.totals.totalAmount, page.values.currency) },
-          { label: "Net of VAT", value: formatPettyCashReplenishmentSummaryMoney(page.totals.netAmount, page.values.currency) },
-          { label: "Input VAT", value: formatPettyCashReplenishmentSummaryMoney(page.totals.vatAmount, page.values.currency) },
-          { label: "Less: Withholding Tax", value: formatPettyCashReplenishmentSummaryMoney(page.totals.atcAmount, page.values.currency, true) },
+          { label: "Net of Value Added Tax", value: formatPettyCashReplenishmentSummaryMoney(page.totals.netAmount, page.values.currency) },
+          { label: "Input Value Added Tax", value: formatPettyCashReplenishmentSummaryMoney(page.totals.vatAmount, page.values.currency) },
+          { label: "Less: Expanded Withholding Tax", value: formatPettyCashReplenishmentSummaryMoney(page.totals.atcAmount, page.values.currency, true) },
         ]}
         totalLabel="Amount for Replenishment"
         totalValue={formatPettyCashReplenishmentSummaryMoney(page.totals.disburseAmount, page.values.currency)}

@@ -187,7 +187,7 @@ export type RevolvingFundItem = {
 
 export type RevolvingFundItemColumnId = Exclude<
   keyof RevolvingFundItem,
-  "id" | "copyFromReference" | "partyId" | "disbursementTypeId" | "grossAmount" | "accountCode" | "accountTitle" | "vatTypeId" | "ewtTaxId"
+  "id" | "copyFromReference" | "partyId" | "disbursementTypeId" | "accountCode" | "accountTitle" | "vatTypeId" | "ewtTaxId"
 >;
 
 export type RevolvingFundFormValues = {

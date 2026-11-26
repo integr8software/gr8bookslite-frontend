@@ -68,6 +68,7 @@ export const DisbursementVoucherCopySources: DisbursementVoucherCopySource[] = [
   "Cash Advance Reimbursement",
   "Petty Cash Replenishment",
   "Revolving Fund Replenishment",
+  "Request for Payment",
   "Purchase Order",
   "Purchase Journal",
   "Receiving Report",
@@ -361,13 +362,13 @@ export function getDisbursementVoucherStatusDialogCopy(
 
 // Disbursement Voucher Totals rows. Labels double as keys in saved column settings.
 export const DisbursementVoucherTotalsRowLabels = {
-  netOfVat: "Net of VAT",
-  vat: "VAT",
+  netOfVat: "Net of Value Added Tax",
+  vat: "Value Added Tax",
   grossAmount: "Gross Amount",
-  withholding: "Expanded Withholding Tax",
+  withholding: "Less: Expanded Withholding Tax",
 } as const;
 
 export const DisbursementVoucherTotalsNetDisbursementLabel = "Net Disbursement";
 
 // Bumped when the totals rows changed; old saved settings list labels that no longer exist.
-export const DisbursementVoucherTotalsCustomizationKey = "disbursement-voucher:visible-totals:v2";
+export const DisbursementVoucherTotalsCustomizationKey = "disbursement-voucher:visible-totals:v3";

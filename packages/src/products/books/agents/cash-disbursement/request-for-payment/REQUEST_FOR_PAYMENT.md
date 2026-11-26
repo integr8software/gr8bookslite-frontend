@@ -1,3 +1,5 @@
+> **Superseded (25 November 2026).** This older single-file spec no longer matches the module: Ref Type and Ref Number are no longer item columns, and lines now follow the Petty Cash Voucher layout. Use [the current guide](README.md). Its "Convert to DV" action and `convertedTo` field were never built; payment now follows the RFP → Cash/Disbursement Voucher process flow in [workflows](workflows.md).
+
 # Request for Payment Module Architecture & Implementation Specification
 
 > **Module**: Request for Payment (`RFP`)  

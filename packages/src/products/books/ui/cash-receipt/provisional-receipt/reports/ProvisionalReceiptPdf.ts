@@ -6,6 +6,7 @@ import {
   formatProvisionalReceiptAmount,
 } from "@gr8books/frontend/products/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptData";
 import type { ProvisionalReceiptFormValues } from "@gr8books/frontend/products/books/types/cash-receipt/provisional-receipt/ProvisionalReceiptTypes";
+import { isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 pdfMake.addVirtualFileSystem(pdfFonts);
 
@@ -39,7 +40,7 @@ function createPaymentTable(values: ProvisionalReceiptFormValues): TableCell {
   const totals = calculateProvisionalReceiptTotals(values.lineEntries);
   const receiptAmount = Math.max(totals.credit, totals.debit);
   const paymentType = values.paymentType.toLowerCase();
-  const cashAmount = paymentType.includes("cash") ? receiptAmount : 0;
+  const cashAmount = isCashPaymentClassification(values.paymentClassification) ? receiptAmount : 0;
   const checkAmount = paymentType.includes("check") ? receiptAmount : 0;
   const rows = createPaymentRows(values, receiptAmount);
 

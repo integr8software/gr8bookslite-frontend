@@ -21,7 +21,37 @@ import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTa
 import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
-export const PaymentTypeOptions: PaymentTypeClassification[] = ["Bank Transfer", "Check", "Debit Memo", "Digital Wallet"];
+/**
+ * The company's Cash Payment Type: the active one classified "Cash" with the lowest sort order.
+ * Cash is decided by classification only, never by the Payment Type name.
+ */
+export function getCashPaymentType(paymentTypes: PaymentTypeRecord[]): PaymentTypeRecord | null {
+  return (
+    [...paymentTypes]
+      .filter((paymentType) => paymentType.type === "Cash" && paymentType.status === "Active")
+      .sort((left, right) => left.sortOrder - right.sortOrder || left.paymentType.localeCompare(right.paymentType))[0] ?? null
+  );
+}
+
+const PaymentTypeClassificationLabels: Record<string, PaymentTypeClassification> = {
+  CASH: "Cash",
+  BANK_TRANSFER: "Bank Transfer",
+  CHECK: "Check",
+  DIGITAL_WALLET: "Digital Wallet",
+  DEBIT_MEMO: "Debit Memo",
+};
+
+/** Maps an API classification code (CASH, CHECK, ...) to its label; empty when unknown. */
+export function toPaymentTypeClassificationLabel(code: string | null | undefined): PaymentTypeClassification | "" {
+  return (code && PaymentTypeClassificationLabels[code]) || "";
+}
+
+/** True when a Payment Type classification label is Cash. Cash is never decided by the Payment Type name. */
+export function isCashPaymentClassification(classification: string | null | undefined): boolean {
+  return classification === "Cash";
+}
+
+export const PaymentTypeOptions: PaymentTypeClassification[] = ["Cash", "Bank Transfer", "Check", "Debit Memo", "Digital Wallet"];
 
 export const PaymentTypeInitialFormValues: PaymentTypeFormValues = {
   description: "",

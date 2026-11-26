@@ -8,8 +8,6 @@ import {
   getSortedRowModel,
   useReactTable,
   type PaginationState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,11 +16,16 @@ import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import {
   AdvancesToSuppliersAllStatusFilter,
   AdvancesToSuppliersColumnLabels,
+  AdvancesToSuppliersDefaultColumnOrder,
   AdvancesToSuppliersDefaultColumnVisibility,
+  AdvancesToSuppliersDefaultSorting,
+  AdvancesToSuppliersTablePreferencesModuleKey,
+  AdvancesToSuppliersTablePreferencesStorageKey,
   AdvancesToSuppliersOverviewColumnWidths,
   AdvancesToSuppliersRecordStatuses,
   AdvancesToSuppliersStatuses,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
+import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import {
   deleteAdvancesToSuppliersApi,
   fetchAdvancesToSuppliersList,
@@ -37,7 +40,10 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
+import {
+  getModuleStatusMetricIcon,
+  getModuleStatusMetricIconClassName,
+} from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import type { ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@gr8books/frontend/shared/utils/percentage.util";
 import { normalizeLowercaseWhitespace } from "@gr8books/frontend/shared/utils/string.util";
@@ -54,8 +60,13 @@ export function useAdvancesToSuppliersOverviewPage() {
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => AdvancesToSuppliersDefaultColumnVisibility);
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+    defaultColumnOrder: AdvancesToSuppliersDefaultColumnOrder,
+    defaultColumnVisibility: AdvancesToSuppliersDefaultColumnVisibility,
+    defaultSorting: AdvancesToSuppliersDefaultSorting,
+    moduleKey: AdvancesToSuppliersTablePreferencesModuleKey,
+    storageKey: AdvancesToSuppliersTablePreferencesStorageKey,
+  });
   const recordsQueryKey = useMemo(() => AdvancesToSuppliersQueryKeys.records(activeCompanyId), [activeCompanyId]);
   const allQueryKey = AdvancesToSuppliersQueryKeys.all;
   const recordsQuery = useQuery({
@@ -224,11 +235,16 @@ export function useAdvancesToSuppliersOverviewPage() {
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    initialState: { columnVisibility: AdvancesToSuppliersDefaultColumnVisibility },
+    initialState: {
+      columnOrder: AdvancesToSuppliersDefaultColumnOrder,
+      columnVisibility: AdvancesToSuppliersDefaultColumnVisibility,
+      sorting: AdvancesToSuppliersDefaultSorting,
+    },
+    onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
-    state: { columnVisibility, pagination, sorting },
+    state: { columnOrder, columnVisibility, pagination, sorting },
   });
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(
     () => [

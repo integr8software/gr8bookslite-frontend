@@ -16,6 +16,9 @@ import type {
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseFiniteNumber } from "@gr8books/frontend/shared/utils/number.util";
+import { createVoucherPaymentTypeOptions } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import { isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
+import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 
 /** Manila date + 24h time, e.g. "22 Nov 2026, 17:00". */
 export function formatCashAdvanceDueAt(value: string | Date) {
@@ -478,4 +481,25 @@ function addUniqueDropdownOption(options: AppAdvancedDropdownOption[], option: A
   }
 
   options.push(option);
+}
+
+/**
+ * Cash Advance Payment Method options: the Payment Types classified Cash (released through a Cash Voucher),
+ * then the Disbursement Voucher Payment Types. The method is saved as the Payment Type name.
+ */
+export function createCashAdvancePaymentTypeOptions(paymentTypes: PaymentTypeRecord[], currentPaymentMethod: string): AppAdvancedDropdownOption[] {
+  const cashOptions = paymentTypes
+    .filter((record) => record.status === "Active" && isCashPaymentClassification(record.type))
+    .sort((left, right) => left.sortOrder - right.sortOrder || left.paymentType.localeCompare(right.paymentType))
+    .map((record) => ({ label: record.type, name: record.paymentType, value: record.paymentType }));
+  const current = currentPaymentMethod.trim();
+  const isCurrentCash = cashOptions.some((option) => option.value.toLowerCase() === current.toLowerCase());
+  return [...cashOptions, ...createVoucherPaymentTypeOptions({ currentPaymentType: isCurrentCash ? "" : current, paymentTypeRecords: paymentTypes })];
+}
+
+/** True when the Cash Advance Payment Method is a Payment Type classified Cash. Decided by classification, never by name. */
+export function isCashAdvanceCashPaymentMethod(paymentMethod: string | null | undefined, paymentTypes: PaymentTypeRecord[]): boolean {
+  const method = (paymentMethod ?? "").trim().toLowerCase();
+  if (!method) return false;
+  return isCashPaymentClassification(paymentTypes.find((record) => record.paymentType.trim().toLowerCase() === method)?.type);
 }

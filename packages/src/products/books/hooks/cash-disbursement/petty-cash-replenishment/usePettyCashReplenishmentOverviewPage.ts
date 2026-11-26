@@ -9,8 +9,6 @@ import {
   getSortedRowModel,
   useReactTable,
   type PaginationState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
@@ -20,11 +18,16 @@ import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/ap
 import {
   PettyCashReplenishmentAllStatusFilter,
   PettyCashReplenishmentColumnLabels,
+  PettyCashReplenishmentDefaultColumnOrder,
   PettyCashReplenishmentDefaultColumnVisibility,
+  PettyCashReplenishmentDefaultSorting,
+  PettyCashReplenishmentTablePreferencesModuleKey,
+  PettyCashReplenishmentTablePreferencesStorageKey,
   PettyCashReplenishmentOverviewColumnWidths,
   PettyCashReplenishmentRecordStatuses,
   PettyCashReplenishmentStatuses,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
+import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import { PettyCashReplenishmentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentQueryKeys";
 import type {
   PettyCashReplenishmentRecord,
@@ -32,7 +35,10 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
+import {
+  getModuleStatusMetricIcon,
+  getModuleStatusMetricIconClassName,
+} from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import type { ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@gr8books/frontend/shared/utils/percentage.util";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
@@ -57,8 +63,13 @@ export function usePettyCashReplenishmentOverviewPage() {
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => PettyCashReplenishmentDefaultColumnVisibility);
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+    defaultColumnOrder: PettyCashReplenishmentDefaultColumnOrder,
+    defaultColumnVisibility: PettyCashReplenishmentDefaultColumnVisibility,
+    defaultSorting: PettyCashReplenishmentDefaultSorting,
+    moduleKey: PettyCashReplenishmentTablePreferencesModuleKey,
+    storageKey: PettyCashReplenishmentTablePreferencesStorageKey,
+  });
 
   const listQuery = useQuery({
     queryKey: PettyCashReplenishmentQueryKeys.records(activeCompanyId, activeBranchId),
@@ -222,8 +233,13 @@ export function usePettyCashReplenishmentOverviewPage() {
   const table = useReactTable({
     data: filteredRecords,
     columns,
-    initialState: { columnVisibility: PettyCashReplenishmentDefaultColumnVisibility },
-    state: { columnVisibility, pagination, sorting },
+    initialState: {
+      columnOrder: PettyCashReplenishmentDefaultColumnOrder,
+      columnVisibility: PettyCashReplenishmentDefaultColumnVisibility,
+      sorting: PettyCashReplenishmentDefaultSorting,
+    },
+    state: { columnOrder, columnVisibility, pagination, sorting },
+    onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,

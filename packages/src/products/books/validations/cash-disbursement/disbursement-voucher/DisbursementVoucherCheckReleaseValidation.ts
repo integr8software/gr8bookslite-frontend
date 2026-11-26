@@ -2,9 +2,12 @@ import { z } from "zod";
 
 export type DisbursementVoucherCheckReleaseFormValues = {
   checkNo: string;
-  action: "release" | "edit" | "undo";
+  action: "release" | "edit" | "undo" | "clear" | "cancel";
   releasedAt: string;
   releasedTo: string;
+  /** Release date already recorded, used to keep the clearing date on or after it. */
+  recordedReleasedAt: string | null;
+  clearedAt: string;
   remarks: string;
   correctionReason: string;
 };
@@ -14,19 +17,31 @@ const releaseSchema = z.object({
   releasedTo: z.string().trim().min(1, "Enter who received the check.").max(255, "Released To must be 255 characters or fewer."),
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
-const correctionSchema = z.object({
-  correctionReason: z.string().trim().min(1, "Enter the reason for this correction.").max(500, "The correction reason must be 500 characters or fewer."),
+const clearSchema = z.object({
+  clearedAt: z.string().trim().min(1, "Enter the date the check cleared."),
+  remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
+});
+const reasonSchema = z.object({
+  correctionReason: z.string().trim().min(1, "Enter the reason for this change.").max(500, "The reason must be 500 characters or fewer."),
 });
 
-/** Releasing needs a date and recipient; changing or undoing a recorded release is a correction and needs a reason. */
+/**
+ * Releasing needs a date and recipient; clearing needs the clearing date (not before the release date).
+ * Correcting or undoing a release, and cancelling a check, need a reason.
+ */
 export function validateDisbursementVoucherCheckRelease(values: DisbursementVoucherCheckReleaseFormValues): string | null {
-  if (values.action !== "undo") {
+  if (values.action === "release" || values.action === "edit") {
     const release = releaseSchema.safeParse(values);
     if (!release.success) return release.error.issues[0]?.message ?? "Check the release details.";
   }
-  if (values.action !== "release") {
-    const correction = correctionSchema.safeParse(values);
-    if (!correction.success) return correction.error.issues[0]?.message ?? "Enter the reason for this correction.";
+  if (values.action === "clear") {
+    const clear = clearSchema.safeParse(values);
+    if (!clear.success) return clear.error.issues[0]?.message ?? "Check the clearing details.";
+    if (values.recordedReleasedAt && values.clearedAt < values.recordedReleasedAt) return "The clearing date cannot be before the release date.";
+  }
+  if (values.action === "edit" || values.action === "undo" || values.action === "cancel") {
+    const reason = reasonSchema.safeParse(values);
+    if (!reason.success) return reason.error.issues[0]?.message ?? "Enter the reason for this change.";
   }
   return null;
 }

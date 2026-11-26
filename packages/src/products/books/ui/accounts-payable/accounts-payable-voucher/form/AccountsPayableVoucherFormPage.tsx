@@ -37,6 +37,7 @@ export function AccountsPayableVoucherFormPage() {
   const {
     page,
     audit,
+    approval,
     partyStore,
     canCreateParty,
     canCreateTerms,
@@ -197,40 +198,11 @@ export function AccountsPayableVoucherFormPage() {
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
-            currentApprover={page.values.status === "For Approval" ? "Pending approver" : "-"}
-            approvalLevel="Level 1 - Department Head"
+            currentApprover={approval.currentApprover}
+            approvalLevel={approval.approvalLevel}
             remarks={page.values.remarks}
             onRemarksChange={(remarks) => page.updateHeaderField("remarks", remarks)}
-            approvalHistory={[
-              {
-                label: "Voucher created",
-                detail: "Accounts payable voucher was created.",
-                completed: true,
-              },
-              {
-                label: page.values.status === "Draft" ? "Submit for approval" : "Submitted for approval",
-                detail: page.values.status === "Draft" ? "Waiting for submission." : "Voucher entered the approval workflow.",
-                completed: page.values.status !== "Draft",
-                active: page.values.status === "Draft",
-              },
-              {
-                label:
-                  page.values.status === "Posted"
-                    ? "Approved"
-                    : page.values.status === "Disapproved"
-                      ? "Disapproved"
-                      : page.values.status === "Cancelled"
-                        ? "Cancelled"
-                        : "Approval routing",
-                detail:
-                  page.values.status === "For Approval"
-                    ? "Level 1 - Department Head is reviewing."
-                    : `Current transaction status: ${page.values.status}.`,
-                completed: page.values.status === "Posted",
-                rejected: page.values.status === "Disapproved",
-                active: page.values.status === "For Approval",
-              },
-            ]}
+            approvalHistory={approval.approvalHistory}
             auditTrail={audit.timeline}
             auditTrailTotalCount={audit.total}
             auditTrailHref={auditTrailHref}

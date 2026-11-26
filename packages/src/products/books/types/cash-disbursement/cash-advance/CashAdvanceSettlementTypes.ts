@@ -70,7 +70,11 @@ export type SettlementSummary = {
     amount: string;
     status: string;
     effective: boolean;
+    /** Posted DV that does not count yet: some of its checks are not released. */
+    awaitingCheckRelease?: boolean;
   }>;
+  /** Posted release DVs that wait for all their checks to be released before the advance counts as released. */
+  awaitingCheckReleaseDocuments?: Array<{ type: "DV"; documentId: string; number: string | null }>;
   pendingReleaseDocuments: Array<{
     type: "CV" | "DV";
     documentId: string;

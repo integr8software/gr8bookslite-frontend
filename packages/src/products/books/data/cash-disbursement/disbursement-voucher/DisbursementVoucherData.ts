@@ -969,7 +969,8 @@ function getCreditAccountTemplate(
     };
   }
 
-  if (transaction.paymentMethod === "Cash") {
+  // No bank account: settle through the cash account when one is supplied (no "Cash" name match).
+  if (cashAccount) {
     return {
       accountCode: cashAccount?.accountCode ?? "",
       accountName: cashAccount?.accountName ?? "",

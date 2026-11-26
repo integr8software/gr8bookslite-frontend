@@ -217,7 +217,8 @@ export function createAutomaticAccountingEntries(
   },
 ) {
   const blankRemarksEntryIds = new Set(options.blankRemarksEntryIds ?? []);
-  const isCash = Boolean(options.isCashPayment || options.paymentMethod.trim().toLowerCase() === "cash");
+  // Callers pass isCashPayment from the Payment Type classification; the method name is never matched.
+  const isCash = Boolean(options.isCashPayment);
   const editableExpenseEntries = entries
     .filter((entry) => !isGeneratedAccountingEntry(entry))
     .map((entry) => {
@@ -475,11 +476,14 @@ export function roundAccountingAmount(value: number) {
 
 export function getExpenseEntryColumnTotal(
   entries: DisbursementLineEntry[],
-  columnId: "amount" | "atcAmount" | "netAmount" | "vatAmount" | "disburseAmount",
+  columnId: "amount" | "grossAmount" | "atcAmount" | "netAmount" | "vatAmount" | "disburseAmount",
 ) {
   return entries.reduce((sum, entry) => {
     switch (columnId) {
       case "amount":
+        // Entered Amount: the net payable under Gross Up, otherwise the gross amount.
+        return sum + Number((entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount) || 0);
+      case "grossAmount":
         return sum + Number(entry.taxDetails.grossAmount || 0);
       case "atcAmount":
         return sum + Number(entry.taxDetails.atcAmount || 0);
@@ -506,6 +510,8 @@ export function getDisbursementEntryExportCell(
     case "disbursementType":
       return entry.accountName ?? "";
     case "amount":
+      return formatAmount((entry.taxDetails?.atcTreatment === "Gross Up" ? entry.taxDetails?.amount : entry.taxDetails?.grossAmount) ?? 0);
+    case "grossAmount":
       return formatAmount(entry.taxDetails?.grossAmount ?? 0);
     case "netAmount":
       return formatAmount(entry.taxDetails?.netAmount ?? 0);

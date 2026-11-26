@@ -49,12 +49,6 @@ export function getReceiptOutputVatUpdate(taxes: TaxDefaultAccountOption[], sour
   };
 }
 
-export const OfficialReceiptPaymentTypeOptions = [
-  { name: "Cash", value: "Cash" },
-  { name: "Check", value: "Check" },
-  { name: "Bank deposit", value: "Bank deposit" },
-  { name: "Online transfer", value: "Online transfer" },
-];
 
 export const OfficialReceiptPartyOptions = [
   { name: "Aster Foods Corporation", value: "Aster Foods Corporation" },
@@ -228,7 +222,8 @@ export function applyCopyFromRecordToOfficialReceiptForm(
     customerName: partyName,
     partyCode,
     paymentType: record.paymentType || currentValues.paymentType,
-    paymentId: currentValues.paymentId,
+    paymentId: record.paymentId ?? currentValues.paymentId,
+    paymentClassification: record.paymentClassification ?? currentValues.paymentClassification,
     currency: record.currency || currentValues.currency,
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
@@ -315,7 +310,8 @@ export function applyCopyFromRecordsToOfficialReceiptForm(
     customerName: partyName,
     partyCode,
     paymentType: firstRecord.paymentType || currentValues.paymentType,
-    paymentId: currentValues.paymentId,
+    paymentId: firstRecord.paymentId ?? currentValues.paymentId,
+    paymentClassification: firstRecord.paymentClassification ?? currentValues.paymentClassification,
     currency: firstRecord.currency || currentValues.currency,
     exchangeRate: firstRecord.exchangeRate || currentValues.exchangeRate,
     referenceNo: combinedRefNo,
@@ -364,6 +360,7 @@ export function createOfficialReceiptFormValues(): OfficialReceiptFormValues {
     partyCode: "",
     paymentType: "",
     paymentId: "",
+    paymentClassification: "",
     settlementAccountCode: "",
     settlementAccountTitle: "",
     bankName: "",

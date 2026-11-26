@@ -1,17 +1,19 @@
+import type { SortingState, VisibilityState } from "@tanstack/react-table";
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
   RequestForPaymentConfirmationAction,
+  RequestForPaymentEntryColumnConfig,
   RequestForPaymentItemColumnId,
   RequestForPaymentStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
-import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 export const RequestForPaymentLink = getModuleRoute("RFP");
 export const RequestForPaymentAddLink = `${RequestForPaymentLink}/add`;
 export const getRequestForPaymentEditLink = (recordId: string) => `${RequestForPaymentLink}/edit/${recordId}`;
 export const getRequestForPaymentViewLink = (recordId: string) => `${RequestForPaymentLink}/view/${recordId}`;
-export const RequestForPaymentStorageKey = "cash-disbursement-request-for-payment-records";
 export const RequestForPaymentPaginationStorageKey = "cash-disbursement-request-for-payment-table";
+export const RequestForPaymentTablePreferencesStorageKey = "gr8booksneo:request-for-payment:table-preferences";
+export const RequestForPaymentTablePreferencesModuleKey = "cash-disbursement:request-for-payment";
 export const RequestForPaymentTransactionPrefix = "RFP";
 export const RequestForPaymentBackendModuleKey = "cash-disbursement:request-for-payment";
 
@@ -49,7 +51,11 @@ export const RequestForPaymentDefaultVisibleColumnIds = [
   "actions",
 ] as const;
 
-export const RequestForPaymentDefaultColumnVisibility = Object.fromEntries(
+export const RequestForPaymentDefaultColumnOrder = Object.keys(RequestForPaymentColumnLabels);
+
+export const RequestForPaymentDefaultSorting: SortingState = [];
+
+export const RequestForPaymentDefaultColumnVisibility: VisibilityState = Object.fromEntries(
   Object.keys(RequestForPaymentColumnLabels).map((columnId) => [
     columnId,
     RequestForPaymentDefaultVisibleColumnIds.includes(
@@ -100,89 +106,53 @@ export const RequestForPaymentRecordStatuses = [
 
 export const RequestForPaymentStatusOptions = ["All", ...RequestForPaymentRecordStatuses] as const;
 
-export const RequestForPaymentDefaultItemColumnIds: RequestForPaymentItemColumnId[] = [
-  "refType",
-  "refNumber",
-  "particulars",
-  "responsibilityCenterName",
-  "amount",
-  "atcTreatment",
-  "atcPercent",
-  "atcAmount",
-  "grossAmount",
-  "totalAmount",
-  "date",
-];
+// Payment Request Items entry table. Mirrors the Petty Cash Voucher detail table
+// (PettyCashVoucherDetailColumns) so both modules share one line layout.
+export const RequestForPaymentDetailColumns = [
+  { id: "supplierName", label: "Vendor Name", width: 160, defaultVisible: true, protected: true },
+  { id: "disbursementType", label: "Disbursement Type", width: 155, defaultVisible: true, protected: true },
+  { id: "amount", label: "Amount", width: 110, defaultVisible: true, protected: true },
+  { id: "grossAmount", label: "Gross Amount", width: 110, defaultVisible: true, protected: false },
+  { id: "vatType", label: "VAT Type", width: 112, defaultVisible: true, protected: false },
+  { id: "vatPercent", label: "VAT %", width: 70, defaultVisible: false, protected: false },
+  { id: "vatAmount", label: "VAT Amount", width: 100, defaultVisible: true, protected: false },
+  { id: "netAmount", label: "Net of Value Added Tax", width: 100, defaultVisible: true, protected: false },
+  { id: "atcTreatment", label: "EWT Treatment", width: 100, defaultVisible: true, protected: false },
+  { id: "atcCode", label: "EWT Code", width: 110, defaultVisible: true, protected: false },
+  { id: "atcPercent", label: "EWT %", width: 70, defaultVisible: false, protected: false },
+  { id: "atcAmount", label: "EWT Amount", width: 120, defaultVisible: true, protected: false },
+  { id: "disburseAmount", label: "Net Amount Payable", width: 135, defaultVisible: true, protected: true },
+  { id: "responsibilityCenterName", label: "Responsibility Center", width: 190, defaultVisible: false, protected: false },
+  { id: "particulars", label: "Particulars", width: 220, defaultVisible: true, protected: false },
+  { id: "date", label: "Date", width: 100, defaultVisible: false, protected: false },
+] as const satisfies readonly RequestForPaymentEntryColumnConfig[];
 
-export const RequestForPaymentDefaultVisibleItemColumnIds: RequestForPaymentItemColumnId[] = [
-  ...RequestForPaymentDefaultItemColumnIds.filter(
-    (columnId) => columnId !== "date" && columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenterName" && columnId !== "grossAmount",
-  ),
-];
+export const RequestForPaymentDetailTablePreferencesStorageKey = "gr8books:request-for-payment:detail-table-preferences-v2";
+export const RequestForPaymentDefaultItemColumnIds: RequestForPaymentItemColumnId[] = RequestForPaymentDetailColumns.map(({ id }) => id);
+export const RequestForPaymentDefaultVisibleItemColumnIds: RequestForPaymentItemColumnId[] = RequestForPaymentDetailColumns.filter(
+  ({ defaultVisible }) => defaultVisible,
+).map(({ id }) => id);
+export const RequestForPaymentItemColumnLabels = Object.fromEntries(
+  RequestForPaymentDetailColumns.map(({ id, label }) => [id, label]),
+) as Record<RequestForPaymentItemColumnId, string>;
+export const RequestForPaymentItemColumnWidths = Object.fromEntries(
+  RequestForPaymentDetailColumns.map(({ id, width }) => [id, width]),
+) as Record<RequestForPaymentItemColumnId, number>;
+export const RequestForPaymentFrozenItemColumnIds = new Set<RequestForPaymentItemColumnId>(["supplierName", "disbursementType"]);
+export const RequestForPaymentProtectedItemColumnIds = new Set<RequestForPaymentItemColumnId>(
+  RequestForPaymentDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
+);
 
-export const RequestForPaymentItemColumnLabels: Record<RequestForPaymentItemColumnId, string> = {
-  date: "Date",
-  refType: "Ref Type",
-  refNumber: "Ref Number",
-  particulars: "Particulars",
-  responsibilityCenterCode: "RC Code",
-  responsibilityCenterName: "Responsibility Center",
-  amount: "Gross Amount",
-  atcTreatment: "EWT Treatment",
-  atcPercent: "EWT %",
-  atcAmount: "EWT Amount",
-  grossAmount: "Calculated Gross Amount",
-  totalAmount: "Total Amount",
-};
-
-export const RequestForPaymentItemColumnWidths: Record<RequestForPaymentItemColumnId, number> = {
-  date: 140,
-  refType: 100,
-  refNumber: 150,
-  particulars: 230,
-  responsibilityCenterCode: 150,
-  responsibilityCenterName: 200,
-  amount: 160,
-  atcTreatment: 120,
-  atcPercent: 90,
-  atcAmount: 140,
-  grossAmount: 140,
-  totalAmount: 130,
-};
-
-export const RequestForPaymentProtectedItemColumnIds = new Set<RequestForPaymentItemColumnId>(["particulars", "amount"]);
-
-export const RequestForPaymentRefTypeOptions: AppAdvancedDropdownOption[] = [
-  { label: "PO", name: "Purchase Order", value: "PO" },
-  { label: "APV", name: "Accounts Payable Voucher", value: "APV" },
-  { label: "Billing", name: "Billing Invoice", value: "Billing" },
-  { label: "Expense", name: "Expense Claim", value: "Expense" },
-  { label: "Contract", name: "Contract / Agreement", value: "Contract" },
-  { label: "Manual", name: "Manual Request", value: "Manual" },
-];
-
-export const RequestForPaymentPartyOptions: AppAdvancedDropdownOption[] = [
-  { label: "V100006", name: "All4U Restaurant", value: "V100006" },
-  { label: "S000041", name: "Pacific Office Solutions, Inc.", value: "S000041" },
-  { label: "S000058", name: "Metro Industrial Trading", value: "S000058" },
-  { label: "S000073", name: "Northstar Equipment Supply", value: "S000073" },
-  { label: "E000102", name: "Raymark B. Arsicolo", value: "E000102" },
-  { label: "E000117", name: "Maria L. Dela Cruz", value: "E000117" },
-  { label: "E000145", name: "Jose P. Santos", value: "E000145" },
-];
-
-export const RequestForPaymentResponsibilityCenterLookupOptions: AppAdvancedDropdownOption[] = [
-  { label: "RC-ADM", name: "Administration", value: "RC-ADM" },
-  { label: "RC-OPS", name: "Operations", value: "RC-OPS" },
-  { label: "RC-SAL", name: "Sales", value: "RC-SAL" },
-  { label: "RC-IT", name: "Information Technology", value: "RC-IT" },
-];
-
-export const RequestForPaymentProjectOptions: AppAdvancedDropdownOption[] = [
-  { label: "PRJ-001", name: "Main Office Operations", value: "PRJ-001" },
-  { label: "PRJ-002", name: "Branch Expansion", value: "PRJ-002" },
-  { label: "PRJ-003", name: "IT Infrastructure Upgrade", value: "PRJ-003" },
-];
+// Request for Payment Totals (section 5). Row labels double as the saved row ids.
+export const RequestForPaymentTotalsCustomizationKey = "request-for-payment:visible-totals:v2";
+export const RequestForPaymentTotalsRowLabels = {
+  grossAmount: "Subtotal (Gross Amount)",
+  netOfVat: "Net of Value Added Tax",
+  vat: "Input Value Added Tax",
+  withholding: "Less: Expanded Withholding Tax",
+} as const;
+export const RequestForPaymentTotalsRowOptions = Object.values(RequestForPaymentTotalsRowLabels);
+export const RequestForPaymentTotalsNetPayableLabel = "Net Amount Payable";
 
 export function canEditRequestForPayment(status: RequestForPaymentStatus) {
   return status === RequestForPaymentStatuses.draft;

@@ -1,184 +1,304 @@
-import {
-  RequestForPaymentRefTypeOptions,
-  RequestForPaymentResponsibilityCenterLookupOptions,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import { calculateRequestForPaymentItemTaxFields } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
+import { getRequestForPaymentLineSupplierAutoFill } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentLineTaxData";
 import type {
-  RequestForPaymentActionPageState,
   RequestForPaymentItem,
   RequestForPaymentItemColumnId,
-  RequestForPaymentOpenResponsibilityCenterDrawerHandler,
-  RequestForPaymentRefType,
+  RequestForPaymentItemColumnsParams,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
-import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
-import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
+import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import { ModuleDataEntryDropdownCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryDropdownCell";
 import { ModuleDataEntryInputCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryInputCell";
 import { ModuleDataEntryMoneyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryMoneyCell";
 import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
+import { ModuleDataEntryRemarksCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
 import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
-import { calculateRequestForPaymentItemTax, formatRequestForPaymentAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
+import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
 
-export function createRequestForPaymentItemColumns(
-  page: RequestForPaymentActionPageState,
-  labels: Record<RequestForPaymentItemColumnId, string>,
-  widths: Record<RequestForPaymentItemColumnId, number>,
-  onOpenResponsibilityCenterDrawer?: RequestForPaymentOpenResponsibilityCenterDrawerHandler,
-): Record<RequestForPaymentItemColumnId, ModuleDataEntryColumn<RequestForPaymentItem>> {
-  const text = (
-    id: RequestForPaymentItemColumnId,
-    type: "text" | "date" = "text",
-  ): ModuleDataEntryColumn<RequestForPaymentItem> => ({
-    header: labels[id],
+function isPurchaseTaxTransactionType(transactionType: string) {
+  const normalized = transactionType.trim().toLowerCase();
+  return !normalized || normalized === "purchases" || normalized.includes("purchase") || normalized.includes("disbursement");
+}
+
+/** Payment Request Items columns. Same cells and behavior as the Petty Cash Voucher detail table. */
+export function createRequestForPaymentItemColumns({
+  canAddDisbursementType,
+  canAddResponsibilityCenter,
+  canAddSupplier,
+  columnLabels,
+  columnWidths,
+  disbursementTypeOptions,
+  ewtOptions,
+  hasItemErrors,
+  isReadonly,
+  onDisbursementTypeLookupOpen,
+  onDisbursementTypeSearchChange,
+  onOpenDisbursementTypeDrawer,
+  onOpenResponsibilityCenterDrawer,
+  onOpenSupplierDrawer,
+  onResponsibilityCenterLookupOpen,
+  onResponsibilityCenterSearchChange,
+  onSupplierLookupOpen,
+  onSupplierSearchChange,
+  onTaxLookupOpen,
+  responsibilityCenterOptions,
+  supplierOptions,
+  taxCodes,
+  updateItem,
+  vatOptions,
+}: RequestForPaymentItemColumnsParams): Record<RequestForPaymentItemColumnId, ModuleDataEntryColumn<RequestForPaymentItem>> {
+  const base = (id: RequestForPaymentItemColumnId) => ({
+    header: columnLabels[id],
     id,
-    width: widths[id],
+    width: columnWidths[id],
     widthClassName: "w-auto",
-    renderCell: (row, _index, context) => (
-      <ModuleDataEntryInputCell formattedDate
-        id={context.fieldId}
-        name={context.fieldName}
-        type={type}
-        value={String(row[id] ?? "")}
-        readOnly={page.isReadonly}
-        placeholder=""
-        onChange={(value) => page.updateItem(row.id, { [id]: value })}
-      />
-    ),
   });
 
-  const money = (id: RequestForPaymentItemColumnId): ModuleDataEntryColumn<RequestForPaymentItem> => ({
-    header: labels[id],
-    id,
-    width: widths[id],
-    widthClassName: "w-auto",
-    renderCell: (row, _index, context) => (
-      <ModuleDataEntryMoneyCell
-        id={context.fieldId}
-        name={context.fieldName}
-        value={String(row[id] ?? "")}
-        readOnly={page.isReadonly}
-        placeholder=""
-        onChange={(value) => page.updateItem(row.id, { [id]: value })}
-      />
-    ),
+  const calculated = (id: RequestForPaymentItemColumnId): ModuleDataEntryColumn<RequestForPaymentItem> => ({
+    ...base(id),
+    preserveWidth: true,
+    renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={String(row[id as keyof RequestForPaymentItem] ?? "")} />,
   });
 
-  const dropdown = (
-    id: RequestForPaymentItemColumnId,
-    options: AppAdvancedDropdownOption[],
-    onSelectOption?: (row: RequestForPaymentItem, option: AppAdvancedDropdownOption) => void,
-    addAction?: { label: string; onClick: (row: RequestForPaymentItem) => void },
-  ): ModuleDataEntryColumn<RequestForPaymentItem> => ({
-    header: labels[id],
-    id,
-    width: widths[id],
-    widthClassName: "w-auto",
-    renderCell: (row, _index, context) => (
-      <ModuleDataEntryDropdownCell
-        id={context.fieldId}
-        name={context.fieldName}
-        value={String(row[id] ?? "")}
-        readOnly={page.isReadonly}
-        options={options}
-        placeholder=""
-        searchPlaceholder={`Search ${labels[id]}`}
-        addAction={
-          addAction
-            ? {
-                label: addAction.label,
-                onClick: () => addAction.onClick(row),
-              }
-            : undefined
-        }
-        onChange={(value: string) => {
-          if (onSelectOption) {
-            const found = options.find((opt) => opt.value === value);
-            if (found) {
-              onSelectOption(row, found);
-              return;
-            }
-          }
-          page.updateItem(row.id, { [id]: value });
-        }}
-      />
-    ),
-  });
+  const recalculate = (row: RequestForPaymentItem, updates: Partial<RequestForPaymentItem>) =>
+    updateItem(row.id, { ...updates, ...calculateRequestForPaymentItemTaxFields({ ...row, ...updates }, taxCodes) });
 
   return {
-    date: text("date", "date"),
-    refType: dropdown("refType", RequestForPaymentRefTypeOptions, (row, option) => {
-      page.updateItem(row.id, { refType: option.value as RequestForPaymentRefType });
-    }),
-    refNumber: text("refNumber"),
-    particulars: text("particulars"),
-    responsibilityCenterCode: text("responsibilityCenterCode"),
-    responsibilityCenterName: dropdown(
-      "responsibilityCenterName",
-      RequestForPaymentResponsibilityCenterLookupOptions,
-      (row, option) => {
-        page.updateItem(row.id, {
-          responsibilityCenterCode: option.value,
-          responsibilityCenterName: option.name,
-        });
+    supplierName: {
+      ...base("supplierName"),
+      renderCell: (row, _index, context) => {
+        // Copied PO/APV lines stay on the header payee (enforced again by the server).
+        const isLocked = isReadonly || Boolean(row.sourceModule);
+        return (
+          <ModuleDataEntryDropdownCell
+            id={context.fieldId}
+            name={context.fieldName}
+            value={row.supplierCode || row.supplierName}
+            readOnly={isLocked}
+            options={supplierOptions}
+            placeholder=""
+            searchPlaceholder="Search Vendor Name"
+            title={row.sourceModule ? "Copied lines use the Request for Payment payee." : undefined}
+            addAction={
+              !isLocked && canAddSupplier && onOpenSupplierDrawer
+                ? { label: "Add Vendor", onClick: () => onOpenSupplierDrawer(row.id) }
+                : undefined
+            }
+            onOpen={onSupplierLookupOpen}
+            onSearchChange={onSupplierSearchChange}
+            onChange={(value) => {
+              const selected = supplierOptions.find((option) => option.value === value || option.name === value || option.label === value);
+              const autoFill = getRequestForPaymentLineSupplierAutoFill(selected, row, {
+                responsibilityCenters: responsibilityCenterOptions,
+                vatOptions,
+                ewtOptions,
+                taxCodes,
+              });
+              updateItem(row.id, autoFill);
+            }}
+          />
+        );
       },
-      onOpenResponsibilityCenterDrawer
-        ? {
-            label: "Add Responsibility Center",
-            onClick: (row) => onOpenResponsibilityCenterDrawer(row.id),
-          }
-        : undefined,
-    ),
-    amount: money("amount"),
-    atcTreatment: {
-      ...dropdown("atcTreatment", AtcTreatmentSelectionOptions),
+    },
+    disbursementType: {
+      ...base("disbursementType"),
       renderCell: (row, _index, context) => (
         <ModuleDataEntryDropdownCell
           id={context.fieldId}
           name={context.fieldName}
-          value={row.atcTreatment === "None" ? "" : row.atcTreatment ?? ""}
-          readOnly={page.isReadonly}
+          value={row.disbursementType}
+          readOnly={isReadonly}
+          options={disbursementTypeOptions}
+          placeholder=""
+          searchPlaceholder="Search Disbursement Type"
+          isInvalid={hasItemErrors && !row.disbursementType.trim()}
+          title={hasItemErrors && !row.disbursementType.trim() ? "Disbursement Type is required." : undefined}
+          addAction={
+            !isReadonly && canAddDisbursementType && onOpenDisbursementTypeDrawer
+              ? { label: "Add Disbursement Type", onClick: () => onOpenDisbursementTypeDrawer(row.id) }
+              : undefined
+          }
+          onOpen={onDisbursementTypeLookupOpen}
+          onSearchChange={onDisbursementTypeSearchChange}
+          onChange={(value) => {
+            const selected = disbursementTypeOptions.find((option) => option.value === value || option.name === value || option.label === value);
+            updateItem(row.id, {
+              disbursementType: value,
+              disbursementTypeId: String(selected?.id ?? ""),
+              accountCode: (selected?.accountCode as string) || selected?.label || "",
+              accountTitle: (selected?.accountTitle as string) || selected?.description || "",
+            });
+          }}
+        />
+      ),
+    },
+    amount: {
+      ...base("amount"),
+      renderCell: (row, _index, context) => {
+        const isInvalid = hasItemErrors && (parseAmount(row.amount) ?? 0) <= 0;
+        return (
+          <ModuleDataEntryMoneyCell
+            id={context.fieldId}
+            name={context.fieldName}
+            value={row.amount}
+            readOnly={isReadonly}
+            placeholder=""
+            isInvalid={isInvalid}
+            title={isInvalid ? "Amount must be greater than zero." : undefined}
+            onChange={(value) => recalculate(row, { amount: value })}
+          />
+        );
+      },
+    },
+    vatType: {
+      ...base("vatType"),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.vatType}
+          readOnly={isReadonly}
+          options={vatOptions}
+          placeholder=""
+          searchPlaceholder="Search VAT Type"
+          onOpen={onTaxLookupOpen}
+          onChange={(value) =>
+            recalculate(row, {
+              vatType: value,
+              vatTypeId: String(
+                taxCodes.find(
+                  (taxCode) =>
+                    taxCode.taxCode === value &&
+                    taxCode.taxType.toUpperCase() === "INPUT VAT" &&
+                    isPurchaseTaxTransactionType(taxCode.transactionType),
+                )?.id ?? "",
+              ),
+            })
+          }
+        />
+      ),
+    },
+    // Gross Amount is computed from the entered Amount by the EWT treatment (equal under Inclusive, grossed up under Gross Up).
+    grossAmount: calculated("grossAmount"),
+    vatPercent: calculated("vatPercent"),
+    vatAmount: calculated("vatAmount"),
+    netAmount: calculated("netAmount"),
+    atcTreatment: {
+      ...base("atcTreatment"),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.atcTreatment === "None" ? "" : (row.atcTreatment ?? "")}
+          readOnly={isReadonly}
           options={AtcTreatmentSelectionOptions}
           isSearchable={false}
           menuMinWidth={140}
           placeholder=""
-          onChange={(value) => page.updateItem(row.id, value === "Inclusive" || value === "Gross Up"
-            ? { atcTreatment: value }
-            : { atcTreatment: "None", atcPercent: "" })}
+          onChange={(value) =>
+            recalculate(
+              row,
+              value === "Inclusive" || value === "Gross Up"
+                ? { atcTreatment: value }
+                : { atcTreatment: "None", atcCode: "", atcTaxId: "", atcPercent: "" },
+            )
+          }
         />
       ),
     },
-    atcPercent: {
-      ...money("atcPercent"),
+    atcCode: {
+      ...base("atcCode"),
+      preserveWidth: true,
       renderCell: (row, _index, context) => (
-        <ModuleDataEntryMoneyCell
+        <ModuleDataEntryDropdownCell
           id={context.fieldId}
           name={context.fieldName}
-          value={row.atcPercent ?? ""}
-          readOnly={page.isReadonly || !row.atcTreatment || row.atcTreatment === "None"}
+          value={row.atcCode}
+          readOnly={isReadonly}
+          disabled={!row.atcTreatment || row.atcTreatment === "None"}
+          // Keep the cell white like its neighbours when disabled (no EWT treatment) or read-only.
+          className="[&_.app-advanced-dropdown-control[aria-disabled='true']]:!bg-transparent"
+          options={ewtOptions}
+          optionViewToggle
           placeholder=""
-          onChange={(value) => page.updateItem(row.id, { atcPercent: value })}
+          searchPlaceholder="Search EWT name, code, rate, or description"
+          onOpen={onTaxLookupOpen}
+          onChange={(value) => {
+            if (!row.atcTreatment || row.atcTreatment === "None") return;
+            recalculate(row, {
+              atcCode: value,
+              atcTaxId: String(
+                taxCodes.find(
+                  (taxCode) =>
+                    (taxCode.officialAtcCode || taxCode.taxCode) === value &&
+                    taxCode.taxType.trim().toUpperCase() === "EWT" &&
+                    isPurchaseTaxTransactionType(taxCode.transactionType),
+                )?.id ?? "",
+              ),
+            });
+          }}
         />
       ),
     },
-    atcAmount: {
-      header: labels.atcAmount,
-      id: "atcAmount",
-      width: widths.atcAmount,
-      widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={formatRequestForPaymentAmount(calculateRequestForPaymentItemTax(row).atcAmount)} />,
+    atcPercent: calculated("atcPercent"),
+    atcAmount: calculated("atcAmount"),
+    disburseAmount: calculated("disburseAmount"),
+    responsibilityCenterName: {
+      ...base("responsibilityCenterName"),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.responsibilityCenterCode}
+          readOnly={isReadonly}
+          options={responsibilityCenterOptions}
+          placeholder=""
+          searchPlaceholder="Search Responsibility Center"
+          addAction={
+            !isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer
+              ? { label: "Add Responsibility Center", onClick: () => onOpenResponsibilityCenterDrawer(row.id) }
+              : undefined
+          }
+          onOpen={onResponsibilityCenterLookupOpen}
+          onSearchChange={onResponsibilityCenterSearchChange}
+          onChange={(value) => {
+            const selected = responsibilityCenterOptions.find((option) => option.value === value);
+            updateItem(row.id, {
+              responsibilityCenterCode: String(selected?.value ?? ""),
+              responsibilityCenterName: selected?.name ?? "",
+            });
+          }}
+        />
+      ),
     },
-    grossAmount: {
-      header: labels.grossAmount,
-      id: "grossAmount",
-      width: widths.grossAmount,
-      widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={formatRequestForPaymentAmount(calculateRequestForPaymentItemTax(row).grossAmount)} />,
+    particulars: {
+      ...base("particulars"),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly={isReadonly}
+          dialogTitle="Particulars"
+          placeholder=""
+          value={row.particulars}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => updateItem(row.id, { particulars: value })}
+        />
+      ),
     },
-    totalAmount: {
-      header: labels.totalAmount,
-      id: "totalAmount",
-      width: widths.totalAmount,
-      widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={formatRequestForPaymentAmount(calculateRequestForPaymentItemTax(row).payableAmount)} />,
+    date: {
+      ...base("date"),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryInputCell
+          formattedDate
+          id={context.fieldId}
+          name={context.fieldName}
+          type="date"
+          value={row.date}
+          readOnly={isReadonly}
+          placeholder=""
+          onChange={(value) => updateItem(row.id, { date: value })}
+        />
+      ),
     },
   };
 }

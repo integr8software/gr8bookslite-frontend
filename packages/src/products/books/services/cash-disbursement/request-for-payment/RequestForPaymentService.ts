@@ -1,6 +1,7 @@
 "use client";
 
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { formatRequestForPaymentAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
@@ -79,23 +80,15 @@ const statusToApi: Record<RequestForPaymentStatus, ApiStatus> = {
 };
 
 function mapRecord(dto: RequestForPaymentResponseDto): RequestForPaymentRecord {
-  const items: RequestForPaymentItem[] = (dto.details ?? []).map((rawDetail, index) => {
-    const detail = rawDetail as typeof rawDetail & {
-      sourceModule?: RequestForPaymentSourceModule | null;
-      sourceRecordId?: string | null;
-      sourceDetailId?: string | null;
-      sourceTransactionNoSnapshot?: string | null;
-      sourcePartyCodeSnapshot?: string | null;
-      sourcePartyNameSnapshot?: string | null;
-      sourceCurrencyCodeSnapshot?: string | null;
-      sourceAmountSnapshot?: number | null;
-    };
+  const items: RequestForPaymentItem[] = (dto.details ?? []).map((detail, index) => {
+    const nullable = detail as typeof detail & Record<string, string | number | null | undefined>;
+    const text = (key: string) => (nullable[key] == null ? "" : String(nullable[key]));
+    const money = (value: number | null | undefined) => formatRequestForPaymentAmount(Number(value ?? 0));
+    const percent = (value: number | null | undefined) => (Number(value ?? 0) ? `${formatRequestForPaymentAmount(Number(value))}%` : "");
     return {
       id: detail.id ?? `item-${index + 1}`,
       date: detail.date ?? "",
-      refType: (detail.refType ?? "Manual") as RequestForPaymentItem["refType"],
-      refNumber: detail.refNumber ?? "",
-      sourceModule: detail.sourceModule ?? undefined,
+      sourceModule: (detail.sourceModule ?? undefined) as RequestForPaymentItem["sourceModule"],
       sourceRecordId: detail.sourceRecordId ?? undefined,
       sourceDetailId: detail.sourceDetailId ?? undefined,
       sourceTransactionNoSnapshot: detail.sourceTransactionNoSnapshot ?? undefined,
@@ -106,12 +99,27 @@ function mapRecord(dto: RequestForPaymentResponseDto): RequestForPaymentRecord {
       particulars: detail.particulars ?? "",
       responsibilityCenterCode: detail.responsibilityCenterCode ?? "",
       responsibilityCenterName: detail.responsibilityCenter ?? "",
-      amount: String(detail.amount ?? 0),
+      partyId: text("partyId") || undefined,
+      supplierCode: text("supplierCode") || dto.partyCode || "",
+      supplierName: text("supplierName") || dto.partyName || "",
+      disbursementType: text("disbursementType"),
+      disbursementTypeId: text("disbursementTypeId") || undefined,
+      accountCode: text("accountCode"),
+      accountTitle: text("accountTitle"),
+      vatType: text("vatType"),
+      vatTypeId: text("vatTypeId") || undefined,
+      atcCode: text("atcCode"),
+      atcTaxId: text("atcId") || undefined,
+      amount: money(detail.amount),
       atcTreatment: (detail.atcTreatment as RequestForPaymentItem["atcTreatment"]) ?? "None",
-      atcPercent: String(detail.atcPercent ?? 0),
-      atcAmount: String(detail.atcAmount ?? 0),
-      grossAmount: String(detail.grossAmount ?? detail.amount ?? 0),
-      totalAmount: String(detail.totalAmount ?? detail.amount ?? 0),
+      vatPercent: percent(detail.vatPercent),
+      vatAmount: money(detail.vatAmount),
+      netAmount: money(detail.netOfVatAmount ?? detail.grossAmount ?? detail.amount),
+      atcPercent: percent(detail.atcPercent),
+      atcAmount: money(detail.atcAmount),
+      grossAmount: money(detail.grossAmount ?? detail.amount),
+      disburseAmount: money(detail.totalAmount ?? detail.amount),
+      availableAmount: detail.availableAmount ?? undefined,
       remarks: detail.remarks ?? "",
     };
   });
@@ -132,6 +140,7 @@ function mapRecord(dto: RequestForPaymentResponseDto): RequestForPaymentRecord {
     bankName: dto.bankName ?? "",
     toBank: dto.toBank ?? "",
     toAccountNo: dto.toAccountNo ?? "",
+    allowPartialPayments: dto.allowPartialPayments ?? false,
     responsibilityCenter: dto.responsibilityCenter ?? "",
     responsibilityCenterCode: dto.responsibilityCenterCode ?? "",
     projectCode: dto.projectCode ?? "",
@@ -162,6 +171,11 @@ function mapRecord(dto: RequestForPaymentResponseDto): RequestForPaymentRecord {
     bankAccountNo: dto.bankAccountNo ?? "",
     toBank: dto.toBank ?? "",
     toAccountNo: dto.toAccountNo ?? "",
+    allowPartialPayments: dto.allowPartialPayments ?? false,
+    allowedVoucherTypes: dto.allowedVoucherTypes ?? ["CV", "DV"],
+    reservedAmount: Number(dto.reservedAmount ?? 0),
+    paidAmount: Number(dto.paidAmount ?? 0),
+    balanceAmount: Number(dto.balanceAmount ?? dto.amount ?? 0),
     amount: Number(dto.amount ?? 0),
     currency: dto.currencyCode,
     remarks: dto.remarks ?? "",
@@ -190,6 +204,7 @@ function toPayload(values: RequestForPaymentFormValues, status: RequestForPaymen
     bankName: values.bankName,
     toBank: values.toBank,
     toAccountNo: values.toAccountNo,
+    allowPartialPayments: values.allowPartialPayments,
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
     projectCode: values.projectCode,
@@ -199,23 +214,35 @@ function toPayload(values: RequestForPaymentFormValues, status: RequestForPaymen
     remarks: values.remarks,
     status: statusToApi[status],
     details: values.items
-      .filter((item) => item.particulars.trim() || item.refNumber.trim() || item.amount.trim())
-      .map((item, index) => ({
-        lineNumber: index + 1,
-        date: item.date || undefined,
-        refType: item.refType,
-        refNumber: item.refNumber,
-        sourceModule: item.sourceModule,
-        sourceRecordId: item.sourceRecordId,
-        sourceDetailId: item.sourceDetailId,
-        particulars: item.particulars,
-        responsibilityCenterCode: item.responsibilityCenterCode,
-        responsibilityCenter: item.responsibilityCenterName,
-        amount: parseMoneyNumberInput(item.amount),
-        atcTreatment: item.atcTreatment ?? "None",
-        atcPercent: parseMoneyNumberInput(item.atcPercent ?? "0"),
-        remarks: item.remarks,
-      })),
+      .filter((item) => item.sourceModule || item.particulars.trim() || item.disbursementType.trim() || parseMoneyNumberInput(item.amount) > 0)
+      .map((item, index) => {
+        const vatTypeId = Number(item.vatTypeId);
+        const atcId = Number(item.atcTaxId);
+        const hasAtc = (item.atcTreatment ?? "None") !== "None";
+        return {
+          lineNumber: index + 1,
+          date: item.date || undefined,
+          sourceModule: item.sourceModule,
+          sourceRecordId: item.sourceRecordId,
+          sourceDetailId: item.sourceDetailId,
+          particulars: item.particulars,
+          responsibilityCenterCode: item.responsibilityCenterCode,
+          responsibilityCenter: item.responsibilityCenterName,
+          // Copied lines are always on the header payee; the server enforces it.
+          partyId: item.sourceModule ? undefined : item.partyId || undefined,
+          supplierCode: item.sourceModule ? undefined : item.supplierCode || undefined,
+          supplierName: item.sourceModule ? undefined : item.supplierName || undefined,
+          disbursementTypeId: item.disbursementTypeId || undefined,
+          disbursementType: item.disbursementType || undefined,
+          vatTypeId: Number.isInteger(vatTypeId) && vatTypeId > 0 ? vatTypeId : undefined,
+          vatType: item.vatType || undefined,
+          atcId: hasAtc && Number.isInteger(atcId) && atcId > 0 ? atcId : undefined,
+          atcCode: hasAtc ? item.atcCode || undefined : undefined,
+          amount: parseMoneyNumberInput(item.amount),
+          atcTreatment: item.atcTreatment ?? "None",
+          remarks: item.remarks,
+        };
+      }),
   };
 }
 

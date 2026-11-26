@@ -36,7 +36,7 @@ export function AdvancesToSuppliersApprovalAuditSection({ page }: { page: Advanc
       <ModuleApprovalAuditPanel
         compact
         layout="three-column"
-        moduleName="Advances to Suppliers"
+        moduleName="Advances to Supplier"
         recordId={record?.id} isUnsaved={!record?.id}
         attachments={<AdvancesToSuppliersFileAttachmentFields page={page} />}
         approvalDetails={

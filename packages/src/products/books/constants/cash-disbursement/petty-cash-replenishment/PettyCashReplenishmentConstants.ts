@@ -1,3 +1,4 @@
+import type { ColumnOrderState, SortingState } from "@tanstack/react-table";
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
   PettyCashReplenishmentActionMode,
@@ -22,8 +23,7 @@ export const PettyCashReplenishmentActionModes = {
 export const PettyCashReplenishmentStorageKey = "cash-disbursement-petty-cash-replenishment-records";
 export const PettyCashReplenishmentPaginationStorageKey = "cash-disbursement-petty-cash-replenishment-table";
 export const PettyCashReplenishmentDetailTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:detail-table-preferences-v3";
-export const PettyCashReplenishmentAccountingTablePreferencesStorageKey =
-  "gr8books:petty-cash-replenishment:accounting-table-preferences";
+export const PettyCashReplenishmentAccountingTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:accounting-table-preferences";
 export const PettyCashReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
@@ -118,7 +118,11 @@ export function canDisapprovePettyCashReplenishment(status: PettyCashReplenishme
 }
 
 export function canReturnToDraftPettyCashReplenishment(status: PettyCashReplenishmentStatus, hasApprovalSetup = true) {
-  return status === PettyCashReplenishmentStatuses.ForApproval || status === PettyCashReplenishmentStatuses.Disapproved || (!hasApprovalSetup && status === PettyCashReplenishmentStatuses.Saved);
+  return (
+    status === PettyCashReplenishmentStatuses.ForApproval ||
+    status === PettyCashReplenishmentStatuses.Disapproved ||
+    (!hasApprovalSetup && status === PettyCashReplenishmentStatuses.Saved)
+  );
 }
 
 export function canUncancelPettyCashReplenishment(status: PettyCashReplenishmentStatus, hasApprovalSetup = true) {
@@ -193,9 +197,10 @@ export function getPettyCashReplenishmentStatusDialogCopy(
     return {
       confirmLabel: "Return to Draft",
       cancelLabel,
-      description: currentStatus === PettyCashReplenishmentStatuses.Saved
-        ? "This saved transaction will return to Draft so you can edit it again."
-        : "This transaction will be withdrawn from approval so you can edit and submit it again.",
+      description:
+        currentStatus === PettyCashReplenishmentStatuses.Saved
+          ? "This saved transaction will return to Draft so you can edit it again."
+          : "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
       pendingLabel: "Returning to Draft...",
       title: "Return Petty Cash Replenishment to Draft?",
@@ -278,9 +283,7 @@ export const PettyCashReplenishmentRecordStatuses = [
   PettyCashReplenishmentStatuses.Cancelled,
 ] as const satisfies readonly PettyCashReplenishmentStatus[];
 
-export const EditablePettyCashReplenishmentStatuses: readonly PettyCashReplenishmentStatus[] = [
-  PettyCashReplenishmentStatuses.Draft,
-];
+export const EditablePettyCashReplenishmentStatuses: readonly PettyCashReplenishmentStatus[] = [PettyCashReplenishmentStatuses.Draft];
 
 export const PettyCashReplenishmentAllStatusFilter = "all";
 
@@ -377,3 +380,8 @@ export const PettyCashReplenishmentProtectedAccountingColumnIds = new Set<PettyC
 export function canEditPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
   return EditablePettyCashReplenishmentStatuses.includes(status);
 }
+
+export const PettyCashReplenishmentTablePreferencesStorageKey = "gr8booksneo:petty-cash-replenishment:table-preferences";
+export const PettyCashReplenishmentTablePreferencesModuleKey = "cash-disbursement:petty-cash-replenishment";
+export const PettyCashReplenishmentDefaultColumnOrder: ColumnOrderState = Object.keys(PettyCashReplenishmentColumnLabels);
+export const PettyCashReplenishmentDefaultSorting: SortingState = [];

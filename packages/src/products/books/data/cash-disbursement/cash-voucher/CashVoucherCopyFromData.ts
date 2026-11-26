@@ -6,6 +6,7 @@ import type { PettyCashReplenishmentCopyFromCandidate } from "@gr8books/frontend
 import type { RevolvingFundReplenishmentCopyFromCandidate } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
 import type { JournalVoucherCopyFromCandidate } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
+import type { RequestForPaymentVoucherCandidate } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentVoucherSourceService";
 
 export const PaymentVoucherCopyPrefixes = {
   AccountsPayableVoucher: "APV",
@@ -16,6 +17,7 @@ export const PaymentVoucherCopyPrefixes = {
   PettyCashReplenishment: "PCR",
   PettyCashVoucher: "PCV",
   PurchaseOrder: "PO",
+  RequestForPayment: "RFP",
   RevolvingFund: "RF",
   RevolvingFundReplenishment: "RFR",
 } as const;
@@ -92,6 +94,7 @@ export function buildPaymentVoucherCopyFromRecords({
   copiedReferences,
   journalVouchers = [],
   pettyCashReplenishments,
+  requestsForPayment = [],
   revolvingFundReplenishments,
 }: {
   accountsPayableVouchers: AccountsPayableVoucherCopyFromCandidate[];
@@ -101,6 +104,7 @@ export function buildPaymentVoucherCopyFromRecords({
   copiedReferences: Set<string>;
   journalVouchers?: JournalVoucherCopyFromCandidate[];
   pettyCashReplenishments: PettyCashReplenishmentCopyFromCandidate[];
+  requestsForPayment?: RequestForPaymentVoucherCandidate[];
   revolvingFundReplenishments: RevolvingFundReplenishmentCopyFromCandidate[];
 }): AppCopyFromRecord[] {
   return [
@@ -153,6 +157,15 @@ export function buildPaymentVoucherCopyFromRecords({
       copiedReferences,
       prefix: PaymentVoucherCopyPrefixes.RevolvingFundReplenishment,
       source: "Revolving Fund Replenishment",
+    }),
+    ...buildCashDisbursementCopyRecordSet({
+      candidates: requestsForPayment,
+      copiedReferences,
+      getAmount: (request) => request.availableAmount,
+      // Copied lines carry RFP-DETAIL:<line id>; any of the request's lines already present marks it added.
+      isAlreadyAdded: (request) => request.details.some((line) => copiedReferences.has(line.referenceId)),
+      prefix: PaymentVoucherCopyPrefixes.RequestForPayment,
+      source: "Request for Payment",
     }),
   ];
 }

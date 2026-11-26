@@ -7,241 +7,96 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
-import { addDays, todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
-import { calculateAtcTreatmentAmounts } from "@gr8books/frontend/shared/data/tax/TaxData";
+import { addDays, todayDateValue, toManilaStartOfDayIso } from "@gr8books/frontend/shared/utils/date.util";
+import { calculateDisbursementLineTaxFields } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/DisbursementLineTaxData";
+import { PurchaseOrderHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
+import { AccountsPayableVoucherHref } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
+import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 
-function createSeed(
-  id: string,
-  transactionNo: string,
-  documentDate: string,
-  dateNeeded: string,
-  partyCode: string,
-  partyName: string,
-  paymentTypeName: string,
-  responsibilityCenterCode: string,
-  responsibilityCenterName: string,
-  amount: number,
-  remarks: string,
-  status: RequestForPaymentStatus,
-  items: RequestForPaymentItem[],
-): RequestForPaymentRecord {
-  return {
-    id,
-    transactionNo,
-    documentDate,
-    dateNeeded,
-    partyCode,
-    partyName,
-    paymentTypeName,
-    responsibilityCenterCode,
-    responsibilityCenterName,
-    amount,
-    currency: "PHP",
-    remarks,
-    status,
-    createdBy: "Raymark B. Arsicolo",
-    createdAt: `${documentDate}T08:30:00.000Z`,
-    updatedBy: "Raymark B. Arsicolo",
-    updatedAt: `${documentDate}T09:15:00.000Z`,
-    formValues: {
-      transactionNo,
-      documentDate,
-      dateNeeded,
-      status,
-      partyCode,
-      partyName,
-      paymentTypeId: "",
-      paymentTypeName,
-      responsibilityCenter: responsibilityCenterName,
-      responsibilityCenterCode,
-      projectCode: "PRJ-001",
-      projectName: "Main Office Operations",
-      currency: "PHP",
-      exchangeRate: "1.00",
-      remarks,
-      items,
-      attachments: [],
-    },
-  };
-}
+export type RequestForPaymentHeaderPayee = { partyCode?: string; partyName?: string };
 
-export const RequestForPaymentSeedRecords: RequestForPaymentRecord[] = [
-  createSeed(
-    "1",
-    "RFP-000005",
-    "2026-02-24",
-    "2026-03-02",
-    "S000041",
-    "Pacific Office Solutions, Inc.",
-    "Bank Transfer",
-    "RC-IT",
-    "Information Technology",
-    125000,
-    "Payment request for server equipment and annual license renewal",
-    RequestForPaymentStatuses.forApproval,
-    [
-      {
-        id: "rfp-item-1",
-        date: "2026-02-24",
-        refType: "PO",
-        refNumber: "PO-2026-0089",
-        particulars: "Hardware equipment batch 1",
-        responsibilityCenterCode: "RC-IT",
-        responsibilityCenterName: "Information Technology",
-        amount: "75,000.00",
-      },
-      {
-        id: "rfp-item-2",
-        date: "2026-02-24",
-        refType: "Billing",
-        refNumber: "BIL-99402",
-        particulars: "Data center colocation fee",
-        responsibilityCenterCode: "RC-IT",
-        responsibilityCenterName: "Information Technology",
-        amount: "35,000.00",
-      },
-      {
-        id: "rfp-item-3",
-        date: "2026-02-24",
-        refType: "Expense",
-        refNumber: "EXP-10492",
-        particulars: "Cabling and onsite setup",
-        responsibilityCenterCode: "RC-OPS",
-        responsibilityCenterName: "Operations",
-        amount: "15,000.00",
-      },
-    ],
-  ),
-  createSeed(
-    "2",
-    "RFP-000004",
-    "2026-02-20",
-    "2026-02-27",
-    "S000058",
-    "Metro Industrial Trading",
-    "Check",
-    "RC-OPS",
-    "Operations",
-    48500,
-    "Facility maintenance supplies and HVAC inspection payment",
-    RequestForPaymentStatuses.approved,
-    [
-      {
-        id: "rfp-item-4",
-        date: "2026-02-20",
-        refType: "PO",
-        refNumber: "PO-2026-0074",
-        particulars: "Warehouse spare parts and air filters",
-        responsibilityCenterCode: "RC-OPS",
-        responsibilityCenterName: "Operations",
-        amount: "32,500.00",
-      },
-      {
-        id: "rfp-item-5",
-        date: "2026-02-20",
-        refType: "Billing",
-        refNumber: "INV-44102",
-        particulars: "Quarterly HVAC servicing labor charge",
-        responsibilityCenterCode: "RC-OPS",
-        responsibilityCenterName: "Operations",
-        amount: "16,000.00",
-      },
-    ],
-  ),
-  createSeed(
-    "3",
-    "RFP-000003",
-    "2026-02-15",
-    "2026-02-22",
-    "V100006",
-    "All4U Restaurant",
-    "Cash",
-    "RC-ADM",
-    "Administration",
-    8650,
-    "Staff quarterly alignment lunch catering",
-    RequestForPaymentStatuses.draft,
-    [
-      {
-        id: "rfp-item-6",
-        date: "2026-02-15",
-        refType: "Expense",
-        refNumber: "EXP-09821",
-        particulars: "Catering package for 35 pax",
-        responsibilityCenterCode: "RC-ADM",
-        responsibilityCenterName: "Administration",
-        amount: "8,650.00",
-      },
-    ],
-  ),
-  createSeed(
-    "4",
-    "RFP-000002",
-    "2026-02-10",
-    "2026-02-14",
-    "S000073",
-    "Northstar Equipment Supply",
-    "Check",
-    "RC-OPS",
-    "Operations",
-    62000,
-    "Disapproved requisition due to missing quotation attachment",
-    RequestForPaymentStatuses.disapproved,
-    [
-      {
-        id: "rfp-item-7",
-        date: "2026-02-10",
-        refType: "Manual",
-        refNumber: "REQ-0012",
-        particulars: "Electric pallet jack repair parts",
-        responsibilityCenterCode: "RC-OPS",
-        responsibilityCenterName: "Operations",
-        amount: "62,000.00",
-      },
-    ],
-  ),
-  createSeed(
-    "5",
-    "RFP-000001",
-    "2026-02-01",
-    "2026-02-08",
-    "S000041",
-    "Pacific Office Solutions, Inc.",
-    "Bank Transfer",
-    "RC-ADM",
-    "Administration",
-    18200,
-    "Cancelled payment request - consolidated into RFP-000005",
-    RequestForPaymentStatuses.cancelled,
-    [
-      {
-        id: "rfp-item-8",
-        date: "2026-02-01",
-        refType: "Billing",
-        refNumber: "BIL-90112",
-        particulars: "Monthly copier rental",
-        responsibilityCenterCode: "RC-ADM",
-        responsibilityCenterName: "Administration",
-        amount: "18,200.00",
-      },
-    ],
-  ),
-];
-
-export function createBlankRequestForPaymentItem(): RequestForPaymentItem {
+/** New lines start with the header payee as their Supplier/Payee. */
+export function createBlankRequestForPaymentItem(headerPayee: RequestForPaymentHeaderPayee = {}): RequestForPaymentItem {
   return {
     id: `rfp-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     date: todayDateValue(),
-    refType: "Manual",
-    refNumber: "",
     particulars: "",
     responsibilityCenterCode: "",
     responsibilityCenterName: "",
+    supplierCode: headerPayee.partyCode ?? "",
+    supplierName: headerPayee.partyName ?? "",
+    disbursementType: "",
+    vatType: "",
+    atcCode: "",
     amount: "",
     atcTreatment: "None",
-    atcPercent: "0",
+    vatPercent: "",
+    vatAmount: "0.00",
+    netAmount: "0.00",
+    atcPercent: "",
+    atcAmount: "0.00",
+    grossAmount: "0.00",
+    disburseAmount: "0.00",
     remarks: "",
   };
+}
+
+function hasRequestForPaymentItemData(item: RequestForPaymentItem, headerPayee: RequestForPaymentHeaderPayee) {
+  const isHeaderPayee = item.supplierCode === (headerPayee.partyCode ?? "") && item.supplierName === (headerPayee.partyName ?? "");
+  return Boolean(
+    item.sourceModule ||
+      item.disbursementType.trim() ||
+      item.particulars.trim() ||
+      item.vatType.trim() ||
+      item.atcCode.trim() ||
+      item.responsibilityCenterName.trim() ||
+      parseMoneyNumberInput(item.amount) > 0 ||
+      (!isHeaderPayee && (item.supplierCode.trim() || item.supplierName.trim())),
+  );
+}
+
+function isRequestForPaymentItemComplete(item: RequestForPaymentItem) {
+  return Boolean(item.disbursementType.trim() && item.supplierName.trim() && item.particulars.trim() && parseMoneyNumberInput(item.amount) > 0);
+}
+
+/** Row clearing used by the item table menu; mirrors clearPettyCashVoucherItems. */
+export function clearRequestForPaymentItems(
+  items: RequestForPaymentItem[],
+  action: ModuleDataEntryClearAction,
+  headerPayee: RequestForPaymentHeaderPayee,
+) {
+  const nextItems =
+    action === "all"
+      ? []
+      : items.filter((item) => {
+          const hasData = hasRequestForPaymentItemData(item, headerPayee);
+          if (action === "with-data") return !hasData;
+          if (action === "incomplete") return isRequestForPaymentItemComplete(item);
+          return hasData;
+        });
+  return nextItems.length > 0 ? nextItems : [createBlankRequestForPaymentItem(headerPayee)];
+}
+
+/**
+ * Keeps lines on the header payee when it changes: copied lines always follow it, and
+ * manual lines follow it while they still show the previous header payee or no payee.
+ */
+export function syncRequestForPaymentItemsWithPayee(
+  items: RequestForPaymentItem[],
+  previous: RequestForPaymentHeaderPayee,
+  next: RequestForPaymentHeaderPayee,
+) {
+  return items.map((item) => {
+    const followsHeader =
+      Boolean(item.sourceModule) ||
+      (!item.supplierCode && !item.supplierName) ||
+      (item.supplierCode === (previous.partyCode ?? "") && item.supplierName === (previous.partyName ?? ""));
+    return followsHeader
+      ? { ...item, partyId: undefined, supplierCode: next.partyCode ?? "", supplierName: next.partyName ?? "" }
+      : item;
+  });
 }
 
 export function createRequestForPaymentFormValues(
@@ -278,12 +133,13 @@ export function createRequestForPaymentFormValues(
       bankAccountNo: record.bankAccountNo ?? "",
       toBank: record.toBank ?? "",
       toAccountNo: record.toAccountNo ?? "",
+      allowPartialPayments: record.allowPartialPayments ?? false,
       currency: record.currency || baseCurrencyCode,
       exchangeRate: "1.00",
       remarks: record.remarks,
       items: [
         {
-          ...createBlankRequestForPaymentItem(),
+          ...createBlankRequestForPaymentItem({ partyCode: record.partyCode, partyName: record.partyName }),
           date: record.documentDate,
           amount: formatMoneyNumberDisplayValue(String(record.amount)),
           particulars: record.remarks,
@@ -301,7 +157,8 @@ export function createRequestForPaymentFormValues(
   return {
     transactionNo,
     documentDate: today,
-    dateNeeded: nextWeek ? nextWeek.toISOString().slice(0, 10) : today,
+    // Date Needed is a date and time; the default is 00:00 Manila time one week after today.
+    dateNeeded: toManilaStartOfDayIso(nextWeek ? nextWeek.toISOString().slice(0, 10) : today),
     status: RequestForPaymentStatuses.open,
     partyCode: "",
     partyName: "",
@@ -318,6 +175,7 @@ export function createRequestForPaymentFormValues(
     bankAccountNo: "",
     toBank: "",
     toAccountNo: "",
+    allowPartialPayments: false,
     currency: baseCurrencyCode,
     exchangeRate: "1.00",
     remarks: "",
@@ -326,39 +184,62 @@ export function createRequestForPaymentFormValues(
   };
 }
 
-export function calculateRequestForPaymentItemTax(item: RequestForPaymentItem) {
-  return calculateAtcTreatmentAmounts(
-    parseMoneyNumberInput(item.amount),
-    parseMoneyNumberInput(item.atcPercent ?? "0"),
-    0,
-    item.atcTreatment ?? "None",
-  );
+/**
+ * Screen preview of a line's VAT and EWT amounts, using the calculation shared with
+ * Petty Cash Voucher. The backend recalculates the same figures on save.
+ */
+export function calculateRequestForPaymentItemTaxFields(
+  item: Pick<RequestForPaymentItem, "amount" | "vatType" | "atcCode" | "atcTreatment">,
+  taxCodes: AlphanumericTaxCode[] = [],
+) {
+  return calculateDisbursementLineTaxFields(item.amount, item.vatType, item.atcCode, taxCodes, item.atcTreatment ?? "None");
 }
 
 export function calculateRequestForPaymentTotals(items: RequestForPaymentItem[]) {
-  const totalAmount = items.reduce((sum, item) => sum + calculateRequestForPaymentItemTax(item).payableAmount, 0);
+  const sum = (field: "amount" | "grossAmount" | "netAmount" | "vatAmount" | "atcAmount" | "disburseAmount") =>
+    Math.round(items.reduce((total, item) => total + parseMoneyNumberInput(item[field]), 0) * 100) / 100;
+  const disburseAmount = sum("disburseAmount");
   return {
-    totalAmount,
+    amount: sum("amount"),
+    grossAmount: sum("grossAmount"),
+    netAmount: sum("netAmount"),
+    vatAmount: sum("vatAmount"),
+    atcAmount: sum("atcAmount"),
+    disburseAmount,
+    /** Net amount payable; the header amount of the request. */
+    totalAmount: disburseAmount,
     totalItems: items.length,
   };
 }
 
-export function createRequestForPaymentReferenceRows(items: RequestForPaymentItem[]) {
-  const sourceLabels: Record<RequestForPaymentItem["refType"], string> = {
-    PO: "Purchase Order",
-    APV: "Accounts Payable Voucher",
-    Billing: "Billing Invoice",
-    Expense: "Expense Claim",
-    Contract: "Contract / Agreement",
-    Manual: "Manual Request",
-  };
-  return items
-    .filter((item) => item.refType !== "Manual" && item.refNumber.trim())
-    .map((item) => ({
-      moduleRefNo: item.refNumber.trim(),
-      sourceModule: sourceLabels[item.refType],
-      referenceDate: item.date || undefined,
-    }));
+const RequestForPaymentSourceLabels: Record<NonNullable<RequestForPaymentItem["sourceModule"]>, string> = {
+  PO: "Purchase Order",
+  APV: "Accounts Payable Voucher",
+};
+
+/** Reference Information rows, one per copied source document (Cash Advance pattern). */
+export function createRequestForPaymentReferenceRows(items: RequestForPaymentItem[]): ModuleReferenceRow[] {
+  const rows = new Map<string, { row: ModuleReferenceRow; amount: number }>();
+  items.forEach((item) => {
+    if (!item.sourceModule || !item.sourceRecordId) return;
+    const key = `${item.sourceModule}:${item.sourceRecordId}`;
+    const amount = item.sourceAmountSnapshot ?? 0;
+    const existing = rows.get(key);
+    if (existing) {
+      existing.amount += amount;
+      return;
+    }
+    rows.set(key, {
+      amount,
+      row: {
+        moduleRefNo: item.sourceTransactionNoSnapshot || key,
+        sourceModule: RequestForPaymentSourceLabels[item.sourceModule],
+        referenceDate: item.date || undefined,
+        href: `${item.sourceModule === "PO" ? PurchaseOrderHref : AccountsPayableVoucherHref}/view/${item.sourceRecordId}`,
+      },
+    });
+  });
+  return [...rows.values()].map(({ row, amount }) => ({ ...row, amount: formatAmount(amount) }));
 }
 
 export function formatRequestForPaymentAmount(value: number) {

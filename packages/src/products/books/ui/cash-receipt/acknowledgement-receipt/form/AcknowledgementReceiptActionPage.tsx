@@ -57,6 +57,7 @@ import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { AcknowledgementReceiptProcessTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/acknowledgement-receipt/form/AcknowledgementReceiptProcessTracker";
 import { useAcknowledgementReceiptLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-receipt/acknowledgement-receipt/useAcknowledgementReceiptWorkflowSources";
+import { getCashPaymentType, isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 type AcknowledgementReceiptActionPageProps<
   TReceipt = Parameters<typeof useAcknowledgementReceiptActionForm>[3] extends AcknowledgementReceiptModuleConfig<infer TConfigReceipt>
@@ -105,7 +106,11 @@ function AcknowledgementReceiptActionInner<TReceipt>({
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId, "AR"),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add" && Boolean(sourceCaNo),
   });
-  const refundCopyRecords = useMemo(() => (refundCandidatesQuery.data ?? []).map(mapCashAdvanceRefundCopyRecord), [refundCandidatesQuery.data]);
+  const paymentTypeRecords = usePaymentTypeStore((state) => state.paymentTypes);
+  const refundCopyRecords = useMemo(() => {
+    const cashPaymentType = getCashPaymentType(paymentTypeRecords);
+    return (refundCandidatesQuery.data ?? []).map((candidate) => mapCashAdvanceRefundCopyRecord(candidate, cashPaymentType));
+  }, [paymentTypeRecords, refundCandidatesQuery.data]);
   const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...refundCopyRecords, ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : [])];
   const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), "Cash Advance Refund", ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : [])];
   // Add mode has no recordId until navigation; without the saved id the refetched CA settlement counts this receipt twice (flashes Over-Returned).
@@ -133,9 +138,12 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   useEffect(() => {
     if (!sourceServiceInvoiceId || !serviceInvoiceSource.isFetched || appliedServiceInvoiceRef.current === sourceServiceInvoiceId) return;
     appliedServiceInvoiceRef.current = sourceServiceInvoiceId;
-    if (serviceInvoiceSource.copyRecord) receiptForm.applyCopyFrom([serviceInvoiceSource.copyRecord.id]);
+    if (serviceInvoiceSource.copyRecord) {
+      receiptForm.applyCopyFrom([serviceInvoiceSource.copyRecord.id]);
+      receiptForm.updateField("serviceInvoiceId", sourceServiceInvoiceId);
+    }
     else toast.error(serviceInvoiceSource.isUnposted ? "Post the Service Invoice before preparing a receipt." : "Could not load the Service Invoice.");
-  }, [sourceServiceInvoiceId, serviceInvoiceSource.copyRecord, serviceInvoiceSource.isFetched, serviceInvoiceSource.isUnposted, receiptForm.applyCopyFrom]);
+  }, [sourceServiceInvoiceId, serviceInvoiceSource.copyRecord, serviceInvoiceSource.isFetched, serviceInvoiceSource.isUnposted, receiptForm.applyCopyFrom, receiptForm.updateField]);
   useEffect(() => {
     if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || !refundCandidatesQuery.isFetchedAfterMount || refundCandidatesQuery.isFetching || autoCopiedRefundRef.current === sourceCaNo) return;
     if (receiptForm.restoredLocalDraftRef.current || receiptForm.values.cashAdvanceRefundNo?.toLowerCase() === sourceCaNo.toLowerCase()) {
@@ -163,7 +171,9 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   const bankStore = useBankMasterfileStore();
   const cashAccountsQuery = useCashVoucherDefaultAccounts();
   const selectedSettlementBank = bankStore.banks.find((bank) => bank.id === receiptForm.values.fromBank);
-  const isCashPayment = receiptForm.values.paymentType.trim().toLowerCase() === "cash";
+  const isCashPayment = isCashPaymentClassification(
+    paymentTypeStore.paymentTypes.find((record) => record.id === receiptForm.values.paymentId)?.type ?? receiptForm.values.paymentClassification,
+  );
   const resolvedSettlementAccount = isCashPayment ? cashAccountsQuery.data?.defaultCashAccount : selectedSettlementBank;
   const settlementAccount = useMemo(() => ({
     accountCode: resolvedSettlementAccount?.accountCode ?? receiptForm.values.settlementAccountCode ?? "",
@@ -302,15 +312,15 @@ function AcknowledgementReceiptActionInner<TReceipt>({
           />
         </TransactionSection>
         <TransactionTotalsSummary
-          customizationKey="acknowledgement-receipt:visible-totals"
+          customizationKey="acknowledgement-receipt:visible-totals:v2"
           className="[&_dt]:text-black [&_dd]:text-black"
           number={5 + caSectionOffset}
           title="Acknowledgement Receipt Totals"
           rows={[
             { label: "Subtotal (Gross Amount)", value: formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt) },
-            { label: "Net of VAT", value: formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
-            { label: "Output VAT", value: formatAcknowledgementReceiptAmount(receiptTotals.vat) },
-            { label: "Less: Withholding Tax", value: `− ${formatAcknowledgementReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Net of Value Added Tax", value: formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
+            { label: "Output Value Added Tax", value: formatAcknowledgementReceiptAmount(receiptTotals.vat) },
+            { label: "Less: Creditable Withholding Tax", value: `− ${formatAcknowledgementReceiptAmount(receiptTotals.ewt)}` },
           ]}
           totalLabel="Total Amount Received"
           totalValue={formatAcknowledgementReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
@@ -427,9 +437,8 @@ function createPartyOptions(records: PartyInformationRecord[]): AppAdvancedDropd
 
 function createPaymentTypeOptions(records: PaymentTypeRecord[]): AppAdvancedDropdownOption[] {
   return [
-    { label: "Cash", name: "Cash", value: "cash" },
     ...records
-      .filter((record) => record.status === "Active" && record.paymentType.trim() && record.paymentType.trim().toLowerCase() !== "cash")
+      .filter((record) => record.status === "Active" && record.paymentType.trim())
       .sort((leftRecord, rightRecord) =>
         leftRecord.sortOrder === rightRecord.sortOrder
           ? leftRecord.paymentType.localeCompare(rightRecord.paymentType)
@@ -452,7 +461,6 @@ function AcknowledgementReceiptLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage,
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<AcknowledgementReceiptLinkedReferenceOptions, "rows">) {
@@ -483,7 +491,7 @@ function AcknowledgementReceiptLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage ?? (hasCashAdvanceSource ? "No linked Cash Advance references." : "No linked references.")}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />

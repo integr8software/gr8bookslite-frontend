@@ -54,6 +54,7 @@ export const PaymentTypeExportColumns: ModuleTableExportColumn<PaymentTypeRecord
 );
 
 export const PaymentTypeClassificationOptions = [
+  "Cash",
   "Bank Transfer",
   "Check",
   "Debit Memo",

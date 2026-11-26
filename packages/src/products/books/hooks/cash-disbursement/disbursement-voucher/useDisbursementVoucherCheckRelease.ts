@@ -9,6 +9,12 @@ import {
   fetchDisbursementVoucherChecks,
   setDisbursementVoucherCheckRelease,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseApi";
+import {
+  createDisbursementVoucherCheckStatusPayload,
+  getDisbursementVoucherCheckSuccessMessage,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseData";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { CheckReleasingQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/check-releasing/CheckReleasingApi";
 import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
 import {
   validateDisbursementVoucherCheckRelease,
@@ -37,6 +43,8 @@ export function useDisbursementVoucherCheckRelease(dvId: string | undefined, def
         action,
         releasedAt: check.releasedAt ?? todayInManila(),
         releasedTo: check.releasedTo ?? defaultReleasedTo,
+        recordedReleasedAt: check.releasedAt ?? null,
+        clearedAt: check.clearedAt ?? todayInManila(),
         remarks: check.remarks ?? "",
         correctionReason: "",
       });
@@ -53,18 +61,14 @@ export function useDisbursementVoucherCheckRelease(dvId: string | undefined, def
     }
     setIsSaving(true);
     try {
-      const result = await setDisbursementVoucherCheckRelease(dvId, {
-        checkNo: form.checkNo,
-        status: form.action === "undo" ? "UNRELEASED" : "RELEASED",
-        ...(form.action === "undo" ? {} : { releasedAt: form.releasedAt, releasedTo: form.releasedTo.trim() }),
-        remarks: form.remarks.trim() || undefined,
-        ...(form.action === "release" ? {} : { correctionReason: form.correctionReason.trim() }),
-      });
+      const result = await setDisbursementVoucherCheckRelease(dvId, createDisbursementVoucherCheckStatusPayload(form));
       queryClient.setQueryData(DisbursementVoucherCheckReleaseQueryKeys.checks(dvId), result);
-      // Count sheets pull unreleased checks; the DV audit trail records the release.
+      // Count sheets pull unreleased checks, Cash Advances wait for released checks, and the DV audit trail records the change.
       void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: CheckReleasingQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: WorkspaceAuditLogQueryKeys.records() });
-      toast.success(form.action === "release" ? `Check ${form.checkNo} released.` : `Check ${form.checkNo} release corrected.`);
+      toast.success(getDisbursementVoucherCheckSuccessMessage(form.action, form.checkNo));
       setForm(null);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Could not update the check release.");

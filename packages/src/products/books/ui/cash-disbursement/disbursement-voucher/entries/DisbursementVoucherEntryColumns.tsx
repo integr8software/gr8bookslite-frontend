@@ -539,6 +539,15 @@ export function createDisbursementExpenseEntryColumns({
       id: "checkDate",
       width: expenseColumnWidths.checkDate,
     },
+    // Gross Amount is computed from the entered Amount by the EWT treatment (equal under Inclusive, grossed up under Gross Up).
+    grossAmount: {
+      header: expenseColumnLabels.grossAmount,
+      id: "grossAmount",
+      preserveWidth: true,
+      width: expenseColumnWidths.grossAmount,
+      widthClassName: "w-[9rem]",
+      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.grossAmount)} />,
+    },
     netAmount: {
       header: expenseColumnLabels.netAmount,
       id: "netAmount",

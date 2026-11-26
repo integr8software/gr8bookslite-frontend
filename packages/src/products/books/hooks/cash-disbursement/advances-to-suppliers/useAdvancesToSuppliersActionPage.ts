@@ -282,6 +282,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         currency: order.currency || current.currency,
         exchangeRate: formatLoadedExchangeRate(order.exchangeRate || 1),
         poReference: reference,
+        purchaseOrderId: order.id,
         totalPoAmount,
         advancePaymentAmount,
         advancePaymentPercentage,

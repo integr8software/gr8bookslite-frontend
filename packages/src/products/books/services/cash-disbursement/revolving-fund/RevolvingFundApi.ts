@@ -171,7 +171,8 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
       partyId: d.partyId ?? "",
       supplierName: d.partyNameSnapshot ?? d.supplierName ?? "",
       particulars: getRevolvingFundParticularsWithRemarksFallback(d.particulars, remarks),
-      amount: String(d.grossAmount ?? 0),
+      // The entered Amount is stored as the grossed-up amount under Gross Up; recover it from the net payable.
+      amount: String((d.atcTreatment === "Gross Up" ? d.netPayableAmount ?? d.grossAmount : d.grossAmount) ?? 0),
       netAmount: String(d.netOfVatAmount ?? 0),
       vatPercent: String(d.vatPercent ?? 0),
       vatAmount: String(d.vatAmount ?? 0),

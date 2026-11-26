@@ -17,6 +17,6 @@ test("APV totals: Total = Invoice Total + VAT; Total Payable = Total - EWT", () 
 });
 
 test("APV totals use the agreed labels", () => {
-  assert.deepEqual(Object.values(AccountsPayableVoucherTotalsRowLabels), ["Invoice Total", "VAT", "Total", "Expanded Withholding Tax"]);
+  assert.deepEqual(Object.values(AccountsPayableVoucherTotalsRowLabels), ["Invoice Total", "Value Added Tax", "Total", "Less: Expanded Withholding Tax"]);
   assert.equal(AccountsPayableVoucherTotalsNetAmountLabel, "Total Payable");
 });

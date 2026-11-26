@@ -9,18 +9,21 @@ import {
   getSortedRowModel,
   useReactTable,
   type PaginationState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import {
   RequestForPaymentColumnLabels,
+  RequestForPaymentDefaultColumnOrder,
   RequestForPaymentDefaultColumnVisibility,
+  RequestForPaymentDefaultSorting,
   RequestForPaymentRecordStatuses,
   RequestForPaymentStatuses,
+  RequestForPaymentTablePreferencesModuleKey,
+  RequestForPaymentTablePreferencesStorageKey,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import {
   deleteRequestForPaymentApi,
   fetchRequestForPaymentList,
@@ -49,8 +52,13 @@ export function useRequestForPaymentOverviewPage() {
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => RequestForPaymentDefaultColumnVisibility);
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+    defaultColumnOrder: RequestForPaymentDefaultColumnOrder,
+    defaultColumnVisibility: RequestForPaymentDefaultColumnVisibility,
+    defaultSorting: RequestForPaymentDefaultSorting,
+    moduleKey: RequestForPaymentTablePreferencesModuleKey,
+    storageKey: RequestForPaymentTablePreferencesStorageKey,
+  });
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
 
   const recordsQuery = useQuery({
@@ -194,6 +202,8 @@ export function useRequestForPaymentOverviewPage() {
       columnHelper.display({
         id: "actions",
         header: RequestForPaymentColumnLabels.actions,
+        enableHiding: false,
+        enableSorting: false,
         size: 120,
         meta: { label: RequestForPaymentColumnLabels.actions },
       }),
@@ -205,7 +215,14 @@ export function useRequestForPaymentOverviewPage() {
   const table = useReactTable({
     data: filteredRecords,
     columns,
+    // "Default" in the column menu resets to these values.
+    initialState: {
+      columnOrder: RequestForPaymentDefaultColumnOrder,
+      columnVisibility: RequestForPaymentDefaultColumnVisibility,
+      sorting: RequestForPaymentDefaultSorting,
+    },
     state: {
+      columnOrder,
       columnVisibility,
       pagination,
       sorting,
@@ -213,6 +230,7 @@ export function useRequestForPaymentOverviewPage() {
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,

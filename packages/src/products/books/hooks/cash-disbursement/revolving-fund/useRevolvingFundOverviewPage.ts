@@ -9,8 +9,6 @@ import {
   getSortedRowModel,
   useReactTable,
   type PaginationState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
@@ -18,10 +16,15 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import {
   RevolvingFundAllStatusFilter,
   RevolvingFundColumnLabels,
+  RevolvingFundDefaultColumnOrder,
   RevolvingFundDefaultColumnVisibility,
+  RevolvingFundDefaultSorting,
+  RevolvingFundTablePreferencesModuleKey,
+  RevolvingFundTablePreferencesStorageKey,
   RevolvingFundRecordStatuses,
   RevolvingFundStatuses,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
 import type {
   RevolvingFundRecord,
@@ -29,7 +32,10 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
+import {
+  getModuleStatusMetricIcon,
+  getModuleStatusMetricIconClassName,
+} from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import type { ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@gr8books/frontend/shared/utils/percentage.util";
 import { TransactionOverviewColumnWidths } from "@gr8books/frontend/shared/constants/module/TransactionOverviewConstants";
@@ -56,8 +62,13 @@ export function useRevolvingFundOverviewPage() {
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => RevolvingFundDefaultColumnVisibility);
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+    defaultColumnOrder: RevolvingFundDefaultColumnOrder,
+    defaultColumnVisibility: RevolvingFundDefaultColumnVisibility,
+    defaultSorting: RevolvingFundDefaultSorting,
+    moduleKey: RevolvingFundTablePreferencesModuleKey,
+    storageKey: RevolvingFundTablePreferencesStorageKey,
+  });
 
   const fundQuery = useQuery({
     queryKey: RevolvingFundQueryKeys.records(activeCompanyId, activeBranchId),
@@ -228,8 +239,13 @@ export function useRevolvingFundOverviewPage() {
   const table = useReactTable({
     data: filteredRecords,
     columns,
-    initialState: { columnVisibility: RevolvingFundDefaultColumnVisibility },
-    state: { columnVisibility, pagination, sorting },
+    initialState: {
+      columnOrder: RevolvingFundDefaultColumnOrder,
+      columnVisibility: RevolvingFundDefaultColumnVisibility,
+      sorting: RevolvingFundDefaultSorting,
+    },
+    state: { columnOrder, columnVisibility, pagination, sorting },
+    onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,

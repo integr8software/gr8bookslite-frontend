@@ -236,6 +236,8 @@ export function createRevolvingFundItemColumns({
         />
       ),
     },
+    // Gross Amount is computed from the entered Amount by the EWT treatment (equal under Inclusive, grossed up under Gross Up).
+    grossAmount: calculatedMoney("grossAmount"),
     vatPercent: calculatedMoney("vatPercent"),
     netAmount: calculatedMoney("netAmount"),
     vatAmount: calculatedMoney("vatAmount"),

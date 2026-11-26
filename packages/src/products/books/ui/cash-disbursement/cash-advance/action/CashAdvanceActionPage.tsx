@@ -74,6 +74,8 @@ import {
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { ModuleTransactionTracker, type ModuleTransactionTrackerStep } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { isCashAdvanceCashPaymentMethod } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
+import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
 
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
@@ -163,10 +165,12 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     () => createCashAdvanceResponsibilityCenterInitialValues(responsibilityCenterStore.classifications, responsibilityCenterStore.types),
     [responsibilityCenterStore.classifications, responsibilityCenterStore.types],
   );
+  const paymentTypeRecords = usePaymentTypeStore((state) => state.paymentTypes);
   const canStartPayment = mode !== "view" || canCreateRelease || (!latestRelease && form.record?.status === CashAdvanceStatuses.ForApproval);
-  const paymentMethod = form.values.paymentMethod.trim().toLowerCase();
-  const allowsCvRelease = !paymentMethod || paymentMethod === "cash";
-  const allowsDvRelease = paymentMethod !== "cash";
+  // Cash is decided by the Payment Type classification: a Cash Payment Type releases through a Cash Voucher.
+  const isCashMethod = isCashAdvanceCashPaymentMethod(form.values.paymentMethod, paymentTypeRecords);
+  const allowsCvRelease = !form.values.paymentMethod.trim() || isCashMethod;
+  const allowsDvRelease = !isCashMethod;
   async function handleCreatePayment(kind: "CV" | "DV") {
     if (form.isSubmitting) return;
     if ((kind === "CV" && !allowsCvRelease) || (kind === "DV" && !allowsDvRelease)) return;
@@ -174,8 +178,8 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
       form.hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved,
     );
     if (!saved) return;
-    const savedMethod = (saved.paymentMethod ?? "").trim().toLowerCase();
-    if ((kind === "CV" && savedMethod && savedMethod !== "cash") || (kind === "DV" && savedMethod === "cash")) {
+    const savedIsCash = isCashAdvanceCashPaymentMethod(saved.paymentMethod, paymentTypeRecords);
+    if ((kind === "CV" && (saved.paymentMethod ?? "").trim() && !savedIsCash) || (kind === "DV" && savedIsCash)) {
       toast.error("Payment Method changed. Choose the matching release voucher.");
       return;
     }

@@ -61,14 +61,10 @@ export function useDataEntryTablePreferences<TColumnId extends string>({
 
   const handleMoveColumn = useCallback(
     (fromId: TColumnId, toId: TColumnId) => {
-      setColumnOrder((currentOrder) => {
-        const nextOrder = reorderColumnIds(currentOrder, fromId, toId);
-        writeDataEntryPreferences(storageKey, {
-          ...stateRef.current,
-          columnOrder: nextOrder,
-        });
-        return nextOrder;
-      });
+      const nextOrder = reorderColumnIds(stateRef.current.columnOrder, fromId, toId);
+      stateRef.current = { ...stateRef.current, columnOrder: nextOrder };
+      setColumnOrder(nextOrder);
+      writeDataEntryPreferences(storageKey, stateRef.current);
     },
     [storageKey],
   );
@@ -93,34 +89,23 @@ export function useDataEntryTablePreferences<TColumnId extends string>({
 
   const handleUpdateColumnWidth = useCallback(
     (columnId: TColumnId, width: number) => {
-      setColumnWidths((currentWidths) => {
-        const nextWidths = {
-          ...currentWidths,
-          [columnId]: clampColumnWidth(width, Math.min(112, defaultColumnWidths[columnId])),
-        };
-        writeDataEntryPreferences(storageKey, {
-          ...stateRef.current,
-          columnWidths: nextWidths,
-        });
-        return nextWidths;
-      });
+      const nextWidths = {
+        ...stateRef.current.columnWidths,
+        [columnId]: clampColumnWidth(width, Math.min(112, defaultColumnWidths[columnId])),
+      };
+      stateRef.current = { ...stateRef.current, columnWidths: nextWidths };
+      setColumnWidths(nextWidths);
+      writeDataEntryPreferences(storageKey, stateRef.current);
     },
     [defaultColumnWidths, storageKey],
   );
 
   const handleUpdateColumnHeader = useCallback(
     (columnId: TColumnId, header: string) => {
-      setColumnLabels((currentLabels) => {
-        const nextLabels = {
-          ...currentLabels,
-          [columnId]: header,
-        };
-        writeDataEntryPreferences(storageKey, {
-          ...stateRef.current,
-          columnLabels: nextLabels,
-        });
-        return nextLabels;
-      });
+      const nextLabels = { ...stateRef.current.columnLabels, [columnId]: header };
+      stateRef.current = { ...stateRef.current, columnLabels: nextLabels };
+      setColumnLabels(nextLabels);
+      writeDataEntryPreferences(storageKey, stateRef.current);
     },
     [storageKey],
   );

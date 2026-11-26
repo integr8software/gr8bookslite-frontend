@@ -29,6 +29,7 @@ import type {
   ProvisionalReceiptRecord,
   ProvisionalReceiptStatus,
 } from "@gr8books/frontend/products/books/types/cash-receipt/provisional-receipt/ProvisionalReceiptTypes";
+import { isCashPaymentClassification, toPaymentTypeClassificationLabel } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 export type ProvisionalReceiptListData = Awaited<ReturnType<typeof provisionalReceiptControllerFindAllV1>>;
 export type ProvisionalReceiptNumberSuggestion = { transactionNo: string };
@@ -160,6 +161,7 @@ function createFormValuesFromApi(receipt: ProvisionalReceiptResponseDto): Provis
     partyCode: receipt.customerCode,
     paymentType: receipt.paymentType ?? "",
     paymentId: receipt.paymentId ?? "",
+    paymentClassification: toPaymentTypeClassificationLabel(receipt.paymentClassification),
     settlementAccountCode: receipt.journalEntries[0]?.accountCode ?? "",
     settlementAccountTitle: receipt.journalEntries[0]?.accountTitle ?? "",
     fromBank: receipt.fromBank ?? "",
@@ -173,6 +175,7 @@ function createFormValuesFromApi(receipt: ProvisionalReceiptResponseDto): Provis
     receiptDate: receipt.documentDate,
     receiptNo: receipt.receiptNo ?? receipt.transactionNo,
     referenceNo: receipt.referenceNo ?? "",
+    serviceInvoiceId: (receipt as { serviceInvoiceId?: string | null }).serviceInvoiceId ?? undefined,
     remarks: receipt.remarks ?? "",
     status: mapStatusFromApi(receipt.status),
   };
@@ -266,9 +269,10 @@ function toApiProvisionalReceiptPayload(values: ProvisionalReceiptFormValues, br
     toBank: cleanOptional(syncedValues.toBank),
     toAccountNo: cleanOptional(syncedValues.toAccountNo),
     receivableAccountCode: syncedValues.settlementAccountCode?.trim() || "",
-    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (syncedValues.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
+    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (isCashPaymentClassification(syncedValues.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
+    serviceInvoiceId: cleanOptional(syncedValues.serviceInvoiceId),
     remarks: cleanOptional(syncedValues.remarks),
     transactionNo: cleanOptional(syncedValues.transactionNo || syncedValues.receiptNo),
     vatAmount: totals.vat,
@@ -284,7 +288,7 @@ function createProvisionalReceiptJournalEntries(
 ): ProvisionalReceiptJournalEntryDto[] {
   return createProvisionalReceiptAccountingRows(values.lineEntries, {
     accountCode: values.settlementAccountCode?.trim() || "",
-    accountTitle: values.settlementAccountTitle?.trim() || (values.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
+    accountTitle: values.settlementAccountTitle?.trim() || (isCashPaymentClassification(values.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
   }).map((entry, index) => ({
     accountCode: entry.accountCode,
     accountTitle: entry.accountTitle,
@@ -313,6 +317,7 @@ function createFormValuesFromRecord(record: ProvisionalReceiptRecord): Provision
     partyCode: record.partyCode,
     paymentType: record.formValues?.paymentType ?? "",
     paymentId: record.formValues?.paymentId ?? "",
+    paymentClassification: record.formValues?.paymentClassification ?? "",
     bankName: record.formValues?.bankName ?? record.formValues?.lineEntries[0]?.bankName ?? "",
     checkNo: record.formValues?.checkNo ?? record.formValues?.lineEntries[0]?.checkNo ?? "",
     checkDate: record.formValues?.checkDate ?? record.formValues?.lineEntries[0]?.checkDate ?? "",

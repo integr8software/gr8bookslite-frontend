@@ -125,9 +125,9 @@ export function PettyCashVoucherEntrySection({
         title="Petty Cash Voucher Totals"
         rows={[
           { label: "Subtotal (Gross Amount)", value: formatPettyCashVoucherSummaryMoney(page.totals.grossAmount, page.values.currency) },
-          { label: "Net of VAT", value: formatPettyCashVoucherSummaryMoney(page.totals.netAmount, page.values.currency) },
-          { label: "Input VAT", value: formatPettyCashVoucherSummaryMoney(page.totals.vatAmount, page.values.currency) },
-          { label: "Less: Withholding Tax", value: formatPettyCashVoucherSummaryMoney(page.totals.atcAmount, page.values.currency, true) },
+          { label: "Net of Value Added Tax", value: formatPettyCashVoucherSummaryMoney(page.totals.netAmount, page.values.currency) },
+          { label: "Input Value Added Tax", value: formatPettyCashVoucherSummaryMoney(page.totals.vatAmount, page.values.currency) },
+          { label: "Less: Expanded Withholding Tax", value: formatPettyCashVoucherSummaryMoney(page.totals.atcAmount, page.values.currency, true) },
         ]}
         totalLabel="Amount for Disbursement"
         totalValue={formatPettyCashVoucherSummaryMoney(page.totals.disburseAmount, page.values.currency)}

@@ -67,6 +67,7 @@ import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { CollectionReceiptProcessTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptProcessTracker";
 import { useCollectionReceiptLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptWorkflowSources";
+import { getCashPaymentType, isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 type CollectionReceiptActionPageProps<
   TReceipt = Parameters<typeof useCollectionReceiptActionForm>[3] extends CollectionReceiptModuleConfig<infer TConfigReceipt>
@@ -116,7 +117,11 @@ function CollectionReceiptActionInner<TReceipt>({
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId, "CR"),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add" && Boolean(sourceCaNo),
   });
-  const refundCopyRecords = useMemo(() => (refundCandidatesQuery.data ?? []).map(mapCashAdvanceRefundCopyRecord), [refundCandidatesQuery.data]);
+  const paymentTypeRecords = usePaymentTypeStore((state) => state.paymentTypes);
+  const refundCopyRecords = useMemo(() => {
+    const cashPaymentType = getCashPaymentType(paymentTypeRecords);
+    return (refundCandidatesQuery.data ?? []).map((candidate) => mapCashAdvanceRefundCopyRecord(candidate, cashPaymentType));
+  }, [paymentTypeRecords, refundCandidatesQuery.data]);
   const availableCopyFromRecords: CollectionReceiptCopyFromRecord[] = [...(copyFromRecords ?? billingCopyFrom.records), ...refundCopyRecords];
   const availableCopyFromSources = [...(copyFromSources ?? CollectionReceiptCopySources), "Cash Advance Refund"];
   const appliedSourceId = useRef<string | null>(null);
@@ -180,7 +185,7 @@ function CollectionReceiptActionInner<TReceipt>({
   const bankStore = useBankMasterfileStore();
   const paymentCategory = paymentTypeStore.paymentTypes.find((payment) => payment.id === receiptForm.values.paymentId)?.type ?? "";
   const isBankPayment = /check|transfer|instapay|pesonet|wire/i.test(`${receiptForm.values.paymentType} ${paymentCategory}`);
-  const isCashPayment = Boolean(receiptForm.values.paymentType.trim()) && !isBankPayment;
+  const isCashPayment = isCashPaymentClassification(paymentCategory || receiptForm.values.paymentClassification);
   const cashAccountsQuery = useCashVoucherDefaultAccounts();
   const cashPostingAccountsQuery = usePostingAccountLookup({ search: "Cash" }, { enabled: isCashPayment });
   const selectedSettlementBank = bankStore.banks.find((bank) => bank.id === receiptForm.values.fromBank);
@@ -386,7 +391,7 @@ function CollectionReceiptActionInner<TReceipt>({
           />
         </TransactionSection>
         <TransactionTotalsSummary
-          customizationKey="collection-receipt:visible-totals"
+          customizationKey="collection-receipt:visible-totals:v2"
           className="[&_dt]:text-black [&_dd]:text-black"
           number={5 + caSectionOffset}
           title="Collection Receipt Totals"
@@ -395,9 +400,9 @@ function CollectionReceiptActionInner<TReceipt>({
             ...(recordedDiscount > 0
               ? [{ label: "Receipt discount (recorded)", value: formatCollectionReceiptAmount(recordedDiscount) }]
               : sourceInvoiceDiscountRows),
-            { label: "Net of VAT", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
-            { label: "Output VAT", value: formatCollectionReceiptAmount(receiptTotals.vat) },
-            { label: "Less: CWT", value: formatCollectionReceiptAmount(-receiptTotals.ewt) },
+            { label: "Net of Value Added Tax", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
+            { label: "Output Value Added Tax", value: formatCollectionReceiptAmount(receiptTotals.vat) },
+            { label: "Less: Creditable Withholding Tax", value: formatCollectionReceiptAmount(-receiptTotals.ewt) },
           ]}
           totalLabel="Total Amount Received"
           totalValue={formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
@@ -523,9 +528,8 @@ function createPartyOptions(records: PartyInformationRecord[]): AppAdvancedDropd
 
 function createPaymentTypeOptions(records: PaymentTypeRecord[]): AppAdvancedDropdownOption[] {
   return [
-    { label: "Cash", name: "Cash", value: "cash" },
     ...records
-      .filter((record) => record.status === "Active" && record.paymentType.trim() && record.paymentType.trim().toLowerCase() !== "cash")
+      .filter((record) => record.status === "Active" && record.paymentType.trim())
       .sort((leftRecord, rightRecord) =>
         leftRecord.sortOrder === rightRecord.sortOrder
           ? leftRecord.paymentType.localeCompare(rightRecord.paymentType)
@@ -548,7 +552,6 @@ function CollectionReceiptLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage,
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<CollectionReceiptLinkedReferenceOptions, "rows">) {
@@ -579,7 +582,7 @@ function CollectionReceiptLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage ?? (hasCashAdvanceSource ? "No linked Cash Advance references." : "No linked references.")}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />

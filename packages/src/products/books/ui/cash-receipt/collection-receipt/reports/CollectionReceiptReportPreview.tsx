@@ -7,6 +7,7 @@ import {
 import type { CollectionReceiptFormValues } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import type { ReactNode } from "react";
+import { isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 type CollectionReceiptReportPreviewProps = {
   isOpen: boolean;
@@ -35,7 +36,7 @@ function CollectionReceiptReportDocument({ values }: { values: CollectionReceipt
   const totals = calculateCollectionReceiptTotals(values.lineEntries);
   const receiptAmount = Math.max(totals.credit, totals.debit);
   const paymentType = values.paymentType.toLowerCase();
-  const cashAmount = paymentType.includes("cash") ? receiptAmount : 0;
+  const cashAmount = isCashPaymentClassification(values.paymentClassification) ? receiptAmount : 0;
   const checkAmount = paymentType.includes("check") ? receiptAmount : 0;
   const primaryParticular = values.remarks || values.lineEntries.find((entry) => entry.collectionType.trim())?.collectionType || "-";
 

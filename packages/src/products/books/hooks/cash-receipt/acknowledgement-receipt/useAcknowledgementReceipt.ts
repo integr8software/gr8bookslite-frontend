@@ -10,8 +10,6 @@ import {
   useReactTable,
   type ColumnDef,
   type PaginationState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import { useQueryClient } from "@tanstack/react-query";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
@@ -27,7 +25,15 @@ import {
   AcknowledgementReceiptCopyFromRecords,
   syncAcknowledgementReceiptCheckDetails,
 } from "@gr8books/frontend/products/books/data/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptData";
-import { AcknowledgementReceiptStatusFilters } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import {
+  AcknowledgementReceiptDefaultColumnOrder,
+  AcknowledgementReceiptDefaultColumnVisibility,
+  AcknowledgementReceiptDefaultSorting,
+  AcknowledgementReceiptStatusFilters,
+  AcknowledgementReceiptTablePreferencesModuleKey,
+  AcknowledgementReceiptTablePreferencesStorageKey,
+} from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
@@ -154,15 +160,18 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
   const assistantDraft = searchParams.get("assistant") === "1";
   // Source-driven Add pages (Cash Advance refund, Service Invoice, AI assistant prefill) never persist
   // a draft: copied data must not be restored later on a plain "Add" after the source was settled.
-  const isSourceDrivenAdd = mode === "add" && (
-    assistantDraft || Boolean(searchParams.get("sourceCaNo") || searchParams.get("assistantSourceCode") || searchParams.get("source"))
-  );
+  const isSourceDrivenAdd =
+    mode === "add" &&
+    (assistantDraft || Boolean(searchParams.get("sourceCaNo") || searchParams.get("assistantSourceCode") || searchParams.get("source")));
   const receiptLabel = config.receiptLabel ?? "Acknowledgement Receipt";
   const api = (config.api ?? DefaultAcknowledgementReceiptApi) as AcknowledgementReceiptApi<TReceipt>;
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const transactionNumberSetup = useTransactionNumberSetupStore();
-  const receiptNumberSetup = useMemo(() => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "AR", activeBranchId), [activeBranchId, transactionNumberSetup.setups]);
+  const receiptNumberSetup = useMemo(
+    () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "AR", activeBranchId),
+    [activeBranchId, transactionNumberSetup.setups],
+  );
   const isTransactionNumberReadonly = receiptNumberSetup?.inputMode !== "Manual";
   const [isNotFound, setIsNotFound] = useState(mode !== "add" && !recordId);
   const [entryView, setEntryView] = useState<AcknowledgementReceiptEntryView>("collection");
@@ -176,9 +185,10 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
     restoredLocalDraftRef.current = true;
     return draftValues;
   }, []);
-  const isDirty = mode === "add"
-    ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
-    : JSON.stringify(values) !== JSON.stringify(initialValues);
+  const isDirty =
+    mode === "add"
+      ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
+      : JSON.stringify(values) !== JSON.stringify(initialValues);
   const draft = useModuleDraft({
     enabled: !isSourceDrivenAdd && (mode === "add" || (mode === "edit" && loadedRecord?.id === recordId)),
     initialValues,
@@ -371,7 +381,8 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
           const nextValues = createAcknowledgementReceiptFormValuesFromRecord(nextRecord);
           setValues(nextValues);
           setInitialValues(nextValues);
-          if (mode === "add") draft.suspend(); else draft.clearDraft();
+          if (mode === "add") draft.suspend();
+          else draft.clearDraft();
           toast.error(`${receiptLabel} was saved as a draft, but could not be sent for approval.`);
           return;
         }
@@ -383,9 +394,11 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
       setInitialValues(nextValues);
       draft.clearDraft();
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
-      toast.success(nextRecord.status === "For Approval"
-        ? `${receiptLabel} submitted for approval.`
-        : `${receiptLabel} ${mode === "edit" ? "updated" : "created"} successfully.`);
+      toast.success(
+        nextRecord.status === "For Approval"
+          ? `${receiptLabel} submitted for approval.`
+          : `${receiptLabel} ${mode === "edit" ? "updated" : "created"} successfully.`,
+      );
       onSaved?.(nextRecord);
       return nextRecord;
     } catch {
@@ -436,14 +449,12 @@ function syncAcknowledgementReceiptPartyDetails(values: AcknowledgementReceiptFo
 }
 
 export function useAcknowledgementReceiptTable(receipts: AcknowledgementReceiptRecord[]) {
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
-    currency: false,
-    exchangeRate: false,
-    remarks: false,
-    createdBy: false,
-    createdAt: false,
-    updatedBy: false,
-    updatedAt: false,
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+    defaultColumnOrder: AcknowledgementReceiptDefaultColumnOrder,
+    defaultColumnVisibility: AcknowledgementReceiptDefaultColumnVisibility,
+    defaultSorting: AcknowledgementReceiptDefaultSorting,
+    moduleKey: AcknowledgementReceiptTablePreferencesModuleKey,
+    storageKey: AcknowledgementReceiptTablePreferencesStorageKey,
   });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -458,7 +469,6 @@ export function useAcknowledgementReceiptTable(receipts: AcknowledgementReceiptR
     from: "",
     to: "",
   });
-  const [sorting, setSorting] = useState<SortingState>([{ id: "receiptDate", desc: true }]);
   const [statusFilter, setStatusFilterState] = useState<(typeof AcknowledgementReceiptStatusFilters)[number]>("all");
   const deferredQuery = useDeferredValue(query);
   const filteredRows = useMemo(
@@ -591,12 +601,18 @@ export function useAcknowledgementReceiptTable(receipts: AcknowledgementReceiptR
   const table = useReactTable({
     data: filteredRows,
     columns,
-    initialState: { columnVisibility },
+    initialState: {
+      columnOrder: AcknowledgementReceiptDefaultColumnOrder,
+      columnVisibility: AcknowledgementReceiptDefaultColumnVisibility,
+      sorting: AcknowledgementReceiptDefaultSorting,
+    },
     state: {
+      columnOrder,
       columnVisibility,
       pagination,
       sorting,
     },
+    onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,

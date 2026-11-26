@@ -65,6 +65,7 @@ export function createAccountsPayableVoucherPurchaseOrderLines(
         partyCode: order.vceCode,
         partyId: order.partyId,
         partyName: order.vceName,
+        purchaseOrderEntryId: item.id,
         referenceNo: order.transNo,
         responsibilityCenterId: item.responsibilityCenterId,
         responsibilityCenter: item.responsibilityCenter,

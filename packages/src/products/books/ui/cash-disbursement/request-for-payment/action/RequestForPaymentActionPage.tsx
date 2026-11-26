@@ -1,12 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useRouter } from "next/navigation";
-import { RequestForPaymentLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import {
+  RequestForPaymentLink,
+  RequestForPaymentTotalsCustomizationKey,
+  RequestForPaymentTotalsNetPayableLabel,
+  RequestForPaymentTotalsRowLabels,
+  RequestForPaymentTotalsRowOptions,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { createRequestForPaymentReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
 import { useRequestForPaymentActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentActionPage";
 import { useRequestForPaymentCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentCopyFrom";
+import { useRequestForPaymentEntryDrawers } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentEntryDrawers";
+import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
+import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { useRequestForPaymentSupportQueries } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentSupportQueries";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -15,6 +25,7 @@ import type { RequestForPaymentActionMode } from "@gr8books/frontend/products/bo
 import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
 import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
@@ -29,7 +40,8 @@ import { RequestForPaymentFileAttachmentFields } from "@gr8books/frontend/produc
 import { RequestForPaymentEntrySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/entries/RequestForPaymentEntrySection";
 import { RequestForPaymentNotFound } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentNotFound";
 import { RequestForPaymentReportPreview } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/reports/RequestForPaymentReportPreview";
-import { openRequestForPaymentPdf } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/reports/RequestForPaymentPdf";
+import { useFormSignatories } from "@gr8books/frontend/shared/hooks/form-signatory/useFormSignatories";
+import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
@@ -42,12 +54,16 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
   const [isTermsDrawerOpen, setIsTermsDrawerOpen] = useState(false);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
-  const [isEntryResponsibilityCenterDrawerOpen, setIsEntryResponsibilityCenterDrawerOpen] = useState(false);
-  const [pendingResponsibilityCenterItemId, setPendingResponsibilityCenterItemId] = useState<string | null>(null);
   const partyStore = usePartyManagementStore();
+  const disbursementTypeStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
+  const responsibilityCenterStore = useResponsibilityCenterStore();
   const page = useRequestForPaymentActionPage({ mode, onSaved: () => router.push(RequestForPaymentLink) });
+  const entryDrawers = useRequestForPaymentEntryDrawers(page);
   const copyFrom = useRequestForPaymentCopyFrom(page);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
+  const { signatories } = useFormSignatories("RFP");
   const { approvalTransactionsQuery, approvalHistoryQuery } = useRequestForPaymentSupportQueries({
     activeCompanyId,
     recordId: page.record?.id,
@@ -80,28 +96,21 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         : [{ label: "No approval history", detail: "This request has not been submitted for approval." }];
   if (page.isRecordMissing) return <RequestForPaymentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
-    page.updateField("partyCode", record.partyCodeNo);
-    page.updateField("partyName", getPartyDisplayName(record));
+    // A new requestor fills the header from its defaults, exactly as when it is picked from the list.
+    page.selectRequestor({ ...record, partyCode: record.partyCodeNo, partyName: getPartyDisplayName(record) });
     setIsPartyDrawerOpen(false);
   }
-  function handleOpenEntryResponsibilityCenterDrawer(rowId: string) {
-    setPendingResponsibilityCenterItemId(rowId);
-    setIsEntryResponsibilityCenterDrawerOpen(true);
-  }
-  function handleCreateEntryResponsibilityCenter(center: ResponsibilityCenter) {
-    if (pendingResponsibilityCenterItemId) {
-      page.updateItem(pendingResponsibilityCenterItemId, {
-        responsibilityCenterCode: center.code,
-        responsibilityCenterName: center.name,
-      });
-    }
-    setPendingResponsibilityCenterItemId(null);
-    setIsEntryResponsibilityCenterDrawerOpen(false);
-  }
+  const totalsRows = [
+    { label: RequestForPaymentTotalsRowLabels.grossAmount, value: formatRequestForPaymentSummaryMoney(page.totals.grossAmount, page.values.currency) },
+    { label: RequestForPaymentTotalsRowLabels.netOfVat, value: formatRequestForPaymentSummaryMoney(page.totals.netAmount, page.values.currency) },
+    { label: RequestForPaymentTotalsRowLabels.vat, value: formatRequestForPaymentSummaryMoney(page.totals.vatAmount, page.values.currency) },
+    { label: RequestForPaymentTotalsRowLabels.withholding, value: formatRequestForPaymentSummaryMoney(page.totals.atcAmount, page.values.currency, true) },
+  ];
   return (
     <>
       <section className="grid gap-5">
         <RequestForPaymentActionHeader page={page} copyFrom={copyFrom} onPreview={() => page.setIsPreviewOpen(true)} />
+        <ModuleTransactionTracker currentStep="RFP" steps={page.trackerSteps} onStepClick={(step) => void page.handleTrackerStepClick(step)} />
         <RequestForPaymentDetailsFields
               page={page}
               onOpenBankDrawer={() => setIsBankDrawerOpen(true)}
@@ -111,14 +120,31 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
               onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
               onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
         />
-        <ModuleReferenceTable rowNumberColumnWidth={48} collapsible rows={createRequestForPaymentReferenceRows(page.values.items)} number={3} matchDataEntrySizing />
-        <RequestForPaymentEntrySection page={page} onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer} />
+        <ModuleReferenceTable
+          rowNumberColumnWidth={48}
+          collapsible
+          rows={createRequestForPaymentReferenceRows(page.values.items)}
+          number={3}
+          matchDataEntrySizing
+          showAmount
+        />
+        <RequestForPaymentEntrySection
+          page={page}
+          canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
+          canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
+          canAddSupplier={partyStore.permissions.canCreate}
+          onOpenDisbursementTypeDrawer={entryDrawers.openDisbursementTypeDrawer}
+          onOpenResponsibilityCenterDrawer={entryDrawers.openResponsibilityCenterDrawer}
+          onOpenSupplierDrawer={entryDrawers.openSupplierDrawer}
+        />
         <TransactionTotalsSummary
+          customizationKey={RequestForPaymentTotalsCustomizationKey}
           number={5}
           title="Request for Payment Totals"
-          rows={[]}
-          totalValue={formatRequestForPaymentSummaryMoney(page.totals.totalAmount, page.values.currency)}
-          totalLabel="Total Amount"
+          rowOptions={RequestForPaymentTotalsRowOptions}
+          rows={totalsRows}
+          totalLabel={RequestForPaymentTotalsNetPayableLabel}
+          totalValue={formatRequestForPaymentSummaryMoney(page.totals.disburseAmount, page.values.currency)}
           className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
         />
         <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
@@ -138,7 +164,7 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         isOpen={!page.isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}
-        suggestedPartyType="Vendor"
+        suggestedPartyType="Employee"
         title="Add Requestor"
         onAddRecord={partyStore.addRecord}
         onClose={() => setIsPartyDrawerOpen(false)}
@@ -169,22 +195,38 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         }}
       />
       <ResponsibilityCenterDrawer
-        isOpen={!page.isReadonly && (isResponsibilityCenterDrawerOpen || isEntryResponsibilityCenterDrawerOpen)}
+        isOpen={!page.isReadonly && isResponsibilityCenterDrawerOpen}
         mode="add"
-        onClose={() => {
-          setIsResponsibilityCenterDrawerOpen(false);
-          setIsEntryResponsibilityCenterDrawerOpen(false);
-          setPendingResponsibilityCenterItemId(null);
-        }}
+        onClose={() => setIsResponsibilityCenterDrawerOpen(false)}
         onSaved={(center: ResponsibilityCenter) => {
-          if (isEntryResponsibilityCenterDrawerOpen) {
-            handleCreateEntryResponsibilityCenter(center);
-          } else {
-            page.updateField("responsibilityCenterCode", center.code);
-            page.updateField("responsibilityCenter", center.name);
-            setIsResponsibilityCenterDrawerOpen(false);
-          }
+          page.updateField("responsibilityCenterCode", center.code);
+          page.updateField("responsibilityCenter", center.name);
+          setIsResponsibilityCenterDrawerOpen(false);
         }}
+      />
+      <ResponsibilityCenterDrawer
+        isOpen={!page.isReadonly && entryDrawers.isResponsibilityCenterDrawerOpen}
+        mode="add"
+        onClose={entryDrawers.closeResponsibilityCenterDrawer}
+        onSaved={entryDrawers.handleCreateResponsibilityCenter}
+      />
+      <PartyManagementDrawer
+        isOpen={!page.isReadonly && entryDrawers.isSupplierDrawerOpen}
+        isPending={partyStore.isMutating}
+        records={partyStore.records}
+        suggestedPartyType="Vendor"
+        title="Add Vendor"
+        onAddRecord={partyStore.addRecord}
+        onClose={entryDrawers.closeSupplierDrawer}
+        onCreateParty={entryDrawers.handleCreateSupplier}
+      />
+      <DisbursementTypeDrawer
+        isOpen={!page.isReadonly && entryDrawers.isDisbursementTypeDrawerOpen}
+        kind="disbursement"
+        mode="add"
+        permissions={disbursementTypeStore.permissions}
+        onClose={entryDrawers.closeDisbursementTypeDrawer}
+        onSaved={entryDrawers.handleCreateDisbursementType}
       />
       <ProjectMaintenanceDrawer
         isOpen={!page.isReadonly && isProjectDrawerOpen}
@@ -199,8 +241,10 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
       <RequestForPaymentReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openRequestForPaymentPdf(page.values)}
         page={page}
+        company={company}
+        branchUnitId={activeBranchId}
+        signatories={signatories}
       />
     </>
   );

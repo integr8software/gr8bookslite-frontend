@@ -74,12 +74,16 @@ export type AcknowledgementReceiptFormValues = {
   transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
+  /** Service Invoice this receipt was copied from (Copy From). */
+  serviceInvoiceId?: string;
   cashAdvanceRefundNo?: string;
   cashAdvanceRefundId?: string;
   customerName: string;
   partyCode: string;
   paymentType: string;
   paymentId: string;
+  /** Payment Type classification label ("Cash", "Check", ...). Cash is decided by classification, never by name. */
+  paymentClassification: string;
   settlementAccountCode?: string;
   settlementAccountTitle?: string;
   bankName: string;
@@ -114,6 +118,8 @@ export type AcknowledgementReceiptCopyFromRecord = AppCopyFromRecord & {
   customerName?: string;
   partyCode?: string;
   paymentType?: string;
+  paymentId?: string;
+  paymentClassification?: string;
   bankName?: string;
   checkNo?: string;
   checkDate?: string;

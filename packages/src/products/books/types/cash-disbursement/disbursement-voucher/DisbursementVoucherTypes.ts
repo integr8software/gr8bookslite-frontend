@@ -34,7 +34,8 @@ export type DisbursementVoucherTableColumnKey =
 export type DisbursementPaymentMethod =
   "Bank Transfer" | "Check" | "Debit Memo" | "E-Wallet" | "InstaPay" | "Manager's Check" | "PESONet" | (string & {});
 
-export type DisbursementPaymentClassification = "Bank Transfer" | "Check" | "Debit Memo" | "Digital Wallet";
+/** Payment Type classification. "Cash" is the only cash classification; no Payment Type name is treated as cash. */
+export type DisbursementPaymentClassification = "Cash" | "Bank Transfer" | "Check" | "Debit Memo" | "Digital Wallet";
 
 export type DisbursementType = "Vendor Payment" | "Operating Expense" | "Reimbursement" | "Capital Expenditure" | (string & {});
 

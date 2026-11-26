@@ -282,6 +282,11 @@ export function createJournalVoucherDetail(overrides: Partial<JournalVoucherSour
   };
 }
 
+/** The amount the user entered: the net payable under Gross Up, otherwise the gross amount. */
+export function getJournalVoucherEnteredAmount(detail: Pick<JournalVoucherSourceDetail, "atcTreatment" | "grossAmount" | "netPayableAmount">) {
+  return Number((detail.atcTreatment === "Gross Up" ? detail.netPayableAmount ?? detail.grossAmount : detail.grossAmount) ?? 0);
+}
+
 export function calculateJournalVoucherDetailAmounts(detail: JournalVoucherSourceDetail, enteredAmountValue = Number(detail.grossAmount ?? 0)) {
   const enteredAmount = Math.round(enteredAmountValue * 100) / 100;
   const vatPercent = Number(detail.vatPercent ?? 0);
@@ -456,24 +461,24 @@ export function getJournalVoucherDetailTotals(details: JournalVoucherSourceDetai
 
     const vatAmount = Number(detail.vatAmount ?? 0);
     if (detail.vatType || vatAmount) {
-      const type = taxTypeFor(detail.vatType) ?? "VAT Amount";
-      const label = type === "INPUT VAT" ? "Input VAT" : type === "OUTPUT VAT" ? "Output VAT" : type;
+      const type = taxTypeFor(detail.vatType);
+      const label = type === "INPUT VAT" ? "Input Value Added Tax" : type === "OUTPUT VAT" ? "Output Value Added Tax" : "Value Added Tax";
       vatTotals.set(label, (vatTotals.get(label) ?? 0) + vatAmount);
     }
 
     const withholdingAmount = Number(detail.atcAmount ?? 0);
     if (withholdingAmount || ((detail.atcTreatment === "Inclusive" || detail.atcTreatment === "Gross Up") && detail.atc)) {
-      const type = taxTypeFor(detail.atc) ?? "Withholding Tax";
+      const type = taxTypeFor(detail.atc) ?? "WT";
       withholdingTotals.set(type, (withholdingTotals.get(type) ?? 0) + withholdingAmount);
     }
   }
 
   const taxLabels: Record<string, string> = {
-    CWT: "Creditable Withholding Tax",
-    EWT: "Expanded Withholding Tax",
-    FWT: "Final Withholding Tax",
+    CWT: "Less: Creditable Withholding Tax",
+    EWT: "Less: Expanded Withholding Tax",
+    FWT: "Less: Final Withholding Tax",
   };
-  const taxOrder = ["Input VAT", "Output VAT", "Creditable Withholding Tax", "Expanded Withholding Tax", "Final Withholding Tax"];
+  const taxOrder = ["Input Value Added Tax", "Output Value Added Tax", "Value Added Tax", "Less: Creditable Withholding Tax", "Less: Expanded Withholding Tax", "Less: Final Withholding Tax", "Less: Withholding Tax"];
   const roundAmount = (amount: number) => Math.round(amount * 100) / 100;
   return {
     grossAmount: roundAmount(grossAmount),
@@ -481,7 +486,7 @@ export function getJournalVoucherDetailTotals(details: JournalVoucherSourceDetai
     netDisbursement: roundAmount(netDisbursement),
     taxRows: [
       ...vatTotals.entries().map(([label, amount]) => ({ label, amount: roundAmount(amount) })),
-      ...withholdingTotals.entries().map(([type, amount]) => ({ label: taxLabels[type] ?? type, amount: roundAmount(amount) })),
+      ...withholdingTotals.entries().map(([type, amount]) => ({ label: taxLabels[type] ?? "Less: Withholding Tax", amount: roundAmount(amount) })),
     ].filter((row) => row.amount !== 0)
       .sort((a, b) => taxOrder.indexOf(a.label) - taxOrder.indexOf(b.label)),
   };

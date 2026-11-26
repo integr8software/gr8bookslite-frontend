@@ -61,6 +61,7 @@ export type CashVoucherAccountingColumnId =
 export type CashVoucherDetailColumnId =
   | "disbursementType"
   | "amount"
+  | "grossAmount"
   | "netAmount"
   | "vatCode"
   | "vatPercent"
@@ -85,7 +86,8 @@ export type CashVoucherEntryColumnConfig<TId extends string> = {
   protected: boolean;
 };
 
-export type CashVoucherPaymentMethod = "Cash";
+/** Name of the Payment Type (classified Cash) the voucher is paid with. */
+export type CashVoucherPaymentMethod = string;
 
 export type CashVoucherPaymentClassification = "Cash";
 

@@ -1,92 +1,80 @@
+import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import type { RequestForPaymentActionPageState } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
+import type { FormSignatoryRow } from "@gr8books/frontend/products/books/types/system-administration/form-signatory/FormSignatoryTypes";
+import type { CustomizeReportLayout } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
+import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
-import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
-import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
-import { calculateRequestForPaymentItemTax } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
+import {
+  createRequestForPaymentPreviewHtml,
+  loadRequestForPaymentLayout,
+  openRequestForPaymentCustomizedPdf,
+} from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/reports/RequestForPaymentCustomizedReport";
 
 export function RequestForPaymentReportPreview({
   isOpen,
   onClose,
-  onGeneratePdf,
   page,
+  company,
+  branchUnitId,
+  signatories,
 }: {
   isOpen: boolean;
   onClose: () => void;
-  onGeneratePdf: () => void;
   page: RequestForPaymentActionPageState;
+  company?: WorkspaceCompanyRecord;
+  branchUnitId?: number | null;
+  signatories: FormSignatoryRow[];
 }) {
+  const [loadedReport, setLoadedReport] = useState<{ branchId: number | null | undefined; layout: CustomizeReportLayout } | null>(null);
+  const [layoutError, setLayoutError] = useState("");
+  const layout = loadedReport && loadedReport.branchId === branchUnitId ? loadedReport.layout : null;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setLoadedReport(null);
+    setLayoutError("");
+    void loadRequestForPaymentLayout(branchUnitId)
+      .then((nextLayout) => {
+        if (!cancelled) setLoadedReport({ branchId: branchUnitId, layout: nextLayout });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setLayoutError(error instanceof Error ? error.message : "Unable to load the RFP report layout.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [branchUnitId, isOpen]);
+
+  const html = useMemo(
+    () => (layout ? createRequestForPaymentPreviewHtml(page.values, layout, company, page.record, signatories) : ""),
+    [company, layout, page.record, page.values, signatories],
+  );
+
+  async function handleGeneratePdf() {
+    if (!layout) return;
+    try {
+      await openRequestForPaymentCustomizedPdf(page.values, layout, company, page.record, signatories);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to generate the RFP report PDF.");
+    }
+  }
+
   return (
     <ReportPreviewDrawer
       isOpen={isOpen}
       eyebrow="Cash disbursement"
       title="Request for Payment Preview"
-      description="Review the payment request details and line items before printing."
+      description="Review the saved Customize Report layout for this payment request."
       onClose={onClose}
-      onGeneratePdf={onGeneratePdf}
+      onGeneratePdf={layout ? () => void handleGeneratePdf() : undefined}
     >
-      <article className="mx-auto min-w-[70rem] max-w-6xl bg-white p-12 text-darknavy shadow-sm">
-        <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-darknavy/55">Gr8Books</p>
-          <h1 className="mt-2 text-2xl font-bold">Request for Payment</h1>
-          <p className="mt-1 text-sm text-darknavy/60">{page.values.transactionNo}</p>
-        </div>
-
-        <dl className="mt-10 grid grid-cols-3 gap-4 border-y border-darknavy/10 py-5">
-          <div>
-            <dt className="text-xs font-semibold uppercase text-darknavy/45">Payee</dt>
-            <dd className="mt-1 font-semibold">{page.values.partyName || "-"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase text-darknavy/45">Document Date</dt>
-            <dd className="mt-1 font-semibold">{formatTransactionDisplayDate(page.values.documentDate)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase text-darknavy/45">Total Amount</dt>
-            <dd className="mt-1 font-semibold">{formatCurrency(page.totals.totalAmount)}</dd>
-          </div>
-        </dl>
-
-        <div className="mt-8 overflow-hidden rounded-md border border-darknavy/10">
-          <table className="w-full text-sm">
-            <thead className="bg-offwhite">
-              <tr>
-                <th className="px-3 py-2 text-center">#</th>
-                <th className="px-3 py-2 text-left">Date</th>
-                <th className="px-3 py-2 text-left">Ref Type</th>
-                <th className="px-3 py-2 text-left">Ref Number</th>
-                <th className="px-3 py-2 text-left">Particulars</th>
-                <th className="px-3 py-2 text-left">Responsibility Center</th>
-                <th className="px-3 py-2 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.values.items.map((item, index) => (
-                <tr key={item.id} className="border-t border-darknavy/10">
-                  <td className="px-3 py-2 text-center text-darknavy/60">{index + 1}</td>
-                  <td className="px-3 py-2">{formatTransactionDisplayDate(item.date)}</td>
-                  <td className="px-3 py-2">{item.refType}</td>
-                  <td className="px-3 py-2">{item.refNumber || "-"}</td>
-                  <td className="px-3 py-2">{item.particulars || "-"}</td>
-                  <td className="px-3 py-2">
-                    {item.responsibilityCenterName || item.responsibilityCenterCode || "-"}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {formatCurrency(calculateRequestForPaymentItemTax(item).payableAmount)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="mt-8 flex items-start justify-between">
-          <p className="text-sm text-darknavy/60">Remarks: {page.values.remarks || "None"}</p>
-          <div className="text-right">
-            <span className="text-sm font-medium text-darknavy/60">Grand Total: </span>
-            <span className="text-lg font-bold text-darknavy">{formatCurrency(page.totals.totalAmount)}</span>
-          </div>
-        </div>
-      </article>
+      {layout ? (
+        <iframe title={`Customized RFP preview for ${page.values.transactionNo || "draft"}`} srcDoc={html} className="h-[75vh] min-h-[600px] w-full border-0 bg-white" />
+      ) : (
+        <div className="p-10 text-center text-slate-500">{layoutError || "Loading report layout..."}</div>
+      )}
     </ReportPreviewDrawer>
   );
 }

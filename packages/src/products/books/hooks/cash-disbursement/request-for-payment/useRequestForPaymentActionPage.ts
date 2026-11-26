@@ -1,17 +1,36 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { RequestForPaymentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import {
   calculateRequestForPaymentTotals,
+  clearRequestForPaymentItems,
   createBlankRequestForPaymentItem,
   createRequestForPaymentFormValues,
+  syncRequestForPaymentItemsWithPayee,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
 import { applyRequestForPaymentCopyDocuments } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentCopyFromData";
+import {
+  getRequestForPaymentPartyHeaderDefaults,
+  type RequestForPaymentPartyDefaults,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentPartyDefaultsData";
+import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
+import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
+import { usePartyLookup } from "@gr8books/frontend/products/books/hooks/party-management/usePartyLookup";
+import {
+  createRequestForPaymentTrackerSteps,
+  createRequestForPaymentVoucherQuery,
+  getRequestForPaymentAllowedVoucherTypes,
+  getRequestForPaymentVoucherLabel,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentProcessData";
+import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import type { ModuleTransactionTrackerStep } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import {
   createRequestForPaymentApi,
   fetchNextRequestForPaymentNumber,
@@ -21,11 +40,13 @@ import {
   updateRequestForPaymentApi,
   updateRequestForPaymentStatusApi,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentService";
+import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import type {
   RequestForPaymentActionMode,
   RequestForPaymentFormErrors,
   RequestForPaymentFormValues,
   RequestForPaymentItem,
+  RequestForPaymentRecord,
   RequestForPaymentStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import { validateRequestForPaymentForm } from "@gr8books/frontend/products/books/validations/cash-disbursement/request-for-payment/RequestForPaymentValidation";
@@ -76,12 +97,56 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   });
 
   const activeParty = authProfileQuery.data?.activeCompanyId === activeCompanyId ? authProfileQuery.data?.activeParty : null;
+  const paymentTypes = paymentTypeStore.paymentTypes;
+  const banks = useBankMasterfileStore((state) => state.banks);
+  const responsibilityCenterQuery = useResponsibilityCenterLookup({}, { enabled: !isReadonly });
+  const partyLookupQuery = usePartyLookup({ detail: "complete" }, { enabled: mode === "add" });
+  const lastRequestorRef = useRef<RequestForPaymentPartyDefaults | null>(null);
+  const hasAppliedDefaultRequestorRef = useRef(false);
+
+  /** Requestor picked or created: header Payment Method, Bank, Terms and Responsibility Center follow the party. */
+  function selectRequestor(party: RequestForPaymentPartyDefaults & { partyCode: string; partyName: string }) {
+    if (isReadonly) return;
+    const context = {
+      paymentTypes,
+      banks,
+      responsibilityCenters: (responsibilityCenterQuery.data ?? []).map((center) => ({
+        value: String(center.value),
+        name: center.name,
+        id: center.centerId,
+      })),
+      previousParty: lastRequestorRef.current,
+    };
+    setValues((current) => {
+      const next = { ...current, partyCode: party.partyCode, partyName: party.partyName, ...getRequestForPaymentPartyHeaderDefaults(party, current, context) };
+      return { ...next, items: syncRequestForPaymentItemsWithPayee(current.items, current, next) };
+    });
+    lastRequestorRef.current = party;
+    setErrors((current) => ({ ...current, partyName: undefined, paymentTypeName: undefined, bankId: undefined, toBank: undefined, toAccountNo: undefined }));
+  }
+
+  // The signed-in user's party is the default requestor on a new request; apply its defaults once
+  // the lookup has loaded, unless the user already filled the header.
+  useEffect(() => {
+    if (mode !== "add" || hasAppliedDefaultRequestorRef.current || !partyLookupQuery.data) return;
+    const party = partyLookupQuery.data.find((option) => option.partyCode === values.partyCode);
+    if (!party || !activeParty || party.partyCode !== activeParty.partyCode) return;
+    hasAppliedDefaultRequestorRef.current = true;
+    if (values.paymentTypeId || values.termId || values.responsibilityCenterCode) return;
+    selectRequestor(party);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applied once per new request
+  }, [mode, partyLookupQuery.data, values.partyCode, activeParty?.partyCode]);
   useEffect(() => {
     if (mode !== "add" || !activeParty?.partyCode || !activeParty.partyName) return;
     const applyDefault = (current: RequestForPaymentFormValues) =>
       current.partyCode || current.partyName
         ? current
-        : { ...current, partyCode: activeParty.partyCode, partyName: activeParty.partyName };
+        : {
+            ...current,
+            partyCode: activeParty.partyCode,
+            partyName: activeParty.partyName,
+            items: syncRequestForPaymentItemsWithPayee(current.items, current, activeParty),
+          };
     setValues(applyDefault);
     setInitialValues(applyDefault);
   }, [mode, activeParty?.partyCode, activeParty?.partyName]);
@@ -125,17 +190,30 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
 
   function updateField<TKey extends keyof RequestForPaymentFormValues>(field: TKey, value: RequestForPaymentFormValues[TKey]) {
     if (isReadonly) return;
-    setValues((current) => ({ ...current, [field]: value }));
+    setValues((current) => {
+      const next = { ...current, [field]: value };
+      // Lines default to the header payee, so a payee change carries over to them.
+      return field === "partyCode" || field === "partyName"
+        ? { ...next, items: syncRequestForPaymentItemsWithPayee(current.items, current, next) }
+        : next;
+    });
     setErrors((current) => ({ ...current, [field]: undefined }));
+  }
+
+  function updateItems(items: RequestForPaymentItem[]) {
+    updateField("items", items);
   }
 
   function updateItem(rowId: string, updates: Partial<RequestForPaymentItem>) {
     if (isReadonly) return;
-    updateField(
-      "items",
-      values.items.map((item) => (item.id === rowId ? { ...item, ...updates } : item)),
-    );
+    setValues((current) => ({
+      ...current,
+      items: current.items.map((item) => (item.id === rowId ? { ...item, ...updates } : item)),
+    }));
+    setErrors((current) => ({ ...current, items: undefined }));
   }
+
+  const headerPayee = { partyCode: values.partyCode, partyName: values.partyName };
 
   async function updateCurrency(currencyCode: string) {
     hasEditedCurrencyRef.current = true;
@@ -153,23 +231,67 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     }
   }
 
-  function addItem() {
+  function addItems(count = 1) {
     if (isReadonly) return;
-    updateField("items", [...values.items, createBlankRequestForPaymentItem()]);
+    updateItems([...values.items, ...Array.from({ length: count }, () => createBlankRequestForPaymentItem(headerPayee))]);
+  }
+
+  function insertItem(rowId: string, position: "above" | "below" = "below") {
+    const index = values.items.findIndex((item) => item.id === rowId);
+    if (isReadonly || index === -1) return;
+    const next = [...values.items];
+    next.splice(position === "above" ? index : index + 1, 0, createBlankRequestForPaymentItem(headerPayee));
+    updateItems(next);
+  }
+
+  /** A duplicate is a manual line: it drops the copied source so the source line is not claimed twice. */
+  function duplicateItem(rowId: string) {
+    const target = values.items.find((item) => item.id === rowId);
+    if (isReadonly || !target) return;
+    updateItems([
+      ...values.items,
+      {
+        ...target,
+        id: createBlankRequestForPaymentItem().id,
+        sourceModule: undefined,
+        sourceRecordId: undefined,
+        sourceDetailId: undefined,
+        sourceTransactionNoSnapshot: undefined,
+        sourcePartyCodeSnapshot: undefined,
+        sourcePartyNameSnapshot: undefined,
+        sourceCurrencyCodeSnapshot: undefined,
+        sourceAmountSnapshot: undefined,
+      },
+    ]);
+  }
+
+  function moveItem(fromRowId: string, toRowId: string) {
+    const fromIndex = values.items.findIndex((item) => item.id === fromRowId);
+    const toIndex = values.items.findIndex((item) => item.id === toRowId);
+    if (isReadonly || fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+    const next = [...values.items];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    updateItems(next);
+  }
+
+  function clearItem(rowId: string) {
+    if (isReadonly) return;
+    updateItems(values.items.map((item) => (item.id === rowId ? { ...createBlankRequestForPaymentItem(headerPayee), id: rowId } : item)));
+  }
+
+  function clearItems(action: ModuleDataEntryClearAction) {
+    if (isReadonly) return;
+    updateItems(clearRequestForPaymentItems(values.items, action, headerPayee));
   }
 
   function removeItem(rowId: string) {
-    if (isReadonly || values.items.length <= 1) return;
-    updateField(
-      "items",
-      values.items.filter((item) => item.id !== rowId),
+    if (isReadonly) return;
+    updateItems(
+      values.items.length <= 1 ? [createBlankRequestForPaymentItem(headerPayee)] : values.items.filter((item) => item.id !== rowId),
     );
   }
 
-  function reorderItems(reordered: RequestForPaymentItem[]) {
-    if (isReadonly) return;
-    updateField("items", reordered);
-  }
 
   function validate(targetStatus?: RequestForPaymentStatus) {
     const paymentClassification = paymentTypeStore.paymentTypes.find((type) => type.id === values.paymentTypeId)?.type;
@@ -183,7 +305,10 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     return Object.keys(nextErrors).length === 0;
   }
 
-  async function submitRecord(status: RequestForPaymentStatus) {
+  async function submitRecord(
+    status: RequestForPaymentStatus,
+    submitOptions: { skipOnSaved?: boolean } = {},
+  ): Promise<RequestForPaymentRecord | undefined> {
     if (isReadonly || isSubmittingRef.current) return;
     if (!validate(status)) {
       toast.error("Please resolve form errors before saving.");
@@ -217,7 +342,8 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
           : `Request for Payment ${actionVerb} successfully.`,
       );
 
-      options.onSaved?.();
+      if (!submitOptions.skipOnSaved) options.onSaved?.();
+      return savedRecord;
     } catch {
       toast.error("Unable to save the Request for Payment.");
     } finally {
@@ -251,9 +377,66 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setValues((current) => applyRequestForPaymentCopyDocuments(current, documents));
   }
 
+  // Process flow: Request for Payment -> Cash or Disbursement Voucher.
+  const router = useRouter();
+  const currentPaymentClassification = paymentTypeStore.paymentTypes.find((type) => type.id === values.paymentTypeId)?.type ?? null;
+  const allowedVoucherTypes = getRequestForPaymentAllowedVoucherTypes({
+    allowPartialPayments: values.allowPartialPayments,
+    paymentClassification: currentPaymentClassification,
+  });
+  const trackerSteps: ModuleTransactionTrackerStep[] = createRequestForPaymentTrackerSteps({
+    documentNo: values.transactionNo,
+    allowedVoucherTypes: isDirty || !record?.allowedVoucherTypes ? allowedVoucherTypes : record.allowedVoucherTypes,
+    record,
+    addLinks: { CV: CashVoucherAddLink, DV: DisbursementVoucherAddLink },
+  });
+
+  /** Saves (submitting for approval) unless the request is already saved and unchanged. */
+  async function saveForWorkflow() {
+    if (isReadonly || (record && !isDirty && record.status !== RequestForPaymentStatuses.draft)) return record;
+    return submitRecord(RequestForPaymentStatuses.forApproval, { skipOnSaved: true });
+  }
+
+  async function handleTrackerStepClick(step: ModuleTransactionTrackerStep) {
+    if (step.code !== "CV" && step.code !== "DV") return;
+    const voucherType = step.code;
+    const saved = await saveForWorkflow();
+    if (!saved) {
+      if (isReadonly) toast.error("Save this Request for Payment before creating a voucher.");
+      return;
+    }
+    const voucherLabel = getRequestForPaymentVoucherLabel(voucherType);
+    if (saved.status === RequestForPaymentStatuses.closed || (saved.balanceAmount !== undefined && saved.amount > 0 && saved.balanceAmount <= 0)) {
+      toast.error(`Request for Payment ${saved.transactionNo} is already fully paid.`);
+      return;
+    }
+    if (saved.allowedVoucherTypes && !saved.allowedVoucherTypes.includes(voucherType)) {
+      toast.error(`Request for Payment ${saved.transactionNo} is not paid by a ${voucherLabel}.`);
+      return;
+    }
+    const target = `${voucherType === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${createRequestForPaymentVoucherQuery(saved)}`;
+    // Approved (no approval rule approves it on save): continue straight to the voucher.
+    if (saved.status === RequestForPaymentStatuses.approved) {
+      router.push(target);
+      return;
+    }
+    showApprovalRequiredToast({
+      moduleCode: "RFP",
+      moduleLabel: "Request for Payment",
+      documentNo: saved.transactionNo,
+      referenceId: saved.id,
+      returnTo: target,
+      navigate: router.push,
+    });
+  }
+
   return {
-    addItem,
+    addItems,
+    handleTrackerStepClick,
+    trackerSteps,
     applyCopyDocuments,
+    clearItem,
+    clearItems,
     currencyOptions: transactionCurrency.currencyOptions,
     discardDraft: draft.discardDraft,
     errors,
@@ -266,13 +449,16 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     isSubmitting,
     mode,
     record,
+    duplicateItem,
+    insertItem,
+    moveItem,
     removeItem,
-    reorderItems,
     saveDraft: draft.saveDraft,
     setIsPreviewOpen,
     submitRecord,
     totals,
     updateCurrency,
+    selectRequestor,
     updateField,
     updateItem,
     updateStatus,

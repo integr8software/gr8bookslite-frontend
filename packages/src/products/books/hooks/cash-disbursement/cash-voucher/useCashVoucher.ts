@@ -131,7 +131,7 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
         amount: getCashVoucherDisplayAmount(voucher, voucher.amount),
         currency: voucher.currency,
         exchangeRate: voucher.exchangeRate ?? "1.00",
-        paymentMethod: "Cash",
+        paymentMethod: voucher.paymentMethod,
         disbursementType: voucher.disbursementType || "Vendor Payment",
         status: voucher.status,
         costCenter: voucher.costCenter || "",

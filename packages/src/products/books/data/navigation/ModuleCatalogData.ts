@@ -74,6 +74,7 @@ export const MODULE_ROUTE_MAP = {
   PDCW: "/books/cash-receipt/post-dated-check",
   CV: "/books/cash-disbursement/cash-voucher",
   DV: "/books/cash-disbursement/disbursement-voucher",
+  CHKR: "/books/cash-disbursement/check-releasing",
   CA: "/books/cash-disbursement/cash-advance",
   PCV: "/books/cash-disbursement/petty-cash-voucher",
   PCR: "/books/cash-disbursement/petty-cash-replenishment",
@@ -200,6 +201,7 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "cash-disbursement-voucher": "Prepare and track payment vouchers.",
   "cash-disbursement-cash-voucher": "Prepare and track cash payment vouchers.",
   "cash-disbursement-cash-advance": "Record cash advances.",
+  "cash-disbursement-check-releasing": "Release, clear, or cancel checks issued by Disbursement Vouchers.",
   "cash-disbursement-petty-cash": "Record petty cash vouchers.",
   "cash-disbursement-petty-cash-voucher": "Record petty cash vouchers.",
   "cash-disbursement-petty-cash-replenishment": "Replenish petty cash funds.",
@@ -343,6 +345,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
   ]),
   section("cash-disbursement", "Cash Disbursement", "/books/cash-disbursement", "cashOut", "cashDisbursement", [
     moduleItem("cash-disbursement-disbursement-voucher", "Disbursement Voucher", "DV", "cashDisbursement"),
+    moduleItem("cash-disbursement-check-releasing", "Check Releasing", "CHKR", "cashDisbursement"),
     moduleItem("cash-disbursement-cash-advance", "Cash Advance", "CA", "cashDisbursement"),
     moduleItem("cash-disbursement-petty-cash-voucher", "Petty Cash Voucher", "PCV", "cashDisbursement"),
     moduleItem("cash-disbursement-petty-cash-replenishment", "Petty Cash Replenishment", "PCR", "cashDisbursement"),

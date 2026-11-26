@@ -17,6 +17,6 @@ test("DV totals: Gross Amount = Net of VAT + VAT; Net Disbursement = Gross Amoun
 });
 
 test("DV totals use the agreed labels in order", () => {
-  assert.deepEqual(Object.values(DisbursementVoucherTotalsRowLabels), ["Net of VAT", "VAT", "Gross Amount", "Expanded Withholding Tax"]);
+  assert.deepEqual(Object.values(DisbursementVoucherTotalsRowLabels), ["Net of Value Added Tax", "Value Added Tax", "Gross Amount", "Less: Expanded Withholding Tax"]);
   assert.equal(DisbursementVoucherTotalsNetDisbursementLabel, "Net Disbursement");
 });

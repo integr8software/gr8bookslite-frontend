@@ -126,9 +126,9 @@ export function RevolvingFundEntrySection({
         title="Revolving Fund Totals"
         rows={[
           { label: "Subtotal (Gross Amount)", value: formatRevolvingFundSummaryMoney(page.totals.grossAmount, page.values.currency) },
-          { label: "Net of VAT", value: formatRevolvingFundSummaryMoney(page.totals.netAmount, page.values.currency) },
-          { label: "Input VAT", value: formatRevolvingFundSummaryMoney(page.totals.vatAmount, page.values.currency) },
-          { label: "Less: Withholding Tax", value: formatRevolvingFundSummaryMoney(page.totals.ewtAmount, page.values.currency, true) },
+          { label: "Net of Value Added Tax", value: formatRevolvingFundSummaryMoney(page.totals.netAmount, page.values.currency) },
+          { label: "Input Value Added Tax", value: formatRevolvingFundSummaryMoney(page.totals.vatAmount, page.values.currency) },
+          { label: "Less: Expanded Withholding Tax", value: formatRevolvingFundSummaryMoney(page.totals.ewtAmount, page.values.currency, true) },
         ]}
         totalLabel="Amount for Disbursement"
         totalValue={formatRevolvingFundSummaryMoney(page.totals.disburseAmount, page.values.currency)}

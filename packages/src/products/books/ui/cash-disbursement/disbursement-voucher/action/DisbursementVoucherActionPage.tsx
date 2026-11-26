@@ -476,7 +476,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       <CashAdvanceVoucherSummarySection tracker={cashAdvanceProcess} documentType="DV" documentId={voucherAction.existingVoucher?.id} status={voucherAction.values.status} entries={voucherAction.values.lineEntries} />
       <DisbursementVoucherLinkedReferenceTable
         linkedReferences={linkedReferences}
-        emptyMessage={isReimbursement ? "No linked Journal Voucher." : "No linked Cash Advance references."}
         rowNumberColumnWidth={48}
         number={hasCashAdvanceSummary ? 4 : 3}
         collapsible
@@ -628,7 +627,6 @@ function DisbursementVoucherActionSkeleton() {
 
 function DisbursementVoucherLinkedReferenceTable({
   linkedReferences: { mergedRows, isLoading, isError, hasLinkedRows, retry },
-  emptyMessage,
   emptyState,
   ...props
 }: Omit<ComponentProps<typeof ModuleReferenceTable>, "rows"> & {
@@ -652,7 +650,7 @@ function DisbursementVoucherLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />

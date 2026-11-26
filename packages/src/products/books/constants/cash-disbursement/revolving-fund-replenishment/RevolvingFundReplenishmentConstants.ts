@@ -1,3 +1,4 @@
+import type { ColumnOrderState, SortingState } from "@tanstack/react-table";
 export const ModuleScopeRfr = "RFR";
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
@@ -205,9 +206,10 @@ export function getRevolvingFundReplenishmentStatusDialogCopy(
     return {
       confirmLabel: "Return to Draft",
       cancelLabel,
-      description: currentStatus === RevolvingFundReplenishmentStatuses.Saved
-        ? "This saved transaction will return to Draft so you can edit it again."
-        : "This transaction will be withdrawn from approval so you can edit and submit it again.",
+      description:
+        currentStatus === RevolvingFundReplenishmentStatuses.Saved
+          ? "This saved transaction will return to Draft so you can edit it again."
+          : "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
       pendingLabel: "Returning to Draft...",
       title: "Return Revolving Fund Replenishment to Draft?",
@@ -328,8 +330,7 @@ export const RevolvingFundReplenishmentEntryColumnOrder: RevolvingFundReplenishm
 ];
 export const RevolvingFundReplenishmentDefaultVisibleEntryColumnIds: RevolvingFundReplenishmentEntryColumnId[] = [
   ...RevolvingFundReplenishmentEntryColumnOrder.filter(
-    (columnId) =>
-      columnId !== "revolvingFundDate" && columnId !== "responsibilityCenter" && columnId !== "responsibilityCenterCode",
+    (columnId) => columnId !== "revolvingFundDate" && columnId !== "responsibilityCenter" && columnId !== "responsibilityCenterCode",
   ),
 ];
 export const RevolvingFundReplenishmentEntryColumnLabels: Record<RevolvingFundReplenishmentEntryColumnId, string> = {
@@ -408,3 +409,8 @@ export const RevolvingFundReplenishmentProtectedAccountingColumnIds = new Set<Re
 export function canEditRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
   return EditableRevolvingFundReplenishmentStatuses.includes(status);
 }
+
+export const RevolvingFundReplenishmentTablePreferencesStorageKey = "gr8booksneo:revolving-fund-replenishment:table-preferences";
+export const RevolvingFundReplenishmentTablePreferencesModuleKey = "cash-disbursement:revolving-fund-replenishment";
+export const RevolvingFundReplenishmentDefaultColumnOrder: ColumnOrderState = Object.keys(RevolvingFundReplenishmentColumnLabels);
+export const RevolvingFundReplenishmentDefaultSorting: SortingState = [];

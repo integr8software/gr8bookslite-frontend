@@ -1,3 +1,5 @@
+import { CheckReleasingHref } from "@gr8books/frontend/products/books/constants/cash-disbursement/check-releasing/CheckReleasingConstants";
+import { getCashAdvanceCheckReleaseWarning } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceVoucherSummaryData";
 import Link from "next/link";
 import { Fragment } from "react";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
@@ -56,8 +58,8 @@ export function CashAdvanceReleaseSection({ number = 5, compact = false, currenc
     {
       title: "Liquidation",
       rows: [
-        { label: "Gross Expenses (VAT Included)", amount: grossLiquidated },
-        { label: "Less Withholding Tax", amount: withholding },
+        { label: "Gross Expenses (Value Added Tax Included)", amount: grossLiquidated },
+        { label: "Less: Expanded Withholding Tax", amount: withholding },
         { label: "Liquidated Amount (Net Paid)", amount: liquidated },
         { label: "Unliquidated Amount", amount: Math.max(0, released - (liquidated - employeePayable)) },
       ],
@@ -153,7 +155,9 @@ export function CashAdvanceSettlementActions({ summary, transactionNo, journalVo
   const actionClass = "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-skyblue/40 px-3 py-1.5 text-center text-sm font-semibold text-skyblue hover:bg-skyblue/10";
   const reimbursementJournalId = summary?.reimbursementJournalId;
 
-  return (summary && (needsRefund || needsReimbursement || summary.classificationWarning || summary.reimbursementWarning || summary.historicalWarning) ?
+  const checkReleaseWarning = summary ? getCashAdvanceCheckReleaseWarning(summary) : null;
+
+  return (summary && (needsRefund || needsReimbursement || summary.classificationWarning || summary.reimbursementWarning || summary.historicalWarning || checkReleaseWarning) ?
         <div className="mt-4 w-full border-t border-darknavy/15 pt-3 text-sm text-darknavy">
           {needsRefund && pendingRefund ? <p role="status" className="mt-2 text-right text-xs">A return receipt is in progress.</p> : null}
           {needsReimbursement ? <p className="text-right">Reimbursement outstanding: <strong>{amount(summary.amounts.reimbursementOutstanding)}</strong></p> : null}
@@ -161,6 +165,11 @@ export function CashAdvanceSettlementActions({ summary, transactionNo, journalVo
           {summary.classificationWarning ? <p role="alert" className="mt-3 text-amber-700">{summary.classificationWarning}</p> : null}
           {summary.reimbursementWarning ? <p role="alert" className="mt-3 text-amber-700">{summary.reimbursementWarning}</p> : null}
           {summary.historicalWarning ? <p role="alert" className="mt-3 text-amber-700">{summary.historicalWarning}</p> : null}
+          {checkReleaseWarning ? (
+            <p role="status" className="mt-3 text-amber-700">
+              {checkReleaseWarning} <Link className="font-semibold text-skyblue hover:underline" href={CheckReleasingHref}>Open Check Releasing</Link>
+            </p>
+          ) : null}
           {showRefundActions || showReimbursementActions ? <div className="flex w-full flex-wrap justify-end gap-2">
             {showRefundActions ? <>
               {refundTypes.includes("OR") ? <Link className={actionClass} href={`${OfficialReceiptHref}/add?${refundQuery}`}>Return unused advance through Official Receipt</Link> : null}

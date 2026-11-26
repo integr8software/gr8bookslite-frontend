@@ -38,6 +38,7 @@ const stepIcons: Record<string, LucideIcon> = {
   APV: FileText,
   PJ: BookOpen,
   NEXT: ListChecks,
+  RFP: FileText,
   PAY: Wallet,
   DV: WalletCards,
   CV: WalletCards,

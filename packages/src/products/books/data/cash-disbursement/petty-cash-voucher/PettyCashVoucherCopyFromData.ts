@@ -16,6 +16,8 @@ export const PettyCashVoucherCopySources = [
 
 export type PettyCashVoucherCopySource = (typeof PettyCashVoucherCopySources)[number];
 export type PettyCashVoucherCopyLine = {
+  /** Source line id (Request for Payment or Accounts Payable Voucher detail). */
+  sourceDetailId?: string;
   amount: number;
   particulars: string;
   disbursementType?: string;
@@ -75,6 +77,7 @@ export function applyPettyCashVoucherCopyDocuments(
       return {
         ...createBlankPettyCashVoucherItem(),
         copyFromReference: `${document.source}:${document.id}`,
+        ...getPettyCashVoucherCopySourceIds(document, "sourceDetailId" in line ? line.sourceDetailId : undefined),
         ...calculatePettyCashVoucherItemTaxFields(amount, vatType, atcCode, taxCodes, atcTreatment),
         amount,
         vatType,
@@ -119,6 +122,12 @@ export function applyPettyCashVoucherCopyDocuments(
         .slice(0, 500),
     items: [...existingItems, ...copiedItems],
   };
+}
+
+function getPettyCashVoucherCopySourceIds(document: PettyCashVoucherCopyDocument, sourceDetailId?: string): Partial<PettyCashVoucherItem> {
+  return document.source === "Request For Payment"
+    ? { requestForPaymentId: document.id, requestForPaymentDetailId: sourceDetailId }
+    : { accountsPayableVoucherId: document.id, accountsPayableVoucherDetailId: sourceDetailId };
 }
 
 function findUniqueTaxId(value: string, taxCodes: AlphanumericTaxCode[], kind: "vat" | "ewt") {

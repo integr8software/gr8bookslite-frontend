@@ -683,6 +683,7 @@ export function useAccountsPayableVoucherFormPage() {
         responsibilityCenter: copiedExpenseLines[0]?.responsibilityCenter || current.responsibilityCenter,
         responsibilityCenterId: copiedExpenseLines[0]?.responsibilityCenterId || current.responsibilityCenterId,
         referenceNo: order.prNo || order.transNo,
+        purchaseOrderId: order.id,
         remarks: order.remarks || current.remarks,
         termId: resolvedTermId,
         dueDate: calculateAccountsPayableVoucherDueDate(
@@ -1250,9 +1251,9 @@ export function useAccountsPayableVoucherFormPage() {
     }
   }
 
-  async function saveForWorkflow(): Promise<{ id: string; transactionNo: string } | undefined> {
+  async function saveForWorkflow(): Promise<{ id: string; status: string; transactionNo: string } | undefined> {
     if (isReadonly) {
-      return existingRecord ? { id: existingRecord.id, transactionNo: existingRecord.transactionNo } : undefined;
+      return existingRecord ? { id: existingRecord.id, status: existingRecord.status, transactionNo: existingRecord.transactionNo } : undefined;
     }
 
     const submitValues = syncAccountsPayableVoucherWithGeneratedAccountingEntries(values, taxAccountingContext);
@@ -1278,7 +1279,7 @@ export function useAccountsPayableVoucherFormPage() {
 
       setValues({ ...submitValues, transactionNo: savedRecord.transactionNo });
       setPendingSaveValues(null);
-      return { id: savedRecord.id, transactionNo: savedRecord.transactionNo };
+      return { id: savedRecord.id, status: savedRecord.status, transactionNo: savedRecord.transactionNo };
     } catch {
       return undefined;
     }

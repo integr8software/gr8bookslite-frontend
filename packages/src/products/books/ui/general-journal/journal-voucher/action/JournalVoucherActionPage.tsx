@@ -424,7 +424,6 @@ function JournalVoucherActionInner() {
         </div>
 
         <JournalVoucherLinkedReferenceTable
-          emptyState={referenceRows.length === 0 ? <p role="status">No linked references for this Journal Voucher.</p> : undefined}
           sourceDocument={page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined}
           referenceText={paymentSource.data?.referenceNo ?? ""}
           currentDocumentNo={page.values.transactionNo}
@@ -477,8 +476,8 @@ function JournalVoucherActionInner() {
           rowOptions={JournalVoucherTotalsRowOptions}
           rows={[
             ...(page.detailTotals.grossAmount !== 0 ? [{ label: "Subtotal (Gross Amount)", amount: page.detailTotals.grossAmount }] : []),
-            ...(page.detailTotals.taxRows.some((row) => row.label === "Input VAT" || row.label === "Output VAT")
-              ? [{ label: "Net of VAT", amount: page.detailTotals.netOfVat }]
+            ...(page.detailTotals.taxRows.some((row) => row.label === "Input Value Added Tax" || row.label === "Output Value Added Tax")
+              ? [{ label: "Net of Value Added Tax", amount: page.detailTotals.netOfVat }]
               : []),
             ...page.detailTotals.taxRows,
           ].map((row) => ({
@@ -602,7 +601,6 @@ function JournalVoucherLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage,
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<JournalVoucherLinkedReferenceOptions, "rows">) {
@@ -633,7 +631,7 @@ function JournalVoucherLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage ?? (hasCashAdvanceSource ? "No linked Cash Advance references." : "No linked references.")}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />

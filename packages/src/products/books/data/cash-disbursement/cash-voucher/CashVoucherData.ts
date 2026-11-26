@@ -221,7 +221,7 @@ export function createCashVoucherFormValues(
     transactionId: transaction?.id ?? "",
     voucherNo: "",
     voucherDate: todayDateValue(),
-    paymentMethod: "Cash",
+    paymentMethod: transaction?.paymentMethod ?? "",
     disbursementType: transaction?.disbursementType ?? "",
     currency: transaction?.currency ?? "PHP",
     exchangeRate: "1.00",
@@ -740,7 +740,8 @@ function getCreditAccountTemplate(
     };
   }
 
-  if (transaction.paymentMethod === "Cash") {
+  // A Cash Voucher always settles in cash: without a bank account it uses the cash account.
+  if (cashAccount) {
     return {
       accountCode: cashAccount?.accountCode ?? "",
       accountName: cashAccount?.accountName ?? "",

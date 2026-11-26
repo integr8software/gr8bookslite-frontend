@@ -7,10 +7,36 @@ type RealtimeHandler = (payload: unknown) => void;
 
 let socket: Socket | null = null;
 let hasWarnedMissingUrl = false;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let retryCount = 0;
+const RetryDelaysMs = [5_000, 15_000, 30_000, 60_000, 60_000];
 const handlers = new Map<RealtimeEventName, Set<RealtimeHandler>>();
 
 function BindHandlers(target: Socket) {
   handlers.forEach((set, event) => set.forEach((handler) => target.on(event, handler)));
+}
+
+function CancelRetry() {
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+}
+
+// socket.io does not auto-reconnect after a server-initiated disconnect (e.g. `unauthorized`),
+// so retry manually; connect() re-runs `auth` and fetches a fresh ticket.
+function ScheduleRetry(target: Socket, reconnect: () => void) {
+  if (socket !== target || retryTimer || retryCount >= RetryDelaysMs.length) {
+    return;
+  }
+
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    if (socket === target) {
+      reconnect();
+    }
+  }, RetryDelaysMs[retryCount]);
+  retryCount += 1;
 }
 
 export const RealtimeSocket = {
@@ -30,19 +56,48 @@ export const RealtimeSocket = {
     }
 
     // The auth callback runs on every (re)connect, so each handshake gets a fresh single-use ticket.
-    socket = io(`${baseUrl}${RealtimeNamespace}`, {
+    const created: Socket = io(`${baseUrl}${RealtimeNamespace}`, {
       autoConnect: false,
       auth: (callback) => {
         GetRealtimeTicket()
-          .then((ticket) => callback({ ticket }))
-          .catch(() => callback({}));
+          .then((ticket) => {
+            if (socket === created) {
+              callback({ ticket });
+            }
+          })
+          .catch(() => {
+            // No handshake is sent without a ticket; drop the pending attempt and retry.
+            ScheduleRetry(created, () => {
+              created.disconnect();
+              created.connect();
+            });
+          });
       },
     });
-    BindHandlers(socket);
-    socket.connect();
+
+    socket = created;
+    created.on("connect", () => {
+      retryCount = 0;
+      CancelRetry();
+    });
+    created.on("disconnect", (reason) => {
+      if (reason === "io server disconnect") {
+        ScheduleRetry(created, () => created.connect());
+      }
+    });
+    created.on("connect_error", () => {
+      // Transport errors are retried by socket.io itself while `active`; handshake rejections are not.
+      if (!created.active) {
+        ScheduleRetry(created, () => created.connect());
+      }
+    });
+    BindHandlers(created);
+    created.connect();
   },
 
   disconnect() {
+    CancelRetry();
+    retryCount = 0;
     socket?.disconnect();
     socket = null;
   },

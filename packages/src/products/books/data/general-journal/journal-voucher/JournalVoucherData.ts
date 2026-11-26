@@ -49,11 +49,11 @@ export function getJournalVoucherPartyTaxTypes(source: string, party?: Pick<Jour
 
 export function isJournalVoucherPaymentSourceAvailable(
   source: "CV" | "DV",
-  voucher: { id: string; voucherNo: string; amount?: number | string; referenceModule?: string | null },
+  voucher: { id: string; voucherNo: string; amount?: number | string; sourceModule?: string | null },
   usages: JournalVoucherPaymentSourceUsage[],
   currentVoucherId?: string,
 ) {
-  if (voucher.referenceModule !== "Employee Advance") return true;
+  if (voucher.sourceModule !== "EMPLOYEE_ADVANCE") return true;
   return getJournalVoucherPaymentSourceBalance(source, voucher, usages, currentVoucherId) > 0;
 }
 

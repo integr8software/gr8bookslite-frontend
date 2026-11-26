@@ -24,7 +24,7 @@ Sources: frontend PCV/PCR `*Validation.ts`, `*Api.ts`, `*Data.ts`; backend `pett
 - Source consumption is aggregated at PCV header level on save and by supplier snapshot for picker detail display. The picker does not enforce a stable supplier-line allocation contract.
 - Use source FK `pettyCashVoucherId` and canonical text reference together. Prefixed references trigger source availability validation; text-only/legacy cases differ and are listed in known issues.
 - Active PCR statuses Draft, For Approval and Saved reserve both gross and cash. Cancelled/disapproved/deleted consumption is excluded, but a Disapproved noncancelled PCR may still block PCV status changes.
-- PCR-to-CV/DV canonical reference is `PCR:<transactionNo>` plus header module label. Numeric legacy IDs are accepted by the copy service.
+- PCR-to-CV/DV canonical reference is `PCR:<transactionNo>` plus header module label. Numeric legacy IDs are accepted by the copy service. (Superseded 2026-11-26: see `packages/src/products/books/agents/cash-disbursement/payment-voucher-source-links.md`.)
 - Generated VAT, EWT and cash/bank lines are accounting counterparts and must not consume source availability again.
 
 ## Exceptional paths and tests

@@ -1,5 +1,5 @@
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
-import { isCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import { isCashAdvanceReimbursementEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import {
   AccountingPartyFallbackValuePrefix,
@@ -100,7 +100,7 @@ export function normalizeDisbursementLineEntryFields(entry: DisbursementLineEntr
 /** Reimbursement Particulars follow the header Remarks until the user edits them on the row. */
 export function syncDisbursementReimbursementParticulars(entries: DisbursementLineEntry[], remarks: string, previousRemarks: string) {
   return entries.map((entry) => {
-    if (!isCashAdvanceReimbursementReference(entry.refId)) return entry;
+    if (!isCashAdvanceReimbursementEntry(entry)) return entry;
     const current = (entry.particulars ?? entry.remarks ?? "").trim();
     return !current || current === previousRemarks.trim() ? { ...entry, particulars: remarks, remarks } : entry;
   });
@@ -228,7 +228,7 @@ export function createAutomaticAccountingEntries(
         ? { debit: 0, credit: Number(entry.credit || 0) }
         : getSignedAccountingEntryAmounts(normalizedEntry.taxDetails.netAmount, "debit");
       const hasIntentionalBlankRemarks = blankRemarksEntryIds.has(entry.id) && (normalizedEntry.particulars === "" || normalizedEntry.remarks === "");
-      const entryText = isCashAdvanceReimbursementReference(normalizedEntry.refId)
+      const entryText = isCashAdvanceReimbursementEntry(normalizedEntry)
         ? normalizedEntry.particulars ?? normalizedEntry.remarks ?? ""
         : hasIntentionalBlankRemarks ? "" : normalizedEntry.particulars || normalizedEntry.remarks || normalizedEntry.accountName;
 
@@ -357,7 +357,7 @@ export function createAutomaticAccountingEntries(
     const accountCode = creditAccount.accountCode || existingCreditEntry?.accountCode || "";
     const accountName = creditAccount.accountName || existingCreditEntry?.accountName || "";
     const paymentEntryAmounts = getSignedAccountingEntryAmounts(totalDisbursementAmount, "credit");
-    const reimbursementEntry = expenseEntriesWithAmount.find((entry) => isCashAdvanceReimbursementReference(entry.refId));
+    const reimbursementEntry = expenseEntriesWithAmount.find((entry) => isCashAdvanceReimbursementEntry(entry));
     const settlementText = reimbursementEntry ? reimbursementEntry.particulars :
       options.generatedRemarksOverrides?.["auto-payment-credit-current"] ??
         options.generatedRemarksOverrides?.["auto-credit-current"] ?? generatedRemarks.settlement;

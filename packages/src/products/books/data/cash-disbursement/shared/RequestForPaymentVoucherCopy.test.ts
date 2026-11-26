@@ -5,7 +5,6 @@ import type { RequestForPaymentVoucherCandidate } from "@gr8books/frontend/produ
 
 const line = (overrides: Record<string, unknown>) => ({
   id: "101",
-  referenceId: "RFP-DETAIL:101",
   lineNumber: 1,
   particulars: "Office supplies",
   supplierCode: "SUP-1",
@@ -35,7 +34,9 @@ const request = (details: unknown[]) =>
 
 test("copies each line's remaining balance with the RFP line reference", () => {
   const [copied] = getRequestForPaymentVoucherCopyLines(request([line({})]));
-  assert.equal(copied.refId, "RFP-DETAIL:101");
+  // The RFP line travels as a typed id; the Ref ID is display text (the request number).
+  assert.equal(copied.requestForPaymentDetailId, "101");
+  assert.equal(copied.refId, "RFP-0012");
   assert.equal(copied.disburseAmount, 1100);
   assert.equal(copied.grossAmount, 1120);
   assert.equal(copied.accountCode, "6010");
@@ -45,7 +46,7 @@ test("copies each line's remaining balance with the RFP line reference", () => {
 
 test("scales gross, VAT and EWT to a partly paid line and skips paid lines", () => {
   const copied = getRequestForPaymentVoucherCopyLines(
-    request([line({ availableAmount: 550 }), line({ id: "102", referenceId: "RFP-DETAIL:102", availableAmount: 0 })]),
+    request([line({ availableAmount: 550 }), line({ id: "102", availableAmount: 0 })]),
   );
   assert.equal(copied.length, 1);
   assert.equal(copied[0].disburseAmount, 550);

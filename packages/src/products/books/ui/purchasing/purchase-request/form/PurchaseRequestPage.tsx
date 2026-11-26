@@ -110,7 +110,7 @@ function PurchaseRequestActionPageInner() {
     if (workflowDv) return workflowDv;
     if (!relatedApv) return undefined;
     return disbursementVoucherStore.vouchers.find((voucher) =>
-      voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+      voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
       (referenceMatches(voucher.voucherReferenceNo, relatedApv.transactionNo) ||
         referenceMatches(voucher.invoiceReferenceNo, relatedApv.transactionNo) ||
         referenceMatches(voucher.voucherReferenceNo, `APV:${relatedApv.transactionNo}`)),
@@ -119,7 +119,7 @@ function PurchaseRequestActionPageInner() {
   const relatedCv = useMemo(() => {
     if (relatedDv || workflowDvId || !relatedApv) return undefined;
     return cashVouchers.find((voucher) =>
-      voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+      voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
       (referenceMatches(voucher.voucherReferenceNo, relatedApv.transactionNo) ||
         referenceMatches(voucher.invoiceReferenceNo, relatedApv.transactionNo) ||
         referenceMatches(voucher.voucherReferenceNo, `APV:${relatedApv.transactionNo}`)),

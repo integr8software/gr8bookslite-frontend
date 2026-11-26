@@ -6,7 +6,9 @@ import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes"
 
 /** One Cash/Disbursement Voucher line paying what is left of a Request for Payment line. */
 export type RequestForPaymentVoucherCopyLine = {
-  /** RFP-DETAIL:<line id>; the backend allocates the payment against this RFP line. */
+  /** The copied RFP line; the backend applies the payment to it. */
+  requestForPaymentDetailId: string;
+  /** Display-only Ref ID (the request number). */
   refId: string;
   accountCode: string;
   accountName: string;
@@ -45,7 +47,8 @@ export function getRequestForPaymentVoucherCopyLines(request: RequestForPaymentV
     const treatment = line.atcTreatment === "Inclusive" || line.atcTreatment === "Gross Up" ? line.atcTreatment : "None";
     return [
       {
-        refId: line.referenceId,
+        requestForPaymentDetailId: line.id,
+        refId: request.transactionNo,
         accountCode: line.accountCode ?? "",
         accountName: line.accountTitle ?? "",
         disbursementType: line.disbursementType ?? "",

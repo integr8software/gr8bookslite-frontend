@@ -1,3 +1,4 @@
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
 import type { CashVoucherFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 
 const ReferencePrefixes = new Set(["APV", "ATS", "CA", "JV", "PCR", "PCV", "PO", "RF", "RFR"]);
@@ -45,7 +46,7 @@ export function createCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const references = new Set<string>();
   const ownNumbers = [values.voucherNo, values.transactionId].map((value) => value.trim().toUpperCase()).filter(Boolean);
   const ownReferences = new Set([...ownNumbers, ...ownNumbers.map((number) => `CV:${number}`)]);
-  const isCashAdvanceCopy = ["Cash Advance", "Employee Advance"].includes(values.referenceModule.trim());
+  const isCashAdvanceCopy = values.sourceModule === "EMPLOYEE_ADVANCE";
 
   for (const entry of values.lineEntries) {
     const reference = entry.refId?.trim();
@@ -59,8 +60,7 @@ export function createCashVoucherReferenceRows(values: CashVoucherFormValues) {
   }
 
   const otherReference = values.invoiceReferenceNo.trim();
-  const referenceModule = values.referenceModule.trim();
-  const fallbackSourceModule = referenceModule === "Employee Advance" ? "Cash Advance" : referenceModule === "Cash Voucher" ? undefined : referenceModule || undefined;
+  const fallbackSourceModule = values.sourceModule === "EMPLOYEE_ADVANCE" ? "Cash Advance" : getPaymentVoucherSourceModuleLabel(values.sourceModule) || undefined;
   return Array.from(references, (reference) => {
     const separator = reference.indexOf(":");
     const prefix = separator > 0 ? reference.slice(0, separator).toUpperCase() : "";

@@ -1,3 +1,8 @@
+import {
+  isPaymentVoucherSourceModule,
+  readPaymentVoucherLineSource,
+  toPaymentVoucherLineSourcePayload,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
 import type { CashAdvanceReleaseConfirmationDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import {
   cashVoucherControllerCreateV1,
@@ -117,7 +122,7 @@ export async function createCashVoucherApi(payload: {
   voucherDate: string;
   paymentDueDate?: string;
   referenceNo?: string;
-  referenceModule?: string;
+  cashAdvanceReimbursementId?: string;
   voucherReferenceNo?: string;
   invoiceReferenceNo?: string;
   paymentMethod?: string;
@@ -171,8 +176,7 @@ export async function createCashVoucherApi(payload: {
       partyName: detail.partyName || payload.partyName,
       responsibilityCenter: detail.responsibilityCenter || "",
       responsibilityCenterId: detail.responsibilityCenterId,
-      referenceId: detail.refId || "",
-      cashAdvanceDetailId: detail.cashAdvanceDetailId,
+      ...toPaymentVoucherLineSourcePayload(detail.source),
       checkDate: cleanOptional(detail.checkDate),
       checkNo: detail.checkNo,
       checkStatus: detail.checkStatus,
@@ -197,7 +201,7 @@ export async function updateCashVoucherApi(
     voucherDate: string;
     paymentDueDate?: string;
     referenceNo?: string;
-    referenceModule?: string;
+    cashAdvanceReimbursementId?: string;
     voucherReferenceNo?: string;
     invoiceReferenceNo?: string;
     paymentMethod?: string;
@@ -254,8 +258,7 @@ export async function updateCashVoucherApi(
             partyName: detail.partyName || payload.partyName,
             responsibilityCenter: detail.responsibilityCenter || "",
             responsibilityCenterId: detail.responsibilityCenterId,
-            referenceId: detail.refId || "",
-            cashAdvanceDetailId: detail.cashAdvanceDetailId,
+            ...toPaymentVoucherLineSourcePayload(detail.source),
             checkDate: cleanOptional(detail.checkDate),
             checkNo: detail.checkNo,
             checkStatus: detail.checkStatus,
@@ -318,8 +321,8 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
       partyName: detail.partyName ?? undefined,
       responsibilityCenter: detail.responsibilityCenter ?? undefined,
       responsibilityCenterId: detail.responsibilityCenterId ?? undefined,
-      refId: detail.referenceId ?? undefined,
-      cashAdvanceDetailId: detail.cashAdvanceDetailId ?? undefined,
+      refId: detail.sourceReferenceNo ?? undefined,
+      source: readPaymentVoucherLineSource(detail),
       vatType: detail.vatType ?? undefined,
       vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
       atcCode: detail.atcCode ?? undefined,
@@ -333,7 +336,7 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
         code: detail.vatCode ?? "",
         name: detail.vatType ?? "",
         responsibilityCenter: detail.responsibilityCenter ?? "",
-        refId: detail.referenceId ?? "",
+        refId: detail.sourceReferenceNo ?? "",
         vatType: detail.vatType ?? "",
         grossAmount: detail.grossAmount,
         netAmount: detail.netOfVatAmount,
@@ -355,7 +358,8 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
     paymentMethod: record.paymentMethod as CashVoucherRecord["paymentMethod"],
     preparedBy: record.preparedBy ?? "",
     projectName: record.projectName ?? "",
-    referenceModule: record.referenceModule ?? "",
+    sourceModule: isPaymentVoucherSourceModule(record.sourceModule) ? record.sourceModule : "",
+    cashAdvanceReimbursementId: record.cashAdvanceReimbursementId ?? undefined,
     remarks: record.remarks ?? "",
     status: mapCashVoucherStatusFromApi(record.status),
     taxDetails: createApiTaxDetails(displayAmount),

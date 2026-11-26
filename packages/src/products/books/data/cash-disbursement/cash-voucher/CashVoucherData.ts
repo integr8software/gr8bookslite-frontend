@@ -77,7 +77,8 @@ export function sanitizeCashVoucherRecord(voucher: CashVoucherRecord): CashVouch
 
   return {
     ...voucher,
-    referenceModule: voucher.referenceModule ?? "",
+    sourceModule: voucher.sourceModule ?? "",
+    cashAdvanceReimbursementId: voucher.cashAdvanceReimbursementId,
     paymentDetails: normalizePaymentDetails(voucher.paymentDetails ?? createEmptyPaymentDetails()),
     attachments: removeLegacyDemoAttachments(voucher.attachments),
     status: getCashVoucherDisplayStatus(voucher.status),
@@ -203,7 +204,8 @@ export function createCashVoucherFormValues(
       taxRate: voucher.taxRate,
       taxDetails: syncTaxDetailsAmount(voucher.taxDetails, voucher.taxDetails?.atcTreatment === "Gross Up" ? voucher.taxDetails.amount : voucherGrossAmount, voucher.taxRate),
       remarks: voucher.remarks,
-      referenceModule: voucher.referenceModule ?? "",
+      sourceModule: voucher.sourceModule ?? "",
+    cashAdvanceReimbursementId: voucher.cashAdvanceReimbursementId,
       voucherReferenceNo: voucher.voucherReferenceNo,
       invoiceReferenceNo: voucher.invoiceReferenceNo,
       paymentDueDate: voucher.paymentDueDate,
@@ -232,7 +234,7 @@ export function createCashVoucherFormValues(
     partyName: transaction?.payee ?? "",
     amount: transaction ? transaction.amount.toFixed(2) : "",
     remarks: transaction?.purpose ?? "",
-    referenceModule: "Cash Voucher",
+    sourceModule: "",
     voucherReferenceNo: "",
     invoiceReferenceNo: "",
     paymentDueDate: transaction?.paymentDueDate ?? todayDateValue(),

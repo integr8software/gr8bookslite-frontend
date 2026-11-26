@@ -11,10 +11,6 @@ import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/tr
 import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 const moduleNames = { CV: "Cash Voucher", DV: "Disbursement Voucher", AR: "Acknowledgement Receipt", CR: "Collection Receipt", OR: "Official Receipt" } as const;
 
-export function isCashAdvanceReimbursementReference(reference?: string | null) {
-  return /^CA-REIMBURSEMENT(?:-OFFSET)?:\d+$/i.test(reference?.trim() ?? "");
-}
-
 export function createCashAdvanceJournalReferenceRow(journal: { id: string; number: string; documentDate: string; amount: string | number | null }): ModuleReferenceRow {
   return {
     moduleRefNo: journal.number,

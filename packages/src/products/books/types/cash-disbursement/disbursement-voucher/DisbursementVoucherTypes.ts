@@ -1,3 +1,4 @@
+import type { PaymentVoucherLineSource, PaymentVoucherSourceModule } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { ReactNode } from "react";
@@ -165,7 +166,7 @@ export type DisbursementTransactionRecord = {
 
 export type DisbursementLineEntry = {
   id: string;
-  copiedFrom?: "Cash Advance";
+  copiedFrom?: "Cash Advance" | "Cash Advance Reimbursement";
   /** Available Cash Advance amount when copied (release or reimbursement); the row Amount cannot exceed it. */
   cashAdvanceAvailableAmount?: number;
   accountCode: string;
@@ -179,7 +180,8 @@ export type DisbursementLineEntry = {
   responsibilityCenter?: string;
   responsibilityCenterId?: string;
   refId?: string;
-  cashAdvanceDetailId?: string;
+  /** Typed Copy From link of this line (refId is display text only). */
+  source?: PaymentVoucherLineSource;
   vatType?: string;
   vatTypeId?: string;
   atcCode?: string;
@@ -225,7 +227,6 @@ export type DisbursementVoucherFileAttachmentFieldsProps = {
 export type DisbursementVoucherRecord = {
   id: string;
   journalEntryNo?: string | null;
-  referenceId?: string | null;
   transactionId: string;
   voucherNo: string;
   temporaryTransactionNo?: string | null;
@@ -244,7 +245,10 @@ export type DisbursementVoucherRecord = {
   taxRate: string;
   taxDetails: DisbursementTaxDetails;
   remarks: string;
-  referenceModule: string;
+  /** Copy From module, derived by the backend from the line links (not stored). */
+  sourceModule: PaymentVoucherSourceModule | "";
+  /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
+  cashAdvanceReimbursementId?: string;
   voucherReferenceNo: string;
   invoiceReferenceNo: string;
   paymentDueDate: string;
@@ -304,7 +308,10 @@ export type DisbursementVoucherFormValues = {
   taxRate: string;
   taxDetails: DisbursementTaxDetails;
   remarks: string;
-  referenceModule: string;
+  /** Copy From module, derived by the backend from the line links (not stored). */
+  sourceModule: PaymentVoucherSourceModule | "";
+  /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
+  cashAdvanceReimbursementId?: string;
   voucherReferenceNo: string;
   invoiceReferenceNo: string;
   paymentDueDate: string;

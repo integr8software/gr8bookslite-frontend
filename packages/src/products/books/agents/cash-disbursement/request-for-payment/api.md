@@ -12,7 +12,7 @@ Base path `/v1/cash-disbursement/request-for-payment`: list, `copy-from/candidat
 | `disbursementTypeId` or `disbursementType` | Disbursement Type (EXPENSE default account), resolved by ID or name |
 | `vatTypeId` or `vatType` | Input VAT tax, resolved by ID or code |
 | `atcTreatment`, `atcId` or `atcCode` | EWT treatment and EWT tax, resolved by ID or code |
-| `sourceModule`, `sourceRecordId`, `sourceDetailId` | Copy From identity |
+| `purchaseOrderEntryId` or `accountsPayableVoucherDetailId` (request); plus `purchaseOrderId` / `accountsPayableVoucherId` (response) | Copy From identity: typed source line ids (2026-11-26). The form keeps a client view `sourceModule` / `sourceRecordId` / `sourceDetailId`, mapped in `RequestForPaymentService.ts`. |
 
 **Current Implementation.** Requests are validated with `forbidNonWhitelisted`. Any client-sent `vatPercent`, `atcPercent`, `vatAmount`, `netOfVatAmount` or source snapshot is rejected, because rates come only from the Tax catalog (`gr8bookslite-backend/src/books/cash-disbursement/request-for-payment/dto/request-for-payment-detail.dto.spec.ts`). Any client-sent `atcAmount`, `grossAmount` or `totalAmount` is ignored.
 

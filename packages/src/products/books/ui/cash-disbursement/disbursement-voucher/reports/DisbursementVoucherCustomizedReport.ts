@@ -1,3 +1,4 @@
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
 import toast from "react-hot-toast";
 import { isAxiosError } from "axios";
 import { formatCurrency } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -102,7 +103,7 @@ export function createDisbursementVoucherCustomizeReportData(values: Disbursemen
     checkDmDetails: [checkNo, reportDate(values.paymentDetails.checkDate)].filter(Boolean).join(" / "),
     status: values.status || "",
     partyName: values.partyName || "",
-    referenceModule: values.referenceModule || "",
+    referenceModule: getPaymentVoucherSourceModuleLabel(values.sourceModule),
     refNo: values.voucherReferenceNo || "",
     purchaseRequestReferenceNo: context.purchaseRequestReferenceNo || getPurchaseRequestReference(values.voucherReferenceNo),
     invoiceReferenceNo: values.invoiceReferenceNo || "",

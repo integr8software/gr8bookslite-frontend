@@ -1,4 +1,5 @@
 "use client";
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
 import { useCashAdvanceProcessTracker } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceProcessTracker";
 import { CashAdvanceVoucherSummarySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceVoucherSummarySection";
 import { CashAdvanceDuplicateReleaseDialog } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceDuplicateReleaseDialog";
@@ -154,9 +155,9 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   const hasApprovalSetup = useHasActiveApprovalWorkflow("DV");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
-  const isReimbursement = voucherAction.values.referenceModule === "Cash Advance Reimbursement";
+  const isReimbursement = voucherAction.values.sourceModule === "CASH_ADVANCE_REIMBURSEMENT";
   const isCashAdvanceRelease = !isReimbursement && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
-  const copiedProcessSources = getCopiedCashAdvanceVoucherSources(voucherAction.values.lineEntries);
+  const copiedProcessSources = getCopiedCashAdvanceVoucherSources(voucherAction.values.lineEntries, voucherAction.values.cashAdvanceReimbursementId);
   const cashAdvanceProcess = useCashAdvanceProcessTracker({
     documentType: "DV", documentId: voucherAction.existingVoucher?.id,
     documentNo: voucherAction.values.voucherNo,
@@ -173,9 +174,8 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     .split(/[;,]/)
     .map((reference) => reference.trim())
     .filter(Boolean);
-  const persistedApvId = voucherAction.existingVoucher?.referenceModule === "Accounts Payable Voucher"
-    ? voucherAction.existingVoucher.referenceId
-    : undefined;
+  // The copied APV is the line link (one source module per voucher).
+  const persistedApvId = voucherAction.existingVoucher?.lineEntries.find((entry) => entry.source?.accountsPayableVoucherId)?.source?.accountsPayableVoucherId;
   const linkedApvId = voucherAction.sourceApvId || persistedApvId;
   const sourceApvRecord = linkedApvId
     ? voucherAction.copyFromRecords.find(
@@ -190,7 +190,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     sourceApvReference && !voucherReferenceNumbers.some((reference) => reference.toLowerCase() === sourceApvReference.toLowerCase())
       ? [...voucherReferenceNumbers, sourceApvReference]
       : voucherReferenceNumbers;
-  const fallbackSourceModule = voucherAction.values.referenceModule === "Disbursement Voucher" ? undefined : voucherAction.values.referenceModule;
+  const fallbackSourceModule = getPaymentVoucherSourceModuleLabel(voucherAction.values.sourceModule) || undefined;
   const referenceRows: ModuleReferenceRow[] = linkedReferenceNumbers.filter((reference) => {
     const normalized = reference.toUpperCase();
     return !ownReferenceNumbers.some((number) => normalized === number || normalized === `DV:${number}`);
@@ -256,8 +256,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     voucherAction.sourcePurchaseOrderNo ||
     voucherAction.sourcePurchaseRequestId ||
     voucherAction.sourcePurchaseRequestNo ||
-    voucherAction.values.referenceModule === "Accounts Payable Voucher" ||
-    voucherAction.values.referenceModule === "Purchase Order",
+    voucherAction.values.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER",
   );
   const addLinkedReference = (row: ModuleReferenceRow) => {
     const exists = referenceRows.some(
@@ -433,9 +432,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       <DisbursementVoucherDetailsFields
         isCopyLocked={Boolean(
           linkedApvId ||
-          (voucherAction.values.referenceModule.trim() && voucherAction.values.lineEntries.some(
-            (entry) => entry.refId?.trim() && entry.refId.trim().toUpperCase() !== voucherAction.values.voucherNo.trim().toUpperCase(),
-          ))
+          (voucherAction.values.sourceModule && voucherAction.values.lineEntries.some((entry) => Boolean(entry.source)))
         )}
         bankInformation={requiresBankInformation ? (
           <DisbursementVoucherBankInformationFields

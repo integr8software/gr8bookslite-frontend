@@ -95,7 +95,7 @@ export function useAccountsPayableVoucherFormController() {
     : disbursementVouchers.find(
       (voucher) =>
         Boolean(page.existingRecord?.transactionNo) &&
-        voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+        voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
         (referenceMatches(voucher.voucherReferenceNo, page.existingRecord!.transactionNo) ||
           referenceMatches(voucher.invoiceReferenceNo, page.existingRecord!.transactionNo)),
     );
@@ -104,7 +104,7 @@ export function useAccountsPayableVoucherFormController() {
     : cashVouchers.find(
       (voucher) =>
         Boolean(page.existingRecord?.transactionNo) &&
-        voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+        voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
         (referenceMatches(voucher.voucherReferenceNo, page.existingRecord!.transactionNo) ||
           referenceMatches(voucher.invoiceReferenceNo, page.existingRecord!.transactionNo)),
     );

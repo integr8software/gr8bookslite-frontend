@@ -124,9 +124,9 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const linkedJournal = useCashAdvanceWorkflowJournal("CV", voucherAction.existingVoucher?.id ?? "");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
-  const isReimbursement = voucherAction.values.referenceModule === "Cash Advance Reimbursement";
+  const isReimbursement = voucherAction.values.sourceModule === "CASH_ADVANCE_REIMBURSEMENT";
   const isCashAdvanceRelease = !isReimbursement && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
-  const copiedProcessSources = getCopiedCashAdvanceVoucherSources(voucherAction.values.lineEntries);
+  const copiedProcessSources = getCopiedCashAdvanceVoucherSources(voucherAction.values.lineEntries, voucherAction.values.cashAdvanceReimbursementId);
   const cashAdvanceProcess = useCashAdvanceProcessTracker({
     documentType: "CV", documentId: voucherAction.existingVoucher?.id,
     documentNo: voucherAction.values.voucherNo,
@@ -267,7 +267,7 @@ function CashVoucherDetailsSection({ voucherAction, isCashAdvanceFlow, cashAdvan
       <CashVoucherReferenceSection recordId={voucherAction.existingVoucher?.id} values={values} number={cashAdvanceProcess.sources.length ? 4 : 3} />
       <CashVoucherEntrySection
         sectionOffset={cashAdvanceProcess.sources.length ? 1 : 0}
-        reimbursementReference={values.referenceModule === "Cash Advance Reimbursement" && values.voucherReferenceNo.startsWith("JV:") ? values.voucherReferenceNo : undefined}
+        reimbursementReference={values.sourceModule === "CASH_ADVANCE_REIMBURSEMENT" && values.voucherReferenceNo.startsWith("JV:") ? values.voucherReferenceNo : undefined}
         isCashAdvanceFlow={isCashAdvanceFlow}
         currency={voucherAction.values.currency}
         canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}

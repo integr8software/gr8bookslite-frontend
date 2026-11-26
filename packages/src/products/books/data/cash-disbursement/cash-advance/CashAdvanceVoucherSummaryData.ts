@@ -20,8 +20,8 @@ export function createCashAdvanceVoucherSummary(source: CashAdvanceProcessSource
   const isCurrent = (document: { type: string; documentId: string }) => document.type === context.documentType && document.documentId === context.documentId;
   const currentDocument = summary.documents.find(isCurrent);
   const currentRows = context.entries.filter((entry) => isReimbursement
-    ? entry.refId?.trim().toUpperCase() === `CA-REIMBURSEMENT:${source.id}`
-    : entry.cashAdvanceDetailId === source.id && !/^CA-REIMBURSEMENT/i.test(entry.refId ?? ""));
+    ? entry.copiedFrom === "Cash Advance Reimbursement"
+    : entry.source?.cashAdvanceId === source.id);
   // View can include older vouchers without local source metadata. Use persisted per-CA allocation there.
   const currentCents = currentRows.length ? currentRows.reduce<number | null>((total, entry) => {
     const debit = cents(entry.debit);

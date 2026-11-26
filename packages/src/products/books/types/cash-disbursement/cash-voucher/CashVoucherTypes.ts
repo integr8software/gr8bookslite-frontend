@@ -1,3 +1,4 @@
+import type { PaymentVoucherLineSource, PaymentVoucherSourceModule } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { VoucherReportPreviewFormat } from "@gr8books/frontend/shared/types/reports/ReportTypes";
@@ -219,7 +220,7 @@ export type CashVoucherTransactionRecord = {
 
 export type CashVoucherLineEntry = {
   id: string;
-  copiedFrom?: "Cash Advance";
+  copiedFrom?: "Cash Advance" | "Cash Advance Reimbursement";
   /** Available Cash Advance amount when copied (release or reimbursement); the row Amount cannot exceed it. */
   cashAdvanceAvailableAmount?: number;
   sourceDocumentId?: string;
@@ -237,7 +238,8 @@ export type CashVoucherLineEntry = {
   responsibilityCenter?: string;
   responsibilityCenterId?: string;
   refId?: string;
-  cashAdvanceDetailId?: string;
+  /** Typed Copy From link of this line (refId is display text only). */
+  source?: PaymentVoucherLineSource;
   vatType?: string;
   vatTypeId?: string;
   atcId?: string;
@@ -301,7 +303,10 @@ export type CashVoucherRecord = {
   taxRate: string;
   taxDetails: CashVoucherTaxDetails;
   remarks: string;
-  referenceModule: string;
+  /** Copy From module, derived by the backend from the line links (not stored). */
+  sourceModule: PaymentVoucherSourceModule | "";
+  /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
+  cashAdvanceReimbursementId?: string;
   voucherReferenceNo: string;
   invoiceReferenceNo: string;
   paymentDueDate: string;
@@ -361,7 +366,10 @@ export type CashVoucherFormValues = {
   taxRate: string;
   taxDetails: CashVoucherTaxDetails;
   remarks: string;
-  referenceModule: string;
+  /** Copy From module, derived by the backend from the line links (not stored). */
+  sourceModule: PaymentVoucherSourceModule | "";
+  /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
+  cashAdvanceReimbursementId?: string;
   voucherReferenceNo: string;
   invoiceReferenceNo: string;
   paymentDueDate: string;

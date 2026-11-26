@@ -11816,6 +11816,8 @@ export const JournalVoucherCopyFromCandidateDtoSide = {
 
 export interface JournalVoucherCopyFromCandidateDto {
   id: string;
+  /** Posted GL line ID; CV/DV lines copy it as journalEntryDetailId */
+  journalEntryDetailId: string;
   source: string;
   sourceNo: string;
   transactionNo: string;
@@ -18058,6 +18060,46 @@ export const CashVoucherDetailResponseDtoAtcTreatment = {
 } as const;
 
 export interface CashVoucherDetailResponseDto {
+  /**
+     * Number of the linked source document (derived from the line link, not stored)
+     * @nullable
+     */
+  sourceReferenceNo?: string | null;
+  /**
+     * Copied Accounts Payable Voucher ID (APV balances are kept per voucher)
+     * @nullable
+     */
+  accountsPayableVoucherId?: string | null;
+  /**
+     * Copied Request for Payment line ID
+     * @nullable
+     */
+  requestForPaymentDetailId?: string | null;
+  /**
+     * Released Cash Advance ID
+     * @nullable
+     */
+  cashAdvanceId?: string | null;
+  /**
+     * Copied Advances to Supplier ID
+     * @nullable
+     */
+  advancesToSupplierId?: string | null;
+  /**
+     * Copied Petty Cash Replenishment ID
+     * @nullable
+     */
+  pettyCashReplenishmentId?: string | null;
+  /**
+     * Copied Revolving Fund Replenishment ID
+     * @nullable
+     */
+  revolvingFundReplenishmentId?: string | null;
+  /**
+     * Copied Journal Voucher GL line ID (journal entry detail)
+     * @nullable
+     */
+  journalEntryDetailId?: string | null;
   /** Detail Primary Key ID */
   id: string;
   /** Line Number */
@@ -18151,16 +18193,6 @@ export interface CashVoucherDetailResponseDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * Reference No shown on the voucher detail
-     * @nullable
-     */
-  referenceId?: string | null;
-  /**
-     * Copy From source: the Cash Advance ID (one source per Cash Advance). Name kept for client compatibility.
-     * @nullable
-     */
-  cashAdvanceDetailId?: string | null;
-  /**
      * Check Date (YYYY-MM-DD)
      * @nullable
      */
@@ -18176,6 +18208,24 @@ export interface CashVoucherDetailResponseDto {
      */
   checkStatus?: string | null;
 }
+
+/**
+ * Copy From module, derived from the line source links (not stored)
+ * @nullable
+ */
+export type CashVoucherRecordResponseDtoSourceModule = typeof CashVoucherRecordResponseDtoSourceModule[keyof typeof CashVoucherRecordResponseDtoSourceModule] | null;
+
+
+export const CashVoucherRecordResponseDtoSourceModule = {
+  ACCOUNTS_PAYABLE_VOUCHER: 'ACCOUNTS_PAYABLE_VOUCHER',
+  REQUEST_FOR_PAYMENT: 'REQUEST_FOR_PAYMENT',
+  EMPLOYEE_ADVANCE: 'EMPLOYEE_ADVANCE',
+  CASH_ADVANCE_REIMBURSEMENT: 'CASH_ADVANCE_REIMBURSEMENT',
+  ADVANCES_TO_SUPPLIERS: 'ADVANCES_TO_SUPPLIERS',
+  PETTY_CASH_REPLENISHMENT: 'PETTY_CASH_REPLENISHMENT',
+  REVOLVING_FUND_REPLENISHMENT: 'REVOLVING_FUND_REPLENISHMENT',
+  JOURNAL_VOUCHER: 'JOURNAL_VOUCHER',
+} as const;
 
 /**
  * Status
@@ -18215,20 +18265,20 @@ export interface CashVoucherRecordResponseDto {
      */
   paymentDueDate?: string | null;
   /**
-     * Reference ID
-     * @nullable
-     */
-  referenceId?: string | null;
-  /**
      * Reference No Snapshot
      * @nullable
      */
   referenceNo?: string | null;
   /**
-     * Source Reference Module
+     * Copy From module, derived from the line source links (not stored)
      * @nullable
      */
-  referenceModule?: string | null;
+  sourceModule?: CashVoucherRecordResponseDtoSourceModule;
+  /**
+     * Cash Advance this voucher reimburses
+     * @nullable
+     */
+  cashAdvanceReimbursementId?: string | null;
   /**
      * Voucher Reference No
      * @nullable
@@ -18404,6 +18454,41 @@ export const CashVoucherDetailDtoAtcTreatment = {
 } as const;
 
 export interface CashVoucherDetailDto {
+  /**
+     * Copied Accounts Payable Voucher ID (APV balances are kept per voucher)
+     * @nullable
+     */
+  accountsPayableVoucherId?: string | null;
+  /**
+     * Copied Request for Payment line ID
+     * @nullable
+     */
+  requestForPaymentDetailId?: string | null;
+  /**
+     * Released Cash Advance ID (Employee Advance Copy From)
+     * @nullable
+     */
+  cashAdvanceId?: string | null;
+  /**
+     * Copied Advances to Supplier ID
+     * @nullable
+     */
+  advancesToSupplierId?: string | null;
+  /**
+     * Copied Petty Cash Replenishment ID
+     * @nullable
+     */
+  pettyCashReplenishmentId?: string | null;
+  /**
+     * Copied Revolving Fund Replenishment ID
+     * @nullable
+     */
+  revolvingFundReplenishmentId?: string | null;
+  /**
+     * Copied Journal Voucher GL line ID (journal entry detail)
+     * @nullable
+     */
+  journalEntryDetailId?: string | null;
   /** Line Detail ID */
   id?: string;
   /**
@@ -18521,17 +18606,6 @@ export interface CashVoucherDetailDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
-  /**
-     * Reference No shown on the voucher detail
-     * @maxLength 120
-     * @nullable
-     */
-  referenceId?: string | null;
-  /**
-     * Copy From source: the Cash Advance ID (one source per Cash Advance). Name kept for client compatibility.
-     * @nullable
-     */
-  cashAdvanceDetailId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -18661,23 +18735,17 @@ export interface CreateCashVoucherDto {
      */
   referenceNoSnapshot?: string | null;
   /**
-     * Source Reference ID
-     * @maxLength 40
-     * @nullable
-     */
-  referenceId?: string | null;
-  /**
      * Reference No (legacy snapshot alias)
      * @maxLength 120
      * @nullable
      */
   referenceNo?: string | null;
   /**
-     * Source Reference Module
-     * @maxLength 80
+     * Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). Recorded as the REIMBURSEMENT settlement document.
      * @nullable
+     * @pattern ^[1-9]\d*$
      */
-  referenceModule?: string | null;
+  cashAdvanceReimbursementId?: string | null;
   /**
      * Voucher Reference No
      * @maxLength 120
@@ -18875,23 +18943,17 @@ export interface UpdateCashVoucherDto {
      */
   referenceNoSnapshot?: string | null;
   /**
-     * Source Reference ID
-     * @maxLength 40
-     * @nullable
-     */
-  referenceId?: string | null;
-  /**
      * Reference No (legacy snapshot alias)
      * @maxLength 120
      * @nullable
      */
   referenceNo?: string | null;
   /**
-     * Source Reference Module
-     * @maxLength 80
+     * Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). Recorded as the REIMBURSEMENT settlement document.
      * @nullable
+     * @pattern ^[1-9]\d*$
      */
-  referenceModule?: string | null;
+  cashAdvanceReimbursementId?: string | null;
   /**
      * Voucher Reference No
      * @maxLength 120
@@ -19124,6 +19186,46 @@ export const DisbursementVoucherDetailResponseDtoAtcTreatment = {
 } as const;
 
 export interface DisbursementVoucherDetailResponseDto {
+  /**
+     * Number of the linked source document (derived from the line link, not stored)
+     * @nullable
+     */
+  sourceReferenceNo?: string | null;
+  /**
+     * Copied Accounts Payable Voucher ID (APV balances are kept per voucher)
+     * @nullable
+     */
+  accountsPayableVoucherId?: string | null;
+  /**
+     * Copied Request for Payment line ID
+     * @nullable
+     */
+  requestForPaymentDetailId?: string | null;
+  /**
+     * Released Cash Advance ID
+     * @nullable
+     */
+  cashAdvanceId?: string | null;
+  /**
+     * Copied Advances to Supplier ID
+     * @nullable
+     */
+  advancesToSupplierId?: string | null;
+  /**
+     * Copied Petty Cash Replenishment ID
+     * @nullable
+     */
+  pettyCashReplenishmentId?: string | null;
+  /**
+     * Copied Revolving Fund Replenishment ID
+     * @nullable
+     */
+  revolvingFundReplenishmentId?: string | null;
+  /**
+     * Copied Journal Voucher GL line ID (journal entry detail)
+     * @nullable
+     */
+  journalEntryDetailId?: string | null;
   /** Detail Primary Key ID */
   id: string;
   /** Line Number */
@@ -19217,16 +19319,6 @@ export interface DisbursementVoucherDetailResponseDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * Reference No shown on the voucher detail
-     * @nullable
-     */
-  referenceId?: string | null;
-  /**
-     * Copy From source: the Cash Advance ID (one source per Cash Advance). Name kept for client compatibility.
-     * @nullable
-     */
-  cashAdvanceDetailId?: string | null;
-  /**
      * Check Date (YYYY-MM-DD)
      * @nullable
      */
@@ -19242,6 +19334,24 @@ export interface DisbursementVoucherDetailResponseDto {
      */
   checkStatus?: string | null;
 }
+
+/**
+ * Copy From module, derived from the line source links (not stored)
+ * @nullable
+ */
+export type DisbursementVoucherRecordResponseDtoSourceModule = typeof DisbursementVoucherRecordResponseDtoSourceModule[keyof typeof DisbursementVoucherRecordResponseDtoSourceModule] | null;
+
+
+export const DisbursementVoucherRecordResponseDtoSourceModule = {
+  ACCOUNTS_PAYABLE_VOUCHER: 'ACCOUNTS_PAYABLE_VOUCHER',
+  REQUEST_FOR_PAYMENT: 'REQUEST_FOR_PAYMENT',
+  EMPLOYEE_ADVANCE: 'EMPLOYEE_ADVANCE',
+  CASH_ADVANCE_REIMBURSEMENT: 'CASH_ADVANCE_REIMBURSEMENT',
+  ADVANCES_TO_SUPPLIERS: 'ADVANCES_TO_SUPPLIERS',
+  PETTY_CASH_REPLENISHMENT: 'PETTY_CASH_REPLENISHMENT',
+  REVOLVING_FUND_REPLENISHMENT: 'REVOLVING_FUND_REPLENISHMENT',
+  JOURNAL_VOUCHER: 'JOURNAL_VOUCHER',
+} as const;
 
 /**
  * Payment-specific bank, check, transfer, or payee fields
@@ -19289,20 +19399,20 @@ export interface DisbursementVoucherRecordResponseDto {
      */
   paymentDueDate?: string | null;
   /**
-     * Reference ID
-     * @nullable
-     */
-  referenceId?: string | null;
-  /**
      * Reference No Snapshot
      * @nullable
      */
   referenceNo?: string | null;
   /**
-     * Source Reference Module
+     * Copy From module, derived from the line source links (not stored)
      * @nullable
      */
-  referenceModule?: string | null;
+  sourceModule?: DisbursementVoucherRecordResponseDtoSourceModule;
+  /**
+     * Cash Advance this voucher reimburses
+     * @nullable
+     */
+  cashAdvanceReimbursementId?: string | null;
   /**
      * Voucher Reference No
      * @nullable
@@ -19567,6 +19677,41 @@ export const DisbursementVoucherDetailDtoAtcTreatment = {
 } as const;
 
 export interface DisbursementVoucherDetailDto {
+  /**
+     * Copied Accounts Payable Voucher ID (APV balances are kept per voucher)
+     * @nullable
+     */
+  accountsPayableVoucherId?: string | null;
+  /**
+     * Copied Request for Payment line ID
+     * @nullable
+     */
+  requestForPaymentDetailId?: string | null;
+  /**
+     * Released Cash Advance ID (Employee Advance Copy From)
+     * @nullable
+     */
+  cashAdvanceId?: string | null;
+  /**
+     * Copied Advances to Supplier ID
+     * @nullable
+     */
+  advancesToSupplierId?: string | null;
+  /**
+     * Copied Petty Cash Replenishment ID
+     * @nullable
+     */
+  pettyCashReplenishmentId?: string | null;
+  /**
+     * Copied Revolving Fund Replenishment ID
+     * @nullable
+     */
+  revolvingFundReplenishmentId?: string | null;
+  /**
+     * Copied Journal Voucher GL line ID (journal entry detail)
+     * @nullable
+     */
+  journalEntryDetailId?: string | null;
   /** Line Detail ID */
   id?: string;
   /**
@@ -19684,17 +19829,6 @@ export interface DisbursementVoucherDetailDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
-  /**
-     * Reference No shown on the voucher detail
-     * @maxLength 120
-     * @nullable
-     */
-  referenceId?: string | null;
-  /**
-     * Copy From source: the Cash Advance ID (one source per Cash Advance). Name kept for client compatibility.
-     * @nullable
-     */
-  cashAdvanceDetailId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -19818,23 +19952,17 @@ export interface CreateDisbursementVoucherDto {
      */
   referenceNoSnapshot?: string | null;
   /**
-     * Source Reference ID
-     * @maxLength 40
-     * @nullable
-     */
-  referenceId?: string | null;
-  /**
      * Reference No (legacy snapshot alias)
      * @maxLength 120
      * @nullable
      */
   referenceNo?: string | null;
   /**
-     * Source Reference Module
-     * @maxLength 80
+     * Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). Recorded as the REIMBURSEMENT settlement document.
      * @nullable
+     * @pattern ^[1-9]\d*$
      */
-  referenceModule?: string | null;
+  cashAdvanceReimbursementId?: string | null;
   /**
      * Voucher Reference No
      * @maxLength 120
@@ -20050,23 +20178,17 @@ export interface UpdateDisbursementVoucherDto {
      */
   referenceNoSnapshot?: string | null;
   /**
-     * Source Reference ID
-     * @maxLength 40
-     * @nullable
-     */
-  referenceId?: string | null;
-  /**
      * Reference No (legacy snapshot alias)
      * @maxLength 120
      * @nullable
      */
   referenceNo?: string | null;
   /**
-     * Source Reference Module
-     * @maxLength 80
+     * Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). Recorded as the REIMBURSEMENT settlement document.
      * @nullable
+     * @pattern ^[1-9]\d*$
      */
-  referenceModule?: string | null;
+  cashAdvanceReimbursementId?: string | null;
   /**
      * Voucher Reference No
      * @maxLength 120
@@ -23006,17 +23128,6 @@ export interface UpdateRevolvingFundReplenishmentStatusDto {
   reason?: string;
 }
 
-/**
- * Copied source module
- */
-export type RequestForPaymentDetailResponseDtoSourceModule = typeof RequestForPaymentDetailResponseDtoSourceModule[keyof typeof RequestForPaymentDetailResponseDtoSourceModule];
-
-
-export const RequestForPaymentDetailResponseDtoSourceModule = {
-  PO: 'PO',
-  APV: 'APV',
-} as const;
-
 export type RequestForPaymentDetailResponseDtoAtcTreatment = typeof RequestForPaymentDetailResponseDtoAtcTreatment[keyof typeof RequestForPaymentDetailResponseDtoAtcTreatment];
 
 
@@ -23031,12 +23142,16 @@ export interface RequestForPaymentDetailResponseDto {
   /** @minimum 1 */
   lineNumber?: number;
   date?: string;
-  /** Copied source module */
-  sourceModule?: RequestForPaymentDetailResponseDtoSourceModule;
-  /** Source document primary key */
-  sourceRecordId?: string;
-  /** Source line primary key */
-  sourceDetailId?: string;
+  /**
+     * Copied Purchase Order line ID (Copy From PO). At most one source per line.
+     * @pattern ^[1-9]\d*$
+     */
+  purchaseOrderEntryId?: string;
+  /**
+     * Copied Accounts Payable Voucher line ID (Copy From APV). At most one source per line.
+     * @pattern ^[1-9]\d*$
+     */
+  accountsPayableVoucherDetailId?: string;
   /** @maxLength 500 */
   particulars?: string;
   responsibilityCenterId?: string;
@@ -23085,6 +23200,16 @@ export interface RequestForPaymentDetailResponseDto {
   totalAmount?: number;
   /** @maxLength 500 */
   remarks?: string;
+  /**
+     * Copied Purchase Order (header of purchaseOrderEntryId)
+     * @nullable
+     */
+  purchaseOrderId?: string | null;
+  /**
+     * Copied Accounts Payable Voucher (header of accountsPayableVoucherDetailId)
+     * @nullable
+     */
+  accountsPayableVoucherId?: string | null;
   /**
      * Source transaction number captured when copied
      * @nullable
@@ -23322,8 +23447,6 @@ export const RequestForPaymentVoucherCandidateLineDtoAtcTreatment = {
 
 export interface RequestForPaymentVoucherCandidateLineDto {
   id: string;
-  /** Value for the voucher line referenceId */
-  referenceId: string;
   lineNumber: number;
   /** @nullable */
   date?: string | null;
@@ -23464,17 +23587,6 @@ export interface RequestForPaymentVoucherCandidatesResponseDto {
   pagination: RequestForPaymentVoucherCandidatesResponseDtoPagination;
 }
 
-/**
- * Copied source module
- */
-export type RequestForPaymentDetailDtoSourceModule = typeof RequestForPaymentDetailDtoSourceModule[keyof typeof RequestForPaymentDetailDtoSourceModule];
-
-
-export const RequestForPaymentDetailDtoSourceModule = {
-  PO: 'PO',
-  APV: 'APV',
-} as const;
-
 export type RequestForPaymentDetailDtoAtcTreatment = typeof RequestForPaymentDetailDtoAtcTreatment[keyof typeof RequestForPaymentDetailDtoAtcTreatment];
 
 
@@ -23489,12 +23601,16 @@ export interface RequestForPaymentDetailDto {
   /** @minimum 1 */
   lineNumber?: number;
   date?: string;
-  /** Copied source module */
-  sourceModule?: RequestForPaymentDetailDtoSourceModule;
-  /** Source document primary key */
-  sourceRecordId?: string;
-  /** Source line primary key */
-  sourceDetailId?: string;
+  /**
+     * Copied Purchase Order line ID (Copy From PO). At most one source per line.
+     * @pattern ^[1-9]\d*$
+     */
+  purchaseOrderEntryId?: string;
+  /**
+     * Copied Accounts Payable Voucher line ID (Copy From APV). At most one source per line.
+     * @pattern ^[1-9]\d*$
+     */
+  accountsPayableVoucherDetailId?: string;
   /** @maxLength 500 */
   particulars?: string;
   responsibilityCenterId?: string;

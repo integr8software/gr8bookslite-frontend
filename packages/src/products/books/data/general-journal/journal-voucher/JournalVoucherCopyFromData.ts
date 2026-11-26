@@ -10,7 +10,7 @@ const CashAdvanceDisbursementSource = "Cash Advance Disbursement";
 export const JournalVoucherCopySources = [CashAdvanceDisbursementSource];
 
 type CashAdvanceReleaseVoucher = Pick<CashVoucherRecord | DisbursementVoucherRecord,
-  "id" | "voucherNo" | "voucherDate" | "referenceModule" | "amount" | "currency" | "partyName" | "remarks">;
+  "id" | "voucherNo" | "voucherDate" | "sourceModule" | "amount" | "currency" | "partyName" | "remarks">;
 
 export function buildCashAdvanceDisbursementCopyFromRecords(
   cashVouchers: CashAdvanceReleaseVoucher[],
@@ -23,7 +23,7 @@ export function buildCashAdvanceDisbursementCopyFromRecords(
   const seenReleases = new Set<string>();
   for (const [source, vouchers] of [["CV", cashVouchers], ["DV", disbursementVouchers]] as const) {
     for (const voucher of vouchers) {
-      if (voucher.referenceModule !== "Employee Advance") continue;
+      if (voucher.sourceModule !== "EMPLOYEE_ADVANCE") continue;
       const releaseKey = `${source}:${voucher.id}`;
       if (seenReleases.has(releaseKey)) continue;
       const usage = usages.find((item) => item.id === `source:${releaseKey}`);

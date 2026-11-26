@@ -88,9 +88,10 @@ function mapRecord(dto: RequestForPaymentResponseDto): RequestForPaymentRecord {
     return {
       id: detail.id ?? `item-${index + 1}`,
       date: detail.date ?? "",
-      sourceModule: (detail.sourceModule ?? undefined) as RequestForPaymentItem["sourceModule"],
-      sourceRecordId: detail.sourceRecordId ?? undefined,
-      sourceDetailId: detail.sourceDetailId ?? undefined,
+      // Client view of the typed links: which source module, and its document / line ids.
+      sourceModule: detail.purchaseOrderEntryId ? "PO" : detail.accountsPayableVoucherDetailId ? "APV" : undefined,
+      sourceRecordId: (detail.purchaseOrderEntryId ? detail.purchaseOrderId : detail.accountsPayableVoucherId) ?? undefined,
+      sourceDetailId: detail.purchaseOrderEntryId ?? detail.accountsPayableVoucherDetailId ?? undefined,
       sourceTransactionNoSnapshot: detail.sourceTransactionNoSnapshot ?? undefined,
       sourcePartyCodeSnapshot: detail.sourcePartyCodeSnapshot ?? undefined,
       sourcePartyNameSnapshot: detail.sourcePartyNameSnapshot ?? undefined,
@@ -222,9 +223,9 @@ function toPayload(values: RequestForPaymentFormValues, status: RequestForPaymen
         return {
           lineNumber: index + 1,
           date: item.date || undefined,
-          sourceModule: item.sourceModule,
-          sourceRecordId: item.sourceRecordId,
-          sourceDetailId: item.sourceDetailId,
+          // Copy From links travel as the typed source line id; the server derives the PO/APV header.
+          purchaseOrderEntryId: item.sourceModule === "PO" ? item.sourceDetailId : undefined,
+          accountsPayableVoucherDetailId: item.sourceModule === "APV" ? item.sourceDetailId : undefined,
           particulars: item.particulars,
           responsibilityCenterCode: item.responsibilityCenterCode,
           responsibilityCenter: item.responsibilityCenterName,

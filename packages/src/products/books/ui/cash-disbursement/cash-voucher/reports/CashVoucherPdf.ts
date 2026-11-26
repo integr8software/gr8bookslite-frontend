@@ -1,3 +1,4 @@
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 import type { ContentTable, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
@@ -102,7 +103,7 @@ function createDetailsPanels(values: CashVoucherFormValues): ContentTable {
       body: [[
         detailsPanel("PAYEE INFORMATION", [
           ["Payee", values.partyName],
-          ["Reference Module", values.referenceModule],
+          ["Reference Module", getPaymentVoucherSourceModuleLabel(values.sourceModule)],
           ["Invoice Ref.", values.invoiceReferenceNo],
           ["Cost Center", values.costCenter || values.projectName],
         ]),

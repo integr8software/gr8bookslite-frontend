@@ -223,7 +223,7 @@ export function useJournalVoucherFormPage() {
     ? paymentSource.data ?? sourceCandidates?.find((voucher) =>
       linkedVoucherId ? voucher.id === linkedVoucherId : voucher.voucherNo === copiedSource.voucherNo)
     : undefined;
-  const isCashAdvanceExpenseFlow = linkedSource?.referenceModule === "Employee Advance";
+  const isCashAdvanceExpenseFlow = linkedSource?.sourceModule === "EMPLOYEE_ADVANCE";
   const suppressWithholding = isCashAdvanceExpenseFlow && !isReadonly;
   function createExpenseDetail(overrides: Partial<JournalVoucherSourceDetail> = {}) {
     return createJournalVoucherDetail(overrides);
@@ -694,7 +694,7 @@ export function useJournalVoucherFormPage() {
         toast.error("A selected voucher has no accounting entries to copy.");
         return;
       }
-      if (sourceRows.some(({ voucher, detailEntries }) => voucher.referenceModule === "Employee Advance" &&
+      if (sourceRows.some(({ voucher, detailEntries }) => voucher.sourceModule === "EMPLOYEE_ADVANCE" &&
         detailEntries.reduce((sum, entry) => sum + Math.max(0, Number(entry.debit || 0)), 0) <= 0)) {
         toast.error("A selected Cash Advance release has no debit detail to copy.");
         return;
@@ -722,7 +722,7 @@ export function useJournalVoucherFormPage() {
         const sourceRemarks = sourceRows[0]?.voucher.remarks?.trim() || current.remarks;
         const copiedLines = sourceRows.flatMap(({ prefix, voucher }) => {
           const entries = voucher.journalEntries ?? [];
-          if (voucher.referenceModule === "Employee Advance") {
+          if (voucher.sourceModule === "EMPLOYEE_ADVANCE") {
             const advanceLines = entries.filter((entry) => Number(entry.debit) > 0);
             const originalAmount = advanceLines.reduce((sum, entry) => sum + Number(entry.debit), 0);
             const amount = selectedAmounts.get(`${prefix}:${voucher.id}`) ?? getJournalVoucherPaymentSourceBalance(prefix, voucher, usages, existingRecord?.id);
@@ -767,13 +767,13 @@ export function useJournalVoucherFormPage() {
               accountTitle: entry.accountName,
             }, maintenanceTypes);
             const taxDetails = entry.taxDetails;
-            const hasWithholding = voucher.referenceModule !== "Employee Advance" &&
+            const hasWithholding = voucher.sourceModule !== "EMPLOYEE_ADVANCE" &&
               (taxDetails?.atcTreatment === "Inclusive" || taxDetails?.atcTreatment === "Gross Up");
             const rawVatType = entry.vatType || taxDetails?.vatType || taxDetails?.vatCode || "";
             const rawAtc = entry.atcCode || taxDetails?.atcCode || "";
             const vatTax = resolveJournalVoucherTaxCode(taxAccountingContext.taxCodes, rawVatType, [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType]);
             const atcTax = resolveJournalVoucherTaxCode(taxAccountingContext.taxCodes, rawAtc, [JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType]);
-            const availableAmount = voucher.referenceModule === "Employee Advance"
+            const availableAmount = voucher.sourceModule === "EMPLOYEE_ADVANCE"
               ? entryIndex === detailEntries.length - 1
                 ? Math.round((releaseAmount - allocated) * 100) / 100
                 : Math.round((originalDebit > 0 ? releaseAmount * Math.max(0, Number(entry.debit || 0)) / originalDebit : 0) * 100) / 100
@@ -813,7 +813,7 @@ export function useJournalVoucherFormPage() {
             });
           });
         });
-        if (sourceRows[0]?.voucher.referenceModule === "Employee Advance") {
+        if (sourceRows[0]?.voucher.sourceModule === "EMPLOYEE_ADVANCE") {
           sourceDetails.push(createExpenseDetail({ particulars: sourceRemarks, ...JournalVoucherNoWithholding }));
         }
         const nextValues = {

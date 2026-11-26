@@ -94,7 +94,7 @@ function PurchaseOrderActionPageInner() {
     (voucher) =>
       voucher.id === workflowDvId ||
       (Boolean(linkedApvNo) &&
-        voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+        voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
         (referenceMatches(voucher.voucherReferenceNo, linkedApvNo) ||
           referenceMatches(voucher.invoiceReferenceNo, linkedApvNo))),
   );
@@ -104,7 +104,7 @@ function PurchaseOrderActionPageInner() {
     ? undefined
     : cashVouchers.find(
       (voucher) =>
-        voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+        voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
         (referenceMatches(voucher.voucherReferenceNo, linkedApvNo) ||
           referenceMatches(voucher.invoiceReferenceNo, linkedApvNo)),
     );

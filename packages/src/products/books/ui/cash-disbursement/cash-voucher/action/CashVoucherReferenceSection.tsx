@@ -9,7 +9,7 @@ import { useCashVoucherLinkedReferences } from "@gr8books/frontend/products/book
 
 export function CashVoucherReferenceSection({ values, recordId, number = 3 }: { values: CashVoucherFormValues; recordId?: string; number?: number }) {
   const rows = useCashVoucherReferenceRows(values);
-  return <CashVoucherLinkedReferenceTable sourceDocument={{ type: "CV", id: recordId }} referenceText={values.voucherReferenceNo} currentDocumentNo={values.voucherNo} isReimbursement={values.referenceModule === "Cash Advance Reimbursement"} rowNumberColumnWidth={48} collapsible rows={rows} number={number} matchDataEntrySizing />;
+  return <CashVoucherLinkedReferenceTable sourceDocument={{ type: "CV", id: recordId }} referenceText={values.voucherReferenceNo} currentDocumentNo={values.voucherNo} isReimbursement={values.sourceModule === "CASH_ADVANCE_REIMBURSEMENT"} rowNumberColumnWidth={48} collapsible rows={rows} number={number} matchDataEntrySizing />;
 }
 
 function CashVoucherLinkedReferenceTable({

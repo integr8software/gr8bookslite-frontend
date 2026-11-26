@@ -195,6 +195,13 @@ definitions live under `packages/src/platform/data/master/bir-reports/` and
 `packages/src/platform/constants/master/bir-reports/`, with view state and browser exports in
 `packages/src/platform/hooks/master/bir-reports/`.
 
+Master Announcements are available at `/master/announcements` (list, add, edit, view). They are API-backed through
+the generated `master-announcements` Orval client (`GET|POST|PATCH /master/announcements`, plus `/:id/publish`,
+`/:id/unpublish`, `/:id/archive`), wrapped in `packages/src/platform/services/master/announcements/`. Source lives in
+`packages/src/platform/{types,constants,data,services,hooks,validations,ui}/master/announcements/`; the form reuses
+`MasterDefaultRoleCompanySelector` with real companies from `fetchMasterDefaultRoleContext()`. Date inputs are
+Asia/Manila wall time and are converted to ISO UTC by `packages/src/shared/utils/manila-datetime.util.ts`.
+
 ## Feature Module Pattern
 
 Recommended module shape. Create only the route/source folders that the feature actually uses; do not keep empty folders just to match the pattern.

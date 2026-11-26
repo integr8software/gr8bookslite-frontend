@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMainLayout } from "@gr8books/frontend/platform/hooks/app-shell/useMainLayout";
 import { MainLoadingScreen } from "@gr8books/frontend/shared/ui/feedback/MainLoadingScreen";
+import { AnnouncementBanner } from "./announcements/AnnouncementBanner";
+import { AnnouncementCriticalModal } from "./announcements/AnnouncementCriticalModal";
 import { AppFooter } from "./AppFooter";
 import { HelpDialogLoading } from "./help/HelpDialogLoading";
 import { AppPageHeader } from "./AppPageHeader";
@@ -46,6 +48,7 @@ function AppShellContent({ children, className }: AppShellProps) {
   const searchParams = useSearchParams();
   const [payrollExpansion, setPayrollExpansion] = useState<{ href: string; keys: string[] }>({ href: "", keys: [] });
   const {
+    announcementState,
     activeHref,
     activeNavigationScope,
     availableCompanies,
@@ -284,6 +287,7 @@ function AppShellContent({ children, className }: AppShellProps) {
             (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-78",
           )}
         >
+          <AnnouncementBanner announcements={announcementState.bannerAnnouncements} onDismiss={announcementState.markRead} />
           <div className={isApprovalTransactions ? "hidden md:block" : undefined}>
             <AppPageHeader breadcrumbs={displayedBreadcrumbs} />
           </div>
@@ -307,6 +311,12 @@ function AppShellContent({ children, className }: AppShellProps) {
       ) : null}
       {isApprovalTransactions ? null : <AiAssistantChat />}
       <MaintenanceSpotlightTutorial />
+      <AnnouncementCriticalModal
+        criticalAnnouncement={announcementState.criticalAnnouncement}
+        hasAcknowledgeError={announcementState.hasAcknowledgeError}
+        isAcknowledging={announcementState.isAcknowledging}
+        acknowledge={announcementState.acknowledge}
+      />
     </div>
   );
 }

@@ -24,6 +24,7 @@ import { calculateSalesInvoiceTotals } from "@gr8books/frontend/products/books/d
 
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { BillingHref } from "@gr8books/frontend/products/books/constants/sales/billing/BillingConstants";
+import { BillingInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/billing-invoice/BillingInvoiceConstants";
 import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { SalesInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
 import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
@@ -361,7 +362,7 @@ function CollectionReceiptActionInner<TReceipt>({
           collapsible
           rows={referenceNumbers.flatMap((referenceNo) => {
             const record = selectedSourceRecords.find((candidate) => candidate.sourceNo === referenceNo);
-            if (!record) return [{ moduleRefNo: referenceNo, sourceModule: sourceKey === "sales invoice" ? "Sales Invoice" : sourceKey === "service invoice" ? "Service Invoice" : "Billing" }];
+            if (!record) return [{ moduleRefNo: referenceNo, sourceModule: sourceKey === "sales invoice" ? "Sales Invoice" : sourceKey === "service invoice" ? "Service Invoice" : sourceKey === "billing invoice" ? "Billing Invoice" : "Billing" }];
             return [
               ...(["Sales Invoice", "Service Invoice"].includes(record.source) ? (record.sourceReferences ?? []).map((reference) => ({
                 moduleRefNo: reference.moduleRefNo, sourceModule: reference.sourceModule,
@@ -369,7 +370,7 @@ function CollectionReceiptActionInner<TReceipt>({
               })) : []),
               {
                 moduleRefNo: record.sourceNo, sourceModule: record.source, referenceDate: record.documentDate,
-                href: record.sourceRecordId ? `${record.source === "Sales Invoice" ? SalesInvoiceHref : record.source === "Service Invoice" ? ServiceInvoiceHref : BillingHref}/view/${record.sourceRecordId}` : undefined,
+                href: record.sourceRecordId ? `${record.source === "Sales Invoice" ? SalesInvoiceHref : record.source === "Service Invoice" ? ServiceInvoiceHref : record.source === "Billing Invoice" ? BillingInvoiceHref : BillingHref}/view/${record.sourceRecordId}` : undefined,
               },
             ];
           })}

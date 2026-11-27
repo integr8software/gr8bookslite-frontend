@@ -14,6 +14,7 @@ export const BillingInvoiceQueryKeys = {
 			"detail",
 			recordId,
 		] as const,
+	numberSuggestion: () => ["sales", "billing-invoice", "number-suggestion"] as const,
 	records: (companyId?: number | null, branchUnitId?: number | null) =>
 		[
 			"sales",

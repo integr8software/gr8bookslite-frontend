@@ -35,7 +35,12 @@ import { SalesOrderQueryKeys } from "@gr8books/frontend/products/books/services/
 import { WarehouseInventoryStockQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockQueryKeys";
 import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
-import { earlierOpenSource } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
+import { compareSalesFlowSources, earlierOpenSources } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
+import {
+	findDeliveryReceiptSalesOrders,
+	joinDeliveryReceiptSalesOrderNos,
+	resolveDeliveryLineSalesOrder,
+} from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptSalesOrderData";
 import { DeliveryReceiptStatusFilters } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -324,22 +329,33 @@ export function useDeliveryReceiptActionForm(
 	) => {
 		const selectedSalesOrderIds = recordIds.filter((id) => id.startsWith("sales-order:")).map((id) => id.slice("sales-order:".length));
 		if (selectedSalesOrderIds.length > 0) {
-			const salesOrder = salesOrders.find((order) => selectedSalesOrderIds.includes(order.id));
-			if (!salesOrder) {
+			// Multi-SO DR: copy every selected SO, oldest first. Each line is tagged with its SO; only the newest SO may stay partial.
+			const selectedOrders = salesOrders.filter((order) => selectedSalesOrderIds.includes(order.id)).sort(compareSalesFlowSources);
+			if (!selectedOrders.length) {
 				toast.error("Select an available sales order to copy.");
 				return;
 			}
-			const olderOrder = earlierOpenSource(salesOrders.filter((order) => order.status === "Approved"), salesOrder,
-				(order) => order.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0) + 0.000001));
+			const salesOrder = selectedOrders[selectedOrders.length - 1];
+			const partyKey = (order: SalesOrderRecord) => (order.partyCode || order.partyName || "").trim().toLowerCase();
+			if (selectedOrders.some((order) => partyKey(order) !== partyKey(salesOrder))) {
+				toast.error("Select Sales Orders of one customer only.");
+				return;
+			}
+			const isOpenOrder = (order: SalesOrderRecord) => order.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0) + 0.000001);
+			const olderOrder = earlierOpenSources(salesOrders.filter((order) => order.status === "Approved"), salesOrder, isOpenOrder)
+				.find((order) => !selectedSalesOrderIds.includes(order.id));
 			if (olderOrder) {
-				toast.error(`Complete older Sales Order ${olderOrder.transNo} first (FIFO).`);
+				toast.error(`Complete older Sales Order ${olderOrder.transNo} first, or copy it together with this one (FIFO).`);
 				return;
 			}
 			const deliveredByLineId = new Map<string, number>();
 			for (const receipt of previousReceipts) {
-				if (receipt.id === recordId || !SalesOrderReservingDeliveryReceiptStatuses.includes(String(receipt.status)) || (receipt.formValues?.soNo || receipt.referenceNo) !== salesOrder.transNo) continue;
+				if (receipt.id === recordId || !SalesOrderReservingDeliveryReceiptStatuses.includes(String(receipt.status))) continue;
+				const receiptOrders = findDeliveryReceiptSalesOrders(receipt.formValues?.soNo || receipt.referenceNo, salesOrders);
 				for (const line of receipt.formValues?.lineEntries ?? []) {
-					const candidates = salesOrder.items.filter((item) =>
+					const lineOrder = resolveDeliveryLineSalesOrder(line, receiptOrders);
+					if (!lineOrder || !selectedSalesOrderIds.includes(lineOrder.id)) continue;
+					const candidates = lineOrder.items.filter((item) =>
 						line.sourceSalesOrderEntryId === item.id ||
 						(!line.sourceSalesOrderEntryId && item.itemCode === line.itemCode && item.uom === line.uom),
 					);
@@ -348,12 +364,13 @@ export function useDeliveryReceiptActionForm(
 					deliveredByLineId.set(id, (deliveredByLineId.get(id) ?? 0) + parseMoneyNumberInput(line.quantity));
 				}
 			}
-			const remainingItems = salesOrder.items.flatMap((item) => {
+			const remainingItems = selectedOrders.flatMap((order) => order.items.flatMap((item) => {
 				const remaining = Math.round((Number(item.quantity) - (deliveredByLineId.get(item.id) ?? 0)) * 1e6) / 1e6;
-				return remaining > 0 ? [{ item, remaining }] : [];
-			});
-			if (!remainingItems.length) {
-				toast.error("This Sales Order has no remaining quantity to deliver.");
+				return remaining > 0 ? [{ order, item, remaining }] : [];
+			}));
+			const emptyOrder = selectedOrders.find((order) => !remainingItems.some((entry) => entry.order.id === order.id));
+			if (!remainingItems.length || emptyOrder) {
+				toast.error(`Sales Order ${(emptyOrder ?? salesOrder).transNo} has no remaining quantity to deliver.`);
 				return;
 			}
 			// Ship-to = customer's Delivery address (fallback: SO Party Address). Billing = SO Party Address.
@@ -375,17 +392,19 @@ export function useDeliveryReceiptActionForm(
 				projectName: salesOrder.projectName || current.projectName,
 				projectRef: salesOrder.projectCode || current.projectRef,
 				remarks: salesOrder.remarks || current.remarks,
-				soNo: salesOrder.transNo,
+				soNo: joinDeliveryReceiptSalesOrderNos(selectedOrders),
 				soDate: salesOrder.prDate || current.soDate,
 				vceCode: salesOrder.partyCode || current.vceCode,
 				vceName: salesOrder.partyName || current.vceName,
-				lineEntries: remainingItems.map(({ item, remaining }) => createBlankDeliveryReceiptLineEntry({
+				lineEntries: remainingItems.map(({ order, item, remaining }) => createBlankDeliveryReceiptLineEntry({
 					itemId: item.itemId,
 					itemCode: item.itemCode,
 					barcode: item.barcode,
 					name: item.itemName,
 					description: item.itemName,
 					quantity: String(remaining),
+					sourceSalesOrderId: order.id,
+					sourceSalesOrderNo: order.transNo,
 					sourceSalesOrderEntryId: item.id,
 					salesOrderQuantity: String(item.quantity),
 					warehouse: current.branch,
@@ -395,7 +414,11 @@ export function useDeliveryReceiptActionForm(
 					uom: item.uom,
 				})),
 			}));
-			toast.success(`Sales order ${salesOrder.transNo} copied to delivery receipt.`);
+			toast.success(
+				selectedOrders.length > 1
+					? `Sales orders ${joinDeliveryReceiptSalesOrderNos(selectedOrders)} copied. Only the newest (${salesOrder.transNo}) can be partial.`
+					: `Sales order ${salesOrder.transNo} copied to delivery receipt.`,
+			);
 			return;
 		}
 

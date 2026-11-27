@@ -289,6 +289,7 @@ const EntryExportOptions = [
 
 // Accounting-Only DR: no warehouse, stock, lot, serial or expiry columns this release.
 const DefaultVisibleColumnIds = [
+  "sourceSalesOrderNo",
   "itemCode",
   "name",
   "uom",

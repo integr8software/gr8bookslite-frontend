@@ -27,7 +27,8 @@ export function CollectionReceiptRecordActions({
 }) {
   const isDisapproved = record.status === CollectionReceiptStatuses.Disapproved;
   const isCancelled = record.status === CollectionReceiptStatuses.Cancelled;
-  const canEdit = canEditCollectionReceiptStatus(record.status);
+  // Editing a posted receipt sends it back to approval.
+  const canEdit = canEditCollectionReceiptStatus(record.status) || record.status === CollectionReceiptStatuses.Posted;
   const undoStatus: CollectionReceiptStatus = CollectionReceiptStatuses.Draft;
   const cancelStatus: CollectionReceiptStatus = isCancelled ? CollectionReceiptStatuses.Draft : CollectionReceiptStatuses.Cancelled;
   const disapproveLabel = isDisapproved ? "Undo Disapproved" : "Disapprove";

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { AiAssistantSalesQuotationPrefillStorageKey } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import {
@@ -134,6 +135,8 @@ export function useSalesQuotationActionPage() {
       recordId: params.recordId,
     }),
     setValues,
+    // An edit draft saved for a different record under the same id (e.g. after a database reset) must not load.
+    shouldDiscard: mode !== SalesQuotationAddMode && existingRequest ? (draftValues) => draftValues.transNo !== existingRequest.transNo : undefined,
     values,
   });
 
@@ -278,8 +281,8 @@ export function useSalesQuotationActionPage() {
         router.push(`${SalesQuotationHref}/view/${nextRequest.id}`);
       }
       return nextRequest;
-    } catch {
-      toast.error("Could not save the sales quotation. Please try again.");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not save the sales quotation. Please try again."));
       return undefined;
     } finally {
       isSubmittingRef.current = false;

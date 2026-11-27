@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { Banknote, BookOpen, ClipboardList, ListChecks, FileText, ReceiptText, ShoppingCart, Wallet, WalletCards, ChevronDown, ChevronRight, PackageCheck, FileCheck2, type LucideIcon } from "lucide-react";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
+import {
+  ModuleTransactionTrackerTransactionsButton,
+  type ModuleTransactionTrackerTransaction,
+} from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTrackerTransactionsDialog";
 
 export type ModuleTransactionTrackerStep = {
   code: string;
@@ -13,6 +17,8 @@ export type ModuleTransactionTrackerStep = {
   dropdownItems?: ModuleActionMenuItem[];
   /** When set, the step is a choice point: a menu lets the user pick one of these steps. */
   choices?: ModuleTransactionTrackerStep[];
+  /** Every document of this step (for example several DRs on one SI or CR). Two or more show a count button and a popup list. */
+  transactions?: ModuleTransactionTrackerTransaction[];
 };
 
 type ModuleTransactionTrackerProps = {
@@ -167,6 +173,12 @@ export function ModuleTransactionTracker({
                   icon={ChevronDown}
                   items={choiceItems}
                   label={`Choose ${step.label}`}
+                />
+              ) : null}
+              {(step.transactions?.length ?? 0) > 1 ? (
+                <ModuleTransactionTrackerTransactionsButton
+                  label={step.label}
+                  transactions={step.transactions!.map((transaction) => ({ ...transaction, href: getViewOnlyHref(transaction.href) }))}
                 />
               ) : null}
               {/* A single reference is already the step link, so the menu needs two or more. */}

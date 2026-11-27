@@ -100,6 +100,11 @@ function DeliveryReceiptEntryCell({
 		);
 	}
 
+	// Multi-SO DR: the Sales Order each line delivers (read-only, set by Copy From).
+	if (column.id === "sourceSalesOrderNo") {
+		return <ModuleDataEntryReadonlyCell value={value} />;
+	}
+
 	if (column.id === "salesOrderQuantity") {
 		return (
 			<ModuleDataEntryReadonlyCell
@@ -203,6 +208,7 @@ function EntryAmountInput({
 }
 
 const DeliveryReceiptEntryColumnConfigs = [
+	column("SO No.", "sourceSalesOrderNo", "text", 120, "w-[7.5rem]"),
 	column("Item Code *", "itemCode", "text", 105, "w-[6.5625rem]"),
 	column("Item Name *", "name", "text", 170, "w-[10.625rem]"),
 	column("UOM *", "uom", "dropdown", 72, "w-[4.5rem]"),

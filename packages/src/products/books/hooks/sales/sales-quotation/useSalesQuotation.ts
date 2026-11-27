@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SalesQuotationQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationQueryKeys";
+import { SalesOrderQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-order/SalesOrderQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import {
   createSalesQuotation,
@@ -39,10 +40,13 @@ export function useSalesQuotationStore<TSelected = SalesQuotationStoreState>(sel
   });
   const updateMutation = useMutation({
     mutationFn: ({ request, branchUnitId }: { request: SalesQuotationRecord; branchUnitId: number }) => updateSalesQuotation(request, branchUnitId),
-    onSuccess: (saved) =>
+    onSuccess: (saved) => {
       queryClient.setQueryData<SalesQuotationRecord[]>(queryKey, (current = []) =>
         current.map((request) => (request.id === saved.id ? saved : request)),
-      ),
+      );
+      // A quotation edit also updates its linked Sales Order lines on the server.
+      void queryClient.invalidateQueries({ queryKey: SalesOrderQueryKeys.orders(activeCompanyId) });
+    },
   });
   const deleteMutation = useMutation({
     mutationFn: deleteSalesQuotation,

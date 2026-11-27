@@ -5,7 +5,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { SalesInvoiceHref, SalesInvoiceModuleCode } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
 import { isDeliveryReceiptActiveStatus } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
-import { compareSalesFlowSources, earlierOpenSource, hasReceiptBalance } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
+import { compareNumberedSalesFlowSources, earlierOpenSource, earlierOpenSources, hasReceiptBalance } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
+import {
+  findDeliveryReceiptsByNumbers,
+  toDeliveryReceiptTrackerTransactions,
+} from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptTrackerData";
 import { useSalesInvoiceActionForm } from "@gr8books/frontend/products/books/hooks/sales/sales-invoice/useSalesInvoice";
 import { calculateSalesInvoiceTotals } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { formatSalesInvoiceCurrency } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFormatters";
@@ -149,8 +153,10 @@ export function SalesInvoiceFormPage() {
       invoiceForm.deliveryReceipts
         .filter((receipt) => receipt.status === "Posted" && isDeliveryReceiptActiveStatus(receipt.status) &&
           hasReceiptBalance(receipt, invoiceForm.invoices) &&
-          !earlierOpenSource(invoiceForm.deliveryReceipts, receipt, (candidate) => candidate.status === "Posted" && hasReceiptBalance(candidate, invoiceForm.invoices)))
-        .sort(compareSalesFlowSources)
+          !earlierOpenSource(invoiceForm.deliveryReceipts, receipt, (candidate) => candidate.status === "Posted" && hasReceiptBalance(candidate, invoiceForm.invoices),
+            compareNumberedSalesFlowSources))
+        // DR FIFO order: document date, then DR number, then id (same as the backend).
+        .sort(compareNumberedSalesFlowSources)
         .map((receipt) => ({
           documentDate: receipt.documentDate,
           id: receipt.id,
@@ -235,6 +241,9 @@ export function SalesInvoiceFormPage() {
   const linkedDeliveryReceipt = invoiceForm.deliveryReceipts.find((receipt) =>
     splitReferenceNumbers(invoiceForm.values.drNo).includes(receipt.transactionNo),
   );
+  const deliveryReceiptTrackerTransactions = toDeliveryReceiptTrackerTransactions(
+    findDeliveryReceiptsByNumbers(invoiceForm.deliveryReceipts, invoiceForm.values.drNo),
+  );
   const linkedSalesOrder = invoiceForm.salesOrders.find((order) =>
     splitReferenceNumbers(invoiceForm.values.soNo || linkedDeliveryReceipt?.formValues?.soNo || "").includes(order.transNo),
   );
@@ -276,10 +285,22 @@ export function SalesInvoiceFormPage() {
       return;
     }
 
-    invoiceForm.copyFromDeliveryReceipts([sourceReceipt.id]);
+    // FIFO: older posted DRs of this customer that are not fully invoiced join this SI, oldest first.
+    const olderReceipts = earlierOpenSources(
+      invoiceForm.deliveryReceipts.filter((receipt) => receipt.status === "Posted"),
+      sourceReceipt,
+      (candidate) => hasReceiptBalance(candidate, invoiceForm.invoices),
+      compareNumberedSalesFlowSources,
+    );
+    invoiceForm.copyFromDeliveryReceipts([...olderReceipts.map((receipt) => receipt.id), sourceReceipt.id]);
+    if (olderReceipts.length > 0) {
+      const numbers = olderReceipts.map((receipt) => receipt.transactionNo).join(", ");
+      toast(`${numbers} ${olderReceipts.length === 1 ? "is" : "are"} older and not invoiced yet, so ${olderReceipts.length === 1 ? "it was" : "they were"} added to this Sales Invoice (FIFO).`, { icon: "ℹ️" });
+    }
   }, [
     invoiceForm.copyFromDeliveryReceipts,
     invoiceForm.deliveryReceipts,
+    invoiceForm.invoices,
     invoiceForm.isDeliveryReceiptsLoading,
     invoiceForm.isInvoicesLoading,
     mode,
@@ -376,8 +397,10 @@ export function SalesInvoiceFormPage() {
             {
               code: "DR",
               label: "Delivery Receipt",
-              documentNo: invoiceForm.values.drNo || undefined,
+              documentNo: (deliveryReceiptTrackerTransactions.length > 1 ? deliveryReceiptTrackerTransactions.at(-1)?.documentNo : undefined) || invoiceForm.values.drNo || undefined,
               href: linkedDeliveryReceipt ? `${DeliveryReceiptHref}/view/${linkedDeliveryReceipt.id}` : DeliveryReceiptHref,
+              // An SI can cover many DRs: the count button opens the list of all of them.
+              transactions: deliveryReceiptTrackerTransactions,
             },
             {
               code: "SI",
@@ -485,11 +508,16 @@ export function SalesInvoiceFormPage() {
           title="Sales Invoice Totals"
           rows={[
             { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, invoiceForm.values.currency) },
-            { label: "Discount", value: formatSummaryMoney(totals.discount, invoiceForm.values.currency, true) },
+            // Like the line table: Discount and CWT rows show only when a line has them.
+            ...(totals.discount > 0
+              ? [{ label: "Discount", value: formatSummaryMoney(totals.discount, invoiceForm.values.currency, true) }]
+              : []),
             { label: "Net before VAT", value: formatSummaryMoney(totals.netOfVatAmount, invoiceForm.values.currency) },
             { label: "VAT", value: formatSummaryMoney(totals.vatAmount, invoiceForm.values.currency) },
             { label: "Total Invoice Amount", value: formatSummaryMoney(totals.lineTotal, invoiceForm.values.currency) },
-            { label: "Less: CWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) },
+            ...(totals.ewtAmount > 0
+              ? [{ label: "Less: CWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) }]
+              : []),
           ]}
           // Accounts Receivable is debited with this amount; CWT is debited to the CWT receivable.
           totalLabel="Net Expected Collection"

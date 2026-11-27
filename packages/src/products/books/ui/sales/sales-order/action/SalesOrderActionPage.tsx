@@ -40,6 +40,8 @@ import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constan
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
 import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { toDeliveryReceiptTrackerTransactions } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptTrackerData";
+import { splitDeliveryReceiptSalesOrderNos } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptSalesOrderData";
 
 export function SalesOrderActionPage() {
   const page = useSalesOrderActionPage();
@@ -69,7 +71,12 @@ export function SalesOrderActionPage() {
       ? quotation.id === page.values.sourceQuotationId
       : quotation.transNo === page.values.referenceNo && quotation.branchUnitId === page.existingOrder?.branchUnitId,
   );
-  const linkedReceipt = receipts.find((receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === page.values.transNo);
+  // A DR can list many SOs ("SO-1, SO-2") and one SO can have many DRs.
+  const orderReceipts = receipts.filter((receipt) =>
+    Boolean(page.values.transNo) && splitDeliveryReceiptSalesOrderNos(receipt.formValues?.soNo || receipt.referenceNo).includes(page.values.transNo),
+  );
+  const orderReceiptTransactions = toDeliveryReceiptTrackerTransactions(orderReceipts);
+  const linkedReceipt = orderReceipts.find((receipt) => receipt.transactionNo === orderReceiptTransactions.at(-1)?.documentNo);
   const quantityLimits = new Map((page.existingOrder?.items ?? page.copiedItems).map((item) => [item.id, Number(item.quantity)]));
   const quotedQuantities = new Map(
     page.values.items.flatMap((item) => {
@@ -165,7 +172,7 @@ export function SalesOrderActionPage() {
     }
     const order = page.isReadonly ? page.existingOrder : await page.save(false);
     if (!order) return;
-    const linkedReceipt = receipts.find((receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === order.transNo);
+    const linkedReceipt = receipts.find((receipt) => splitDeliveryReceiptSalesOrderNos(receipt.formValues?.soNo || receipt.referenceNo).includes(order.transNo));
     const hasRemainingDelivery = order.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0));
     const nextStepHref = hasRemainingDelivery || !linkedReceipt
       ? `${DeliveryReceiptHref}/add?sourceSalesOrderId=${encodeURIComponent(order.id)}`
@@ -216,6 +223,7 @@ export function SalesOrderActionPage() {
             label: "Delivery Receipt",
             documentNo: linkedReceipt?.transactionNo,
             href: linkedReceipt ? `${DeliveryReceiptHref}/view/${linkedReceipt.id}` : DeliveryReceiptHref,
+            transactions: orderReceiptTransactions,
           },
           { code: "SI", label: "Sales Invoice" },
           {
@@ -298,7 +306,7 @@ export function SalesOrderActionPage() {
         title="Sales Order Totals"
         rowOptions={["Gross Amount", "Discount", "Net of VAT", "VAT"]}
         summaryAside={
-          <dl className="grid w-fit content-start grid-cols-[auto_auto] gap-x-8 gap-y-2 text-sm tabular-nums text-darknavy">
+          <dl className="grid w-fit content-start justify-self-end grid-cols-[auto_auto] gap-x-8 gap-y-2 text-sm tabular-nums text-darknavy">
             {totalQuotationQuantity === undefined ? null : (
               <>
                 <dt>SQ Quantity</dt>

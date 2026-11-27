@@ -21,6 +21,8 @@ import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sale
 import { useDeliveryReceiptStore } from "@gr8books/frontend/products/books/hooks/inventory/delivery-receipt/useDeliveryReceipt";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
 import { ReceiptModuleWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/shared/ReceiptModuleWorkflowTracker";
+import { toDeliveryReceiptTrackerTransactions } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptTrackerData";
+import { splitDeliveryReceiptSalesOrderNos } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptSalesOrderData";
 
 export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseHref, referenceNo }: {
   code: "CR" | "OR" | "AR" | "PVR";
@@ -48,14 +50,24 @@ export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseH
   const invoiceOrderNo = salesInvoice?.formValues?.soNo ?? "";
   const invoiceDeliveryNo = salesInvoice?.formValues?.drNo ?? "";
   const deliveryNumbers = invoiceDeliveryNo.split(/[,;]/).map((no) => no.trim().toLowerCase());
-  const deliveryReceipt = deliveryReceipts.find((candidate) =>
-    deliveryNumbers.includes(candidate.transactionNo.toLowerCase()) || matchesReference(candidate.transactionNo),
+  // An SI (and so a CR) can cover many DRs: keep all of them, oldest first, not only the first match.
+  const linkedDeliveryReceipts = toDeliveryReceiptTrackerTransactions(
+    deliveryReceipts.filter((candidate) => deliveryNumbers.includes(candidate.transactionNo.toLowerCase()) || matchesReference(candidate.transactionNo)),
   );
+  const deliveryReceipt = deliveryReceipts.find((candidate) => candidate.transactionNo === linkedDeliveryReceipts.at(-1)?.documentNo);
+  const deliveryOrderNumbers = splitDeliveryReceiptSalesOrderNos(deliveryReceipt?.formValues?.soNo).map((no) => no.toLowerCase());
   const salesOrder = salesOrders.find((candidate) =>
     invoiceOrderNo.split(/[,;]/).map((no) => no.trim().toLowerCase()).includes(candidate.transNo.toLowerCase()) ||
-    candidate.transNo.toLowerCase() === deliveryReceipt?.formValues?.soNo?.trim().toLowerCase() ||
+    deliveryOrderNumbers.includes(candidate.transNo.toLowerCase()) ||
     matchesReference(candidate.transNo),
   );
+  const deliveryStep = (documentNo?: string | null) => ({
+    code: "DR",
+    label: "Delivery Receipt",
+    documentNo: documentNo ?? undefined,
+    href: deliveryReceipt ? `${DeliveryReceiptHref}/view/${deliveryReceipt.id}` : DeliveryReceiptHref,
+    transactions: linkedDeliveryReceipts,
+  });
   const salesQuotation = salesQuotations.find((candidate) => candidate.transNo === salesOrder?.referenceNo || matchesReference(candidate.transNo));
   const quotationsQuery = useQuery({
     queryKey: SalesQuotationServicesQueryKeys.byTransactionNo(invoice?.referenceNo),
@@ -78,14 +90,14 @@ export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseH
       ? [
           { code: "SQ", label: "Sales Quotation", documentNo: salesOrder?.referenceNo, href: salesQuotation ? `${SalesQuotationHref}/view/${salesQuotation.id}` : SalesQuotationHref },
           { code: "SO", label: "Sales Order", documentNo: salesOrder?.transNo ?? invoiceOrderNo, href: salesOrder ? `${SalesOrderHref}/view/${salesOrder.id}` : SalesOrderHref },
-          { code: "DR", label: "Delivery Receipt", documentNo: deliveryReceipt?.transactionNo ?? invoiceDeliveryNo, href: deliveryReceipt ? `${DeliveryReceiptHref}/view/${deliveryReceipt.id}` : DeliveryReceiptHref },
+          deliveryStep(deliveryReceipt?.transactionNo ?? invoiceDeliveryNo),
           { code: "SI", label: "Sales Invoice", documentNo: salesInvoice.invoiceNo, href: `${SalesInvoiceHref}/view/${salesInvoice.id}` },
         ]
       : deliveryReceipt
         ? [
             { code: "SQ", label: "Sales Quotation", documentNo: salesOrder?.referenceNo, href: salesQuotation ? `${SalesQuotationHref}/view/${salesQuotation.id}` : SalesQuotationHref },
             { code: "SO", label: "Sales Order", documentNo: salesOrder?.transNo ?? deliveryReceipt.formValues?.soNo, href: salesOrder ? `${SalesOrderHref}/view/${salesOrder.id}` : SalesOrderHref },
-            { code: "DR", label: "Delivery Receipt", documentNo: deliveryReceipt.transactionNo, href: `${DeliveryReceiptHref}/view/${deliveryReceipt.id}` },
+            deliveryStep(deliveryReceipt.transactionNo),
           ]
         : salesOrder
           ? [

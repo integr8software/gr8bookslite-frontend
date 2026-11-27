@@ -5,6 +5,10 @@ export const AiAssistantPurchaseOrderPrefillStorageKey = "gr8books.aiAssistant.p
 
 export const AiAssistantDisbursementVoucherPrefillStorageKey = "gr8books.aiAssistant.disbursementVoucherPrefill";
 
+export const AiAssistantCashVoucherPrefillStorageKey = "gr8books.aiAssistant.cashVoucherPrefill";
+
+export const AiAssistantPurchaseJournalPrefillStorageKey = "gr8books.aiAssistant.purchaseJournalPrefill";
+
 export const AiAssistantSalesQuotationPrefillStorageKey = "gr8books.aiAssistant.salesQuotationPrefill";
 
 export const AiAssistantTermsMaintenancePendingActionStorageKey = "gr8books.aiAssistant.TermsMaintenancePendingAction";

@@ -24,6 +24,10 @@ export function openJournalVoucherPdf(values: JournalVoucherFormValues) {
   pdfMake.createPdf(createJournalVoucherPdfDefinition(values)).open();
 }
 
+export function createJournalVoucherPdfBlob(values: JournalVoucherFormValues): Promise<Blob> {
+  return pdfMake.createPdf(createJournalVoucherPdfDefinition(values)).getBlob();
+}
+
 function createJournalVoucherPdfDefinition(values: JournalVoucherFormValues): TDocumentDefinitions {
   return {
     pageSize: "A4",

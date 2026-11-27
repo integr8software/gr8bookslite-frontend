@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useEffect, useDeferredValue, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	getCoreRowModel,
@@ -25,12 +25,14 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import {
 	createServiceInvoice,
 	fetchServiceInvoice,
+	fetchServiceInvoiceNumberSuggestion,
 	fetchServiceInvoices,
 	updateServiceInvoice,
 	updateServiceInvoiceStatus,
 	type ServiceInvoiceListData,
 } from "@gr8books/frontend/products/books/services/sales/service-invoice/ServiceInvoiceApi";
 import { ServiceInvoiceQueryKeys } from "@gr8books/frontend/products/books/services/sales/service-invoice/ServiceInvoiceQueryKeys";
+import { useServiceInvoiceAccountContext } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoiceAccountContext";
 import type {
 	ServiceInvoiceActionMode,
 	ServiceInvoiceAccountingEntry,
@@ -205,8 +207,27 @@ export function useServiceInvoiceActionForm(
 	const [errors, setErrors] = useState<ServiceInvoiceValidationResult>({
 		isValid: true,
 	});
+	const numberSuggestionQuery = useQuery({
+		enabled: mode === "add" && activeCompanyId !== null && activeBranchId !== null,
+		queryFn: () => fetchServiceInvoiceNumberSuggestion(activeBranchId),
+		queryKey: ServiceInvoiceQueryKeys.numberSuggestion(activeCompanyId, activeBranchId),
+		retry: false,
+	});
+	const suggestedTransactionNo = numberSuggestionQuery.data?.transactionNo ?? "";
+	const lastAppliedSuggestionRef = useRef("");
+	useEffect(() => {
+		if (mode !== "add" || !suggestedTransactionNo) return;
+		const previousSuggestion = lastAppliedSuggestionRef.current;
+		lastAppliedSuggestionRef.current = suggestedTransactionNo;
+		// Only replace a blank number or one we filled earlier, never a number the user typed.
+		setValues((current) =>
+			!current.transactionNo || current.transactionNo === previousSuggestion
+				? { ...current, transactionNo: suggestedTransactionNo }
+				: current,
+		);
+	}, [mode, suggestedTransactionNo]);
 	const saveMutation = useMutation({
-		mutationFn: (nextValues: ServiceInvoiceFormValues) => {
+		mutationFn: ({ nextValues, submitForApproval }: { nextValues: ServiceInvoiceFormValues; submitForApproval: boolean }) => {
 			if (mode === "edit" && loadedRecord) {
 				return updateServiceInvoice(
 					{
@@ -214,12 +235,14 @@ export function useServiceInvoiceActionForm(
 						formValues: nextValues,
 					},
 					requireActiveBranchId(activeBranchId),
+					submitForApproval,
 				);
 			}
 
 			return createServiceInvoice(
 				nextValues,
 				requireActiveBranchId(activeBranchId),
+				submitForApproval,
 			);
 		},
 		onSuccess: (record) => {
@@ -258,6 +281,17 @@ export function useServiceInvoiceActionForm(
 		setErrors({ isValid: true });
 	}, [recordQuery.data]);
 
+	// Journal accounts come from master data (customer AR, Tax Maintenance VAT, Services Maintenance revenue).
+	// Re-resolve when they load, the customer changes, or lines change; view mode keeps the saved journal.
+	const accountContext = useServiceInvoiceAccountContext(values.code);
+	useEffect(() => {
+		if (mode === "view") return;
+		setValues((current) => ({
+			...current,
+			accountingEntries: createServiceInvoiceAccountingEntries(current, accountContext, current.accountingEntries),
+		}));
+	}, [accountContext, mode, values.code, values.lineEntries]);
+
 	function updateField<Key extends keyof ServiceInvoiceFormValues>(
 		key: Key,
 		value: ServiceInvoiceFormValues[Key],
@@ -271,10 +305,7 @@ export function useServiceInvoiceActionForm(
 		setValues((current) => ({
 			...current,
 			...calculateHeaderAmounts(lineEntries),
-			accountingEntries: createServiceInvoiceAccountingEntries({
-				defaultAccount: current.defaultAccount,
-				lineEntries,
-			}),
+			accountingEntries: createServiceInvoiceAccountingEntries({ lineEntries }, accountContext, current.accountingEntries),
 			lineEntries,
 		}));
 	}
@@ -319,7 +350,7 @@ export function useServiceInvoiceActionForm(
 			referenceNo: quotation.formValues.transNo,
 			lineEntries,
 			...calculateHeaderAmounts(lineEntries),
-			accountingEntries: createServiceInvoiceAccountingEntries({ defaultAccount: current.defaultAccount, lineEntries }),
+			accountingEntries: createServiceInvoiceAccountingEntries({ lineEntries }, accountContext),
 		}));
 		setErrors({ isValid: true });
 	}
@@ -345,7 +376,7 @@ export function useServiceInvoiceActionForm(
 		}
 
 		setErrors({ isValid: true });
-		saveMutation.mutate(values);
+		saveMutation.mutate({ nextValues: values, submitForApproval: !asDraft });
 	}
 
 	const submitInvoice = () => saveInvoice();

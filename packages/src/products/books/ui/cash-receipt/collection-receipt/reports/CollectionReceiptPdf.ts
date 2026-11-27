@@ -14,6 +14,10 @@ export function openCollectionReceiptPdf(values: CollectionReceiptFormValues) {
   pdfMake.createPdf(createCollectionReceiptPdfDefinition(values)).open();
 }
 
+export function createCollectionReceiptPdfBlob(values: CollectionReceiptFormValues): Promise<Blob> {
+  return pdfMake.createPdf(createCollectionReceiptPdfDefinition(values)).getBlob();
+}
+
 function createCollectionReceiptPdfDefinition(values: CollectionReceiptFormValues): TDocumentDefinitions {
   return {
     pageSize: "A4",

@@ -101,15 +101,9 @@ export async function openPettyCashVoucherCustomizedPdf(
   record?: PettyCashVoucherRecord,
   signatories: FormSignatoryRow[] = [],
 ) {
-  const page = getPageSetupWithDefaults(layout.pageSetup);
   const previewWindow = window.open("", "_blank");
   try {
-    const blob = await RenderCustomizeReportPdf({
-      template: getTemplate(layout),
-      data: getReportData(values, layout, company, record, signatories),
-      fileName: `PCV-${values.transactionNo || record?.transactionNo || "preview"}`,
-      page: { format: page.format, height: page.height, landscape: page.orientation === "landscape", width: page.width },
-    });
+    const blob = await createPettyCashVoucherCustomizedPdfBlob(values, layout, company, record, signatories);
     const url = URL.createObjectURL(blob);
     if (previewWindow) previewWindow.location.href = url;
     else window.location.href = url;
@@ -117,4 +111,20 @@ export async function openPettyCashVoucherCustomizedPdf(
     previewWindow?.close();
     throw error;
   }
+}
+
+export function createPettyCashVoucherCustomizedPdfBlob(
+  values: PettyCashVoucherFormValues,
+  layout: CustomizeReportLayout,
+  company?: WorkspaceCompanyRecord,
+  record?: PettyCashVoucherRecord,
+  signatories: FormSignatoryRow[] = [],
+) {
+  const page = getPageSetupWithDefaults(layout.pageSetup);
+  return RenderCustomizeReportPdf({
+    template: getTemplate(layout),
+    data: getReportData(values, layout, company, record, signatories),
+    fileName: `PCV-${values.transactionNo || record?.transactionNo || "preview"}`,
+    page: { format: page.format, height: page.height, landscape: page.orientation === "landscape", width: page.width },
+  });
 }

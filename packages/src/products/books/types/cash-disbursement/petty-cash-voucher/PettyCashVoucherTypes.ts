@@ -297,6 +297,7 @@ export type PettyCashVoucherAccountingColumnId = Exclude<keyof PettyCashVoucherA
 
 export type PettyCashVoucherRecord = {
   id: string;
+  branchUnitId?: number | null;
   partyId?: string;
   transactionNo: string;
   documentDate: string;

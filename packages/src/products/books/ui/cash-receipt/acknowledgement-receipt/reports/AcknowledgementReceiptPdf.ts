@@ -14,6 +14,10 @@ export function openAcknowledgementReceiptPdf(values: AcknowledgementReceiptForm
   pdfMake.createPdf(createAcknowledgementReceiptPdfDefinition(values)).open();
 }
 
+export function createAcknowledgementReceiptPdfBlob(values: AcknowledgementReceiptFormValues): Promise<Blob> {
+  return pdfMake.createPdf(createAcknowledgementReceiptPdfDefinition(values)).getBlob();
+}
+
 function createAcknowledgementReceiptPdfDefinition(values: AcknowledgementReceiptFormValues): TDocumentDefinitions {
   return {
     pageSize: "A4",

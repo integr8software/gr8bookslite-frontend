@@ -14,6 +14,10 @@ export function openProvisionalReceiptPdf(values: ProvisionalReceiptFormValues) 
   pdfMake.createPdf(createProvisionalReceiptPdfDefinition(values)).open();
 }
 
+export function createProvisionalReceiptPdfBlob(values: ProvisionalReceiptFormValues): Promise<Blob> {
+  return pdfMake.createPdf(createProvisionalReceiptPdfDefinition(values)).getBlob();
+}
+
 function createProvisionalReceiptPdfDefinition(values: ProvisionalReceiptFormValues): TDocumentDefinitions {
   return {
     pageSize: "A4",

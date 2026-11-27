@@ -17,6 +17,10 @@ export function openCashVoucherPdf(values: CashVoucherFormValues) {
   pdfMake.createPdf(createCashVoucherPdfDefinition(values)).open();
 }
 
+export function createCashVoucherPdfBlob(values: CashVoucherFormValues): Promise<Blob> {
+  return pdfMake.createPdf(createCashVoucherPdfDefinition(values)).getBlob();
+}
+
 function createCashVoucherPdfDefinition(values: CashVoucherFormValues): TDocumentDefinitions {
   return {
     pageSize: "A4",

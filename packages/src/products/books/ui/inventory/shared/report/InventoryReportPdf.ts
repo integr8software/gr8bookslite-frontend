@@ -36,6 +36,10 @@ export function openInventoryReportPdf(input: InventoryReportPdfInput) {
 	pdfMake.createPdf(createInventoryReportPdfDefinition(input)).open();
 }
 
+export function createInventoryReportPdfBlob(input: InventoryReportPdfInput): Promise<Blob> {
+	return pdfMake.createPdf(createInventoryReportPdfDefinition(input)).getBlob();
+}
+
 function createInventoryReportPdfDefinition(
 	input: InventoryReportPdfInput,
 ): TDocumentDefinitions {

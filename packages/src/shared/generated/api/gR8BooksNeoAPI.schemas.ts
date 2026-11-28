@@ -7836,6 +7836,9 @@ export interface ServiceMaintenanceOptionResponseDto {
   name: string;
   serviceType: ServiceMaintenanceOptionResponseDtoServiceType;
   status: ServiceMaintenanceOptionResponseDtoStatus;
+  /** Revenue account credited when this service is invoiced. */
+  revenueAccountCode: string;
+  revenueAccountTitle: string;
 }
 
 export interface ServiceMaintenanceOptionsResponseDto {
@@ -9237,6 +9240,8 @@ export interface ApprovalTransactionResponseDto {
 
 export interface ApprovalTransactionsResponseDto {
   transactions: ApprovalTransactionResponseDto[];
+  /** Whether the current user can monitor all company approval transactions. */
+  canMonitorAll?: boolean;
   /** Completed approval transactions retained for history views. */
   historyTransactions?: ApprovalTransactionResponseDto[];
 }
@@ -11395,6 +11400,510 @@ export interface SaveEmployeeCashAdvanceLimitResponseDto {
   record: EmployeeCashAdvanceLimitResponseDto;
 }
 
+export interface PurchaseOrderCopyFromCandidateDetailDto {
+  id: string;
+  lineNumber: number;
+  /** @nullable */
+  itemId?: string | null;
+  /** @nullable */
+  itemCode?: string | null;
+  description: string;
+  /** @nullable */
+  uom?: string | null;
+  quantity: number;
+  price: number;
+  grossAmount: number;
+  amount: number;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+  /** @nullable */
+  responsibilityCenterId?: string | null;
+}
+
+export interface PurchaseOrderCopyFromCandidateDto {
+  id: string;
+  source: string;
+  sourceNo: string;
+  transactionNo: string;
+  documentDate: string;
+  branchUnitId: number;
+  /** @nullable */
+  partyId?: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  grossAmount: number;
+  consumedGrossAmount: number;
+  availableGrossAmount: number;
+  amount: number;
+  consumedAmount: number;
+  availableAmount: number;
+  /** @nullable */
+  projectCode?: string | null;
+  /** @nullable */
+  projectName?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+  details: PurchaseOrderCopyFromCandidateDetailDto[];
+}
+
+export type PurchaseOrderCopyFromCandidatesResponseDtoPagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+export interface PurchaseOrderCopyFromCandidatesResponseDto {
+  records: PurchaseOrderCopyFromCandidateDto[];
+  pagination: PurchaseOrderCopyFromCandidatesResponseDtoPagination;
+}
+
+export interface PurchaseOrderEntryResponseDto {
+  id: string;
+  /** @nullable */
+  purchaseRequestEntryId?: string | null;
+  /** @nullable */
+  responsibilityCenterId?: string | null;
+  /** @nullable */
+  serviceMaintenanceId?: string | null;
+  /** @nullable */
+  itemId?: string | null;
+  /** @nullable */
+  itemCode?: string | null;
+  /** @nullable */
+  barcode?: string | null;
+  description: string;
+  /** @nullable */
+  color?: string | null;
+  /** @nullable */
+  brand?: string | null;
+  /** @nullable */
+  size?: string | null;
+  /** @nullable */
+  model?: string | null;
+  /** @nullable */
+  uom?: string | null;
+  /** @nullable */
+  lotNo?: string | null;
+  prQty: number;
+  poQty: number;
+  price: number;
+  grossAmount: number;
+  discountRate: number;
+  discountAmount: number;
+  grossAfterDiscount: number;
+  vatAmount: number;
+  vatable: boolean;
+  vatInclusive: boolean;
+  /** @nullable */
+  atcCode?: string | null;
+  /** @nullable */
+  ewt?: string | null;
+  netOfVatAmount: number;
+  netAmount: number;
+  /** @nullable */
+  prNo?: string | null;
+  /** @nullable */
+  canvassNo?: string | null;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+}
+
+export type PurchaseOrderResponseDtoPaymentSchedulesItem = { [key: string]: unknown };
+
+export type PurchaseOrderResponseDtoStatus = typeof PurchaseOrderResponseDtoStatus[keyof typeof PurchaseOrderResponseDtoStatus];
+
+
+export const PurchaseOrderResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface PurchaseOrderResponseDto {
+  id: string;
+  branchUnitId: number;
+  branchName: string;
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  purchaseType: string[];
+  vatInclusiveMode: string;
+  transNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
+  poDate: string;
+  /** @nullable */
+  dateNeeded?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  deliveryAddress?: string | null;
+  /** @nullable */
+  deliveryLocation?: string | null;
+  partialDelivery: boolean;
+  /** @nullable */
+  emailAddress?: string | null;
+  /** @nullable */
+  contactNo?: string | null;
+  /** @nullable */
+  contactPerson?: string | null;
+  /** @nullable */
+  projectResponsibilityCenterId?: string | null;
+  /** @nullable */
+  projectCode?: string | null;
+  /** @nullable */
+  projectName?: string | null;
+  /** @nullable */
+  termId?: string | null;
+  /** @nullable */
+  termsOfPayment?: string | null;
+  /** @nullable */
+  paymentSchedules?: PurchaseOrderResponseDtoPaymentSchedulesItem[] | null;
+  /** @nullable */
+  purchaseRequestId?: string | null;
+  /** @nullable */
+  prNo?: string | null;
+  currency: string;
+  exchangeRate: number;
+  /** @nullable */
+  remarks?: string | null;
+  status: PurchaseOrderResponseDtoStatus;
+  items: PurchaseOrderEntryResponseDto[];
+  createdAt: string;
+  /** @nullable */
+  updatedAt?: string | null;
+}
+
+export interface PurchaseOrderPaginationResponseDto {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PurchaseOrderListResponseDto {
+  purchaseOrders: PurchaseOrderResponseDto[];
+  pagination: PurchaseOrderPaginationResponseDto;
+}
+
+export interface PurchaseOrderContainerResponseDto {
+  purchaseOrder: PurchaseOrderResponseDto;
+}
+
+export interface PurchaseOrderItemDto {
+  /** @nullable */
+  purchaseRequestEntryId?: string | null;
+  /** @nullable */
+  responsibilityCenterId?: string | null;
+  /** @nullable */
+  serviceMaintenanceId?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  itemId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  itemCode?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  barcode?: string | null;
+  /** @maxLength 255 */
+  description: string;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  color?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  brand?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  size?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  model?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  uom?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  lotNo?: string | null;
+  /** @minimum 0 */
+  prQty: number;
+  /** @minimum 0 */
+  poQty: number;
+  /** @minimum 0 */
+  price: number;
+  /** @minimum 0 */
+  discountRate?: number;
+  /** @minimum 0 */
+  discountAmount?: number;
+  /** @minimum 0 */
+  vatAmount?: number;
+  vatable?: boolean;
+  vatInclusive?: boolean;
+  /**
+     * @maxLength 50
+     * @nullable
+     */
+  atcCode?: string | null;
+  /**
+     * @maxLength 50
+     * @nullable
+     */
+  ewt?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  prNo?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  canvassNo?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+}
+
+export type CreatePurchaseOrderDtoPurchaseTypeItem = typeof CreatePurchaseOrderDtoPurchaseTypeItem[keyof typeof CreatePurchaseOrderDtoPurchaseTypeItem];
+
+
+export const CreatePurchaseOrderDtoPurchaseTypeItem = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Assets: 'Assets',
+} as const;
+
+export type CreatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
+
+export interface CreatePurchaseOrderDto {
+  /** Keep the purchase order in Draft status. */
+  saveAsDraft?: boolean;
+  /** @minimum 1 */
+  branchUnitId?: number;
+  /** @maxLength 80 */
+  transNo: string;
+  poDate: string;
+  /** @nullable */
+  dateNeeded?: string | null;
+  /** @nullable */
+  partyId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  partyCode?: string | null;
+  /** @minItems 1 */
+  purchaseType: CreatePurchaseOrderDtoPurchaseTypeItem[];
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  deliveryAddress?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  deliveryLocation?: string | null;
+  partialDelivery?: boolean;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  emailAddress?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  contactNo?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  contactPerson?: string | null;
+  /** @nullable */
+  projectResponsibilityCenterId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  projectName?: string | null;
+  /** @nullable */
+  termId?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  termsOfPayment?: string | null;
+  /** @nullable */
+  purchaseRequestId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  prNo?: string | null;
+  /** @maxLength 10 */
+  currency?: string;
+  /** @minimum 0 */
+  exchangeRate?: number;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  vatInclusiveMode?: string | null;
+  /** @nullable */
+  paymentSchedules?: CreatePurchaseOrderDtoPaymentSchedulesItem[] | null;
+  /** @minItems 1 */
+  items: PurchaseOrderItemDto[];
+}
+
+export type UpdatePurchaseOrderDtoPurchaseTypeItem = typeof UpdatePurchaseOrderDtoPurchaseTypeItem[keyof typeof UpdatePurchaseOrderDtoPurchaseTypeItem];
+
+
+export const UpdatePurchaseOrderDtoPurchaseTypeItem = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Assets: 'Assets',
+} as const;
+
+export type UpdatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
+
+export interface UpdatePurchaseOrderDto {
+  /** Keep the purchase order in Draft status. */
+  saveAsDraft?: boolean;
+  /** @minimum 1 */
+  branchUnitId?: number;
+  /** @maxLength 80 */
+  transNo?: string;
+  poDate?: string;
+  /** @nullable */
+  dateNeeded?: string | null;
+  /** @nullable */
+  partyId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  partyCode?: string | null;
+  /** @minItems 1 */
+  purchaseType?: UpdatePurchaseOrderDtoPurchaseTypeItem[];
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  deliveryAddress?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  deliveryLocation?: string | null;
+  partialDelivery?: boolean;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  emailAddress?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  contactNo?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  contactPerson?: string | null;
+  /** @nullable */
+  projectResponsibilityCenterId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  projectName?: string | null;
+  /** @nullable */
+  termId?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  termsOfPayment?: string | null;
+  /** @nullable */
+  purchaseRequestId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  prNo?: string | null;
+  /** @maxLength 10 */
+  currency?: string;
+  /** @minimum 0 */
+  exchangeRate?: number;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  vatInclusiveMode?: string | null;
+  /** @nullable */
+  paymentSchedules?: UpdatePurchaseOrderDtoPaymentSchedulesItem[] | null;
+  /** @minItems 1 */
+  items?: PurchaseOrderItemDto[];
+}
+
 export interface AccountsPayableVoucherCopyFromCandidateDetailDto {
   /** Accounts Payable Voucher detail line ID */
   id: string;
@@ -13223,6 +13732,8 @@ export interface ServiceInvoiceJournalEntryDto {
 export type CreateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 
 export interface CreateServiceInvoiceDto {
+  /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
+  submitForApproval?: boolean;
   attachments?: CreateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
@@ -13349,6 +13860,8 @@ export interface SaveServiceInvoiceResponseDto {
 export type UpdateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 
 export interface UpdateServiceInvoiceDto {
+  /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
+  submitForApproval?: boolean;
   attachments?: UpdateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
@@ -24391,510 +24904,6 @@ export interface SavePurchaseRequestSettingsResponseDto {
   purchaseRequest: PurchaseRequestSettingsResponseDto;
 }
 
-export interface PurchaseOrderCopyFromCandidateDetailDto {
-  id: string;
-  lineNumber: number;
-  /** @nullable */
-  itemId?: string | null;
-  /** @nullable */
-  itemCode?: string | null;
-  description: string;
-  /** @nullable */
-  uom?: string | null;
-  quantity: number;
-  price: number;
-  grossAmount: number;
-  amount: number;
-  /** @nullable */
-  responsibilityCenter?: string | null;
-  /** @nullable */
-  responsibilityCenterId?: string | null;
-}
-
-export interface PurchaseOrderCopyFromCandidateDto {
-  id: string;
-  source: string;
-  sourceNo: string;
-  transactionNo: string;
-  documentDate: string;
-  branchUnitId: number;
-  /** @nullable */
-  partyId?: string | null;
-  partyCode: string;
-  partyName: string;
-  currency: string;
-  exchangeRate: number;
-  grossAmount: number;
-  consumedGrossAmount: number;
-  availableGrossAmount: number;
-  amount: number;
-  consumedAmount: number;
-  availableAmount: number;
-  /** @nullable */
-  projectCode?: string | null;
-  /** @nullable */
-  projectName?: string | null;
-  /** @nullable */
-  remarks?: string | null;
-  details: PurchaseOrderCopyFromCandidateDetailDto[];
-}
-
-export type PurchaseOrderCopyFromCandidatesResponseDtoPagination = {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-};
-
-export interface PurchaseOrderCopyFromCandidatesResponseDto {
-  records: PurchaseOrderCopyFromCandidateDto[];
-  pagination: PurchaseOrderCopyFromCandidatesResponseDtoPagination;
-}
-
-export interface PurchaseOrderEntryResponseDto {
-  id: string;
-  /** @nullable */
-  purchaseRequestEntryId?: string | null;
-  /** @nullable */
-  responsibilityCenterId?: string | null;
-  /** @nullable */
-  serviceMaintenanceId?: string | null;
-  /** @nullable */
-  itemId?: string | null;
-  /** @nullable */
-  itemCode?: string | null;
-  /** @nullable */
-  barcode?: string | null;
-  description: string;
-  /** @nullable */
-  color?: string | null;
-  /** @nullable */
-  brand?: string | null;
-  /** @nullable */
-  size?: string | null;
-  /** @nullable */
-  model?: string | null;
-  /** @nullable */
-  uom?: string | null;
-  /** @nullable */
-  lotNo?: string | null;
-  prQty: number;
-  poQty: number;
-  price: number;
-  grossAmount: number;
-  discountRate: number;
-  discountAmount: number;
-  grossAfterDiscount: number;
-  vatAmount: number;
-  vatable: boolean;
-  vatInclusive: boolean;
-  /** @nullable */
-  atcCode?: string | null;
-  /** @nullable */
-  ewt?: string | null;
-  netOfVatAmount: number;
-  netAmount: number;
-  /** @nullable */
-  prNo?: string | null;
-  /** @nullable */
-  canvassNo?: string | null;
-  /** @nullable */
-  responsibilityCenter?: string | null;
-}
-
-export type PurchaseOrderResponseDtoPaymentSchedulesItem = { [key: string]: unknown };
-
-export type PurchaseOrderResponseDtoStatus = typeof PurchaseOrderResponseDtoStatus[keyof typeof PurchaseOrderResponseDtoStatus];
-
-
-export const PurchaseOrderResponseDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface PurchaseOrderResponseDto {
-  id: string;
-  branchUnitId: number;
-  branchName: string;
-  partyId: string;
-  partyCode: string;
-  partyName: string;
-  purchaseType: string[];
-  vatInclusiveMode: string;
-  transNo: string;
-  /** @nullable */
-  temporaryId?: string | null;
-  poDate: string;
-  /** @nullable */
-  dateNeeded?: string | null;
-  /** @nullable */
-  address?: string | null;
-  /** @nullable */
-  deliveryAddress?: string | null;
-  /** @nullable */
-  deliveryLocation?: string | null;
-  partialDelivery: boolean;
-  /** @nullable */
-  emailAddress?: string | null;
-  /** @nullable */
-  contactNo?: string | null;
-  /** @nullable */
-  contactPerson?: string | null;
-  /** @nullable */
-  projectResponsibilityCenterId?: string | null;
-  /** @nullable */
-  projectCode?: string | null;
-  /** @nullable */
-  projectName?: string | null;
-  /** @nullable */
-  termId?: string | null;
-  /** @nullable */
-  termsOfPayment?: string | null;
-  /** @nullable */
-  paymentSchedules?: PurchaseOrderResponseDtoPaymentSchedulesItem[] | null;
-  /** @nullable */
-  purchaseRequestId?: string | null;
-  /** @nullable */
-  prNo?: string | null;
-  currency: string;
-  exchangeRate: number;
-  /** @nullable */
-  remarks?: string | null;
-  status: PurchaseOrderResponseDtoStatus;
-  items: PurchaseOrderEntryResponseDto[];
-  createdAt: string;
-  /** @nullable */
-  updatedAt?: string | null;
-}
-
-export interface PurchaseOrderPaginationResponseDto {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface PurchaseOrderListResponseDto {
-  purchaseOrders: PurchaseOrderResponseDto[];
-  pagination: PurchaseOrderPaginationResponseDto;
-}
-
-export interface PurchaseOrderContainerResponseDto {
-  purchaseOrder: PurchaseOrderResponseDto;
-}
-
-export interface PurchaseOrderItemDto {
-  /** @nullable */
-  purchaseRequestEntryId?: string | null;
-  /** @nullable */
-  responsibilityCenterId?: string | null;
-  /** @nullable */
-  serviceMaintenanceId?: string | null;
-  /**
-     * @maxLength 100
-     * @nullable
-     */
-  itemId?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  itemCode?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  barcode?: string | null;
-  /** @maxLength 255 */
-  description: string;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  color?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  brand?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  size?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  model?: string | null;
-  /**
-     * @maxLength 40
-     * @nullable
-     */
-  uom?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  lotNo?: string | null;
-  /** @minimum 0 */
-  prQty: number;
-  /** @minimum 0 */
-  poQty: number;
-  /** @minimum 0 */
-  price: number;
-  /** @minimum 0 */
-  discountRate?: number;
-  /** @minimum 0 */
-  discountAmount?: number;
-  /** @minimum 0 */
-  vatAmount?: number;
-  vatable?: boolean;
-  vatInclusive?: boolean;
-  /**
-     * @maxLength 50
-     * @nullable
-     */
-  atcCode?: string | null;
-  /**
-     * @maxLength 50
-     * @nullable
-     */
-  ewt?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  prNo?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  canvassNo?: string | null;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  responsibilityCenter?: string | null;
-}
-
-export type CreatePurchaseOrderDtoPurchaseTypeItem = typeof CreatePurchaseOrderDtoPurchaseTypeItem[keyof typeof CreatePurchaseOrderDtoPurchaseTypeItem];
-
-
-export const CreatePurchaseOrderDtoPurchaseTypeItem = {
-  Goods: 'Goods',
-  Services: 'Services',
-  Assets: 'Assets',
-} as const;
-
-export type CreatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
-
-export interface CreatePurchaseOrderDto {
-  /** Keep the purchase order in Draft status. */
-  saveAsDraft?: boolean;
-  /** @minimum 1 */
-  branchUnitId?: number;
-  /** @maxLength 80 */
-  transNo: string;
-  poDate: string;
-  /** @nullable */
-  dateNeeded?: string | null;
-  /** @nullable */
-  partyId?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  partyCode?: string | null;
-  /** @minItems 1 */
-  purchaseType: CreatePurchaseOrderDtoPurchaseTypeItem[];
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  address?: string | null;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  deliveryAddress?: string | null;
-  /**
-     * @maxLength 255
-     * @nullable
-     */
-  deliveryLocation?: string | null;
-  partialDelivery?: boolean;
-  /**
-     * @maxLength 255
-     * @nullable
-     */
-  emailAddress?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  contactNo?: string | null;
-  /**
-     * @maxLength 255
-     * @nullable
-     */
-  contactPerson?: string | null;
-  /** @nullable */
-  projectResponsibilityCenterId?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  projectCode?: string | null;
-  /**
-     * @maxLength 255
-     * @nullable
-     */
-  projectName?: string | null;
-  /** @nullable */
-  termId?: string | null;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  termsOfPayment?: string | null;
-  /** @nullable */
-  purchaseRequestId?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  prNo?: string | null;
-  /** @maxLength 10 */
-  currency?: string;
-  /** @minimum 0 */
-  exchangeRate?: number;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  remarks?: string | null;
-  /**
-     * @maxLength 20
-     * @nullable
-     */
-  vatInclusiveMode?: string | null;
-  /** @nullable */
-  paymentSchedules?: CreatePurchaseOrderDtoPaymentSchedulesItem[] | null;
-  /** @minItems 1 */
-  items: PurchaseOrderItemDto[];
-}
-
-export type UpdatePurchaseOrderDtoPurchaseTypeItem = typeof UpdatePurchaseOrderDtoPurchaseTypeItem[keyof typeof UpdatePurchaseOrderDtoPurchaseTypeItem];
-
-
-export const UpdatePurchaseOrderDtoPurchaseTypeItem = {
-  Goods: 'Goods',
-  Services: 'Services',
-  Assets: 'Assets',
-} as const;
-
-export type UpdatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
-
-export interface UpdatePurchaseOrderDto {
-  /** Keep the purchase order in Draft status. */
-  saveAsDraft?: boolean;
-  /** @minimum 1 */
-  branchUnitId?: number;
-  /** @maxLength 80 */
-  transNo?: string;
-  poDate?: string;
-  /** @nullable */
-  dateNeeded?: string | null;
-  /** @nullable */
-  partyId?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  partyCode?: string | null;
-  /** @minItems 1 */
-  purchaseType?: UpdatePurchaseOrderDtoPurchaseTypeItem[];
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  address?: string | null;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  deliveryAddress?: string | null;
-  /**
-     * @maxLength 255
-     * @nullable
-     */
-  deliveryLocation?: string | null;
-  partialDelivery?: boolean;
-  /**
-     * @maxLength 255
-     * @nullable
-     */
-  emailAddress?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  contactNo?: string | null;
-  /**
-     * @maxLength 255
-     * @nullable
-     */
-  contactPerson?: string | null;
-  /** @nullable */
-  projectResponsibilityCenterId?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  projectCode?: string | null;
-  /**
-     * @maxLength 255
-     * @nullable
-     */
-  projectName?: string | null;
-  /** @nullable */
-  termId?: string | null;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  termsOfPayment?: string | null;
-  /** @nullable */
-  purchaseRequestId?: string | null;
-  /**
-     * @maxLength 80
-     * @nullable
-     */
-  prNo?: string | null;
-  /** @maxLength 10 */
-  currency?: string;
-  /** @minimum 0 */
-  exchangeRate?: number;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  remarks?: string | null;
-  /**
-     * @maxLength 20
-     * @nullable
-     */
-  vatInclusiveMode?: string | null;
-  /** @nullable */
-  paymentSchedules?: UpdatePurchaseOrderDtoPaymentSchedulesItem[] | null;
-  /** @minItems 1 */
-  items?: PurchaseOrderItemDto[];
-}
-
 export interface PurchaseJournalLineDto {
   /**
      * Client row id, echoed back for UI row tracking.
@@ -27740,6 +27749,68 @@ export type ModuleSettingsControllerGetCashAdvanceV1Params = {
  * Branch to read; omit for the company default.
  */
 branchUnitId?: number;
+};
+
+export type PurchaseOrderControllerFindCopyFromCandidatesV1Params = {
+/**
+ * Branch Unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Supplier party primary key ID
+ */
+partyId?: string;
+/**
+ * Supplier party code
+ */
+partyCode?: string;
+/**
+ * Search by PO number, supplier, project, or remarks
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ */
+limit?: number;
+};
+
+export type PurchaseOrderControllerFindAllV1Params = {
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};
+
+export type PurchaseOrderControllerSuggestNumberV1Params = {
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
 };
 
 export type AccountsPayableVoucherControllerFindAllV1Params = {
@@ -31237,68 +31308,6 @@ all?: string;
 
 export type PurchaseRequestControllerRecordViewV1Params = {
 mode?: string;
-};
-
-export type PurchaseOrderControllerFindCopyFromCandidatesV1Params = {
-/**
- * Branch Unit ID
- * @minimum 1
- */
-branchUnitId?: number;
-/**
- * Supplier party primary key ID
- */
-partyId?: string;
-/**
- * Supplier party code
- */
-partyCode?: string;
-/**
- * Search by PO number, supplier, project, or remarks
- */
-search?: string;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- */
-limit?: number;
-};
-
-export type PurchaseOrderControllerFindAllV1Params = {
-/**
- * @minimum 1
- */
-branchUnitId?: number;
-search?: string;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 100
- */
-limit?: number;
-};
-
-export type PurchaseOrderControllerSuggestNumberV1Params = {
-/**
- * @minimum 1
- */
-branchUnitId?: number;
-search?: string;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 100
- */
-limit?: number;
 };
 
 export type PurchaseJournalControllerFindAllV1Params = {

@@ -2,13 +2,13 @@
 
 import { Ban, CheckCheck, Clock, HandCoins, Home, RefreshCw, Search } from "lucide-react";
 import {
-  CheckReleasingColumnWidths,
-  CheckReleasingModuleTitle,
-  CheckReleasingPaginationStorageKey,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/check-releasing/CheckReleasingConstants";
-import { useCheckReleasingListPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/check-releasing/useCheckReleasingListPage";
-import { CheckReleasingTableRow } from "@gr8books/frontend/products/books/ui/cash-disbursement/check-releasing/CheckReleasingTableRow";
-import { CheckReleasingTableToolbar } from "@gr8books/frontend/products/books/ui/cash-disbursement/check-releasing/CheckReleasingTableToolbar";
+  PaymentAndCheckReleaseColumnWidths,
+  PaymentAndCheckReleaseModuleTitle,
+  PaymentAndCheckReleasePaginationStorageKey,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/payment-and-check-release/PaymentAndCheckReleaseConstants";
+import { usePaymentAndCheckReleaseListPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/payment-and-check-release/usePaymentAndCheckReleaseListPage";
+import { PaymentAndCheckReleaseTableRow } from "@gr8books/frontend/products/books/ui/cash-disbursement/payment-and-check-release/PaymentAndCheckReleaseTableRow";
+import { PaymentAndCheckReleaseTableToolbar } from "@gr8books/frontend/products/books/ui/cash-disbursement/payment-and-check-release/PaymentAndCheckReleaseTableToolbar";
 import { DisbursementVoucherCheckStatusDialog } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherCheckStatusDialog";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -20,8 +20,8 @@ import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
  * A Cash Advance released or reimbursed by check moves forward only after all checks on its DV are released.
  * The backend enforces the Check Releasing (CHKR) update permission for each action.
  */
-export function CheckReleasingListPage() {
-  const page = useCheckReleasingListPage();
+export function PaymentAndCheckReleaseListPage() {
+  const page = usePaymentAndCheckReleaseListPage();
   const totals = page.statusTotals;
 
   return (
@@ -29,7 +29,7 @@ export function CheckReleasingListPage() {
       <ModuleHeader
         variant="panel"
         titleAs="h1"
-        title={CheckReleasingModuleTitle}
+        title={PaymentAndCheckReleaseModuleTitle}
         description="Release, clear, or cancel checks issued by Disbursement Vouchers."
         eyebrow={
           <>
@@ -69,12 +69,12 @@ export function CheckReleasingListPage() {
           lastSyncedAt={page.lastSyncedAt}
           minWidthClassName="min-w-full"
           paginationLabel="checks"
-          paginationStorageKey={CheckReleasingPaginationStorageKey}
+          paginationStorageKey={PaymentAndCheckReleasePaginationStorageKey}
           table={page.table}
           tableTitle="Disbursement Voucher Checks"
-          toolbar={<CheckReleasingTableToolbar page={page} />}
-          columnWidths={CheckReleasingColumnWidths}
-          renderRow={(row) => <CheckReleasingTableRow key={row.id} row={row} canUpdate onAction={page.openAction} />}
+          toolbar={<PaymentAndCheckReleaseTableToolbar page={page} />}
+          columnWidths={PaymentAndCheckReleaseColumnWidths}
+          renderRow={(row) => <PaymentAndCheckReleaseTableRow key={row.id} row={row} canUpdate onAction={page.openAction} />}
         />
       </div>
 

@@ -269,7 +269,7 @@ export function useRevolvingFundOverviewPage() {
       ...RevolvingFundRecordStatuses.map((status) => {
         const count = records.filter((item) => item.status === status).length;
         const tone =
-          status === RevolvingFundStatuses.Saved
+          status === RevolvingFundStatuses.Approved
             ? ("emerald" as const)
             : status === RevolvingFundStatuses.ForApproval
               ? ("amber" as const)

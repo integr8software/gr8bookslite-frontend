@@ -308,7 +308,7 @@ export function createPcfRfCountSheetSampleReportData(fundType: PcfRfCountSheetF
       responsibilityCenterName: "Administration",
       remarks: "Cash on hand is in order and ready for replenishment.",
       authorizedFundAmount: 5000,
-      status: "SAVED",
+      status: "APPROVED",
       denominations,
       checks: [
         { dvId: "1", dvNo: "DV-000014", checkDate: "2026-09-20", bankName: "BDO", checkNo: "0012345", payee: "ABC Supplies", bankPayee: "", amount: 810 },

@@ -156,7 +156,7 @@ export function PettyCashReplenishmentActionHeader({
                 onAction={() => {
                   const targetStatus = hasApprovalSetup
                     ? PettyCashReplenishmentStatuses.ForApproval
-                    : PettyCashReplenishmentStatuses.Saved;
+                    : PettyCashReplenishmentStatuses.Approved;
                   if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={

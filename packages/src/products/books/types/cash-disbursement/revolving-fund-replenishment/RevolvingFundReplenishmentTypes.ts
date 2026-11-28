@@ -6,7 +6,7 @@ import type { TransactionAttachment } from "@gr8books/frontend/products/books/ty
 import type { useRevolvingFundReplenishmentActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentActionPage";
 import type { useRevolvingFundReplenishmentOverviewPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentOverviewPage";
 
-export type RevolvingFundReplenishmentStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
+export type RevolvingFundReplenishmentStatus = "Draft" | "For Approval" | "Approved" | "Disapproved" | "Cancelled" | "Closed";
 export type RevolvingFundReplenishmentFormStatus = "Open" | RevolvingFundReplenishmentStatus;
 export type RevolvingFundReplenishmentActionMode = "add" | "edit" | "view";
 export type RevolvingFundReplenishmentActionTab = "details" | "attachments";

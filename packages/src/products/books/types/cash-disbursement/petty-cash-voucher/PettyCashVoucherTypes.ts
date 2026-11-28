@@ -8,7 +8,7 @@ import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/boo
 import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 
-export type PettyCashVoucherStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
+export type PettyCashVoucherStatus = "Draft" | "For Approval" | "Approved" | "Disapproved" | "Cancelled" | "Closed";
 export type PettyCashVoucherListColumnId = keyof PettyCashVoucherRecord | "actions";
 export type PettyCashVoucherListColumnConfig = {
   id: PettyCashVoucherListColumnId;

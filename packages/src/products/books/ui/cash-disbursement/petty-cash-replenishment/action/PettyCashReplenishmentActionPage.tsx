@@ -176,7 +176,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
       });
       return;
     }
-    if (savedPcr.status !== PettyCashReplenishmentStatuses.Saved) {
+    if (savedPcr.status !== PettyCashReplenishmentStatuses.Approved) {
       toast.error("Save this Petty Cash Replenishment before creating a payment.");
       return;
     }

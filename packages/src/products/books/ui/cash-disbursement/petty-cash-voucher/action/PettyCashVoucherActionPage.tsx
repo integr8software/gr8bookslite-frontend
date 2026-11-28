@@ -156,7 +156,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
       });
       return;
     }
-    if (savedPcv.status !== PettyCashVoucherStatuses.Saved) {
+    if (savedPcv.status !== PettyCashVoucherStatuses.Approved) {
       toast.error("Save this Petty Cash Voucher before creating a replenishment.");
       return;
     }

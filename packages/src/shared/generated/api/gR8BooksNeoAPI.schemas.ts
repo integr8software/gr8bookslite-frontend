@@ -6886,6 +6886,204 @@ export interface SetCashAdvanceTypeStatusDto {
   status: SetCashAdvanceTypeStatusDtoStatus;
 }
 
+export interface FundMaintenanceCodeNameResponseDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface FundMaintenanceAccountResponseDto {
+  id: string;
+  code: string;
+  title: string;
+}
+
+export type FundMaintenanceResponseDtoClassification = typeof FundMaintenanceResponseDtoClassification[keyof typeof FundMaintenanceResponseDtoClassification];
+
+
+export const FundMaintenanceResponseDtoClassification = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type FundMaintenanceResponseDtoStatus = typeof FundMaintenanceResponseDtoStatus[keyof typeof FundMaintenanceResponseDtoStatus];
+
+
+export const FundMaintenanceResponseDtoStatus = {
+  PENDING_FUNDING: 'PENDING_FUNDING',
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface FundMaintenanceResponseDto {
+  id: string;
+  fundCode: string;
+  fundName: string;
+  classification: FundMaintenanceResponseDtoClassification;
+  status: FundMaintenanceResponseDtoStatus;
+  currencyCode: string;
+  /** @nullable */
+  branchUnitId: number | null;
+  custodian: FundMaintenanceCodeNameResponseDto;
+  responsibilityCenter: FundMaintenanceCodeNameResponseDto;
+  /** @nullable */
+  project: FundMaintenanceCodeNameResponseDto | null;
+  fundAccount: FundMaintenanceAccountResponseDto;
+  remarks: string;
+  /** @nullable */
+  activatedAt: string | null;
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface FundMaintenanceStatisticsResponseDto {
+  totalFunds: number;
+  activeFunds: number;
+  pendingFundingFunds: number;
+  suspendedFunds: number;
+  closedFunds: number;
+}
+
+export interface FundMaintenancePaginationResponseDto {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface FundMaintenancePermissionsResponseDto {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canExport: boolean;
+}
+
+export interface FundMaintenanceListResponseDto {
+  funds: FundMaintenanceResponseDto[];
+  statistics: FundMaintenanceStatisticsResponseDto;
+  pagination: FundMaintenancePaginationResponseDto;
+  permissions: FundMaintenancePermissionsResponseDto;
+}
+
+export type FundMaintenanceReferenceResponseDtoClassification = typeof FundMaintenanceReferenceResponseDtoClassification[keyof typeof FundMaintenanceReferenceResponseDtoClassification];
+
+
+export const FundMaintenanceReferenceResponseDtoClassification = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type FundMaintenanceReferenceResponseDtoStatus = typeof FundMaintenanceReferenceResponseDtoStatus[keyof typeof FundMaintenanceReferenceResponseDtoStatus];
+
+
+export const FundMaintenanceReferenceResponseDtoStatus = {
+  PENDING_FUNDING: 'PENDING_FUNDING',
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface FundMaintenanceReferenceResponseDto {
+  id: string;
+  fundCode: string;
+  fundName: string;
+  classification: FundMaintenanceReferenceResponseDtoClassification;
+  status: FundMaintenanceReferenceResponseDtoStatus;
+  currencyCode: string;
+  /** @nullable */
+  branchUnitId: number | null;
+  custodian: FundMaintenanceCodeNameResponseDto;
+  responsibilityCenter: FundMaintenanceCodeNameResponseDto;
+}
+
+export interface FundMaintenanceOptionsResponseDto {
+  funds: FundMaintenanceReferenceResponseDto[];
+}
+
+export interface FundMaintenanceContainerResponseDto {
+  fund: FundMaintenanceResponseDto;
+  permissions: FundMaintenancePermissionsResponseDto;
+}
+
+export type CreateFundMaintenanceDtoClassification = typeof CreateFundMaintenanceDtoClassification[keyof typeof CreateFundMaintenanceDtoClassification];
+
+
+export const CreateFundMaintenanceDtoClassification = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export interface CreateFundMaintenanceDto {
+  classification: CreateFundMaintenanceDtoClassification;
+  /** @maxLength 150 */
+  fundName: string;
+  /** Employee party id of the accountable custodian */
+  custodianPartyId: string;
+  responsibilityCenterId: string;
+  projectId?: string;
+  /**
+     * Defaults to the company base currency
+     * @maxLength 10
+     */
+  currencyCode?: string;
+  /** Posting chart account debited when the fund is established */
+  fundAccountId: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  branchUnitId?: number;
+}
+
+export interface SaveFundMaintenanceResponseDto {
+  message: string;
+  fund: FundMaintenanceResponseDto;
+}
+
+export type UpdateFundMaintenanceDtoClassification = typeof UpdateFundMaintenanceDtoClassification[keyof typeof UpdateFundMaintenanceDtoClassification];
+
+
+export const UpdateFundMaintenanceDtoClassification = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export interface UpdateFundMaintenanceDto {
+  classification?: UpdateFundMaintenanceDtoClassification;
+  /** @maxLength 150 */
+  fundName?: string;
+  /** Employee party id of the accountable custodian */
+  custodianPartyId?: string;
+  responsibilityCenterId?: string;
+  projectId?: string;
+  /**
+     * Defaults to the company base currency
+     * @maxLength 10
+     */
+  currencyCode?: string;
+  /** Posting chart account debited when the fund is established */
+  fundAccountId?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  branchUnitId?: number;
+}
+
+export type UpdateFundMaintenanceStatusDtoStatus = typeof UpdateFundMaintenanceStatusDtoStatus[keyof typeof UpdateFundMaintenanceStatusDtoStatus];
+
+
+export const UpdateFundMaintenanceStatusDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+} as const;
+
+export interface UpdateFundMaintenanceStatusDto {
+  status: UpdateFundMaintenanceStatusDtoStatus;
+}
+
 export type GeneratedDisbursementTypeResponseDtoRole = typeof GeneratedDisbursementTypeResponseDtoRole[keyof typeof GeneratedDisbursementTypeResponseDtoRole];
 
 
@@ -7638,9 +7836,6 @@ export interface ServiceMaintenanceOptionResponseDto {
   name: string;
   serviceType: ServiceMaintenanceOptionResponseDtoServiceType;
   status: ServiceMaintenanceOptionResponseDtoStatus;
-  /** Revenue account credited when this service is invoiced. */
-  revenueAccountCode: string;
-  revenueAccountTitle: string;
 }
 
 export interface ServiceMaintenanceOptionsResponseDto {
@@ -13028,8 +13223,6 @@ export interface ServiceInvoiceJournalEntryDto {
 export type CreateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 
 export interface CreateServiceInvoiceDto {
-  /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
-  submitForApproval?: boolean;
   attachments?: CreateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
@@ -13156,8 +13349,6 @@ export interface SaveServiceInvoiceResponseDto {
 export type UpdateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 
 export interface UpdateServiceInvoiceDto {
-  /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
-  submitForApproval?: boolean;
   attachments?: UpdateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
@@ -19069,27 +19260,27 @@ export interface UpdateCashVoucherStatusDto {
   reason?: string;
 }
 
-export type CheckReleasingRecordDtoReleaseStatus = typeof CheckReleasingRecordDtoReleaseStatus[keyof typeof CheckReleasingRecordDtoReleaseStatus];
+export type PaymentAndCheckReleaseRecordDtoReleaseStatus = typeof PaymentAndCheckReleaseRecordDtoReleaseStatus[keyof typeof PaymentAndCheckReleaseRecordDtoReleaseStatus];
 
 
-export const CheckReleasingRecordDtoReleaseStatus = {
+export const PaymentAndCheckReleaseRecordDtoReleaseStatus = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export type CheckReleasingRecordDtoAllowedStatusesItem = typeof CheckReleasingRecordDtoAllowedStatusesItem[keyof typeof CheckReleasingRecordDtoAllowedStatusesItem];
+export type PaymentAndCheckReleaseRecordDtoAllowedStatusesItem = typeof PaymentAndCheckReleaseRecordDtoAllowedStatusesItem[keyof typeof PaymentAndCheckReleaseRecordDtoAllowedStatusesItem];
 
 
-export const CheckReleasingRecordDtoAllowedStatusesItem = {
+export const PaymentAndCheckReleaseRecordDtoAllowedStatusesItem = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export interface CheckReleasingRecordDto {
+export interface PaymentAndCheckReleaseRecordDto {
   /** Row key: DV ID and check number. */
   id: string;
   dvId: string;
@@ -19103,8 +19294,8 @@ export interface CheckReleasingRecordDto {
   bankName: string;
   payee: string;
   amount: number;
-  releaseStatus: CheckReleasingRecordDtoReleaseStatus;
-  allowedStatuses: CheckReleasingRecordDtoAllowedStatusesItem[];
+  releaseStatus: PaymentAndCheckReleaseRecordDtoReleaseStatus;
+  allowedStatuses: PaymentAndCheckReleaseRecordDtoAllowedStatusesItem[];
   /** @nullable */
   releasedAt?: string | null;
   /** @nullable */
@@ -19121,48 +19312,48 @@ export interface CheckReleasingRecordDto {
   cashAdvanceNos: string[];
 }
 
-export interface CheckReleasingPaginationDto {
+export interface PaymentAndCheckReleasePaginationDto {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
 }
 
-export interface CheckReleasingStatusCountsDto {
+export interface PaymentAndCheckReleaseStatusCountsDto {
   UNRELEASED: number;
   RELEASED: number;
   CLEARED: number;
   CANCELLED: number;
 }
 
-export interface CheckReleasingListResponseDto {
-  records: CheckReleasingRecordDto[];
-  pagination: CheckReleasingPaginationDto;
+export interface PaymentAndCheckReleaseListResponseDto {
+  records: PaymentAndCheckReleaseRecordDto[];
+  pagination: PaymentAndCheckReleasePaginationDto;
   /** Check counts per status for the current filters (ignoring the status filter). */
-  statusCounts: CheckReleasingStatusCountsDto;
+  statusCounts: PaymentAndCheckReleaseStatusCountsDto;
 }
 
 /**
  * RELEASED records a release; CLEARED marks a released check as encashed; CANCELLED voids the check; UNRELEASED undoes a release (correction). CLEARED and CANCELLED are final.
  */
-export type SetCheckReleasingStatusDtoStatus = typeof SetCheckReleasingStatusDtoStatus[keyof typeof SetCheckReleasingStatusDtoStatus];
+export type SetPaymentAndCheckReleaseStatusDtoStatus = typeof SetPaymentAndCheckReleaseStatusDtoStatus[keyof typeof SetPaymentAndCheckReleaseStatusDtoStatus];
 
 
-export const SetCheckReleasingStatusDtoStatus = {
+export const SetPaymentAndCheckReleaseStatusDtoStatus = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export interface SetCheckReleasingStatusDto {
+export interface SetPaymentAndCheckReleaseStatusDto {
   /**
      * Check number on this Disbursement Voucher.
      * @maxLength 80
      */
   checkNo: string;
   /** RELEASED records a release; CLEARED marks a released check as encashed; CANCELLED voids the check; UNRELEASED undoes a release (correction). CLEARED and CANCELLED are final. */
-  status: SetCheckReleasingStatusDtoStatus;
+  status: SetPaymentAndCheckReleaseStatusDtoStatus;
   /** Release date. Required when status is RELEASED. */
   releasedAt?: string;
   /** Date the check cleared at the bank. Required when status is CLEARED. */
@@ -20453,7 +20644,7 @@ export type PettyCashVoucherResponseDtoStatus = typeof PettyCashVoucherResponseD
 export const PettyCashVoucherResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -20601,7 +20792,7 @@ export type CreatePettyCashVoucherDtoStatus = typeof CreatePettyCashVoucherDtoSt
 export const CreatePettyCashVoucherDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -20690,7 +20881,7 @@ export type UpdatePettyCashVoucherDtoStatus = typeof UpdatePettyCashVoucherDtoSt
 export const UpdatePettyCashVoucherDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -20779,7 +20970,7 @@ export type UpdatePettyCashVoucherStatusDtoStatus = typeof UpdatePettyCashVouche
 export const UpdatePettyCashVoucherStatusDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -20956,7 +21147,7 @@ export type PettyCashReplenishmentResponseDtoStatus = typeof PettyCashReplenishm
 export const PettyCashReplenishmentResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -21281,7 +21472,7 @@ export type CreatePettyCashReplenishmentDtoStatus = typeof CreatePettyCashReplen
 export const CreatePettyCashReplenishmentDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -21360,7 +21551,7 @@ export type UpdatePettyCashReplenishmentDtoStatus = typeof UpdatePettyCashReplen
 export const UpdatePettyCashReplenishmentDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -21439,7 +21630,7 @@ export type UpdatePettyCashReplenishmentStatusDtoStatus = typeof UpdatePettyCash
 export const UpdatePettyCashReplenishmentStatusDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -21523,7 +21714,7 @@ export type PcfRfCountSheetDuplicateDtoStatus = typeof PcfRfCountSheetDuplicateD
 
 export const PcfRfCountSheetDuplicateDtoStatus = {
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
 } as const;
 
 export interface PcfRfCountSheetDuplicateDto {
@@ -21614,7 +21805,7 @@ export type PcfRfCountSheetResponseDtoStatus = typeof PcfRfCountSheetResponseDto
 export const PcfRfCountSheetResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
 } as const;
@@ -21835,7 +22026,7 @@ export interface UpdatePcfRfCountSheetDto {
 }
 
 /**
- * DRAFT recalls a For Approval or Disapproved sheet (or reopens a Saved one when approval is off). CANCELLED cancels. SAVED uncancels.
+ * DRAFT recalls a For Approval or Disapproved sheet, or uncancels a Cancelled one (back to Draft for re-approval). CANCELLED cancels.
  */
 export type UpdatePcfRfCountSheetStatusDtoStatus = typeof UpdatePcfRfCountSheetStatusDtoStatus[keyof typeof UpdatePcfRfCountSheetStatusDtoStatus];
 
@@ -21843,11 +22034,10 @@ export type UpdatePcfRfCountSheetStatusDtoStatus = typeof UpdatePcfRfCountSheetS
 export const UpdatePcfRfCountSheetStatusDtoStatus = {
   DRAFT: 'DRAFT',
   CANCELLED: 'CANCELLED',
-  SAVED: 'SAVED',
 } as const;
 
 export interface UpdatePcfRfCountSheetStatusDto {
-  /** DRAFT recalls a For Approval or Disapproved sheet (or reopens a Saved one when approval is off). CANCELLED cancels. SAVED uncancels. */
+  /** DRAFT recalls a For Approval or Disapproved sheet, or uncancels a Cancelled one (back to Draft for re-approval). CANCELLED cancels. */
   status: UpdatePcfRfCountSheetStatusDtoStatus;
 }
 
@@ -21983,7 +22173,7 @@ export type RevolvingFundResponseDtoStatus = typeof RevolvingFundResponseDtoStat
 export const RevolvingFundResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -22323,7 +22513,7 @@ export type CreateRevolvingFundDtoStatus = typeof CreateRevolvingFundDtoStatus[k
 export const CreateRevolvingFundDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -22402,7 +22592,7 @@ export type UpdateRevolvingFundDtoStatus = typeof UpdateRevolvingFundDtoStatus[k
 export const UpdateRevolvingFundDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -22481,7 +22671,7 @@ export type UpdateRevolvingFundStatusDtoStatus = typeof UpdateRevolvingFundStatu
 export const UpdateRevolvingFundStatusDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -22644,7 +22834,7 @@ export type RevolvingFundReplenishmentResponseDtoStatus = typeof RevolvingFundRe
 export const RevolvingFundReplenishmentResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -22964,7 +23154,7 @@ export type CreateRevolvingFundReplenishmentDtoStatus = typeof CreateRevolvingFu
 export const CreateRevolvingFundReplenishmentDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -23043,7 +23233,7 @@ export type UpdateRevolvingFundReplenishmentDtoStatus = typeof UpdateRevolvingFu
 export const UpdateRevolvingFundReplenishmentDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -23122,7 +23312,7 @@ export type UpdateRevolvingFundReplenishmentStatusDtoStatus = typeof UpdateRevol
 export const UpdateRevolvingFundReplenishmentStatusDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -26071,6 +26261,99 @@ export const BankMasterfileControllerFindOptionsV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
+
+export type FundMaintenanceControllerFindAllV1Params = {
+/**
+ * Search fund code, fund name or custodian
+ * @maxLength 120
+ */
+search?: string;
+classification?: FundMaintenanceControllerFindAllV1Classification;
+status?: FundMaintenanceControllerFindAllV1Status;
+custodianPartyId?: string;
+responsibilityCenterId?: string;
+branchUnitId?: number;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+sortBy?: FundMaintenanceControllerFindAllV1SortBy;
+sortDirection?: FundMaintenanceControllerFindAllV1SortDirection;
+};
+
+export type FundMaintenanceControllerFindAllV1Classification = typeof FundMaintenanceControllerFindAllV1Classification[keyof typeof FundMaintenanceControllerFindAllV1Classification];
+
+
+export const FundMaintenanceControllerFindAllV1Classification = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type FundMaintenanceControllerFindAllV1Status = typeof FundMaintenanceControllerFindAllV1Status[keyof typeof FundMaintenanceControllerFindAllV1Status];
+
+
+export const FundMaintenanceControllerFindAllV1Status = {
+  PENDING_FUNDING: 'PENDING_FUNDING',
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export type FundMaintenanceControllerFindAllV1SortBy = typeof FundMaintenanceControllerFindAllV1SortBy[keyof typeof FundMaintenanceControllerFindAllV1SortBy];
+
+
+export const FundMaintenanceControllerFindAllV1SortBy = {
+  fundCode: 'fundCode',
+  fundName: 'fundName',
+  classification: 'classification',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type FundMaintenanceControllerFindAllV1SortDirection = typeof FundMaintenanceControllerFindAllV1SortDirection[keyof typeof FundMaintenanceControllerFindAllV1SortDirection];
+
+
+export const FundMaintenanceControllerFindAllV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type FundMaintenanceControllerFindOptionsV1Params = {
+classification?: FundMaintenanceControllerFindOptionsV1Classification;
+/**
+ * Defaults to ACTIVE
+ */
+statuses?: FundMaintenanceControllerFindOptionsV1StatusesItem[];
+branchUnitId?: number;
+};
+
+export type FundMaintenanceControllerFindOptionsV1Classification = typeof FundMaintenanceControllerFindOptionsV1Classification[keyof typeof FundMaintenanceControllerFindOptionsV1Classification];
+
+
+export const FundMaintenanceControllerFindOptionsV1Classification = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type FundMaintenanceControllerFindOptionsV1StatusesItem = typeof FundMaintenanceControllerFindOptionsV1StatusesItem[keyof typeof FundMaintenanceControllerFindOptionsV1StatusesItem];
+
+
+export const FundMaintenanceControllerFindOptionsV1StatusesItem = {
+  PENDING_FUNDING: 'PENDING_FUNDING',
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export type FundMaintenanceControllerGetAuditTrailV1Params = {
+all?: boolean;
+};
 
 export type DisbursementTypeControllerFindAllV1Params = {
 /**
@@ -29932,7 +30215,7 @@ export type CashVoucherControllerRemoveV1200 = {
   message?: string;
 };
 
-export type CheckReleasingControllerFindAllV1Params = {
+export type PaymentAndCheckReleaseControllerFindAllV1Params = {
 /**
  * @minimum 1
  */
@@ -29946,7 +30229,7 @@ limit?: number;
  * Search check number, DV number, payee, bank or linked Cash Advance number.
  */
 search?: string;
-status?: CheckReleasingControllerFindAllV1Status;
+status?: PaymentAndCheckReleaseControllerFindAllV1Status;
 /**
  * Bank name filter (contains).
  */
@@ -29960,24 +30243,24 @@ startDate?: string;
  */
 endDate?: string;
 branchUnitId?: number;
-sortBy?: CheckReleasingControllerFindAllV1SortBy;
-sortOrder?: CheckReleasingControllerFindAllV1SortOrder;
+sortBy?: PaymentAndCheckReleaseControllerFindAllV1SortBy;
+sortOrder?: PaymentAndCheckReleaseControllerFindAllV1SortOrder;
 };
 
-export type CheckReleasingControllerFindAllV1Status = typeof CheckReleasingControllerFindAllV1Status[keyof typeof CheckReleasingControllerFindAllV1Status];
+export type PaymentAndCheckReleaseControllerFindAllV1Status = typeof PaymentAndCheckReleaseControllerFindAllV1Status[keyof typeof PaymentAndCheckReleaseControllerFindAllV1Status];
 
 
-export const CheckReleasingControllerFindAllV1Status = {
+export const PaymentAndCheckReleaseControllerFindAllV1Status = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export type CheckReleasingControllerFindAllV1SortBy = typeof CheckReleasingControllerFindAllV1SortBy[keyof typeof CheckReleasingControllerFindAllV1SortBy];
+export type PaymentAndCheckReleaseControllerFindAllV1SortBy = typeof PaymentAndCheckReleaseControllerFindAllV1SortBy[keyof typeof PaymentAndCheckReleaseControllerFindAllV1SortBy];
 
 
-export const CheckReleasingControllerFindAllV1SortBy = {
+export const PaymentAndCheckReleaseControllerFindAllV1SortBy = {
   checkDate: 'checkDate',
   checkNo: 'checkNo',
   dvNo: 'dvNo',
@@ -29988,10 +30271,10 @@ export const CheckReleasingControllerFindAllV1SortBy = {
   releasedAt: 'releasedAt',
 } as const;
 
-export type CheckReleasingControllerFindAllV1SortOrder = typeof CheckReleasingControllerFindAllV1SortOrder[keyof typeof CheckReleasingControllerFindAllV1SortOrder];
+export type PaymentAndCheckReleaseControllerFindAllV1SortOrder = typeof PaymentAndCheckReleaseControllerFindAllV1SortOrder[keyof typeof PaymentAndCheckReleaseControllerFindAllV1SortOrder];
 
 
-export const CheckReleasingControllerFindAllV1SortOrder = {
+export const PaymentAndCheckReleaseControllerFindAllV1SortOrder = {
   asc: 'asc',
   desc: 'desc',
 } as const;
@@ -30261,7 +30544,7 @@ export type PettyCashVoucherControllerFindAllV1Status = typeof PettyCashVoucherC
 export const PettyCashVoucherControllerFindAllV1Status = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -30386,7 +30669,7 @@ export type PettyCashReplenishmentControllerFindAllV1Status = typeof PettyCashRe
 export const PettyCashReplenishmentControllerFindAllV1Status = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -30623,7 +30906,7 @@ export type RevolvingFundControllerFindAllV1Status = typeof RevolvingFundControl
 export const RevolvingFundControllerFindAllV1Status = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -30743,7 +31026,7 @@ export type RevolvingFundReplenishmentControllerFindAllV1Status = typeof Revolvi
 export const RevolvingFundReplenishmentControllerFindAllV1Status = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  SAVED: 'SAVED',
+  APPROVED: 'APPROVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',

@@ -207,7 +207,7 @@ export function PettyCashVoucherActionHeader({
                 onAction={() => {
                   const targetStatus = hasApprovalSetup
                     ? PettyCashVoucherStatuses.ForApproval
-                    : PettyCashVoucherStatuses.Saved;
+                    : PettyCashVoucherStatuses.Approved;
                   if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={

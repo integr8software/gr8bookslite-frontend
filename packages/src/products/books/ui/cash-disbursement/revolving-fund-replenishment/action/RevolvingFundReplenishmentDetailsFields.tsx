@@ -35,7 +35,7 @@ export function RevolvingFundReplenishmentDetailsFields({
   page: RevolvingFundReplenishmentActionPageState;
 }) {
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
-  const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
+  const isRemarksReadonly = page.isReadonly || ["Approved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
   const {
     handlePartyLookupOpen,

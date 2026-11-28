@@ -333,7 +333,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory(ModuleScopeRfr, savedRecord.id) });
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.auditTrail(savedRecord.id) });
-      const isSavedStatus = savedRecord?.status === RevolvingFundReplenishmentStatuses.Saved;
+      const isSavedStatus = savedRecord?.status === RevolvingFundReplenishmentStatuses.Approved;
       const actionVerb = mode === RevolvingFundReplenishmentActionModes.Add
         ? (isSavedStatus ? "saved" : "submitted")
         : "updated";

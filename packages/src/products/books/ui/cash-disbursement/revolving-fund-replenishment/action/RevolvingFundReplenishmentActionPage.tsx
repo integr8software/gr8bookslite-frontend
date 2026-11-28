@@ -175,7 +175,7 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
       showApprovalRequiredToast({ moduleCode: ModuleScopeRfr, moduleLabel: "Revolving Fund Replenishment", documentNo: savedRfr.transactionNo, referenceId: savedRfr.id, returnTo: nextHref, navigate: router.push });
       return;
     }
-    if (savedRfr.status !== RevolvingFundReplenishmentStatuses.Saved) {
+    if (savedRfr.status !== RevolvingFundReplenishmentStatuses.Approved) {
       toast.error("Save this Revolving Fund Replenishment before creating a payment.");
       return;
     }

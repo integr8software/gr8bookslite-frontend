@@ -263,7 +263,7 @@ export function usePettyCashReplenishmentOverviewPage() {
       ...PettyCashReplenishmentRecordStatuses.map((status) => {
         const count = records.filter((item) => item.status === status).length;
         const tone =
-          status === PettyCashReplenishmentStatuses.Saved
+          status === PettyCashReplenishmentStatuses.Approved
             ? ("emerald" as const)
             : status === PettyCashReplenishmentStatuses.ForApproval
               ? ("amber" as const)

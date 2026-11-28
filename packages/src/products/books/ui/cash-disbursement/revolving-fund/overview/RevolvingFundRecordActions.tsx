@@ -206,7 +206,7 @@ export function RevolvingFundRecordActions({
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, RevolvingFundStatuses.Draft);
             } else if (dialogAction === "uncancel") {
-              onUpdateStatus(record, RevolvingFundStatuses.Saved);
+              onUpdateStatus(record, RevolvingFundStatuses.Draft);
             } else if (dialogAction === "undoApproval") {
               onUpdateStatus(record, RevolvingFundStatuses.ForApproval);
             } else if (dialogAction === "undoDisapproval") {

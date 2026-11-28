@@ -210,7 +210,7 @@ export function RevolvingFundActionHeader({
                 onAction={() => {
                   const targetStatus = hasApprovalSetup
                     ? RevolvingFundStatuses.ForApproval
-                    : RevolvingFundStatuses.Saved;
+                    : RevolvingFundStatuses.Approved;
                   if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={

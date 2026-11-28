@@ -125,9 +125,9 @@ type MappedRevolvingFundReplenishmentListResponse = Omit<RevolvingFundReplenishm
 export const StatusFromApi: Record<string, RevolvingFundReplenishmentStatus> = {
   DRAFT: RevolvingFundReplenishmentStatuses.Draft,
   FOR_APPROVAL: "For Approval",
-  APPROVED: RevolvingFundReplenishmentStatuses.Saved,
-  POSTED: RevolvingFundReplenishmentStatuses.Saved,
-  SAVED: RevolvingFundReplenishmentStatuses.Saved,
+  APPROVED: RevolvingFundReplenishmentStatuses.Approved,
+  POSTED: RevolvingFundReplenishmentStatuses.Approved,
+  SAVED: RevolvingFundReplenishmentStatuses.Approved,
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
   CLOSED: "Closed",
@@ -136,7 +136,7 @@ export const StatusFromApi: Record<string, RevolvingFundReplenishmentStatus> = {
 export const StatusToApi: Record<RevolvingFundReplenishmentStatus, string> = {
   Draft: "DRAFT",
   "For Approval": "FOR_APPROVAL",
-  Saved: "SAVED",
+  Approved: "APPROVED",
   Disapproved: "DISAPPROVED",
   Cancelled: "CANCELLED",
   Closed: "CLOSED",

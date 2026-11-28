@@ -207,7 +207,7 @@ export function usePettyCashVoucherOverviewPage() {
       ...PettyCashVoucherRecordStatuses.map((status) => {
         const count = records.filter((item) => item.status === status).length;
         const tone =
-          status === PettyCashVoucherStatuses.Saved
+          status === PettyCashVoucherStatuses.Approved
             ? ("emerald" as const)
             : status === PettyCashVoucherStatuses.ForApproval
               ? ("amber" as const)

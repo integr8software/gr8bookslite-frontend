@@ -264,7 +264,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
       draft.clearDraft();
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(savedRecord.id) });
-      const isSavedStatus = savedRecord?.status === RevolvingFundStatuses.Saved;
+      const isSavedStatus = savedRecord?.status === RevolvingFundStatuses.Approved;
       const actionVerb = mode === RevolvingFundActionModes.Add
         ? (isSavedStatus ? "saved" : "submitted")
         : "updated";

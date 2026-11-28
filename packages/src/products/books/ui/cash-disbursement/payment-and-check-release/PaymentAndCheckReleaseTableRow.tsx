@@ -1,26 +1,26 @@
 import Link from "next/link";
 import { flexRender, type Row } from "@tanstack/react-table";
-import { CheckReleasingDateColumns } from "@gr8books/frontend/products/books/constants/cash-disbursement/check-releasing/CheckReleasingConstants";
+import { PaymentAndCheckReleaseDateColumns } from "@gr8books/frontend/products/books/constants/cash-disbursement/payment-and-check-release/PaymentAndCheckReleaseConstants";
 import {
   DisbursementVoucherCheckStatusBadgeClassNames,
   DisbursementVoucherCheckStatusLabels,
   type DisbursementVoucherCheckAction,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseData";
 import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
-import { CheckReleasingRecordActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/check-releasing/CheckReleasingRecordActions";
-import type { CheckReleasingRecordDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { PaymentAndCheckReleaseRecordActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/payment-and-check-release/PaymentAndCheckReleaseRecordActions";
+import type { PaymentAndCheckReleaseRecordDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { getColumnMetaClassName, joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
-export function CheckReleasingTableRow({
+export function PaymentAndCheckReleaseTableRow({
   row,
   canUpdate,
   onAction,
 }: {
-  row: Row<CheckReleasingRecordDto>;
+  row: Row<PaymentAndCheckReleaseRecordDto>;
   canUpdate: boolean;
-  onAction: (record: CheckReleasingRecordDto, action: DisbursementVoucherCheckAction) => void;
+  onAction: (record: PaymentAndCheckReleaseRecordDto, action: DisbursementVoucherCheckAction) => void;
 }) {
   const record = row.original;
   return (
@@ -31,10 +31,10 @@ export function CheckReleasingTableRow({
         return (
           <td key={cell.id} className={joinClasses("px-4 py-4 align-middle text-sm text-darknavy", getColumnMetaClassName(cell.column.columnDef.meta))}>
             {id === "actions" ? (
-              <CheckReleasingRecordActions record={record} canUpdate={canUpdate} onAction={onAction} />
+              <PaymentAndCheckReleaseRecordActions record={record} canUpdate={canUpdate} onAction={onAction} />
             ) : id === "amount" ? (
               <span className="font-semibold tabular-nums">{formatCurrency(record.amount)}</span>
-            ) : CheckReleasingDateColumns.has(id) ? (
+            ) : PaymentAndCheckReleaseDateColumns.has(id) ? (
               <span>{value ? formatTransactionDisplayDate(String(value)) : "—"}</span>
             ) : id === "checkNo" ? (
               <span className="font-semibold tabular-nums">{record.checkNo}</span>

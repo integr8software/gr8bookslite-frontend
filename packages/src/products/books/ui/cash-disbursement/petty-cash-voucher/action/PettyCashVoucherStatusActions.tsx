@@ -75,15 +75,6 @@ function createPettyCashVoucherStatusActionItems({
       });
     }
 
-    if (status === PettyCashVoucherStatuses.Saved) {
-      actions.push({
-        disabled: false,
-        icon: Undo2,
-        label: "Undo Approval",
-        onSelect: () => onRequestConfirmation("undoApproval"),
-        type: "button",
-      });
-    }
 
     if (status === PettyCashVoucherStatuses.Disapproved) {
       actions.push({

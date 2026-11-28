@@ -141,9 +141,9 @@ type MappedRevolvingFundListResponse = Omit<RevolvingFundListResponseDto, "items
 export const StatusFromApi: Record<string, RevolvingFundStatus> = {
   DRAFT: RevolvingFundStatuses.Draft,
   FOR_APPROVAL: "For Approval",
-  APPROVED: RevolvingFundStatuses.Saved,
-  SAVED: RevolvingFundStatuses.Saved,
-  POSTED: RevolvingFundStatuses.Saved,
+  APPROVED: RevolvingFundStatuses.Approved,
+  SAVED: RevolvingFundStatuses.Approved,
+  POSTED: RevolvingFundStatuses.Approved,
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
   CLOSED: "Closed",
@@ -152,7 +152,7 @@ export const StatusFromApi: Record<string, RevolvingFundStatus> = {
 export const StatusToApi: Record<RevolvingFundStatus, string> = {
   Draft: "DRAFT",
   "For Approval": "FOR_APPROVAL",
-  Saved: "SAVED",
+  Approved: "APPROVED",
   Disapproved: "DISAPPROVED",
   Cancelled: "CANCELLED",
   Closed: "CLOSED",

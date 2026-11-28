@@ -7,14 +7,14 @@ import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { WorkspaceAuditLogQueryKeys } from "@gr8books/frontend/platform/services/workspace/audit-logs/WorkspaceAuditLogQueryKeys";
 import {
-  CheckReleasingDefaultColumnOrder,
-  CheckReleasingDefaultColumnVisibility,
-  CheckReleasingDefaultSorting,
-  CheckReleasingInitialTableState,
-  CheckReleasingTableColumns,
-  CheckReleasingTablePreferencesModuleKey,
-  CheckReleasingTablePreferencesStorageKey,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/check-releasing/CheckReleasingConstants";
+  PaymentAndCheckReleaseDefaultColumnOrder,
+  PaymentAndCheckReleaseDefaultColumnVisibility,
+  PaymentAndCheckReleaseDefaultSorting,
+  PaymentAndCheckReleaseInitialTableState,
+  PaymentAndCheckReleaseTableColumns,
+  PaymentAndCheckReleaseTablePreferencesModuleKey,
+  PaymentAndCheckReleaseTablePreferencesStorageKey,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/payment-and-check-release/PaymentAndCheckReleaseConstants";
 import {
   createDisbursementVoucherCheckStatusPayload,
   getDisbursementVoucherCheckSuccessMessage,
@@ -23,10 +23,10 @@ import {
 } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseData";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import {
-  CheckReleasingQueryKeys,
-  fetchAllCheckReleasingRecords,
-  setCheckReleasingStatus,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/check-releasing/CheckReleasingApi";
+  PaymentAndCheckReleaseQueryKeys,
+  fetchAllPaymentAndCheckReleaseRecords,
+  setPaymentAndCheckReleaseStatus,
+} from "@gr8books/frontend/products/books/services/cash-disbursement/payment-and-check-release/PaymentAndCheckReleaseApi";
 import { DisbursementVoucherCheckReleaseQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseApi";
 import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
 import {
@@ -35,7 +35,7 @@ import {
 } from "@gr8books/frontend/products/books/validations/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseValidation";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
-import type { CheckReleasingRecordDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type { PaymentAndCheckReleaseRecordDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { isDateInRange } from "@gr8books/frontend/shared/utils/range.util";
 
 const todayInManila = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
@@ -43,15 +43,15 @@ const todayInManila = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/M
 type CheckStatusForm = DisbursementVoucherCheckReleaseFormValues & { dvId: string };
 
 /** Check Releasing list: all checks issued by Posted or Closed Disbursement Vouchers of the active branch. */
-export function useCheckReleasingListPage() {
+export function usePaymentAndCheckReleaseListPage() {
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const queryKey = useMemo(() => CheckReleasingQueryKeys.list(activeCompanyId, activeBranchId), [activeCompanyId, activeBranchId]);
+  const queryKey = useMemo(() => PaymentAndCheckReleaseQueryKeys.list(activeCompanyId, activeBranchId), [activeCompanyId, activeBranchId]);
   const recordsQuery = useQuery({
     queryKey,
     enabled: activeCompanyId !== null,
-    queryFn: () => fetchAllCheckReleasingRecords(activeBranchId ? { branchUnitId: activeBranchId } : {}),
+    queryFn: () => fetchAllPaymentAndCheckReleaseRecords(activeBranchId ? { branchUnitId: activeBranchId } : {}),
     retry: false,
   });
   const records = useMemo(() => recordsQuery.data ?? [], [recordsQuery.data]);
@@ -65,11 +65,11 @@ export function useCheckReleasingListPage() {
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
-    defaultColumnOrder: CheckReleasingDefaultColumnOrder,
-    defaultColumnVisibility: CheckReleasingDefaultColumnVisibility,
-    defaultSorting: CheckReleasingDefaultSorting,
-    moduleKey: CheckReleasingTablePreferencesModuleKey,
-    storageKey: CheckReleasingTablePreferencesStorageKey,
+    defaultColumnOrder: PaymentAndCheckReleaseDefaultColumnOrder,
+    defaultColumnVisibility: PaymentAndCheckReleaseDefaultColumnVisibility,
+    defaultSorting: PaymentAndCheckReleaseDefaultSorting,
+    moduleKey: PaymentAndCheckReleaseTablePreferencesModuleKey,
+    storageKey: PaymentAndCheckReleaseTablePreferencesStorageKey,
   });
 
   // Search and check date filter every status; the status cards count within them.
@@ -104,10 +104,10 @@ export function useCheckReleasingListPage() {
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   const table = useReactTable({
     data: filteredRecords,
-    columns: CheckReleasingTableColumns,
+    columns: PaymentAndCheckReleaseTableColumns,
     getRowId: (record) => record.id,
     enableColumnResizing: false,
-    initialState: CheckReleasingInitialTableState,
+    initialState: PaymentAndCheckReleaseInitialTableState,
     state: { columnOrder, columnVisibility, pagination, sorting },
     onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
@@ -140,11 +140,11 @@ export function useCheckReleasingListPage() {
     },
     [resetPage],
   );
-  const refreshRecords = useCallback(() => void queryClient.invalidateQueries({ queryKey: CheckReleasingQueryKeys.all }), [queryClient]);
+  const refreshRecords = useCallback(() => void queryClient.invalidateQueries({ queryKey: PaymentAndCheckReleaseQueryKeys.all }), [queryClient]);
 
   const [form, setForm] = useState<CheckStatusForm | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const openAction = useCallback((record: CheckReleasingRecordDto, action: DisbursementVoucherCheckAction) => {
+  const openAction = useCallback((record: PaymentAndCheckReleaseRecordDto, action: DisbursementVoucherCheckAction) => {
     setForm({
       dvId: record.dvId,
       checkNo: record.checkNo,
@@ -171,8 +171,8 @@ export function useCheckReleasingListPage() {
     }
     setIsSaving(true);
     try {
-      await setCheckReleasingStatus({ ...createDisbursementVoucherCheckStatusPayload(form), dvId: form.dvId });
-      void queryClient.invalidateQueries({ queryKey: CheckReleasingQueryKeys.all });
+      await setPaymentAndCheckReleaseStatus({ ...createDisbursementVoucherCheckStatusPayload(form), dvId: form.dvId });
+      void queryClient.invalidateQueries({ queryKey: PaymentAndCheckReleaseQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherCheckReleaseQueryKeys.checks(form.dvId) });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });

@@ -20,7 +20,7 @@ type PettyCashVoucherConfirmationOptions = {
 export function usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page }: PettyCashVoucherConfirmationOptions) {
   async function execute(action: PettyCashVoucherConfirmationAction, remarks = "") {
     if (action === "save") {
-      return page.save(hasApprovalSetup ? PettyCashVoucherStatuses.ForApproval : PettyCashVoucherStatuses.Saved);
+      return page.save(hasApprovalSetup ? PettyCashVoucherStatuses.ForApproval : PettyCashVoucherStatuses.Approved);
     }
     if (action === "draft") return page.save(PettyCashVoucherStatuses.Draft);
 
@@ -40,7 +40,7 @@ function getPettyCashVoucherConfirmationStatus(action: PettyCashVoucherConfirmat
     case "returnDraft":
       return PettyCashVoucherStatuses.Draft;
     case "uncancel":
-      return PettyCashVoucherStatuses.Saved;
+      return PettyCashVoucherStatuses.Draft;
     case "undoApproval":
     case "undoDisapproval":
       return PettyCashVoucherStatuses.ForApproval;

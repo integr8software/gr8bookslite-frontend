@@ -41,7 +41,7 @@ export const PettyCashVoucherStatuses = {
   Draft: "Draft",
   ForApproval: "For Approval",
   Open: "Open",
-  Saved: "Saved",
+  Approved: "Approved",
 } as const satisfies Record<string, PettyCashVoucherFormStatus>;
 
 export const PettyCashVoucherFormPageCopy = {
@@ -60,7 +60,7 @@ export const PettyCashVoucherFormPageCopy = {
 } as const;
 
 export const PettyCashVoucherRecordStatuses = [
-  PettyCashVoucherStatuses.Saved,
+  PettyCashVoucherStatuses.Approved,
   PettyCashVoucherStatuses.ForApproval,
   PettyCashVoucherStatuses.Draft,
   PettyCashVoucherStatuses.Disapproved,
@@ -73,7 +73,7 @@ export const PettyCashVoucherStatusFilterOptions = [
   { label: "All statuses", value: PettyCashVoucherAllStatusFilter },
   { label: "Draft", value: PettyCashVoucherStatuses.Draft },
   { label: "For Approval", value: PettyCashVoucherStatuses.ForApproval },
-  { label: "Saved", value: PettyCashVoucherStatuses.Saved },
+  { label: "Approved", value: PettyCashVoucherStatuses.Approved },
   { label: "Disapproved", value: PettyCashVoucherStatuses.Disapproved },
   { label: "Cancelled", value: PettyCashVoucherStatuses.Cancelled },
 ] as const;
@@ -103,20 +103,21 @@ export function canDisapprovePettyCashVoucher(status: PettyCashVoucherStatus) {
   return status === PettyCashVoucherStatuses.ForApproval;
 }
 
-export function canReturnToDraftPettyCashVoucher(status: PettyCashVoucherStatus, hasApprovalSetup = true) {
+export function canReturnToDraftPettyCashVoucher(status: PettyCashVoucherStatus, _hasApprovalSetup = true) {
   return (
     status === PettyCashVoucherStatuses.ForApproval ||
-    status === PettyCashVoucherStatuses.Disapproved ||
-    (!hasApprovalSetup && status === PettyCashVoucherStatuses.Saved)
+    status === PettyCashVoucherStatuses.Disapproved
   );
 }
 
-export function canUncancelPettyCashVoucher(status: PettyCashVoucherStatus, hasApprovalSetup = true) {
-  return !hasApprovalSetup && status === PettyCashVoucherStatuses.Cancelled;
+// Uncancel always returns to Draft for re-approval, with or without an approval rule.
+export function canUncancelPettyCashVoucher(status: PettyCashVoucherStatus, _hasApprovalSetup = true) {
+  return status === PettyCashVoucherStatuses.Cancelled;
 }
 
-export function canUndoApprovalPettyCashVoucher(status: PettyCashVoucherStatus) {
-  return status === PettyCashVoucherStatuses.Saved;
+// An approved document is final: it can only be cancelled.
+export function canUndoApprovalPettyCashVoucher(_status: PettyCashVoucherStatus) {
+  return false;
 }
 
 export function canUndoDisapprovalPettyCashVoucher(status: PettyCashVoucherStatus) {
@@ -126,7 +127,7 @@ export function canUndoDisapprovalPettyCashVoucher(status: PettyCashVoucherStatu
 export function canCancelPettyCashVoucher(status: PettyCashVoucherStatus) {
   return (
     status === PettyCashVoucherStatuses.ForApproval ||
-    status === PettyCashVoucherStatuses.Saved ||
+    status === PettyCashVoucherStatuses.Approved ||
     status === PettyCashVoucherStatuses.Disapproved
   );
 }

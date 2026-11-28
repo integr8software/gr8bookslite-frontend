@@ -30,7 +30,7 @@ export function isPcfRfFundType(value: unknown): value is PcfRfCountSheetFundTyp
   return value === "PETTY_CASH" || value === "REVOLVING_FUND";
 }
 
-const KnownStatuses: readonly PcfRfCountSheetStatus[] = ["DRAFT", "FOR_APPROVAL", "SAVED", "DISAPPROVED", "CANCELLED"];
+const KnownStatuses: readonly PcfRfCountSheetStatus[] = ["DRAFT", "FOR_APPROVAL", "APPROVED", "DISAPPROVED", "CANCELLED"];
 
 /** Statuses arrive as API codes; anything unknown is treated as a draft so the sheet stays reachable. */
 export function toPcfRfCountSheetStatus(value: unknown): PcfRfCountSheetStatus {

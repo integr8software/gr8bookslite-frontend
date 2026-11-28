@@ -125,9 +125,9 @@ type MappedPettyCashReplenishmentListResponse = Omit<PettyCashReplenishmentListR
 export const StatusFromApi: Record<string, PettyCashReplenishmentStatus> = {
   DRAFT: PettyCashReplenishmentStatuses.Draft,
   FOR_APPROVAL: "For Approval",
-  APPROVED: PettyCashReplenishmentStatuses.Saved,
-  POSTED: PettyCashReplenishmentStatuses.Saved,
-  SAVED: PettyCashReplenishmentStatuses.Saved,
+  APPROVED: PettyCashReplenishmentStatuses.Approved,
+  POSTED: PettyCashReplenishmentStatuses.Approved,
+  SAVED: PettyCashReplenishmentStatuses.Approved,
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
   CLOSED: "Closed",
@@ -136,7 +136,7 @@ export const StatusFromApi: Record<string, PettyCashReplenishmentStatus> = {
 export const StatusToApi: Record<PettyCashReplenishmentStatus, string> = {
   Draft: "DRAFT",
   "For Approval": "FOR_APPROVAL",
-  Saved: "SAVED",
+  Approved: "APPROVED",
   Disapproved: "DISAPPROVED",
   Cancelled: "CANCELLED",
   Closed: "CLOSED",

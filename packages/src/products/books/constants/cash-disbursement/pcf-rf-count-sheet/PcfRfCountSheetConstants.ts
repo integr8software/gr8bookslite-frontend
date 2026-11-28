@@ -43,7 +43,7 @@ export const PcfRfCountSheetNewOptions: { fundType: PcfRfCountSheetFundType; lab
 export const PcfRfCountSheetStatusLabels: Record<PcfRfCountSheetStatus, string> = {
   DRAFT: "Draft",
   FOR_APPROVAL: "For Approval",
-  SAVED: "Saved",
+  APPROVED: "Approved",
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
 };
@@ -65,7 +65,7 @@ export const PcfRfCountSheetActionCopy: Record<
   recall: { label: "Recall to Draft", title: "Recall to Draft?", description: "The sheet returns to Draft so it can be edited and submitted again.", tone: "default" },
   reopen: { label: "Reopen as Draft", title: "Reopen as Draft?", description: "The saved sheet returns to Draft so it can be corrected.", tone: "default" },
   cancel: { label: "Cancel Count Sheet", title: "Cancel this count sheet?", description: "A cancelled count sheet stays in history and cannot be edited.", tone: "danger" },
-  uncancel: { label: "Uncancel", title: "Uncancel this count sheet?", description: "The sheet returns to Saved.", tone: "default" },
+  uncancel: { label: "Uncancel", title: "Uncancel this count sheet?", description: "The sheet returns to Draft so it can be submitted for approval again.", tone: "default" },
   approve: { label: "Approve", title: "Approve this count sheet?", description: "Your approval is recorded with the remarks below.", tone: "default" },
   disapprove: { label: "Disapprove", title: "Disapprove this count sheet?", description: "The preparer can correct and resubmit a disapproved sheet.", tone: "danger" },
 };

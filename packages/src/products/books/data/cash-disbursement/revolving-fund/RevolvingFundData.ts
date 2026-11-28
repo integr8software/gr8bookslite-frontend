@@ -637,7 +637,7 @@ export function getRevolvingFundReportParticulars(values: RevolvingFundFormValue
 
 export function getRevolvingFundUncancelStatus(action: string): RevolvingFundStatus {
   if (action === "uncancelForApproval") return RevolvingFundStatuses.ForApproval;
-  if (action === "uncancelSaved") return RevolvingFundStatuses.Saved;
+  if (action === "uncancelSaved") return RevolvingFundStatuses.Approved;
   if (action === "uncancelDisapproved") return RevolvingFundStatuses.Disapproved;
   return RevolvingFundStatuses.Draft;
 }

@@ -56,7 +56,7 @@ export const RevolvingFundStatuses = {
   Draft: "Draft",
   ForApproval: "For Approval",
   Open: "Open",
-  Saved: "Saved",
+  Approved: "Approved",
 } as const satisfies Record<string, RevolvingFundFormStatus>;
 
 export const RevolvingFundFormPageCopy = {
@@ -113,20 +113,21 @@ export function canDisapproveRevolvingFund(status: RevolvingFundStatus) {
   return status === RevolvingFundStatuses.ForApproval;
 }
 
-export function canReturnToDraftRevolvingFund(status: RevolvingFundStatus, hasApprovalSetup = true) {
+export function canReturnToDraftRevolvingFund(status: RevolvingFundStatus, _hasApprovalSetup = true) {
   return (
     status === RevolvingFundStatuses.ForApproval ||
-    status === RevolvingFundStatuses.Disapproved ||
-    (!hasApprovalSetup && status === RevolvingFundStatuses.Saved)
+    status === RevolvingFundStatuses.Disapproved
   );
 }
 
-export function canUncancelRevolvingFund(status: RevolvingFundStatus, hasApprovalSetup = true) {
-  return !hasApprovalSetup && status === RevolvingFundStatuses.Cancelled;
+// Uncancel always returns to Draft for re-approval, with or without an approval rule.
+export function canUncancelRevolvingFund(status: RevolvingFundStatus, _hasApprovalSetup = true) {
+  return status === RevolvingFundStatuses.Cancelled;
 }
 
-export function canUndoApprovalRevolvingFund(status: RevolvingFundStatus) {
-  return status === RevolvingFundStatuses.Saved;
+// An approved document is final: it can only be cancelled.
+export function canUndoApprovalRevolvingFund(_status: RevolvingFundStatus) {
+  return false;
 }
 
 export function canUndoDisapprovalRevolvingFund(status: RevolvingFundStatus) {
@@ -135,7 +136,7 @@ export function canUndoDisapprovalRevolvingFund(status: RevolvingFundStatus) {
 
 export function canCancelRevolvingFund(status: RevolvingFundStatus) {
   return (
-    status === RevolvingFundStatuses.ForApproval || status === RevolvingFundStatuses.Saved || status === RevolvingFundStatuses.Disapproved
+    status === RevolvingFundStatuses.ForApproval || status === RevolvingFundStatuses.Approved || status === RevolvingFundStatuses.Disapproved
   );
 }
 
@@ -188,7 +189,7 @@ export function getRevolvingFundStatusDialogCopy(
     return {
       confirmLabel: "Uncancel",
       cancelLabel: "Keep Cancelled",
-      description: `This will restore ${recordLabel} to Saved status.`,
+      description: `This will return ${recordLabel} to Draft so it can be submitted for approval again.`,
       iconTone: "undo" as const,
       pendingLabel: "Uncancelling...",
       title: "Uncancel Revolving Fund?",
@@ -205,7 +206,7 @@ export function getRevolvingFundStatusDialogCopy(
       confirmLabel: "Return to Draft",
       cancelLabel,
       description:
-        currentStatus === RevolvingFundStatuses.Saved
+        currentStatus === RevolvingFundStatuses.Approved
           ? "This saved transaction will return to Draft so you can edit it again."
           : "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
@@ -218,7 +219,7 @@ export function getRevolvingFundStatusDialogCopy(
   if (
     actionOrStatus === "undoApproval" ||
     actionOrStatus === "undoApprove" ||
-    (actionOrStatus === RevolvingFundStatuses.ForApproval && currentStatus === RevolvingFundStatuses.Saved)
+    (actionOrStatus === RevolvingFundStatuses.ForApproval && currentStatus === RevolvingFundStatuses.Approved)
   ) {
     return {
       confirmLabel: "Undo Approval",
@@ -247,7 +248,7 @@ export function getRevolvingFundStatusDialogCopy(
     };
   }
 
-  if (actionOrStatus === "approve" || actionOrStatus === RevolvingFundStatuses.Saved) {
+  if (actionOrStatus === "approve" || actionOrStatus === RevolvingFundStatuses.Approved) {
     return {
       confirmLabel: "Approve",
       cancelLabel: "Cancel",
@@ -283,7 +284,7 @@ export function getRevolvingFundStatusDialogCopy(
 }
 
 export const RevolvingFundRecordStatuses = [
-  RevolvingFundStatuses.Saved,
+  RevolvingFundStatuses.Approved,
   RevolvingFundStatuses.ForApproval,
   RevolvingFundStatuses.Draft,
   RevolvingFundStatuses.Disapproved,
@@ -297,7 +298,7 @@ export const RevolvingFundStatusFilterOptions = [
   { label: "All statuses", value: RevolvingFundAllStatusFilter },
   { label: "Draft", value: RevolvingFundStatuses.Draft },
   { label: "For Approval", value: RevolvingFundStatuses.ForApproval },
-  { label: "Saved", value: RevolvingFundStatuses.Saved },
+  { label: "Approved", value: RevolvingFundStatuses.Approved },
   { label: "Disapproved", value: RevolvingFundStatuses.Disapproved },
   { label: "Cancelled", value: RevolvingFundStatuses.Cancelled },
 ] as const;

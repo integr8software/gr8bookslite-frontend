@@ -85,7 +85,7 @@ export const RevolvingFundReplenishmentStatuses = {
   Draft: "Draft",
   ForApproval: "For Approval",
   Open: "Open",
-  Saved: "Saved",
+  Approved: "Approved",
 } as const satisfies Record<string, RevolvingFundReplenishmentFormStatus>;
 export const RevolvingFundReplenishmentConfirmationDialogTitles: Record<RevolvingFundReplenishmentConfirmationAction, string> = {
   save: "Save Revolving Fund Replenishment?",
@@ -126,20 +126,21 @@ export function canDisapproveRevolvingFundReplenishment(status: RevolvingFundRep
   return status === RevolvingFundReplenishmentStatuses.ForApproval;
 }
 
-export function canReturnToDraftRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus, hasApprovalSetup = true) {
+export function canReturnToDraftRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus, _hasApprovalSetup = true) {
   return (
     status === RevolvingFundReplenishmentStatuses.ForApproval ||
-    status === RevolvingFundReplenishmentStatuses.Disapproved ||
-    (!hasApprovalSetup && status === RevolvingFundReplenishmentStatuses.Saved)
+    status === RevolvingFundReplenishmentStatuses.Disapproved
   );
 }
 
-export function canUncancelRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus, hasApprovalSetup = true) {
-  return !hasApprovalSetup && status === RevolvingFundReplenishmentStatuses.Cancelled;
+// Uncancel always returns to Draft for re-approval, with or without an approval rule.
+export function canUncancelRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus, _hasApprovalSetup = true) {
+  return status === RevolvingFundReplenishmentStatuses.Cancelled;
 }
 
-export function canUndoApprovalRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
-  return status === RevolvingFundReplenishmentStatuses.Saved;
+// An approved document is final: it can only be cancelled.
+export function canUndoApprovalRevolvingFundReplenishment(_status: RevolvingFundReplenishmentStatus) {
+  return false;
 }
 
 export function canUndoDisapprovalRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
@@ -149,7 +150,7 @@ export function canUndoDisapprovalRevolvingFundReplenishment(status: RevolvingFu
 export function canCancelRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
   return (
     status === RevolvingFundReplenishmentStatuses.ForApproval ||
-    status === RevolvingFundReplenishmentStatuses.Saved ||
+    status === RevolvingFundReplenishmentStatuses.Approved ||
     status === RevolvingFundReplenishmentStatuses.Disapproved
   );
 }
@@ -190,7 +191,7 @@ export function getRevolvingFundReplenishmentStatusDialogCopy(
     return {
       confirmLabel: "Uncancel",
       cancelLabel: "Keep Cancelled",
-      description: `This will restore ${recordLabel} to Saved status.`,
+      description: `This will return ${recordLabel} to Draft so it can be submitted for approval again.`,
       iconTone: "undo" as const,
       pendingLabel: "Uncancelling...",
       title: "Uncancel Revolving Fund Replenishment?",
@@ -207,7 +208,7 @@ export function getRevolvingFundReplenishmentStatusDialogCopy(
       confirmLabel: "Return to Draft",
       cancelLabel,
       description:
-        currentStatus === RevolvingFundReplenishmentStatuses.Saved
+        currentStatus === RevolvingFundReplenishmentStatuses.Approved
           ? "This saved transaction will return to Draft so you can edit it again."
           : "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
@@ -220,7 +221,7 @@ export function getRevolvingFundReplenishmentStatusDialogCopy(
   if (
     actionOrStatus === "undoApproval" ||
     actionOrStatus === "undoApprove" ||
-    (actionOrStatus === RevolvingFundReplenishmentStatuses.ForApproval && currentStatus === RevolvingFundReplenishmentStatuses.Saved)
+    (actionOrStatus === RevolvingFundReplenishmentStatuses.ForApproval && currentStatus === RevolvingFundReplenishmentStatuses.Approved)
   ) {
     return {
       confirmLabel: "Undo Approval",
@@ -249,7 +250,7 @@ export function getRevolvingFundReplenishmentStatusDialogCopy(
     };
   }
 
-  if (actionOrStatus === "approve" || actionOrStatus === RevolvingFundReplenishmentStatuses.Saved) {
+  if (actionOrStatus === "approve" || actionOrStatus === RevolvingFundReplenishmentStatuses.Approved) {
     return {
       confirmLabel: "Approve",
       cancelLabel: "Cancel",
@@ -285,7 +286,7 @@ export function getRevolvingFundReplenishmentStatusDialogCopy(
 }
 
 export const RevolvingFundReplenishmentRecordStatuses = [
-  RevolvingFundReplenishmentStatuses.Saved,
+  RevolvingFundReplenishmentStatuses.Approved,
   RevolvingFundReplenishmentStatuses.ForApproval,
   RevolvingFundReplenishmentStatuses.Draft,
   RevolvingFundReplenishmentStatuses.Disapproved,
@@ -302,7 +303,7 @@ export const RevolvingFundReplenishmentStatusFilterOptions = [
   { label: "All statuses", value: RevolvingFundReplenishmentAllStatusFilter },
   { label: "Draft", value: RevolvingFundReplenishmentStatuses.Draft },
   { label: "For Approval", value: RevolvingFundReplenishmentStatuses.ForApproval },
-  { label: "Saved", value: RevolvingFundReplenishmentStatuses.Saved },
+  { label: "Approved", value: RevolvingFundReplenishmentStatuses.Approved },
   { label: "Disapproved", value: RevolvingFundReplenishmentStatuses.Disapproved },
   { label: "Cancelled", value: RevolvingFundReplenishmentStatuses.Cancelled },
 ] as const;

@@ -33,23 +33,24 @@ import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 export type PcfRfCountSheetStatusAction = "recall" | "reopen" | "cancel" | "uncancel";
 export type PcfRfCountSheetPendingAction = PcfRfCountSheetStatusAction | "approve" | "disapprove";
 
-const StatusActionTargets: Record<PcfRfCountSheetStatusAction, "DRAFT" | "CANCELLED" | "SAVED"> = {
+const StatusActionTargets: Record<PcfRfCountSheetStatusAction, "DRAFT" | "CANCELLED"> = {
   recall: "DRAFT",
   reopen: "DRAFT",
   cancel: "CANCELLED",
-  uncancel: "SAVED",
+  uncancel: "DRAFT",
 };
 
-export function getPcfRfCountSheetStatusActions(status: PcfRfCountSheetStatus, approvalEnabled: boolean): PcfRfCountSheetStatusAction[] {
+/** An approved sheet is final (cancel only); uncancel returns to Draft for re-approval. */
+export function getPcfRfCountSheetStatusActions(status: PcfRfCountSheetStatus, _approvalEnabled: boolean): PcfRfCountSheetStatusAction[] {
   switch (status) {
     case "FOR_APPROVAL":
       return ["recall", "cancel"];
     case "DISAPPROVED":
       return ["recall", "cancel"];
-    case "SAVED":
-      return approvalEnabled ? ["cancel"] : ["reopen", "cancel"];
+    case "APPROVED":
+      return ["cancel"];
     case "CANCELLED":
-      return approvalEnabled ? [] : ["uncancel"];
+      return ["uncancel"];
     default:
       return [];
   }

@@ -106,5 +106,5 @@ export function getCashAdvanceCheckReleaseWarning(summary: Pick<SettlementSummar
     ...summary.documents.filter((document) => document.awaitingCheckRelease).map((document) => document.number),
   ].filter((number, index, all): number is string => Boolean(number) && all.indexOf(number) === index);
   if (!numbers.length) return null;
-  return `Waiting for check release: ${numbers.join(", ")}. Release all checks in Check Releasing before this Cash Advance moves forward.`;
+  return `Waiting for check release: ${numbers.join(", ")}. Release all checks in Payment / Check Release before this Cash Advance moves forward.`;
 }

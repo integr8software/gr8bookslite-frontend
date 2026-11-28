@@ -6,7 +6,7 @@ import type { TransactionAttachment } from "@gr8books/frontend/products/books/ty
 import type { usePettyCashReplenishmentActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentActionPage";
 import type { usePettyCashReplenishmentOverviewPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentOverviewPage";
 
-export type PettyCashReplenishmentStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
+export type PettyCashReplenishmentStatus = "Draft" | "For Approval" | "Approved" | "Disapproved" | "Cancelled" | "Closed";
 export type PettyCashReplenishmentFormStatus = "Open" | PettyCashReplenishmentStatus;
 export type PettyCashReplenishmentActionMode = "add" | "edit" | "view";
 export type PettyCashReplenishmentConfirmationAction =

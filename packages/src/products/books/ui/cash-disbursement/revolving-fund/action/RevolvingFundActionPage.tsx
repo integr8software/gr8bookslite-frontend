@@ -133,7 +133,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       showApprovalRequiredToast({ moduleCode: "RF", moduleLabel: "Revolving Fund", documentNo: savedRf.transactionNo, referenceId: savedRf.id, returnTo: nextHref, navigate: router.push });
       return;
     }
-    if (savedRf.status !== RevolvingFundStatuses.Saved) {
+    if (savedRf.status !== RevolvingFundStatuses.Approved) {
       toast.error("Save this Revolving Fund before creating a replenishment.");
       return;
     }

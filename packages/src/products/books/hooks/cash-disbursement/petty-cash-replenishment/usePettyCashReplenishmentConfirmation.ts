@@ -20,7 +20,7 @@ type ConfirmationOptions = {
 export function usePettyCashReplenishmentConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page }: ConfirmationOptions) {
   async function execute(action: PettyCashReplenishmentConfirmationAction, remarks = "") {
     if (action === "save") {
-      return page.save(hasApprovalSetup ? PettyCashReplenishmentStatuses.ForApproval : PettyCashReplenishmentStatuses.Saved);
+      return page.save(hasApprovalSetup ? PettyCashReplenishmentStatuses.ForApproval : PettyCashReplenishmentStatuses.Approved);
     }
     if (action === "draft") return page.save(PettyCashReplenishmentStatuses.Draft);
 
@@ -45,7 +45,7 @@ function getConfirmationStatus(action: PettyCashReplenishmentConfirmationAction)
     case "returnDraft":
       return PettyCashReplenishmentStatuses.Draft;
     case "uncancel":
-      return PettyCashReplenishmentStatuses.Saved;
+      return PettyCashReplenishmentStatuses.Draft;
     case "cancel":
       return PettyCashReplenishmentStatuses.Cancelled;
     default:

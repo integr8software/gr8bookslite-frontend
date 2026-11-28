@@ -81,15 +81,6 @@ function createRevolvingFundStatusActionItems({
       });
     }
 
-    if (status === RevolvingFundStatuses.Saved) {
-      actions.push({
-        disabled: false,
-        icon: Undo2,
-        label: "Undo Approval",
-        onSelect: () => onRequestConfirmation("undoApproval"),
-        type: "button",
-      });
-    }
 
     if (status === RevolvingFundStatuses.Disapproved) {
       actions.push({

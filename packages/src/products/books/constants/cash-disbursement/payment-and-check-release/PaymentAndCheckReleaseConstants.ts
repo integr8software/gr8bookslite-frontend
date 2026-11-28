@@ -1,15 +1,15 @@
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
-import type { CheckReleasingRecordDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type { PaymentAndCheckReleaseRecordDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
-export const CheckReleasingModuleCode = "CHKR";
-export const CheckReleasingModuleTitle = "Check Releasing";
-export const CheckReleasingHref = MODULE_ROUTE_MAP.CHKR;
-export const CheckReleasingPaginationStorageKey = "gr8booksneo:check-releasing:pagination";
-export const CheckReleasingTablePreferencesStorageKey = "gr8booksneo:check-releasing:table-preferences";
-export const CheckReleasingTablePreferencesModuleKey = "cash-disbursement:check-releasing";
+export const PaymentAndCheckReleaseModuleCode = "CHKR";
+export const PaymentAndCheckReleaseModuleTitle = "Payment / Check Release";
+export const PaymentAndCheckReleaseHref = MODULE_ROUTE_MAP.CHKR;
+export const PaymentAndCheckReleasePaginationStorageKey = "gr8booksneo:payment-and-check-release:pagination";
+export const PaymentAndCheckReleaseTablePreferencesStorageKey = "gr8booksneo:payment-and-check-release:table-preferences";
+export const PaymentAndCheckReleaseTablePreferencesModuleKey = "cash-disbursement:payment-and-check-release";
 
-export const CheckReleasingStatusOptions = [
+export const PaymentAndCheckReleaseStatusOptions = [
   { label: "All statuses", value: "all" },
   { label: "Unreleased", value: "UNRELEASED" },
   { label: "Released", value: "RELEASED" },
@@ -17,7 +17,7 @@ export const CheckReleasingStatusOptions = [
   { label: "Cancelled", value: "CANCELLED" },
 ];
 
-export const CheckReleasingTableColumns: ColumnDef<CheckReleasingRecordDto>[] = [
+export const PaymentAndCheckReleaseTableColumns: ColumnDef<PaymentAndCheckReleaseRecordDto>[] = [
   { accessorKey: "checkNo", header: "Check No.", size: 130, meta: { label: "Check No." } },
   { accessorKey: "checkDate", header: "Check Date", size: 125, meta: { label: "Check Date" } },
   { accessorKey: "bankName", header: "Bank", size: 150, meta: { label: "Bank" } },
@@ -33,18 +33,18 @@ export const CheckReleasingTableColumns: ColumnDef<CheckReleasingRecordDto>[] = 
   { id: "actions", header: "Actions", enableHiding: false, enableSorting: false, size: 220, meta: { label: "Actions", className: "text-center" } },
 ];
 
-export const CheckReleasingDateColumns = new Set(["checkDate", "releasedAt", "clearedAt"]);
+export const PaymentAndCheckReleaseDateColumns = new Set(["checkDate", "releasedAt", "clearedAt"]);
 
 /** Fixed list column widths (the list has no resizable columns). */
-export const CheckReleasingColumnWidths: Record<string, string> = Object.fromEntries(
-  CheckReleasingTableColumns.map((column) => [column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""), `${column.size ?? 140}px`]),
+export const PaymentAndCheckReleaseColumnWidths: Record<string, string> = Object.fromEntries(
+  PaymentAndCheckReleaseTableColumns.map((column) => [column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""), `${column.size ?? 140}px`]),
 );
 
-export const CheckReleasingDefaultColumnOrder = CheckReleasingTableColumns.map((column) =>
+export const PaymentAndCheckReleaseDefaultColumnOrder = PaymentAndCheckReleaseTableColumns.map((column) =>
   column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""),
 );
 
-export const CheckReleasingDefaultColumnVisibility: Record<string, boolean> = {
+export const PaymentAndCheckReleaseDefaultColumnVisibility: Record<string, boolean> = {
   checkNo: true,
   checkDate: true,
   bankName: true,
@@ -60,9 +60,9 @@ export const CheckReleasingDefaultColumnVisibility: Record<string, boolean> = {
   actions: true,
 };
 
-export const CheckReleasingDefaultSorting: SortingState = [{ id: "checkDate", desc: true }];
+export const PaymentAndCheckReleaseDefaultSorting: SortingState = [{ id: "checkDate", desc: true }];
 
-export const CheckReleasingInitialTableState = {
-  columnOrder: CheckReleasingDefaultColumnOrder,
-  columnVisibility: CheckReleasingDefaultColumnVisibility,
+export const PaymentAndCheckReleaseInitialTableState = {
+  columnOrder: PaymentAndCheckReleaseDefaultColumnOrder,
+  columnVisibility: PaymentAndCheckReleaseDefaultColumnVisibility,
 };

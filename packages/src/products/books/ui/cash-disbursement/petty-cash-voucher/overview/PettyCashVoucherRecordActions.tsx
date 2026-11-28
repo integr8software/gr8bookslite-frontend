@@ -213,7 +213,7 @@ export function PettyCashVoucherRecordActions({
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, PettyCashVoucherStatuses.Draft);
             } else if (dialogAction === "uncancel") {
-              onUpdateStatus(record, PettyCashVoucherStatuses.Saved);
+              onUpdateStatus(record, PettyCashVoucherStatuses.Draft);
             } else if (dialogAction === "undoApproval") {
               onUpdateStatus(record, PettyCashVoucherStatuses.ForApproval);
             } else if (dialogAction === "undoDisapproval") {

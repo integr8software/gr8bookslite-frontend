@@ -9,7 +9,7 @@
 | Manual check entry replaced by pulled checks | Unreleased checks must come from vouchers; old manual rows stay readable. |
 | Checks/vouchers built by the server; frozen on Submit | Backend filtering; a submitted count is evidence at a point in time. |
 | (2026-11-23) Currency denominations stay system-wide reference data per currency | Denominations belong to the currency, not the company; company copies would duplicate and drift. Deactivate globally with `isActive`. |
-| (2026-11-23) Fund master `PRFM` removed before the merge; authorized amount entered on the sheet | Requested by the user: the count sheet must not depend on a configured fund. |
+| (2026-11-23) Fund master `PRFM` removed before the merge; authorized amount entered on the sheet | Requested by the user: the count sheet must not depend on a configured fund. **Superseded 2026-11-27:** the user reintroduced a required fund master (`FUND`, see `packages/src/products/books/agents/financial-maintenance/fund-maintenance/README.md`). The count sheet moves to it in phase 5 of that plan; until then it still uses the entered amount. |
 | (2026-11-23) Independent numbering per fund type through numbering-only modules `PCCS` and `RFCS` | Reuses the numbering framework without a schema change; the numbers share the company-wide unique sheet number. |
 | (2026-11-23) Custodian defaults to the logged-in user and stays editable | User decision; the server validates the party's company. |
 | (2026-11-23) Responsibility center optional; attachments with OCR scan-and-store | Same as PCV, RF and CA; nothing is auto-filled from a scan. |

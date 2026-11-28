@@ -1,8 +1,8 @@
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 
 export type PcfRfCountSheetFundType = "PETTY_CASH" | "REVOLVING_FUND";
-/** API status codes. Submitting is FOR_APPROVAL when PRCS has an active approval rule, otherwise SAVED at once. */
-export type PcfRfCountSheetStatus = "DRAFT" | "FOR_APPROVAL" | "SAVED" | "DISAPPROVED" | "CANCELLED";
+/** API status codes. Submitting is FOR_APPROVAL when PRCS has an active approval rule, otherwise APPROVED at once. */
+export type PcfRfCountSheetStatus = "DRAFT" | "FOR_APPROVAL" | "APPROVED" | "DISAPPROVED" | "CANCELLED";
 /** Form-only status of a new sheet that has not been saved yet (as in Petty Cash Voucher); the first save makes it DRAFT. */
 export type PcfRfCountSheetFormStatus = "OPEN" | PcfRfCountSheetStatus;
 /** What a save sends: keep as a draft, or submit. */
@@ -106,7 +106,7 @@ export type PcfRfCountSheetFormValues = {
   denominations: PcfRfCountSheetDenominationItem[];
 };
 
-/** A submitted (For Approval or Saved) sheet of the same fund type, custodian and count date. */
+/** A submitted (For Approval or Approved) sheet of the same fund type, custodian and count date. */
 export type PcfRfCountSheetDuplicate = {
   id: string;
   sheetNo: string;

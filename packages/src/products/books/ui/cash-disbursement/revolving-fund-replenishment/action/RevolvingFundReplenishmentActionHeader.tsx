@@ -156,7 +156,7 @@ export function RevolvingFundReplenishmentActionHeader({
                 onAction={() => {
                   const targetStatus = hasApprovalSetup
                     ? RevolvingFundReplenishmentStatuses.ForApproval
-                    : RevolvingFundReplenishmentStatuses.Saved;
+                    : RevolvingFundReplenishmentStatuses.Approved;
                   if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={

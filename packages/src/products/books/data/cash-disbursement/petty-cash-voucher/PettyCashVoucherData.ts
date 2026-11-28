@@ -551,7 +551,7 @@ export function getPettyCashVoucherStatusDialogCopy(
     return {
       confirmLabel: "Uncancel",
       cancelLabel: "Keep Cancelled",
-      description: `This will restore ${recordLabel} to Saved status.`,
+      description: `This will return ${recordLabel} to Draft so it can be submitted for approval again.`,
       iconTone: "undo" as const,
       pendingLabel: "Uncancelling...",
       title: "Uncancel Petty Cash Voucher?",
@@ -567,7 +567,7 @@ export function getPettyCashVoucherStatusDialogCopy(
     return {
       confirmLabel: "Return to Draft",
       cancelLabel,
-      description: currentStatus === PettyCashVoucherStatuses.Saved
+      description: currentStatus === PettyCashVoucherStatuses.Approved
         ? "This saved transaction will return to Draft so you can edit it again."
         : "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
@@ -579,7 +579,7 @@ export function getPettyCashVoucherStatusDialogCopy(
 
   if (
     actionOrStatus === "undoApproval" ||
-    (actionOrStatus === PettyCashVoucherStatuses.ForApproval && currentStatus === PettyCashVoucherStatuses.Saved)
+    (actionOrStatus === PettyCashVoucherStatuses.ForApproval && currentStatus === PettyCashVoucherStatuses.Approved)
   ) {
     return {
       confirmLabel: "Undo Approval",
@@ -607,7 +607,7 @@ export function getPettyCashVoucherStatusDialogCopy(
     };
   }
 
-  if (actionOrStatus === "approve" || actionOrStatus === PettyCashVoucherStatuses.Saved) {
+  if (actionOrStatus === "approve" || actionOrStatus === PettyCashVoucherStatuses.Approved) {
     return {
       confirmLabel: "Approve",
       cancelLabel: "Cancel",

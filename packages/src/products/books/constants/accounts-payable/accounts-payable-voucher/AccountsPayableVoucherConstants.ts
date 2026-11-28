@@ -158,7 +158,7 @@ export const AccountsPayableVoucherExpenseProtectedColumnIds = new Set<AccountsP
 ]);
 
 export const AccountsPayableVoucherExpenseDefaultVisibleColumnIds = AccountsPayableVoucherExpenseColumnIds.filter(
-  (columnId) => !["vat", "vatPercent", "partyCode", "partyName", "referenceNo"].includes(columnId),
+  (columnId) => !["vat", "vatPercent", "atc", "partyCode", "partyName", "referenceNo"].includes(columnId),
 );
 
 export const AccountsPayableVoucherExpenseReadonlyVisibleColumnIds = AccountsPayableVoucherExpenseDefaultVisibleColumnIds.filter(

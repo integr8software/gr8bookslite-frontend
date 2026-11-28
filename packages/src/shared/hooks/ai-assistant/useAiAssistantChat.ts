@@ -1,5 +1,10 @@
 "use client";
 
+import { PurchaseJournalHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-journal/PurchaseJournalConstants";
+import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { fetchAccountsPayableVoucherPayableAccountOptions } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
+import type { AiAssistantPurchaseJournalPayableAccount } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
+
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
@@ -18,6 +23,8 @@ import {
   SaveAiAssistantChatMessages,
   SaveAiAssistantChatOpenState,
   SaveAiAssistantTransactionPrefill,
+  SaveAiAssistantCashVoucherPrefill,
+  SaveAiAssistantPurchaseJournalPrefill,
   SaveAiAssistantPurchaseRequestPrefill,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { DispatchAiAssistantAction } from "@gr8books/frontend/shared/services/ai-assistant/AiAssistantActionDispatcher";
@@ -130,10 +137,11 @@ import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useA
 import { ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import {
   createAssistantApvLineDraft,
+  formatAssistantApvAmount,
   formatAssistantApvLines,
   getActiveAssistantApvAccounts,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantApvLineData";
-import { validateAssistantApvForm } from "@gr8books/frontend/shared/validations/ai-assistant/AiAssistantApvValidation";
+import { validateAssistantApvForm, validateAssistantPjForm } from "@gr8books/frontend/shared/validations/ai-assistant/AiAssistantApvValidation";
 import { AccountsPayableVoucherQueryKeys } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherQueryKeys";
 import type { AccountsPayableVoucherCopyFromCandidate } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
 import { ItemManagementQueryKeys } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementQueryKeys";
@@ -168,7 +176,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
 
 const QuickStartChoices: AiAssistantSuggestedChoice[] = [
-  { label: "Prepare PR / PO / APV / DV", value: "prepare_purchase_documents", document: "choose_purchase_document" },
+  { label: "Prepare PR / PO / APV / DV / PJ / CV", value: "prepare_purchase_documents", document: "choose_purchase_document" },
   { label: "Open Purchase Request", value: "Open Purchase Request" },
   { label: "Open Disbursement Voucher", value: "Open Disbursement Voucher" },
 ];
@@ -178,6 +186,8 @@ const GuidedDocuments = {
   PurchaseOrder: "purchase_order",
   AccountsPayableVoucher: "accounts_payable_voucher",
   DisbursementVoucher: "disbursement_voucher",
+  PurchaseJournal: "purchase_journal",
+  CashVoucher: "cash_voucher",
 } as const;
 
 const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
@@ -185,6 +195,8 @@ const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
   { label: "Purchase Order", value: "prepare_purchase_order", document: GuidedDocuments.PurchaseOrder },
   { label: "Accounts Payable Voucher", value: "prepare_accounts_payable_voucher", document: GuidedDocuments.AccountsPayableVoucher },
   { label: "Disbursement Voucher", value: "prepare_disbursement_voucher", document: GuidedDocuments.DisbursementVoucher },
+  { label: "Purchase Journal", value: "prepare_purchase_journal", document: GuidedDocuments.PurchaseJournal },
+  { label: "Cash Voucher", value: "prepare_cash_voucher", document: GuidedDocuments.CashVoucher },
 ];
 
 const GuidedSteps = {
@@ -215,6 +227,8 @@ const GuidedSteps = {
   DvPaymentMethod: "dv_payment_method",
   DisbursementVoucherConfirm: "disbursement_voucher_confirm",
   DvLines: "dv_lines",
+  PjInvoice: "pj_invoice",
+  PjLines: "pj_lines",
 } as const;
 
 type RequestedItem = { name: string; quantity?: number };
@@ -251,6 +265,7 @@ type GuidedFlow = {
   defaultPaymentTypeId?: string;
   defaultPaymentTypeName?: string;
   paymentMethod?: string;
+  invoiceNo?: string;
 };
 
 type GuidedSourceRecord = NonNullable<AiAssistantSuggestedChoice["record"]>;
@@ -344,11 +359,16 @@ export function useAiAssistantChat() {
   const isPartyPickerActive = guidedFlow?.step === GuidedSteps.Supplier || guidedFlow?.step === GuidedSteps.PurchaseOrderSupplier;
   const isProjectPickerActive = guidedFlow?.step === GuidedSteps.Project;
   const isResponsibilityCenterPickerActive = guidedFlow?.step === GuidedSteps.ResponsibilityCenter;
-  const isDvPartyPickerActive = guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvPayee;
+  const isDvPartyPickerActive = isDvLikeDocument(guidedFlow?.document) && guidedFlow?.step === GuidedSteps.DvPayee;
   const isPaymentMethodPickerActive =
     guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvPaymentMethod;
-  const isApvLinesFormActive = guidedFlow?.document === GuidedDocuments.AccountsPayableVoucher && guidedFlow.step === GuidedSteps.ApvLines;
-  const isDvLinesFormActive = guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvLines;
+  const isPjLinesFormActive = guidedFlow?.document === GuidedDocuments.PurchaseJournal && guidedFlow.step === GuidedSteps.PjLines;
+  // The PJ reuses the APV lines form (account, particulars, amount) and adds the payable (credit) account.
+  const isApvLinesFormActive =
+    (guidedFlow?.document === GuidedDocuments.AccountsPayableVoucher && guidedFlow.step === GuidedSteps.ApvLines) || isPjLinesFormActive;
+  // The CV reuses the DV lines form (Disbursement Type, particulars, gross amount).
+  const isDvLinesFormActive = isDvLikeDocument(guidedFlow?.document) && guidedFlow?.step === GuidedSteps.DvLines;
+  const [pjPayableAccountChoice, setPjPayableAccountChoice] = useState<AiAssistantPurchaseJournalPayableAccount | null | undefined>(undefined);
   const purchasableItemsQuery = useQuery({
     queryKey: ItemManagementQueryKeys.transactionOptions(activeCompanyId),
     queryFn: fetchPurchasableItemOptions,
@@ -507,6 +527,25 @@ export function useAiAssistantChat() {
     // Chart of Accounts opens in a new tab; refresh the accounts when the user returns.
     refetchOnWindowFocus: true,
   });
+  // Same payable account list as the APV form; the first one is the company's default.
+  const pjPayableAccountsQuery = useQuery({
+    queryKey: AccountsPayableVoucherQueryKeys.lookup("payable-accounts", activeCompanyId, activeBranchId),
+    queryFn: fetchAccountsPayableVoucherPayableAccountOptions,
+    enabled: isPjLinesFormActive && activeCompanyId !== null,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  const pjPayableAccountOptions = useMemo(() => {
+    const payableAccounts = getActiveAssistantApvAccounts(pjPayableAccountsQuery.data?.accountOptions?.defaultPayableAccount ?? []);
+    return payableAccounts.length ? payableAccounts : getActiveAssistantApvAccounts(apvAccountLookupQuery.data ?? []);
+  }, [apvAccountLookupQuery.data, pjPayableAccountsQuery.data]);
+  // Undefined means not chosen yet: use the default payable account. Null means the user cleared it.
+  const pjPayableAccount: AiAssistantPurchaseJournalPayableAccount | null =
+    pjPayableAccountChoice !== undefined
+      ? pjPayableAccountChoice
+      : pjPayableAccountOptions[0]
+        ? createPjPayableAccount(pjPayableAccountOptions[0])
+        : null;
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const effectiveRole = ResolveAuthProfileEffectiveRole(authProfileQuery.data);
@@ -870,6 +909,7 @@ export function useAiAssistantChat() {
     setDvLineDrafts([createAssistantDvLineDraft()]);
     setDvLinesError("");
     setDvTypeDrawerLineKey(null);
+    setPjPayableAccountChoice(undefined);
     savedScrollTopRef.current = 0;
     shouldStickToBottomRef.current = true;
   }
@@ -905,8 +945,54 @@ export function useAiAssistantChat() {
     setApvLinesError("");
   }
 
+  function setPjPayableAccount(account: { id: string; accountNumber: string; accountName: string } | null) {
+    setPjPayableAccountChoice(account ? createPjPayableAccount(account) : null);
+    setApvLinesError("");
+  }
+
+  function openPjWithLines(flow: GuidedFlow) {
+    const vendor = { code: flow.supplierCode ?? "", name: flow.supplierName ?? "" };
+    const { lines, error } = validateAssistantPjForm({ vendorCode: vendor.code, payableAccount: pjPayableAccount, drafts: apvLineDrafts });
+    if (error || !pjPayableAccount) {
+      setApvLinesError(error || "Choose the payable account (credit).");
+      return;
+    }
+
+    const total = lines.reduce((sum, line) => sum + line.amount, 0);
+    const payableLabel = [pjPayableAccount.accountCode, pjPayableAccount.accountName].filter(Boolean).join(" · ");
+    setGuidedFlow(null);
+    setApvLinesError("");
+    setSuggestedChoices([]);
+    setMessages((current) => [
+      ...current,
+      {
+        role: "user",
+        content: `PJ debit lines:\n${formatAssistantApvLines(lines)}\nPayable account (credit): ${payableLabel}`,
+      },
+      {
+        role: "assistant",
+        content: `I opened a new Purchase Journal for ${vendor.name || vendor.code} with ${lines.length} debit line${lines.length === 1 ? "" : "s"} and a ${formatAssistantApvAmount(total)} credit to ${payableLabel}, so the entries balance. Review VAT and the dates, then save.`,
+      },
+    ]);
+    SaveAiAssistantPurchaseJournalPrefill({
+      vendorCode: vendor.code,
+      vendorName: vendor.name,
+      invoiceNo: flow.invoiceNo,
+      responsibilityCenterId: flow.responsibilityCenterId,
+      responsibilityCenterName: flow.responsibilityCenterName,
+      lines,
+      payableAccount: pjPayableAccount,
+    });
+    window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+    router.push(`${PurchaseJournalHref}/add?assistant=1&assistantRequest=${Date.now()}`);
+  }
+
   function openApvWithLines() {
     if (!isApvLinesFormActive || !guidedFlow) return;
+    if (guidedFlow.document === GuidedDocuments.PurchaseJournal) {
+      openPjWithLines(guidedFlow);
+      return;
+    }
     const party = { code: guidedFlow.supplierCode ?? "", name: guidedFlow.supplierName ?? "" };
     const project = { code: guidedFlow.projectCode ?? "", name: guidedFlow.projectName ?? "" };
     const { lines, error } = validateAssistantApvForm({ partyCode: party.code, drafts: apvLineDrafts });
@@ -995,6 +1081,28 @@ export function useAiAssistantChat() {
     setGuidedFlow(null);
     setDvLinesError("");
     setSuggestedChoices([]);
+    if (flow.document === GuidedDocuments.CashVoucher) {
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: `CV detail lines:\n${formatAssistantDvLines(lines)}` },
+        {
+          role: "assistant",
+          content: `I opened a new Cash Voucher for ${flow.partyName ?? ""} with ${lines.length} detail line${lines.length === 1 ? "" : "s"}. Review VAT and EWT, then save.`,
+        },
+      ]);
+      SaveAiAssistantCashVoucherPrefill({
+        partyCode: flow.partyCode,
+        partyName: flow.partyName,
+        projectCode: flow.projectCode,
+        projectName: flow.projectName,
+        responsibilityCenterId: flow.responsibilityCenterId,
+        responsibilityCenterName: flow.responsibilityCenterName,
+        expenseLines: lines,
+      });
+      window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+      router.push(`${CashVoucherAddLink}?assistant=1&assistantRequest=${Date.now()}`);
+      return;
+    }
     setMessages((current) => [
       ...current,
       { role: "user", content: `DV detail lines:\n${formatAssistantDvLines(lines)}` },
@@ -1201,7 +1309,11 @@ export function useAiAssistantChat() {
           }
         : document === GuidedDocuments.AccountsPayableVoucher
           ? { document, step: GuidedSteps.ApvSourceChoice }
-          : { document, step: GuidedSteps.DvSourceChoice };
+          : document === GuidedDocuments.PurchaseJournal
+            ? { document, step: GuidedSteps.PurchaseOrderSupplier }
+            : document === GuidedDocuments.CashVoucher
+              ? { document, step: GuidedSteps.DvPayee }
+              : { document, step: GuidedSteps.DvSourceChoice };
     const assistantMessage = getGuidedQuestion(nextFlow);
     const progressTitle = getAssistantGuidedProgress(nextFlow)?.title;
     const introText = progressTitle
@@ -1283,7 +1395,17 @@ export function useAiAssistantChat() {
       return;
     }
 
-    if (activeFlow.document === GuidedDocuments.DisbursementVoucher && DvSharedSteps.has(activeFlow.step)) {
+    if (activeFlow.document === GuidedDocuments.PurchaseJournal) {
+      if (activeFlow.step === GuidedSteps.PjInvoice || activeFlow.step === GuidedSteps.PjLines) {
+        handlePurchaseJournalGuidedResponse(activeFlow, value, normalized, appendAssistant);
+        return;
+      }
+      // Vendor and Responsibility Center steps are shared with the PO/APV flow.
+      handlePurchaseRequestGuidedResponse(activeFlow, value, normalized, selectedItem, matchingSource, matchingParty, matchingProject, appendAssistant);
+      return;
+    }
+
+    if (isDvLikeDocument(activeFlow.document) && DvSharedSteps.has(activeFlow.step)) {
       handlePurchaseRequestGuidedResponse(activeFlow, value, normalized, selectedItem, matchingSource, matchingParty, matchingProject, appendAssistant);
       return;
     }
@@ -1653,7 +1775,7 @@ export function useAiAssistantChat() {
           supplierId: selectedParty.id,
           supplierCode: selectedParty.code,
           supplierName: selectedParty.name,
-          step: GuidedSteps.Project,
+          step: getStepAfterVendor(flow.document),
         };
         setGuidedLookupSearchText("");
         break;
@@ -1893,6 +2015,30 @@ export function useAiAssistantChat() {
     }
   }
 
+  function handlePurchaseJournalGuidedResponse(
+    flow: GuidedFlow,
+    value: string,
+    normalized: string,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    if (flow.step === GuidedSteps.PjLines) {
+      appendAssistant("Fill in the debit lines and the payable account in the form below, then choose Open PJ.");
+      return;
+    }
+
+    // Invoice step: the typed text is the supplier's invoice number; it also becomes each entry's reference.
+    const typed = value.trim();
+    const isSkip = normalized === "__skip_invoice__" || normalized === "skip" || normalized === "skip invoice";
+    if (!isSkip && (!typed || typed.startsWith("__"))) {
+      appendAssistant("Type the supplier's invoice number, or skip it.", getGuidedQuestion(flow).choices);
+      return;
+    }
+    const nextFlow: GuidedFlow = { ...flow, invoiceNo: isSkip ? undefined : typed.slice(0, 100), step: GuidedSteps.ResponsibilityCenter };
+    setGuidedFlow(nextFlow);
+    const nextPrompt = getGuidedQuestion(nextFlow);
+    appendAssistant(nextPrompt.message, nextPrompt.choices);
+  }
+
   function handleDisbursementVoucherGuidedResponse(
     flow: GuidedFlow,
     normalized: string,
@@ -1965,7 +2111,7 @@ export function useAiAssistantChat() {
           partyName: party.name,
           defaultPaymentTypeId: party.defaultPaymentTypeId,
           defaultPaymentTypeName: party.defaultPaymentTypeName,
-          step: GuidedSteps.DvPaymentMethod,
+          step: getStepAfterPayee(flow.document),
         };
         break;
       }
@@ -1991,7 +2137,7 @@ export function useAiAssistantChat() {
         break;
       }
       case GuidedSteps.DvLines:
-        appendAssistant("Fill in the detail lines in the form below, then choose Open DV.");
+        appendAssistant(`Fill in the detail lines in the form below, then choose Open ${getGuidedDocumentShortLabel(flow.document)}.`);
         return;
       case GuidedSteps.DisbursementVoucherConfirm:
         if (normalized === "__prepare__") {
@@ -2173,7 +2319,7 @@ export function useAiAssistantChat() {
         supplierId: vendorParty.id,
         supplierCode: vendorParty.code,
         supplierName: vendorParty.name,
-        step: GuidedSteps.Project,
+        step: getStepAfterVendor(flow.document),
       };
       setIsMissingPartyFormActive(false);
       setGuidedLookupSearchText("");
@@ -2184,7 +2330,11 @@ export function useAiAssistantChat() {
     }
 
     // New supplier: show the in-chat Party form. Saving it creates the Vendor in Party Management.
-    if (flow.document === GuidedDocuments.PurchaseOrder || flow.document === GuidedDocuments.AccountsPayableVoucher) {
+    if (
+      flow.document === GuidedDocuments.PurchaseOrder ||
+      flow.document === GuidedDocuments.AccountsPayableVoucher ||
+      flow.document === GuidedDocuments.PurchaseJournal
+    ) {
       setGuidedFlow({ ...flow, supplierId: undefined, supplierCode: undefined, supplierName: typedName, step: GuidedSteps.PurchaseOrderSupplierCustom });
       openMissingPartyForm(typedName);
       appendAssistant(
@@ -2483,7 +2633,7 @@ export function useAiAssistantChat() {
       const activeFlow = guidedFlow;
       if (!activeFlow) return;
 
-      const isDvPayee = activeFlow.document === GuidedDocuments.DisbursementVoucher && activeFlow.step === GuidedSteps.DvPayee;
+      const isDvPayee = isDvLikeDocument(activeFlow.document) && activeFlow.step === GuidedSteps.DvPayee;
       const nextFlow: GuidedFlow = isDvPayee
         ? {
             ...activeFlow,
@@ -2492,14 +2642,14 @@ export function useAiAssistantChat() {
             partyName: party.name,
             defaultPaymentTypeId: party.defaultPaymentTypeId,
             defaultPaymentTypeName: party.defaultPaymentTypeName,
-            step: GuidedSteps.DvPaymentMethod,
+            step: getStepAfterPayee(activeFlow.document),
           }
         : {
             ...activeFlow,
             supplierId: party.id,
             supplierCode: party.code,
             supplierName: party.name,
-            step: GuidedSteps.Project,
+            step: getStepAfterVendor(activeFlow.document),
           };
       setGuidedFlow(nextFlow);
       setGuidedLookupSearchText("");
@@ -2620,6 +2770,12 @@ export function useAiAssistantChat() {
     isGuidedLookupActive:
       isDvPartyPickerActive || isPaymentMethodPickerActive || isPartyPickerActive || isProjectPickerActive || isResponsibilityCenterPickerActive,
     isApvLinesFormActive,
+    apvLinesDocumentLabel: isPjLinesFormActive ? "PJ" : "APV",
+    isPjLinesFormActive,
+    pjPayableAccount,
+    pjPayableAccountOptions,
+    pjPayableAccountsLoading: isPjLinesFormActive && activeCompanyId !== null && pjPayableAccountsQuery.isLoading,
+    setPjPayableAccount,
     apvLineDrafts,
     apvAccountOptions: getActiveAssistantApvAccounts(apvAccountLookupQuery.data ?? []),
     apvAccountsLoading: isApvLinesFormActive && activeCompanyId !== null && apvAccountLookupQuery.isLoading,
@@ -2634,6 +2790,7 @@ export function useAiAssistantChat() {
     openApvWithLines,
     accountCreateOptionVisible: isApvLinesFormActive && canCreateChartAccount,
     isDvLinesFormActive,
+    dvLinesDocumentLabel: getGuidedDocumentShortLabel(guidedFlow?.document),
     dvLineDrafts,
     dvDisbursementTypeOptions,
     dvDisbursementTypesLoading: isDvLinesFormActive && activeCompanyId !== null && dvMaintenanceTypesQuery.isLoading,
@@ -2996,7 +3153,9 @@ function getGuidedQuestion(flow: GuidedFlow) {
     case GuidedSteps.DvPayee:
       return {
         message:
-          "Choose an active Party for this Disbursement Voucher. I’ll use the selected Party as the payee and suggest its saved Payment Method when available. Search by name or code.",
+          flow.document === GuidedDocuments.CashVoucher
+            ? "Choose an active Party for this Cash Voucher. I’ll use the selected Party as the payee; a Cash Voucher is always paid in cash. Search by name or code."
+            : "Choose an active Party for this Disbursement Voucher. I’ll use the selected Party as the payee and suggest its saved Payment Method when available. Search by name or code.",
         choices: [],
       };
     case GuidedSteps.DvPaymentMethod:
@@ -3008,8 +3167,18 @@ function getGuidedQuestion(flow: GuidedFlow) {
       };
     case GuidedSteps.DvLines:
       return {
+        message: `Fill in the detail lines below: Disbursement Type, Particulars and Gross Amount. Add as many lines as you need, then choose Open ${getGuidedDocumentShortLabel(flow.document)}.`,
+        choices: [],
+      };
+    case GuidedSteps.PjInvoice:
+      return {
+        message: `What is ${flow.supplierName ? `${flow.supplierName}’s` : "the supplier’s"} invoice number? Type it, or skip it and fill it in on the form.`,
+        choices: [{ label: "Skip invoice", value: "__skip_invoice__" }],
+      };
+    case GuidedSteps.PjLines:
+      return {
         message:
-          "Fill in the detail lines below: Disbursement Type, Particulars and Gross Amount. Add as many lines as you need, then choose Open DV.",
+          "Fill in the debit lines below: Account / Allocation, Particulars and Amount. I’ll add one credit line on the payable account for the total, so the Purchase Journal balances. Then choose Open PJ.",
         choices: [],
       };
     case GuidedSteps.DisbursementVoucherConfirm:
@@ -3044,14 +3213,48 @@ function getStepAfterProject(document: GuidedDocument): GuidedStep {
 
 /** Step after the Responsibility Center picker: PR/PO confirm, or the DV lines form. */
 function getConfirmStep(document: GuidedDocument): GuidedStep {
-  if (document === GuidedDocuments.DisbursementVoucher) return GuidedSteps.DvLines;
+  if (document === GuidedDocuments.PurchaseJournal) return GuidedSteps.PjLines;
+  if (isDvLikeDocument(document)) return GuidedSteps.DvLines;
   return document === GuidedDocuments.PurchaseOrder ? GuidedSteps.PurchaseOrderConfirm : GuidedSteps.PurchaseRequestConfirm;
 }
 
 // Project and Responsibility Center steps that the DV shares with PR/PO.
 const DvSharedSteps = new Set<GuidedStep>([GuidedSteps.Project, GuidedSteps.ProjectCustom, GuidedSteps.ResponsibilityCenter]);
 
+/** Step after the Vendor picker: the PJ asks for the invoice; PO and APV go to Project. */
+function getStepAfterVendor(document: GuidedDocument): GuidedStep {
+  return document === GuidedDocuments.PurchaseJournal ? GuidedSteps.PjInvoice : GuidedSteps.Project;
+}
+
+/** Step after the DV/CV payee: a CV is always Cash, so it skips the Payment Method. */
+function getStepAfterPayee(document: GuidedDocument): GuidedStep {
+  return document === GuidedDocuments.CashVoucher ? GuidedSteps.Project : GuidedSteps.DvPaymentMethod;
+}
+
+/** The DV and CV share the payee, project, Responsibility Center and detail-lines steps. */
+function isDvLikeDocument(document: GuidedDocument | undefined) {
+  return document === GuidedDocuments.DisbursementVoucher || document === GuidedDocuments.CashVoucher;
+}
+
+function getGuidedDocumentShortLabel(document: GuidedDocument | undefined) {
+  if (document === GuidedDocuments.CashVoucher) return "CV";
+  if (document === GuidedDocuments.PurchaseJournal) return "PJ";
+  if (document === GuidedDocuments.AccountsPayableVoucher) return "APV";
+  return "DV";
+}
+
+function createPjPayableAccount(account: { id: string; accountNumber: string; accountName: string }): AiAssistantPurchaseJournalPayableAccount {
+  return {
+    // "fallback:" ids are placeholders for accounts without a saved id; the PJ resolves those by code.
+    accountId: account.id && !account.id.startsWith("fallback:") ? account.id : undefined,
+    accountCode: account.accountNumber,
+    accountName: account.accountName,
+  };
+}
+
 function getGuidedDocumentLabel(document: GuidedDocument) {
+  if (document === GuidedDocuments.PurchaseJournal) return "Purchase Journal";
+  if (document === GuidedDocuments.CashVoucher) return "Cash Voucher";
   if (document === GuidedDocuments.AccountsPayableVoucher) return "Accounts Payable Voucher";
   if (document === GuidedDocuments.DisbursementVoucher) return "Disbursement Voucher";
   return document === GuidedDocuments.PurchaseRequest ? "Purchase Request" : "Purchase Order";
@@ -3112,11 +3315,13 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.PurchaseOrderSupplierCustom:
       return { ...flow, step: GuidedSteps.PurchaseOrderSupplier };
     case GuidedSteps.PurchaseOrderSupplier:
+      if (flow.document === GuidedDocuments.PurchaseJournal) return null;
       return flow.document === GuidedDocuments.AccountsPayableVoucher
         ? { ...flow, step: GuidedSteps.ApvSourceChoice }
         : { ...flow, items: flow.items?.slice(0, -1), step: GuidedSteps.ItemReview };
     case GuidedSteps.Project:
       if (flow.document === GuidedDocuments.DisbursementVoucher) return { ...flow, step: GuidedSteps.DvPaymentMethod };
+      if (flow.document === GuidedDocuments.CashVoucher) return { ...flow, step: GuidedSteps.DvPayee };
       return {
         ...flow,
         step:
@@ -3127,7 +3332,11 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.ProjectCustom:
       return { ...flow, step: GuidedSteps.Project };
     case GuidedSteps.ResponsibilityCenter:
-      return { ...flow, step: GuidedSteps.Project };
+      return { ...flow, step: flow.document === GuidedDocuments.PurchaseJournal ? GuidedSteps.PjInvoice : GuidedSteps.Project };
+    case GuidedSteps.PjInvoice:
+      return { ...flow, step: GuidedSteps.PurchaseOrderSupplier };
+    case GuidedSteps.PjLines:
+      return { ...flow, step: GuidedSteps.ResponsibilityCenter };
     case GuidedSteps.PurchaseRequestConfirm:
       return { ...flow, step: GuidedSteps.ResponsibilityCenter };
     case GuidedSteps.PurchaseOrderConfirm:
@@ -3141,7 +3350,7 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.SelectApv:
       return { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.DvPayee:
-      return { ...flow, step: GuidedSteps.DvSourceChoice };
+      return flow.document === GuidedDocuments.CashVoucher ? null : { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.DvPaymentMethod:
       return { ...flow, step: GuidedSteps.DvPayee };
     case GuidedSteps.DisbursementVoucherConfirm:

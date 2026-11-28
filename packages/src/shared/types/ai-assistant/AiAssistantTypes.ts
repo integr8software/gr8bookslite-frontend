@@ -78,7 +78,9 @@ export type AiAssistantSuggestedChoice = {
     | "purchase_request"
     | "purchase_order"
     | "accounts_payable_voucher"
-    | "disbursement_voucher";
+    | "disbursement_voucher"
+    | "purchase_journal"
+    | "cash_voucher";
   item?: AiAssistantPurchaseRequestItemPrefill;
   party?: {
     id: string;
@@ -188,6 +190,7 @@ export type AiAssistantGuidedProgressFlow = {
   responsibilityCenterName?: string;
   partyName?: string;
   paymentMethod?: string;
+  invoiceNo?: string;
 };
 
 export type AiAssistantGuidedStageStatus = "done" | "current" | "todo";
@@ -205,4 +208,26 @@ export type AiAssistantGuidedProgress = {
   title: string;
   currentIndex: number;
   stages: AiAssistantGuidedStage[];
+};
+
+/** Cash Voucher prefill from the chat: same header choices and detail lines as the DV, minus the Payment Method (a CV is always Cash). */
+export type AiAssistantCashVoucherPrefill = Omit<AiAssistantDisbursementVoucherPrefill, "paymentMethod">;
+
+/** Account chosen in the chat's PJ form as the balancing credit (payable) line. */
+export type AiAssistantPurchaseJournalPayableAccount = {
+  accountId?: string;
+  accountCode: string;
+  accountName: string;
+};
+
+/** Purchase Journal prefill from the chat: Vendor, invoice, Responsibility Center, debit lines and the payable account. */
+export type AiAssistantPurchaseJournalPrefill = {
+  vendorCode?: string;
+  vendorName?: string;
+  invoiceNo?: string;
+  invoiceDate?: string;
+  responsibilityCenterId?: string;
+  responsibilityCenterName?: string;
+  lines: AiAssistantApvLine[];
+  payableAccount: AiAssistantPurchaseJournalPayableAccount;
 };

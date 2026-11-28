@@ -234,15 +234,6 @@ export function useAccountsPayableVoucherFormController() {
     }
   }, [page.mode, page.values.responsibilityCenterId, responsibilityCenters]);
 
-  useEffect(() => {
-    if (page.mode !== "add" || page.values.projectName || projectRecords.length === 0) return;
-    const activeProject = projectRecords.find((project) => project.status !== "Inactive") ?? projectRecords[0];
-    if (activeProject) {
-      page.updateHeaderField("projectCode", activeProject.projectCode || activeProject.projectName);
-      page.updateHeaderField("projectName", activeProject.projectName);
-    }
-  }, [page.mode, page.values.projectName, projectRecords]);
-
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === AccountsPayableVoucherModuleCode || step.code === "PAY") return;
     // DV and CV are the two payment choices after an APV; they share the same handoff.

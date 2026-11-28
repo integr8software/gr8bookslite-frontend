@@ -229,13 +229,6 @@ export function PurchaseOrderSupplierFields({
               value={values.deliveryAddress}
               onChange={(value) => onUpdateField("deliveryAddress", value)}
             />
-            <TextField
-              id="purchase-order-delivery-location"
-              label="Delivery Location"
-              readOnly={isReadonly}
-              value={values.deliveryLocation}
-              onChange={(value) => onUpdateField("deliveryLocation", value)}
-            />
             <CurrencyExchangeRateField
               isReadonly={isReadonly}
               currency={values.currency}

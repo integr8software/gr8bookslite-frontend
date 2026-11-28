@@ -22,7 +22,12 @@ import {
 } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import { createAccountsPayableVoucherAssistantExpenseLines } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherAssistantPrefillData";
 import { TakeAiAssistantTransactionPrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
-import { createAccountsPayableVoucherPurchaseOrderLines } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherPurchaseOrderData";
+import {
+  createAccountsPayableVoucherPurchaseOrderLines,
+  createPurchaseOrderItemInventoryAccountResolver,
+} from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherPurchaseOrderData";
+import { fetchItemCategoryOptions } from "@gr8books/frontend/products/books/services/item-management/item-category/ItemCategoryApi";
+import { fetchItems } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementApi";
 import {
   buildJournalVoucherCopyFromRecords,
 } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
@@ -62,6 +67,7 @@ import {
 } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
 import type {
   AccountsPayableVoucherAccountingEntryField,
+  AccountsPayableVoucherExpenseLine,
   AccountsPayableVoucherExpenseLineField,
   AccountsPayableVoucherFormErrors,
   AccountsPayableVoucherFormValues,
@@ -273,6 +279,18 @@ export function useAccountsPayableVoucherFormPage() {
     () => new Map(purchaseOrders.map((order) => [order.id, getPurchaseOrderTotals(order).netAmount])),
     [purchaseOrders],
   );
+  const purchaseOrderReferences = useMemo(
+    () =>
+      new Set(
+        purchaseOrders.flatMap((order) => [normalizePurchaseOrderReference(order.transNo), normalizePurchaseOrderReference(order.id)]).filter(Boolean),
+      ),
+    [purchaseOrders],
+  );
+  // Lines copied from a Purchase Order keep the item's Inventory Account; users cannot change it.
+  function isExpenseLineAccountLocked(line: AccountsPayableVoucherExpenseLine) {
+    const reference = normalizePurchaseOrderReference(line.referenceNo ?? "");
+    return Boolean(reference) && purchaseOrderReferences.has(reference);
+  }
   // Copy From is hidden once the voucher references a Purchase Order (copied now or on the saved draft).
   const isCopyFromApplied = purchaseOrders.some(
     (order) =>
@@ -623,15 +641,19 @@ export function useAccountsPayableVoucherFormPage() {
 
     let expenseAccounts;
     let payableOptions;
+    let inventoryAccountFor;
     try {
-      const [expenseResult, payableResult] = await Promise.all([
+      const [expenseResult, payableResult, itemRecords, itemCategories] = await Promise.all([
         postingAccountOptionsQuery.data ?? postingAccountOptionsQuery.refetch({ throwOnError: true }).then((result) => result.data),
         payableAccountOptionsQuery.data ?? payableAccountOptionsQuery.refetch({ throwOnError: true }).then((result) => result.data),
+        fetchItems(),
+        fetchItemCategoryOptions(),
       ]);
       expenseAccounts = expenseResult ?? [];
       payableOptions = payableResult;
+      inventoryAccountFor = createPurchaseOrderItemInventoryAccountResolver(itemRecords, itemCategories);
     } catch {
-      toast.error("Could not load payable accounts. Try copying the purchase order again.");
+      toast.error("Could not load payable or item inventory accounts. Try copying the purchase order again.");
       return;
     }
     const party = partyRecords.find((record) => record.id === order.partyId || record.partyCodeNo === order.vceCode);
@@ -655,7 +677,12 @@ export function useAccountsPayableVoucherFormPage() {
     ];
     const payableAccount = party?.defaultPayableAccount ? findModuleChartAccount(party.defaultPayableAccount, payableAccounts) : undefined;
     const copiedExpenseLines = selectedOrders.flatMap((selectedOrder) => {
-      const lines = createAccountsPayableVoucherPurchaseOrderLines(selectedOrder, expenseAccounts, taxAccountingContext.taxCodes);
+      const lines = createAccountsPayableVoucherPurchaseOrderLines(
+        selectedOrder,
+        expenseAccounts,
+        taxAccountingContext.taxCodes,
+        inventoryAccountFor,
+      );
       const orderPayable = getPurchaseOrderTotals(selectedOrder).netAmount;
       const consumedAmount = usedByOtherPurchaseOrderAmounts.get(normalizePurchaseOrderReference(selectedOrder.transNo)) ?? 0;
       const remainingAmount = Math.max(0, Math.round((orderPayable - consumedAmount) * 100) / 100);
@@ -1375,6 +1402,7 @@ export function useAccountsPayableVoucherFormPage() {
     isCancelDialogOpen,
     isExchangeRateLoading,
     isExpenseDetailsReadonly,
+    isExpenseLineAccountLocked,
     isMutating,
     isRecordLoading: recordQuery.isLoading,
     isReadonly,

@@ -28,6 +28,9 @@ import {
   hasPartyTaxInformation,
   recalculatePurchaseOrderItem,
   getPurchaseOrderUsedSourceNos,
+  getPurchaseRequestLineRemainingQuantity,
+  getPurchaseRequestOrderedQuantities,
+  isCopyablePurchaseRequest,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
@@ -82,7 +85,7 @@ export function usePurchaseOrderFormPage() {
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const companyId = authProfileQuery.data?.activeCompanyId ?? null;
   const queryClient = useQueryClient();
-  const { requests: purchaseRequests } = usePurchaseRequestStore();
+  const { requests: purchaseRequests, isLoading: purchaseRequestsLoading, isRefreshing: purchaseRequestsRefreshing } = usePurchaseRequestStore();
   const { records: partyRecords } = usePartyManagementStore();
   const { terms: termRecords } = useTermDropdownOptions();
   const taxCodesQuery = useAlphanumericTaxCodes();
@@ -127,7 +130,10 @@ export function usePurchaseOrderFormPage() {
     () => {
       const currentPartyName = values.vceName.trim().toLowerCase();
       // Collect PR and Canvass numbers already stated on the Purchase Orders list
-      const { usedPrNos, usedCanvassNos } = getPurchaseOrderUsedSourceNos(orders, params.recordId);
+      const { usedCanvassNos } = getPurchaseOrderUsedSourceNos(orders, params.recordId);
+      // A PR stays available until every line is fully ordered, so one PR can be split across Purchase Orders.
+      const orderedByEntryId = getPurchaseRequestOrderedQuantities(orders, params.recordId);
+      const usedPrNos = new Set<string>();
 
       // Also collect PR and Canvass numbers from current form entries
       values.items.forEach((item) => {
@@ -136,7 +142,9 @@ export function usePurchaseOrderFormPage() {
       });
 
       const prRecords: AppCopyFromRecord[] = purchaseRequests
+        .filter(isCopyablePurchaseRequest)
         .filter((record) => !usedPrNos.has(record.transNo.trim().toLowerCase()))
+        .filter((record) => record.items.some((item) => getPurchaseRequestLineRemainingQuantity(item, orderedByEntryId) > 0))
         .map((record) => {
           const isDifferentParty = Boolean(currentPartyName && record.vceName.trim().toLowerCase() !== currentPartyName);
 
@@ -361,6 +369,12 @@ export function usePurchaseOrderFormPage() {
       return;
     }
 
+    const unapprovedRequest = selectedPurchaseRequests.find((record) => !isCopyablePurchaseRequest(record));
+    if (unapprovedRequest) {
+      toast.error(`${unapprovedRequest.transNo} is not approved yet. Only approved Purchase Requests can be copied.`);
+      return;
+    }
+
     // Validate: all selected PRs must be from the same party
     const prPartyNames = [...new Set(selectedPurchaseRequests
       .map((record) => {
@@ -384,9 +398,13 @@ export function usePurchaseOrderFormPage() {
       return;
     }
 
-    // Filter out PRs already copied (by transNo matching linePrNo in existing items)
-    const existingPrNos = new Set(values.items.map((item) => item.linePrNo.trim()).filter(Boolean));
-    const newPurchaseRequests = selectedPurchaseRequests.filter((record) => !existingPrNos.has(record.transNo.trim()));
+    // Re-copying a PR already on this PO refreshes its lines: drop the old lines (matched by PR line id or PR No.)
+    // and copy the PR's current lines, so edits to the PR replace the stale items instead of stacking on them.
+    const isLineFromPurchaseRequest = (item: PurchaseOrderItem, record: PurchaseRequestRecord) =>
+      (Boolean(item.purchaseRequestEntryId) && record.items.some((entry) => entry.id === item.purchaseRequestEntryId)) ||
+      (Boolean(item.linePrNo.trim()) && item.linePrNo.trim() === record.transNo.trim());
+    const newPurchaseRequests = selectedPurchaseRequests;
+    const isRefreshingPurchaseRequest = selectedPurchaseRequests.some((record) => values.items.some((item) => isLineFromPurchaseRequest(item, record)));
     const existingCanvassNos = new Set(values.items.map((item) => item.canvassNo.trim()).filter(Boolean));
     const newCanvassForms = selectedCanvassForms.filter((record) => !existingCanvassNos.has(record.transNo.trim()));
     const isCopyingPurchaseRequest = newPurchaseRequests.length > 0;
@@ -396,8 +414,9 @@ export function usePurchaseOrderFormPage() {
       return;
     }
 
+    const orderedByEntryId = getPurchaseRequestOrderedQuantities(orders, params.recordId);
     const copiedItems = [
-      ...newPurchaseRequests.flatMap(createItemsFromPurchaseRequest),
+      ...newPurchaseRequests.flatMap((record) => createItemsFromPurchaseRequest(record, orderedByEntryId)),
       ...newCanvassForms.flatMap(createItemsFromCanvassForm),
     ];
     const firstPurchaseRequest = newPurchaseRequests[0] ?? selectedPurchaseRequests[0];
@@ -471,8 +490,9 @@ export function usePurchaseOrderFormPage() {
       .join("; ");
 
     setValues((current) => {
-      const finalItems = current.items.some(purchaseOrderItemHasData)
-        ? [...current.items, ...recalculatedCopiedItems]
+      const keptItems = current.items.filter((item) => !selectedPurchaseRequests.some((record) => isLineFromPurchaseRequest(item, record)));
+      const finalItems = keptItems.some(purchaseOrderItemHasData)
+        ? [...keptItems, ...recalculatedCopiedItems]
         : recalculatedCopiedItems;
       const finalNetAmount = getPurchaseOrderTotals({ items: finalItems }).netAmount;
       const finalTerms = copiedTerms || current.termsOfPayment;
@@ -521,7 +541,7 @@ export function usePurchaseOrderFormPage() {
       };
     });
     setErrors((current) => ({ ...current, items: undefined, prNo: undefined }));
-    toast.success("Source transaction copied to purchase order.");
+    toast.success(isRefreshingPurchaseRequest ? "Purchase order lines refreshed from the source Purchase Request." : "Source transaction copied to purchase order.");
   }
 
   useEffect(() => {
@@ -530,6 +550,9 @@ export function usePurchaseOrderFormPage() {
       !sourcePurchaseRequestId ||
       autoCopiedPurchaseRequestIdRef.current === sourcePurchaseRequestId ||
       ordersLoading ||
+      // Wait for the fresh PR list: the cached copy can still show a just-approved PR as For Approval.
+      purchaseRequestsLoading ||
+      purchaseRequestsRefreshing ||
       !purchaseRequests.some((record) => record.id === sourcePurchaseRequestId)
     ) {
       return;
@@ -538,12 +561,17 @@ export function usePurchaseOrderFormPage() {
     autoCopiedPurchaseRequestIdRef.current = sourcePurchaseRequestId;
     // A PR can be copied into only one Purchase Order, even from a saved link or the AI assistant.
     const sourceRequest = purchaseRequests.find((record) => record.id === sourcePurchaseRequestId);
-    if (sourceRequest && getPurchaseOrderUsedSourceNos(orders).usedPrNos.has(sourceRequest.transNo.trim().toLowerCase())) {
-      toast.error(`${sourceRequest.transNo} was already copied into a Purchase Order.`);
+    if (sourceRequest && !isCopyablePurchaseRequest(sourceRequest)) {
+      toast.error(`${sourceRequest.transNo} is not approved yet. Only approved Purchase Requests can be copied.`);
+      return;
+    }
+    const orderedByEntryId = getPurchaseRequestOrderedQuantities(orders);
+    if (sourceRequest && !sourceRequest.items.some((item) => getPurchaseRequestLineRemainingQuantity(item, orderedByEntryId) > 0)) {
+      toast.error(`${sourceRequest.transNo} is already fully ordered on Purchase Orders.`);
       return;
     }
     copyFromSourceRecords([sourcePurchaseRequestId]);
-  }, [mode, orders, ordersLoading, purchaseRequests, sourcePurchaseRequestId, copyFromSourceRecords]);
+  }, [mode, orders, ordersLoading, purchaseRequests, purchaseRequestsLoading, purchaseRequestsRefreshing, sourcePurchaseRequestId, copyFromSourceRecords]);
 
   async function handleSubmit(navigateAfterSave = true, saveAsDraft = false): Promise<string | undefined> {
     if (isReadonly || isSubmittingRef.current) return undefined;
@@ -636,11 +664,15 @@ function selectPurchasableItemOptions({ items }: { items: ItemRecord[] }) {
   return items.filter((item) => item.status === "Active" && item.purchasable && !item.service);
 }
 
-function createItemsFromPurchaseRequest(record: PurchaseRequestRecord) {
-  return record.items.map((item) => createPurchaseOrderItemFromPurchaseRequestItem(record, item));
+/** Copies only the quantity still open on each PR line; fully ordered lines are skipped. */
+function createItemsFromPurchaseRequest(record: PurchaseRequestRecord, orderedByEntryId: ReadonlyMap<string, number>) {
+  return record.items.flatMap((item) => {
+    const remainingQuantity = getPurchaseRequestLineRemainingQuantity(item, orderedByEntryId);
+    return remainingQuantity > 0 ? [createPurchaseOrderItemFromPurchaseRequestItem(record, item, remainingQuantity)] : [];
+  });
 }
 
-function createPurchaseOrderItemFromPurchaseRequestItem(record: PurchaseRequestRecord, item: PurchaseRequestItem): PurchaseOrderItem {
+function createPurchaseOrderItemFromPurchaseRequestItem(record: PurchaseRequestRecord, item: PurchaseRequestItem, quantity: number): PurchaseOrderItem {
   return {
     ...createBlankPurchaseOrderItem(),
     id: createPurchaseOrderId("item"),
@@ -652,7 +684,7 @@ function createPurchaseOrderItemFromPurchaseRequestItem(record: PurchaseRequestR
     itemName: item.description,
     lotNo: item.lotNo,
     prQuantity: Number(item.quantity) || 0,
-    quantity: Number(item.quantity) || 0,
+    quantity,
     uom: item.serviceMaintenanceId ? "" : item.uom || "PC",
     cost: Number(item.cost) || 0,
     responsibilityCenterId: item.responsibilityCenterId,

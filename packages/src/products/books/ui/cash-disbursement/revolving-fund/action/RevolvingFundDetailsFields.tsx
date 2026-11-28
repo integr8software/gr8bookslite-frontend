@@ -1,5 +1,7 @@
 "use client";
 
+import { formatTransactionDisplayDateTime } from "@gr8books/frontend/shared/utils/date.util";
+import { FundVoucherFields } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundVoucherFields";
 import { useState } from "react";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { useRevolvingFundDetailsLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundDetailsLookups";
@@ -45,6 +47,27 @@ export function RevolvingFundDetailsFields({
     <div className="grid min-w-0 gap-2.5 xl:grid-cols-2">
       <TransactionSection collapsible number={1} title="General Information" className="transaction-form-panel transaction-compact-fields">
         <div className="grid min-w-0 content-start gap-2.5">
+          <FundVoucherFields
+            classification="REVOLVING_FUND"
+            fundId={page.values.fundId}
+            fundCode={page.values.fundCode}
+            fundName={page.values.fundName}
+            custodianName={page.values.custodianName}
+            currency={page.values.currency}
+            isReadonly={page.isReadonly}
+            error={page.errors.fundId}
+            onSelect={(fund) => {
+              page.updateField("fundId", fund?.id ?? "");
+              page.updateField("fundCode", fund?.fundCode ?? "");
+              page.updateField("fundName", fund?.fundName ?? "");
+              page.updateField("custodianName", fund?.custodian.name ?? "");
+              if (!fund) return;
+              // The Responsibility Center defaults from the fund and stays editable for the expense allocation.
+              page.updateField("responsibilityCenter", fund.responsibilityCenter.name);
+              page.updateField("responsibilityCenterCode", fund.responsibilityCenter.code);
+              if (fund.currencyCode !== page.values.currency) void page.updateCurrency(fund.currencyCode);
+            }}
+          />
           <div className="min-w-0">
             <TransactionField compact label="Requestor Name" error={page.errors.partyName} isRequired>
               <AppAdvancedDropdown
@@ -199,6 +222,16 @@ export function RevolvingFundDetailsFields({
           <TransactionField compact controlId="rf-status" label="Status">
             <input id="rf-status" value={page.values.status} readOnly className={TransactionReadOnlyFieldClassName} />
           </TransactionField>
+          {page.record?.releasedAt ? (
+            <TransactionField compact controlId="rf-cash-released" label="Cash Released">
+              <input
+                id="rf-cash-released"
+                value={formatTransactionDisplayDateTime(page.record.releasedAt, { hour12: true })}
+                readOnly
+                className={TransactionReadOnlyFieldClassName}
+              />
+            </TransactionField>
+          ) : null}
         </div>
       </TransactionSection>
     </div>

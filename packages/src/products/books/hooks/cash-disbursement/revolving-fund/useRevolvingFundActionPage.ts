@@ -35,6 +35,9 @@ import {
   updateRevolvingFundStatusApi,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { releaseRevolvingFundCashApi, undoRevolvingFundCashReleaseApi } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
@@ -342,6 +345,30 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     }
   }
 
+  // Release Cash (decision 2026-11-28): only released vouchers reduce the fund's cash.
+  const cashReleaseMutation = useMutation({
+    mutationFn: ({ action, reason }: { action: "release" | "undo"; reason?: string }) =>
+      action === "release" ? releaseRevolvingFundCashApi(params.recordId!) : undoRevolvingFundCashReleaseApi(params.recordId!, reason ?? ""),
+    onSuccess: (updatedRecord, { action }) => {
+      queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      queryClient.setQueryData(RevolvingFundQueryKeys.record(params.recordId), updatedRecord);
+      toast.success(action === "release" ? "Cash released to the requestor." : "Cash release undone.");
+    },
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the cash release."));
+    },
+  });
+
+  async function handleCashRelease(action: "release" | "undo", reason?: string) {
+    try {
+      await cashReleaseMutation.mutateAsync({ action, reason });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function handleUpdateStatus(status: RevolvingFundStatus, reason?: string) {
     try {
       await updateStatusMutation.mutateAsync({ status, reason });
@@ -431,6 +458,8 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     updateItem,
     updateItems,
     updateStatus: handleUpdateStatus,
+    cashRelease: handleCashRelease,
+    isCashReleasePending: cashReleaseMutation.isPending,
     validate: (status?: RevolvingFundStatus) => {
       const nextValues = status ? { ...values, status } : values;
       const errs = nextValues.status === "Draft" ? {} : validateRevolvingFundForm(nextValues);

@@ -34,10 +34,10 @@ export function DisbursementVoucherCheckStatusDialog({ form, isSaving, onCancel,
         <div className="grid gap-3 text-left">
           {needsRelease ? (
             <>
-              <TransactionField compact controlId="check-release-date" label="Release Date" isRequired>
+              <TransactionField compact controlId="check-release-date" label="Release Date & Time" isRequired>
                 <input
                   id="check-release-date"
-                  type="date"
+                  type="datetime-local"
                   className={TransactionFieldClassName}
                   value={form.releasedAt}
                   onChange={(event) => onChange("releasedAt", event.target.value)}
@@ -55,10 +55,10 @@ export function DisbursementVoucherCheckStatusDialog({ form, isSaving, onCancel,
             </>
           ) : null}
           {form.action === "clear" ? (
-            <TransactionField compact controlId="check-cleared-date" label="Cleared Date" isRequired>
+            <TransactionField compact controlId="check-cleared-date" label="Cleared Date & Time" isRequired>
               <input
                 id="check-cleared-date"
-                type="date"
+                type="datetime-local"
                 className={TransactionFieldClassName}
                 value={form.clearedAt}
                 min={form.recordedReleasedAt ?? undefined}

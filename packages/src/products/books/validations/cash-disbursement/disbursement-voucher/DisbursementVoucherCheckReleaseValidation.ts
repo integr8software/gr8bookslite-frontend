@@ -13,12 +13,12 @@ export type DisbursementVoucherCheckReleaseFormValues = {
 };
 
 const releaseSchema = z.object({
-  releasedAt: z.string().trim().min(1, "Enter the release date."),
+  releasedAt: z.string().trim().min(1, "Enter the release date and time."),
   releasedTo: z.string().trim().min(1, "Enter who received the check.").max(255, "Released To must be 255 characters or fewer."),
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 const clearSchema = z.object({
-  clearedAt: z.string().trim().min(1, "Enter the date the check cleared."),
+  clearedAt: z.string().trim().min(1, "Enter the date and time the check cleared."),
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 const reasonSchema = z.object({
@@ -37,7 +37,7 @@ export function validateDisbursementVoucherCheckRelease(values: DisbursementVouc
   if (values.action === "clear") {
     const clear = clearSchema.safeParse(values);
     if (!clear.success) return clear.error.issues[0]?.message ?? "Check the clearing details.";
-    if (values.recordedReleasedAt && values.clearedAt < values.recordedReleasedAt) return "The clearing date cannot be before the release date.";
+    if (values.recordedReleasedAt && values.clearedAt < values.recordedReleasedAt) return "The clearing date and time cannot be before the release.";
   }
   if (values.action === "edit" || values.action === "undo" || values.action === "cancel") {
     const reason = reasonSchema.safeParse(values);

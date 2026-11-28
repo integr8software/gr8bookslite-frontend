@@ -110,6 +110,7 @@ type ApiJournalVoucherListItem = {
 };
 
 type ApiJournalVoucher = ApiJournalVoucherListItem & {
+  pcfRfCountSheetId?: string | null;
   projectId?: string | null;
   projectCode?: string | null;
   projectName?: string | null;
@@ -310,6 +311,7 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
   const remarks = voucher.remarks ?? "";
 
   return {
+    pcfRfCountSheetId: voucher.pcfRfCountSheetId,
     branchUnitId: voucher.branchUnitId,
     createdBy: voucher.createdBy ?? null,
     createdAt: voucher.createdAt,
@@ -361,6 +363,7 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
   const remarks = cleanOptional(record.remarks);
 
   return {
+    pcfRfCountSheetId: record.pcfRfCountSheetId ?? null,
     branchUnitId: branchUnitId ?? record.branchUnitId ?? null,
     projectCode: cleanOptional(record.projectCode ?? ""),
     projectName: cleanOptional(record.projectName ?? ""),

@@ -13,7 +13,7 @@ import type { useDisbursementVoucherCheckRelease } from "@gr8books/frontend/prod
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { DisbursementVoucherCheckStatusDialog } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherCheckStatusDialog";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
-import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { formatTransactionDisplayDate, formatTransactionDisplayDateTime } from "@gr8books/frontend/shared/utils/date.util";
 
 type CheckReleaseState = ReturnType<typeof useDisbursementVoucherCheckRelease>;
 
@@ -68,11 +68,11 @@ export function DisbursementVoucherCheckReleasePanel({ number, state }: { number
                     <td className="px-3 py-2 text-xs text-darknavy/75">
                       {check.releasedAt ? (
                         <div>
-                          Released {formatTransactionDisplayDate(check.releasedAt)} · to {check.releasedTo}
+                          Released {formatTransactionDisplayDateTime(check.releasedAt, { hour12: true })} · to {check.releasedTo}
                           {check.releasedBy ? ` · by ${check.releasedBy}` : ""}
                         </div>
                       ) : null}
-                      {check.clearedAt ? <div>Cleared {formatTransactionDisplayDate(check.clearedAt)}{check.clearedBy ? ` · by ${check.clearedBy}` : ""}</div> : null}
+                      {check.clearedAt ? <div>Cleared {formatTransactionDisplayDateTime(check.clearedAt, { hour12: true })}{check.clearedBy ? ` · by ${check.clearedBy}` : ""}</div> : null}
                       {check.remarks ? <div>{check.remarks}</div> : null}
                       {(status === "UNRELEASED" || status === "CANCELLED") && check.lastCorrectionReason ? (
                         <div>{status === "CANCELLED" ? "Cancelled" : "Release undone"}: {check.lastCorrectionReason}</div>

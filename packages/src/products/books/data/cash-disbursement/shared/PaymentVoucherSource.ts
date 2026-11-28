@@ -12,6 +12,7 @@ export const PaymentVoucherSourceModules = [
   "PETTY_CASH_REPLENISHMENT",
   "REVOLVING_FUND_REPLENISHMENT",
   "JOURNAL_VOUCHER",
+  "FUND",
 ] as const;
 
 export type PaymentVoucherSourceModule = (typeof PaymentVoucherSourceModules)[number];
@@ -25,6 +26,7 @@ export const PaymentVoucherSourceModuleLabels: Record<PaymentVoucherSourceModule
   PETTY_CASH_REPLENISHMENT: "Petty Cash Replenishment",
   REVOLVING_FUND_REPLENISHMENT: "Revolving Fund Replenishment",
   JOURNAL_VOUCHER: "Journal Voucher",
+  FUND: "Fund Establishment / Increase",
 };
 
 /** Typed source ids of one voucher line. At most one is set. */

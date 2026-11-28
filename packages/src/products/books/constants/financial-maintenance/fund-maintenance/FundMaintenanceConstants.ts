@@ -14,6 +14,7 @@ export const FundStatusLabels: Record<FundStatus, string> = {
   PENDING: "Pending",
   ACTIVE: "Active",
   SUSPENDED: "Suspended",
+  FOR_CLOSURE: "For Closure",
   CLOSED: "Closed",
 };
 
@@ -37,6 +38,9 @@ export const FundMaintenanceTableColumns: ColumnDef<Fund>[] = [
   { id: "responsibilityCenter", accessorFn: (fund) => fund.responsibilityCenter.name, header: "Responsibility Center", size: 220, meta: { label: "Responsibility Center" } },
   { id: "fundAccount", accessorFn: (fund) => `${fund.fundAccount.code} ${fund.fundAccount.title}`, header: "Fund Account", size: 240, meta: { label: "Fund Account" } },
   { accessorKey: "currencyCode", header: "Currency", size: 110, meta: { label: "Currency" } },
+  // Balances are derived on the server per fund, so they cannot be sorted.
+  { accessorKey: "authorizedAmount", header: "Authorized Fund Amount", size: 190, enableSorting: false, meta: { label: "Authorized Fund Amount", className: "text-right" } },
+  { accessorKey: "availableAmount", header: "Available Fund Balance", size: 190, enableSorting: false, meta: { label: "Available Fund Balance", className: "text-right" } },
   { accessorKey: "status", header: "Status", size: 150, meta: { label: "Status", className: "text-center" } },
   { accessorKey: "createdBy", header: "Created By", size: 160, meta: { label: "Created By" } },
   { accessorKey: "createdAt", header: "Date Created", size: 220, meta: { label: "Date Created" } },
@@ -66,3 +70,27 @@ export const FundMaintenanceDefaultColumnVisibility: VisibilityState = {
 };
 export const FundMaintenanceDefaultSorting: SortingState = [{ id: "fundCode", desc: false }];
 export const FundMaintenanceTablePaginationStorageKey = "fund-maintenance";
+
+/** Fund view tabs and lifecycle copy (decision 2026-11-28, round 2). */
+export const FundLifecycleTabs = [
+  { id: "balance", label: "Balance" },
+  { id: "history", label: "Transaction History" },
+  { id: "custodians", label: "Custodian History" },
+  { id: "counts", label: "Count Sheets" },
+] as const;
+export type FundLifecycleAction = "initiateClosure" | "cancelClosure" | "close" | "turnover" | "reassign";
+export const FundLifecycleActionTitles: Record<FundLifecycleAction, string> = {
+  initiateClosure: "Initiate Closure?",
+  cancelClosure: "Cancel Closure?",
+  close: "Close Fund?",
+  turnover: "Complete Custodian Turnover?",
+  reassign: "Reassign Responsibility Center?",
+};
+export const FundMovementLabels: Record<string, string> = {
+  FUNDING: "Funding received",
+  SPEND: "Cash released",
+  REPLENISHMENT: "Replenishment received",
+  RETURN: "Fund return",
+  ADJUSTMENT: "Count settlement",
+};
+export const FundCountPurposeLabels: Record<string, string> = { REGULAR: "Regular", SURPRISE: "Surprise", TURNOVER: "Turnover", CLOSURE: "Closure" };

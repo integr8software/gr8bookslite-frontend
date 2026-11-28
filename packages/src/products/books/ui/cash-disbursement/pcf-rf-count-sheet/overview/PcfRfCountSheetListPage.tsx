@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { FileText, Home, Landmark, RefreshCw, Search, Wallet } from "lucide-react";
+import { CheckCircle2, Clock, FileText, Home, RefreshCw, Search, TrendingDown, TrendingUp } from "lucide-react";
 import {
   PcfRfCountSheetColumnWidths,
   PcfRfCountSheetHref,
   PcfRfCountSheetModuleTitle,
   PcfRfCountSheetPaginationStorageKey,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
-import { createPcfRfCountSheetPrintData, formatPcfRfCountSheetTotal, isPcfRfCountSheetEditable } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
+import { createPcfRfCountSheetPrintData, isPcfRfCountSheetEditable } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 import { usePcfRfCountSheetCustomizedReport } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetCustomizedReport";
 import { usePcfRfCountSheetListPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetListPage";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
@@ -25,8 +25,10 @@ export function PcfRfCountSheetListPage() {
   const page = usePcfRfCountSheetListPage();
   const printData = useMemo(() => (page.selectedRecord ? createPcfRfCountSheetPrintData(page.selectedRecord) : null), [page.selectedRecord]);
   const report = usePcfRfCountSheetCustomizedReport(printData, Boolean(page.selectedRecord));
-  const total = (field: "totalCashAndChecks" | "totalOutstandingPcvs" | "overShortAmount") => page.filteredRecords.reduce((sum, record) => sum + record[field], 0);
-  const netOverShort = total("overShortAmount");
+  // Legacy sheets have no saved count result, so it falls back to the sign of over/(short).
+  const resultOf = (record: (typeof page.filteredRecords)[number]) =>
+    record.countResult ?? (record.overShortAmount === 0 ? "BALANCED" : record.overShortAmount < 0 ? "SHORTAGE" : "OVERAGE");
+  const count = (predicate: (record: (typeof page.filteredRecords)[number]) => boolean) => page.filteredRecords.filter(predicate).length;
 
   return (
     <section className="grid gap-3">
@@ -48,15 +50,11 @@ export function PcfRfCountSheetListPage() {
         isLoading={page.isLoading}
         items={[
           { label: "Count Sheets", value: page.filteredRecords.length, summary: "Matching reports", icon: FileText, tone: "blue" },
-          { label: "Cash & Unreleased Checks", value: formatPcfRfCountSheetTotal(total("totalCashAndChecks")), summary: "Total counted", icon: Wallet, tone: "cyan" },
-          { label: "Outstanding Vouchers", value: formatPcfRfCountSheetTotal(total("totalOutstandingPcvs")), summary: "Not yet replenished", icon: FileText, tone: "amber" },
-          {
-            label: "Net Over / (Short)",
-            value: formatPcfRfCountSheetTotal(netOverShort),
-            summary: "Across matching reports",
-            icon: Landmark,
-            tone: netOverShort < 0 ? "red" : netOverShort > 0 ? "emerald" : "violet",
-          },
+          { label: "Unresolved Discrepancies", value: count((record) => record.status === "APPROVED" && (record.settlementStatus === "UNSETTLED" || record.settlementStatus === "PARTIAL")), summary: "Awaiting settlement", icon: Clock, tone: "amber" },
+          { label: "Balanced", value: count((record) => resultOf(record) === "BALANCED"), summary: "Fund fully accounted for", icon: CheckCircle2, tone: "emerald" },
+          { label: "Shortage", value: count((record) => resultOf(record) === "SHORTAGE"), summary: "Less than the authorized fund", icon: TrendingDown, tone: "red" },
+          { label: "Overage", value: count((record) => resultOf(record) === "OVERAGE"), summary: "More than the authorized fund", icon: TrendingUp, tone: "amber" },
+          { label: "For Approval", value: count((record) => record.status === "FOR_APPROVAL"), summary: "Waiting for approval", icon: Clock, tone: "violet" },
         ]}
       />
 

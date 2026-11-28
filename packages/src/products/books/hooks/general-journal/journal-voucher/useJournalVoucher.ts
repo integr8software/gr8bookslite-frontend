@@ -74,6 +74,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
         queryKey: JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId),
       }),
       queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] }),
+        queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] }),
       queryClient.invalidateQueries({ queryKey: TransactionNumberSetupQueryKeys.setups() }),
       queryClient.invalidateQueries({ queryKey: WorkspaceAuditLogQueryKeys.records() }),
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) }),

@@ -1,4 +1,7 @@
 "use client";
+import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDocumentCopyFrom";
+import { FundReturnCopySource, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
+
 
 import type { CollectionReceiptModuleConfig } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 
@@ -117,13 +120,14 @@ function CollectionReceiptActionInner<TReceipt>({
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId, "CR"),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add" && Boolean(sourceCaNo),
   });
+  const fundCopyFrom = useFundDocumentCopyFrom();
   const paymentTypeRecords = usePaymentTypeStore((state) => state.paymentTypes);
   const refundCopyRecords = useMemo(() => {
     const cashPaymentType = getCashPaymentType(paymentTypeRecords);
     return (refundCandidatesQuery.data ?? []).map((candidate) => mapCashAdvanceRefundCopyRecord(candidate, cashPaymentType));
   }, [paymentTypeRecords, refundCandidatesQuery.data]);
-  const availableCopyFromRecords: CollectionReceiptCopyFromRecord[] = [...(copyFromRecords ?? billingCopyFrom.records), ...refundCopyRecords];
-  const availableCopyFromSources = [...(copyFromSources ?? CollectionReceiptCopySources), "Cash Advance Refund"];
+  const availableCopyFromRecords: CollectionReceiptCopyFromRecord[] = [...(copyFromRecords ?? billingCopyFrom.records), ...refundCopyRecords, ...fundCopyFrom.records];
+  const availableCopyFromSources = [...(copyFromSources ?? CollectionReceiptCopySources), "Cash Advance Refund", FundReturnCopySource, FundSettlementCopySource];
   const appliedSourceId = useRef<string | null>(null);
   const [selectedCopyFromIds, setSelectedCopyFromIds] = useState<string[]>([]);
   // Add mode has no recordId until navigation; without the saved id the refetched CA settlement counts this receipt twice (flashes Over-Returned).
@@ -193,7 +197,9 @@ function CollectionReceiptActionInner<TReceipt>({
     /^cash (on|in) hand$/i.test(account.accountTitle.trim()),
   ) ?? cashPostingAccountsQuery.data?.find((account) => /cash (on|in) hand/i.test(account.accountTitle));
   const defaultCashAccount = cashAccountsQuery.data?.defaultCashAccount;
-  const resolvedSettlementAccount = isCashPayment
+  const resolvedSettlementAccount = receiptForm.values.pcfRfCountSheetId
+    ? { accountCode: receiptForm.values.settlementAccountCode ?? "", accountTitle: receiptForm.values.settlementAccountTitle ?? "" }
+    : isCashPayment
     ? defaultCashAccount?.accountCode ? defaultCashAccount : cashPostingAccount
     : isBankPayment ? selectedSettlementBank : undefined;
   const settlementAccount = useMemo(() => ({
@@ -278,9 +284,10 @@ function CollectionReceiptActionInner<TReceipt>({
           hasDiscardableChanges={receiptForm.hasDiscardableChanges}
           copyFromRecords={availableCopyFromRecords}
           copyFromSources={availableCopyFromSources}
-          isCopyFromLoading={activeCopyFromSource === "Cash Advance Refund" ? refundCandidatesQuery.isFetching : billingCopyFrom.loadingSource !== null}
+          isCopyFromLoading={fundCopyFrom.isLoading || (activeCopyFromSource === "Cash Advance Refund" ? refundCandidatesQuery.isFetching : billingCopyFrom.loadingSource !== null)}
           onCopyFromSourceOpen={async (source) => {
             setActiveCopyFromSource(source);
+            await fundCopyFrom.open(source);
             try {
               if (source === "Cash Advance Refund") {
                 const result = await refundCandidatesQuery.refetch();
@@ -306,6 +313,11 @@ function CollectionReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
+        {(receiptForm.values.fundId || receiptForm.values.pcfRfCountSheetId) && (
+          <p className="rounded-lg border border-darknavy/10 p-3 text-sm text-darknavy">
+            {receiptForm.values.fundId ? `${receiptForm.values.fundReturnPurpose === "CLOSURE" ? "Closure" : "Decrease"} fund return` : "Count Sheet settlement"}: {receiptForm.values.referenceNo}. Review the fund account and balancing entries before submitting.
+          </p>
+        )}
         {/* Cash Advance refunds use the CA process; sales and billing receipts use the shared receipt workflow. */}
         {recordId || receiptForm.values.cashAdvanceRefundId ? <CollectionReceiptProcessTracker
           documentId={recordId}
@@ -314,7 +326,7 @@ function CollectionReceiptActionInner<TReceipt>({
           fallback={<ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={workflowReferenceNo} />}
         /> : <ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={workflowReferenceNo} />}
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-          <TransactionSection number={1} title="Customer Information" collapsible>
+          <TransactionSection number={1} title={receiptForm.values.fundId || receiptForm.values.pcfRfCountSheetId ? "Payer Information" : "Customer Information"} collapsible>
             <CollectionReceiptDetailsForm
               section="customer"
               currencyOptions={receiptCurrency.currencyOptions}
@@ -471,8 +483,10 @@ function CollectionReceiptActionInner<TReceipt>({
           receiptForm.updateField("fromBank", bank.id);
           receiptForm.updateField("fromAccountNo", bank.accountNumber);
           receiptForm.updateField("bankName", bank.bankName);
-          receiptForm.updateField("settlementAccountCode", bank.accountCode);
-          receiptForm.updateField("settlementAccountTitle", bank.accountTitle);
+          if (!receiptForm.values.pcfRfCountSheetId) {
+            receiptForm.updateField("settlementAccountCode", bank.accountCode);
+            receiptForm.updateField("settlementAccountTitle", bank.accountTitle);
+          }
         }}
       />
       <PartyManagementDrawer

@@ -111,6 +111,7 @@ export type JournalVoucherSourceDetail = {
 };
 
 export type JournalVoucherRecord = {
+  pcfRfCountSheetId?: string | null;
   cvId?: string | null;
   dvId?: string | null;
   branchUnitId?: number;

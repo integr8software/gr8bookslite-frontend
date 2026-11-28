@@ -126,6 +126,8 @@ export function useAcknowledgementReceiptStore<
           );
           setLastSyncedAt(Date.now());
           void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] });
+      void queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] });
           toast.success(`${receiptLabel} marked as ${status}.`);
         })
         .catch(() => {
@@ -320,6 +322,10 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
 
     const availableCopyRecords = config.copyFromRecords ?? AcknowledgementReceiptCopyFromRecords;
     const selectedRecords = availableCopyRecords.filter((record) => recordIds.includes(record.id));
+    if (selectedRecords.length > 1 && selectedRecords.some((record) => record.fundId || record.pcfRfCountSheetId)) {
+      toast.error("Select one fund or Count Sheet per receipt.");
+      return;
+    }
 
     if (selectedRecords.some((record) => record.cashAdvanceRefundNo) && selectedRecords.length !== 1) {
       toast.error("Create a separate receipt for one Cash Advance refund.");
@@ -331,6 +337,9 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
     } else {
       setValues((current) => ({
         ...current,
+        fundId: null,
+        fundReturnPurpose: null,
+        pcfRfCountSheetId: null,
         referenceNo: recordIds.join(", "),
         lineEntries: current.lineEntries.length ? current.lineEntries : [createBlankAcknowledgementReceiptLineEntry()],
       }));
@@ -394,6 +403,8 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
       setInitialValues(nextValues);
       draft.clearDraft();
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] });
+      void queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] });
       toast.success(
         nextRecord.status === "For Approval"
           ? `${receiptLabel} submitted for approval.`

@@ -11,6 +11,7 @@ export type FundDraft = {
   custodianName: string;
   responsibilityCenterId: string;
   responsibilityCenterName: string;
+  responsibilityCenterOverridden?: boolean;
   fundAccountId: string;
   fundAccountCode: string;
   fundAccountTitle: string;

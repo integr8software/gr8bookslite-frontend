@@ -70,6 +70,9 @@ export type AcknowledgementReceiptLineEntry = {
 };
 
 export type AcknowledgementReceiptFormValues = {
+  fundId?: string | null;
+  fundReturnPurpose?: "DECREASE" | "CLOSURE" | null;
+  pcfRfCountSheetId?: string | null;
   receiptNo: string;
   transactionNo?: string;
   receiptDate: string;
@@ -112,6 +115,11 @@ export type AcknowledgementReceiptTotals = {
 };
 
 export type AcknowledgementReceiptCopyFromRecord = AppCopyFromRecord & {
+  fundId?: string | null;
+  fundReturnPurpose?: "DECREASE" | "CLOSURE" | null;
+  pcfRfCountSheetId?: string | null;
+  settlementAccountCode?: string;
+  settlementAccountTitle?: string;
   accountId?: string;
   cashAdvanceRefundNo?: string;
   cashAdvanceRefundId?: string;

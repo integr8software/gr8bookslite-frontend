@@ -153,7 +153,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
 
   const totals = useMemo(() => calculateRevolvingFundReplenishmentTotals(values.entries), [values.entries]);
   const accountingEntries = useMemo(() => createRevolvingFundReplenishmentAccountingRows(values.entries), [values.entries]);
-  const selectedPartyCode = values.partyCode.trim();
   const revolvingFundCandidatesQuery = useQuery({
     queryKey: [
       ...RevolvingFundQueryKeys.all,
@@ -161,14 +160,15 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       "revolving-fund-replenishment",
       activeCompanyId,
       activeBranchId,
-      selectedPartyCode,
+      values.fundId,
       sourceRfId,
       sourceRfNo,
     ],
     queryFn: () =>
       fetchRevolvingFundCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: sourceRfId ? undefined : selectedPartyCode || undefined,
+        // Only released vouchers of the replenishment's fund can be copied.
+        fundId: values.fundId || undefined,
         search: sourceRfNo || undefined,
       }),
     enabled: activeCompanyId !== null && mode === RevolvingFundReplenishmentActionModes.Add && Boolean(sourceRfNo),

@@ -58,6 +58,7 @@ export function usePcfRfCountSheetListPage() {
   const lastSyncedAt = recordsQuery.dataUpdatedAt ? new Date(recordsQuery.dataUpdatedAt) : undefined;
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [settlementFilter, setSettlementFilter] = useState("all");
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
@@ -82,12 +83,13 @@ export function usePcfRfCountSheetListPage() {
     const search = query.trim().toLowerCase();
     return records.filter((record) =>
       (statusFilter === "all" || record.status === statusFilter) &&
+      (settlementFilter === "all" || record.settlementStatus === settlementFilter) &&
       isDateInRange(record.countDate, dateRange) &&
       isAmountInRange(record.actualPettyCashOnHand, amountRange) &&
       [record.sheetNo, record.fundType, record.custodianNameSnapshot, record.custodianCodeSnapshot, record.responsibilityCenterName, record.responsibilityCenterCode, record.remarks]
         .some((value) => value?.toLowerCase().includes(search)),
     );
-  }, [amountRange, dateRange, query, records, statusFilter]);
+  }, [amountRange, dateRange, query, records, statusFilter, settlementFilter]);
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   const table = useReactTable({
@@ -133,6 +135,7 @@ export function usePcfRfCountSheetListPage() {
   const resetFilters = useCallback(() => {
     setQuery("");
     setStatusFilter("all");
+    setSettlementFilter("all");
     setDateRange({ from: "", to: "" });
     setAmountRange({ from: "", to: "" });
     setPagination((current) => ({ ...current, pageIndex: 0 }));
@@ -158,6 +161,8 @@ export function usePcfRfCountSheetListPage() {
     setStatus,
     statusFilter,
     statusOptions,
+    settlementFilter,
+    setSettlementFilter: (value: string) => { setSettlementFilter(value); setPagination((current) => ({ ...current, pageIndex: 0 })); },
     table,
   };
 }

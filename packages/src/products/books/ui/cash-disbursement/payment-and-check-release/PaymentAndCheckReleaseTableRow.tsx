@@ -11,7 +11,7 @@ import { PaymentAndCheckReleaseRecordActions } from "@gr8books/frontend/products
 import type { PaymentAndCheckReleaseRecordDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { getColumnMetaClassName, joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
-import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { formatTransactionDisplayDate, formatTransactionDisplayDateTime } from "@gr8books/frontend/shared/utils/date.util";
 
 export function PaymentAndCheckReleaseTableRow({
   row,
@@ -35,7 +35,7 @@ export function PaymentAndCheckReleaseTableRow({
             ) : id === "amount" ? (
               <span className="font-semibold tabular-nums">{formatCurrency(record.amount)}</span>
             ) : PaymentAndCheckReleaseDateColumns.has(id) ? (
-              <span>{value ? formatTransactionDisplayDate(String(value)) : "—"}</span>
+              <span>{value ? (id === "checkDate" ? formatTransactionDisplayDate(String(value)) : formatTransactionDisplayDateTime(String(value), { hour12: true })) : "—"}</span>
             ) : id === "checkNo" ? (
               <span className="font-semibold tabular-nums">{record.checkNo}</span>
             ) : id === "dvNo" ? (

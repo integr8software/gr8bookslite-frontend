@@ -155,6 +155,9 @@ export function mapApiOfficialReceipt(receipt: OfficialReceiptResponseDto): Offi
 
 function createFormValuesFromApi(receipt: OfficialReceiptResponseDto): OfficialReceiptFormValues {
   return {
+    fundId: receipt.fundId,
+    fundReturnPurpose: receipt.fundReturnPurpose,
+    pcfRfCountSheetId: receipt.pcfRfCountSheetId,
     currency: receipt.currency,
     customerName: receipt.customerName,
     exchangeRate: receipt.exchangeRate.toFixed(4),
@@ -272,6 +275,9 @@ function toApiOfficialReceiptPayload(
   const referenceNo = cleanOptional(syncedValues.referenceNo);
 
   return {
+    fundId: syncedValues.fundId ?? null,
+    fundReturnPurpose: syncedValues.fundReturnPurpose ?? null,
+    pcfRfCountSheetId: syncedValues.pcfRfCountSheetId ?? null,
     billToName: cleanOptional(syncedValues.customerName),
     branchUnitId: branchUnitId ?? undefined,
     currency: currencyCode,
@@ -326,7 +332,7 @@ function toApiOfficialReceiptPayload(
     receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (isCashPaymentClassification(syncedValues.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
-    serviceInvoiceId: cleanOptional(syncedValues.serviceInvoiceId),
+    serviceInvoiceId: syncedValues.fundId || syncedValues.pcfRfCountSheetId ? null : cleanOptional(syncedValues.serviceInvoiceId),
     cashAdvanceRefundNo: syncedValues.cashAdvanceRefundNo || undefined,
     remarks: cleanOptional(syncedValues.remarks),
     transactionNo: cleanOptional(syncedValues.transactionNo || syncedValues.receiptNo),

@@ -6913,6 +6913,7 @@ export const FundMaintenanceResponseDtoStatus = {
   PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
+  FOR_CLOSURE: 'FOR_CLOSURE',
   CLOSED: 'CLOSED',
 } as const;
 
@@ -6927,12 +6928,32 @@ export interface FundMaintenanceResponseDto {
   branchUnitId: number | null;
   custodian: FundMaintenanceCodeNameResponseDto;
   responsibilityCenter: FundMaintenanceCodeNameResponseDto;
+  /** Posting account debited by fund establishment and increase payments */
+  fundAccount: FundMaintenanceAccountResponseDto;
   /** @nullable */
   project: FundMaintenanceCodeNameResponseDto | null;
-  fundAccount: FundMaintenanceAccountResponseDto;
   remarks: string;
   /** @nullable */
   activatedAt: string | null;
+  /** @nullable */
+  closedAt: string | null;
+  /** Balance snapshot: received allocation */
+  authorizedAmount: number;
+  /** Balance snapshot: expected cash on hand */
+  expectedCashAmount: number;
+  /** Balance snapshot: approved, unreleased vouchers */
+  reservedAmount: number;
+  /** Balance snapshot: available for disbursement */
+  availableAmount: number;
+  /** Balance snapshot: released vouchers awaiting replenishment */
+  outstandingPaidAmount: number;
+  /** Balance snapshot: open replenishment not yet received */
+  pendingReplenishmentAmount: number;
+  /**
+     * When the balance snapshot was last refreshed
+     * @nullable
+     */
+  balanceRefreshedAt: string | null;
   /** @nullable */
   createdBy: string | null;
   createdAt: string;
@@ -6947,6 +6968,7 @@ export interface FundMaintenanceStatisticsResponseDto {
   activeFunds: number;
   pendingFundingFunds: number;
   suspendedFunds: number;
+  forClosureFunds: number;
   closedFunds: number;
 }
 
@@ -6986,6 +7008,7 @@ export const FundMaintenanceReferenceResponseDtoStatus = {
   PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
+  FOR_CLOSURE: 'FOR_CLOSURE',
   CLOSED: 'CLOSED',
 } as const;
 
@@ -7000,10 +7023,132 @@ export interface FundMaintenanceReferenceResponseDto {
   branchUnitId: number | null;
   custodian: FundMaintenanceCodeNameResponseDto;
   responsibilityCenter: FundMaintenanceCodeNameResponseDto;
+  /** Posting account debited by fund establishment and increase payments */
+  fundAccount: FundMaintenanceAccountResponseDto;
 }
 
 export interface FundMaintenanceOptionsResponseDto {
   funds: FundMaintenanceReferenceResponseDto[];
+}
+
+export interface FundBalanceResponseDto {
+  fundId: string;
+  /** Cutoff the balance is computed at (ISO date-time) */
+  asOf: string;
+  /** Received establishment and increase payments */
+  authorizedAmount: number;
+  /** Funding payments not yet received */
+  pendingFundingAmount: number;
+  /** Authorized + received replenishment - released vouchers */
+  expectedCashAmount: number;
+  /** Approved vouchers whose cash is not released yet */
+  reservedAmount: number;
+  /** Expected cash less reservations */
+  availableAmount: number;
+  /** Released vouchers not yet covered by received replenishment */
+  outstandingPaidAmount: number;
+  /** Open replenishments not yet received (part of the outstanding paid amount) */
+  pendingReplenishmentAmount: number;
+  /** Fund return receipts not yet posted */
+  pendingReturnAmount: number;
+}
+
+export interface FundHistoryEventResponseDto {
+  id: string;
+  action: string;
+  actorName: string;
+  description: string;
+  createdAt: string;
+}
+
+export type FundCashMovementResponseDtoType = typeof FundCashMovementResponseDtoType[keyof typeof FundCashMovementResponseDtoType];
+
+
+export const FundCashMovementResponseDtoType = {
+  FUNDING: 'FUNDING',
+  SPEND: 'SPEND',
+  REPLENISHMENT: 'REPLENISHMENT',
+  RETURN: 'RETURN',
+  ADJUSTMENT: 'ADJUSTMENT',
+} as const;
+
+export interface FundCashMovementResponseDto {
+  type: FundCashMovementResponseDtoType;
+  /** When the cash moved (ISO date-time) */
+  at: string;
+  cashIn: number;
+  cashOut: number;
+  /** Expected cash after this movement */
+  runningBalance: number;
+  /** @nullable */
+  module: string | null;
+  /** @nullable */
+  documentId: string | null;
+  /** @nullable */
+  documentNo: string | null;
+  /** @nullable */
+  documentStatus: string | null;
+  /** @nullable */
+  description: string | null;
+}
+
+export interface FundCustodianAssignmentResponseDto {
+  id: string;
+  custodianPartyId: string;
+  custodianCode: string;
+  custodianName: string;
+  effectiveFrom: string;
+  /** @nullable */
+  effectiveTo: string | null;
+  /** @nullable */
+  turnoverCountSheetId: string | null;
+  /** @nullable */
+  turnoverCountSheetNo: string | null;
+}
+
+export type FundCountSheetSummaryResponseDtoCountPurpose = typeof FundCountSheetSummaryResponseDtoCountPurpose[keyof typeof FundCountSheetSummaryResponseDtoCountPurpose];
+
+
+export const FundCountSheetSummaryResponseDtoCountPurpose = {
+  REGULAR: 'REGULAR',
+  SURPRISE: 'SURPRISE',
+  TURNOVER: 'TURNOVER',
+  CLOSURE: 'CLOSURE',
+} as const;
+
+/**
+ * @nullable
+ */
+export type FundCountSheetSummaryResponseDtoCountResult = typeof FundCountSheetSummaryResponseDtoCountResult[keyof typeof FundCountSheetSummaryResponseDtoCountResult] | null;
+
+
+export const FundCountSheetSummaryResponseDtoCountResult = {
+  BALANCED: 'BALANCED',
+  SHORTAGE: 'SHORTAGE',
+  OVERAGE: 'OVERAGE',
+} as const;
+
+export interface FundCountSheetSummaryResponseDto {
+  id: string;
+  sheetNo: string;
+  /** @nullable */
+  countedAt: string | null;
+  countPurpose: FundCountSheetSummaryResponseDtoCountPurpose;
+  status: string;
+  /** @nullable */
+  countResult: FundCountSheetSummaryResponseDtoCountResult;
+  overShortAmount: number;
+  totalCashOnHand: number;
+}
+
+export interface FundHistoryResponseDto {
+  fundId: string;
+  openingBalance: number;
+  pagination: FundMaintenancePaginationResponseDto;
+  events: FundHistoryEventResponseDto[];
+  movements: FundCashMovementResponseDto[];
+  custodianAssignments: FundCustodianAssignmentResponseDto[];
+  countSheets: FundCountSheetSummaryResponseDto[];
 }
 
 export interface FundMaintenanceContainerResponseDto {
@@ -7078,10 +7223,34 @@ export type UpdateFundMaintenanceStatusDtoStatus = typeof UpdateFundMaintenanceS
 export const UpdateFundMaintenanceStatusDtoStatus = {
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
+  FOR_CLOSURE: 'FOR_CLOSURE',
 } as const;
 
 export interface UpdateFundMaintenanceStatusDto {
   status: UpdateFundMaintenanceStatusDtoStatus;
+  /**
+     * Reason, kept in the audit trail
+     * @maxLength 500
+     */
+  remarks?: string;
+}
+
+export interface FundTurnoverDto {
+  /** The approved TURNOVER count sheet that names the incoming custodian */
+  countSheetId: string;
+  /** @maxLength 500 */
+  remarks?: string;
+}
+
+export interface FundCloseDto {
+  /** @maxLength 500 */
+  remarks?: string;
+}
+
+export interface FundResponsibilityCenterReassignDto {
+  responsibilityCenterId: string;
+  /** @maxLength 500 */
+  reason: string;
 }
 
 export type GeneratedDisbursementTypeResponseDtoRole = typeof GeneratedDisbursementTypeResponseDtoRole[keyof typeof GeneratedDisbursementTypeResponseDtoRole];
@@ -12773,6 +12942,12 @@ export interface CreateJournalVoucherDto {
   /** Source details for voucher lines */
   sourceDetails?: JournalVoucherSourceDetailDto[];
   /**
+     * PCF/RF Count Sheet whose shortage or overage this JV settles.
+     * @maxLength 40
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
+  /**
      * Project ID
      * @maxLength 40
      * @nullable
@@ -12826,6 +13001,12 @@ export interface UpdateJournalVoucherDto {
   status?: UpdateJournalVoucherDtoStatus;
   /** Source details for voucher lines */
   sourceDetails?: JournalVoucherSourceDetailDto[];
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this JV settles.
+     * @maxLength 40
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
   /**
      * Project ID
      * @maxLength 40
@@ -15971,6 +16152,14 @@ export interface SaveSalesOrderDto {
   formValues: SaveSalesOrderDtoFormValues;
 }
 
+export type FundReturnPurpose = typeof FundReturnPurpose[keyof typeof FundReturnPurpose];
+
+
+export const FundReturnPurpose = {
+  DECREASE: 'DECREASE',
+  CLOSURE: 'CLOSURE',
+} as const;
+
 export interface OfficialReceiptDetailResponseDto {
   id: string;
   lineNumber: number;
@@ -16082,6 +16271,17 @@ export interface OfficialReceiptResponseDto {
   receiptNo?: string | null;
   /** @nullable */
   referenceNo?: string | null;
+  /**
+     * Fund returned through this receipt (Copy From Fund)
+     * @nullable
+     */
+  fundId?: string | null;
+  fundReturnPurpose?: FundReturnPurpose | null;
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this receipt settles
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
   /**
      * Service Invoice this receipt was copied from
      * @nullable
@@ -16343,6 +16543,20 @@ export interface CreateOfficialReceiptDto {
      */
   cashAdvanceRefundNo?: string;
   /**
+     * Fund returned through this receipt (Copy From Fund). Set with fundReturnPurpose.
+     * @maxLength 40
+     * @nullable
+     */
+  fundId?: string | null;
+  /** DECREASE lowers the fund allocation; CLOSURE returns all cash of a fund being closed. */
+  fundReturnPurpose?: FundReturnPurpose | null;
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this receipt settles.
+     * @maxLength 40
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
+  /**
      * @maxLength 40
      * @nullable
      */
@@ -16444,6 +16658,20 @@ export interface UpdateOfficialReceiptDto {
      * @maxLength 80
      */
   cashAdvanceRefundNo?: string;
+  /**
+     * Fund returned through this receipt (Copy From Fund). Set with fundReturnPurpose.
+     * @maxLength 40
+     * @nullable
+     */
+  fundId?: string | null;
+  /** DECREASE lowers the fund allocation; CLOSURE returns all cash of a fund being closed. */
+  fundReturnPurpose?: FundReturnPurpose | null;
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this receipt settles.
+     * @maxLength 40
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
   /**
      * @maxLength 40
      * @nullable
@@ -16667,6 +16895,17 @@ export interface CollectionReceiptResponseDto {
   receiptNo?: string | null;
   /** @nullable */
   referenceNo?: string | null;
+  /**
+     * Fund returned through this receipt (Copy From Fund)
+     * @nullable
+     */
+  fundId?: string | null;
+  fundReturnPurpose?: FundReturnPurpose | null;
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this receipt settles
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
   /** @nullable */
   partyId?: string | null;
   customerCode: string;
@@ -16876,6 +17115,17 @@ export interface CollectionReceiptWithCwtReferencesResponseDto {
   receiptNo?: string | null;
   /** @nullable */
   referenceNo?: string | null;
+  /**
+     * Fund returned through this receipt (Copy From Fund)
+     * @nullable
+     */
+  fundId?: string | null;
+  fundReturnPurpose?: FundReturnPurpose | null;
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this receipt settles
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
   /** @nullable */
   partyId?: string | null;
   customerCode: string;
@@ -17123,6 +17373,20 @@ export interface CreateCollectionReceiptDto {
      */
   cashAdvanceRefundNo?: string;
   /**
+     * Fund returned through this receipt (Copy From Fund). Set with fundReturnPurpose.
+     * @maxLength 40
+     * @nullable
+     */
+  fundId?: string | null;
+  /** DECREASE lowers the fund allocation; CLOSURE returns all cash of a fund being closed. */
+  fundReturnPurpose?: FundReturnPurpose | null;
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this receipt settles.
+     * @maxLength 40
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
+  /**
      * @maxLength 40
      * @nullable
      */
@@ -17218,6 +17482,20 @@ export interface UpdateCollectionReceiptDto {
      * @maxLength 80
      */
   cashAdvanceRefundNo?: string;
+  /**
+     * Fund returned through this receipt (Copy From Fund). Set with fundReturnPurpose.
+     * @maxLength 40
+     * @nullable
+     */
+  fundId?: string | null;
+  /** DECREASE lowers the fund allocation; CLOSURE returns all cash of a fund being closed. */
+  fundReturnPurpose?: FundReturnPurpose | null;
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this receipt settles.
+     * @maxLength 40
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
   /**
      * @maxLength 40
      * @nullable
@@ -17432,6 +17710,17 @@ export interface AcknowledgementReceiptResponseDto {
   receiptNo?: string | null;
   /** @nullable */
   referenceNo?: string | null;
+  /**
+     * Fund returned through this receipt (Copy From Fund)
+     * @nullable
+     */
+  fundId?: string | null;
+  fundReturnPurpose?: FundReturnPurpose | null;
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this receipt settles
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
   /**
      * Service Invoice this receipt was copied from
      * @nullable
@@ -17711,6 +18000,20 @@ export interface CreateAcknowledgementReceiptDto {
      */
   cashAdvanceRefundNo?: string;
   /**
+     * Fund returned through this receipt (Copy From Fund). Set with fundReturnPurpose.
+     * @maxLength 40
+     * @nullable
+     */
+  fundId?: string | null;
+  /** DECREASE lowers the fund allocation; CLOSURE returns all cash of a fund being closed. */
+  fundReturnPurpose?: FundReturnPurpose | null;
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this receipt settles.
+     * @maxLength 40
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
+  /**
      * @maxLength 40
      * @nullable
      */
@@ -17812,6 +18115,20 @@ export interface UpdateAcknowledgementReceiptDto {
      * @maxLength 80
      */
   cashAdvanceRefundNo?: string;
+  /**
+     * Fund returned through this receipt (Copy From Fund). Set with fundReturnPurpose.
+     * @maxLength 40
+     * @nullable
+     */
+  fundId?: string | null;
+  /** DECREASE lowers the fund allocation; CLOSURE returns all cash of a fund being closed. */
+  fundReturnPurpose?: FundReturnPurpose | null;
+  /**
+     * PCF/RF Count Sheet whose shortage or overage this receipt settles.
+     * @maxLength 40
+     * @nullable
+     */
+  pcfRfCountSheetId?: string | null;
   /**
      * @maxLength 40
      * @nullable
@@ -18936,6 +19253,19 @@ export const CashVoucherRecordResponseDtoSourceModule = {
   PETTY_CASH_REPLENISHMENT: 'PETTY_CASH_REPLENISHMENT',
   REVOLVING_FUND_REPLENISHMENT: 'REVOLVING_FUND_REPLENISHMENT',
   JOURNAL_VOUCHER: 'JOURNAL_VOUCHER',
+  FUND: 'FUND',
+} as const;
+
+/**
+ * Purpose of the fund payment
+ * @nullable
+ */
+export type CashVoucherRecordResponseDtoFundSourcePurpose = typeof CashVoucherRecordResponseDtoFundSourcePurpose[keyof typeof CashVoucherRecordResponseDtoFundSourcePurpose] | null;
+
+
+export const CashVoucherRecordResponseDtoFundSourcePurpose = {
+  ESTABLISHMENT: 'ESTABLISHMENT',
+  INCREASE: 'INCREASE',
 } as const;
 
 /**
@@ -18990,6 +19320,16 @@ export interface CashVoucherRecordResponseDto {
      * @nullable
      */
   cashAdvanceReimbursementId?: string | null;
+  /**
+     * Fund this voucher establishes or increases
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
+     * Purpose of the fund payment
+     * @nullable
+     */
+  fundSourcePurpose?: CashVoucherRecordResponseDtoFundSourcePurpose;
   /**
      * Voucher Reference No
      * @nullable
@@ -19351,6 +19691,18 @@ export interface CashAdvanceReleaseConfirmationDto {
 }
 
 /**
+ * Purpose of the fund payment; required with fundId
+ * @nullable
+ */
+export type CreateCashVoucherDtoFundSourcePurpose = typeof CreateCashVoucherDtoFundSourcePurpose[keyof typeof CreateCashVoucherDtoFundSourcePurpose] | null;
+
+
+export const CreateCashVoucherDtoFundSourcePurpose = {
+  ESTABLISHMENT: 'ESTABLISHMENT',
+  INCREASE: 'INCREASE',
+} as const;
+
+/**
  * Voucher Status
  */
 export type CreateCashVoucherDtoStatus = typeof CreateCashVoucherDtoStatus[keyof typeof CreateCashVoucherDtoStatus];
@@ -19458,6 +19810,17 @@ export interface CreateCashVoucherDto {
      */
   cashAdvanceReimbursementId?: string | null;
   /**
+     * Fund this voucher establishes or increases (Copy From Fund). The payee must be the fund custodian and the lines debit the fund account.
+     * @nullable
+     * @pattern ^[1-9]\d*$
+     */
+  fundId?: string | null;
+  /**
+     * Purpose of the fund payment; required with fundId
+     * @nullable
+     */
+  fundSourcePurpose?: CreateCashVoucherDtoFundSourcePurpose;
+  /**
      * Voucher Reference No
      * @maxLength 120
      * @nullable
@@ -19557,6 +19920,18 @@ export interface CreateCashVoucherDto {
   /** Required when an Employee Advance already has another active release; confirms this is an intentional installment. */
   cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
 }
+
+/**
+ * Purpose of the fund payment; required with fundId
+ * @nullable
+ */
+export type UpdateCashVoucherDtoFundSourcePurpose = typeof UpdateCashVoucherDtoFundSourcePurpose[keyof typeof UpdateCashVoucherDtoFundSourcePurpose] | null;
+
+
+export const UpdateCashVoucherDtoFundSourcePurpose = {
+  ESTABLISHMENT: 'ESTABLISHMENT',
+  INCREASE: 'INCREASE',
+} as const;
 
 /**
  * Voucher Status
@@ -19665,6 +20040,17 @@ export interface UpdateCashVoucherDto {
      * @pattern ^[1-9]\d*$
      */
   cashAdvanceReimbursementId?: string | null;
+  /**
+     * Fund this voucher establishes or increases (Copy From Fund). The payee must be the fund custodian and the lines debit the fund account.
+     * @nullable
+     * @pattern ^[1-9]\d*$
+     */
+  fundId?: string | null;
+  /**
+     * Purpose of the fund payment; required with fundId
+     * @nullable
+     */
+  fundSourcePurpose?: UpdateCashVoucherDtoFundSourcePurpose;
   /**
      * Voucher Reference No
      * @maxLength 120
@@ -19867,9 +20253,9 @@ export interface SetPaymentAndCheckReleaseStatusDto {
   checkNo: string;
   /** RELEASED records a release; CLEARED marks a released check as encashed; CANCELLED voids the check; UNRELEASED undoes a release (correction). CLEARED and CANCELLED are final. */
   status: SetPaymentAndCheckReleaseStatusDtoStatus;
-  /** Release date. Required when status is RELEASED. */
+  /** Release date and time (ISO; without an offset it is Manila time, a date alone means 00:00). Required when status is RELEASED. */
   releasedAt?: string;
-  /** Date the check cleared at the bank. Required when status is CLEARED. */
+  /** Date and time the check cleared at the bank (same format). Required when status is CLEARED. */
   clearedAt?: string;
   /**
      * Person the check was released to. Required when status is RELEASED.
@@ -20062,6 +20448,19 @@ export const DisbursementVoucherRecordResponseDtoSourceModule = {
   PETTY_CASH_REPLENISHMENT: 'PETTY_CASH_REPLENISHMENT',
   REVOLVING_FUND_REPLENISHMENT: 'REVOLVING_FUND_REPLENISHMENT',
   JOURNAL_VOUCHER: 'JOURNAL_VOUCHER',
+  FUND: 'FUND',
+} as const;
+
+/**
+ * Purpose of the fund payment
+ * @nullable
+ */
+export type DisbursementVoucherRecordResponseDtoFundSourcePurpose = typeof DisbursementVoucherRecordResponseDtoFundSourcePurpose[keyof typeof DisbursementVoucherRecordResponseDtoFundSourcePurpose] | null;
+
+
+export const DisbursementVoucherRecordResponseDtoFundSourcePurpose = {
+  ESTABLISHMENT: 'ESTABLISHMENT',
+  INCREASE: 'INCREASE',
 } as const;
 
 /**
@@ -20124,6 +20523,16 @@ export interface DisbursementVoucherRecordResponseDto {
      * @nullable
      */
   cashAdvanceReimbursementId?: string | null;
+  /**
+     * Fund this voucher establishes or increases
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
+     * Purpose of the fund payment
+     * @nullable
+     */
+  fundSourcePurpose?: DisbursementVoucherRecordResponseDtoFundSourcePurpose;
   /**
      * Voucher Reference No
      * @nullable
@@ -20355,9 +20764,9 @@ export interface SetDisbursementVoucherCheckReleaseDto {
   checkNo: string;
   /** RELEASED records a release; CLEARED marks a released check as encashed; CANCELLED voids the check; UNRELEASED undoes a release (correction). CLEARED and CANCELLED are final. */
   status: SetDisbursementVoucherCheckReleaseDtoStatus;
-  /** Release date. Required when status is RELEASED. */
+  /** Release date and time (ISO; without an offset it is Manila time, a date alone means 00:00). Required when status is RELEASED. */
   releasedAt?: string;
-  /** Date the check cleared at the bank. Required when status is CLEARED. */
+  /** Date and time the check cleared at the bank (same format). Required when status is CLEARED. */
   clearedAt?: string;
   /**
      * Person the check was released to. Required when status is RELEASED.
@@ -20560,6 +20969,18 @@ export interface DisbursementVoucherDetailDto {
 }
 
 /**
+ * Purpose of the fund payment; required with fundId
+ * @nullable
+ */
+export type CreateDisbursementVoucherDtoFundSourcePurpose = typeof CreateDisbursementVoucherDtoFundSourcePurpose[keyof typeof CreateDisbursementVoucherDtoFundSourcePurpose] | null;
+
+
+export const CreateDisbursementVoucherDtoFundSourcePurpose = {
+  ESTABLISHMENT: 'ESTABLISHMENT',
+  INCREASE: 'INCREASE',
+} as const;
+
+/**
  * Payment-specific bank, check, transfer, or payee fields
  * @nullable
  */
@@ -20675,6 +21096,17 @@ export interface CreateDisbursementVoucherDto {
      */
   cashAdvanceReimbursementId?: string | null;
   /**
+     * Fund this voucher establishes or increases (Copy From Fund). The payee must be the fund custodian and the lines debit the fund account.
+     * @nullable
+     * @pattern ^[1-9]\d*$
+     */
+  fundId?: string | null;
+  /**
+     * Purpose of the fund payment; required with fundId
+     * @nullable
+     */
+  fundSourcePurpose?: CreateDisbursementVoucherDtoFundSourcePurpose;
+  /**
      * Voucher Reference No
      * @maxLength 120
      * @nullable
@@ -20784,6 +21216,18 @@ export interface CreateDisbursementVoucherDto {
   /** Required when an Employee Advance already has another active release; confirms this is an intentional installment. */
   cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
 }
+
+/**
+ * Purpose of the fund payment; required with fundId
+ * @nullable
+ */
+export type UpdateDisbursementVoucherDtoFundSourcePurpose = typeof UpdateDisbursementVoucherDtoFundSourcePurpose[keyof typeof UpdateDisbursementVoucherDtoFundSourcePurpose] | null;
+
+
+export const UpdateDisbursementVoucherDtoFundSourcePurpose = {
+  ESTABLISHMENT: 'ESTABLISHMENT',
+  INCREASE: 'INCREASE',
+} as const;
 
 /**
  * Payment-specific bank, check, transfer, or payee fields
@@ -20900,6 +21344,17 @@ export interface UpdateDisbursementVoucherDto {
      * @pattern ^[1-9]\d*$
      */
   cashAdvanceReimbursementId?: string | null;
+  /**
+     * Fund this voucher establishes or increases (Copy From Fund). The payee must be the fund custodian and the lines debit the fund account.
+     * @nullable
+     * @pattern ^[1-9]\d*$
+     */
+  fundId?: string | null;
+  /**
+     * Purpose of the fund payment; required with fundId
+     * @nullable
+     */
+  fundSourcePurpose?: UpdateDisbursementVoucherDtoFundSourcePurpose;
   /**
      * Voucher Reference No
      * @maxLength 120
@@ -21262,6 +21717,46 @@ export interface PettyCashVoucherResponseDto {
   /** Cash Released: total gross amount less total ATC amount */
   cashReleased: number;
   /**
+     * Fund the voucher is paid from
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
+     * Fund code snapshot
+     * @nullable
+     */
+  fundCode?: string | null;
+  /**
+     * Fund name snapshot
+     * @nullable
+     */
+  fundName?: string | null;
+  /**
+     * Accountable custodian of the fund (snapshot)
+     * @nullable
+     */
+  custodianPartyId?: string | null;
+  /**
+     * Custodian code snapshot
+     * @nullable
+     */
+  custodianCode?: string | null;
+  /**
+     * Custodian name snapshot
+     * @nullable
+     */
+  custodianName?: string | null;
+  /**
+     * When the custodian released the cash (Release Cash). Only released vouchers reduce the fund.
+     * @nullable
+     */
+  releasedAt?: string | null;
+  /**
+     * Set when the voucher is fully replenished
+     * @nullable
+     */
+  closedAt?: string | null;
+  /**
      * Remarks
      * @nullable
      */
@@ -21323,6 +21818,8 @@ export interface CreatePettyCashVoucherDto {
   documentDate: string;
   /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
+  fundId?: string;
   /**
      * Party Code
      * @maxLength 80
@@ -21412,6 +21909,8 @@ export interface UpdatePettyCashVoucherDto {
   documentDate?: string;
   /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
+  fundId?: string;
   /**
      * Party Code
      * @maxLength 80
@@ -21472,6 +21971,19 @@ export interface UpdatePettyCashVoucherDto {
   status?: UpdatePettyCashVoucherDtoStatus;
   /** Petty Cash Voucher Details */
   details?: PettyCashVoucherDetailDto[];
+}
+
+export interface ReleaseFundVoucherDto {
+  /** When the cash was handed out (ISO date-time; without an offset it is Manila time). Defaults to now. */
+  releasedAt?: string;
+}
+
+export interface UndoFundVoucherReleaseDto {
+  /**
+     * Why the release is undone
+     * @maxLength 500
+     */
+  reason: string;
 }
 
 /**
@@ -21756,6 +22268,26 @@ export interface PettyCashReplenishmentResponseDto {
   /** Disburse Amount */
   disburseAmount: number;
   /**
+     * Fund this replenishment restores
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
+     * Fund code snapshot
+     * @nullable
+     */
+  fundCode?: string | null;
+  /**
+     * Fund name snapshot
+     * @nullable
+     */
+  fundName?: string | null;
+  /**
+     * Set when the replenishment is fully paid and received
+     * @nullable
+     */
+  closedAt?: string | null;
+  /**
      * Remarks
      * @nullable
      */
@@ -22003,6 +22535,8 @@ export interface CreatePettyCashReplenishmentDto {
   documentDate: string;
   /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /** Fund this replenishment restores (required on submission). Its custodian becomes the party. */
+  fundId?: string;
   /**
      * Party Code
      * @maxLength 80
@@ -22082,6 +22616,8 @@ export interface UpdatePettyCashReplenishmentDto {
   documentDate?: string;
   /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /** Fund this replenishment restores (required on submission). Its custodian becomes the party. */
+  fundId?: string;
   /**
      * Party Code
      * @maxLength 80
@@ -22183,7 +22719,20 @@ export interface PcfRfCountSheetCustodianDefaultResponseDto {
   partyName?: string | null;
 }
 
-export interface PcfRfUnreleasedCheckDto {
+/**
+ * UNRELEASED is shown only; a RELEASED check counts when it is on hand
+ */
+export type PcfRfFundCheckDtoStatus = typeof PcfRfFundCheckDtoStatus[keyof typeof PcfRfFundCheckDtoStatus];
+
+
+export const PcfRfFundCheckDtoStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export interface PcfRfFundCheckDto {
+  /** dvId:checkNo, sent back in onHandCheckKeys to mark a released check as on hand */
+  key: string;
   dvId: string;
   dvNo: string;
   /** @nullable */
@@ -22192,11 +22741,8 @@ export interface PcfRfUnreleasedCheckDto {
   checkNo: string;
   payee: string;
   amount: number;
-}
-
-export interface PcfRfUnreleasedChecksResponseDto {
-  records: PcfRfUnreleasedCheckDto[];
-  total: number;
+  /** UNRELEASED is shown only; a RELEASED check counts when it is on hand */
+  status: PcfRfFundCheckDtoStatus;
 }
 
 export type PcfRfOutstandingVoucherDtoSourceModule = typeof PcfRfOutstandingVoucherDtoSourceModule[keyof typeof PcfRfOutstandingVoucherDtoSourceModule];
@@ -22217,9 +22763,18 @@ export interface PcfRfOutstandingVoucherDto {
   amount: number;
 }
 
-export interface PcfRfOutstandingVouchersResponseDto {
-  records: PcfRfOutstandingVoucherDto[];
-  total: number;
+export interface PcfRfCountSheetSourcesResponseDto {
+  /** Funding received by the custodian as of the cutoff */
+  authorizedAmount: number;
+  /** Net posted fund settlements at the count cutoff */
+  settlementAdjustmentAmount: number;
+  currencyCode: string;
+  /** Count cutoff (ISO date-time) */
+  countedAt: string;
+  checks: PcfRfFundCheckDto[];
+  vouchers: PcfRfOutstandingVoucherDto[];
+  unreleasedCheckTotal: number;
+  outstandingVoucherTotal: number;
 }
 
 export type PcfRfCountSheetDuplicateDtoStatus = typeof PcfRfCountSheetDuplicateDtoStatus[keyof typeof PcfRfCountSheetDuplicateDtoStatus];
@@ -22240,6 +22795,25 @@ export interface PcfRfCountSheetDuplicateDto {
 export interface PcfRfCountSheetDuplicatesResponseDto {
   /** Submitted sheets for the same fund type, custodian and date */
   records: PcfRfCountSheetDuplicateDto[];
+}
+
+export type PcfRfCountSheetSettlementDocumentDtoType = typeof PcfRfCountSheetSettlementDocumentDtoType[keyof typeof PcfRfCountSheetSettlementDocumentDtoType];
+
+
+export const PcfRfCountSheetSettlementDocumentDtoType = {
+  OR: 'OR',
+  CR: 'CR',
+  AR: 'AR',
+  JV: 'JV',
+} as const;
+
+export interface PcfRfCountSheetSettlementDocumentDto {
+  type: PcfRfCountSheetSettlementDocumentDtoType;
+  module: string;
+  id: string;
+  documentNo: string;
+  status: string;
+  amount: number;
 }
 
 /**
@@ -22263,6 +22837,17 @@ export interface PcfRfCountSheetDenominationDto {
   sortOrder: number;
 }
 
+/**
+ * @nullable
+ */
+export type PcfRfCountSheetCheckDtoCheckStatus = typeof PcfRfCountSheetCheckDtoCheckStatus[keyof typeof PcfRfCountSheetCheckDtoCheckStatus] | null;
+
+
+export const PcfRfCountSheetCheckDtoCheckStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
 export interface PcfRfCountSheetCheckDto {
   /** @nullable */
   id?: string | null;
@@ -22278,6 +22863,10 @@ export interface PcfRfCountSheetCheckDto {
   /** Combined Bank / Payee text kept for rows saved before the DV pull. */
   bankPayee: string;
   amount: number;
+  /** Released check found on hand (counts toward the fund) */
+  isOnHand: boolean;
+  /** @nullable */
+  checkStatus?: PcfRfCountSheetCheckDtoCheckStatus;
 }
 
 export type PcfRfCountSheetVoucherDtoSourceModule = typeof PcfRfCountSheetVoucherDtoSourceModule[keyof typeof PcfRfCountSheetVoucherDtoSourceModule];
@@ -22311,6 +22900,41 @@ export const PcfRfCountSheetResponseDtoFundType = {
 } as const;
 
 export type PcfRfCountSheetResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+/**
+ * @nullable
+ */
+export type PcfRfCountSheetResponseDtoCountResult = typeof PcfRfCountSheetResponseDtoCountResult[keyof typeof PcfRfCountSheetResponseDtoCountResult] | null;
+
+
+export const PcfRfCountSheetResponseDtoCountResult = {
+  BALANCED: 'BALANCED',
+  SHORTAGE: 'SHORTAGE',
+  OVERAGE: 'OVERAGE',
+} as const;
+
+export type PcfRfCountSheetResponseDtoCountPurpose = typeof PcfRfCountSheetResponseDtoCountPurpose[keyof typeof PcfRfCountSheetResponseDtoCountPurpose];
+
+
+export const PcfRfCountSheetResponseDtoCountPurpose = {
+  REGULAR: 'REGULAR',
+  SURPRISE: 'SURPRISE',
+  TURNOVER: 'TURNOVER',
+  CLOSURE: 'CLOSURE',
+} as const;
+
+/**
+ * Derived from the posted documents linked to this sheet (never stored); the count result itself never changes.
+ */
+export type PcfRfCountSheetResponseDtoSettlementStatus = typeof PcfRfCountSheetResponseDtoSettlementStatus[keyof typeof PcfRfCountSheetResponseDtoSettlementStatus];
+
+
+export const PcfRfCountSheetResponseDtoSettlementStatus = {
+  NOT_REQUIRED: 'NOT_REQUIRED',
+  UNSETTLED: 'UNSETTLED',
+  PARTIAL: 'PARTIAL',
+  SETTLED: 'SETTLED',
+} as const;
 
 export type PcfRfCountSheetResponseDtoStatus = typeof PcfRfCountSheetResponseDtoStatus[keyof typeof PcfRfCountSheetResponseDtoStatus];
 
@@ -22356,7 +22980,43 @@ export interface PcfRfCountSheetResponseDto {
   totalOutstandingPcvs: number;
   actualPettyCashOnHand: number;
   authorizedFundAmount: number;
+  /** Net posted settlements before the count cutoff, snapshotted for reconciliation */
+  settlementAdjustmentAmount: number;
   overShortAmount: number;
+  /** @nullable */
+  fundId?: string | null;
+  /** @nullable */
+  fundCode?: string | null;
+  /** @nullable */
+  fundName?: string | null;
+  /** @nullable */
+  currencyCode?: string | null;
+  /**
+     * Count cutoff (date and time of count, Manila time)
+     * @nullable
+     */
+  countedAt?: string | null;
+  /** Released checks found on hand */
+  totalEligibleItems: number;
+  /** Cash on hand + outstanding vouchers + checks on hand */
+  totalFundAccountedFor: number;
+  /** @nullable */
+  countResult?: PcfRfCountSheetResponseDtoCountResult;
+  countPurpose: PcfRfCountSheetResponseDtoCountPurpose;
+  /**
+     * TURNOVER only: the incoming custodian
+     * @nullable
+     */
+  incomingCustodianPartyId?: string | null;
+  /** @nullable */
+  incomingCustodianCode?: string | null;
+  /** @nullable */
+  incomingCustodianName?: string | null;
+  /** Derived from the posted documents linked to this sheet (never stored); the count result itself never changes. */
+  settlementStatus: PcfRfCountSheetResponseDtoSettlementStatus;
+  /** Posted write-off (shortage) or recognition (overage) on the fund account */
+  settledAmount: number;
+  settlementDocuments: PcfRfCountSheetSettlementDocumentDto[];
   status: PcfRfCountSheetResponseDtoStatus;
   /** @nullable */
   createdByUserId?: number | null;
@@ -22434,6 +23094,19 @@ export const CreatePcfRfCountSheetDtoFundType = {
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
+/**
+ * Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed.
+ */
+export type CreatePcfRfCountSheetDtoCountPurpose = typeof CreatePcfRfCountSheetDtoCountPurpose[keyof typeof CreatePcfRfCountSheetDtoCountPurpose];
+
+
+export const CreatePcfRfCountSheetDtoCountPurpose = {
+  REGULAR: 'REGULAR',
+  SURPRISE: 'SURPRISE',
+  TURNOVER: 'TURNOVER',
+  CLOSURE: 'CLOSURE',
+} as const;
+
 export type CreatePcfRfCountSheetDtoAttachmentsItem = { [key: string]: unknown };
 
 export type CreatePcfRfCountSheetDtoStatus = typeof CreatePcfRfCountSheetDtoStatus[keyof typeof CreatePcfRfCountSheetDtoStatus];
@@ -22458,16 +23131,34 @@ export interface CreatePcfRfCountSheetDto {
   countDate: string;
   /** Time of Count, 24-hour HH:mm. New sheets default to 08:00. */
   countTime: string;
-  /** Custodian employee party ID. Defaults to the employee party linked to the logged-in user. */
+  /**
+     * Fund counted. Its custodian, responsibility center and currency are used (decision 2026-11-28).
+     * @pattern ^[1-9]\d*$
+     */
+  fundId: string;
+  /** Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed. */
+  countPurpose?: CreatePcfRfCountSheetDtoCountPurpose;
+  /**
+     * TURNOVER only: the employee party who takes over the fund.
+     * @maxLength 40
+     * @nullable
+     */
+  incomingCustodianPartyId?: string | null;
+  /** Ignored: the custodian comes from the fund. */
   custodianPartyId?: string;
   /**
-     * Responsibility Center ID
+     * Released checks found on hand, as `dvId:checkNo` keys from the sources endpoint. They count toward the fund.
+     * @maxItems 200
+     */
+  onHandCheckKeys?: string[];
+  /**
+     * Ignored: the responsibility center comes from the fund.
      * @maxLength 40
      * @nullable
      */
   responsibilityCenterId?: string | null;
   /**
-     * Authorized fund amount entered by the user. Required (greater than zero) to submit.
+     * Ignored: the authorized amount is the funding received as of the count cutoff.
      * @minimum 0
      */
   authorizedFundAmount?: number;
@@ -22486,6 +23177,19 @@ export interface CreatePcfRfCountSheetDto {
      */
   denominations: PcfRfCountSheetDenominationItemDto[];
 }
+
+/**
+ * Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed.
+ */
+export type UpdatePcfRfCountSheetDtoCountPurpose = typeof UpdatePcfRfCountSheetDtoCountPurpose[keyof typeof UpdatePcfRfCountSheetDtoCountPurpose];
+
+
+export const UpdatePcfRfCountSheetDtoCountPurpose = {
+  REGULAR: 'REGULAR',
+  SURPRISE: 'SURPRISE',
+  TURNOVER: 'TURNOVER',
+  CLOSURE: 'CLOSURE',
+} as const;
 
 export type UpdatePcfRfCountSheetDtoAttachmentsItem = { [key: string]: unknown };
 
@@ -22509,16 +23213,34 @@ export interface UpdatePcfRfCountSheetDto {
   countDate?: string;
   /** Time of Count, 24-hour HH:mm. New sheets default to 08:00. */
   countTime?: string;
-  /** Custodian employee party ID. Defaults to the employee party linked to the logged-in user. */
+  /**
+     * Fund counted. Its custodian, responsibility center and currency are used (decision 2026-11-28).
+     * @pattern ^[1-9]\d*$
+     */
+  fundId?: string;
+  /** Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed. */
+  countPurpose?: UpdatePcfRfCountSheetDtoCountPurpose;
+  /**
+     * TURNOVER only: the employee party who takes over the fund.
+     * @maxLength 40
+     * @nullable
+     */
+  incomingCustodianPartyId?: string | null;
+  /** Ignored: the custodian comes from the fund. */
   custodianPartyId?: string;
   /**
-     * Responsibility Center ID
+     * Released checks found on hand, as `dvId:checkNo` keys from the sources endpoint. They count toward the fund.
+     * @maxItems 200
+     */
+  onHandCheckKeys?: string[];
+  /**
+     * Ignored: the responsibility center comes from the fund.
      * @maxLength 40
      * @nullable
      */
   responsibilityCenterId?: string | null;
   /**
-     * Authorized fund amount entered by the user. Required (greater than zero) to submit.
+     * Ignored: the authorized amount is the funding received as of the count cutoff.
      * @minimum 0
      */
   authorizedFundAmount?: number;
@@ -22782,6 +23504,46 @@ export interface RevolvingFundResponseDto {
   /** Disburse Amount */
   disburseAmount: number;
   /**
+     * Fund the voucher is paid from
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
+     * Fund code snapshot
+     * @nullable
+     */
+  fundCode?: string | null;
+  /**
+     * Fund name snapshot
+     * @nullable
+     */
+  fundName?: string | null;
+  /**
+     * Accountable custodian of the fund (snapshot)
+     * @nullable
+     */
+  custodianPartyId?: string | null;
+  /**
+     * Custodian code snapshot
+     * @nullable
+     */
+  custodianCode?: string | null;
+  /**
+     * Custodian name snapshot
+     * @nullable
+     */
+  custodianName?: string | null;
+  /**
+     * When the custodian released the cash (Release Cash). Only released vouchers reduce the fund.
+     * @nullable
+     */
+  releasedAt?: string | null;
+  /**
+     * Set when the voucher is fully replenished
+     * @nullable
+     */
+  closedAt?: string | null;
+  /**
      * Remarks
      * @nullable
      */
@@ -23044,6 +23806,8 @@ export interface CreateRevolvingFundDto {
   documentDate: string;
   /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
+  fundId?: string;
   /**
      * Party Code
      * @maxLength 80
@@ -23123,6 +23887,8 @@ export interface UpdateRevolvingFundDto {
   documentDate?: string;
   /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
+  fundId?: string;
   /**
      * Party Code
      * @maxLength 80
@@ -23443,6 +24209,26 @@ export interface RevolvingFundReplenishmentResponseDto {
   /** Disburse Amount */
   disburseAmount: number;
   /**
+     * Fund this replenishment restores
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
+     * Fund code snapshot
+     * @nullable
+     */
+  fundCode?: string | null;
+  /**
+     * Fund name snapshot
+     * @nullable
+     */
+  fundName?: string | null;
+  /**
+     * Set when the replenishment is fully paid and received
+     * @nullable
+     */
+  closedAt?: string | null;
+  /**
      * Remarks
      * @nullable
      */
@@ -23685,6 +24471,8 @@ export interface CreateRevolvingFundReplenishmentDto {
   documentDate: string;
   /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /** Fund this replenishment restores (required on submission). Its custodian becomes the party. */
+  fundId?: string;
   /**
      * Party Code
      * @maxLength 80
@@ -23764,6 +24552,8 @@ export interface UpdateRevolvingFundReplenishmentDto {
   documentDate?: string;
   /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /** Fund this replenishment restores (required on submission). Its custodian becomes the party. */
+  fundId?: string;
   /**
      * Party Code
      * @maxLength 80
@@ -26310,6 +27100,7 @@ export const FundMaintenanceControllerFindAllV1Status = {
   PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
+  FOR_CLOSURE: 'FOR_CLOSURE',
   CLOSED: 'CLOSED',
 } as const;
 
@@ -26357,8 +27148,36 @@ export const FundMaintenanceControllerFindOptionsV1StatusesItem = {
   PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
+  FOR_CLOSURE: 'FOR_CLOSURE',
   CLOSED: 'CLOSED',
 } as const;
+
+export type FundMaintenanceControllerGetBalanceV1Params = {
+/**
+ * ISO date-time cutoff
+ */
+asOf?: string;
+};
+
+export type FundMaintenanceControllerGetHistoryV1Params = {
+/**
+ * Inclusive ISO date-time cutoff
+ */
+from?: string;
+/**
+ * Inclusive ISO date-time cutoff
+ */
+to?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
 
 export type FundMaintenanceControllerGetAuditTrailV1Params = {
 all?: boolean;
@@ -30646,6 +31465,11 @@ search?: string;
  */
 branchUnitId?: number;
 /**
+ * Fund of the replenishment: only vouchers paid from it whose cash is released are listed
+ * @maxLength 40
+ */
+fundId?: string;
+/**
  * Party primary key ID
  * @maxLength 40
  */
@@ -30831,22 +31655,21 @@ export const PcfRfCountSheetControllerSuggestSheetNumberV1FundType = {
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export type PcfRfCountSheetControllerFindUnreleasedChecksV1Params = {
-custodianPartyId: string;
+export type PcfRfCountSheetControllerFindSourcesV1Params = {
+/**
+ * Fund counted
+ * @pattern ^[1-9]\d*$
+ */
+fundId: string;
+/**
+ * Date of Count
+ */
+countDate: string;
+/**
+ * Time of Count, 24-hour HH:mm (Manila time)
+ */
+countTime: string;
 };
-
-export type PcfRfCountSheetControllerFindOutstandingVouchersV1Params = {
-fundType: PcfRfCountSheetControllerFindOutstandingVouchersV1FundType;
-custodianPartyId: string;
-};
-
-export type PcfRfCountSheetControllerFindOutstandingVouchersV1FundType = typeof PcfRfCountSheetControllerFindOutstandingVouchersV1FundType[keyof typeof PcfRfCountSheetControllerFindOutstandingVouchersV1FundType];
-
-
-export const PcfRfCountSheetControllerFindOutstandingVouchersV1FundType = {
-  PETTY_CASH: 'PETTY_CASH',
-  REVOLVING_FUND: 'REVOLVING_FUND',
-} as const;
 
 export type PcfRfCountSheetControllerFindDuplicatesV1Params = {
 fundType: PcfRfCountSheetControllerFindDuplicatesV1FundType;
@@ -30889,6 +31712,11 @@ search?: string;
  */
 status?: string;
 /**
+ * Count purpose filter (REGULAR, SURPRISE, TURNOVER, CLOSURE)
+ */
+countPurpose?: string;
+settlementStatus?: PcfRfCountSheetControllerFindAllV1SettlementStatus;
+/**
  * Start date filter (YYYY-MM-DD)
  */
 startDate?: string;
@@ -30909,6 +31737,16 @@ sortBy?: string;
  */
 sortOrder?: PcfRfCountSheetControllerFindAllV1SortOrder;
 };
+
+export type PcfRfCountSheetControllerFindAllV1SettlementStatus = typeof PcfRfCountSheetControllerFindAllV1SettlementStatus[keyof typeof PcfRfCountSheetControllerFindAllV1SettlementStatus];
+
+
+export const PcfRfCountSheetControllerFindAllV1SettlementStatus = {
+  NOT_REQUIRED: 'NOT_REQUIRED',
+  UNSETTLED: 'UNSETTLED',
+  PARTIAL: 'PARTIAL',
+  SETTLED: 'SETTLED',
+} as const;
 
 export type PcfRfCountSheetControllerFindAllV1SortOrder = typeof PcfRfCountSheetControllerFindAllV1SortOrder[keyof typeof PcfRfCountSheetControllerFindAllV1SortOrder];
 
@@ -31002,6 +31840,11 @@ search?: string;
  * @minimum 1
  */
 branchUnitId?: number;
+/**
+ * Fund of the replenishment: only vouchers paid from it whose cash is released are listed
+ * @maxLength 40
+ */
+fundId?: string;
 /**
  * Party primary key ID
  * @maxLength 40

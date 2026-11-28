@@ -118,8 +118,10 @@ export function OfficialReceiptDetailsForm({
               onUpdateField("paymentId", paymentId);
               onUpdateField("paymentClassification", selectedOption?.label ?? "");
               onUpdateField("paymentType", selectedOption?.name ?? paymentId);
-              onUpdateField("settlementAccountCode", "");
-              onUpdateField("settlementAccountTitle", "");
+              if (!values.pcfRfCountSheetId) {
+                onUpdateField("settlementAccountCode", "");
+                onUpdateField("settlementAccountTitle", "");
+              }
               if (selectedOption?.label !== "Bank Transfer" && !isCheckPaymentType(selectedOption?.label ?? "") && !isCheckPaymentType(selectedOption?.name ?? "")) {
                 onUpdateField("fromBank", "");
                 onUpdateField("fromAccountNo", "");
@@ -193,8 +195,8 @@ export function OfficialReceiptDetailsForm({
                       onUpdateField("fromBank", selected?.id ?? "");
                       onUpdateField("fromAccountNo", selected?.accountNumber ?? "");
                       onUpdateField("bankName", selected?.bankName ?? "");
-                      onUpdateField("settlementAccountCode", selected?.accountCode ?? "");
-                      onUpdateField("settlementAccountTitle", selected?.accountTitle ?? "");
+                      if (!values.pcfRfCountSheetId) onUpdateField("settlementAccountCode", selected?.accountCode ?? "");
+                      if (!values.pcfRfCountSheetId) onUpdateField("settlementAccountTitle", selected?.accountTitle ?? "");
                     }}
                   />
                 </FieldShell>
@@ -248,8 +250,8 @@ export function OfficialReceiptDetailsForm({
                       const selected = banks.find((bank) => bank.id === bankId);
                       onUpdateField("fromBank", bankId);
                       onUpdateField("fromAccountNo", selected?.accountNumber ?? "");
-                      onUpdateField("settlementAccountCode", selected?.accountCode ?? "");
-                      onUpdateField("settlementAccountTitle", selected?.accountTitle ?? "");
+                      if (!values.pcfRfCountSheetId) onUpdateField("settlementAccountCode", selected?.accountCode ?? "");
+                      if (!values.pcfRfCountSheetId) onUpdateField("settlementAccountTitle", selected?.accountTitle ?? "");
                     }}
                   />
                 </FieldShell>

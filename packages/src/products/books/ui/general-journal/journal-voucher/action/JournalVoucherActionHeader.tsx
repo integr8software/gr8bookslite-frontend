@@ -117,6 +117,11 @@ export function JournalVoucherActionHeader({
                 }}
                 onRefresh={page.refreshCopyFromRecords}
               />
+              <TransactionCopyFromDropdown
+                records={page.countSheetCopyRecords} sources={["Count Sheet Settlement"]} selectionMode="single"
+                isLoading={page.fundCopyFrom.isLoading} onSourceOpen={page.fundCopyFrom.open}
+                onApply={page.copyFromCountSheet} targetLabel="Journal Voucher"
+              />
               {page.mode === "edit" ? (
                 <button
                   type="button"

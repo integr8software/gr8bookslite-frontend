@@ -18,3 +18,15 @@
 | (2026-11-24) List shows the active branch only; new sheets are numbered and saved under the active branch | User decision. Before, the list ignored the branch and every new sheet went to the first active unit (head office). Edit keeps the sheet's stored branch. |
 | (2026-11-24) List columns are fixed width, not resizable | User request after the list froze; order, visibility and sorting are still saved per user. |
 | (2026-11-24) Default list columns: Sheet No., Date and Time (count date + time), Fund Type, Custodian, Actual Fund, Status, Actions | User decision; the other columns stay available in the column picker. |
+
+## Fund-based imprest count (2026-11-28, user)
+
+- **Fund:** the form picks an active or suspended fund of the sheet's type (`FundVoucherFields`, no balance line). Custodian and responsibility center come from the fund and are read-only. Authorized Fund Amount is read-only from `GET sources`.
+- **Sources:** one query `PcfRfCountSheetQueryKeys.sources(fundId, countDate, countTime)` calls `fetchPcfRfCountSheetSources`. It refetches when the fund, date or time changes; the server pulls again on save.
+- **Checks:** unreleased checks are shown only. A released check gets an On Hand checkbox; the payload sends `onHandCheckKeys` (`dvId:CHECKNO`).
+- **Formula:** total fund accounted for = cash + outstanding vouchers + checks on hand; over/(short) = accounted for − authorized; Count Result Balanced, Shortage or Overage (`computePcfRfCountSheetTotals`). The print layout summary follows it.
+- **List counters:** Count Sheets, Balanced, Shortage, Overage, For Approval. A legacy sheet without `countResult` uses the sign of over/(short).
+
+## 2026-11-28 — Settled discrepancies and closing funds
+
+Counts use the cutoff-specific `settlementAdjustmentAmount` snapshot in addition to authorized allocation, so a later count does not recognize a settled shortage/overage twice. Approved snapshots stay unchanged. The form and standard report show prior posted settlements and the reconciliation basis. Fund options include FOR_CLOSURE for closure counts; PCR/RFR also permit selecting closing funds for final replenishment. Fund selectors follow the active branch.

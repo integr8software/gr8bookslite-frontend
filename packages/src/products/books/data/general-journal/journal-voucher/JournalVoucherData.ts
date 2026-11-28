@@ -351,6 +351,7 @@ export function createJournalVoucherFormValues(record?: JournalVoucherRecord): J
   const remarks = record.remarks.trim();
 
   return {
+    pcfRfCountSheetId: record.pcfRfCountSheetId,
     transactionNo: record.transactionNo,
     attachments: record.attachments ?? [],
     documentDate: record.documentDate,

@@ -240,6 +240,9 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
   const entries = Array.from(entriesByPettyCashNo.values());
 
   const formValues: PettyCashReplenishmentFormValues = {
+    fundId: dto.fundId ?? "",
+    fundCode: dto.fundCode ?? "",
+    fundName: dto.fundName ?? "",
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     status: StatusFromApi[dto.status] ?? PettyCashReplenishmentStatuses.Draft,
@@ -265,6 +268,10 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
 
   return {
     id: dto.id,
+    fundId: dto.fundId ?? "",
+    fundCode: dto.fundCode ?? "",
+    fundName: dto.fundName ?? "",
+    closedAt: dto.closedAt ?? null,
     branchUnitId: dto.branchUnitId,
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
@@ -374,6 +381,7 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
     partyName: values.partyName,
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
+    fundId: values.fundId || undefined,
     projectId: values.projectId,
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,

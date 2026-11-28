@@ -78,17 +78,17 @@ export const PcfRfCountSheetVoucherLabels: Record<PcfRfCountSheetFundType, { sec
     section: "Outstanding Petty Cash Vouchers",
     number: "PCV No.",
     total: "Total Outstanding PCVs",
-    less: "Less: Outstanding PCVs",
-    actual: "Actual Petty Cash on Hand",
-    empty: "No approved PCVs of this custodian are waiting for a valid replenishment.",
+    less: "Add: Outstanding PCVs",
+    actual: "Total Fund Accounted For",
+    empty: "No released PCVs of this fund are waiting for replenishment at the count time.",
   },
   REVOLVING_FUND: {
     section: "Outstanding Revolving Funds",
     number: "RF No.",
     total: "Total Outstanding RFs",
-    less: "Less: Outstanding RFs",
-    actual: "Actual Revolving Fund on Hand",
-    empty: "No approved RFs of this custodian are waiting for a valid replenishment.",
+    less: "Add: Outstanding RFs",
+    actual: "Total Fund Accounted For",
+    empty: "No released RFs of this fund are waiting for replenishment at the count time.",
   },
 };
 
@@ -116,6 +116,7 @@ export const PcfRfCountSheetFallbackDenominations: { value: number; kind: "BILL"
 export const PcfRfCountSheetMaxQuantity = 1_000_000;
 
 export const PcfRfCountSheetTableColumns: ColumnDef<PcfRfCountSheetRecord>[] = [
+  { accessorKey: "settlementStatus", header: "Settlement", size: 145, meta: { label: "Settlement" } },
   { accessorKey: "sheetNo", header: "Sheet No.", size: 145, meta: { label: "Sheet No." } },
   // Sorts by date, then time (countDate is YYYY-MM-DD and countTime HH:mm, so the text sorts chronologically).
   { id: "countDate", accessorFn: (record) => `${record.countDate} ${record.countTime}`, header: "Date and Time", size: 170, meta: { label: "Date and Time" } },
@@ -153,6 +154,7 @@ export const PcfRfCountSheetDefaultColumnOrder = PcfRfCountSheetTableColumns.map
 );
 /** Default list columns: Sheet No., Date and Time, Fund Type, Custodian, Actual Fund, Status and Actions. */
 export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
+  settlementStatus: true,
   sheetNo: true,
   countDate: true,
   fundType: true,
@@ -178,4 +180,18 @@ export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
 export const PcfRfCountSheetInitialTableState = {
   columnOrder: PcfRfCountSheetDefaultColumnOrder,
   columnVisibility: PcfRfCountSheetDefaultColumnVisibility,
+};
+
+/** Why a count is made (decision 2026-11-28, round 2). TURNOVER names the incoming custodian; CLOSURE is the final count. */
+export const PcfRfCountPurposeOptions = [
+  { value: "REGULAR", name: "Regular" },
+  { value: "SURPRISE", name: "Surprise Audit" },
+  { value: "TURNOVER", name: "Custodian Turnover" },
+  { value: "CLOSURE", name: "Fund Closure" },
+] as const;
+export const PcfRfSettlementStatusLabels: Record<string, string> = {
+  NOT_REQUIRED: "Not Required",
+  UNSETTLED: "Unsettled",
+  PARTIAL: "Partially Settled",
+  SETTLED: "Settled",
 };

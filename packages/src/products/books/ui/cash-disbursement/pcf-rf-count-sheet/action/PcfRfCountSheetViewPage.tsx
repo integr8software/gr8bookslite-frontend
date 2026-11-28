@@ -9,6 +9,7 @@ import {
   PcfRfCountSheetHref,
   PcfRfCountSheetModuleTitle,
   PcfRfCountSheetStatusLabels,
+  PcfRfSettlementStatusLabels,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { createPcfRfCountSheetPrintData } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 import { usePcfRfCountSheetCustomizedReport } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetCustomizedReport";
@@ -26,6 +27,8 @@ import { PcfRfCountSheetReportFrame } from "@gr8books/frontend/products/books/ui
 import { PcfRfCountSheetFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/action/PcfRfCountSheetFileAttachmentFields";
 import { ModuleApprovalAuditPanel, type ModuleApprovalTimelineItem } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
+import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 
 const StatusActionIcons: Record<PcfRfCountSheetStatusAction, typeof Undo2> = {
   recall: Undo2,
@@ -138,8 +141,24 @@ export function PcfRfCountSheetViewPage() {
 
       {record ? <PcfRfCountSheetReportFrame html={report.html} isReady={report.isReady} title={`${report.reportLabel} ${record.sheetNo}`} /> : null}
 
+      {record && (
+        <TransactionSection number={1} title="Discrepancy Settlement" collapsible>
+          <div className="grid gap-3 text-sm text-darknavy">
+            <p>{PcfRfSettlementStatusLabels[record.settlementStatus]} · Settled: {formatCurrency(record.settledAmount, record.currencyCode ?? "PHP")}</p>
+            <p className="text-darknavy/60">The original count and variance remain unchanged. Only posted documents settle the discrepancy.</p>
+            {record.settlementDocuments.map((document) => {
+              const href = MODULE_ROUTE_MAP[document.type as keyof typeof MODULE_ROUTE_MAP];
+              return <div key={`${document.type}:${document.id}`} className="flex flex-wrap justify-between gap-2 border-b border-darknavy/10 py-2">
+                {href ? <Link className="text-skyblue hover:underline" href={`${href}/view/${document.id}`}>{document.type} {document.documentNo}</Link> : <span>{document.documentNo}</span>}
+                <span>{document.status} · {formatCurrency(document.amount, record.currencyCode ?? "PHP")}</span>
+              </div>;
+            })}
+          </div>
+        </TransactionSection>
+      )}
+
       {record ? (
-        <TransactionSection number={1} title="Attachments, Approval & Audit" collapsible flush className="print:hidden">
+        <TransactionSection number={2} title="Attachments, Approval & Audit" collapsible flush className="print:hidden">
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"

@@ -1,5 +1,6 @@
 "use client";
 
+import { FundVoucherReleaseButtons } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundVoucherReleaseButtons";
 import Link from "next/link";
 import { ArrowLeft, Ban, FileText, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
@@ -159,6 +160,15 @@ export function PettyCashVoucherActionHeader({
                 sources={[...PettyCashVoucherCopySources]}
                 onApply={onCopyFrom}
                 onRefresh={onCopyFromRefresh}
+              />
+            ) : null}
+            {page.mode === "view" && page.record ? (
+              <FundVoucherReleaseButtons
+                voucherNo={page.record.transactionNo}
+                isApproved={page.record.status === PettyCashVoucherStatuses.Approved}
+                releasedAt={page.record.releasedAt}
+                disabled={page.isSubmitting || page.isCashReleasePending}
+                onAction={page.cashRelease}
               />
             ) : null}
             {page.mode === "view" && page.record && canCancelPettyCashVoucher(page.record.status) ? (

@@ -125,6 +125,8 @@ export function useCollectionReceiptStore<
         .updateReceiptStatus({ recordId: receipt.id, status })
         .then((updatedReceipt) => {
           void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] });
+      void queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] });
           setReceipts((currentReceipts) =>
             currentReceipts.map((currentReceipt) => (currentReceipt.id === receipt.id ? updatedReceipt : currentReceipt)),
           );
@@ -319,12 +321,19 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
 
     const availableCopyRecords = config.copyFromRecords ?? CollectionReceiptCopyFromRecords;
     const selectedRecords = availableCopyRecords.filter((record) => recordIds.includes(record.id));
+    if (selectedRecords.length > 1 && selectedRecords.some((record) => record.fundId || record.pcfRfCountSheetId)) {
+      toast.error("Select one fund or Count Sheet per receipt.");
+      return;
+    }
 
     if (selectedRecords.length > 0) {
       setValues((current) => applyCopyFromRecordsToCollectionReceiptForm(current, selectedRecords));
     } else {
       setValues((current) => ({
         ...current,
+        fundId: null,
+        fundReturnPurpose: null,
+        pcfRfCountSheetId: null,
         referenceNo: recordIds.join(", "),
         cashAdvanceRefundNo: "",
         cashAdvanceRefundId: "",
@@ -399,6 +408,8 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
           : `${receiptLabel} ${mode === "edit" ? "updated" : "created"} successfully.`,
       );
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] });
+      void queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] });
       onSaved?.(nextRecord);
       return nextRecord;
     } catch (error) {

@@ -207,6 +207,10 @@ export type RevolvingFundReplenishmentAccountingEntryTableProps = {
 };
 
 export type RevolvingFundReplenishmentFormValues = {
+  /** Fund this replenishment restores (decision 2026-11-28); its custodian is the party. */
+  fundId: string;
+  fundCode: string;
+  fundName: string;
   transactionNo: string;
   documentDate: string;
   status: RevolvingFundReplenishmentFormStatus;
@@ -229,6 +233,11 @@ export type RevolvingFundReplenishmentFormValues = {
 
 export type RevolvingFundReplenishmentRecord = {
   id: string;
+  fundId?: string;
+  fundCode?: string;
+  fundName?: string;
+  /** Set when the replenishment is fully paid and received. */
+  closedAt?: string | null;
   transactionNo: string;
   documentDate: string;
   partyCode: string;

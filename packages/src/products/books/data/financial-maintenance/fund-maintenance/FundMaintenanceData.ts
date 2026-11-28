@@ -9,6 +9,7 @@ export function createFundDraft(record: Fund | undefined, baseCurrencyCode: stri
     custodianName: record?.custodian.name ?? "",
     responsibilityCenterId: record?.responsibilityCenter.id ?? "",
     responsibilityCenterName: record?.responsibilityCenter.name ?? "",
+    responsibilityCenterOverridden: Boolean(record),
     fundAccountId: record?.fundAccount.id ?? "",
     fundAccountCode: record?.fundAccount.code ?? "",
     fundAccountTitle: record?.fundAccount.title ?? "",
@@ -18,13 +19,12 @@ export function createFundDraft(record: Fund | undefined, baseCurrencyCode: stri
 }
 
 /**
- * Selecting a custodian fills the fund's Responsibility Center from the employee's assigned center
- * (decision 2026-11-27), replacing any center already chosen. A custodian without an assigned center
- * leaves the current center as it is, never blank.
+ * Default from the employee until the user deliberately selects a fund RC. Saved choices and manual
+ * overrides remain independent of subsequent custodian changes (confirmed 2026-11-28).
  */
 export function applyFundCustodian(draft: FundDraft, custodian: FundCustodianChoice | null): FundDraft {
   const next = { ...draft, custodianPartyId: custodian?.partyId ?? "", custodianName: custodian?.name ?? "" };
-  if (!custodian?.defaultResponsibilityCenterId) return next;
+  if (draft.responsibilityCenterOverridden || !custodian?.defaultResponsibilityCenterId) return next;
   return {
     ...next,
     responsibilityCenterId: custodian.defaultResponsibilityCenterId,

@@ -8,6 +8,8 @@ import {
   revolvingFundControllerFindOneV1,
   revolvingFundControllerRemoveV1,
   revolvingFundControllerUpdateStatusV1,
+  revolvingFundControllerReleaseV1,
+  revolvingFundControllerUndoReleaseV1,
   revolvingFundControllerUpdatePutV1,
 } from "@gr8books/frontend/shared/generated/api/revolving-fund/revolving-fund";
 import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
@@ -193,6 +195,10 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
   });
 
   const formValues: RevolvingFundFormValues = {
+    fundId: dto.fundId ?? "",
+    fundCode: dto.fundCode ?? "",
+    fundName: dto.fundName ?? "",
+    custodianName: dto.custodianName ?? "",
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     status: StatusFromApi[dto.status] ?? RevolvingFundStatuses.Draft,
@@ -219,6 +225,12 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
 
   return {
     id: dto.id,
+    fundId: dto.fundId ?? "",
+    fundCode: dto.fundCode ?? "",
+    fundName: dto.fundName ?? "",
+    custodianName: dto.custodianName ?? "",
+    releasedAt: dto.releasedAt ?? null,
+    closedAt: dto.closedAt ?? null,
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     partyCode: dto.partyCodeSnapshot ?? "",
@@ -283,6 +295,7 @@ export function mapRevolvingFundFormValuesToCreateDto(values: RevolvingFundFormV
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
     projectId: values.projectId || undefined,
+    fundId: values.fundId || undefined,
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
     amount: cashReleased,
@@ -351,6 +364,7 @@ export async function fetchRevolvingFundCopyFromCandidates(params?: {
   limit?: number;
   page?: number;
   partyCode?: string | null;
+  fundId?: string;
   search?: string;
 }) {
   const response = await ApiClient.get<{ records: RevolvingFundCopyFromCandidate[] }>(
@@ -361,6 +375,7 @@ export async function fetchRevolvingFundCopyFromCandidates(params?: {
         limit: params?.limit ?? 100,
         page: params?.page ?? 1,
         partyCode: params?.partyCode,
+        fundId: params?.fundId,
         search: params?.search,
       }),
     },
@@ -410,6 +425,18 @@ export async function updateRevolvingFundStatusApi(
 ): Promise<RevolvingFundRecord> {
   const apiStatus = StatusToApi[status] as UpdateRevolvingFundStatusDtoStatus;
   const response = (await revolvingFundControllerUpdateStatusV1(id, { status: apiStatus, reason })) as RevolvingFundResponseDto;
+  return mapRevolvingFundRecordFromDto(response);
+}
+
+/** Release Cash: the custodian hands out the cash of an approved voucher. `releasedAt` is an ISO date-time (default now). */
+export async function releaseRevolvingFundCashApi(id: string, releasedAt?: string): Promise<RevolvingFundRecord> {
+  const response = (await revolvingFundControllerReleaseV1(id, releasedAt ? { releasedAt } : {})) as RevolvingFundResponseDto;
+  return mapRevolvingFundRecordFromDto(response);
+}
+
+/** Undoes a Release Cash entered by mistake (blocked once the voucher is in a replenishment). */
+export async function undoRevolvingFundCashReleaseApi(id: string, reason: string): Promise<RevolvingFundRecord> {
+  const response = (await revolvingFundControllerUndoReleaseV1(id, { reason })) as RevolvingFundResponseDto;
   return mapRevolvingFundRecordFromDto(response);
 }
 

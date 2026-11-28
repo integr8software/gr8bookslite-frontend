@@ -9,6 +9,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundOptions";
+import {
+  buildFundPaymentCopyFromRecords,
+  findFundPaymentCandidate,
+  getFundSourcePurpose,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/FundPaymentCopyFromData";
+import type { FundReference } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import {
   applyMissingPartyTaxDefaultsToEntries,
   applyPartyTaxDefaults,
@@ -461,9 +468,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     () => journalVoucherCopyFromCandidatesQuery.data ?? [],
     [journalVoucherCopyFromCandidatesQuery.data],
   );
+  // Copy From Fund: a Pending fund is established, an Active fund increased (decision 2026-11-28).
+  const { funds: fundPaymentCandidates } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], branchUnitId: activeBranchId }, mode !== DisbursementVoucherActionModes.View);
   const copyFromRecords = useMemo(
-    () =>
-      buildPaymentVoucherCopyFromRecords({
+    () => [
+      ...buildPaymentVoucherCopyFromRecords({
         accountsPayableVouchers: apvCopyFromCandidates,
         advancesToSuppliers: atsCopyFromCandidates,
         cashAdvances: cashAdvanceCopyFromCandidates,
@@ -474,7 +483,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         revolvingFundReplenishments: rfrCopyFromCandidates,
         requestsForPayment: rfpCopyFromCandidates,
       }),
+      ...buildFundPaymentCopyFromRecords(fundPaymentCandidates, values.fundId),
+    ],
     [
+      fundPaymentCandidates,
+      values.fundId,
       apvCopyFromCandidates,
       atsCopyFromCandidates,
       cashAdvanceCopyFromCandidates,
@@ -671,6 +684,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         remarks: existingVoucher.remarks || "",
         sourceModule: existingVoucher.sourceModule || "",
         cashAdvanceReimbursementId: existingVoucher.cashAdvanceReimbursementId,
+        fundId: existingVoucher.fundId,
+        fundSourcePurpose: existingVoucher.fundSourcePurpose,
         voucherReferenceNo: existingVoucher.voucherReferenceNo || "",
         invoiceReferenceNo: existingVoucher.invoiceReferenceNo || "",
         paymentDetails: existingVoucher.paymentDetails || {
@@ -1465,6 +1480,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyCode: valuesToSubmit.partyCode,
         partyName: valuesToSubmit.partyName,
         cashAdvanceReimbursementId: valuesToSubmit.cashAdvanceReimbursementId,
+        fundId: valuesToSubmit.fundId,
+        fundSourcePurpose: valuesToSubmit.fundSourcePurpose,
         voucherReferenceNo: valuesToSubmit.voucherReferenceNo,
         invoiceReferenceNo: valuesToSubmit.invoiceReferenceNo,
         paymentMethod: valuesToSubmit.paymentMethod,
@@ -1671,6 +1688,13 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     }
     // Copied source data is never kept as a draft.
     if (mode === DisbursementVoucherActionModes.Add) draft.suspend();
+
+    const fundSelection = findFundPaymentCandidate(fundPaymentCandidates, recordIds);
+    if (fundSelection.isFundSelection) {
+      if (recordIds.length !== 1 || fundSelection.selected.length !== 1) { toast.error("Select only one fund."); return; }
+      copyFromFund(fundSelection.selected[0]);
+      return;
+    }
 
     const selectedReimbursements = findPaymentVoucherCopyCandidates(reimbursementCandidates, PaymentVoucherCopyPrefixes.CashAdvanceReimbursement, recordIds);
     if (selectedReimbursements.length > 0) {
@@ -2505,6 +2529,28 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     }));
     const transactionCount = new Set(selectedAdvances.map((advance) => advance.transactionNo)).size;
     toast.success(`Copied ${transactionCount} Employee Advance${transactionCount > 1 ? "s" : ""}.`);
+  }
+
+  /** Pays a fund's establishment or increase. The payee is the custodian and the line debits the fund account; the user enters the amount. */
+  function copyFromFund(fund: FundReference) {
+    if (values.lineEntries.some((entry) => Number(entry.debit) > 0 || Number(entry.credit) > 0)) {
+      toast.error("Create a separate voucher for a fund payment.");
+      return;
+    }
+    const purpose = getFundSourcePurpose(fund);
+    const particulars = `${purpose === "ESTABLISHMENT" ? "Establishment" : "Increase"} of ${fund.fundName}`;
+    const entry = createBlankDisbursementLineEntry({
+      accountCode: fund.fundAccount.code, accountName: fund.fundAccount.title,
+      credit: 0, debit: 0, particulars, partyCode: fund.custodian.code, partyName: fund.custodian.name,
+      refId: fund.fundCode, remarks: particulars, responsibilityCenter: fund.responsibilityCenter.name, status: BalancedEntryStatus,
+      taxDetails: { ...createTaxDetails(0, "0%"), refId: fund.fundCode }, taxRate: "0%", vatType: "",
+    });
+    setValues((current) => ({
+      ...current, lineEntries: createAutomaticEntriesForPayment([entry], { paymentMethod: current.paymentMethod }),
+      currency: fund.currencyCode, partyCode: fund.custodian.code, partyName: fund.custodian.name,
+      sourceModule: "FUND", fundId: fund.id, fundSourcePurpose: purpose, remarks: particulars,
+    }));
+    toast.success(`Copied ${fund.fundCode}. Enter the amount to pay the custodian.`);
   }
 
   function copyFromCashAdvanceReimbursement(selected: CashAdvanceSettlementCandidate[]) {

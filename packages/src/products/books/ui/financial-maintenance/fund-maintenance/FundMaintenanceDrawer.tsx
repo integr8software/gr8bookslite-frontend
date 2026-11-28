@@ -6,6 +6,7 @@ import { createFundDraft, isFundFundingLocked } from "@gr8books/frontend/product
 import { saveFund, type Fund } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import type { FundDraft } from "@gr8books/frontend/products/books/types/financial-maintenance/fund-maintenance/FundMaintenanceTypes";
 import { FundMaintenanceFields } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundMaintenanceFields";
+import { FundLifecyclePanel } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundLifecyclePanel";
 import { validateFundForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/fund-maintenance/FundMaintenanceValidation";
 import { useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
@@ -17,12 +18,14 @@ export function FundMaintenanceDrawer({
   mode,
   record,
   branchUnitId,
+  canUpdate = false,
   onClose,
   onSaved,
 }: {
   mode: "add" | "edit" | "view";
   record?: Fund;
   branchUnitId: number | null;
+  canUpdate?: boolean;
   onClose: () => void;
   onSaved: (fund: Fund) => void;
 }) {
@@ -126,6 +129,7 @@ export function FundMaintenanceDrawer({
         }
       >
         <FundMaintenanceFields draft={draft} setDraft={setDraft} mode={mode} fundCode={record?.fundCode} isFundingLocked={isFundingLocked} />
+        {isReadonly && record && <FundLifecyclePanel fund={record} canUpdate={canUpdate} onChanged={onSaved} />}
       </ModuleDrawer>
       <AppDialog
         isOpen={isConfirmOpen}

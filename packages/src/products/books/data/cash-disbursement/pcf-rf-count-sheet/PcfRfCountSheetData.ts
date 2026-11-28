@@ -97,23 +97,31 @@ export function updateDenominationQuantity(rows: PcfRfCountSheetDenominationItem
   return rows.map((row, rowIndex) => (rowIndex === index ? { ...row, quantity, amount: roundMoney(row.denomination * quantity) } : row));
 }
 
-/** Actual fund on hand = cash + unreleased checks - outstanding vouchers; over/(short) = actual - authorized fund. */
+/**
+ * Imprest reconciliation (decision 2026-11-28): cash on hand + released vouchers not yet replenished + released checks
+ * on hand = fund accounted for; over/(short) = accounted for - (authorized + prior posted settlements). Unreleased checks are shown, never added.
+ */
 export function computePcfRfCountSheetTotals(input: {
   denominations: PcfRfCountSheetDenominationItem[];
   unreleasedChecks: number;
   outstandingVouchers: number;
+  checksOnHand: number;
+  settlementAdjustmentAmount?: number;
   authorizedFundAmount: number;
 }): PcfRfCountSheetTotals {
   const totalCashOnHand = roundMoney(input.denominations.reduce((sum, row) => sum + row.amount, 0));
-  const totalCashAndChecks = roundMoney(totalCashOnHand + input.unreleasedChecks);
-  const actualPettyCashOnHand = roundMoney(totalCashAndChecks - input.outstandingVouchers);
+  const totalFundAccountedFor = roundMoney(totalCashOnHand + input.outstandingVouchers + input.checksOnHand);
+  const overShortAmount = roundMoney(totalFundAccountedFor - input.authorizedFundAmount - (input.settlementAdjustmentAmount ?? 0));
   return {
     totalCashOnHand,
     totalUnreleasedChecks: roundMoney(input.unreleasedChecks),
-    totalCashAndChecks,
     totalOutstandingPcvs: roundMoney(input.outstandingVouchers),
-    actualPettyCashOnHand,
-    overShortAmount: roundMoney(actualPettyCashOnHand - input.authorizedFundAmount),
+    totalEligibleItems: roundMoney(input.checksOnHand),
+    totalFundAccountedFor,
+    settlementAdjustmentAmount: roundMoney(input.settlementAdjustmentAmount ?? 0),
+    authorizedFundAmount: roundMoney(input.authorizedFundAmount),
+    overShortAmount,
+    countResult: overShortAmount === 0 ? "BALANCED" : overShortAmount < 0 ? "SHORTAGE" : "OVERAGE",
   };
 }
 
@@ -128,6 +136,13 @@ export function createDefaultPcfRfCountSheetValues(fundType: PcfRfCountSheetFund
     countDate: todayInManila(),
     countTime: PcfRfCountSheetDefaultCountTime,
     fundType,
+    fundId: "",
+    fundCode: "",
+    fundName: "",
+    countPurpose: "REGULAR",
+    incomingCustodianPartyId: "",
+    incomingCustodianName: "",
+    onHandCheckKeys: [],
     custodianPartyId: "",
     custodianCodeSnapshot: "",
     custodianNameSnapshot: "",
@@ -136,6 +151,7 @@ export function createDefaultPcfRfCountSheetValues(fundType: PcfRfCountSheetFund
     responsibilityCenterName: "",
     remarks: "",
     attachments: [],
+    settlementAdjustmentAmount: 0,
     authorizedFundAmount: 0,
     status: "OPEN",
     denominations: mergeDenominationRows([], []),
@@ -169,6 +185,13 @@ export function createPcfRfCountSheetFormValues(record: PcfRfCountSheetRecord): 
     countDate: record.countDate,
     countTime: record.countTime,
     fundType: record.fundType,
+    fundId: record.fundId ?? "",
+    fundCode: record.fundCode ?? "",
+    fundName: record.fundName ?? "",
+    countPurpose: record.countPurpose,
+    incomingCustodianPartyId: record.incomingCustodianPartyId ?? "",
+    incomingCustodianName: record.incomingCustodianName ?? "",
+    onHandCheckKeys: record.checks.filter((check) => check.isOnHand && check.key).map((check) => check.key!),
     custodianPartyId: record.custodianPartyId ?? "",
     custodianCodeSnapshot: record.custodianCodeSnapshot ?? "",
     custodianNameSnapshot: record.custodianNameSnapshot,
@@ -177,6 +200,7 @@ export function createPcfRfCountSheetFormValues(record: PcfRfCountSheetRecord): 
     responsibilityCenterName: record.responsibilityCenterName ?? "",
     remarks: record.remarks,
     attachments: record.attachments,
+    settlementAdjustmentAmount: record.settlementAdjustmentAmount ?? 0,
     authorizedFundAmount: record.authorizedFundAmount,
     status: record.status,
     denominations: record.denominations,
@@ -190,10 +214,11 @@ export function createPcfRfCountSheetPrintData(record: PcfRfCountSheetRecord): P
     status: record.status,
     totalCashOnHand: record.totalCashOnHand,
     totalUnreleasedChecks: record.totalUnreleasedChecks,
-    totalCashAndChecks: record.totalCashAndChecks,
     totalOutstandingPcvs: record.totalOutstandingPcvs,
-    actualPettyCashOnHand: record.actualPettyCashOnHand,
+    totalEligibleItems: record.totalEligibleItems,
+    totalFundAccountedFor: record.totalFundAccountedFor,
     overShortAmount: record.overShortAmount,
+    countResult: record.countResult ?? (record.overShortAmount === 0 ? "BALANCED" : record.overShortAmount < 0 ? "SHORTAGE" : "OVERAGE"),
     checks: record.checks,
     vouchers: record.vouchers,
     preparedBy: record.createdBy ?? null,
@@ -218,9 +243,11 @@ export function createPcfRfCountSheetPayload(
     sheetNo: values.sheetNo || undefined,
     countDate: values.countDate,
     countTime: values.countTime,
-    ...(values.custodianPartyId ? { custodianPartyId: values.custodianPartyId } : {}),
-    responsibilityCenterId: values.responsibilityCenterId || null,
-    authorizedFundAmount: values.authorizedFundAmount,
+    // The custodian, responsibility center and authorized amount come from the fund on the server.
+    fundId: values.fundId,
+    countPurpose: values.countPurpose,
+    incomingCustodianPartyId: values.countPurpose === "TURNOVER" ? values.incomingCustodianPartyId || null : null,
+    onHandCheckKeys: values.onHandCheckKeys,
     remarks: values.remarks,
     attachments: toSavedAttachments(values.attachments),
     status,
@@ -240,6 +267,9 @@ export function mapPcfRfCountSheetRecord(dto: PcfRfCountSheetResponseDto): PcfRf
     payee: check.payee,
     bankPayee: check.bankPayee,
     amount: check.amount,
+    key: check.dvId ? `${check.dvId}:${check.checkNo.trim().toUpperCase()}` : undefined,
+    status: (check.checkStatus as PcfRfCountSheetCheckItem["status"]) ?? null,
+    isOnHand: check.isOnHand,
   }));
   const vouchers: PcfRfCountSheetVoucherItem[] = dto.vouchers.map((voucher) => ({
     id: voucher.id ?? null,
@@ -258,6 +288,20 @@ export function mapPcfRfCountSheetRecord(dto: PcfRfCountSheetResponseDto): PcfRf
     countDate: dto.countDate,
     countTime: dto.countTime,
     fundType: dto.fundType,
+    fundId: dto.fundId ?? null,
+    fundCode: dto.fundCode ?? null,
+    fundName: dto.fundName ?? null,
+    currencyCode: dto.currencyCode ?? null,
+    countedAt: dto.countedAt ?? null,
+    totalEligibleItems: dto.totalEligibleItems,
+    totalFundAccountedFor: dto.totalFundAccountedFor,
+    countResult: dto.countResult ?? null,
+    countPurpose: dto.countPurpose,
+    incomingCustodianPartyId: dto.incomingCustodianPartyId ?? null,
+    incomingCustodianName: dto.incomingCustodianName ?? null,
+    settlementStatus: dto.settlementStatus,
+    settledAmount: dto.settledAmount,
+    settlementDocuments: dto.settlementDocuments,
     custodianPartyId: dto.custodianPartyId ?? null,
     custodianCodeSnapshot: dto.custodianCodeSnapshot ?? null,
     custodianNameSnapshot: dto.custodianNameSnapshot,
@@ -271,6 +315,7 @@ export function mapPcfRfCountSheetRecord(dto: PcfRfCountSheetResponseDto): PcfRf
     totalCashAndChecks: dto.totalCashAndChecks,
     totalOutstandingPcvs: dto.totalOutstandingPcvs,
     actualPettyCashOnHand: dto.actualPettyCashOnHand,
+    settlementAdjustmentAmount: dto.settlementAdjustmentAmount ?? 0,
     authorizedFundAmount: dto.authorizedFundAmount,
     overShortAmount: dto.overShortAmount,
     status: toPcfRfCountSheetStatus(dto.status),

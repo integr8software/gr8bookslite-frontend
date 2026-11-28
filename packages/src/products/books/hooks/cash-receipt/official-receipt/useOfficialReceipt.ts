@@ -122,6 +122,8 @@ export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, T
         .updateReceiptStatus({ recordId: receipt.id, status })
         .then((updatedReceipt) => {
           void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] });
+      void queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] });
           setReceipts((currentReceipts) =>
             currentReceipts.map((currentReceipt) => (currentReceipt.id === receipt.id ? updatedReceipt : currentReceipt)),
           );
@@ -319,12 +321,19 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
 
     const availableCopyRecords = config.copyFromRecords ?? OfficialReceiptCopyFromRecords;
     const selectedRecords = availableCopyRecords.filter((record) => recordIds.includes(record.id));
+    if (selectedRecords.length > 1 && selectedRecords.some((record) => record.fundId || record.pcfRfCountSheetId)) {
+      toast.error("Select one fund or Count Sheet per receipt.");
+      return;
+    }
 
     if (selectedRecords.length > 0) {
       setValues((current) => applyCopyFromRecordsToOfficialReceiptForm(current, selectedRecords));
     } else {
       setValues((current) => ({
         ...current,
+        fundId: null,
+        fundReturnPurpose: null,
+        pcfRfCountSheetId: null,
         referenceNo: recordIds.join(", "),
         cashAdvanceRefundNo: "",
         cashAdvanceRefundId: "",
@@ -395,6 +404,8 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
           : `${receiptLabel} ${mode === "edit" ? "updated" : "created"} successfully.`,
       );
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] });
+      void queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] });
       onSaved?.(nextRecord);
       return nextRecord;
     } catch {

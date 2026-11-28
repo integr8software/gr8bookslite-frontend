@@ -249,6 +249,9 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
   const entries = Array.from(entriesByRevolvingFundNo.values());
 
   const formValues: RevolvingFundReplenishmentFormValues = {
+    fundId: dto.fundId ?? "",
+    fundCode: dto.fundCode ?? "",
+    fundName: dto.fundName ?? "",
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     status: StatusFromApi[dto.status] ?? RevolvingFundReplenishmentStatuses.Draft,
@@ -275,6 +278,10 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
 
   return {
     id: dto.id,
+    fundId: dto.fundId ?? "",
+    fundCode: dto.fundCode ?? "",
+    fundName: dto.fundName ?? "",
+    closedAt: dto.closedAt ?? null,
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     partyCode: dto.partyCodeSnapshot ?? dto.partyCode ?? "",
@@ -379,6 +386,7 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(values: Revol
     partyName: values.partyName,
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
+    fundId: values.fundId || undefined,
     projectId: values.projectId || undefined,
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,

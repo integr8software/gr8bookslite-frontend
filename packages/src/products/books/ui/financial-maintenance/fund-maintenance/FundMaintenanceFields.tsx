@@ -52,7 +52,7 @@ export function FundMaintenanceFields({
   const [isCenterDrawerOpen, setIsCenterDrawerOpen] = useState(false);
 
   const employeeOptions = (employees.data ?? [])
-    .filter((option) => !option.status || option.status === "ACTIVE")
+    .filter((option) => option.status?.toUpperCase() === "ACTIVE")
     .map((option) => ({ value: option.partyId, name: option.partyName, label: option.partyCode }));
   const centerOptions = (centers.data ?? []).map((option) => ({ value: option.centerId, name: option.name, label: option.code }));
 
@@ -130,6 +130,7 @@ export function FundMaintenanceFields({
               ...current,
               responsibilityCenterId: id,
               responsibilityCenterName: center?.name ?? "",
+                responsibilityCenterOverridden: true,
             }));
           }}
         />
@@ -196,7 +197,7 @@ export function FundMaintenanceFields({
           mode="add"
           onClose={() => setIsCenterDrawerOpen(false)}
           onSaved={(center) => {
-            setDraft((current) => ({ ...current, responsibilityCenterId: center.id, responsibilityCenterName: center.name }));
+              setDraft((current) => ({ ...current, responsibilityCenterId: center.id, responsibilityCenterName: center.name, responsibilityCenterOverridden: true }));
             setIsCenterDrawerOpen(false);
           }}
         />

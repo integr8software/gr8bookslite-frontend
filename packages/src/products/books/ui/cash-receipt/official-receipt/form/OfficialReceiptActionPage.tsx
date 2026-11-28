@@ -1,4 +1,7 @@
 "use client";
+import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDocumentCopyFrom";
+import { FundReturnCopySource, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
+
 
 import type { OfficialReceiptModuleConfig } from "@gr8books/frontend/products/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
 
@@ -106,13 +109,14 @@ function OfficialReceiptActionInner<TReceipt>({
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId, "OR"),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add" && Boolean(sourceCaNo),
   });
+  const fundCopyFrom = useFundDocumentCopyFrom();
   const paymentTypeRecords = usePaymentTypeStore((state) => state.paymentTypes);
   const refundCopyRecords = useMemo(() => {
     const cashPaymentType = getCashPaymentType(paymentTypeRecords);
     return (refundCandidatesQuery.data ?? []).map((candidate) => mapCashAdvanceRefundCopyRecord(candidate, cashPaymentType));
   }, [paymentTypeRecords, refundCandidatesQuery.data]);
-  const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...refundCopyRecords, ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : [])];
-  const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), "Cash Advance Refund", ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : [])];
+  const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...fundCopyFrom.records, ...refundCopyRecords, ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : [])];
+  const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), FundReturnCopySource, FundSettlementCopySource, "Cash Advance Refund", ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : [])];
   // Add mode has no recordId until navigation; without the saved id the refetched CA settlement counts this receipt twice (flashes Over-Returned).
   const [savedReceiptId, setSavedReceiptId] = useState<string>();
   const receiptForm = useOfficialReceiptActionForm(
@@ -171,7 +175,7 @@ function OfficialReceiptActionInner<TReceipt>({
   const isCashPayment = isCashPaymentClassification(
     paymentTypeStore.paymentTypes.find((record) => record.id === receiptForm.values.paymentId)?.type ?? receiptForm.values.paymentClassification,
   );
-  const resolvedSettlementAccount = isCashPayment ? cashAccountsQuery.data?.defaultCashAccount : selectedSettlementBank;
+  const resolvedSettlementAccount = receiptForm.values.pcfRfCountSheetId ? { accountCode: receiptForm.values.settlementAccountCode ?? "", accountTitle: receiptForm.values.settlementAccountTitle ?? "" } : isCashPayment ? cashAccountsQuery.data?.defaultCashAccount : selectedSettlementBank;
   const settlementAccount = useMemo(() => ({
     accountCode: resolvedSettlementAccount?.accountCode ?? receiptForm.values.settlementAccountCode ?? "",
     accountTitle: resolvedSettlementAccount?.accountTitle ?? receiptForm.values.settlementAccountTitle ?? (isCashPayment ? "Cash on Hand" : "Cash in Bank"),
@@ -206,9 +210,10 @@ function OfficialReceiptActionInner<TReceipt>({
           hasDiscardableChanges={receiptForm.hasDiscardableChanges}
           copyFromRecords={availableCopyFromRecords}
           copyFromSources={copyFromSourcesWithSettlement}
-          isCopyFromLoading={activeCopyFromSource === "Cash Advance Refund" && refundCandidatesQuery.isFetching}
+          isCopyFromLoading={fundCopyFrom.isLoading || activeCopyFromSource === "Cash Advance Refund" && refundCandidatesQuery.isFetching}
           onCopyFromSourceOpen={async (source) => {
             setActiveCopyFromSource(source);
+            await fundCopyFrom.open(source);
             if (source !== "Cash Advance Refund") return;
             const result = await refundCandidatesQuery.refetch();
             if (result.isError) toast.error("Could not load refund records.");
@@ -224,6 +229,11 @@ function OfficialReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
+        {(receiptForm.values.fundId || receiptForm.values.pcfRfCountSheetId) && (
+          <p className="rounded-lg border border-darknavy/10 p-3 text-sm text-darknavy">
+            {receiptForm.values.fundId ? `${receiptForm.values.fundReturnPurpose === "CLOSURE" ? "Closure" : "Decrease"} fund return` : "Count Sheet settlement"}: {receiptForm.values.referenceNo}. Review the fund account and balancing entries before submitting.
+          </p>
+        )}
         {/* Cash Advance refunds use the CA process; other receipts use the shared receipt workflow. */}
         {recordId || receiptForm.values.cashAdvanceRefundId ? <OfficialReceiptProcessTracker
           documentId={recordId}
@@ -232,7 +242,7 @@ function OfficialReceiptActionInner<TReceipt>({
           fallback={<ReceiptWorkflowTracker code="OR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
         /> : <ReceiptWorkflowTracker code="OR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
-          <TransactionSection number={1} title="Customer Information" collapsible>
+          <TransactionSection number={1} title={receiptForm.values.fundId || receiptForm.values.pcfRfCountSheetId ? "Payer Information" : "Customer Information"} collapsible>
             <OfficialReceiptDetailsForm
               section="customer"
               currencyOptions={receiptCurrency.currencyOptions}
@@ -387,8 +397,10 @@ function OfficialReceiptActionInner<TReceipt>({
           receiptForm.updateField("fromBank", bank.id);
           receiptForm.updateField("fromAccountNo", bank.accountNumber);
           receiptForm.updateField("bankName", bank.bankName);
-          receiptForm.updateField("settlementAccountCode", bank.accountCode);
-          receiptForm.updateField("settlementAccountTitle", bank.accountTitle);
+          if (!receiptForm.values.pcfRfCountSheetId) {
+            receiptForm.updateField("settlementAccountCode", bank.accountCode);
+            receiptForm.updateField("settlementAccountTitle", bank.accountTitle);
+          }
         }}
       />
       <PartyManagementDrawer

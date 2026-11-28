@@ -31,7 +31,15 @@ export type PcfRfCountSheetCheckItem = {
   /** Combined text kept for checks entered by hand before the DV pull. */
   bankPayee: string;
   amount: number;
+  /** `dvId:checkNo`, used to mark a released check as on hand. */
+  key?: string;
+  /** At the count cutoff: an unreleased check is shown only; a released one counts when it is on hand. */
+  status: PcfRfCheckStatus | null;
+  isOnHand: boolean;
 };
+
+export type PcfRfCheckStatus = "UNRELEASED" | "RELEASED";
+export type PcfRfCountResult = "BALANCED" | "SHORTAGE" | "OVERAGE";
 
 /** Outstanding PCV (petty cash) or RF (revolving fund). */
 export type PcfRfCountSheetVoucherItem = {
@@ -45,6 +53,11 @@ export type PcfRfCountSheetVoucherItem = {
   amount: number;
 };
 
+/** Why a count is made (decision 2026-11-28, round 2). */
+export type PcfRfCountPurpose = "REGULAR" | "SURPRISE" | "TURNOVER" | "CLOSURE";
+export type PcfRfSettlementStatus = "NOT_REQUIRED" | "UNSETTLED" | "PARTIAL" | "SETTLED";
+export type PcfRfSettlementDocument = { type: string; module: string; id: string; documentNo: string; status: string; amount: number };
+
 export type PcfRfCountSheetRecord = {
   id: string;
   sheetNo: string;
@@ -52,6 +65,22 @@ export type PcfRfCountSheetRecord = {
   countDate: string;
   countTime: string;
   fundType: PcfRfCountSheetFundType;
+  fundId: string | null;
+  fundCode: string | null;
+  fundName: string | null;
+  currencyCode: string | null;
+  /** Count cutoff (Date and Time of Count, Manila time). */
+  countedAt: string | null;
+  totalEligibleItems: number;
+  totalFundAccountedFor: number;
+  countResult: PcfRfCountResult | null;
+  countPurpose: PcfRfCountPurpose;
+  incomingCustodianPartyId: string | null;
+  incomingCustodianName: string | null;
+  /** Derived from the posted documents linked to the sheet; the count result never changes. */
+  settlementStatus: PcfRfSettlementStatus;
+  settledAmount: number;
+  settlementDocuments: PcfRfSettlementDocument[];
   custodianPartyId: string | null;
   /** Custodian code and name as saved on the sheet. */
   custodianCodeSnapshot: string | null;
@@ -66,6 +95,7 @@ export type PcfRfCountSheetRecord = {
   totalCashAndChecks: number;
   totalOutstandingPcvs: number;
   actualPettyCashOnHand: number;
+  settlementAdjustmentAmount?: number;
   authorizedFundAmount: number;
   overShortAmount: number;
   status: PcfRfCountSheetStatus;
@@ -85,7 +115,10 @@ export type PcfRfCountSheetRecord = {
   updatedAt?: string | null;
 };
 
-/** The authorized fund amount is entered on the sheet; the sheet number comes from the fund type's sequence. */
+/**
+ * The counted fund gives the custodian, responsibility center, currency and authorized amount (decision 2026-11-28);
+ * the sheet number comes from the fund type's sequence.
+ */
 export type PcfRfCountSheetFormValues = {
   id?: string;
   sheetNo: string;
@@ -93,6 +126,15 @@ export type PcfRfCountSheetFormValues = {
   /** 24-hour HH:mm from the time picker. */
   countTime: string;
   fundType: PcfRfCountSheetFundType;
+  fundId: string;
+  fundCode: string;
+  fundName: string;
+  countPurpose: PcfRfCountPurpose;
+  /** TURNOVER only: the employee who takes over the fund. */
+  incomingCustodianPartyId: string;
+  incomingCustodianName: string;
+  /** Released checks the counter found on hand (`dvId:checkNo`). */
+  onHandCheckKeys: string[];
   custodianPartyId: string;
   custodianCodeSnapshot: string;
   custodianNameSnapshot: string;
@@ -101,6 +143,7 @@ export type PcfRfCountSheetFormValues = {
   responsibilityCenterName: string;
   remarks: string;
   attachments: TransactionAttachment[];
+  settlementAdjustmentAmount?: number;
   authorizedFundAmount: number;
   status: PcfRfCountSheetFormStatus;
   denominations: PcfRfCountSheetDenominationItem[];
@@ -114,24 +157,23 @@ export type PcfRfCountSheetDuplicate = {
   status: string;
 };
 
-/** Totals shown while editing; the server recomputes them on save. */
+/** Imprest reconciliation shown while editing; the server recomputes it on save. */
 export type PcfRfCountSheetTotals = {
   totalCashOnHand: number;
+  /** Shown only: unreleased checks are not fund money yet. */
   totalUnreleasedChecks: number;
-  totalCashAndChecks: number;
   totalOutstandingPcvs: number;
-  actualPettyCashOnHand: number;
+  /** Released checks found on hand. */
+  totalEligibleItems: number;
+  totalFundAccountedFor: number;
+  settlementAdjustmentAmount?: number;
+  authorizedFundAmount: number;
   overShortAmount: number;
-};
-
-export type PcfRfCountSheetCustodianOption = {
-  value: string;
-  name: string;
-  label: string;
+  countResult: PcfRfCountResult;
 };
 
 export type PcfRfCountSheetFormErrors = Partial<
-  Record<"sheetNo" | "countDate" | "countTime" | "custodianPartyId" | "fundType" | "authorizedFundAmount" | "denominations", string>
+  Record<"sheetNo" | "countDate" | "countTime" | "fundId" | "fundType" | "denominations" | "incomingCustodianPartyId", string>
 >;
 
 /** Everything the print view needs, whether it renders a saved record or an unsaved form. */
@@ -186,6 +228,8 @@ export type PcfRfCountSheetReportData = {
   totalCashAndChecks: string;
   totalOutstandingVouchers: string;
   actualFundOnHand: string;
+  settlementAdjustmentAmount: string;
+  reconciliationBasis: string;
   authorizedFundAmount: string;
   overShortAmount: string;
   preparedByName: string;

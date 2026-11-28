@@ -123,6 +123,9 @@ export async function createCashVoucherApi(payload: {
   paymentDueDate?: string;
   referenceNo?: string;
   cashAdvanceReimbursementId?: string;
+  /** Fund this voucher establishes or increases (Copy From Fund). */
+  fundId?: string;
+  fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
   voucherReferenceNo?: string;
   invoiceReferenceNo?: string;
   paymentMethod?: string;
@@ -202,6 +205,9 @@ export async function updateCashVoucherApi(
     paymentDueDate?: string;
     referenceNo?: string;
     cashAdvanceReimbursementId?: string;
+    /** Fund this voucher establishes or increases (Copy From Fund). */
+    fundId?: string;
+    fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
     voucherReferenceNo?: string;
     invoiceReferenceNo?: string;
     paymentMethod?: string;
@@ -360,6 +366,8 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
     projectName: record.projectName ?? "",
     sourceModule: isPaymentVoucherSourceModule(record.sourceModule) ? record.sourceModule : "",
     cashAdvanceReimbursementId: record.cashAdvanceReimbursementId ?? undefined,
+    fundId: record.fundId ?? undefined,
+    fundSourcePurpose: record.fundSourcePurpose ?? undefined,
     remarks: record.remarks ?? "",
     status: mapCashVoucherStatusFromApi(record.status),
     taxDetails: createApiTaxDetails(displayAmount),

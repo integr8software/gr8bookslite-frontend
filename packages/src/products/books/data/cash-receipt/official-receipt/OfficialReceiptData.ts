@@ -216,6 +216,12 @@ export function applyCopyFromRecordToOfficialReceiptForm(
 
   return {
     ...currentValues,
+    serviceInvoiceId: record.fundId || record.pcfRfCountSheetId ? undefined : currentValues.serviceInvoiceId,
+    fundId: record.fundId ?? null,
+    fundReturnPurpose: record.fundReturnPurpose ?? null,
+    pcfRfCountSheetId: record.pcfRfCountSheetId ?? null,
+    settlementAccountCode: record.settlementAccountCode ?? (currentValues.pcfRfCountSheetId ? "" : currentValues.settlementAccountCode),
+    settlementAccountTitle: record.settlementAccountTitle ?? (currentValues.pcfRfCountSheetId ? "" : currentValues.settlementAccountTitle),
     bankName: record.bankName || lineEntries[0]?.bankName || currentValues.bankName,
     checkDate: record.checkDate || lineEntries[0]?.checkDate || currentValues.checkDate,
     checkNo: record.checkNo || lineEntries[0]?.checkNo || currentValues.checkNo,
@@ -304,6 +310,9 @@ export function applyCopyFromRecordsToOfficialReceiptForm(
 
   return {
     ...currentValues,
+    fundId: null,
+    fundReturnPurpose: null,
+    pcfRfCountSheetId: null,
     bankName: firstRecord.bankName || lineEntries[0]?.bankName || currentValues.bankName,
     checkDate: firstRecord.checkDate || lineEntries[0]?.checkDate || currentValues.checkDate,
     checkNo: firstRecord.checkNo || lineEntries[0]?.checkNo || currentValues.checkNo,

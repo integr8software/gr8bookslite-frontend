@@ -26,12 +26,19 @@ import type {
 
 import type {
   CreateFundMaintenanceDto,
+  FundBalanceResponseDto,
+  FundCloseDto,
+  FundHistoryResponseDto,
   FundMaintenanceContainerResponseDto,
   FundMaintenanceControllerFindAllV1Params,
   FundMaintenanceControllerFindOptionsV1Params,
   FundMaintenanceControllerGetAuditTrailV1Params,
+  FundMaintenanceControllerGetBalanceV1Params,
+  FundMaintenanceControllerGetHistoryV1Params,
   FundMaintenanceListResponseDto,
   FundMaintenanceOptionsResponseDto,
+  FundResponsibilityCenterReassignDto,
+  FundTurnoverDto,
   SaveFundMaintenanceResponseDto,
   UpdateFundMaintenanceDto,
   UpdateFundMaintenanceStatusDto
@@ -309,6 +316,206 @@ export function useFundMaintenanceControllerFindOptionsV1<TData = Awaited<Return
 
 
 /**
+ * @summary Get the fund balance as of a cutoff (default now)
+ */
+export const fundMaintenanceControllerGetBalanceV1 = (
+    id: string,
+    params?: FundMaintenanceControllerGetBalanceV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<FundBalanceResponseDto>(
+      {url: `/api/v1/maintenance/fund-maintenance/${id}/balance`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getFundMaintenanceControllerGetBalanceV1QueryKey = (id: string,
+    params?: FundMaintenanceControllerGetBalanceV1Params,) => {
+    return [
+    `/api/v1/maintenance/fund-maintenance/${id}/balance`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getFundMaintenanceControllerGetBalanceV1QueryOptions = <TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError = unknown>(id: string,
+    params?: FundMaintenanceControllerGetBalanceV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFundMaintenanceControllerGetBalanceV1QueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>> = ({ signal }) => fundMaintenanceControllerGetBalanceV1(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type FundMaintenanceControllerGetBalanceV1QueryResult = NonNullable<Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>>
+export type FundMaintenanceControllerGetBalanceV1QueryError = unknown
+
+
+export function useFundMaintenanceControllerGetBalanceV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError = unknown>(
+ id: string,
+    params: undefined |  FundMaintenanceControllerGetBalanceV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>,
+          TError,
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFundMaintenanceControllerGetBalanceV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError = unknown>(
+ id: string,
+    params?: FundMaintenanceControllerGetBalanceV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>,
+          TError,
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFundMaintenanceControllerGetBalanceV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError = unknown>(
+ id: string,
+    params?: FundMaintenanceControllerGetBalanceV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the fund balance as of a cutoff (default now)
+ */
+
+export function useFundMaintenanceControllerGetBalanceV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError = unknown>(
+ id: string,
+    params?: FundMaintenanceControllerGetBalanceV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetBalanceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getFundMaintenanceControllerGetBalanceV1QueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get the fund history: cash movements with a running balance, custodian periods and counts
+ */
+export const fundMaintenanceControllerGetHistoryV1 = (
+    id: string,
+    params?: FundMaintenanceControllerGetHistoryV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<FundHistoryResponseDto>(
+      {url: `/api/v1/maintenance/fund-maintenance/${id}/history`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getFundMaintenanceControllerGetHistoryV1QueryKey = (id: string,
+    params?: FundMaintenanceControllerGetHistoryV1Params,) => {
+    return [
+    `/api/v1/maintenance/fund-maintenance/${id}/history`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getFundMaintenanceControllerGetHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError = unknown>(id: string,
+    params?: FundMaintenanceControllerGetHistoryV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFundMaintenanceControllerGetHistoryV1QueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>> = ({ signal }) => fundMaintenanceControllerGetHistoryV1(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type FundMaintenanceControllerGetHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>>
+export type FundMaintenanceControllerGetHistoryV1QueryError = unknown
+
+
+export function useFundMaintenanceControllerGetHistoryV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError = unknown>(
+ id: string,
+    params: undefined |  FundMaintenanceControllerGetHistoryV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFundMaintenanceControllerGetHistoryV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError = unknown>(
+ id: string,
+    params?: FundMaintenanceControllerGetHistoryV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFundMaintenanceControllerGetHistoryV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError = unknown>(
+ id: string,
+    params?: FundMaintenanceControllerGetHistoryV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the fund history: cash movements with a running balance, custodian periods and counts
+ */
+
+export function useFundMaintenanceControllerGetHistoryV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError = unknown>(
+ id: string,
+    params?: FundMaintenanceControllerGetHistoryV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getFundMaintenanceControllerGetHistoryV1QueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Get fund details by ID
  */
 export const fundMaintenanceControllerFindOneV1 = (
@@ -565,7 +772,7 @@ export function useFundMaintenanceControllerGetAuditTrailV1<TData = Awaited<Retu
 
 
 /**
- * @summary Suspend an active fund or reactivate a suspended fund
+ * @summary Suspend, reactivate, initiate or cancel the closure of a fund
  */
 export const fundMaintenanceControllerUpdateStatusV1 = (
     id: string,
@@ -616,7 +823,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FundMaintenanceControllerUpdateStatusV1MutationError = unknown
 
     /**
- * @summary Suspend an active fund or reactivate a suspended fund
+ * @summary Suspend, reactivate, initiate or cancel the closure of a fund
  */
 export const useFundMaintenanceControllerUpdateStatusV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerUpdateStatusV1>>, TError,{id: string;data: UpdateFundMaintenanceStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -627,4 +834,196 @@ export const useFundMaintenanceControllerUpdateStatusV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getFundMaintenanceControllerUpdateStatusV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Complete a custodian turnover from an approved, settled TURNOVER count sheet
+ */
+export const fundMaintenanceControllerTurnoverV1 = (
+    id: string,
+    fundTurnoverDto: FundTurnoverDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveFundMaintenanceResponseDto>(
+      {url: `/api/v1/maintenance/fund-maintenance/${id}/turnover`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: fundTurnoverDto, signal
+    },
+      options);
+    }
+
+
+
+export const getFundMaintenanceControllerTurnoverV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerTurnoverV1>>, TError,{id: string;data: FundTurnoverDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerTurnoverV1>>, TError,{id: string;data: FundTurnoverDto}, TContext> => {
+
+const mutationKey = ['fundMaintenanceControllerTurnoverV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fundMaintenanceControllerTurnoverV1>>, {id: string;data: FundTurnoverDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  fundMaintenanceControllerTurnoverV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FundMaintenanceControllerTurnoverV1MutationResult = NonNullable<Awaited<ReturnType<typeof fundMaintenanceControllerTurnoverV1>>>
+    export type FundMaintenanceControllerTurnoverV1MutationBody = FundTurnoverDto
+    export type FundMaintenanceControllerTurnoverV1MutationError = unknown
+
+    /**
+ * @summary Complete a custodian turnover from an approved, settled TURNOVER count sheet
+ */
+export const useFundMaintenanceControllerTurnoverV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerTurnoverV1>>, TError,{id: string;data: FundTurnoverDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof fundMaintenanceControllerTurnoverV1>>,
+        TError,
+        {id: string;data: FundTurnoverDto},
+        TContext
+      > => {
+      return useMutation(getFundMaintenanceControllerTurnoverV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Close a fund being closed once its final count is settled and its cash returned
+ */
+export const fundMaintenanceControllerCloseV1 = (
+    id: string,
+    fundCloseDto: FundCloseDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveFundMaintenanceResponseDto>(
+      {url: `/api/v1/maintenance/fund-maintenance/${id}/close`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: fundCloseDto, signal
+    },
+      options);
+    }
+
+
+
+export const getFundMaintenanceControllerCloseV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerCloseV1>>, TError,{id: string;data: FundCloseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerCloseV1>>, TError,{id: string;data: FundCloseDto}, TContext> => {
+
+const mutationKey = ['fundMaintenanceControllerCloseV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fundMaintenanceControllerCloseV1>>, {id: string;data: FundCloseDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  fundMaintenanceControllerCloseV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FundMaintenanceControllerCloseV1MutationResult = NonNullable<Awaited<ReturnType<typeof fundMaintenanceControllerCloseV1>>>
+    export type FundMaintenanceControllerCloseV1MutationBody = FundCloseDto
+    export type FundMaintenanceControllerCloseV1MutationError = unknown
+
+    /**
+ * @summary Close a fund being closed once its final count is settled and its cash returned
+ */
+export const useFundMaintenanceControllerCloseV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerCloseV1>>, TError,{id: string;data: FundCloseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof fundMaintenanceControllerCloseV1>>,
+        TError,
+        {id: string;data: FundCloseDto},
+        TContext
+      > => {
+      return useMutation(getFundMaintenanceControllerCloseV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Reassign the fund to another responsibility center (audited; history keeps its snapshots)
+ */
+export const fundMaintenanceControllerReassignResponsibilityCenterV1 = (
+    id: string,
+    fundResponsibilityCenterReassignDto: FundResponsibilityCenterReassignDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveFundMaintenanceResponseDto>(
+      {url: `/api/v1/maintenance/fund-maintenance/${id}/responsibility-center`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: fundResponsibilityCenterReassignDto, signal
+    },
+      options);
+    }
+
+
+
+export const getFundMaintenanceControllerReassignResponsibilityCenterV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerReassignResponsibilityCenterV1>>, TError,{id: string;data: FundResponsibilityCenterReassignDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerReassignResponsibilityCenterV1>>, TError,{id: string;data: FundResponsibilityCenterReassignDto}, TContext> => {
+
+const mutationKey = ['fundMaintenanceControllerReassignResponsibilityCenterV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fundMaintenanceControllerReassignResponsibilityCenterV1>>, {id: string;data: FundResponsibilityCenterReassignDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  fundMaintenanceControllerReassignResponsibilityCenterV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FundMaintenanceControllerReassignResponsibilityCenterV1MutationResult = NonNullable<Awaited<ReturnType<typeof fundMaintenanceControllerReassignResponsibilityCenterV1>>>
+    export type FundMaintenanceControllerReassignResponsibilityCenterV1MutationBody = FundResponsibilityCenterReassignDto
+    export type FundMaintenanceControllerReassignResponsibilityCenterV1MutationError = unknown
+
+    /**
+ * @summary Reassign the fund to another responsibility center (audited; history keeps its snapshots)
+ */
+export const useFundMaintenanceControllerReassignResponsibilityCenterV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerReassignResponsibilityCenterV1>>, TError,{id: string;data: FundResponsibilityCenterReassignDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof fundMaintenanceControllerReassignResponsibilityCenterV1>>,
+        TError,
+        {id: string;data: FundResponsibilityCenterReassignDto},
+        TContext
+      > => {
+      return useMutation(getFundMaintenanceControllerReassignResponsibilityCenterV1MutationOptions(options), queryClient);
     }

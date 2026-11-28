@@ -269,9 +269,12 @@ export function createPcfRfCountSheetReportData(
     actualFundLabel: labels.actual,
     totalCashOnHand: peso(data.totalCashOnHand),
     totalUnreleasedChecks: peso(data.totalUnreleasedChecks),
-    totalCashAndChecks: formatAmount(data.totalCashAndChecks),
+    // Checks on hand: released replenishment checks the counter found, counted toward the fund.
+    totalCashAndChecks: formatAmount(data.totalEligibleItems),
     totalOutstandingVouchers: formatAmount(data.totalOutstandingPcvs),
-    actualFundOnHand: formatAmount(data.actualPettyCashOnHand),
+    actualFundOnHand: formatAmount(data.totalFundAccountedFor),
+    settlementAdjustmentAmount: formatAmount(data.settlementAdjustmentAmount ?? 0),
+    reconciliationBasis: formatAmount(data.authorizedFundAmount + (data.settlementAdjustmentAmount ?? 0)),
     authorizedFundAmount: formatAmount(data.authorizedFundAmount),
     overShortAmount: isShort ? `(${formatAmount(Math.abs(data.overShortAmount))})` : formatAmount(data.overShortAmount),
     // Prepared By is the user who created the sheet and Approved By the approver; Witnessed By is signed on paper.
@@ -301,28 +304,37 @@ export function createPcfRfCountSheetSampleReportData(fundType: PcfRfCountSheetF
       countDate: "2026-09-22",
       countTime: "14:00",
       fundType,
+      fundId: "1",
+      fundCode: fundType === "REVOLVING_FUND" ? "RFF-000001" : "PCF-000001",
+      fundName: fundType === "REVOLVING_FUND" ? "Operations Revolving Fund" : "Head Office Petty Cash",
+      countPurpose: "REGULAR",
+      incomingCustodianPartyId: "",
+      incomingCustodianName: "",
+      onHandCheckKeys: [],
       custodianCodeSnapshot: "EMP-0001",
       custodianNameSnapshot: "Juan Dela Cruz",
       responsibilityCenterId: "1",
       responsibilityCenterCode: "RC-ADM",
       responsibilityCenterName: "Administration",
       remarks: "Cash on hand is in order and ready for replenishment.",
-      authorizedFundAmount: 5000,
+      authorizedFundAmount: 5600,
       status: "APPROVED",
       denominations,
       checks: [
-        { dvId: "1", dvNo: "DV-000014", checkDate: "2026-09-20", bankName: "BDO", checkNo: "0012345", payee: "ABC Supplies", bankPayee: "", amount: 810 },
+        { dvId: "1", dvNo: "DV-000014", checkDate: "2026-09-20", bankName: "BDO", checkNo: "0012345", payee: "ABC Supplies", bankPayee: "", amount: 810, status: "UNRELEASED", isOnHand: false },
       ],
       vouchers: [
         { sourceModule: voucherPrefix, sourceId: "1", voucherNo: `${voucherPrefix}-000031`, date: "2026-09-19", payee: "Grab", particulars: "Transportation", amount: 450 },
         { sourceModule: voucherPrefix, sourceId: "2", voucherNo: `${voucherPrefix}-000032`, date: "2026-09-21", payee: "7-Eleven", particulars: "Office snacks", amount: 250 },
       ],
+      // Imprest sample: cash 4,910 + outstanding 700 = 5,610 against the 5,600 fund (over 10); the unreleased check is not added.
       totalCashOnHand: 4910,
       totalUnreleasedChecks: 810,
-      totalCashAndChecks: 5720,
       totalOutstandingPcvs: 700,
-      actualPettyCashOnHand: 5020,
-      overShortAmount: 20,
+      totalEligibleItems: 0,
+      totalFundAccountedFor: 5610,
+      overShortAmount: 10,
+      countResult: "OVERAGE",
       preparedBy: "Maria Santos",
       preparedAt: "2026-09-22T06:00:00.000Z",
       approvedBy: "Jose Rizal",
@@ -378,14 +390,13 @@ export function createPcfRfCountSheetAfterItemsHtml(data: PcfRfCountSheetReportD
   </style>
   <div class="prcs-after">
     <div class="prcs-section">
-      <div class="prcs-title">B. UNRELEASED CHECKS</div>
+      <div class="prcs-title">B. CHECKS (UNRELEASED CHECKS ARE SHOWN ONLY)</div>
       <table class="prcs-table">
         <thead><tr><th style="width:96px">Date</th><th style="width:96px">DV No.</th><th>Bank</th><th style="width:80px">Check No.</th><th>Payee</th><th class="right" style="width:96px">Amt. (₱)</th></tr></thead>
         <tbody>${rows(data.checks, [{ key: "checkDate" }, { key: "dvNo" }, { key: "bankName" }, { key: "checkNo" }, { key: "payee" }, { key: "amount", align: "right" }], "None")}</tbody>
-        ${totalRow("Total Unreleased Checks", 5, data.totalUnreleasedChecks)}
+        ${totalRow("Total Unreleased Checks (not counted)", 5, data.totalUnreleasedChecks)}
       </table>
     </div>
-    <div class="prcs-ribbon"><strong>TOTAL CASH &amp; UNRELEASED CHECKS (A + B)</strong><span>₱${escapeHtml(data.totalCashAndChecks)}</span></div>
     <div class="prcs-section">
       <div class="prcs-title">${escapeHtml(data.outstandingSectionTitle)}</div>
       <table class="prcs-table">
@@ -398,10 +409,13 @@ export function createPcfRfCountSheetAfterItemsHtml(data: PcfRfCountSheetReportD
       <div class="prcs-section">
         <div class="prcs-title">D. SUMMARY</div>
         <table class="prcs-table prcs-summary"><tbody>
-          <tr><td>Total Cash &amp; Unreleased Checks</td><td class="right">${escapeHtml(data.totalCashAndChecks)}</td></tr>
+          <tr><td>Cash on Hand</td><td class="right">${escapeHtml(data.totalCashOnHand)}</td></tr>
           <tr><td>${escapeHtml(data.outstandingLessLabel)}</td><td class="right">${escapeHtml(data.totalOutstandingVouchers)}</td></tr>
+          <tr><td>Add: Checks on Hand</td><td class="right">${escapeHtml(data.totalCashAndChecks)}</td></tr>
           <tr class="prcs-highlight"><td>${escapeHtml(data.actualFundLabel)}</td><td class="right prcs-strong">${escapeHtml(data.actualFundOnHand)}</td></tr>
           <tr><td>Authorized Fund Amount</td><td class="right">${escapeHtml(data.authorizedFundAmount)}</td></tr>
+          <tr><td>Prior Posted Settlements</td><td class="right">${escapeHtml(data.settlementAdjustmentAmount)}</td></tr>
+          <tr><td>Reconciliation Basis</td><td class="right">${escapeHtml(data.reconciliationBasis)}</td></tr>
           <tr class="prcs-total"><td>Over (Short)</td><td class="right prcs-strong">${escapeHtml(data.overShortAmount)}</td></tr>
         </tbody></table>
       </div>

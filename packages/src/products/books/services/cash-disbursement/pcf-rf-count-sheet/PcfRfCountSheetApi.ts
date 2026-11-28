@@ -1,16 +1,13 @@
 "use client";
 
 import { currencyDenominationControllerListV1 } from "@gr8books/frontend/shared/generated/api/currency-denominations/currency-denominations";
-import { partyMaintenanceControllerFindOptionsV1 } from "@gr8books/frontend/shared/generated/api/party-maintenance/party-maintenance";
 import {
   pcfRfCountSheetControllerCreateV1,
   pcfRfCountSheetControllerDeleteV1,
   pcfRfCountSheetControllerFindAllV1,
   pcfRfCountSheetControllerFindDuplicatesV1,
   pcfRfCountSheetControllerFindOneV1,
-  pcfRfCountSheetControllerFindOutstandingVouchersV1,
-  pcfRfCountSheetControllerFindUnreleasedChecksV1,
-  pcfRfCountSheetControllerGetCustodianDefaultV1,
+  pcfRfCountSheetControllerFindSourcesV1,
   pcfRfCountSheetControllerSuggestSheetNumberV1,
   pcfRfCountSheetControllerUpdateStatusV1,
   pcfRfCountSheetControllerUpdateV1,
@@ -24,7 +21,6 @@ import type {
 import { createPcfRfCountSheetPayload, mapPcfRfCountSheetRecord } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 import type {
   PcfRfCountSheetCheckItem,
-  PcfRfCountSheetCustodianOption,
   PcfRfCountSheetDuplicate,
   PcfRfCountSheetFormValues,
   PcfRfCountSheetFundType,
@@ -87,21 +83,29 @@ export async function fetchPcfRfSuggestedSheetNumber(fundType: PcfRfCountSheetFu
 }
 
 /** The employee party linked to the logged-in user, if any. */
-export async function fetchPcfRfCustodianDefault(): Promise<PcfRfCountSheetCustodianOption | null> {
-  const result = await pcfRfCountSheetControllerGetCustodianDefaultV1();
-  return result.partyId ? { value: result.partyId, name: result.partyName ?? "", label: result.partyCode ?? "" } : null;
-}
-
-export async function fetchPcfRfCustodianOptions(): Promise<PcfRfCountSheetCustodianOption[]> {
-  const response = await partyMaintenanceControllerFindOptionsV1(EmployeePartyType);
-  return response.parties.map((party) => ({ value: party.id, name: party.name, label: party.partyCodeNo }));
-}
-
-export async function fetchPcfRfUnreleasedChecks(custodianPartyId: string): Promise<{ records: PcfRfCountSheetCheckItem[]; total: number }> {
-  const response = await pcfRfCountSheetControllerFindUnreleasedChecksV1({ custodianPartyId });
+/** What the count reconciles for one fund at the Date and Time of Count: authorized amount, outstanding vouchers and checks. */
+export async function fetchPcfRfCountSheetSources(
+  fundId: string,
+  countDate: string,
+  countTime: string,
+): Promise<{
+  settlementAdjustmentAmount: number;
+  authorizedAmount: number;
+  currencyCode: string;
+  checks: PcfRfCountSheetCheckItem[];
+  vouchers: PcfRfCountSheetVoucherItem[];
+  unreleasedCheckTotal: number;
+  outstandingVoucherTotal: number;
+}> {
+  const response = await pcfRfCountSheetControllerFindSourcesV1({ fundId, countDate, countTime });
   return {
-    total: response.total,
-    records: response.records.map((check) => ({
+    settlementAdjustmentAmount: response.settlementAdjustmentAmount,
+    authorizedAmount: response.authorizedAmount,
+    currencyCode: response.currencyCode,
+    unreleasedCheckTotal: response.unreleasedCheckTotal,
+    outstandingVoucherTotal: response.outstandingVoucherTotal,
+    checks: response.checks.map((check) => ({
+      key: check.key,
       dvId: check.dvId,
       dvNo: check.dvNo,
       checkDate: check.date ?? null,
@@ -110,18 +114,10 @@ export async function fetchPcfRfUnreleasedChecks(custodianPartyId: string): Prom
       payee: check.payee,
       bankPayee: "",
       amount: check.amount,
+      status: check.status,
+      isOnHand: false,
     })),
-  };
-}
-
-export async function fetchPcfRfOutstandingVouchers(
-  fundType: PcfRfCountSheetFundType,
-  custodianPartyId: string,
-): Promise<{ records: PcfRfCountSheetVoucherItem[]; total: number }> {
-  const response = await pcfRfCountSheetControllerFindOutstandingVouchersV1({ fundType, custodianPartyId });
-  return {
-    total: response.total,
-    records: response.records.map((voucher) => ({
+    vouchers: response.vouchers.map((voucher) => ({
       sourceModule: voucher.sourceModule,
       sourceId: voucher.id,
       voucherNo: voucher.voucherNo,

@@ -76,6 +76,9 @@ export type CollectionReceiptLineEntry = {
 };
 
 export type CollectionReceiptFormValues = {
+  fundId?: string | null;
+  fundReturnPurpose?: "DECREASE" | "CLOSURE" | null;
+  pcfRfCountSheetId?: string | null;
   discountAmount?: number;
   receiptNo: string;
   transactionNo?: string;
@@ -125,6 +128,11 @@ export type CollectionReceiptSourceReference = {
 };
 
 export type CollectionReceiptCopyFromRecord = AppCopyFromRecord & {
+  fundId?: string | null;
+  fundReturnPurpose?: "DECREASE" | "CLOSURE" | null;
+  pcfRfCountSheetId?: string | null;
+  settlementAccountCode?: string;
+  settlementAccountTitle?: string;
   accountId?: string;
   cashAdvanceRefundNo?: string;
   cashAdvanceRefundId?: string;

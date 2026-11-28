@@ -222,6 +222,9 @@ export function mapApiCollectionReceipt(receipt: CollectionReceiptResponseDto): 
 
 function createFormValuesFromApi(receipt: CollectionReceiptResponseDto): CollectionReceiptFormValues {
   return {
+    fundId: receipt.fundId,
+    fundReturnPurpose: receipt.fundReturnPurpose,
+    pcfRfCountSheetId: receipt.pcfRfCountSheetId,
     discountAmount: receipt.discountAmount,
     currency: receipt.currency,
     customerName: receipt.customerName,
@@ -297,6 +300,9 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
   const referenceNo = cleanOptional(syncedValues.referenceNo);
 
   return {
+    fundId: syncedValues.fundId ?? null,
+    fundReturnPurpose: syncedValues.fundReturnPurpose ?? null,
+    pcfRfCountSheetId: syncedValues.pcfRfCountSheetId ?? null,
     billToName: cleanOptional(syncedValues.customerName),
     branchUnitId: branchUnitId ?? undefined,
     currency: currencyCode,

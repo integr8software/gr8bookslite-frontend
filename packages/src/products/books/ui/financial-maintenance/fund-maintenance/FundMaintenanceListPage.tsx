@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, CirclePause, Hourglass, List, Plus } from "lucide-react";
+import { Archive, CheckCircle2, CirclePause, Hourglass, List, Plus } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   FundClassificationFilterOptions,
@@ -98,13 +98,14 @@ export function FundMaintenanceListPage() {
       />
       <ModuleStatisticCards
         compact
-        className="!gap-3 xl:grid-cols-4"
+        className="!gap-3 xl:grid-cols-5"
         isLoading={loading}
         items={[
           { icon: List, label: "Total Funds", value: statistics?.totalFunds ?? 0, summary: "All funds in this branch" },
           { icon: CheckCircle2, label: "Active Funds", value: statistics?.activeFunds ?? 0, summary: "Available for expenditure" },
           { icon: Hourglass, label: "Pending", value: statistics?.pendingFundingFunds ?? 0, summary: "Awaiting establishment payment" },
           { icon: CirclePause, label: "Suspended Funds", value: statistics?.suspendedFunds ?? 0, summary: "No new expenditure" },
+          { icon: Archive, label: "For Closure", value: statistics?.forClosureFunds ?? 0, summary: "Being reconciled and returned" },
         ]}
       />
       <div className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
@@ -160,6 +161,7 @@ export function FundMaintenanceListPage() {
           mode={drawer.mode}
           record={drawer.record}
           branchUnitId={activeBranchId ?? null}
+          canUpdate={Boolean(permissions?.canUpdate)}
           onClose={() => setDrawer(null)}
           onSaved={() => {
             setDrawer(null);

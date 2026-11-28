@@ -307,6 +307,9 @@ export type CashVoucherRecord = {
   sourceModule: PaymentVoucherSourceModule | "";
   /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
   cashAdvanceReimbursementId?: string;
+  /** Fund this voucher establishes or increases (Copy From Fund). */
+  fundId?: string;
+  fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
   voucherReferenceNo: string;
   invoiceReferenceNo: string;
   paymentDueDate: string;
@@ -370,6 +373,9 @@ export type CashVoucherFormValues = {
   sourceModule: PaymentVoucherSourceModule | "";
   /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
   cashAdvanceReimbursementId?: string;
+  /** Fund this voucher establishes or increases (Copy From Fund). */
+  fundId?: string;
+  fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
   voucherReferenceNo: string;
   invoiceReferenceNo: string;
   paymentDueDate: string;

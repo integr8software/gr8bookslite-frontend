@@ -261,6 +261,11 @@ export type PettyCashVoucherItemColumnId = Exclude<
 >;
 
 export type PettyCashVoucherFormValues = {
+  /** Fund the voucher is paid from (decision 2026-11-28); the custodian comes from the fund. */
+  fundId: string;
+  fundCode: string;
+  fundName: string;
+  custodianName: string;
   transactionNo: string;
   documentDate: string;
   status: PettyCashVoucherFormStatus;
@@ -297,6 +302,13 @@ export type PettyCashVoucherAccountingColumnId = Exclude<keyof PettyCashVoucherA
 
 export type PettyCashVoucherRecord = {
   id: string;
+  fundId?: string;
+  fundCode?: string;
+  fundName?: string;
+  custodianName?: string;
+  /** Release Cash: when the custodian handed out the cash. Only released vouchers reduce the fund. */
+  releasedAt?: string | null;
+  closedAt?: string | null;
   branchUnitId?: number | null;
   partyId?: string;
   transactionNo: string;

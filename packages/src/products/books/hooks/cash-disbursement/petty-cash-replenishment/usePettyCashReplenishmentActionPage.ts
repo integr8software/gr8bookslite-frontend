@@ -146,7 +146,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
   const totals = useMemo(() => calculatePettyCashReplenishmentTotals(values.entries), [values.entries]);
   const accountingEntries = useMemo(() => createPettyCashReplenishmentAccountingRows(values.entries), [values.entries]);
-  const selectedPartyCode = values.partyCode.trim();
   const pettyCashVoucherCandidatesQuery = useQuery({
     queryKey: [
       ...PettyCashVoucherQueryKeys.all,
@@ -154,14 +153,15 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       "petty-cash-replenishment",
       activeCompanyId,
       activeBranchId,
-      selectedPartyCode,
+      values.fundId,
       sourcePcvId,
       sourcePcvNo,
     ],
     queryFn: () =>
       fetchPettyCashVoucherCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: sourcePcvId ? undefined : selectedPartyCode || undefined,
+        // Only released vouchers of the replenishment's fund can be copied.
+        fundId: values.fundId || undefined,
         search: sourcePcvId ? undefined : sourcePcvNo || undefined,
         sourceId: sourcePcvId || undefined,
       }),

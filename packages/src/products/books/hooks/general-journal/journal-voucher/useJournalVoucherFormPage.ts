@@ -1,4 +1,6 @@
 "use client";
+import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDocumentCopyFrom";
+import { getCountSettlementAmounts, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
@@ -105,6 +107,7 @@ export function useJournalVoucherFormPage() {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const mode = getActionMode(pathname);
+  const fundCopyFrom = useFundDocumentCopyFrom();
   const detailQuery = useJournalVoucherDetail(params.recordId);
   const lookupsQuery = useJournalVoucherLookups();
   const partyStore = usePartyManagementStore();
@@ -1104,6 +1107,31 @@ export function useJournalVoucherFormPage() {
     isCashAdvanceLiquidation: getJournalVoucherAdvanceClearingLines(displayValues, getJournalVoucherAccountingSourceLines(displayValues)).length > 0,
     addLines,
     clearLines,
+    fundCopyFrom,
+    countSheetCopyRecords: fundCopyFrom.settlements.map(({ sheet, fund }) => {
+      const amount = getCountSettlementAmounts(sheet).unresolved;
+      return { id: sheet.id, source: FundSettlementCopySource, sourceNo: sheet.sheetNo, partyName: fund.custodian.name,
+        currency: fund.currencyCode, amount: amount.toFixed(2), disabled: amount <= 0, disabledReason: "The variance is already allocated to settlement documents." };
+    }),
+    copyFromCountSheet: (ids: string[]) => {
+      const candidate = fundCopyFrom.settlements.find(({ sheet }) => sheet.id === ids[0]);
+      if (!candidate || ids.length !== 1) return;
+      const { sheet, fund } = candidate;
+      const amount = getCountSettlementAmounts(sheet).unresolved;
+      if (amount <= 0) return;
+      if (mode === "add") draft.suspend();
+      setValues((current) => syncJournalVoucherWithGeneratedTaxLines({ ...current,
+        pcfRfCountSheetId: sheet.id, cvId: null, dvId: null, currencyType: fund.currencyCode,
+        remarks: `Settlement of ${sheet.sheetNo}`,
+        sourceDetails: [createJournalVoucherDetail({ accountCode: fund.fundAccount.code, accountTitle: fund.fundAccount.title,
+          maintenanceTypeSource: sheet.countResult === "SHORTAGE" ? "COLLECTION" : "DISBURSEMENT", atcTreatment: "None",
+          particulars: `Settlement of ${sheet.sheetNo}`, referenceNo: sheet.sheetNo,
+          partyCode: fund.custodian.code, partyName: fund.custodian.name, responsibilityCenter: fund.responsibilityCenter.name,
+          debit: sheet.countResult === "OVERAGE" ? amount : 0, credit: sheet.countResult === "SHORTAGE" ? amount : 0,
+          grossAmount: amount, netPayableAmount: amount, vatType: "", atc: "", vatPercent: 0, atcPercent: 0 }), createJournalVoucherDetail()],
+        lines: [],
+      }, taxAccountingContext, true));
+    },
     copyFromPaymentVouchers,
     getCopyFromReleaseMode,
     copyFromRecords,

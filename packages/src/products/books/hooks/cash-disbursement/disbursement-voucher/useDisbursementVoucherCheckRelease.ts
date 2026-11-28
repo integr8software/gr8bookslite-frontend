@@ -1,5 +1,6 @@
 "use client";
 
+import { toManilaDateTimeInputValue } from "@gr8books/frontend/shared/utils/date.util";
 import { useCallback, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -22,7 +23,8 @@ import {
 } from "@gr8books/frontend/products/books/validations/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseValidation";
 import type { DisbursementVoucherCheckReleaseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
-const todayInManila = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+/** Release and clearing keep the time (decision 2026-11-28): the dialog edits a Manila date-time, defaulting to now. */
+const nowInManila = () => toManilaDateTimeInputValue(new Date().toISOString());
 
 /** Check release status for a saved Disbursement Voucher (view mode only). */
 export function useDisbursementVoucherCheckRelease(dvId: string | undefined, defaultReleasedTo: string) {
@@ -41,10 +43,10 @@ export function useDisbursementVoucherCheckRelease(dvId: string | undefined, def
       setForm({
         checkNo: check.checkNo,
         action,
-        releasedAt: check.releasedAt ?? todayInManila(),
+        releasedAt: check.releasedAt ? toManilaDateTimeInputValue(check.releasedAt) : nowInManila(),
         releasedTo: check.releasedTo ?? defaultReleasedTo,
-        recordedReleasedAt: check.releasedAt ?? null,
-        clearedAt: check.clearedAt ?? todayInManila(),
+        recordedReleasedAt: check.releasedAt ? toManilaDateTimeInputValue(check.releasedAt) : null,
+        clearedAt: check.clearedAt ? toManilaDateTimeInputValue(check.clearedAt) : nowInManila(),
         remarks: check.remarks ?? "",
         correctionReason: "",
       });

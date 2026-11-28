@@ -10,18 +10,17 @@ const ValidatedFields = new Set<keyof PcfRfCountSheetFormErrors>([
   "sheetNo",
   "countDate",
   "countTime",
-  "custodianPartyId",
+  "fundId",
   "fundType",
-  "authorizedFundAmount",
   "denominations",
+  "incomingCustodianPartyId",
 ]);
 
 export const PcfRfCountSheetFormSchema = z.object({
   fundType: z.enum(["PETTY_CASH", "REVOLVING_FUND"], { message: "Select Petty Cash or Revolving Fund." }),
   countDate: z.string().trim().min(1, "Enter the date of count."),
   countTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter the time of count."),
-  custodianPartyId: z.string().trim().min(1, "Select a Custodian Name."),
-  authorizedFundAmount: z.number().min(0, "The Authorized Fund Amount cannot be negative."),
+  fundId: z.string().trim().min(1, "Select the fund to count."),
   denominations: z.array(
     z.object({
       denomination: z.number().positive(),
@@ -42,8 +41,8 @@ const ManualSheetNoSchema = z
   .refine((sheetNo) => !sheetNo.includes("TMP-"), "Enter the Sheet No.; a temporary number cannot be submitted.");
 
 /**
- * Same rules as the server: a draft may keep a zero authorized amount, but submitting needs one,
- * and under manual numbering submitting needs a real sheet number.
+ * Same rules as the server: a sheet counts one fund, and under manual numbering submitting needs a real sheet number.
+ * The authorized amount comes from the fund, so it is not entered.
  */
 export function validatePcfRfCountSheetForm(
   values: PcfRfCountSheetFormValues,
@@ -53,11 +52,13 @@ export function validatePcfRfCountSheetForm(
   const schema =
     status === "DRAFT"
       ? PcfRfCountSheetFormSchema
-      : PcfRfCountSheetFormSchema.extend({
-          authorizedFundAmount: z.number().positive("Enter the Authorized Fund Amount."),
-          ...(options.isManualNumbering ? { sheetNo: ManualSheetNoSchema } : {}),
-        });
+      : PcfRfCountSheetFormSchema.extend(options.isManualNumbering ? { sheetNo: ManualSheetNoSchema } : {});
   const result = schema.safeParse(values);
+  // A turnover count names who takes over (decision 2026-11-28, round 2); the server also checks it is a different, active employee.
+  if (result.success && values.countPurpose === "TURNOVER" && !values.incomingCustodianPartyId.trim()) {
+    const message = "Select the incoming custodian for the turnover count.";
+    return { success: false, errors: { incomingCustodianPartyId: message }, message };
+  }
   if (result.success) return { success: true };
   const errors: PcfRfCountSheetFormErrors = {};
   for (const issue of result.error.issues) {

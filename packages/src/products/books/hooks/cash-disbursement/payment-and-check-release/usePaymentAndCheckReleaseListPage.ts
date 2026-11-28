@@ -1,5 +1,6 @@
 "use client";
 
+import { toManilaDateTimeInputValue } from "@gr8books/frontend/shared/utils/date.util";
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type PaginationState } from "@tanstack/react-table";
@@ -38,7 +39,8 @@ import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-prefe
 import type { PaymentAndCheckReleaseRecordDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { isDateInRange } from "@gr8books/frontend/shared/utils/range.util";
 
-const todayInManila = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+/** Release and clearing keep the time (decision 2026-11-28): the dialog edits a Manila date-time, defaulting to now. */
+const nowInManila = () => toManilaDateTimeInputValue(new Date().toISOString());
 
 type CheckStatusForm = DisbursementVoucherCheckReleaseFormValues & { dvId: string };
 
@@ -149,10 +151,10 @@ export function usePaymentAndCheckReleaseListPage() {
       dvId: record.dvId,
       checkNo: record.checkNo,
       action,
-      releasedAt: record.releasedAt ?? todayInManila(),
+      releasedAt: record.releasedAt ? toManilaDateTimeInputValue(record.releasedAt) : nowInManila(),
       releasedTo: record.releasedTo ?? record.payee,
-      recordedReleasedAt: record.releasedAt ?? null,
-      clearedAt: record.clearedAt ?? todayInManila(),
+      recordedReleasedAt: record.releasedAt ? toManilaDateTimeInputValue(record.releasedAt) : null,
+      clearedAt: record.clearedAt ? toManilaDateTimeInputValue(record.clearedAt) : nowInManila(),
       remarks: record.remarks ?? "",
       correctionReason: "",
     });

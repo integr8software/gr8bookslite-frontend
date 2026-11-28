@@ -1,3 +1,4 @@
+import { fromManilaDateTimeInputValue } from "@gr8books/frontend/shared/utils/date.util";
 import type { DisbursementVoucherCheckReleaseFormValues } from "@gr8books/frontend/products/books/validations/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseValidation";
 import type { SetDisbursementVoucherCheckReleaseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
@@ -76,11 +77,11 @@ export function createDisbursementVoucherCheckStatusPayload(form: DisbursementVo
   const correctionReason = form.correctionReason.trim() || undefined;
   switch (form.action) {
     case "release":
-      return { checkNo: form.checkNo, status: "RELEASED", releasedAt: form.releasedAt, releasedTo: form.releasedTo.trim(), remarks };
+      return { checkNo: form.checkNo, status: "RELEASED", releasedAt: fromManilaDateTimeInputValue(form.releasedAt), releasedTo: form.releasedTo.trim(), remarks };
     case "edit":
-      return { checkNo: form.checkNo, status: "RELEASED", releasedAt: form.releasedAt, releasedTo: form.releasedTo.trim(), remarks, correctionReason };
+      return { checkNo: form.checkNo, status: "RELEASED", releasedAt: fromManilaDateTimeInputValue(form.releasedAt), releasedTo: form.releasedTo.trim(), remarks, correctionReason };
     case "clear":
-      return { checkNo: form.checkNo, status: "CLEARED", clearedAt: form.clearedAt, remarks };
+      return { checkNo: form.checkNo, status: "CLEARED", clearedAt: fromManilaDateTimeInputValue(form.clearedAt), remarks };
     case "undo":
       return { checkNo: form.checkNo, status: "UNRELEASED", remarks, correctionReason };
     case "cancel":

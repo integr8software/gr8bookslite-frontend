@@ -42,6 +42,8 @@ import {
   updatePettyCashVoucherStatusApi,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { releasePettyCashVoucherCashApi, undoPettyCashVoucherCashReleaseApi } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 
 export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucherFormMode; onSaved?: () => void } = {}) {
@@ -333,6 +335,30 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     }
   }
 
+  // Release Cash (decision 2026-11-28): only released vouchers reduce the fund's cash.
+  const cashReleaseMutation = useMutation({
+    mutationFn: ({ action, reason }: { action: "release" | "undo"; reason?: string }) =>
+      action === "release" ? releasePettyCashVoucherCashApi(params.recordId!) : undoPettyCashVoucherCashReleaseApi(params.recordId!, reason ?? ""),
+    onSuccess: (updatedRecord, { action }) => {
+      queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      queryClient.setQueryData(PettyCashVoucherQueryKeys.record(params.recordId), updatedRecord);
+      toast.success(action === "release" ? "Cash released to the requestor." : "Cash release undone.");
+    },
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the cash release."));
+    },
+  });
+
+  async function handleCashRelease(action: "release" | "undo", reason?: string) {
+    try {
+      await cashReleaseMutation.mutateAsync({ action, reason });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function handleUpdateStatus(status: PettyCashVoucherStatus, reason?: string) {
     try {
       await updateStatusMutation.mutateAsync({ status, reason });
@@ -419,6 +445,8 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     updateItem,
     updateItems,
     updateStatus: handleUpdateStatus,
+    cashRelease: handleCashRelease,
+    isCashReleasePending: cashReleaseMutation.isPending,
     validate: (status?: PettyCashVoucherStatus) => {
       const nextValues = status ? { ...values, status } : values;
       const errs = nextValues.status === "Draft" ? {} : validatePettyCashVoucherForm(nextValues);

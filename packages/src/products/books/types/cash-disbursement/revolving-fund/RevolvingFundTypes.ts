@@ -191,6 +191,11 @@ export type RevolvingFundItemColumnId = Exclude<
 >;
 
 export type RevolvingFundFormValues = {
+  /** Fund the voucher is paid from (decision 2026-11-28); the custodian comes from the fund. */
+  fundId: string;
+  fundCode: string;
+  fundName: string;
+  custodianName: string;
   transactionNo: string;
   documentDate: string;
   status: RevolvingFundFormStatus;
@@ -227,6 +232,13 @@ export type RevolvingFundAccountingColumnId = Exclude<keyof RevolvingFundAccount
 
 export type RevolvingFundRecord = {
   id: string;
+  fundId?: string;
+  fundCode?: string;
+  fundName?: string;
+  custodianName?: string;
+  /** Release Cash: when the custodian handed out the cash. Only released vouchers reduce the fund. */
+  releasedAt?: string | null;
+  closedAt?: string | null;
   transactionNo: string;
   documentDate: string;
   partyCode: string;

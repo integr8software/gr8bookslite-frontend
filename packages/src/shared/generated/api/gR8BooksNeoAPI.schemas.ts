@@ -6910,7 +6910,7 @@ export type FundMaintenanceResponseDtoStatus = typeof FundMaintenanceResponseDto
 
 
 export const FundMaintenanceResponseDtoStatus = {
-  PENDING_FUNDING: 'PENDING_FUNDING',
+  PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
   CLOSED: 'CLOSED',
@@ -6983,7 +6983,7 @@ export type FundMaintenanceReferenceResponseDtoStatus = typeof FundMaintenanceRe
 
 
 export const FundMaintenanceReferenceResponseDtoStatus = {
-  PENDING_FUNDING: 'PENDING_FUNDING',
+  PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
   CLOSED: 'CLOSED',
@@ -26307,7 +26307,7 @@ export type FundMaintenanceControllerFindAllV1Status = typeof FundMaintenanceCon
 
 
 export const FundMaintenanceControllerFindAllV1Status = {
-  PENDING_FUNDING: 'PENDING_FUNDING',
+  PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
   CLOSED: 'CLOSED',
@@ -26354,7 +26354,7 @@ export type FundMaintenanceControllerFindOptionsV1StatusesItem = typeof FundMain
 
 
 export const FundMaintenanceControllerFindOptionsV1StatusesItem = {
-  PENDING_FUNDING: 'PENDING_FUNDING',
+  PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
   CLOSED: 'CLOSED',

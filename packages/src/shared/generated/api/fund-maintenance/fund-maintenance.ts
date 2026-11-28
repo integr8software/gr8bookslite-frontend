@@ -153,7 +153,7 @@ export function useFundMaintenanceControllerFindAllV1<TData = Awaited<ReturnType
 
 
 /**
- * @summary Create a fund (starts as Pending Funding)
+ * @summary Create a fund (starts as Pending)
  */
 export const fundMaintenanceControllerCreateV1 = (
     createFundMaintenanceDto: CreateFundMaintenanceDto,
@@ -203,7 +203,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FundMaintenanceControllerCreateV1MutationError = unknown
 
     /**
- * @summary Create a fund (starts as Pending Funding)
+ * @summary Create a fund (starts as Pending)
  */
 export const useFundMaintenanceControllerCreateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerCreateV1>>, TError,{data: CreateFundMaintenanceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}

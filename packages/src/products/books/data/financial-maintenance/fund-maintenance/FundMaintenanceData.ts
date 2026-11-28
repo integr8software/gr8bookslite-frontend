@@ -34,5 +34,5 @@ export function applyFundCustodian(draft: FundDraft, custodian: FundCustodianCho
 
 /** Funds that left Pending keep their custodian, center and currency; those change only through a controlled process. */
 export function isFundFundingLocked(record: Fund | undefined) {
-  return Boolean(record && record.status !== "PENDING_FUNDING");
+  return Boolean(record && record.status !== "PENDING");
 }

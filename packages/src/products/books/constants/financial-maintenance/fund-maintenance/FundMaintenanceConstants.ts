@@ -11,7 +11,7 @@ export const FundClassificationLabels: Record<FundClassification, string> = {
 };
 
 export const FundStatusLabels: Record<FundStatus, string> = {
-  PENDING_FUNDING: "Pending Funding",
+  PENDING: "Pending",
   ACTIVE: "Active",
   SUSPENDED: "Suspended",
   CLOSED: "Closed",

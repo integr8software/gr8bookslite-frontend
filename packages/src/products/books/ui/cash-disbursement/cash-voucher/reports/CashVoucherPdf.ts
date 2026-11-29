@@ -1,4 +1,4 @@
-import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 import type { ContentTable, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";

@@ -2,7 +2,7 @@
 import {
   getPaymentVoucherLineSourceKey,
   type PaymentVoucherLineSource,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import type { AccountsPayableVoucherCopyFromCandidate } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
 import type { AdvanceToSupplierCopyFromCandidate } from "@gr8books/frontend/products/books/services/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersApi";
 import type { CashAdvanceCopyFromCandidate, CashAdvanceSettlementCandidate } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";

@@ -4,8 +4,8 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { useServiceInvoiceReceiptCopy } from "@gr8books/frontend/products/books/hooks/cash-receipt/shared/useServiceInvoiceReceiptCopy";
-import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/shared/ReceiptWorkflowTracker";
+import { useServiceInvoiceReceiptCopy } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useServiceInvoiceReceiptCopy";
+import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/ReceiptWorkflowTracker";
 import { useProvisionalReceiptActionForm, useProvisionalReceiptCurrency } from "@gr8books/frontend/products/books/hooks/cash-receipt/provisional-receipt/useProvisionalReceipt";
 import type { ProvisionalReceiptModuleConfig } from "@gr8books/frontend/products/books/hooks/cash-receipt/provisional-receipt/useProvisionalReceipt";
 import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";

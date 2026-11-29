@@ -14,8 +14,8 @@
 
 **Current Implementation.** Both modules use the same line helpers. They are not copies:
 
-- `packages/src/products/books/data/cash-disbursement/shared/DisbursementLineTaxData.ts` holds the line tax preview (`calculateDisbursementLineTaxFields`), supplier auto-fill (`getDisbursementLineSupplierAutoFill`) and the party responsibility center default. These were moved out of `PettyCashVoucherData.ts` unchanged. PCV re-exports them under its old names.
-- `packages/src/products/books/hooks/cash-disbursement/shared/useDisbursementLineLookups.ts` loads suppliers, disbursement types, responsibility centers and tax codes. `usePettyCashVoucherEntryLookups` wraps it.
+- `packages/src/products/books/data/cash-disbursement/petty-cash-voucher/DisbursementLineTaxData.ts` holds the line tax preview (`calculateDisbursementLineTaxFields`), supplier auto-fill (`getDisbursementLineSupplierAutoFill`) and the party responsibility center default. These were moved out of `PettyCashVoucherData.ts` unchanged. PCV re-exports them under its old names.
+- `packages/src/products/books/hooks/cash-disbursement/petty-cash-voucher/useDisbursementLineLookups.ts` loads suppliers, disbursement types, responsibility centers and tax codes. `usePettyCashVoucherEntryLookups` wraps it.
 - `useDataEntryTablePreferences` (`packages/src/shared/hooks/module/useDataEntryTablePreferences.ts`) saves the item table's column settings. On 25 November 2026 its move, width and label handlers were fixed to update the saved state before writing it, so back-to-back changes no longer save stale values. All data-entry tables that use the hook get this fix.
 
 ## RFP-owned files

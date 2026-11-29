@@ -1,4 +1,4 @@
-import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import toast from "react-hot-toast";
 import { isAxiosError } from "axios";
 import { formatCurrency } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";

@@ -20,7 +20,7 @@ import { useBillingStatementStore } from "@gr8books/frontend/products/books/hook
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
 import { useDeliveryReceiptStore } from "@gr8books/frontend/products/books/hooks/inventory/delivery-receipt/useDeliveryReceipt";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
-import { ReceiptModuleWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/shared/ReceiptModuleWorkflowTracker";
+import { ReceiptModuleWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/ReceiptModuleWorkflowTracker";
 
 export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseHref, referenceNo }: {
   code: "CR" | "OR" | "AR" | "PVR";

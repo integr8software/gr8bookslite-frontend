@@ -14,8 +14,8 @@ import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState, type Co
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { useServiceInvoiceReceiptCopy } from "@gr8books/frontend/products/books/hooks/cash-receipt/shared/useServiceInvoiceReceiptCopy";
-import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/shared/ReceiptWorkflowTracker";
+import { useServiceInvoiceReceiptCopy } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useServiceInvoiceReceiptCopy";
+import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/ReceiptWorkflowTracker";
 import { fetchCashAdvanceSettlementCandidates, mapCashAdvanceRefundCopyRecord } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { JournalVoucherCopyFromSource } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";

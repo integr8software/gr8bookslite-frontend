@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getRequestForPaymentLineSupplierAutoFill } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentLineTaxData";
-import { useDisbursementLineLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useDisbursementLineLookups";
+import { useDisbursementLineLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/useDisbursementLineLookups";
 import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
 import type { RequestForPaymentActionPageState } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";

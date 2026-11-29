@@ -1,6 +1,7 @@
 "use client";
-import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
+import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { applyDisbursementVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAssistantPrefillData";
 import { createDisbursementVoucherAssistantExpenseLines } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAssistantPrefillData";
 
 import { isCashAdvanceReleaseEntry, isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
@@ -14,7 +15,7 @@ import {
   buildFundPaymentCopyFromRecords,
   findFundPaymentCandidate,
   getFundSourcePurpose,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/FundPaymentCopyFromData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/FundPaymentCopyFromData";
 import type { FundReference } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import {
   applyMissingPartyTaxDefaultsToEntries,
@@ -106,7 +107,7 @@ import {
 import {
   getRequestForPaymentVoucherCopyLines,
   getRequestForPaymentVoucherReference,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/RequestForPaymentVoucherCopyData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentVoucherCopyData";
 import { FetchChartAccountsTree } from "@gr8books/frontend/products/books/services/financial-maintenance/charts-of-accounts/ChartsOfAccountsApi";
 import { ChartsOfAccountsQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/charts-of-accounts/ChartsOfAccountsQueryKeys";
 import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
@@ -2702,7 +2703,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     requestForPaymentCandidatesQuery,
   ];
 
-  useCashProcessAssistantPrefill("DV", mode === DisbursementVoucherActionModes.Add, setValues);
+  useCashProcessAssistantPrefill("DV", mode === DisbursementVoucherActionModes.Add, setValues, applyDisbursementVoucherTransactionPrefill);
   return {
     cashAdvanceReleaseGuard,
     discardDraft,

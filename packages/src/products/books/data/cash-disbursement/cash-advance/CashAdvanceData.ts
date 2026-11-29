@@ -503,3 +503,16 @@ export function isCashAdvanceCashPaymentMethod(paymentMethod: string | null | un
   if (!method) return false;
   return isCashPaymentClassification(paymentTypes.find((record) => record.paymentType.trim().toLowerCase() === method)?.type);
 }
+
+/** AI assistant prefill for a new CA: sets the total amount, and the first item's particulars, amount and party. */
+export function applyCashAdvanceTransactionPrefill<T extends { items?: Array<Record<string, unknown>>; totalAmount?: string }>(
+  values: T,
+  prefill: { partyName?: string },
+  { purpose, amount }: { purpose?: string; amount?: string },
+): T {
+  if (!values.items?.length) return values;
+  const item = values.items[0];
+  return { ...values, ...(amount ? { totalAmount: amount } : {}), items: [{ ...item,
+    ...(purpose ? { particulars: purpose } : {}), ...(amount ? { amount } : {}),
+    ...(prefill.partyName ? { partyName: prefill.partyName } : {}) }, ...values.items.slice(1)] } as T;
+}

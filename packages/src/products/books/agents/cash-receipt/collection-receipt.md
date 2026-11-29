@@ -5,7 +5,7 @@
 - The tracker shows the source chain before the receipt step:
   - Sales: `Sales Quotation → Sales Order → Delivery Receipt → Sales Invoice → Receipts`
   - Services: `Service Quotation → Service Invoice → Receipts`
-- `ReceiptWorkflowTracker` (`packages/src/products/books/ui/cash-receipt/shared/ReceiptWorkflowTracker.tsx`) builds the chain from a reference number.
+- `ReceiptWorkflowTracker` (`packages/src/products/books/ui/cash-receipt/official-receipt/ReceiptWorkflowTracker.tsx`) builds the chain from a reference number.
 - The reference comes from `resolveReceiptWorkflowReferenceNo` (`packages/src/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData.ts`). It uses, in order:
   1. the saved `referenceNo`
   2. the source record opened from the URL (`source`, `sourceId`)

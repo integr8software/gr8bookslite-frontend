@@ -1,7 +1,7 @@
 import {
   calculateDisbursementLineTaxFields,
   getDisbursementLineSupplierAutoFill,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/DisbursementLineTaxData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/DisbursementLineTaxData";
 import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 
 type SupplierAutoFillArgs = Parameters<typeof getDisbursementLineSupplierAutoFill>;

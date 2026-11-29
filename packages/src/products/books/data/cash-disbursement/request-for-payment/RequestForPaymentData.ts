@@ -8,7 +8,7 @@ import type {
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { addDays, todayDateValue, toManilaStartOfDayIso } from "@gr8books/frontend/shared/utils/date.util";
-import { calculateDisbursementLineTaxFields } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/DisbursementLineTaxData";
+import { calculateDisbursementLineTaxFields } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/DisbursementLineTaxData";
 import { PurchaseOrderHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
 import { AccountsPayableVoucherHref } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";

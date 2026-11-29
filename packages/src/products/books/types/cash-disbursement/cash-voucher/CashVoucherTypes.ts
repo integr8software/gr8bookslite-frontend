@@ -1,4 +1,4 @@
-import type { PaymentVoucherLineSource, PaymentVoucherSourceModule } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
+import type { PaymentVoucherLineSource, PaymentVoucherSourceModule } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { VoucherReportPreviewFormat } from "@gr8books/frontend/shared/types/reports/ReportTypes";

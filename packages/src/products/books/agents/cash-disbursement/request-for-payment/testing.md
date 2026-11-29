@@ -8,12 +8,12 @@
 | `gr8bookslite-backend/src/books/cash-disbursement/request-for-payment/dto/request-for-payment-detail.dto.spec.ts` | New fields accepted; client VAT/EWT rates and amounts and source snapshots rejected |
 | `gr8bookslite-backend/src/books/cash-disbursement/request-for-payment/copy-from/request-for-payment-copy-source.service.spec.ts` | Voucher rule, PCV exemption, partial payments off, line balance with CV/PCV reservations, current voucher excluded, Approved only, lock before reading balances, Closed and reopened |
 | `gr8bookslite-backend/src/books/cash-disbursement/request-for-payment/utils/request-for-payment-voucher-rules.util.spec.ts` | Cash only by classification; allowed vouchers per Payment Method and partial flag |
-| `gr8bookslite-backend/src/books/cash-disbursement/shared/payment-voucher-payment-type.util.spec.ts` | CV defaults to the company Cash Payment Type and rejects other classifications |
+| `gr8bookslite-backend/src/books/cash-disbursement/cash-voucher/payment-voucher-payment-type.util.spec.ts` | CV defaults to the company Cash Payment Type and rejects other classifications |
 | `request-for-payment.service.spec.ts` (APV case) | An APV cannot be copied beyond what vouchers, other requests and PCVs left |
 | `packages/src/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentPartyDefaults.test.ts` | Header defaults from the Requestor; user-edited Responsibility Center kept |
 | `packages/src/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentLineTax.test.ts` | Vendor VAT Type, EWT Code and EWT Treatment on pick and on add |
 | `packages/src/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentProcess.test.ts` | Tracker voucher choices and fully paid state |
-| `packages/src/products/books/data/cash-disbursement/shared/RequestForPaymentVoucherCopy.test.ts` | CV/DV lines copy the remaining balance with the RFP line reference |
+| `packages/src/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentVoucherCopy.test.ts` | CV/DV lines copy the remaining balance with the RFP line reference |
 | `packages/src/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentTotals.test.ts` | Screen preview equals the backend figures, including zero-rated V2; totals; labels and columns; reference rows; payee sync |
 
 The frontend `*.test.ts` files use `node:test`, but the repository has no script to run them: plain Node can't resolve the `@gr8books/frontend` alias. On 25 November 2026 they were run by bundling with esbuild from `node_modules/.pnpm` and then `node --test`.

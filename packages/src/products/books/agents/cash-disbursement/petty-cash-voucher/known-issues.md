@@ -16,7 +16,7 @@ Availability excludes disapproved/cancelled/deleted consumption. PCV/RF and PCR/
 
 ## K14 — VAT rate and inclusion fixed in the shared line calculation (25 November 2026)
 
-**Current Implementation.** The line calculation PCV shares with Request for Payment (`packages/src/products/books/data/cash-disbursement/shared/DisbursementLineTaxData.ts`) no longer reads the digit in a VAT code name as a rate. It also treats VAT as included at any rate above zero. Zero-rated codes `V2` and `V6` now give 0 VAT instead of 2% and 6%.
+**Current Implementation.** The line calculation PCV shares with Request for Payment (`packages/src/products/books/data/cash-disbursement/petty-cash-voucher/DisbursementLineTaxData.ts`) no longer reads the digit in a VAT code name as a rate. It also treats VAT as included at any rate above zero. Zero-rated codes `V2` and `V6` now give 0 VAT instead of 2% and 6%.
 
 The PCV backend saves the amounts the screen sends, and PCV recalculates lines when a record is opened. So a PCV saved earlier with V2 or V6 shows 0 VAT when reopened, and saves the corrected figures if it is saved again. Details: `packages/src/products/books/agents/cash-disbursement/request-for-payment/known-issues.md` (K1).
 

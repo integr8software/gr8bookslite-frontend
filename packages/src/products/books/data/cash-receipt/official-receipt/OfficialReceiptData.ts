@@ -741,3 +741,19 @@ export function getCashAdvanceReference(referenceText: string) {
       .trim() ?? ""
   );
 }
+
+/**
+ * AI assistant prefill for a new OR, CR or AR: the first line gets the purpose as particulars and the amount as gross
+ * receipt, when the chat did not pick a source document to copy.
+ */
+export function applyReceiptTransactionPrefill<T extends { lineEntries?: Array<Record<string, unknown>> }>(
+  values: T,
+  prefill: { sourceReferenceNo?: string },
+  { purpose, amount }: { purpose?: string; amount?: string },
+): T {
+  if (!values.lineEntries?.length || prefill.sourceReferenceNo) return values;
+  const entry = values.lineEntries[0];
+  return { ...values, lineEntries: [{ ...entry,
+    ...(purpose ? { particulars: purpose } : {}),
+    ...(amount ? { grossReceipt: Number(amount).toFixed(4) } : {}) }, ...values.lineEntries.slice(1)] } as T;
+}

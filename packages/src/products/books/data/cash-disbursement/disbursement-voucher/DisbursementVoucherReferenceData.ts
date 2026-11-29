@@ -1,4 +1,4 @@
-import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import type { DisbursementVoucherFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 
 const ReferencePrefixes = new Set(["APV", "ATS", "CA", "JV", "PCR", "PCV", "PO", "RF", "RFR"]);

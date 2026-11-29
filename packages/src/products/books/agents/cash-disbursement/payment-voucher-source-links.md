@@ -15,7 +15,7 @@ Verified decision (2026-11-26): Cash and Disbursement Voucher lines link the doc
 | Journal Voucher | `journalEntryDetailId` | JV candidate `journalEntryDetailId` |
 | Cash Advance reimbursement | none (voucher `cashAdvanceReimbursementId`) | settlement candidate `id` |
 
-- Shared helpers: `packages/src/products/books/data/cash-disbursement/shared/PaymentVoucherSource.ts`.
+- Shared helpers: `packages/src/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource.ts`.
 - Lines keep the link in `source` (`CashVoucherLineEntry.source`, `DisbursementLineEntry.source`). The API client sends it as typed fields and reads it back.
 - Form and record state hold `sourceModule`, a typed enum derived by the backend and never sent. Labels for screens and reports come from `getPaymentVoucherSourceModuleLabel`.
 - `refId` is client display only and is not sent. On load it is the API's derived `sourceReferenceNo` (the linked document's number); on Copy From it is set from the candidate. The Ref ID column is read-only. Manual references go on the header (Voucher Ref No, Other/Invoice Ref No). Never parse it.
@@ -24,5 +24,5 @@ Verified decision (2026-11-26): Cash and Disbursement Voucher lines link the doc
 
 ## Tests
 
-- `data/cash-disbursement/shared/RequestForPaymentVoucherCopy.test.ts` asserts that the RFP line id travels as `requestForPaymentDetailId` and that `refId` is display text. Backend CV/DV service specs assert that no line reference text is stored.
-- Backend: `src/books/cash-disbursement/shared/payment-voucher-source.spec.ts` and `voucher-line-consumption.util.spec.ts`.
+- `data/cash-disbursement/request-for-payment/RequestForPaymentVoucherCopy.test.ts` asserts that the RFP line id travels as `requestForPaymentDetailId` and that `refId` is display text. Backend CV/DV service specs assert that no line reference text is stored.
+- Backend: `src/books/cash-disbursement/cash-voucher/payment-voucher-source.spec.ts` and `voucher-line-consumption.util.spec.ts`.

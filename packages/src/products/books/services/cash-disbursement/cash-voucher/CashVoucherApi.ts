@@ -2,7 +2,7 @@ import {
   isPaymentVoucherSourceModule,
   readPaymentVoucherLineSource,
   toPaymentVoucherLineSourcePayload,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import type { CashAdvanceReleaseConfirmationDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import {
   cashVoucherControllerCreateV1,

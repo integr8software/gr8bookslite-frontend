@@ -1,5 +1,5 @@
 "use client";
-import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 
 import { formatCurrency } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherData";
 import { getCashVoucherPurchaseRequestReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherReferenceData";

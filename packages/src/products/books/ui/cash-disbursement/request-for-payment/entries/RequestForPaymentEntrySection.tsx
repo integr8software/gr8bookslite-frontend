@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useDisbursementLineLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/shared/useDisbursementLineLookups";
+import { useDisbursementLineLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/useDisbursementLineLookups";
 import type { RequestForPaymentEntrySectionProps } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import { RequestForPaymentDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/entries/RequestForPaymentDetailEntryTable";
 

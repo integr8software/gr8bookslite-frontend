@@ -1,5 +1,6 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { applyReceiptTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-receipt/official-receipt/OfficialReceiptData";
 import { useSearchParams } from "next/navigation";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -419,7 +420,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
     }
   }
 
-  useCashProcessAssistantPrefill("AR", mode === "add", setValues);
+  useCashProcessAssistantPrefill("AR", mode === "add", setValues, applyReceiptTransactionPrefill);
   return {
     applyCopyFrom,
     isTransactionNumberReadonly,

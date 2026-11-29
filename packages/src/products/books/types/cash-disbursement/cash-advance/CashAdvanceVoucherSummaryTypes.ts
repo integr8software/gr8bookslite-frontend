@@ -1,4 +1,4 @@
-import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
+import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import type { useCashAdvanceProcessTracker } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceProcessTracker";
 
 export type CashAdvanceProcessState = ReturnType<typeof useCashAdvanceProcessTracker>;

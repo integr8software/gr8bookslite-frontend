@@ -13,7 +13,7 @@ import type {
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
-import { calculateDisbursementLineTaxFields } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/DisbursementLineTaxData";
+import { calculateDisbursementLineTaxFields } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/DisbursementLineTaxData";
 
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
@@ -386,7 +386,7 @@ export {
   calculateDisbursementLineTaxFields as calculatePettyCashVoucherItemTaxFields,
   getDisbursementLinePartyResponsibilityCenter as getPettyCashVoucherPartyResponsibilityCenter,
   getDisbursementLineSupplierAutoFill as getPettyCashVoucherSupplierAutoFill,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/DisbursementLineTaxData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/DisbursementLineTaxData";
 
 function getTaxDefaultAccount(options: AppAdvancedDropdownOption[], selectedCode: string) {
   const selected = selectedCode.trim().toLowerCase();
@@ -663,4 +663,16 @@ export function getPettyCashReplenishmentReference(referenceText: string) {
       ?.slice(4)
       .trim() ?? ""
   );
+}
+
+/** AI assistant prefill for a new PCV: the first item gets the purpose as particulars and the amount with its tax fields. */
+export function applyPettyCashVoucherTransactionPrefill<T extends { items?: Array<Record<string, unknown>> }>(
+  values: T,
+  _prefill: unknown,
+  { purpose, amount }: { purpose?: string; amount?: string },
+): T {
+  if (!values.items?.length) return values;
+  const item = values.items[0];
+  return { ...values, items: [{ ...item, ...(purpose ? { particulars: purpose } : {}),
+    ...(amount ? { amount, ...calculateDisbursementLineTaxFields(amount) } : {}) }, ...values.items.slice(1)] } as T;
 }

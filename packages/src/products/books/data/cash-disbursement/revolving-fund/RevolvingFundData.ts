@@ -693,3 +693,15 @@ function normalizeRevolvingFundItem(
     ...calculateRevolvingFundItemTaxFields(amount, item.vatType ?? "", item.ewtCode ?? "", taxCodes, atcTreatment),
   };
 }
+
+/** AI assistant prefill for a new RF: the first item gets the purpose as particulars and the amount with its tax fields. */
+export function applyRevolvingFundTransactionPrefill<T extends { items?: Array<Record<string, unknown>> }>(
+  values: T,
+  _prefill: unknown,
+  { purpose, amount }: { purpose?: string; amount?: string },
+): T {
+  if (!values.items?.length) return values;
+  const item = values.items[0];
+  return { ...values, items: [{ ...item, ...(purpose ? { particulars: purpose } : {}),
+    ...(amount ? { amount, ...calculateRevolvingFundItemTaxFields(amount) } : {}) }, ...values.items.slice(1)] } as T;
+}

@@ -1,6 +1,7 @@
 "use client";
-import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/shared/PaymentVoucherSource";
+import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { applyCashVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAssistantPrefillData";
 import { applyCashVoucherAssistantPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAssistantPrefillData";
 import { TakeAiAssistantCashVoucherPrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 
@@ -15,7 +16,7 @@ import {
   buildFundPaymentCopyFromRecords,
   findFundPaymentCandidate,
   getFundSourcePurpose,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/FundPaymentCopyFromData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/FundPaymentCopyFromData";
 import type { FundReference } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useCashAdvanceReleaseGuard } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceReleaseGuard";
@@ -127,7 +128,7 @@ import {
 import {
   getRequestForPaymentVoucherCopyLines,
   getRequestForPaymentVoucherReference,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/shared/RequestForPaymentVoucherCopyData";
+} from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentVoucherCopyData";
 import {
   fetchAccountsPayableVoucherCopyFromCandidates,
   type AccountsPayableVoucherCopyFromCandidate,
@@ -2224,7 +2225,7 @@ export function useCashVoucherActionPage() {
     requestForPaymentCandidatesQuery,
   ];
 
-  useCashProcessAssistantPrefill("CV", mode === CashVoucherFormModes.Add, setValues);
+  useCashProcessAssistantPrefill("CV", mode === CashVoucherFormModes.Add, setValues, applyCashVoucherTransactionPrefill);
 
   // Detail lines from the chat start as plain expense rows; once the cash and tax accounts load,
   // add the generated accounting rows the same way the detail table does after an edit.

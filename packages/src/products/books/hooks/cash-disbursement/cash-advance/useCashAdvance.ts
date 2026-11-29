@@ -1,5 +1,6 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { applyCashAdvanceTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 
 import { applyCashAdvanceTypeAccount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAccountData";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -787,7 +788,7 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
     draft.discardDraft();
   }
 
-  useCashProcessAssistantPrefill("CA", mode === CashAdvanceActionModes.Add, setValues);
+  useCashProcessAssistantPrefill("CA", mode === CashAdvanceActionModes.Add, setValues, applyCashAdvanceTransactionPrefill);
   return {
     limitSummary,
     limitWarning,

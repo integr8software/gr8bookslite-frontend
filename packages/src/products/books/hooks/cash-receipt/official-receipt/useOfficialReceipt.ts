@@ -1,5 +1,6 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { applyReceiptTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-receipt/official-receipt/OfficialReceiptData";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
@@ -415,7 +416,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     }
   }
 
-  useCashProcessAssistantPrefill("OR", mode === "add", setValues);
+  useCashProcessAssistantPrefill("OR", mode === "add", setValues, applyReceiptTransactionPrefill);
   return {
     applyCopyFrom,
     isTransactionNumberReadonly,

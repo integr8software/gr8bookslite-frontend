@@ -15,14 +15,14 @@ import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/tr
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 
-export type RequestForPaymentHeaderPayee = { partyCode?: string; partyName?: string };
+export type RequestForPaymentHeaderPayee = { partyCode?: string; partyName?: string; remarks?: string };
 
-/** New lines start with the header payee as their Supplier/Payee. */
+/** New lines start with the header payee as their Supplier/Payee and the header Remarks as Particulars. */
 export function createBlankRequestForPaymentItem(headerPayee: RequestForPaymentHeaderPayee = {}): RequestForPaymentItem {
   return {
     id: `rfp-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     date: todayDateValue(),
-    particulars: "",
+    particulars: headerPayee.remarks ?? "",
     responsibilityCenterCode: "",
     responsibilityCenterName: "",
     supplierCode: headerPayee.partyCode ?? "",
@@ -97,6 +97,16 @@ export function syncRequestForPaymentItemsWithPayee(
       ? { ...item, partyId: undefined, supplierCode: next.partyCode ?? "", supplierName: next.partyName ?? "" }
       : item;
   });
+}
+
+/**
+ * Header Remarks carry over to line Particulars, as in Cash Vouchers: manual lines follow while
+ * their Particulars are empty or still show the previous Remarks; copied lines keep their source text.
+ */
+export function syncRequestForPaymentItemsWithRemarks(items: RequestForPaymentItem[], previousRemarks: string, nextRemarks: string) {
+  return items.map((item) =>
+    !item.sourceModule && (!item.particulars.trim() || item.particulars === previousRemarks) ? { ...item, particulars: nextRemarks } : item,
+  );
 }
 
 export function createRequestForPaymentFormValues(

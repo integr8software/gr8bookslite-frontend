@@ -1,4 +1,5 @@
 "use client";
+import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentService";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
@@ -129,6 +130,7 @@ import {
 import {
   getRequestForPaymentVoucherCopyLines,
   getRequestForPaymentVoucherReference,
+  isOtherRequestForPaymentPayee,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentVoucherCopyData";
 import {
   fetchAccountsPayableVoucherCopyFromCandidates,
@@ -743,7 +745,7 @@ export function useCashVoucherActionPage() {
   // Source-driven Add pages never persist a draft, so copied settlement data cannot be restored
   // later on a plain "Add" after the source was settled elsewhere.
   const isSourceDrivenAdd =
-    mode === CashVoucherFormModes.Add && Boolean(sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo);
+    mode === CashVoucherFormModes.Add && Boolean(sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo || sourceRfpId);
   const draft = useModuleDraft({
     enabled: !isReadonly && !isSourceDrivenAdd,
     // Legacy Add drafts that captured copied source data (e.g. a CA reimbursement) are dropped: the
@@ -1255,6 +1257,7 @@ export function useCashVoucherActionPage() {
 
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
       draft.suspend();
       setPendingSubmitValues(null);
       submitLockReleaseRef.current?.();
@@ -1309,6 +1312,7 @@ export function useCashVoucherActionPage() {
       setValues((currentValues) => ({ ...currentValues, status: finalStatus }));
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.record(actionRecordId, activeCompanyId, activeBranchId) });
       toast.success(`Cash Voucher status updated to ${finalStatus}.`);
       releaseActionLock();
@@ -1666,11 +1670,15 @@ export function useCashVoucherActionPage() {
         },
         taxRate: `${line.vatPercent}%`,
         vatType: line.vatType,
-          vatTypeId: line.vatTypeId,
+        vatTypeId: line.vatTypeId,
       }),
     );
     if (copiedEntries.length === 0) {
       toast.error(`Request for Payment ${request.transactionNo} has nothing left to pay.`);
+      return;
+    }
+    if (isOtherRequestForPaymentPayee(values, request)) {
+      toast.error(`Request for Payment ${request.transactionNo} belongs to another payee ("${request.partyName}"). Pay it in a separate voucher.`);
       return;
     }
 
@@ -1679,13 +1687,14 @@ export function useCashVoucherActionPage() {
       ...mergeCopiedEntries(current, copiedEntries),
       currency: request.currency || current.currency || "PHP",
       exchangeRate: String(request.exchangeRate || current.exchangeRate || "1.00"),
-      partyCode: current.partyCode || request.partyCode || "",
-      partyName: current.partyName || request.partyName || "",
-      projectCode: current.projectCode || request.projectCode || "",
-      projectName: current.projectName || request.projectName || "",
-      costCenter: current.projectCode || request.projectCode || current.costCenter,
+      // The request's values win over Add defaults; the user may still change them after the copy.
+      partyCode: request.partyCode || current.partyCode || "",
+      partyName: request.partyName || current.partyName || "",
+      projectCode: request.projectCode || current.projectCode || "",
+      projectName: request.projectName || current.projectName || "",
+      costCenter: request.projectCode || current.projectCode || current.costCenter,
       sourceModule: "REQUEST_FOR_PAYMENT",
-      remarks: current.remarks || request.remarks || `Payment for ${request.transactionNo}`,
+      remarks: request.remarks || current.remarks || `Payment for ${request.transactionNo}`,
       voucherReferenceNo: mergeUniqueTextValues(current.voucherReferenceNo, [getRequestForPaymentVoucherReference(request)]),
     }));
     setErrors((current) => ({ ...current, amount: undefined, lineEntries: undefined, partyCode: undefined, partyName: undefined, voucherReferenceNo: undefined }));
@@ -1693,7 +1702,15 @@ export function useCashVoucherActionPage() {
   }
 
   useEffect(() => {
-    if (mode !== CashVoucherFormModes.Add || !sourceRfpId || !requestForPaymentCandidatesQuery.isSuccess || autoCopiedRfpIdRef.current === sourceRfpId) return;
+    // Wait for the refetch: cached candidates may still show an RFP balance another voucher has taken.
+    if (
+      mode !== CashVoucherFormModes.Add ||
+      !sourceRfpId ||
+      !requestForPaymentCandidatesQuery.isSuccess ||
+      requestForPaymentCandidatesQuery.isFetching ||
+      autoCopiedRfpIdRef.current === sourceRfpId
+    )
+      return;
     autoCopiedRfpIdRef.current = sourceRfpId;
     const source = rfpCopyFromCandidates.find((candidate) => candidate.id === sourceRfpId);
     if (!source) {
@@ -1702,7 +1719,7 @@ export function useCashVoucherActionPage() {
     }
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.RequestForPayment}:${source.id}`]);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- copy once per hand-off
-  }, [mode, sourceRfpId, requestForPaymentCandidatesQuery.isSuccess, rfpCopyFromCandidates]);
+  }, [mode, sourceRfpId, requestForPaymentCandidatesQuery.isSuccess, requestForPaymentCandidatesQuery.isFetching, rfpCopyFromCandidates]);
 
   function copyFromPettyCashReplenishment(selectedPcrs: PettyCashReplenishmentCopyFromCandidate[]) {
     const selectionError = validatePaymentVoucherCopySelection({
@@ -2252,6 +2269,7 @@ export function useCashVoucherActionPage() {
     refreshCopyFromRecords: () => Promise.all(copyFromQueries.map((query) => query.refetch())),
     sourcePcrId,
     sourceRfrId,
+    sourceRfpId,
     sourceCaNo,
     defaultAccounts,
     defaultAccountStore,

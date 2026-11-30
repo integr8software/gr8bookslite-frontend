@@ -20738,7 +20738,7 @@ export interface DisbursementVoucherCheckReleaseDto {
 export interface DisbursementVoucherCheckReleaseListDto {
   dvId: string;
   dvNo: string;
-  /** True when the DV status allows recording releases (POSTED or CLOSED). */
+  /** True when the DV status allows recording releases (POSTED or CLOSED) and the user has Disbursement Voucher Update permission. */
   canRelease: boolean;
   checks: DisbursementVoucherCheckReleaseDto[];
 }
@@ -24628,6 +24628,35 @@ export interface UpdateRevolvingFundReplenishmentStatusDto {
   reason?: string;
 }
 
+/**
+ * Voucher type
+ */
+export type RequestForPaymentVoucherReferenceDtoType = typeof RequestForPaymentVoucherReferenceDtoType[keyof typeof RequestForPaymentVoucherReferenceDtoType];
+
+
+export const RequestForPaymentVoucherReferenceDtoType = {
+  CV: 'CV',
+  DV: 'DV',
+  PCV: 'PCV',
+} as const;
+
+export interface RequestForPaymentVoucherReferenceDto {
+  /** Voucher type */
+  type: RequestForPaymentVoucherReferenceDtoType;
+  /** Voucher ID */
+  id: string;
+  /** Voucher transaction number */
+  transactionNo: string;
+  /** Voucher status */
+  status: string;
+  /** Voucher document date (YYYY-MM-DD) */
+  documentDate: string;
+  /** Net payable amount of the voucher lines copied from this request */
+  amount: number;
+  /** Posted Disbursement Voucher whose checks are not all released yet */
+  awaitingCheckRelease: boolean;
+}
+
 export type RequestForPaymentDetailResponseDtoAtcTreatment = typeof RequestForPaymentDetailResponseDtoAtcTreatment[keyof typeof RequestForPaymentDetailResponseDtoAtcTreatment];
 
 
@@ -24860,6 +24889,8 @@ export interface RequestForPaymentResponseDto {
   paidAmount: number;
   /** Amount still available to pay */
   balanceAmount: number;
+  /** Vouchers that reserve or pay the request (single-record responses only) */
+  vouchers?: RequestForPaymentVoucherReferenceDto[];
   /**
      * Bank ID
      * @nullable
@@ -25180,6 +25211,7 @@ export interface CreateRequestForPaymentDto {
   documentDate: string;
   /** Date Needed as an ISO date and time. A date-only value means 00:00 Asia/Manila on that day. */
   dateNeeded: string;
+  /** @maxLength 40 */
   partyId?: string;
   /** @maxLength 80 */
   partyCode?: string;
@@ -25241,6 +25273,7 @@ export interface UpdateRequestForPaymentDto {
   documentDate?: string;
   /** Date Needed as an ISO date and time. A date-only value means 00:00 Asia/Manila on that day. */
   dateNeeded?: string;
+  /** @maxLength 40 */
   partyId?: string;
   /** @maxLength 80 */
   partyCode?: string;
@@ -25297,7 +25330,10 @@ export const UpdateRequestForPaymentStatusDtoStatus = {
 
 export interface UpdateRequestForPaymentStatusDto {
   status: UpdateRequestForPaymentStatusDtoStatus;
-  /** Reason for status transition */
+  /**
+     * Reason for status transition
+     * @maxLength 500
+     */
   reason?: string;
 }
 
@@ -28305,6 +28341,23 @@ export type WarehouseAccessControllerFindDirectoryUsersV1Params = {
  * @maxLength 120
  */
 search?: string;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+};
+
+export type ApprovalManagementControllerGetSubmissionPreviewV1Params = {
+/**
+ * Module code, for example CA, RFP, PCV, RF, PCR, RFR or JV.
+ * @pattern ^[A-Z]{1,10}$
+ */
+moduleCode: string;
+/**
+ * Document amount used to match amount-based approval rules.
+ * @pattern ^\d{1,16}(\.\d{1,4})?$
+ */
+amount: string;
 /**
  * @minimum 1
  */

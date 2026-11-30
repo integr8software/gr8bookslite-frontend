@@ -7,6 +7,9 @@ import { toManilaDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
 import type { PaymentTypeClassification } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 
+/** Same limit as the backend DTOs for header Remarks and line Particulars. */
+const RequestForPaymentTextMaxLength = 500;
+
 const schema = z.object({
   transactionNo: z.string().trim().min(1, "RFP No. is required."),
   documentDate: z.string().min(1, "Select an RFP Date."),
@@ -15,6 +18,7 @@ const schema = z.object({
   partyName: z.string().trim().min(1, "Select a Requestor."),
   // Payment Method is optional: without one the request can be paid by a Cash or Disbursement Voucher.
   paymentTypeName: z.string().trim().optional(),
+  remarks: z.string().max(RequestForPaymentTextMaxLength, `Remarks cannot exceed ${RequestForPaymentTextMaxLength} characters.`).optional(),
 });
 
 export function validateRequestForPaymentForm(
@@ -49,8 +53,11 @@ export function validateRequestForPaymentForm(
     values.items.every((item) => !item.particulars.trim() && (parseAmount(item.amount) ?? 0) <= 0)
   ) {
     errors.items = "Add at least one payment request item.";
-  } else if (values.items.some((item) => !item.particulars.trim() || (parseAmount(item.amount) ?? 0) <= 0)) {
-    errors.items = "Each item needs particulars and an amount greater than zero.";
+  } else if (values.items.some((item) => (parseAmount(item.amount) ?? 0) <= 0)) {
+    // Particulars are optional, as in Cash and Disbursement Vouchers.
+    errors.items = "Each item needs an amount greater than zero.";
+  } else if (values.items.some((item) => item.particulars.length > RequestForPaymentTextMaxLength)) {
+    errors.items = `Particulars cannot exceed ${RequestForPaymentTextMaxLength} characters.`;
   } else if (values.items.some((item) => !item.disbursementType.trim())) {
     errors.items = "Each item needs a Disbursement Type.";
   } else if (values.items.some((item) => !item.supplierName.trim())) {

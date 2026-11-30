@@ -1,4 +1,6 @@
 "use client";
+import { useRequestForPaymentVoucherSource } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentVoucherSource";
+import { getRequestForPaymentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import { useCashAdvanceProcessTracker } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceProcessTracker";
 import { CashAdvanceVoucherSummarySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceVoucherSummarySection";
 import type { CashAdvanceProcessState } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceVoucherSummaryTypes";
@@ -130,6 +132,11 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const isReimbursement = voucherAction.values.sourceModule === "CASH_ADVANCE_REIMBURSEMENT";
   const isCashAdvanceRelease = !isReimbursement && Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
   const copiedProcessSources = getCopiedCashAdvanceVoucherSources(voucherAction.values.lineEntries, voucherAction.values.cashAdvanceReimbursementId);
+  const requestForPaymentSource = useRequestForPaymentVoucherSource({
+    sourceModule: voucherAction.values.sourceModule,
+    voucherReferenceNo: voucherAction.values.voucherReferenceNo,
+    sourceRfpId: voucherAction.sourceRfpId,
+  });
   const cashAdvanceProcess = useCashAdvanceProcessTracker({
     documentType: "CV", documentId: voucherAction.existingVoucher?.id,
     documentNo: voucherAction.values.voucherNo,
@@ -202,6 +209,24 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           rf={revolvingFundSource.data?.rf}
           rfr={revolvingFundSource.data?.rfr ?? { no: getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
+        />
+      ) : requestForPaymentSource.data ? (
+        <ModuleTransactionTracker
+          currentStep="CV"
+          steps={[
+            {
+              code: "RFP",
+              label: "Request for Payment",
+              documentNo: requestForPaymentSource.data.transactionNo,
+              href: getRequestForPaymentViewLink(requestForPaymentSource.data.id),
+            },
+            {
+              code: "CV",
+              label: "Cash Voucher",
+              documentNo: voucherAction.values.voucherNo || undefined,
+              href: voucherAction.existingVoucher?.id ? getCashVoucherViewLink(voucherAction.existingVoucher.id) : undefined,
+            },
+          ]}
         />
       ) : voucherAction.isReadonly || isCashAdvanceFlow ? (
         <CashVoucherProcessTracker

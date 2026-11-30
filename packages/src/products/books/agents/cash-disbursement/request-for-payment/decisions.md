@@ -17,6 +17,7 @@
 | Payment Method optional; Cash → CV, other → DV, empty → either | 2026-11-25 | User |
 | Allow Partial Payments header checkbox: on = any mix of CV/DV; off = one voucher pays in full | 2026-11-25 | User |
 | Only Approved requests are paid; Closed when posted vouchers cover it; cancelling a voucher reopens it | 2026-11-25 | User |
+| A posted DV pays the request only once all its checks are released (as in Cash Advance); releasing/undoing a check re-syncs Closed/Approved | 2026-12-01 | User |
 | Petty Cash Vouchers count against the request balance | 2026-11-25 | User |
 | Requests for Payment and Petty Cash Vouchers count against the APV balance they copy | 2026-11-25 | User ("fix bugs") |
 | No legacy-line handling (no fallback EWT %, no migration backfill) | 2026-11-25 | User: RFP has no data yet and is still in development |

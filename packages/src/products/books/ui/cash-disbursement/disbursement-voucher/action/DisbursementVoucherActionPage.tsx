@@ -1,4 +1,6 @@
 "use client";
+import { useRequestForPaymentVoucherSource } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentVoucherSource";
+import { getRequestForPaymentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import { useCashAdvanceProcessTracker } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceProcessTracker";
 import { CashAdvanceVoucherSummarySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceVoucherSummarySection";
@@ -157,6 +159,11 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
   const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
   const resolvedReferenceRows = useDisbursementVoucherReferenceRows(voucherAction.values);
+  const requestForPaymentSource = useRequestForPaymentVoucherSource({
+    sourceModule: voucherAction.values.sourceModule,
+    voucherReferenceNo: voucherAction.values.voucherReferenceNo,
+    sourceRfpId: voucherAction.sourceRfpId,
+  });
   const linkedJournal = useCashAdvanceWorkflowJournal("DV", voucherAction.existingVoucher?.id ?? "");
   const hasApprovalSetup = useHasActiveApprovalWorkflow("DV");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
@@ -220,7 +227,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       moduleRefNo,
       href: linkedReference?.href ?? pcrHref,
       sourceModule: sourceRecord?.source ?? linkedReference?.sourceModule ?? (sourcePrefix === AccountsPayableVoucherModuleCode ? "Accounts Payable Voucher" : fallbackSourceModule),
-      referenceDate: sourceRecord?.documentDate || "-",
+      referenceDate: sourceRecord?.documentDate || linkedReference?.referenceDate || "-",
     };
   });
   const referencedApvNo =
@@ -414,6 +421,24 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           pcv={pettyCashSource.data?.pcv}
           pcr={pettyCashSource.data?.pcr ?? { no: getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
+        />
+      ) : requestForPaymentSource.data ? (
+        <ModuleTransactionTracker
+          currentStep="DV"
+          steps={[
+            {
+              code: "RFP",
+              label: "Request for Payment",
+              documentNo: requestForPaymentSource.data.transactionNo,
+              href: getRequestForPaymentViewLink(requestForPaymentSource.data.id),
+            },
+            {
+              code: "DV",
+              label: "Disbursement Voucher",
+              documentNo: voucherAction.values.voucherNo || undefined,
+              href: voucherAction.existingVoucher?.id ? getDisbursementVoucherViewLink(voucherAction.existingVoucher.id) : undefined,
+            },
+          ]}
         />
       ) : (voucherAction.isReadonly || isCashAdvanceFlow) && (isCashAdvanceFlow || !hasPurchaseWorkflowSource) ? (
         <DisbursementVoucherProcessTracker
@@ -685,7 +710,7 @@ function DisbursementVoucherLinkedReferenceTable({
           {...props}
           emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
-          showAmount={hasLinkedRows || props.showAmount}
+          showAmount={hasLinkedRows || props.showAmount || mergedRows.some((row) => row.amount)}
         />
       ) : null}
     </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLoadedExchangeRate } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { formatRequestForPaymentAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
@@ -147,7 +148,7 @@ function mapRecord(dto: RequestForPaymentResponseDto): RequestForPaymentRecord {
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
     currency: dto.currencyCode,
-    exchangeRate: String(dto.exchangeRate ?? 1),
+    exchangeRate: formatLoadedExchangeRate(Number(dto.exchangeRate ?? 1)),
     remarks: dto.remarks ?? "",
     items,
     attachments: [],
@@ -177,6 +178,7 @@ function mapRecord(dto: RequestForPaymentResponseDto): RequestForPaymentRecord {
     reservedAmount: Number(dto.reservedAmount ?? 0),
     paidAmount: Number(dto.paidAmount ?? 0),
     balanceAmount: Number(dto.balanceAmount ?? dto.amount ?? 0),
+    vouchers: dto.vouchers?.map((voucher) => ({ ...voucher, amount: Number(voucher.amount) })),
     amount: Number(dto.amount ?? 0),
     currency: dto.currencyCode,
     remarks: dto.remarks ?? "",

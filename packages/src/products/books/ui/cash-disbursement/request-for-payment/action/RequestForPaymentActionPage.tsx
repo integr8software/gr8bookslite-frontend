@@ -13,6 +13,7 @@ import {
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { createRequestForPaymentReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
+import { createRequestForPaymentVoucherReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentProcessData";
 import { useRequestForPaymentActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentActionPage";
 import { useRequestForPaymentCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentCopyFrom";
 import { useRequestForPaymentEntryDrawers } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentEntryDrawers";
@@ -125,7 +126,7 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         <ModuleReferenceTable
           rowNumberColumnWidth={48}
           collapsible
-          rows={createRequestForPaymentReferenceRows(page.values.items)}
+          rows={[...createRequestForPaymentReferenceRows(page.values.items), ...createRequestForPaymentVoucherReferenceRows(page.record?.vouchers)]}
           number={3}
           matchDataEntrySizing
           showAmount

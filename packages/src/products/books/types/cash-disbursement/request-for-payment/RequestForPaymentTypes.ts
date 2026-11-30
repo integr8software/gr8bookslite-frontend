@@ -145,6 +145,19 @@ export type RequestForPaymentItemColumnId =
 
 export type RequestForPaymentVoucherType = "CV" | "DV";
 
+/** A Cash, Disbursement or Petty Cash Voucher that reserves or pays the request (from the server). */
+export type RequestForPaymentVoucherReference = {
+  type: RequestForPaymentVoucherType | "PCV";
+  id: string;
+  transactionNo: string;
+  status: string;
+  /** Voucher document date (YYYY-MM-DD). */
+  documentDate: string;
+  amount: number;
+  /** Posted Disbursement Voucher whose checks are not all released yet. */
+  awaitingCheckRelease: boolean;
+};
+
 export type RequestForPaymentFormValues = {
   transactionNo: string;
   documentDate: string;
@@ -204,6 +217,7 @@ export type RequestForPaymentRecord = {
   reservedAmount?: number;
   paidAmount?: number;
   balanceAmount?: number;
+  vouchers?: RequestForPaymentVoucherReference[];
   createdBy: string;
   createdAt: string;
   updatedBy: string;

@@ -7,14 +7,18 @@ import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
-import { RequestForPaymentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import { getRequestForPaymentViewLink, RequestForPaymentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import {
   calculateRequestForPaymentTotals,
   clearRequestForPaymentItems,
   createBlankRequestForPaymentItem,
   createRequestForPaymentFormValues,
   syncRequestForPaymentItemsWithPayee,
+  syncRequestForPaymentItemsWithRemarks,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
+import { getRequestForPaymentLineSupplierAutoFill } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentLineTaxData";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import { useDisbursementLineLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/useDisbursementLineLookups";
 import { applyRequestForPaymentCopyDocuments } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentCopyFromData";
 import {
   getRequestForPaymentPartyHeaderDefaults,
@@ -28,6 +32,7 @@ import {
   createRequestForPaymentVoucherQuery,
   getRequestForPaymentAllowedVoucherTypes,
   getRequestForPaymentVoucherLabel,
+  RequestForPaymentPaymentStepCode,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentProcessData";
 import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
@@ -87,7 +92,8 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   const hasEditedCurrencyRef = useRef(false);
   const isSubmittingRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const isReadonly = mode === "view";
+  // Only a Draft is editable (backend rule); an /edit link to any other status opens read-only.
+  const isReadonly = mode === "view" || (mode === "edit" && Boolean(record) && record?.status !== RequestForPaymentStatuses.draft);
   const [initialValues, setInitialValues] = useState(values);
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
 
@@ -106,10 +112,13 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   const responsibilityCenterQuery = useResponsibilityCenterLookup({}, { enabled: !isReadonly });
   const partyLookupQuery = usePartyLookup({ detail: "complete" }, { enabled: mode === "add" });
   const lastRequestorRef = useRef<RequestForPaymentPartyDefaults | null>(null);
+  const lineLookups = useDisbursementLineLookups({ items: values.items });
   const hasAppliedDefaultRequestorRef = useRef(false);
 
   /** Requestor picked or created: header Payment Method, Bank, Terms and Responsibility Center follow the party. */
-  function selectRequestor(party: RequestForPaymentPartyDefaults & { partyCode: string; partyName: string }) {
+  function selectRequestor(
+    party: (RequestForPaymentPartyDefaults | PartyInformationRecord) & { partyCode: string; partyName: string },
+  ) {
     if (isReadonly) return;
     const context = {
       paymentTypes,
@@ -121,9 +130,27 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       })),
       previousParty: lastRequestorRef.current,
     };
+    // Lines that move to the new requestor also take its VAT/EWT defaults, as picking it on the line does.
+    // A requestor outside the loaded vendor options still gives its defaults when it is a full party record (e.g. just created).
+    const supplier =
+      lineLookups.supplierOptions.find((option) => option.value === party.partyCode) ??
+      ("partyCodeNo" in party ? party : undefined);
     setValues((current) => {
       const next = { ...current, partyCode: party.partyCode, partyName: party.partyName, ...getRequestForPaymentPartyHeaderDefaults(party, current, context) };
-      return { ...next, items: syncRequestForPaymentItemsWithPayee(current.items, current, next) };
+      const items = syncRequestForPaymentItemsWithPayee(current.items, current, next).map((item, index) =>
+        supplier && !item.sourceModule && item.supplierCode === party.partyCode && current.items[index]?.supplierCode !== party.partyCode
+          ? {
+              ...item,
+              ...getRequestForPaymentLineSupplierAutoFill(supplier, item, {
+                responsibilityCenters: lineLookups.responsibilityCenterOptions,
+                vatOptions: lineLookups.vatOptions,
+                ewtOptions: lineLookups.ewtOptions,
+                taxCodes: lineLookups.taxCodes,
+              }),
+            }
+          : item,
+      );
+      return { ...next, items };
     });
     lastRequestorRef.current = party;
     setErrors((current) => ({ ...current, partyName: undefined, paymentTypeName: undefined, bankId: undefined, toBank: undefined, toAccountNo: undefined }));
@@ -196,10 +223,10 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     if (isReadonly) return;
     setValues((current) => {
       const next = { ...current, [field]: value };
-      // Lines default to the header payee, so a payee change carries over to them.
-      return field === "partyCode" || field === "partyName"
-        ? { ...next, items: syncRequestForPaymentItemsWithPayee(current.items, current, next) }
-        : next;
+      // Lines default to the header payee and Remarks, so a change carries over to them.
+      if (field === "partyCode" || field === "partyName") return { ...next, items: syncRequestForPaymentItemsWithPayee(current.items, current, next) };
+      if (field === "remarks") return { ...next, items: syncRequestForPaymentItemsWithRemarks(current.items, current.remarks, String(value ?? "")) };
+      return next;
     });
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
@@ -217,7 +244,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setErrors((current) => ({ ...current, items: undefined }));
   }
 
-  const headerPayee = { partyCode: values.partyCode, partyName: values.partyName };
+  const headerPayee = { partyCode: values.partyCode, partyName: values.partyName, remarks: values.remarks };
 
   async function updateCurrency(currencyCode: string) {
     hasEditedCurrencyRef.current = true;
@@ -341,7 +368,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       await queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
 
       const isApproved = savedRecord?.status === RequestForPaymentStatuses.approved;
-      const actionVerb = mode === "edit" ? "updated" : isApproved ? "saved" : "submitted";
+      const actionVerb = mode === "edit" ? "updated" : isApproved ? "created" : "submitted";
       toast.success(
         status === RequestForPaymentStatuses.draft
           ? "Request for Payment saved as draft."
@@ -361,6 +388,11 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
 
   async function updateStatus(status: RequestForPaymentStatus, reason?: string) {
     if (!record || isSubmittingRef.current) return;
+    const releaseLock = acquireModuleActionLock("cash-disbursement:request-for-payment");
+    if (!releaseLock) {
+      toast.error("Another action is currently in progress. Please wait.");
+      return;
+    }
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
@@ -373,6 +405,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     } catch (error: unknown) {
       toast.error(getApiErrorMessage(error, "Unable to update the Request for Payment status."));
     } finally {
+      releaseLock();
       isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
@@ -385,6 +418,9 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
 
   // Process flow: Request for Payment -> Cash or Disbursement Voucher.
   const router = useRouter();
+  useEffect(() => {
+    if (mode === "edit" && record && record.status !== RequestForPaymentStatuses.draft) router.replace(getRequestForPaymentViewLink(record.id));
+  }, [mode, record, router]);
   const currentPaymentClassification = paymentTypeStore.paymentTypes.find((type) => type.id === values.paymentTypeId)?.type ?? null;
   const allowedVoucherTypes = getRequestForPaymentAllowedVoucherTypes({
     allowPartialPayments: values.allowPartialPayments,
@@ -409,12 +445,28 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   }
 
   async function handleTrackerStepClick(step: ModuleTransactionTrackerStep) {
+    // A Payment step that is already a voucher opens it.
+    if (step.code === RequestForPaymentPaymentStepCode && step.href) {
+      router.push(step.href);
+      return;
+    }
     if (step.code !== "CV" && step.code !== "DV") return;
     const voucherType = step.code;
     if (isWorkflowSaveNeeded() && !(await workflowSaveConfirmation.confirm())) return;
+    const didSave = isWorkflowSaveNeeded();
     const saved = await saveForWorkflow();
     if (!saved) {
       if (isReadonly) toast.error("Save this Request for Payment before creating a voucher.");
+      return;
+    }
+    // The step saved from Add/Edit: leave the form for the saved record, as Cash and Disbursement Vouchers do.
+    if (didSave && mode !== "view") router.replace(getRequestForPaymentViewLink(saved.id));
+    if (saved.status === RequestForPaymentStatuses.draft) {
+      toast.error(`Submit Request for Payment ${saved.transactionNo} before creating a voucher.`);
+      return;
+    }
+    if (saved.status === RequestForPaymentStatuses.cancelled || saved.status === RequestForPaymentStatuses.disapproved) {
+      toast.error(`Request for Payment ${saved.transactionNo} is ${saved.status} and cannot be paid.`);
       return;
     }
     const voucherLabel = getRequestForPaymentVoucherLabel(voucherType);

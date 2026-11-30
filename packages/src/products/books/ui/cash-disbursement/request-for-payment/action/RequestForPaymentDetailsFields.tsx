@@ -128,7 +128,6 @@ export function RequestForPaymentDetailsFields({
           ? left.paymentType.localeCompare(right.paymentType)
           : left.sortOrder - right.sortOrder)
         .map((type) => ({
-          description: type.description || type.type,
           label: type.type,
           name: type.paymentType,
           value: type.id,
@@ -254,7 +253,7 @@ export function RequestForPaymentDetailsFields({
           </div>
 
           <div className="min-w-0">
-            <TransactionField compact label="Remarks">
+            <TransactionField compact label="Remarks" error={page.errors.remarks}>
               <AppLimitedTextarea
                 value={page.values.remarks}
                 readOnly={page.isReadonly}

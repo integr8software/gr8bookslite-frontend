@@ -1,5 +1,8 @@
 import { Ban, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
-import { RequestForPaymentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import {
+  canCancelRequestForPayment,
+  RequestForPaymentStatuses,
+} from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import type {
   RequestForPaymentConfirmationAction,
   RequestForPaymentRecord,
@@ -10,11 +13,14 @@ import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@gr8
 export function RequestForPaymentStatusActions({
   canDecideApproval,
   hasApprovalSetup,
+  isBusy,
   onRequestConfirmation,
   record,
 }: {
   canDecideApproval?: boolean;
   hasApprovalSetup?: boolean;
+  /** A save, status change or approval decision is running. */
+  isBusy?: boolean;
   onRequestConfirmation: (action: RequestForPaymentConfirmationAction) => void;
   record?: RequestForPaymentRecord | null;
 }) {
@@ -23,7 +29,7 @@ export function RequestForPaymentStatusActions({
     hasApprovalSetup,
     onRequestConfirmation,
     record,
-  });
+  }).map((action) => (action.type === "button" ? { ...action, disabled: action.disabled || isBusy } : action));
 
   return (
     <>
@@ -75,11 +81,7 @@ function createRequestForPaymentStatusActionItems({
     }
   }
 
-  if (
-    status !== RequestForPaymentStatuses.draft &&
-    status !== RequestForPaymentStatuses.cancelled &&
-    status !== RequestForPaymentStatuses.closed
-  ) {
+  if (canCancelRequestForPayment(status)) {
     actions.push({ icon: Ban, label: "Cancel", onSelect: () => onRequestConfirmation("cancel"), tone: "danger", type: "button" });
   }
 

@@ -77,3 +77,13 @@ export function getRequestForPaymentVoucherCopyLines(request: RequestForPaymentV
 export function getRequestForPaymentVoucherReference(request: Pick<RequestForPaymentVoucherCandidate, "transactionNo">) {
   return request.transactionNo;
 }
+
+/** A voucher already holding copied lines for another payee cannot also pay this request (the backend checks the header payee). */
+export function isOtherRequestForPaymentPayee(
+  form: { partyCode?: string | null; sourceModule?: string | null },
+  request: Pick<RequestForPaymentVoucherCandidate, "partyCode">,
+) {
+  const currentPartyCode = form.partyCode?.trim().toUpperCase() ?? "";
+  const requestPartyCode = request.partyCode?.trim().toUpperCase() ?? "";
+  return Boolean(form.sourceModule && currentPartyCode && requestPartyCode && currentPartyCode !== requestPartyCode);
+}

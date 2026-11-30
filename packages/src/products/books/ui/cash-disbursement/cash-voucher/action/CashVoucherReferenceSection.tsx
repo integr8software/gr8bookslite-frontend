@@ -54,7 +54,7 @@ function CashVoucherLinkedReferenceTable({
           {...props}
           emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
-          showAmount={hasLinkedRows || props.showAmount}
+          showAmount={hasLinkedRows || props.showAmount || mergedRows.some((row) => row.amount)}
         />
       ) : null}
     </>

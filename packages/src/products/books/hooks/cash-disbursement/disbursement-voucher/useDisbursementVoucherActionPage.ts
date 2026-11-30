@@ -1,4 +1,5 @@
 "use client";
+import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentService";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
@@ -108,6 +109,7 @@ import {
 import {
   getRequestForPaymentVoucherCopyLines,
   getRequestForPaymentVoucherReference,
+  isOtherRequestForPaymentPayee,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentVoucherCopyData";
 import { FetchChartAccountsTree } from "@gr8books/frontend/products/books/services/financial-maintenance/charts-of-accounts/ChartsOfAccountsApi";
 import { ChartsOfAccountsQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/charts-of-accounts/ChartsOfAccountsQueryKeys";
@@ -546,7 +548,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   // persist a draft: the copied data would otherwise be restored on a later plain "Add" after the
   // source was settled elsewhere.
   const isSourceDrivenAdd = mode === DisbursementVoucherActionModes.Add && Boolean(assistantPrefill || (
-    sourceApvId || sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo ||
+    sourceApvId || sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo || sourceRfpId ||
     sourcePurchaseOrderId || sourcePurchaseRequestId
   ));
   const draft = useModuleDraft({
@@ -1521,6 +1523,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       toast.success(isEdit ? "Disbursement Voucher updated successfully." : "Disbursement Voucher created successfully.");
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
       // Stop autosaving: a workflow save keeps this page open, and later edits must not be stored
       // under the shared Add key.
       draft.suspend();
@@ -1603,6 +1606,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       setValues((currentValues) => ({ ...currentValues, status }));
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
       void queryClient.invalidateQueries({
         queryKey: DisbursementVoucherQueryKeys.record(actionRecordId, activeCompanyId, activeBranchId),
       });
@@ -2062,33 +2066,63 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         },
         taxRate: `${line.vatPercent}%`,
         vatType: line.vatType,
+        vatTypeId: line.vatTypeId,
       }),
     );
     if (copiedEntries.length === 0) {
       toast.error(`Request for Payment ${request.transactionNo} has nothing left to pay.`);
       return;
     }
+    if (isOtherRequestForPaymentPayee(values, request)) {
+      toast.error(`Request for Payment ${request.transactionNo} belongs to another payee ("${request.partyName}"). Pay it in a separate voucher.`);
+      return;
+    }
 
+    // The request's Payment Method wins when it is an active payment type; entries and payment details follow it.
+    const requestPaymentMethod = paymentTypeRecords.some((record) => record.paymentType === request.paymentTypeName) ? request.paymentTypeName ?? "" : "";
     setValues((current) => {
       const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
       const mergedEntries = existingEditableEntries.length > 0 ? [...existingEditableEntries, ...copiedEntries] : copiedEntries;
       const nextAmount = getDisbursementVoucherCopiedDisburseAmount(mergedEntries);
+      const nextPaymentMethod = requestPaymentMethod || current.paymentMethod || "";
+      const isPaymentMethodChanged = nextPaymentMethod !== current.paymentMethod;
+      const isCheck =
+        paymentTypeRecords.find((record) => record.paymentType === nextPaymentMethod)?.type === "Check" ||
+        nextPaymentMethod.trim().toLowerCase().includes("check");
+      const payee = request.partyName || current.paymentDetails.payee || "";
       return {
         ...current,
         amount: nextAmount.toFixed(2),
         currency: (request.currency as VoucherCurrency) || current.currency || "PHP",
         exchangeRate: String(request.exchangeRate || current.exchangeRate || "1.00"),
-        lineEntries: createAutomaticEntriesForPayment(mergedEntries),
-        partyCode: current.partyCode || request.partyCode || "",
-        partyName: current.partyName || request.partyName || "",
-        // The request's Payment Method is the suggested one; the user may still change it.
-        paymentMethod: current.paymentMethod || request.paymentTypeName || "",
-        paymentDetails: { ...current.paymentDetails, payee: current.paymentDetails.payee || request.partyName || "" },
-        projectCode: current.projectCode || request.projectCode || "",
-        projectName: current.projectName || request.projectName || "",
-        costCenter: current.projectCode || request.projectCode || current.costCenter,
+        lineEntries: createAutomaticEntriesForPayment(mergedEntries, { paymentMethod: nextPaymentMethod }),
+        // The request's values win over Add defaults; the user may still change them after the copy.
+        partyCode: request.partyCode || current.partyCode || "",
+        partyName: request.partyName || current.partyName || "",
+        paymentMethod: nextPaymentMethod,
+        // A new Payment Method resets the payment details, as picking it on the form does.
+        paymentDetails: isPaymentMethodChanged
+          ? {
+              ...current.paymentDetails,
+              checkStatus: "",
+              checkNo:
+                isCheck && selectedBankAccount
+                  ? createCheckNumberFromBank(selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode))
+                  : "",
+              isMultiCheckNumber: false,
+              payee,
+              paymentReferenceNo: "",
+              transferAccountName: "",
+              transferAccountNo: "",
+              transferTo: "",
+              transferToBank: "",
+            }
+          : { ...current.paymentDetails, payee },
+        projectCode: request.projectCode || current.projectCode || "",
+        projectName: request.projectName || current.projectName || "",
+        costCenter: request.projectCode || current.projectCode || current.costCenter,
         sourceModule: "REQUEST_FOR_PAYMENT",
-        remarks: current.remarks || request.remarks || `Payment for ${request.transactionNo}`,
+        remarks: request.remarks || current.remarks || `Payment for ${request.transactionNo}`,
         taxDetails: createTaxDetails(nextAmount, "0%"),
         taxRate: "0%",
         voucherReferenceNo: mergeUniqueTextValues(current.voucherReferenceNo, [getRequestForPaymentVoucherReference(request)]),
@@ -2099,7 +2133,15 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   }
 
   useEffect(() => {
-    if (mode !== DisbursementVoucherActionModes.Add || !sourceRfpId || !requestForPaymentCandidatesQuery.isSuccess || autoCopiedRfpIdRef.current === sourceRfpId) return;
+    // Wait for the refetch: cached candidates may still show an RFP balance another voucher has taken.
+    if (
+      mode !== DisbursementVoucherActionModes.Add ||
+      !sourceRfpId ||
+      !requestForPaymentCandidatesQuery.isSuccess ||
+      requestForPaymentCandidatesQuery.isFetching ||
+      autoCopiedRfpIdRef.current === sourceRfpId
+    )
+      return;
     autoCopiedRfpIdRef.current = sourceRfpId;
     const source = rfpCopyFromCandidates.find((candidate) => candidate.id === sourceRfpId);
     if (!source) {
@@ -2108,7 +2150,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     }
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.RequestForPayment}:${source.id}`]);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- copy once per hand-off
-  }, [mode, sourceRfpId, requestForPaymentCandidatesQuery.isSuccess, rfpCopyFromCandidates]);
+  }, [mode, sourceRfpId, requestForPaymentCandidatesQuery.isSuccess, requestForPaymentCandidatesQuery.isFetching, rfpCopyFromCandidates]);
 
   function copyFromPettyCashReplenishment(selectedPcrs: PettyCashReplenishmentCopyFromCandidate[]) {
     const selectionError = validatePaymentVoucherCopySelection({
@@ -2748,6 +2790,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     sourcePcrId,
     sourceCaNo,
     sourceRfrId,
+    sourceRfpId,
     sourcePurchaseOrderId,
     sourcePurchaseOrderNo,
     sourcePurchaseRequestId,

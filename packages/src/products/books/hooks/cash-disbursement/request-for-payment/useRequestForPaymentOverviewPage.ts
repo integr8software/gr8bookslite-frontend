@@ -86,7 +86,7 @@ export function useRequestForPaymentOverviewPage() {
       toast.success(`Request for Payment marked as ${updatedRecord?.status ?? status}.`);
     },
     onError: (error: unknown) => {
-      toast.error(getApiErrorMessage(error, "Could not update the Request for Payment status."));
+      toast.error(getApiErrorMessage(error, "Unable to update the Request for Payment status."));
     },
   });
   const deleteMutation = useMutation({
@@ -95,7 +95,7 @@ export function useRequestForPaymentOverviewPage() {
       void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
       toast.success("Request for Payment draft deleted.");
     },
-    onError: (error: unknown) => toast.error(getApiErrorMessage(error, "Could not delete the Request for Payment.")),
+    onError: (error: unknown) => toast.error(getApiErrorMessage(error, "Unable to delete the Request for Payment.")),
   });
 
   const filteredRecords = useMemo(

@@ -103,6 +103,7 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
                 <RequestForPaymentStatusActions
                   canDecideApproval={approval.canDecide}
                   hasApprovalSetup={page.hasApprovalSetup}
+                  isBusy={page.isSubmitting || approval.isPending}
                   record={page.record}
                   onRequestConfirmation={setConfirmation}
                 />
@@ -198,6 +199,7 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
                 (confirmation === "approve" ? "success" : confirmation === "disapprove" ? "danger" : "default")
               }
               isConfirmDisabled={confirmation === "disapprove" && !disapprovalReason.trim()}
+              isPending={page.isSubmitting || approval.isPending}
               content={
                 confirmation === "disapprove" ? (
                   <label className="block text-left">
@@ -210,6 +212,17 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
                       placeholder="Enter reason for disapproval..."
                       rows={3}
                       className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                    />
+                  </label>
+                ) : confirmation === "approve" ? (
+                  <label className="block text-left">
+                    <span className="text-sm font-semibold text-darknavy">Remarks</span>
+                    <textarea
+                      value={disapprovalReason}
+                      onChange={(event) => setDisapprovalReason(event.target.value)}
+                      placeholder="Add remarks for this action"
+                      rows={3}
+                      className="mt-2 min-h-24 w-full rounded-md border border-darknavy/15 p-3 text-sm text-darknavy outline-none shadow-sm placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
                     />
                   </label>
                 ) : undefined

@@ -461,6 +461,7 @@ export type CashVoucherDetailsFormProps = {
   currencyOptions: AppAdvancedDropdownOption[];
   isExchangeRateLoading: boolean;
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   values: CashVoucherFormValues;
   onOpenPartyNameDrawer: () => void;
   onOpenProjectNameDrawer: () => void;

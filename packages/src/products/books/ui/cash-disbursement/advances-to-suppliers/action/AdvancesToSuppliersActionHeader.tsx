@@ -216,15 +216,6 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
                 } else if (confirmation === "draft") {
                   const ok = await page.save(AdvancesToSuppliersStatuses.Draft);
                   if (ok) setConfirmation(null);
-                } else if (confirmation === "approve") {
-                  const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Posted);
-                  if (ok) setConfirmation(null);
-                } else if (confirmation === "disapprove") {
-                  const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Disapproved, disapprovalReason.trim());
-                  if (ok) {
-                    setConfirmation(null);
-                    setDisapprovalReason("");
-                  }
                 } else if (confirmation === "returnDraft") {
                   const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Draft);
                   if (ok) setConfirmation(null);

@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   getCoreRowModel,
@@ -149,8 +150,9 @@ export function useProvisionalReceiptStore<
           setLastSyncedAt(Date.now());
           toast.success(`${receiptLabel} marked as ${status}.`);
         })
-        .catch(() => {
-          toast.error(`Could not update ${receiptLabel.toLowerCase()} status.`);
+        .catch((error) => {
+          // Shows why the backend refused, for example an Uncancel whose checks or sources are no longer available.
+          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel.toLowerCase()} status.`));
         });
     },
     [api, receiptLabel],
@@ -317,6 +319,10 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
 
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
+    if (mode === "edit" && !loadedRecord) {
+      toast.error("Wait for the receipt to load before saving.");
+      return;
+    }
     const syncedValues = syncProvisionalReceiptCheckDetails(values);
     const validation = validateProvisionalReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {

@@ -416,6 +416,7 @@ export type DisbursementVoucherDetailsFormProps = {
   isExchangeRateLoading: boolean;
   isCopyLocked?: boolean;
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   partyOptions?: AppAdvancedDropdownOption[];
   paymentTypeOptions?: AppAdvancedDropdownOption[];
   paymentTypeRecords?: AppPaymentTypeRecord[];

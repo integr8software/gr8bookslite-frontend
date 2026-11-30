@@ -121,7 +121,7 @@ export function PettyCashVoucherRecordActions({
     });
   }
 
-  if (canCancelPettyCashVoucher(record.status)) {
+  if (canCancelPettyCashVoucher(record.status) && !record.releasedAt) {
     items.push({
       type: "button",
       icon: Ban,

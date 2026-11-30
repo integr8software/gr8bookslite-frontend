@@ -28,14 +28,14 @@ NEXT_PUBLIC_PAYMONGO_API_BASE_URL=https://api.paymongo.com/v1
 
 ### Staging Deployment & Environment
 
-The staging environment is deployed automatically via GitHub Actions ([`.github/workflows/deploy-staging.yml`](file:///Volumes/MacMini4DevSSD/Developer/Projects/Gr8BooksLite/gr8bookslite-frontend/.github/workflows/deploy-staging.yml)) on pushes to the `staging` branch. It runs on a self-hosted Windows runner hosting:
+The staging environment is deployed automatically via GitHub Actions ([`.github/workflows/deploy-staging.yml`](.github/workflows/deploy-staging.yml)) on pushes to the `staging` branch. It runs on a self-hosted Windows runner hosting:
 
 - PM2 process: `gr8booksneo-frontend-staging` at `I:\Gr8BooksNeo\apps\frontend` listening on port `3001`
 - IIS reverse proxy (`web.config`) forwarding port 3001
 - Pinned package management via Corepack pnpm (`corepack pnpm install --frozen-lockfile --prod=false`)
 - Production Turbopack build (`corepack pnpm run build`)
 
-See [Frontend Staging Deployment Workflow](file:///Volumes/MacMini4DevSSD/Developer/Projects/Gr8BooksLite/gr8bookslite-frontend/docs/deployment/FRONTEND_STAGING_DEPLOYMENT_WORKFLOW.md) for full architecture and operational details.
+See [Frontend Staging Deployment Workflow](docs/deployment/FRONTEND_STAGING_DEPLOYMENT_WORKFLOW.md) for full architecture and operational details.
 
 For the company billing page, the frontend only uses the PayMongo public key to create a payment method in test mode. The backend remains the source of truth for plan loading, subscription creation, attachment, cancellation, and webhook-driven status updates.
 
@@ -111,7 +111,7 @@ Recommended usage:
   - resend protection
   - interactive OTP ring states
   - toast-based success and error feedback
-  - mock valid OTP: `1234`
+  - verification and resend are backend-owned; do not rely on a mock OTP
 
 ## Scripts
 
@@ -136,3 +136,11 @@ Payroll), `platform`, `shared`, and `public-site`. The shared folder also owns
 generated API code. Product imports use `@gr8books/frontend/products/<product>/...`.
 Turborepo runs the root build and lint scripts and caches their results.
 The `dev` and `start` tasks remain uncached.
+
+## Documentation
+
+Start with `AGENTS.md` and `FRONTEND_MAP.md`. Current source lives in `packages/src/`; older discovery and reorganization reports record historical paths.
+
+API contract updates run in order: backend `pnpm openapi:generate`, then frontend `pnpm api:generate`. Generated files under `packages/src/shared/generated/api/` are overwritten by Orval and must not be edited manually.
+
+Verification: `pnpm lint`, `pnpm exec tsc --noEmit`, and `pnpm build`. This repository currently has no automated test script or test files; lint, type checks, and builds do not establish regression coverage.

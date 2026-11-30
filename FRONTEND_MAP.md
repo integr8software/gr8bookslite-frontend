@@ -1,6 +1,6 @@
 # Gr8Books Neo Frontend Map
 
-Last updated: 2026-10-21
+Last reviewed: 2026-11-30
 
 Use this file as the first stop before changing the frontend. It is a compact graph of how the app is organized, where code belongs, and which files usually matter for common changes.
 
@@ -8,8 +8,8 @@ Use this file as the first stop before changing the frontend. It is a compact gr
 
 - Framework: Next.js App Router, React, TypeScript.
 - Main app directory: `app/`.
-- Source packages: `packages/{books,crm,payroll,platform,shared,public-site}/src`.
-- Import aliases: `@/*` maps to the repo root; `@gr8books/*` maps to workspace packages.
+- Source package: `@gr8books/frontend` in `packages`, with source under `packages/src/{products,platform,shared,public-site}`. Products live under `products/{books,crm,payroll}`.
+- Import aliases: `@/*` maps to the repo root; `@gr8books/frontend/*` maps to `packages/src/*`.
 - Local dev server: `pnpm dev`, served on `http://localhost:3001`.
 - Backend API base URL: `NEXT_PUBLIC_API_BASE_URL`, usually `http://localhost:3000/api/v1`.
 - Main frontend libraries: TanStack Query, Zustand, Axios, Zod, Tailwind CSS, lucide-react, Recharts, pdfmake.

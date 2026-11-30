@@ -30,7 +30,7 @@ export function CashAdvanceReportPreview({
       description="Preview the report using its Customized Reports layout."
       onClose={onClose}
       onGeneratePdf={isSaved ? () => {
-        void openCustomizedReportPdf(currentLayout.layout, data, `CA-${values.transNo || "draft"}`)
+        void openCustomizedReportPdf(currentLayout.layout, data, values.transNo || "CA-draft")
           .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Unable to generate the cash advance PDF."));
       } : undefined}
     >

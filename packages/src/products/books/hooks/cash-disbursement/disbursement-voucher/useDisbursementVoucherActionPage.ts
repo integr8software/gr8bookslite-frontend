@@ -179,6 +179,7 @@ import {
   validatePaymentVoucherCopySelection,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 import { isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 export function useDisbursementVoucherActionPage(mode: DisbursementVoucherActionMode) {
   const router = useRouter();
@@ -209,6 +210,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const autoCopiedCaNoRef = useRef<string | null>(null);
   const { transactions, vouchers, isLoading: isVoucherListLoading } = useDisbursementVoucherStore();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("DV", activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const routeTransactionId =
     mode === DisbursementVoucherActionModes.Add ? (searchParams.get("transactionId") ?? "") : (params.recordId ?? "");
@@ -2728,6 +2730,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     isPaymentTypeDrawerOpen,
     isProjectNameDrawerOpen,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isRecordMissing,
     isReportPreviewOpen,
     isSubmitting,

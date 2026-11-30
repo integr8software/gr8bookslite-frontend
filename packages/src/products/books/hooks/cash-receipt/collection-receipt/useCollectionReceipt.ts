@@ -134,8 +134,9 @@ export function useCollectionReceiptStore<
           setLastSyncedAt(Date.now());
           toast.success(`${receiptLabel} marked as ${status}.`);
         })
-        .catch(() => {
-          toast.error(`Could not update ${receiptLabel.toLowerCase()} status.`);
+        .catch((error) => {
+          // Shows why the backend refused, for example an Uncancel whose checks or sources are no longer available.
+          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel.toLowerCase()} status.`));
         });
     },
     [api, receiptLabel, queryClient],

@@ -102,7 +102,7 @@ export async function openRequestForPaymentCustomizedPdf(
     const blob = await RenderCustomizeReportPdf({
       template: getTemplate(layout),
       data: getReportData(values, layout, company, record, signatories),
-      fileName: `RFP-${values.transactionNo || record?.transactionNo || "preview"}`,
+      fileName: values.transactionNo || record?.transactionNo || "RFP-preview",
       page: { format: page.format, height: page.height, landscape: page.orientation === "landscape", width: page.width },
     });
     const url = URL.createObjectURL(blob);

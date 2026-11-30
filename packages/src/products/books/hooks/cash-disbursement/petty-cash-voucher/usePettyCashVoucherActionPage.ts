@@ -46,6 +46,7 @@ import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/ser
 import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import { releasePettyCashVoucherCashApi, undoPettyCashVoucherCashReleaseApi } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucherFormMode; onSaved?: () => void } = {}) {
   const router = useRouter();
@@ -53,6 +54,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("PCV", activeBranchId);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const transactionCurrency = useTransactionCurrency();
@@ -420,6 +422,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     isLoading: recordQuery.isLoading,
     isPreviewOpen,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isRecordMissing: mode !== PettyCashVoucherFormModes.Add && !recordQuery.isLoading && !record,
     isRecordLoading: mode !== PettyCashVoucherFormModes.Add && recordQuery.isLoading,
     isSubmitting: saveMutation.isPending || updateStatusMutation.isPending,

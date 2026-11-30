@@ -9,7 +9,10 @@ import {
 	UpdateTransactionNumberSetup,
 } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberSetupApi";
 import { TransactionNumberSetupQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberSetupQueryKeys";
-import type { TransactionNumberSetupBranchOption } from "@gr8books/frontend/products/books/data/system-administration/transaction-number-setup/TransactionNumberSetupData";
+import {
+  getModuleTransactionNumberSetup,
+  type TransactionNumberSetupBranchOption,
+} from "@gr8books/frontend/products/books/data/system-administration/transaction-number-setup/TransactionNumberSetupData";
 import type { TransactionNumberSetupRecord } from "@gr8books/frontend/products/books/types/system-administration/transaction-number-setup/TransactionNumberSetupTypes";
 
 type TransactionNumberSetupState = {
@@ -105,4 +108,12 @@ export function useTransactionNumberSetupStore<
   );
 
   return selector ? selector(state) : (state as TSelected);
+}
+
+/** MANUAL numbering lets the user type the number; AUTO (or no setup yet) shows a read-only backend preview. */
+export function useTransactionNumberInputMode(moduleCode: string, branchUnitId?: number | null) {
+  const { isLoading, setups } = useTransactionNumberSetupStore();
+  const isManual = getModuleTransactionNumberSetup(setups, moduleCode, branchUnitId)?.inputMode === "Manual";
+
+  return { isLoading, isManual };
 }

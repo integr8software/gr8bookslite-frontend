@@ -252,6 +252,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           errors={form.errors}
           isExchangeRateLoading={form.isExchangeRateLoading}
           isReadonly={isReadonly}
+          isTransactionNumberReadonly={isReadonly || !form.isTransactionNumberManual}
           statusLabel={releaseSummary.data?.displayStatus ?? form.record?.displayStatus}
           projectOptions={projectOptions}
           values={form.values}

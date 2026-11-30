@@ -57,10 +57,12 @@ import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 export function useRequestForPaymentActionPage(options: { mode: RequestForPaymentActionMode; onSaved?: () => void }) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("RFP", activeBranchId);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const transactionCurrency = useTransactionCurrency();
@@ -445,6 +447,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     isExchangeRateLoading: transactionCurrency.isExchangeRateLoading,
     isPreviewOpen,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isRecordMissing: mode !== "add" && !recordQuery.isLoading && !record,
     isSubmitting,
     mode,

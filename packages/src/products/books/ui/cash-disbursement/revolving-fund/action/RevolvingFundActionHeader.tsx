@@ -174,7 +174,7 @@ export function RevolvingFundActionHeader({
                 onAction={page.cashRelease}
               />
             ) : null}
-            {page.mode === "view" && page.record && canCancelRevolvingFund(page.record.status) ? (
+            {page.mode === "view" && page.record && canCancelRevolvingFund(page.record.status) && !page.record.releasedAt ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Ban}

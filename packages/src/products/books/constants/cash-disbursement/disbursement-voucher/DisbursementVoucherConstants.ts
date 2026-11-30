@@ -263,19 +263,16 @@ export function canEditDisbursementVoucherStatus(status: DisbursementVoucherStat
 }
 
 export function canApproveDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
-  return status === DisbursementVoucherStatuses.ForApproval || status === DisbursementVoucherStatuses.Posted;
+  return status === DisbursementVoucherStatuses.ForApproval;
 }
 
 export function canDisapproveDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
-  return status === DisbursementVoucherStatuses.ForApproval || status === DisbursementVoucherStatuses.Disapproved;
+  return status === DisbursementVoucherStatuses.ForApproval;
 }
 
+// Cancel applies before posting only; a Draft is deleted instead, and a Posted voucher needs Void (not built yet).
 export function canCancelDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
-  return (
-    status === DisbursementVoucherStatuses.Draft ||
-    status === DisbursementVoucherStatuses.ForApproval ||
-    status === DisbursementVoucherStatuses.Cancelled
-  );
+  return status === DisbursementVoucherStatuses.ForApproval || status === DisbursementVoucherStatuses.Disapproved;
 }
 
 export function canDeleteDraftDisbursementVoucherStatus(status: DisbursementVoucherStatus) {

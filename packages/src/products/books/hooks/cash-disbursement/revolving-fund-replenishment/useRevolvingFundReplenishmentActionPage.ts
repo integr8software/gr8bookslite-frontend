@@ -52,6 +52,7 @@ import {
   validatePaymentVoucherCopySelection,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentCopyFromData";
 import { generateDocumentRangeRemarks } from "@gr8books/frontend/shared/utils/document-range.util";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 const ModuleScopeRfr = "RFR";
 
@@ -73,6 +74,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     setSourceRfNo(source.get("sourceRfNo") ?? (source.get("assistantSourceCode") === "RF" ? source.get("assistantSourceNo") ?? "" : ""));
   }, [mode, searchParams]);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("RFR", activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
@@ -605,6 +607,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     isLoading: recordQuery.isLoading,
     isPreviewOpen,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isRecordMissing: mode !== RevolvingFundReplenishmentActionModes.Add && !recordQuery.isLoading && !record,
     isRecordLoading: mode !== RevolvingFundReplenishmentActionModes.Add && recordQuery.isLoading,
     isSubmitting: saveMutation.isPending || updateStatusMutation.isPending,

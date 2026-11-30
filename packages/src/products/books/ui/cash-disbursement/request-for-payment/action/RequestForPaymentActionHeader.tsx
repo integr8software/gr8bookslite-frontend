@@ -20,6 +20,7 @@ import type {
 import type { useRequestForPaymentCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentCopyFrom";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
 import { RequestForPaymentActionHistory } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentActionHistory";
+import { useRequestForPaymentOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentOverviewApproval";
 import { RequestForPaymentStatusActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentStatusActions";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
@@ -32,6 +33,11 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
   const [confirmation, setConfirmation] = useState<RequestForPaymentConfirmationAction | null>(null);
   const [disapprovalReason, setDisapprovalReason] = useState("");
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
+  const approval = useRequestForPaymentOverviewApproval({
+    enabled: Boolean(page.hasApprovalSetup) && page.record?.status === RequestForPaymentStatuses.forApproval,
+    referenceId: page.record?.id,
+    referenceNo: page.record?.transactionNo,
+  });
   const title =
     page.mode === "add" ? (
       "Add Request for Payment"
@@ -91,6 +97,7 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
             {page.mode === "view" && page.record ? (
               <>
                 <RequestForPaymentStatusActions
+                  canDecideApproval={approval.canDecide}
                   hasApprovalSetup={page.hasApprovalSetup}
                   record={page.record}
                   onRequestConfirmation={setConfirmation}
@@ -222,13 +229,11 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
                 } else if (action === "draft") {
                   setConfirmation(null);
                   await page.submitRecord(RequestForPaymentStatuses.draft);
-                } else if (action === "approve") {
-                  setConfirmation(null);
-                  await page.updateStatus(RequestForPaymentStatuses.approved);
-                } else if (action === "disapprove") {
+                } else if (action === "approve" || action === "disapprove") {
+                  // Decide through the approval transaction so only the current approver can approve.
+                  if (!(await approval.decide(action, reason))) return;
                   setConfirmation(null);
                   setDisapprovalReason("");
-                  await page.updateStatus(RequestForPaymentStatuses.disapproved, reason);
                 } else if (action === "returnDraft") {
                   setConfirmation(null);
                   await page.updateStatus(RequestForPaymentStatuses.draft);

@@ -132,7 +132,7 @@ function OfficialReceiptReportDocument({
 					<div className="mt-1 grid grid-cols-[1fr_auto] items-end gap-4">
 						<h2 className="text-base font-bold">OFFICIAL RECEIPT</h2>
 						<div className="text-right text-sm font-bold">
-							No. {formatReceiptNo(values.receiptNo)}
+							No. {values.receiptNo || "-"}
 						</div>
 					</div>
 
@@ -254,12 +254,6 @@ function createPaymentRows(
 			amount: "",
 		})),
 	].slice(0, 7);
-}
-
-function formatReceiptNo(value: string) {
-	const numeric = value.replace(/\D/g, "");
-
-	return numeric ? numeric.slice(-6).padStart(6, "0") : value || "-";
 }
 
 function formatAutoReceiptDate() {

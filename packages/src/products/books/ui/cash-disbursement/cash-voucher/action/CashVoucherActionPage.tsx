@@ -256,6 +256,7 @@ function CashVoucherDetailsSection({ voucherAction, isCashAdvanceFlow, cashAdvan
         errors={voucherAction.errors}
         isExchangeRateLoading={voucherAction.isExchangeRateLoading}
         isReadonly={voucherAction.isReadonly}
+        isTransactionNumberReadonly={voucherAction.isTransactionNumberReadonly}
         values={values}
         onOpenPartyNameDrawer={() => voucherAction.setIsPartyNameDrawerOpen(true)}
         onOpenProjectNameDrawer={() => voucherAction.setIsProjectNameDrawerOpen(true)}

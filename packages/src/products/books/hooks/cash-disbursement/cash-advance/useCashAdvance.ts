@@ -97,6 +97,7 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 import { buildCashAdvanceLimitSummary } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceLimitData";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 const EmptyCashAdvances: CashAdvanceRecord[] = [];
 
@@ -250,6 +251,7 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
   const queryClient = useQueryClient();
   const transactionCurrency = useTransactionCurrency();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("CA", activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const hasApprovalSetup = useHasActiveApprovalWorkflow("CA");
   const accessToken = useAppStore((state) => state.accessToken);
@@ -790,6 +792,7 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
 
   useCashProcessAssistantPrefill("CA", mode === CashAdvanceActionModes.Add, setValues, applyCashAdvanceTransactionPrefill);
   return {
+    isTransactionNumberManual,
     limitSummary,
     limitWarning,
     // A new employee/type key has no data yet, so stale values are never shown as current.

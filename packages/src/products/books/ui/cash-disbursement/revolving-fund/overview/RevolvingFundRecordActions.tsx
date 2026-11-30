@@ -114,7 +114,7 @@ export function RevolvingFundRecordActions({
     });
   }
 
-  if (canCancelRevolvingFund(record.status)) {
+  if (canCancelRevolvingFund(record.status) && !record.releasedAt) {
     items.push({
       type: "button",
       icon: Ban,

@@ -457,6 +457,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         errors={voucherAction.errors}
         isExchangeRateLoading={voucherAction.isExchangeRateLoading}
         isReadonly={voucherAction.isReadonly}
+        isTransactionNumberReadonly={voucherAction.isTransactionNumberReadonly}
         partyOptions={voucherAction.partyOptions}
         paymentTypeOptions={voucherAction.paymentTypeOptions}
         paymentTypeRecords={voucherAction.paymentTypeRecords}

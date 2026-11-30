@@ -101,7 +101,7 @@ export function syncRequestForPaymentItemsWithPayee(
 
 export function createRequestForPaymentFormValues(
   record?: RequestForPaymentRecord,
-  transactionNo = "RFP-000001",
+  transactionNo = "",
   baseCurrencyCode = "PHP",
 ): RequestForPaymentFormValues {
   if (record?.formValues) {

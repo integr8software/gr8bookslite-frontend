@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { TransactionNumberSetupQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberSetupQueryKeys";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { WorkspaceAuditLogQueryKeys } from "@gr8books/frontend/platform/services/workspace/audit-logs/WorkspaceAuditLogQueryKeys";
@@ -114,8 +115,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
       await invalidateJournalVoucherQueries();
       toast.success("Journal voucher status updated.");
     },
-    onError: () => {
-      toast.error("Could not update journal voucher status. Please try again.");
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not update journal voucher status. Please try again."));
     },
   });
 

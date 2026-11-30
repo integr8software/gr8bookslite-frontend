@@ -170,6 +170,7 @@ import {
 } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
 import { getCashPaymentType } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 const CashVoucherCopyFromTarget = "cash-voucher";
 const BalancedEntryStatus = "Balanced";
@@ -201,6 +202,7 @@ export function useCashVoucherActionPage() {
   const autoCopiedCaNoRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("CV", activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const hasApprovalSetup = useHasActiveApprovalWorkflow("CV");
   const recordId = params.recordId ?? "";
@@ -2259,6 +2261,7 @@ export function useCashVoucherActionPage() {
     isPartyNameDrawerOpen,
     isProjectNameDrawerOpen,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isRecordMissing,
     isReportPreviewOpen,
     isSubmitting,

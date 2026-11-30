@@ -146,7 +146,7 @@ export function RevolvingFundReplenishmentDetailsFields({
         <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
           <TransactionTextField compact
             value={page.values.transactionNo}
-            isReadonly
+            isReadonly={page.isTransactionNumberReadonly}
             isRequired
             label="RFR No."
             error={page.errors.transactionNo}

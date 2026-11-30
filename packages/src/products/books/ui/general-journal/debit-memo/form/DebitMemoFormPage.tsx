@@ -6,6 +6,7 @@ import {
   DebitMemoActionCopy,
   DebitMemoCurrencyOptions,
   DebitMemoHref,
+  canEditDebitMemoStatus,
 } from "@gr8books/frontend/products/books/constants/general-journal/debit-memo/DebitMemoConstants";
 import { useDebitMemoFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/debit-memo/useDebitMemoFormPage";
 import {
@@ -58,7 +59,7 @@ export function DebitMemoFormPage() {
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
               </Link>
-              {page.mode === "view" && page.existingRecord ? (
+              {page.mode === "view" && page.existingRecord && canEditDebitMemoStatus(page.existingRecord.status) ? (
                 <Link
                   href={`${DebitMemoHref}/edit/${page.existingRecord.id}`}
                   className={moduleHeaderActionClassNames.primary}
@@ -258,7 +259,7 @@ export function DebitMemoFormPage() {
                 name="transactionNo"
                 value={page.values.transactionNo}
                 error={page.errors.transactionNo}
-                disabled={page.isReadonly}
+                disabled={page.isTransactionNumberReadonly}
                 isRequired
                 onChange={page.handleInputChange}
               />

@@ -1,4 +1,4 @@
-import { fetchReceiptTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
+import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   officialReceiptControllerCreateV1,
   officialReceiptControllerFindAllV1,
@@ -93,7 +93,7 @@ export async function fetchOfficialReceipt(
 export async function fetchOfficialReceiptNumberSuggestion(
   branchUnitId?: number | null,
 ): Promise<OfficialReceiptNumberSuggestion> {
-  return { transactionNo: await fetchReceiptTransactionNumberPreview("OR", branchUnitId) };
+  return { transactionNo: await fetchTransactionNumberPreview("OR", branchUnitId) };
 }
 
 export async function createOfficialReceipt(

@@ -46,6 +46,8 @@ import type {
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { isActiveStatus } from "@gr8books/frontend/shared/utils/status.util";
 import { validateDebitMemoForm } from "@gr8books/frontend/products/books/validations/general-journal/debit-memo/DebitMemoValidation";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 export function useDebitMemoFormPage() {
   const router = useRouter();
@@ -57,6 +59,8 @@ export function useDebitMemoFormPage() {
   const numberSuggestionQuery = useDebitMemoNumberSuggestion(mode === "add");
   const existingRecord = detailQuery.data ?? store.findRecord(params.recordId);
   const isReadonly = mode === "view" || existingRecord?.status === "Posted";
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("DM", activeBranchId);
   const [values, setValues] = useState<DebitMemoFormValues>(() =>
     createDebitMemoFormValues(existingRecord),
   );
@@ -538,6 +542,7 @@ export function useDebitMemoFormPage() {
     isCancelDialogOpen,
     isMutating: false,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isSaveDialogOpen,
     memoTypeOptions,
     mode,

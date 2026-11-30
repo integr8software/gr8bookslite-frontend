@@ -51,7 +51,7 @@ export function RevolvingFundReportPreview({
       onGeneratePdf={
         isSaved
           ? () => {
-              void openCustomizedReportPdf(currentLayout.layout, data, `RF-${values.transactionNo || "draft"}`).catch(
+              void openCustomizedReportPdf(currentLayout.layout, data, values.transactionNo || "RF-draft").catch(
                 (error: unknown) =>
                   toast.error(
                     error instanceof Error ? error.message : "Unable to generate the customized revolving fund PDF.",

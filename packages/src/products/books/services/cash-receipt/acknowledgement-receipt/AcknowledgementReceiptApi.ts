@@ -1,4 +1,4 @@
-import { fetchReceiptTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
+import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   acknowledgementReceiptControllerCreateV1,
   acknowledgementReceiptControllerFindAllV1,
@@ -94,7 +94,7 @@ export async function fetchAcknowledgementReceipt(
 export async function fetchAcknowledgementReceiptNumberSuggestion(
   branchUnitId?: number | null,
 ): Promise<AcknowledgementReceiptNumberSuggestion> {
-  return { transactionNo: await fetchReceiptTransactionNumberPreview("AR", branchUnitId) };
+  return { transactionNo: await fetchTransactionNumberPreview("AR", branchUnitId) };
 }
 
 export async function createAcknowledgementReceipt(

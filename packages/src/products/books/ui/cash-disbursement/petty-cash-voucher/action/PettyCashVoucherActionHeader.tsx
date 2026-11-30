@@ -171,7 +171,7 @@ export function PettyCashVoucherActionHeader({
                 onAction={page.cashRelease}
               />
             ) : null}
-            {page.mode === "view" && page.record && canCancelPettyCashVoucher(page.record.status) ? (
+            {page.mode === "view" && page.record && canCancelPettyCashVoucher(page.record.status) && !page.record.releasedAt ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Ban}

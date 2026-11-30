@@ -26,12 +26,9 @@ export function createInitialDisbursementVoucherFormValues({
 }
 
 export function canUpdateDisbursementVoucherStatus(currentStatus: DisbursementVoucherStatus, nextStatus: DisbursementVoucherStatus) {
-  if (currentStatus === DisbursementVoucherStatuses.Cancelled) {
+  // Cancelled and Posted are final on the backend; a posted voucher needs Void or Reverse.
+  if (currentStatus === DisbursementVoucherStatuses.Cancelled || currentStatus === DisbursementVoucherStatuses.Posted) {
     return false;
-  }
-
-  if (currentStatus === DisbursementVoucherStatuses.Posted) {
-    return nextStatus === DisbursementVoucherStatuses.Cancelled;
   }
 
   if (nextStatus === DisbursementVoucherStatuses.Posted) {

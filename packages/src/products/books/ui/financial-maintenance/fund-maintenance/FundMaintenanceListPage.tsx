@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Archive, CheckCircle2, CirclePause, Hourglass, List, Plus } from "lucide-react";
+import { Archive, CheckCircle2, CircleOff, CirclePause, Hourglass, List, Plus } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   FundClassificationFilterOptions,
@@ -98,7 +98,7 @@ export function FundMaintenanceListPage() {
       />
       <ModuleStatisticCards
         compact
-        className="!gap-3 xl:grid-cols-5"
+        columns="six"
         isLoading={loading}
         items={[
           { icon: List, label: "Total Funds", value: statistics?.totalFunds ?? 0, summary: "All funds in this branch" },
@@ -106,6 +106,7 @@ export function FundMaintenanceListPage() {
           { icon: Hourglass, label: "Pending", value: statistics?.pendingFundingFunds ?? 0, summary: "Awaiting establishment payment" },
           { icon: CirclePause, label: "Suspended Funds", value: statistics?.suspendedFunds ?? 0, summary: "No new expenditure" },
           { icon: Archive, label: "For Closure", value: statistics?.forClosureFunds ?? 0, summary: "Being reconciled and returned" },
+          { icon: CircleOff, label: "Closed Funds", value: statistics?.closedFunds ?? 0, summary: "Reconciled and returned" },
         ]}
       />
       <div className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">

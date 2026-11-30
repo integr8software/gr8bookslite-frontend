@@ -1,12 +1,13 @@
-import { Ban, CheckCircle2, Edit3, Eye, ThumbsDown, Undo2 } from "lucide-react";
-import {
-  EditableProvisionalReceiptStatuses,
-  ProvisionalReceiptStatuses,
-} from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+"use client";
+
+import { useState } from "react";
+import { Ban, Clock3, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { useApprovalDecision } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalDecision";
 import type {
   ProvisionalReceiptRecord,
   ProvisionalReceiptStatus,
 } from "@gr8books/frontend/products/books/types/cash-receipt/provisional-receipt/ProvisionalReceiptTypes";
+import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import {
   ModuleTableActionButton,
@@ -14,93 +15,167 @@ import {
   ModuleTableActions,
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
 
+type ProvisionalReceiptDialogAction = "submit" | "approve" | "disapprove" | "undoDisapproval" | "cancel" | "uncancel";
+
+/**
+ * Backend status rules: Draft -> For Approval (posts at once when no approval rule), Draft/For Approval -> Cancelled,
+ * Disapproved -> Draft, Cancelled -> Draft (Uncancel, refused when the receipt's checks or sources are no longer available).
+ * Posted is final. Approve and Disapprove go through the approval transaction, never a direct status change.
+ */
 export function ProvisionalReceiptRecordActions({
   baseHref,
   receiptLabel = "provisional receipt",
   record,
+  onDecided,
   onUpdateStatus,
 }: {
   baseHref: string;
   receiptLabel?: string;
   record: ProvisionalReceiptRecord;
+  onDecided: () => void;
   onUpdateStatus: (record: ProvisionalReceiptRecord, status: ProvisionalReceiptStatus) => void;
 }) {
-  const isPosted = record.status === ProvisionalReceiptStatuses.Posted;
-  const isDisapproved = record.status === ProvisionalReceiptStatuses.Disapproved;
-  const isCancelled = record.status === ProvisionalReceiptStatuses.Cancelled;
-  const canEdit = canEditProvisionalReceiptStatus(record.status);
-  const undoStatus: ProvisionalReceiptStatus = ProvisionalReceiptStatuses.Draft;
-  const cancelStatus: ProvisionalReceiptStatus = isCancelled ? ProvisionalReceiptStatuses.Draft : ProvisionalReceiptStatuses.Cancelled;
-  const postLabel = isPosted ? "Undo Posted" : "Post";
-  const disapproveLabel = isDisapproved ? "Undo Disapproved" : "Disapprove";
-  const cancelLabel = isCancelled ? "Uncancelled" : "Cancel";
-  const overflowItems: ModuleActionMenuItem[] = [
-    {
-      disabled: !canPostProvisionalReceiptStatus(record.status),
-      icon: isPosted ? Undo2 : CheckCircle2,
-      label: postLabel,
-      onSelect: () => onUpdateStatus(record, isPosted ? undoStatus : ProvisionalReceiptStatuses.Posted),
-      type: "button",
-    },
-    {
-      disabled: !canDisapproveProvisionalReceiptStatus(record.status),
-      icon: isDisapproved ? Undo2 : ThumbsDown,
-      label: disapproveLabel,
-      onSelect: () => onUpdateStatus(record, isDisapproved ? undoStatus : ProvisionalReceiptStatuses.Disapproved),
-      tone: isDisapproved ? "default" : "danger",
-      type: "button",
-    },
-    {
-      disabled: !canCancelProvisionalReceiptStatus(record.status),
-      icon: isCancelled ? Undo2 : Ban,
-      label: cancelLabel,
-      onSelect: () => onUpdateStatus(record, cancelStatus),
-      tone: isCancelled ? "default" : "danger",
-      type: "button",
-    },
-  ];
+  const [dialogAction, setDialogAction] = useState<ProvisionalReceiptDialogAction | null>(null);
+  const [remarks, setRemarks] = useState("");
+  const recordLabel = `${receiptLabel} ${record.receiptNo}`;
+  const isForApproval = record.status === "For Approval";
+  const approval = useApprovalDecision({
+    enabled: isForApproval,
+    moduleScope: "PVR",
+    queryKey: ["cash-receipt", "PVR"],
+    referenceId: record.id,
+    referenceNo: record.transactionNo ?? record.receiptNo,
+  });
+  // The backend only accepts edits to Draft receipts.
+  const canEdit = record.status === "Draft";
+
+  const overflowItems: ModuleActionMenuItem[] = [];
+  if (record.status === "Draft") {
+    overflowItems.push({ icon: Clock3, label: "Submit for Approval", onSelect: () => setDialogAction("submit"), type: "button" });
+  }
+  if (isForApproval && approval.canDecide) {
+    overflowItems.push(
+      { icon: ThumbsUp, label: "Approve", onSelect: () => setDialogAction("approve"), type: "button" },
+      { icon: ThumbsDown, label: "Disapprove", onSelect: () => setDialogAction("disapprove"), tone: "danger", type: "button" },
+    );
+  }
+  if (record.status === "Disapproved") {
+    overflowItems.push({ icon: Undo2, label: "Undo Disapproval", onSelect: () => setDialogAction("undoDisapproval"), type: "button" });
+  }
+  if (record.status === "Draft" || isForApproval) {
+    overflowItems.push({ icon: Ban, label: "Cancel", onSelect: () => setDialogAction("cancel"), tone: "danger", type: "button" });
+  }
+  if (record.status === "Cancelled") {
+    overflowItems.push({ icon: Undo2, label: "Uncancel", onSelect: () => setDialogAction("uncancel"), type: "button" });
+  }
+
+  const dialogCopy = dialogAction ? getDialogCopy(dialogAction, recordLabel) : null;
+
+  function closeDialog() {
+    setDialogAction(null);
+    setRemarks("");
+  }
+
+  async function confirmDialog() {
+    if (dialogAction === "approve" || dialogAction === "disapprove") {
+      if (!(await approval.decide(dialogAction, remarks))) return;
+      onDecided();
+    } else if (dialogAction === "submit") {
+      onUpdateStatus(record, "For Approval");
+    } else if (dialogAction === "undoDisapproval" || dialogAction === "uncancel") {
+      onUpdateStatus(record, "Draft");
+    } else if (dialogAction === "cancel") {
+      onUpdateStatus(record, "Cancelled");
+    }
+    closeDialog();
+  }
 
   return (
-    <ModuleTableActions className="justify-center!">
-      <ModuleTableActionLink
-        href={`${baseHref}/view/${record.id}`}
-        icon={Eye}
-        label={`View ${receiptLabel} ${record.receiptNo}`}
-        title="View"
-        variant="view"
-      />
-      {canEdit ? (
+    <>
+      <ModuleTableActions className="justify-center!">
         <ModuleTableActionLink
-          href={`${baseHref}/edit/${record.id}`}
-          icon={Edit3}
-          label={`Edit ${receiptLabel} ${record.receiptNo}`}
-          title="Edit"
-          variant="edit"
+          href={`${baseHref}/view/${record.id}`}
+          icon={Eye}
+          label={`View ${recordLabel}`}
+          title="View"
+          variant="view"
         />
-      ) : (
-        <ModuleTableActionButton disabled icon={Edit3} label={`Edit ${receiptLabel} ${record.receiptNo}`} title="Edit" variant="edit" />
-      )}
-      <ModuleActionMenu
-        className="[&>button]:h-9 [&>button]:w-9"
-        items={overflowItems}
-        label={`More actions for ${receiptLabel} ${record.receiptNo}`}
-      />
-    </ModuleTableActions>
+        {canEdit ? (
+          <ModuleTableActionLink
+            href={`${baseHref}/edit/${record.id}`}
+            icon={Edit3}
+            label={`Edit ${recordLabel}`}
+            title="Edit"
+            variant="edit"
+          />
+        ) : (
+          <ModuleTableActionButton disabled icon={Edit3} label={`Edit ${recordLabel}`} title="Edit" variant="edit" />
+        )}
+        {overflowItems.length > 0 ? (
+          <ModuleActionMenu
+            className="[&>button]:h-9 [&>button]:w-9"
+            items={overflowItems}
+            label={`More actions for ${recordLabel}`}
+          />
+        ) : null}
+      </ModuleTableActions>
+      {dialogAction && dialogCopy ? (
+        <AppDialog
+          isOpen
+          title={dialogCopy.title}
+          description={dialogCopy.description}
+          confirmLabel={dialogCopy.confirmLabel}
+          tone={dialogCopy.tone}
+          isConfirmDisabled={dialogAction === "disapprove" && !remarks.trim()}
+          isPending={approval.isPending}
+          content={
+            dialogAction === "approve" || dialogAction === "disapprove" ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  {dialogAction === "disapprove" ? (
+                    <>
+                      Reason for Disapproval <span className="text-rose-500">*</span>
+                    </>
+                  ) : (
+                    "Remarks"
+                  )}
+                </span>
+                <textarea
+                  value={remarks}
+                  onChange={(event) => setRemarks(event.target.value)}
+                  placeholder={dialogAction === "disapprove" ? "Enter reason for disapproval..." : "Add remarks for this action"}
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
+          onCancel={closeDialog}
+          onConfirm={confirmDialog}
+        />
+      ) : null}
+    </>
   );
 }
 
-function canEditProvisionalReceiptStatus(status: ProvisionalReceiptStatus) {
-  return EditableProvisionalReceiptStatuses.includes(status);
-}
-
-function canPostProvisionalReceiptStatus(status: ProvisionalReceiptStatus) {
-  return canEditProvisionalReceiptStatus(status) || status === ProvisionalReceiptStatuses.Posted;
-}
-
-function canDisapproveProvisionalReceiptStatus(status: ProvisionalReceiptStatus) {
-  return canEditProvisionalReceiptStatus(status) || status === ProvisionalReceiptStatuses.Disapproved;
-}
-
-function canCancelProvisionalReceiptStatus(status: ProvisionalReceiptStatus) {
-  return status !== ProvisionalReceiptStatuses.Posted;
+function getDialogCopy(action: ProvisionalReceiptDialogAction, recordLabel: string) {
+  switch (action) {
+    case "submit":
+      return { confirmLabel: "Submit", description: `Submit ${recordLabel} for approval?`, title: "Submit for Approval", tone: "question" as const };
+    case "approve":
+      return { confirmLabel: "Approve", description: `Approve ${recordLabel}?`, title: "Approve", tone: "success" as const };
+    case "disapprove":
+      return { confirmLabel: "Disapprove", description: `Disapprove ${recordLabel}?`, title: "Disapprove", tone: "danger" as const };
+    case "undoDisapproval":
+      return { confirmLabel: "Return to Draft", description: `Return ${recordLabel} to Draft?`, title: "Undo Disapproval", tone: "question" as const };
+    case "cancel":
+      return { confirmLabel: "Cancel Receipt", description: `Cancel ${recordLabel}?`, title: "Cancel", tone: "danger" as const };
+    case "uncancel":
+      return {
+        confirmLabel: "Uncancel",
+        description: `Return ${recordLabel} to Draft? This is refused when its checks or copied sources are no longer available.`,
+        title: "Uncancel",
+        tone: "question" as const,
+      };
+  }
 }

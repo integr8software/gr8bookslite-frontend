@@ -104,7 +104,7 @@ function createReceiptBody(values: AcknowledgementReceiptFormValues): TableCell 
             margin: [0, 24, 0, 0],
           },
           {
-            text: `No. ${formatReceiptNo(values.receiptNo)}`,
+            text: `No. ${values.receiptNo || "-"}`,
             bold: true,
             fontSize: 13,
             alignment: "right",
@@ -285,12 +285,6 @@ function leftBodyCell(text: string, alignment: "left" | "right" = "left"): Table
     alignment,
     margin: [2, 3, 2, 8],
   };
-}
-
-function formatReceiptNo(value: string) {
-  const numeric = value.replace(/\D/g, "");
-
-  return numeric ? numeric.slice(-6).padStart(6, "0") : value || "-";
 }
 
 function formatAutoReceiptDate() {

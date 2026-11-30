@@ -45,6 +45,7 @@ import type {
   AdvancesToSuppliersStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import { validateAdvancesToSuppliersForm } from "@gr8books/frontend/products/books/validations/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersValidation";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSuppliersActionMode; onSaved?: () => void }) {
   const transactionCurrency = useTransactionCurrency();
@@ -52,6 +53,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   const { mode } = options;
   const recordId = params.recordId;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("ATS", activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const hasApprovalSetup = useHasActiveApprovalWorkflow("ATS");
   const [record, setRecord] = useState<AdvancesToSuppliersRecord | null>(null);
@@ -449,6 +451,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     isPreviewOpen,
     isSubmitting,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isRecordMissing: mode !== AdvancesToSuppliersActionModes.Add && !isLoading && !record,
     mode,
     partyOptions,

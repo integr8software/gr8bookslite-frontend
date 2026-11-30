@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { applyReceiptTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-receipt/official-receipt/OfficialReceiptData";
 import { useSearchParams } from "next/navigation";
@@ -131,8 +132,9 @@ export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, T
           setLastSyncedAt(Date.now());
           toast.success(`${receiptLabel} marked as ${status}.`);
         })
-        .catch(() => {
-          toast.error(`Could not update ${receiptLabel.toLowerCase()} status.`);
+        .catch((error) => {
+          // Shows why the backend refused, for example an Uncancel whose checks or sources are no longer available.
+          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel.toLowerCase()} status.`));
         });
     },
     [api, receiptLabel, queryClient],

@@ -10,9 +10,9 @@ Use shared frontend services and shared hooks when the same selector appears in 
 
 | Data need | Frontend owner | Backend owner | Notes |
 | --- | --- | --- | --- |
-| Party selector and party tax defaults | `app/src/products/books/services/maintenance/party-management` or shared lookup wrapper | Party Maintenance lookup API | Party tax default helpers belong in `app/src/shared/data/tax`, not inside a transaction module. |
-| Tax codes, rates, ATC display codes | `app/src/shared/services/tax` | Tax API | Use generated Orval clients through shared tax services. |
-| Tax default account titles and codes | `app/src/shared/services/tax` | Tax default-account API | Use `GET /api/v1/tax/default-account-options`; do not hardcode VAT/EWT account titles in UI constants. |
+| Party selector and party tax defaults | `packages/src/products/books/services/party-management` or shared lookup wrapper | Party Maintenance lookup API | Party tax default helpers belong in `packages/src/shared/data/tax`, not inside a transaction module. |
+| Tax codes, rates, ATC display codes | `packages/src/shared/services/tax` | Tax API | Use generated Orval clients through shared tax services. |
+| Tax default account titles and codes | `packages/src/shared/services/tax` | Tax default-account API | Use `GET /api/v1/tax/default-account-options`; do not hardcode VAT/EWT account titles in UI constants. |
 | Posting chart account selector | shared maintenance account service | Chart of Accounts lookup API | Use posting-account option endpoints. |
 | Responsibility center selector | shared maintenance responsibility-center service | Responsibility Center lookup API | Reuse the shared option service and preserve existing selected values when editing old records. |
 | Terms, payment types, discounts, units, warehouses, services | shared maintenance option services | Maintenance lookup APIs | Prefer existing `GET /options` APIs and Orval-generated clients. |
@@ -24,7 +24,7 @@ Use shared frontend services and shared hooks when the same selector appears in 
 Party tax default resolution is shared under:
 
 ```text
-app/src/shared/data/tax/PartyTaxDefaultsData.ts
+packages/src/shared/data/tax/PartyTaxDefaultsData.ts
 ```
 
 This helper resolves:
@@ -33,23 +33,23 @@ This helper resolves:
 - `defaultPurchaseEwtTaxSourceKey` to the selectable EWT/ATC code.
 - party VAT/EWT defaults into dropdown values without hardcoding module-specific tax rows.
 
-Do not place shared party tax helpers under `app/src/products/books/data/<domain>`. If another module needs sales defaults, add shared helpers in `app/src/shared/data/tax` and keep the field names aligned with the Party Maintenance API.
+Do not place shared party tax helpers under `packages/src/products/books/data/<domain>`. If another module needs sales defaults, add shared helpers in `packages/src/shared/data/tax` and keep the field names aligned with the Party Maintenance API.
 
 ## Shared Service Pattern
 
 Create or reuse shared services before adding module-local lookup code:
 
 ```text
-app/src/shared/services/<domain>/<Name>Api.ts
-app/src/shared/hooks/<domain>/use<Name>Options.ts
-app/src/shared/data/<domain>/<Name>Data.ts
-app/src/shared/types/<domain>/<Name>Types.ts
+packages/src/shared/services/<domain>/<Name>Api.ts
+packages/src/shared/hooks/<domain>/use<Name>Options.ts
+packages/src/shared/data/<domain>/<Name>Data.ts
+packages/src/shared/types/<domain>/<Name>Types.ts
 ```
 
 For transaction detail forms that need parties, posting accounts, responsibility centers, and project-style responsibility centers, use:
 
 ```text
-app/src/shared/hooks/maintenance/useMaintenanceDetailsLookups.ts
+packages/src/shared/hooks/maintenance/useMaintenanceDetailsLookups.ts
 ```
 
 This hook owns the repeated React Query loading and edit/view preservation behavior for shared maintenance dropdowns. Domain-specific hooks such as `useCashDisbursementDetailsLookups` should only pass the domain query segment and remain thin compatibility wrappers.
@@ -91,6 +91,6 @@ Before shipping a transaction module:
 
 ## Related Backend Documentation
 
-- `gr8bookslite-backend/docs/modules/maintenance/maintenance-reusable-lookup-apis.md`
+- `gr8bookslite-backend/docs/modules/maintenance/MAINTENANCE_LOOKUP_OPTIONS_DOCUMENTATION.md`
 - `gr8bookslite-backend/docs/modules/tax/tax-default-account-api.md`
 - `gr8bookslite-backend/docs/modules/tax/TAX_DOCUMENTATION.md`

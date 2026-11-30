@@ -338,6 +338,18 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     router.push(nextHref);
   }
 
+  // A reimbursement DV is the last CA step, so its checks are released right after a posted save.
+  async function handleConfirmSubmit() {
+    if (!isReimbursement) {
+      await voucherAction.confirmDisbursementVoucherSubmit();
+      return;
+    }
+    const savedVoucher = await voucherAction.confirmDisbursementVoucherSubmit(undefined, false);
+    if (!savedVoucher) return;
+    if (savedVoucher.status === DisbursementVoucherStatuses.Posted) await checkRelease.releaseAllForJournal(savedVoucher.id);
+    router.push(voucherAction.returnLink);
+  }
+
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === "DV") return;
     if (step.code === AccountsPayableVoucherModuleCode && !step.href) return;
@@ -375,7 +387,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onBack={voucherAction.saveDraft}
         onDiscard={voucherAction.discardDraft}
         onCancelSubmit={voucherAction.cancelDisbursementVoucherSubmit}
-        onConfirmSubmit={voucherAction.confirmDisbursementVoucherSubmit}
+        onConfirmSubmit={() => void handleConfirmSubmit()}
         onCopyFrom={voucherAction.handleCopyFrom}
         onCopyFromOpen={voucherAction.refreshCopyFromRecords}
         onCopyFromRefresh={voucherAction.refreshCopyFromRecords}

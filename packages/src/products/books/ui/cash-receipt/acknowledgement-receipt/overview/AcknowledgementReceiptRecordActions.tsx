@@ -24,7 +24,7 @@ type AcknowledgementReceiptDialogAction = "submit" | "approve" | "disapprove" | 
  */
 export function AcknowledgementReceiptRecordActions({
   baseHref,
-  receiptLabel = "acknowledgement receipt",
+  receiptLabel = "Acknowledgement Receipt",
   record,
   onDecided,
   onUpdateStatus,

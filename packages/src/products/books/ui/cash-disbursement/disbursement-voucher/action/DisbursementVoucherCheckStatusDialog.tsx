@@ -66,7 +66,8 @@ export function DisbursementVoucherCheckStatusDialog({ form, isSaving, onCancel,
             </span>
             <p className="text-sm leading-6 text-darknavy/62">{copy.description}</p>
           </div>
-          <div className="grid gap-3 text-left">
+          {/* Keep labels above their controls even at desktop breakpoints. */}
+          <div className="grid gap-3 text-left [&>[data-transaction-field]]:grid-cols-1 [&>[data-transaction-field]>:is(label,span)]:pt-0">
             {needsRelease ? (
               <>
                 <TransactionField compact controlId="check-release-date" label="Release Date & Time" isRequired>

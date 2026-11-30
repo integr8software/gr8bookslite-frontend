@@ -24,7 +24,7 @@ type OfficialReceiptDialogAction = "submit" | "approve" | "disapprove" | "undoDi
  */
 export function OfficialReceiptRecordActions({
   baseHref,
-  receiptLabel = "official receipt",
+  receiptLabel = "Official Receipt",
   record,
   onDecided,
   onUpdateStatus,

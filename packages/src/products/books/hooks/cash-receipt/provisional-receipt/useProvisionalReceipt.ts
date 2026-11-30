@@ -99,7 +99,7 @@ export function useProvisionalReceiptStore<
   TSelected = ProvisionalReceiptStoreState,
   TReceipt = Parameters<typeof mapApiProvisionalReceipt>[0],
 >(selector?: (state: ProvisionalReceiptStoreState) => TSelected, config: ProvisionalReceiptModuleConfig<TReceipt> = {}) {
-  const receiptLabel = config.receiptLabel ?? "Provisional receipt";
+  const receiptLabel = config.receiptLabel ?? "Provisional Receipt";
   const api = (config.api ?? DefaultProvisionalReceiptApi) as ProvisionalReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<ProvisionalReceiptRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -124,7 +124,7 @@ export function useProvisionalReceiptStore<
       })
       .catch(() => {
         if (isMounted) {
-          toast.error(`Could not load ${receiptLabel.toLowerCase()} records from the backend.`);
+          toast.error(`Could not load ${receiptLabel} records from the backend.`);
         }
       })
       .finally(() => {
@@ -152,7 +152,7 @@ export function useProvisionalReceiptStore<
         })
         .catch((error) => {
           // Shows why the backend refused, for example an Uncancel whose checks or sources are no longer available.
-          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel.toLowerCase()} status.`));
+          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel} status.`));
         });
     },
     [api, receiptLabel],
@@ -179,7 +179,7 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
   onSaved?: (record: ProvisionalReceiptRecord) => void,
   config: ProvisionalReceiptModuleConfig<TReceipt> = {},
 ) {
-  const receiptLabel = config.receiptLabel ?? "Provisional receipt";
+  const receiptLabel = config.receiptLabel ?? "Provisional Receipt";
   const api = (config.api ?? DefaultProvisionalReceiptApi) as ProvisionalReceiptApi<TReceipt>;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const transactionNumberSetup = useTransactionNumberSetupStore();
@@ -218,7 +218,7 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
         }
       })
       .catch(() => {
-        if (isMounted) toast.error("Could not load the provisional receipt number.");
+        if (isMounted) toast.error("Could not load the Provisional Receipt number.");
       });
     return () => {
       isMounted = false;
@@ -326,7 +326,7 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
     const syncedValues = syncProvisionalReceiptCheckDetails(values);
     const validation = validateProvisionalReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the provisional receipt details.");
+      toast.error(validation.message ?? "Review the Provisional Receipt details.");
       return;
     }
 

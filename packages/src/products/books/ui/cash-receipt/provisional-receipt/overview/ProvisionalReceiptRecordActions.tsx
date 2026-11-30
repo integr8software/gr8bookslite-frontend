@@ -24,7 +24,7 @@ type ProvisionalReceiptDialogAction = "submit" | "approve" | "disapprove" | "und
  */
 export function ProvisionalReceiptRecordActions({
   baseHref,
-  receiptLabel = "provisional receipt",
+  receiptLabel = "Provisional Receipt",
   record,
   onDecided,
   onUpdateStatus,

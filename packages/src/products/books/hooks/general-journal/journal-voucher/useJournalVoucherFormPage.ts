@@ -161,6 +161,8 @@ export function useJournalVoucherFormPage() {
   const [errors, setErrors] = useState<JournalVoucherFormErrors>({});
   const [saveConfirmation, setSaveConfirmation] = useState<{ status: "Draft" | "For Approval"; nextDocumentHref?: string | ((recordId: string) => string) } | null>(null);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+  // True from a confirmed save until navigation, so the page can ignore post-save refetches.
+  const [isSaveSubmitted, setIsSaveSubmitted] = useState(false);
   const [isExchangeRateLoading, setIsExchangeRateLoading] = useState(false);
   const exchangeRateRequestIdRef = useRef(0);
   const hydratedRecordIdRef = useRef<string | null>(null);
@@ -1038,6 +1040,7 @@ export function useJournalVoucherFormPage() {
       return;
     }
     const submitValues = { ...displayValues, status };
+    setIsSaveSubmitted(true);
 
     try {
       let savedRecord = mode === "edit" && existingRecord
@@ -1071,6 +1074,7 @@ export function useJournalVoucherFormPage() {
       }
     } catch {
       // The mutation displays the API error and keeps the form available.
+      setIsSaveSubmitted(false);
     }
   }
 
@@ -1174,6 +1178,7 @@ export function useJournalVoucherFormPage() {
     duplicateLine,
     duplicateDetail,
     errors,
+    isSaveSubmitted,
     hasDiscardableChanges,
     hasApprovalSetup,
     discardDraft,

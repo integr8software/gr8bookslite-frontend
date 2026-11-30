@@ -24,7 +24,7 @@ type CollectionReceiptDialogAction = "submit" | "approve" | "disapprove" | "undo
  */
 export function CollectionReceiptRecordActions({
   baseHref,
-  receiptLabel = "collection receipt",
+  receiptLabel = "Collection Receipt",
   record,
   onDecided,
   onUpdateStatus,

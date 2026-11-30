@@ -59,7 +59,7 @@ export function CollectionReceiptListPage<TReceipt>({
 }: CollectionReceiptListPageProps<TReceipt> = {}) {
   const { isLoading, isRefreshing, lastSyncedAt, receipts, refreshRecords, updateReceiptStatus } = useCollectionReceiptStore(undefined, {
     api,
-    receiptLabel: receiptLabel.toLowerCase(),
+    receiptLabel,
     storageKey,
   });
   const tableState = useCollectionReceiptTable(receipts);
@@ -147,7 +147,7 @@ export function CollectionReceiptListPage<TReceipt>({
               <CollectionReceiptRecordActions
                 onDecided={refreshRecords}
                 baseHref={baseHref}
-                receiptLabel={receiptLabel.toLowerCase()}
+                receiptLabel={receiptLabel}
                 record={record}
                 onUpdateStatus={updateReceiptStatus}
               />

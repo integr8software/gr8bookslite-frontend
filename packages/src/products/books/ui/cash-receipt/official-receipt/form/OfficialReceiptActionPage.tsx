@@ -135,7 +135,7 @@ function OfficialReceiptActionInner<TReceipt>({
     {
       api,
       copyFromRecords: availableCopyFromRecords,
-      receiptLabel: receiptLabel.toLowerCase(),
+      receiptLabel,
       storageKey,
     },
   );

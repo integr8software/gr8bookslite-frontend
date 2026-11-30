@@ -160,7 +160,7 @@ function CollectionReceiptActionInner<TReceipt>({
     {
       api,
       copyFromRecords: availableCopyFromRecords,
-      receiptLabel: receiptLabel.toLowerCase(),
+      receiptLabel,
       transactionNumberCode: receiptCodeLabel,
       storageKey,
     },

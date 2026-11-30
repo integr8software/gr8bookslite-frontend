@@ -262,7 +262,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const hasEditedCurrencyRef = useRef(false);
   const hydratedPartyTaxDefaultsRecordIdRef = useRef("");
   const isSubmittingRef = useRef(false);
-  const savedWorkflowVoucherRef = useRef<DisbursementVoucherRecord | null>(null);
   const submitLockReleaseRef = useRef<null | (() => void)>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const bankMasterfileStore = useBankMasterfileStore();
@@ -1468,8 +1467,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   async function confirmDisbursementVoucherSubmit(
     valuesToSubmit: DisbursementVoucherFormValues | null = pendingSubmitValues,
     navigateAfterSave = true,
-  ): Promise<boolean> {
-    if (!valuesToSubmit || isSubmittingRef.current) return false;
+  ): Promise<DisbursementVoucherRecord | undefined> {
+    if (!valuesToSubmit || isSubmittingRef.current) return undefined;
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
@@ -1515,11 +1514,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         setIsSubmitting(false);
         submitLockReleaseRef.current?.();
         submitLockReleaseRef.current = null;
-        return false;
+        return undefined;
       }
       // The saving user who is the current approver records that approval now.
       savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "DV", fetchDisbursementVoucherById, activeBranchId);
-      savedWorkflowVoucherRef.current = savedVoucher;
       toast.success(isEdit ? "Disbursement Voucher updated successfully." : "Disbursement Voucher created successfully.");
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
@@ -1532,7 +1530,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       if (navigateAfterSave) router.push(returnLink);
-      return true;
+      return savedVoucher;
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Could not save the Disbursement Voucher. Please try again."));
       setPendingSubmitValues(null);
@@ -1540,7 +1538,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       setIsSubmitting(false);
       submitLockReleaseRef.current?.();
       submitLockReleaseRef.current = null;
-      return false;
+      return undefined;
     }
   }
 
@@ -1551,9 +1549,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       if (existingVoucher && !isDirty && existingVoucher.status === submissionStatus) return existingVoucher;
       const valuesForSubmit = requestDisbursementVoucherSubmit(submissionStatus, false);
       if (!valuesForSubmit) return undefined;
-      savedWorkflowVoucherRef.current = null;
-      const saved = await confirmDisbursementVoucherSubmit(valuesForSubmit, false);
-      return saved ? savedWorkflowVoucherRef.current ?? undefined : undefined;
+      return confirmDisbursementVoucherSubmit(valuesForSubmit, false);
     }
     if (mode === DisbursementVoucherActionModes.Add && sourceApvId && !values.lineEntries.some(isPaymentVoucherCopiedApvEntry)) {
       toast.error(workflowApvCandidatesQuery.isFetching
@@ -1575,9 +1571,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       status,
       transactionId: values.transactionId.trim(),
     };
-    savedWorkflowVoucherRef.current = null;
-    const saved = await confirmDisbursementVoucherSubmit(valuesForSubmit, false);
-    return saved ? savedWorkflowVoucherRef.current ?? undefined : undefined;
+    return confirmDisbursementVoucherSubmit(valuesForSubmit, false);
   }
 
   function cancelDisbursementVoucherSubmit() {

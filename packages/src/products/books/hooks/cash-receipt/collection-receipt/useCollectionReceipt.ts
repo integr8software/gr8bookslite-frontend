@@ -105,7 +105,7 @@ export function useCollectionReceiptStore<
       })
       .catch(() => {
         if (isMounted) {
-          toast.error(`Could not load ${receiptLabel.toLowerCase()} records from the backend.`);
+          toast.error(`Could not load ${receiptLabel} records from the backend.`);
         }
       })
       .finally(() => {
@@ -136,7 +136,7 @@ export function useCollectionReceiptStore<
         })
         .catch((error) => {
           // Shows why the backend refused, for example an Uncancel whose checks or sources are no longer available.
-          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel.toLowerCase()} status.`));
+          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel} status.`));
         });
     },
     [api, receiptLabel, queryClient],
@@ -233,7 +233,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
         }
       })
       .catch(() => {
-        if (isMounted) toast.error("Could not load the collection receipt number.");
+        if (isMounted) toast.error("Could not load the Collection Receipt number.");
       });
     return () => {
       isMounted = false;
@@ -364,13 +364,13 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
     if (mode === "edit" && !loadedRecord) {
-      toast.error(`Wait for the ${receiptLabel.toLowerCase()} to load before saving.`);
+      toast.error(`Wait for the ${receiptLabel} to load before saving.`);
       return;
     }
     const syncedValues = syncCollectionReceiptCheckDetails(values);
     const validation = validateCollectionReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the collection receipt details.");
+      toast.error(validation.message ?? "Review the Collection Receipt details.");
       return;
     }
 

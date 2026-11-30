@@ -233,9 +233,15 @@ function JournalVoucherActionInner() {
     currentLiquidation,
     previewOutcome,
   }), [refundSummary, cashAdvanceRecord.data, page.existingRecord?.id, page.values.transactionNo, page.values.documentDate, currentLiquidation, previewOutcome]);
+  // Settlement refetches after save already include this unsaved-id JV, so keep the pre-save summary until navigation.
+  const [preSaveLiquidationSummary, setPreSaveLiquidationSummary] = useState(liquidationSummary);
+  useEffect(() => {
+    if (!page.isSaveSubmitted) setPreSaveLiquidationSummary(liquidationSummary);
+  }, [liquidationSummary, page.isSaveSubmitted]);
+  const shownLiquidationSummary = page.isSaveSubmitted ? preSaveLiquidationSummary : liquidationSummary;
   const showLiquidationSummary = isCashAdvanceProcess && page.values.status !== "Cancelled" && page.values.status !== "Disapproved";
   // A posted JV follows the backend settlement outcome; an unposted one previews its own.
-  const pendingLiquidationOutcome = showLiquidationSummary && page.values.status !== "Posted" ? liquidationSummary?.pendingOutcome ?? null : null;
+  const pendingLiquidationOutcome = showLiquidationSummary && page.values.status !== "Posted" ? shownLiquidationSummary?.pendingOutcome ?? null : null;
   let nextSectionNumber = 5;
   const liquidationSummarySectionNumber = showLiquidationSummary ? nextSectionNumber++ : 0;
   const totalsSectionNumber = !isCashAdvanceProcess ? nextSectionNumber++ : 0;
@@ -439,7 +445,7 @@ function JournalVoucherActionInner() {
         {showLiquidationSummary ? (
           <JournalVoucherLiquidationSummarySection
             number={liquidationSummarySectionNumber}
-            summary={liquidationSummary}
+            summary={shownLiquidationSummary}
             currency={page.values.currencyType}
             isLoading={cashAdvanceSource.isLoading || cashAdvanceSettlement.isLoading}
             isError={cashAdvanceSource.isError || cashAdvanceSettlement.isError}

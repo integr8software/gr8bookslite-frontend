@@ -103,7 +103,7 @@ export function useAcknowledgementReceiptStore<
       })
       .catch(() => {
         if (isMounted) {
-          toast.error(`Could not load ${receiptLabel.toLowerCase()} records from the backend.`);
+          toast.error(`Could not load ${receiptLabel} records from the backend.`);
         }
       })
       .finally(() => {
@@ -134,7 +134,7 @@ export function useAcknowledgementReceiptStore<
         })
         .catch((error) => {
           // Shows why the backend refused, for example an Uncancel whose checks or sources are no longer available.
-          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel.toLowerCase()} status.`));
+          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel} status.`));
         });
     },
     [api, queryClient, receiptLabel],
@@ -235,7 +235,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
         }
       })
       .catch(() => {
-        if (isMounted) toast.error("Could not load the acknowledgement receipt number.");
+        if (isMounted) toast.error("Could not load the Acknowledgement Receipt number.");
       });
     return () => {
       isMounted = false;
@@ -375,7 +375,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
     const syncedValues = syncAcknowledgementReceiptCheckDetails(values);
     const validation = validateAcknowledgementReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the acknowledgement receipt details.");
+      toast.error(validation.message ?? "Review the Acknowledgement Receipt details.");
       return;
     }
 

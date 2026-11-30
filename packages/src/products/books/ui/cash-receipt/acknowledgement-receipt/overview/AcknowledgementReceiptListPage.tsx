@@ -59,7 +59,7 @@ export function AcknowledgementReceiptListPage<TReceipt>({
 }: AcknowledgementReceiptListPageProps<TReceipt> = {}) {
   const { isLoading, isRefreshing, lastSyncedAt, receipts, refreshRecords, updateReceiptStatus } = useAcknowledgementReceiptStore(undefined, {
     api,
-    receiptLabel: receiptLabel.toLowerCase(),
+    receiptLabel,
     storageKey,
   });
   const tableState = useAcknowledgementReceiptTable(receipts);
@@ -147,7 +147,7 @@ export function AcknowledgementReceiptListPage<TReceipt>({
               <AcknowledgementReceiptRecordActions
                 onDecided={refreshRecords}
                 baseHref={baseHref}
-                receiptLabel={receiptLabel.toLowerCase()}
+                receiptLabel={receiptLabel}
                 record={record}
                 onUpdateStatus={updateReceiptStatus}
               />

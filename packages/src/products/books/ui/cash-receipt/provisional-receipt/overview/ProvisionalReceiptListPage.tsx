@@ -58,7 +58,7 @@ export function ProvisionalReceiptListPage<TReceipt>({
 }: ProvisionalReceiptListPageProps<TReceipt> = {}) {
   const { isLoading, isRefreshing, lastSyncedAt, receipts, refreshRecords, updateReceiptStatus } = useProvisionalReceiptStore(undefined, {
     api,
-    receiptLabel: receiptLabel.toLowerCase(),
+    receiptLabel,
     storageKey,
   });
   const tableState = useProvisionalReceiptTable(receipts);
@@ -146,7 +146,7 @@ export function ProvisionalReceiptListPage<TReceipt>({
               <ProvisionalReceiptRecordActions
                 onDecided={refreshRecords}
                 baseHref={baseHref}
-                receiptLabel={receiptLabel.toLowerCase()}
+                receiptLabel={receiptLabel}
                 record={record}
                 onUpdateStatus={updateReceiptStatus}
               />

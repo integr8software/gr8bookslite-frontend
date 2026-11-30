@@ -103,7 +103,7 @@ export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, T
       })
       .catch(() => {
         if (isMounted) {
-          toast.error(`Could not load ${receiptLabel.toLowerCase()} records from the backend.`);
+          toast.error(`Could not load ${receiptLabel} records from the backend.`);
         }
       })
       .finally(() => {
@@ -134,7 +134,7 @@ export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, T
         })
         .catch((error) => {
           // Shows why the backend refused, for example an Uncancel whose checks or sources are no longer available.
-          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel.toLowerCase()} status.`));
+          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel} status.`));
         });
     },
     [api, receiptLabel, queryClient],
@@ -234,7 +234,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
         }
       })
       .catch(() => {
-        if (isMounted) toast.error("Could not load the official receipt number.");
+        if (isMounted) toast.error("Could not load the Official Receipt number.");
       });
     return () => {
       isMounted = false;
@@ -371,7 +371,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     const syncedValues = syncOfficialReceiptCheckDetails(values);
     const validation = validateOfficialReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the official receipt details.");
+      toast.error(validation.message ?? "Review the Official Receipt details.");
       return;
     }
 

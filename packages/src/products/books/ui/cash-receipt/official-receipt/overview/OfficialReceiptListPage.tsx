@@ -59,7 +59,7 @@ export function OfficialReceiptListPage<TReceipt>({
 }: OfficialReceiptListPageProps<TReceipt> = {}) {
   const { isLoading, isRefreshing, lastSyncedAt, receipts, refreshRecords, updateReceiptStatus } = useOfficialReceiptStore(undefined, {
     api,
-    receiptLabel: receiptLabel.toLowerCase(),
+    receiptLabel,
     storageKey,
   });
   const tableState = useOfficialReceiptTable(receipts);
@@ -147,7 +147,7 @@ export function OfficialReceiptListPage<TReceipt>({
               <OfficialReceiptRecordActions
                 onDecided={refreshRecords}
                 baseHref={baseHref}
-                receiptLabel={receiptLabel.toLowerCase()}
+                receiptLabel={receiptLabel}
                 record={record}
                 onUpdateStatus={updateReceiptStatus}
               />

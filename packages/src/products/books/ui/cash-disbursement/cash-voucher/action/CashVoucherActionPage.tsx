@@ -20,7 +20,7 @@ import type {
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
 import { CashVoucherActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherActionHeader";
 import { getCopiedCashAdvanceVoucherSources } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceProcessData";
 import { CashVoucherProcessTracker } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherProcessTracker";

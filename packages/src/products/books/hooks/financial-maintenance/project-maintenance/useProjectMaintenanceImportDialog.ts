@@ -8,21 +8,21 @@ import {
   ProjectImportColumns,
   ProjectImportColumnWidths,
   ProjectImportPageSize,
-} from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceImportConstants";
+} from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceImportConstants";
 import {
   downloadProjectImportTemplate,
   parseProjectImportRows,
   readProjectImportFile,
-} from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceImportData";
-import { createProject } from "@gr8books/frontend/products/books/services/project-maintenance/ProjectMaintenanceApi";
-import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/project-maintenance/ProjectMaintenanceQueryKeys";
+} from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceImportData";
+import { createProject } from "@gr8books/frontend/products/books/services/financial-maintenance/project-maintenance/ProjectMaintenanceApi";
+import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/project-maintenance/ProjectMaintenanceQueryKeys";
 import type {
   ProjectMaintenance,
   ProjectImportRow,
   ProjectImportColumnId,
   ProjectImportMode,
-} from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
-import { validateProjectImportRows } from "@gr8books/frontend/products/books/validations/project-maintenance/ProjectMaintenanceImportValidation";
+} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+import { validateProjectImportRows } from "@gr8books/frontend/products/books/validations/financial-maintenance/project-maintenance/ProjectMaintenanceImportValidation";
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";

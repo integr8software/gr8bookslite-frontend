@@ -1,16 +1,16 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
-import { useProjectMaintenanceListPage } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenanceListPage";
+import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
+import { useProjectMaintenanceListPage } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenanceListPage";
 import { useMaintenanceAddDrawerSpotlight } from "@gr8books/frontend/products/books/hooks/useMaintenanceAddDrawerSpotlight";
-import type { ProjectMaintenanceDrawerState } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+import type { ProjectMaintenanceDrawerState } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
-import { ProjectMaintenanceHeader } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceHeader";
-import { ProjectMaintenanceStatisticCards } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceStatisticCards";
-import { ProjectMaintenanceTable } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceTable";
-import { ProjectMaintenanceImportDialog } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceImportDialog";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
+import { ProjectMaintenanceHeader } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceHeader";
+import { ProjectMaintenanceStatisticCards } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceStatisticCards";
+import { ProjectMaintenanceTable } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceTable";
+import { ProjectMaintenanceImportDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceImportDialog";
 
 export function ProjectMaintenanceListPage() {
   const page = useProjectMaintenanceListPage();

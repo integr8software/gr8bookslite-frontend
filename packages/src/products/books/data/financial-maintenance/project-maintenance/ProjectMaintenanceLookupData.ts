@@ -1,4 +1,4 @@
-import type { ProjectMaintenanceLookupOption } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+import type { ProjectMaintenanceLookupOption } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 export function createProjectNameLookupOptions({

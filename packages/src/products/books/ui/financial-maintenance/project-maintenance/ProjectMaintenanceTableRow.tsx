@@ -1,9 +1,9 @@
-import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
+import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
 import type {
   ProjectMaintenance,
   ProjectMaintenancePermissions,
   ProjectMaintenanceTableRowProps,
-} from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { ModuleTableActionButton, ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
 import { getColumnMetaClassName } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";

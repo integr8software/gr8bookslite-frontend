@@ -3,16 +3,16 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { ProjectMaintenanceHref } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
+import { ProjectMaintenanceHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
 import {
   ProjectMaintenanceInitialFormValues,
   createProjectMaintenanceFormValues,
   updateProjectMaintenanceFromForm,
-} from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceData";
+} from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceData";
 import {
   useProjectMaintenanceNextCode,
   useProjectMaintenanceStore,
-} from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+} from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import type {
@@ -21,8 +21,8 @@ import type {
   ProjectMaintenanceFormPageOptions,
   ProjectMaintenanceFormValues,
   ProjectMaintenanceStatus,
-} from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
-import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/project-maintenance/ProjectMaintenanceValidation";
+} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/project-maintenance/ProjectMaintenanceValidation";
 
 export function useProjectMaintenanceFormPage(options: ProjectMaintenanceFormPageOptions = {}) {
   const router = useRouter();

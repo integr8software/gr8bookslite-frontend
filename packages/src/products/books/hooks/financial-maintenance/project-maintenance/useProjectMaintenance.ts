@@ -12,15 +12,15 @@ import {
   fetchProjectOptions,
   fetchProjects,
   updateProject,
-} from "@gr8books/frontend/products/books/services/project-maintenance/ProjectMaintenanceApi";
-import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/project-maintenance/ProjectMaintenanceQueryKeys";
+} from "@gr8books/frontend/products/books/services/financial-maintenance/project-maintenance/ProjectMaintenanceApi";
+import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/project-maintenance/ProjectMaintenanceQueryKeys";
 import type {
   ProjectMaintenance,
   ProjectMaintenanceFormValues,
   ProjectMaintenancePermissions,
   ProjectMaintenanceStatistics,
   ProjectMaintenanceStoreOptions,
-} from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 
 type ProjectMaintenanceStoreState = {
   projects: ProjectMaintenance[];

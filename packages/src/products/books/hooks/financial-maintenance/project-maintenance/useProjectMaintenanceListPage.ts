@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { normalizeLowercaseText } from "@gr8books/frontend/shared/utils/string.util";
-import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import type {
   ProjectMaintenance,
   ProjectMaintenanceStatusFilter,
-} from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 
 export function useProjectMaintenanceListPage() {
   const { isLoading, isMutating, isRefreshing, lastSyncedAt, permissions, projects, refreshProjects, statistics, updateProject } =

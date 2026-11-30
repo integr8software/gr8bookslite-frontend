@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { CheckCircle2, CirclePause, Folder } from "lucide-react";
-import type { ProjectMaintenanceStatisticCardsProps } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+import type { ProjectMaintenanceStatisticCardsProps } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 
 export function ProjectMaintenanceStatisticCards({ isLoading, statistics }: ProjectMaintenanceStatisticCardsProps) {

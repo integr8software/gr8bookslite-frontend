@@ -70,7 +70,7 @@ The primary `(modules)` route families found are:
 - `item-management`
 - `others`
 - `party-management`
-- `project-maintenance`
+- `financial-maintenance/project-maintenance` (nested under Financial Maintenance)
 - `purchasing`
 - `sales`
 - `system-administration`

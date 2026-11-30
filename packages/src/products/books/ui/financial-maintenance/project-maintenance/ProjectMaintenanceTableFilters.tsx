@@ -1,11 +1,11 @@
 import {
   ProjectMaintenanceExportColumns,
   ProjectMaintenanceStatusOptions,
-} from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
+} from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
 import type {
   ProjectMaintenanceStatusFilter,
   ProjectMaintenanceTableFiltersProps,
-} from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import {
   ModuleTableColumnVisibilityButton,
   ModuleTableExportButton,

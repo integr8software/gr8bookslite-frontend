@@ -2,8 +2,8 @@ import { z } from "zod";
 import type {
   ProjectMaintenance,
   ProjectMaintenanceFormValues,
-} from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
-import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/project-maintenance/ProjectMaintenanceValidation";
+} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/project-maintenance/ProjectMaintenanceValidation";
 
 const ProjectImportBudgetSchema = z.coerce.number().max(999_999_999_999.99);
 

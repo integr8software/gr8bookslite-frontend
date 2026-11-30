@@ -54,7 +54,7 @@ import {
 } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import { PaymentTypeStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/payment-type/PaymentTypeConstants";
 import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
+import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
 import { ResponsibilityCenterStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/responsibility-center/ResponsibilityCenterConstants";
 import {
   fetchPartyLookupOptions,
@@ -152,10 +152,10 @@ import { fetchPurchaseRequests } from "@gr8books/frontend/products/books/service
 import { getPurchaseOrderUsedSourceNos } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import { PurchaseRequestQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-request/PurchaseRequestQueryKeys";
 import type { PurchaseRequestRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
-import { createProject, fetchProjectOptions } from "@gr8books/frontend/products/books/services/project-maintenance/ProjectMaintenanceApi";
-import { ProjectMaintenanceInitialFormValues } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceData";
-import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/project-maintenance/ProjectMaintenanceValidation";
-import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/project-maintenance/ProjectMaintenanceQueryKeys";
+import { createProject, fetchProjectOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/project-maintenance/ProjectMaintenanceApi";
+import { ProjectMaintenanceInitialFormValues } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceData";
+import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/project-maintenance/ProjectMaintenanceValidation";
+import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/project-maintenance/ProjectMaintenanceQueryKeys";
 import type { PurchaseOrderRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type {
@@ -173,7 +173,7 @@ import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/
 import type {
   ProjectMaintenanceFormValues,
   ProjectMaintenanceLookupOption,
-} from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 
 const QuickStartChoices: AiAssistantSuggestedChoice[] = [
   { label: "Prepare PR / PO / APV / DV / PJ / CV", value: "prepare_purchase_documents", document: "choose_purchase_document" },

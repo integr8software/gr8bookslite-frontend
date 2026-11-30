@@ -31,7 +31,7 @@ export const MODULE_ROUTE_MAP = {
   CTM: "/books/financial-maintenance/collection-type",
   RT: "/books/financial-maintenance/recurring-transactions",
   PM: "/books/party-management",
-  PJM: "/books/project-maintenance",
+  PJM: "/books/financial-maintenance/project-maintenance",
   I: "/books/item-management/items",
   IB: "/books/item-management/item-bundles",
   IC: "/books/item-management/item-category",

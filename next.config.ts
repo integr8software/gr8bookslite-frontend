@@ -13,7 +13,6 @@ const legacyBooksRouteSegments = [
   "item-management",
   "others",
   "party-management",
-  "project-maintenance",
   "purchasing",
   "reports",
   "sales",
@@ -25,6 +24,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@gr8books/frontend"],
   async redirects() {
     return [
+      { source: "/books/project-maintenance/:path*", destination: "/books/financial-maintenance/project-maintenance/:path*", permanent: false },
+      { source: "/project-maintenance/:path*", destination: "/books/financial-maintenance/project-maintenance/:path*", permanent: false },
       { source: "/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
       { source: "/cash-disbursement/count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
       { source: "/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/books/cash-disbursement/count-sheet/:path*", permanent: false },

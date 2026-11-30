@@ -1,13 +1,13 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { ProjectMaintenanceTablePaginationStorageKey } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
-import { getProjectMaintenanceTableMinWidthClassName } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceData";
-import { useProjectMaintenanceTable } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenanceTable";
-import type { ProjectMaintenanceTableProps } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+import { ProjectMaintenanceTablePaginationStorageKey } from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
+import { getProjectMaintenanceTableMinWidthClassName } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceData";
+import { useProjectMaintenanceTable } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenanceTable";
+import type { ProjectMaintenanceTableProps } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
-import { ProjectMaintenanceTableFilters } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceTableFilters";
-import { ProjectMaintenanceTableRow } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceTableRow";
+import { ProjectMaintenanceTableFilters } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceTableFilters";
+import { ProjectMaintenanceTableRow } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceTableRow";
 
 export function ProjectMaintenanceTable({
   filteredProjects,

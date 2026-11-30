@@ -21,7 +21,7 @@ import {
   renumberDebitMemoAccountingEntries,
   updateDebitMemoFromForm,
 } from "@gr8books/frontend/products/books/data/general-journal/debit-memo/DebitMemoData";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
 import {
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherResponsibilityCenterOptions,
@@ -31,7 +31,7 @@ import {
   useDebitMemoNumberSuggestion,
   useDebitMemoStore,
 } from "@gr8books/frontend/products/books/hooks/general-journal/debit-memo/useDebitMemo";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { fetchCreditDebitMaintenance } from "@gr8books/frontend/products/books/services/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceApi";
 import type { AccountsPayableVoucherLookupParty } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type {

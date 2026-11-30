@@ -1,4 +1,4 @@
-import type { ProjectMaintenanceFieldsProps } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+import type { ProjectMaintenanceFieldsProps } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
 import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";

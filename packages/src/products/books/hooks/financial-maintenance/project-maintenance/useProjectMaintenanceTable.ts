@@ -16,12 +16,12 @@ import {
   ProjectMaintenanceTableColumns,
   ProjectMaintenanceTablePreferencesModuleKey,
   ProjectMaintenanceTablePreferencesStorageKey,
-} from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
+} from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
 import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import type {
   ProjectMaintenance,
   ProjectMaintenanceTableColumnKey,
-} from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 
 export function useProjectMaintenanceTable(projects: ProjectMaintenance[]) {
   const [pagination, setPagination] = useState<PaginationState>({

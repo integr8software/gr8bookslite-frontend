@@ -1,4 +1,4 @@
-import type { ProjectMaintenance, ProjectMaintenanceFormValues } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+import type { ProjectMaintenance, ProjectMaintenanceFormValues } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 
 export const ProjectMaintenanceInitialFormValues: ProjectMaintenanceFormValues = {
   projectCode: "",

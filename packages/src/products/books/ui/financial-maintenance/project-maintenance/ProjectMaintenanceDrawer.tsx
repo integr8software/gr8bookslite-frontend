@@ -4,10 +4,10 @@ import {
   ProjectMaintenanceActionCopy,
   ProjectMaintenanceDrawerFormId,
   ProjectMaintenanceTitle,
-} from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
-import { useProjectMaintenanceFormPage } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenanceFormPage";
-import type { ProjectMaintenanceDrawerProps } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
-import { ProjectMaintenanceFields } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceFields";
+} from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
+import { useProjectMaintenanceFormPage } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenanceFormPage";
+import type { ProjectMaintenanceDrawerProps } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+import { ProjectMaintenanceFields } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceFields";
 import { ModuleDrawer, getModuleSavePendingLabel } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 
 export function ProjectMaintenanceDrawer({ initialValues, isOpen, mode, onClose, onSaved, project }: ProjectMaintenanceDrawerProps) {

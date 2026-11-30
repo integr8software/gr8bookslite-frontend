@@ -17,7 +17,7 @@ import type {
   ProjectMaintenanceListResult,
   ProjectMaintenanceLookupOption,
   ProjectMaintenanceStatus,
-} from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 
 export async function fetchProjects(): Promise<ProjectMaintenanceListResult> {
   const response = await projectMaintenanceControllerFindAllV1();

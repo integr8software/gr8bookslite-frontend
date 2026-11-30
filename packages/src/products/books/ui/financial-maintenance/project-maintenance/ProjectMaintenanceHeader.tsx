@@ -3,8 +3,8 @@ import {
   ProjectMaintenanceDescription,
   ProjectMaintenanceParentLabel,
   ProjectMaintenanceTitle,
-} from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceConstants";
-import type { ProjectMaintenancePermissions } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+} from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
+import type { ProjectMaintenancePermissions } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
 export function ProjectMaintenanceHeader({

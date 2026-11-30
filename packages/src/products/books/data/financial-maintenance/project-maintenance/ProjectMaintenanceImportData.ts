@@ -1,5 +1,5 @@
-import { ProjectImportColumns } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceImportConstants";
-import type { ProjectMaintenanceFormValues } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+import { ProjectImportColumns } from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceImportConstants";
+import type { ProjectMaintenanceFormValues } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
 

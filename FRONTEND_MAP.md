@@ -15,6 +15,12 @@ Use this file as the first stop before changing the frontend. It is a compact gr
 - Main frontend libraries: TanStack Query, Zustand, Axios, Zod, Tailwind CSS, lucide-react, Recharts, pdfmake.
 - Route navigation cache: `next.config.ts` enables `experimental.staleTimes` with 30 seconds for dynamic segments and 5 minutes for static/prefetched segments.
 
+## Project Maintenance
+
+- Frontend route: `/books/financial-maintenance/project-maintenance`. Feature files live under `products/books/<concern>/financial-maintenance/project-maintenance/`.
+- Backend API: `/api/v1/maintenance/project-maintenance`; module code `PJM` and access key `maintenance.project` are unchanged.
+- Previous `/books/project-maintenance` and `/project-maintenance` URLs temporarily redirect to the new route.
+
 ## Runtime Graph
 
 ```mermaid

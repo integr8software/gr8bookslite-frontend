@@ -1,10 +1,10 @@
 "use client";
 
 import { AlertCircle } from "lucide-react";
-import { ProjectImportPageSize } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceImportConstants";
-import { useProjectMaintenanceImportDialog } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenanceImportDialog";
-import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
-import { ProjectMaintenanceImportPreviewTableRow } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceImportPreviewTableRow";
+import { ProjectImportPageSize } from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceImportConstants";
+import { useProjectMaintenanceImportDialog } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenanceImportDialog";
+import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+import { ProjectMaintenanceImportPreviewTableRow } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceImportPreviewTableRow";
 import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog";
 import {
   ModuleImportEmptyDropzone,

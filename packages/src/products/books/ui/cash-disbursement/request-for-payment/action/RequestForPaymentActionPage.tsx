@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useRouter } from "next/navigation";
 import {
@@ -108,6 +109,7 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
   ];
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={page.workflowSaveDialog} />
       <section className="grid gap-5">
         <RequestForPaymentActionHeader page={page} copyFrom={copyFrom} onPreview={() => page.setIsPreviewOpen(true)} />
         <ModuleTransactionTracker currentStep="RFP" steps={page.trackerSteps} onStepClick={(step) => void page.handleTrackerStepClick(step)} />

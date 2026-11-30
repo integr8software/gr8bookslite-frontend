@@ -24,6 +24,7 @@ import type {
   ServicesMaintenanceStoreOptions,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/services-maintenance/ServicesMaintenanceTypes";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type ServicesMaintenanceStoreState = {
   accountOptions: ModuleChartAccount[];
@@ -124,7 +125,7 @@ export function useServicesMaintenanceStore<TSelected = ServicesMaintenanceStore
       }
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create service. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create service. Please try again."));
     },
   });
   const updateServiceMutation = useMutation({
@@ -136,7 +137,7 @@ export function useServicesMaintenanceStore<TSelected = ServicesMaintenanceStore
       toast.success("Service updated successfully.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update service. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update service. Please try again."));
     },
   });
   const updateServiceStatusMutation = useMutation({
@@ -148,7 +149,7 @@ export function useServicesMaintenanceStore<TSelected = ServicesMaintenanceStore
       toast.success(`Service ${updatedService.status === "Active" ? "activated" : "inactivated"} successfully.`);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update service status. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update service status. Please try again."));
     },
   });
 

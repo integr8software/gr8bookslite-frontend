@@ -5,6 +5,7 @@ import { applyCashAdvanceTransactionPrefill } from "@gr8books/frontend/products/
 import { applyCashAdvanceTypeAccount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAccountData";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchJournalVouchers } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import {
   createCashAdvanceJournalReferenceRow,
@@ -185,8 +186,8 @@ export function useCashAdvanceStore<TSelected = CashAdvanceStoreState>(selector?
       try {
         const response = await fetchCashAdvanceList();
         return response.data ?? [];
-      } catch {
-        toast.error("Could not load Cash Advance records.");
+      } catch (caughtError) {
+        toast.error(getApiErrorMessage(caughtError, "Could not load Cash Advance records."));
         return [];
       }
     },
@@ -594,8 +595,8 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
       if (exchangeRate != null) {
         updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
       }
-    } catch {
-      toast.error("Could not load the exchange rate for the selected currency.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
     }
   }
 
@@ -646,10 +647,13 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
 
     try {
       const apiOptions = { branchUnitId: activeBranchId ?? undefined, overLimitAcknowledged };
-      const nextRecord =
+      // The saving user who is the current approver records that approval now.
+      const nextRecord = await recordOwnApprovalAfterSave(
         loadedRecord && (mode === CashAdvanceActionModes.Edit || !notifySaved)
           ? await updateCashAdvanceApi(loadedRecord.id, nextValues, apiOptions)
-          : await createCashAdvanceApi(nextValues, apiOptions);
+          : await createCashAdvanceApi(nextValues, apiOptions),
+        "CA", fetchCashAdvanceById, activeBranchId,
+      );
       const refreshedValues = createCashAdvanceFormValuesFromRecord(nextRecord);
       setLoadedRecord(nextRecord);
       setValues(refreshedValues);

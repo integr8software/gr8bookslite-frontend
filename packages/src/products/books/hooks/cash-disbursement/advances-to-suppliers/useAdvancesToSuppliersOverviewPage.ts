@@ -75,8 +75,8 @@ export function useAdvancesToSuppliersOverviewPage() {
       try {
         const response = await fetchAdvancesToSuppliersList({ limit: 100 });
         return response.data ?? [];
-      } catch {
-        toast.error("Could not load Advances to Suppliers records.");
+      } catch (caughtError) {
+        toast.error(getApiErrorMessage(caughtError, "Could not load Advances to Suppliers records."));
         return [];
       }
     },

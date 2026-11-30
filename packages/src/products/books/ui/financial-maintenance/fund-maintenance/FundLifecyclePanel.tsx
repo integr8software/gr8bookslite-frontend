@@ -33,6 +33,7 @@ import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 import { formatDateTime } from "@gr8books/frontend/shared/utils/date.util";
 import { DateRangePicker } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type Tab = (typeof FundLifecycleTabs)[number]["id"];
 type Action = FundLifecycleAction;
@@ -106,7 +107,7 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
       await queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
       onChanged(updated);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not update the fund.");
+      toast.error(getApiErrorMessage(cause, "Could not update the fund."));
     } finally {
       setIsPending(false);
     }

@@ -19,6 +19,7 @@ import type {
   PaymentTypeStatistics,
   PaymentTypeStoreOptions,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type PaymentTypeStoreState = {
   paymentTypes: PaymentTypeRecord[];
@@ -90,7 +91,7 @@ export function usePaymentTypeStore<TSelected = PaymentTypeStoreState>(
       toast.success("Payment type created successfully.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create payment type. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create payment type. Please try again."));
     },
   });
 
@@ -102,7 +103,7 @@ export function usePaymentTypeStore<TSelected = PaymentTypeStoreState>(
       });
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not import payment types. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not import payment types. Please try again."));
     },
   });
 
@@ -122,7 +123,7 @@ export function usePaymentTypeStore<TSelected = PaymentTypeStoreState>(
       );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update payment type. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update payment type. Please try again."));
     },
   });
 
@@ -135,7 +136,7 @@ export function usePaymentTypeStore<TSelected = PaymentTypeStoreState>(
       toast.success("Payment type order updated successfully.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update payment type order. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update payment type order. Please try again."));
     },
   });
 

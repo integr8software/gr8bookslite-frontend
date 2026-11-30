@@ -95,7 +95,7 @@ export function useRequestForPaymentOverviewPage() {
       void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
       toast.success("Request for Payment draft deleted.");
     },
-    onError: (error: unknown) => toast.error(error instanceof Error ? error.message : "Could not delete the Request for Payment."),
+    onError: (error: unknown) => toast.error(getApiErrorMessage(error, "Could not delete the Request for Payment.")),
   });
 
   const filteredRecords = useMemo(

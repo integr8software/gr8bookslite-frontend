@@ -181,6 +181,7 @@ export function useProjectMaintenanceFormPage(options: ProjectMaintenanceFormPag
     existingProject,
     handleConfirmStatusChange,
     handleInputChange,
+    handleBudgetChange: (value: string) => updateField("projectBudget", value.replace(/,/g, "")),
     handleStatusChange: (status: ProjectMaintenanceFormValues["status"]) => updateField("status", status),
     handleSubmit,
     isStatusDialogOpen,

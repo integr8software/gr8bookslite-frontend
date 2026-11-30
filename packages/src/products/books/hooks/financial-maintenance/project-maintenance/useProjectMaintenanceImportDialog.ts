@@ -26,6 +26,7 @@ import { validateProjectImportRows } from "@gr8books/frontend/products/books/val
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[], canImport: boolean) {
   const queryClient = useQueryClient();
@@ -76,7 +77,7 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
     try {
       append(await readProjectImportFile(file, columns));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not read the file.");
+      setError(getApiErrorMessage(cause, "Could not read the file."));
     } finally {
       busy.current = false;
       setIsParsing(false);
@@ -187,7 +188,7 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
       }
     } catch (cause) {
       setError(
-        `${imported.size} of ${queue.length} projects imported. ${cause instanceof Error ? cause.message : "Could not save the next project."} Remaining rows are available for correction and retry.`,
+        `${imported.size} of ${queue.length} projects imported. ${getApiErrorMessage(cause, "Could not save the next project.")} Remaining rows are available for correction and retry.`,
       );
     } finally {
       setRows((current) => current.filter((row) => !imported.has(row.id)));

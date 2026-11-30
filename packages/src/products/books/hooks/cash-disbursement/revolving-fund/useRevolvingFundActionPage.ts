@@ -1,5 +1,6 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { applyRevolvingFundTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundData";
 
 import { RevolvingFundActionModes, RevolvingFundStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
@@ -208,8 +209,8 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
       if (exchangeRate != null) {
         updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
       }
-    } catch {
-      toast.error("Could not load exchange rate.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load exchange rate."));
     }
   }
 
@@ -261,10 +262,9 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
 
   const saveMutation = useMutation({
     mutationFn: async ({ submitValues }: { submitValues: RevolvingFundFormValues; navigate: boolean }) => {
-      if (mode === RevolvingFundActionModes.Add) {
-        return await createRevolvingFundApi(submitValues, taxCodes);
-      }
-      return await updateRevolvingFundApi(params.recordId!, submitValues, taxCodes);
+      const savedRecord = mode === RevolvingFundActionModes.Add ? await createRevolvingFundApi(submitValues, taxCodes) : await updateRevolvingFundApi(params.recordId!, submitValues, taxCodes);
+      // The saving user who is the current approver records that approval now.
+      return recordOwnApprovalAfterSave(savedRecord, "RF", fetchRevolvingFundById, activeBranchId);
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
@@ -283,7 +283,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
       }
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Failed to save Revolving Fund.";
+      const msg = getApiErrorMessage(err, "Failed to save Revolving Fund.");
       toast.error(msg);
     },
   });
@@ -309,7 +309,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
         typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
           ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
           : undefined;
-      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Could not update status."));
+      toast.error(serverMessage ?? (getApiErrorMessage(error, "Could not update status.")));
     },
   });
 

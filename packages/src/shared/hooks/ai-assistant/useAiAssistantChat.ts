@@ -174,6 +174,7 @@ import type {
   ProjectMaintenanceFormValues,
   ProjectMaintenanceLookupOption,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const QuickStartChoices: AiAssistantSuggestedChoice[] = [
   { label: "Prepare PR / PO / APV / DV / PJ / CV", value: "prepare_purchase_documents", document: "choose_purchase_document" },
@@ -2663,7 +2664,7 @@ export function useAiAssistantChat() {
       setSuggestedChoices(nextPrompt.choices);
     } catch (error) {
       if (chatSession !== chatSessionRef.current) return;
-      setMissingPartyError(error instanceof Error ? error.message : "Could not save the party. Check the required fields and try again.");
+      setMissingPartyError(getApiErrorMessage(error, "Could not save the party. Check the required fields and try again."));
     } finally {
       setIsCreatingParty(false);
     }

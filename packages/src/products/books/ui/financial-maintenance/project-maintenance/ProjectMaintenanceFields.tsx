@@ -1,7 +1,8 @@
 import type { ProjectMaintenanceFieldsProps } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
-import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
+import { FormField, ModuleInputDefaultClassName } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
+import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@gr8books/frontend/shared/utils/status.util";
 
 export function ProjectMaintenanceFields({
@@ -9,6 +10,7 @@ export function ProjectMaintenanceFields({
   isReadonly,
   values,
   onInputChange,
+  onBudgetChange,
   onStatusChange,
 }: ProjectMaintenanceFieldsProps) {
   return (
@@ -27,15 +29,15 @@ export function ProjectMaintenanceFields({
         <input name="projectCode" value={values.projectCode} readOnly placeholder="Auto-generated" />
       </FormField>
 
-      <FormField label="Project Budget" error={errors.projectBudget} className="lg:col-span-4">
-        <input
+      <FormField label="Project Budget" htmlFor="project-budget" error={errors.projectBudget} className="lg:col-span-4">
+        <MoneyNumberField
+          id="project-budget"
           name="projectBudget"
-          type="number"
           min="0"
-          step="0.01"
-          className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          showZero
+          className={`${ModuleInputDefaultClassName} text-right tabular-nums`}
           value={values.projectBudget}
-          onChange={onInputChange}
+          onValueChange={onBudgetChange}
           readOnly={isReadonly}
           placeholder="0.00"
         />

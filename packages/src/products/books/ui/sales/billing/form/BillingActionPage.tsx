@@ -20,6 +20,8 @@ import { createProjectNameLookupOptions } from "@gr8books/frontend/products/book
 import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import toast from "react-hot-toast";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 
 export function BillingActionPage() {
   const params = useParams<{ recordId?: string }>();
@@ -44,6 +46,8 @@ export function BillingActionPage() {
     [invoiceForm.values.projectCode, invoiceForm.values.projectName, projectOptionsQuery.data],
   );
 
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "B", amount: Number(invoiceForm.values.netAmount) || 0, documentLabel: "billing" });
+
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code !== "CR") return;
 
@@ -62,6 +66,7 @@ export function BillingActionPage() {
       return;
     }
 
+    if (!(await saveConfirmation.confirm())) return;
     const savedBilling = await invoiceForm.saveForWorkflow();
     if (!savedBilling) return;
 
@@ -85,6 +90,7 @@ export function BillingActionPage() {
 
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
       <section className="grid gap-5">
         <BillingFormHeader
           mode={mode}

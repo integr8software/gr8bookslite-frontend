@@ -1,5 +1,6 @@
 "use client";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { applyCashVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAssistantPrefillData";
 import { applyCashVoucherAssistantPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAssistantPrefillData";
@@ -888,9 +889,9 @@ export function useCashVoucherActionPage() {
         const formatted = formatLoadedExchangeRate(exchangeRate);
         updateField("exchangeRate", formatted);
       }
-    } catch {
+    } catch (caughtError) {
       setErrors((current) => ({ ...current, exchangeRate: "Could not load the exchange rate." }));
-      toast.error("Could not load the exchange rate for the selected currency.");
+      toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
     }
   }
 
@@ -1249,6 +1250,8 @@ export function useCashVoucherActionPage() {
         cancelCashVoucherSubmit();
         return undefined;
       }
+      // The saving user who is the current approver records that approval now.
+      savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "CV", fetchCashVoucherById, activeBranchId, totalDebit);
 
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });

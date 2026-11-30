@@ -27,6 +27,19 @@ export function buildCashAdvanceDisbursementCopyFromRecords(
       const releaseKey = `${source}:${voucher.id}`;
       if (seenReleases.has(releaseKey)) continue;
       const usage = usages.find((item) => item.id === `source:${releaseKey}`);
+      if (usage?.awaitingCheckRelease && usage.cashAdvanceId && usage.cashAdvanceNo) {
+        seenReleases.add(releaseKey);
+        const pending = byAdvance.get(usage.cashAdvanceId) ?? {
+          amount: "0", cashAdvanceId: usage.cashAdvanceId, currency: voucher.currency, documentDate: voucher.voucherDate,
+          id: `CA:${usage.cashAdvanceId}`, partyName: voucher.partyName, remarks: voucher.remarks,
+          source: CashAdvanceDisbursementSource, sourceNo: usage.cashAdvanceNo,
+          status: usage.cashAdvanceStatus === "CLOSED" ? "Closed" : "Posted",
+          unliquidatedBalance: "0", releaseSources: [], unreleasedVoucherNos: [],
+        };
+        pending.unreleasedVoucherNos.push(voucher.voucherNo);
+        byAdvance.set(usage.cashAdvanceId, pending);
+        continue;
+      }
       if (!usage?.cashAdvanceId || !usage.cashAdvanceNo || !usage.releasedAmount || usage.releasedAmount <= 0) continue;
       seenReleases.add(releaseKey);
       const availableAmount = getJournalVoucherPaymentSourceBalance(source, voucher, usages, currentVoucherId);
@@ -55,6 +68,7 @@ export function buildCashAdvanceDisbursementCopyFromRecords(
           status: usage.cashAdvanceStatus === "CLOSED" ? "Closed" : "Posted",
           unliquidatedBalance: String(availableAmount),
           releaseSources: [releaseSource],
+          unreleasedVoucherNos: [],
         });
       }
     }
@@ -67,11 +81,17 @@ export function buildCashAdvanceDisbursementCopyFromRecords(
       disabled: hasCopiedSource || unliquidatedBalance <= 0,
       disabledReason: hasCopiedSource
         ? "Only one Cash Advance can be copied to a journal voucher"
-        : unliquidatedBalance <= 0 ? "No unliquidated release is available" : undefined,
+        : unliquidatedBalance > 0 ? undefined
+          : record.unreleasedVoucherNos.length ? getJournalVoucherNotReleasedMessage(record.unreleasedVoucherNos)
+            : "No unliquidated release is available",
       releaseSources: record.releaseSources.sort((a, b) => a.releaseDate.localeCompare(b.releaseDate) ||
         a.source.localeCompare(b.source) || a.voucherId.localeCompare(b.voucherId)),
     };
   });
+}
+
+export function getJournalVoucherNotReleasedMessage(voucherNos: string[]) {
+  return `Cannot liquidate yet: ${voucherNos.join(", ")} is not released. Release its checks in Payment / Check Release first.`;
 }
 
 export function allocateCashAdvanceReleaseAmounts(

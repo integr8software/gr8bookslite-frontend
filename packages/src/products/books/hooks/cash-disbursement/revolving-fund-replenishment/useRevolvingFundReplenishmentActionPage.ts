@@ -1,5 +1,6 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 
 import { RevolvingFundReplenishmentActionModes, RevolvingFundReplenishmentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -53,6 +54,7 @@ import {
 } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentCopyFromData";
 import { generateDocumentRangeRemarks } from "@gr8books/frontend/shared/utils/document-range.util";
 import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const ModuleScopeRfr = "RFR";
 
@@ -274,8 +276,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       if (exchangeRate != null) {
         updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
       }
-    } catch {
-      toast.error("Could not load exchange rate.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load exchange rate."));
     }
   }
 
@@ -324,10 +326,9 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
 
   const saveMutation = useMutation({
     mutationFn: async ({ submitValues }: { submitValues: RevolvingFundReplenishmentFormValues; navigate: boolean }) => {
-      if (mode === RevolvingFundReplenishmentActionModes.Add) {
-        return await createRevolvingFundReplenishmentApi(submitValues);
-      }
-      return await updateRevolvingFundReplenishmentApi(params.recordId!, submitValues);
+      const savedRecord = mode === RevolvingFundReplenishmentActionModes.Add ? await createRevolvingFundReplenishmentApi(submitValues) : await updateRevolvingFundReplenishmentApi(params.recordId!, submitValues);
+      // The saving user who is the current approver records that approval now.
+      return recordOwnApprovalAfterSave(savedRecord, "RFR", fetchRevolvingFundReplenishmentById, activeBranchId);
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
@@ -348,7 +349,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       }
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Failed to save Revolving Fund Replenishment.";
+      const msg = getApiErrorMessage(err, "Failed to save Revolving Fund Replenishment.");
       toast.error(msg);
     },
   });
@@ -409,7 +410,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
           ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
           : undefined;
-      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Failed to update Revolving Fund Replenishment status."));
+      toast.error(serverMessage ?? (getApiErrorMessage(error, "Failed to update Revolving Fund Replenishment status.")));
     },
   });
 

@@ -51,10 +51,14 @@ export function createCashAdvanceLoadingSteps(documentType: CashAdvanceProcessDo
   return { currentStep, steps };
 }
 
-/** Approved amount still available to release: approved − released − cancelled releases − pending release vouchers. */
+/**
+ * Approved amount still available to release: approved − released − cancelled releases − pending release vouchers
+ * − posted DVs waiting for their checks to be released (not counted as released yet, but they hold the amount).
+ */
 export function getCashAdvanceRemainingReleaseAmount(summary: SettlementSummary | undefined) {
   if (!summary) return 0;
-  const pending = summary.pendingReleaseDocuments.reduce((sum, document) => sum + Number(document.amount), 0);
+  const pending = [...summary.pendingReleaseDocuments, ...(summary.awaitingCheckReleaseDocuments ?? [])]
+    .reduce((sum, document) => sum + (Number(document.amount) || 0), 0);
   return Math.max(0, Number(summary.amounts.approved) - Number(summary.amounts.released) - Number(summary.amounts.releaseCancelled) - pending);
 }
 

@@ -36,6 +36,7 @@ import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-ran
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 import type { ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const columnHelper = createColumnHelper<BeginningBalanceUploaderRecord>();
 
@@ -231,8 +232,8 @@ export function useBeginningBalanceUploaderOverviewPage() {
       toast.success("Beginning Balance Uploader Deleted.");
       setPendingDeleteRecord(null);
     },
-    onError: () => {
-      toast.error("Could not delete Beginning Balance Uploader.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not delete Beginning Balance Uploader."));
     },
   });
 
@@ -244,8 +245,8 @@ export function useBeginningBalanceUploaderOverviewPage() {
       toast.success(`Beginning Balance Uploader ${status === "Posted" ? "Posted" : status}.`);
       setPendingStatusAction(null);
     },
-    onError: () => {
-      toast.error("Could not update status.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not update status."));
     },
   });
 

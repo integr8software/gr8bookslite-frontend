@@ -7,6 +7,7 @@ import { useCurrentCustomizedReportLayout } from "@gr8books/frontend/products/bo
 import { createCustomizedReportPreviewHtml, getCustomizedReportPreviewHeight, openCustomizedReportPdf } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportRuntime";
 import type { CashAdvanceReportPreviewProps } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function CashAdvanceReportPreview({
   isOpen,
@@ -31,7 +32,7 @@ export function CashAdvanceReportPreview({
       onClose={onClose}
       onGeneratePdf={isSaved ? () => {
         void openCustomizedReportPdf(currentLayout.layout, data, values.transNo || "CA-draft")
-          .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Unable to generate the cash advance PDF."));
+          .catch((error: unknown) => toast.error(getApiErrorMessage(error, "Unable to generate the cash advance PDF.")));
       } : undefined}
     >
       {isSaved ? (

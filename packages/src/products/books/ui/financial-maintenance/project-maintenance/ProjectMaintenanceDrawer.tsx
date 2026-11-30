@@ -71,6 +71,7 @@ function ProjectMaintenanceDrawerPanel({ initialValues, isOpen, mode, onClose, o
           isReadonly={page.isReadonly}
           values={page.values}
           onInputChange={page.handleInputChange}
+          onBudgetChange={page.handleBudgetChange}
           onStatusChange={page.handleStatusChange}
         />
       </form>

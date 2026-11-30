@@ -1,4 +1,6 @@
 "use client";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import { useRelatedPettyCashReplenishment } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/useRelatedPettyCashReplenishment";
 
 import toast from "react-hot-toast";
@@ -132,12 +134,14 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const confirmationActions = usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories(ModuleScopePcv);
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: ModuleScopePcv, amount: page.totals.disburseAmount, documentLabel: "petty cash voucher", completedVerb: "approve" });
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === ModuleScopePcv || page.isSubmitting) return;
     if ((step.code === "CV" || step.code === "DV" || step.code === "JE") && step.href) {
       router.push(step.href);
       return;
     }
+    if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedPcv = page.isReadonly
       ? page.record
       : await page.saveForWorkflow(PettyCashVoucherStatuses.ForApproval);
@@ -171,6 +175,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   if (page.isRecordMissing) return <PettyCashVoucherNotFound />;
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
       <section className="grid gap-5">
         <PettyCashVoucherActionHeader
           canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}

@@ -44,27 +44,37 @@ export function getDisbursementVoucherCheckActionAriaLabel(action: DisbursementV
   return `${verb} check ${checkNo}`;
 }
 
-export function getDisbursementVoucherCheckDialogCopy(action: DisbursementVoucherCheckAction, checkNo: string) {
+/** Disbursement Voucher action-menu labels (decision 2026-11-30: no check number; the dialog shows it). */
+export const DisbursementVoucherCheckMenuLabels: Record<DisbursementVoucherCheckAction, string> = {
+  release: "Release Check",
+  edit: "Correct Release",
+  clear: "Clear Check",
+  undo: "Undo Release",
+  cancel: "Cancel",
+};
+
+/** Dialog title, message and button. The check number is shown under the title, not in it. */
+export function getDisbursementVoucherCheckDialogCopy(action: DisbursementVoucherCheckAction) {
   switch (action) {
     case "release":
-      return { title: `Release check ${checkNo}`, description: "Record who received the check. No journal entry is created.", confirmLabel: "Release Check" };
+      return { title: "Release Check", description: "Record who received the check. No journal entry is created.", confirmLabel: "Release Check" };
     case "edit":
       return {
-        title: `Correct release of check ${checkNo}`,
+        title: "Correct Release",
         description: "This changes a recorded release. The reason is kept in the Disbursement Voucher audit trail.",
         confirmLabel: "Save Correction",
       };
     case "clear":
-      return { title: `Clear check ${checkNo}`, description: "Record the date the bank cleared the check. Cleared checks are final.", confirmLabel: "Clear Check" };
+      return { title: "Clear Check", description: "Record the date the bank cleared the check. Cleared checks are final.", confirmLabel: "Clear Check" };
     case "undo":
       return {
-        title: `Undo release of check ${checkNo}?`,
+        title: "Undo Release",
         description: "The check goes back to Unreleased. A Cash Advance released or reimbursed by this check waits again for its release.",
         confirmLabel: "Undo Release",
       };
     case "cancel":
       return {
-        title: `Cancel check ${checkNo}?`,
+        title: "Cancel Check",
         description: "A cancelled check is void and final. A Cash Advance released or reimbursed by this check will not move forward.",
         confirmLabel: "Cancel Check",
       };

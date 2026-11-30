@@ -1,4 +1,6 @@
 "use client";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import {
   ModuleScopeRfr,
   RevolvingFundReplenishmentLink,
@@ -125,6 +127,7 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
   const approvalHistoryQuery = useTransactionApprovalHistory(ModuleScopeRfr, page.record?.id);
   const auditTrailQuery = useRevolvingFundReplenishmentAuditTrail(page.record?.id, activeCompanyId);
   const confirmationActions = useRevolvingFundReplenishmentConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: ModuleScopeRfr, amount: page.totals.totalAmount, documentLabel: "revolving fund replenishment", completedVerb: "approve" });
   async function saveDraftBeforeLeaving() {
     if (!page.record) {
       page.draft.clearDraft();
@@ -151,6 +154,8 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
       toast.error("Copy from a Revolving Fund before navigating to its source.");
       return;
     }
+    const savesDraft = page.record?.status === RevolvingFundReplenishmentStatuses.Draft && page.isDirty;
+    if (savesDraft && !(await saveConfirmation.confirm({ asDraft: true }))) return;
     const savedRfr = await saveDraftBeforeLeaving();
     if (page.record && !savedRfr) return;
     const target = new URL(step.href ?? getRevolvingFundViewLink(sourceRevolvingFundId), window.location.origin);
@@ -166,6 +171,7 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
       toast.error("Copy from a Revolving Fund before creating a payment.");
       return;
     }
+    if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedRfr = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundReplenishmentStatuses.ForApproval);
     if (!savedRfr) return;
     const query = new URLSearchParams({ sourceRfrId: savedRfr.id, sourceRfrNo: savedRfr.transactionNo });
@@ -215,6 +221,7 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
   }
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
       <section className="grid gap-5">
         <RevolvingFundReplenishmentActionHeader
           canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}

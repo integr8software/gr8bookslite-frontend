@@ -382,6 +382,8 @@ export type DisbursementVoucherCopyFromRecord = {
 export type DisbursementVoucherFieldUpdater<TValues> = <TKey extends keyof TValues>(field: TKey, value: TValues[TKey]) => void;
 
 export type DisbursementVoucherActionHeaderProps = {
+  /** Amount the approval rule is matched against for the save confirmation. */
+  approvalAmount?: number;
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
   isCopyFromLoading?: boolean;
@@ -390,6 +392,8 @@ export type DisbursementVoucherActionHeaderProps = {
   mode: DisbursementVoucherActionMode;
   isSubmitting?: boolean;
   returnLink?: string;
+  /** Extra view-mode header actions, such as the check release menu. */
+  viewActions?: ReactNode;
   transaction?: DisbursementTransactionRecord;
   voucher?: DisbursementVoucherRecord;
   pendingSubmitStatus: DisbursementVoucherStatus | null;

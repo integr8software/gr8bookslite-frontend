@@ -1,5 +1,6 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 
 import { PettyCashReplenishmentActionModes, PettyCashReplenishmentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -265,8 +266,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       if (exchangeRate != null) {
         updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
       }
-    } catch {
-      toast.error("Could not load exchange rate.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load exchange rate."));
     }
   }
 
@@ -315,10 +316,9 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
   const saveMutation = useMutation({
     mutationFn: async ({ submitValues }: { submitValues: PettyCashReplenishmentFormValues; navigate: boolean }) => {
-      if (mode === PettyCashReplenishmentActionModes.Add) {
-        return await createPettyCashReplenishmentApi(submitValues);
-      }
-      return await updatePettyCashReplenishmentApi(params.recordId!, submitValues);
+      const savedRecord = mode === PettyCashReplenishmentActionModes.Add ? await createPettyCashReplenishmentApi(submitValues) : await updatePettyCashReplenishmentApi(params.recordId!, submitValues);
+      // The saving user who is the current approver records that approval now.
+      return recordOwnApprovalAfterSave(savedRecord, "PCR", fetchPettyCashReplenishmentById, activeBranchId);
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
@@ -335,7 +335,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       }
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Failed to save Petty Cash Replenishment.";
+      const msg = getApiErrorMessage(err, "Failed to save Petty Cash Replenishment.");
       toast.error(msg);
     },
   });

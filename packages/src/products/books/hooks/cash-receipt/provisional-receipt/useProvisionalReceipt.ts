@@ -340,10 +340,10 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
       if (!saveAsDraft && nextRecord.status === "Draft") {
         try {
           nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
-        } catch {
+        } catch (caughtError) {
           setLoadedRecord(nextRecord);
           setValues(createProvisionalReceiptFormValuesFromRecord(nextRecord));
-          toast.error(`${receiptLabel} was saved as a draft, but could not be sent for approval.`);
+          toast.error(getApiErrorMessage(caughtError, `${receiptLabel} was saved as a draft, but could not be sent for approval.`));
           return;
         }
       }
@@ -356,8 +356,8 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
           : `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`,
       );
       onSaved?.(nextRecord);
-    } catch {
-      toast.error(`Could not save ${receiptLabel}.`);
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, `Could not save ${receiptLabel}.`));
     } finally {
       setIsSubmitting(false);
     }
@@ -651,8 +651,8 @@ export function useProvisionalReceiptCurrency(
     try {
       const exchangeRate = await transactionCurrency.loadExchangeRate(currencyCode);
       if (exchangeRate != null) onUpdateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
-    } catch {
-      toast.error("Could not load the exchange rate for the selected currency.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
     }
   }
 

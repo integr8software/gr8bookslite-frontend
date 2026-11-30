@@ -52,6 +52,7 @@ import { ReceiptText } from "lucide-react";
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
 import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function SalesInvoiceFormPage() {
   const params = useParams<{ recordId?: string }>();
@@ -318,8 +319,8 @@ export function SalesInvoiceFormPage() {
           formValues: invoiceForm.values,
           status: invoiceForm.values.status,
         }, linkedCollectionReceipt);
-      } catch {
-        toast.error("Could not update the linked Collection Receipt from this Sales Invoice.");
+      } catch (caughtError) {
+        toast.error(getApiErrorMessage(caughtError, "Could not update the linked Collection Receipt from this Sales Invoice."));
         return;
       }
       if (linkedCollectionReceipt?.status === CollectionReceiptStatuses.Draft) refreshCollectionReceipts();

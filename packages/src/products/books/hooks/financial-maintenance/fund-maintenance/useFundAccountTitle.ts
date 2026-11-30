@@ -14,6 +14,7 @@ import {
 import { ChartsOfAccountsQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/charts-of-accounts/ChartsOfAccountsQueryKeys";
 import type { ChartAccountFormValues } from "@gr8books/frontend/products/books/types/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
 import type { FundDraft } from "@gr8books/frontend/products/books/types/financial-maintenance/fund-maintenance/FundMaintenanceTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 /** Fund Account Title picker: selecting a posting account fills the Fund Account Code; admins can add a new account in place. */
 export function useFundAccountTitle({ draft, setDraft, isReadonly }: {
@@ -78,7 +79,7 @@ export function useFundAccountTitle({ draft, setDraft, isReadonly }: {
       }));
       toast.success("Account Title added.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save the account.");
+      toast.error(getApiErrorMessage(error, "Could not save the account."));
     } finally {
       setIsSaving(false);
     }

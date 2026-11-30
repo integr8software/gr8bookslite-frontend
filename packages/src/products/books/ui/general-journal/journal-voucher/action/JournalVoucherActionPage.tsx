@@ -271,7 +271,9 @@ function JournalVoucherActionInner() {
     ] as const).filter((choice) => choice.allowed).map((choice) => ({
       code: choice.code,
       label: choice.label,
-      onSelect: () => page.requestSave("For Approval", `${choice.href}?${new URLSearchParams({ sourceCaNo: cashAdvanceNo, settlement: "reimbursement" })}`),
+      // The reimbursement voucher links back to this JV once it is saved.
+      onSelect: () => page.requestSave("For Approval", (recordId: string) =>
+        `${choice.href}?${new URLSearchParams({ sourceCaNo: cashAdvanceNo, sourceJvId: recordId, settlement: "reimbursement" })}`),
     })) : []),
     ...(previewRefund ? refundChoices.map(({ value, label }) => ({
       code: value,

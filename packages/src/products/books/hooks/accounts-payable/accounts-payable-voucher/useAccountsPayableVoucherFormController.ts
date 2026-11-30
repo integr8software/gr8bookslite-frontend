@@ -61,6 +61,7 @@ import type { PartyInformationRecord } from "@gr8books/frontend/products/books/t
 import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
 const PurchaseTaxCodeQuery = {
@@ -234,6 +235,10 @@ export function useAccountsPayableVoucherFormController() {
     }
   }, [page.mode, page.values.responsibilityCenterId, responsibilityCenters]);
 
+  const workflowSaveConfirmation = useWorkflowSaveConfirmation({
+    moduleCode: "APV", amount: Number(page.values.amount) || 0, documentLabel: "accounts payable voucher",
+  });
+
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === AccountsPayableVoucherModuleCode || step.code === "PAY") return;
     // DV and CV are the two payment choices after an APV; they share the same handoff.
@@ -244,6 +249,8 @@ export function useAccountsPayableVoucherFormController() {
       toast.error(`Copy from a Purchase Order before proceeding to a ${paymentLabel}.`);
       return;
     }
+    // Every branch below saves an editable APV (payment step, or a linked step with a link).
+    if (!page.isReadonly && (isPaymentStep || step.href) && !(await workflowSaveConfirmation.confirm())) return;
 
     if (isPaymentStep && page.values.status !== "Posted") {
       const savedApv = page.isReadonly
@@ -506,6 +513,7 @@ export function useAccountsPayableVoucherFormController() {
     linkedDisbursementVoucher,
     linkedCashVoucher,
     handleTrackerStepClick,
+    workflowSaveDialog: workflowSaveConfirmation.dialog,
     isProjectNameDialogOpen,
     setIsProjectNameDialogOpen,
     isReportPreviewOpen,

@@ -25,6 +25,7 @@ import {
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 // Stable empty list: a fresh [] each render changes the table data, TanStack resets the page and re-renders forever (page freeze).
 const NoFunds: Fund[] = [];
@@ -52,7 +53,7 @@ export function FundMaintenanceListPage() {
       setFetchedAt(Date.now());
       setError("");
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Could not load funds.";
+      const message = getApiErrorMessage(cause, "Could not load funds.");
       setError(message);
       toast.error(message);
     } finally {
@@ -72,7 +73,7 @@ export function FundMaintenanceListPage() {
       setPendingStatusFund(null);
       await refresh();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not update the fund status.");
+      toast.error(getApiErrorMessage(cause, "Could not update the fund status."));
     }
   }
 

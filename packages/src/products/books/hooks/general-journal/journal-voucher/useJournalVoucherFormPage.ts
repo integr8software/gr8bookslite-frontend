@@ -41,7 +41,7 @@ import {
   renumberJournalVoucherLines,
   updateJournalVoucherFromForm,
 } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
-import { allocateCashAdvanceReleaseAmounts, buildCashAdvanceDisbursementCopyFromRecords } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
+import { allocateCashAdvanceReleaseAmounts, buildCashAdvanceDisbursementCopyFromRecords, getJournalVoucherNotReleasedMessage } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import {
   useJournalVoucherDetail,
   useJournalVoucherLookups,
@@ -56,7 +56,9 @@ import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/servi
 import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
 import { fetchCashVoucherById, fetchCashVoucherList, isGeneratedCashVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
 import { fetchDisbursementVoucherById, fetchDisbursementVoucherList, isGeneratedDisbursementVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
-import { fetchJournalVoucherMaintenanceTypes, fetchJournalVoucherPaymentSourceUsage } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import { fetchJournalVoucher, fetchJournalVoucherMaintenanceTypes, fetchJournalVoucherPaymentSourceUsage } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import { ApproveOwnApprovalStep } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
+import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { FetchMultiCurrencyRates } from "@gr8books/frontend/products/books/services/system-administration/multi-currency-setup/MultiCurrencySetupService";
 import type {
   JournalVoucherActionMode,
@@ -72,7 +74,8 @@ import type {
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import { validateJournalVoucherForm } from "@gr8books/frontend/products/books/validations/general-journal/journal-voucher/JournalVoucherValidation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
@@ -107,6 +110,7 @@ export function useJournalVoucherFormPage() {
   const isMutating = useJournalVoucherStore((state) => state.isMutating);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const queryClient = useQueryClient();
   const mode = getActionMode(pathname);
   const fundCopyFrom = useFundDocumentCopyFrom();
   const detailQuery = useJournalVoucherDetail(params.recordId);
@@ -413,13 +417,13 @@ export function useJournalVoucherFormPage() {
         ...current,
         currencyRate: normalizeExchangeRate(phpRate.exchangeRate),
       }));
-    } catch {
+    } catch (caughtError) {
       if (exchangeRateRequestIdRef.current === requestId) {
         setErrors((current) => ({
           ...current,
           currencyRate: "Could not load the exchange rate.",
         }));
-        toast.error("Could not load the exchange rate for the selected currency.");
+        toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
       }
     } finally {
       if (exchangeRateRequestIdRef.current === requestId) {
@@ -842,8 +846,8 @@ export function useJournalVoucherFormPage() {
       });
       setErrors({});
       toast.success(selectedAdvance ? "Available Cash Advance releases copied to the JV." : "Voucher details copied to the JV.");
-    } catch {
-      if (copyRequest === copyRequestRef.current) toast.error("Unable to load the selected voucher details.");
+    } catch (caughtError) {
+      if (copyRequest === copyRequestRef.current) toast.error(getApiErrorMessage(caughtError, "Unable to load the selected voucher details."));
     } finally {
       if (copyRequest === copyRequestRef.current) copyingPaymentVoucherRef.current = false;
     }
@@ -873,6 +877,11 @@ export function useJournalVoucherFormPage() {
       const voucher = sourceQuery.data?.find((candidate) => candidate.id === sourceVoucherId);
       const advanceId = paymentSourceUsageQuery.data.find((usage) => usage.id === `source:${sourceKey}`)?.cashAdvanceId;
       const selectedSource = releaseMode === "COMBINED" && advanceId ? `CA:${advanceId}` : sourceKey;
+      const sourceUsage = paymentSourceUsageQuery.data.find((usage) => usage.id === `source:${sourceKey}`);
+      if (sourceUsage?.awaitingCheckRelease) {
+        toast.error(getJournalVoucherNotReleasedMessage([voucher?.voucherNo ?? sourceVoucherNo ?? sourceVoucherKind]));
+        return;
+      }
       if (!voucher || (selectedSource === sourceKey && !isJournalVoucherPaymentSourceAvailable(sourceVoucherKind, voucher, paymentSourceUsageQuery.data, existingRecord?.id))) {
         toast.error("This payment voucher is no longer available for Journal Voucher copying.");
         return;
@@ -1031,18 +1040,35 @@ export function useJournalVoucherFormPage() {
     const submitValues = { ...displayValues, status };
 
     try {
-      const savedRecord = mode === "edit" && existingRecord
+      let savedRecord = mode === "edit" && existingRecord
         ? await updateRecord(updateJournalVoucherFromForm(existingRecord, submitValues))
         : await addRecord(createJournalVoucherFromForm(submitValues));
       draft.clearDraft();
       setSaveConfirmation(null);
-      if (nextDocumentHref) {
-        if (savedRecord.status === "Posted") router.push(typeof nextDocumentHref === "function" ? nextDocumentHref(savedRecord.id) : nextDocumentHref);
-        else {
-          toast("Create the settlement document after the Journal Voucher is posted.");
-          router.push(`${JournalVoucherHref}/view/${savedRecord.id}`);
+      if (savedRecord.status === "For Approval") {
+        // The saving user who is the current approver records that approval now.
+        const ownApproval = await ApproveOwnApprovalStep({ moduleCode: "JV", referenceId: savedRecord.id, amount: totals.totalDebit, branchUnitId: activeBranchId });
+        if (ownApproval.error) toast.error(getApiErrorMessage(ownApproval.error, "Saved for approval, but your approval could not be recorded."));
+        if (ownApproval.approved) {
+          savedRecord = await fetchJournalVoucher(savedRecord.id, activeBranchId);
+          void queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId) });
         }
-      } else router.push(JournalVoucherHref);
+      }
+      const viewHref = `${JournalVoucherHref}/view/${savedRecord.id}`;
+      if (!nextDocumentHref) router.push(JournalVoucherHref);
+      else {
+        const nextHref = typeof nextDocumentHref === "function" ? nextDocumentHref(savedRecord.id) : nextDocumentHref;
+        if (savedRecord.status === "Posted") router.push(nextHref);
+        else if (savedRecord.status === "For Approval") {
+          router.push(viewHref);
+          // After final approval, Approval Management returns the user to the settlement document.
+          showApprovalRequiredToast({ moduleCode: "JV", moduleLabel: "Journal Voucher", documentNo: savedRecord.transactionNo,
+            referenceId: savedRecord.id, returnTo: nextHref, navigate: router.push });
+        } else {
+          toast("Create the settlement document after the Journal Voucher is posted.");
+          router.push(viewHref);
+        }
+      }
     } catch {
       // The mutation displays the API error and keeps the form available.
     }

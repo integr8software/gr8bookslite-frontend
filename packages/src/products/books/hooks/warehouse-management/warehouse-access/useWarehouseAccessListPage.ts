@@ -18,6 +18,7 @@ import { WarehouseAccessTableColumns } from "@gr8books/frontend/products/books/c
 import { fetchWarehouseAccess, revokeWarehouseAccess } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-access/WarehouseAccessApi";
 import { WarehouseAccessQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-access/WarehouseAccessQueryKeys";
 import type { WarehouseModuleRecord } from "@gr8books/frontend/products/books/types/warehouse-management/warehouses/WarehouseModuleTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useWarehouseAccessListPage() {
   const queryClient = useQueryClient();
@@ -60,7 +61,7 @@ export function useWarehouseAccessListPage() {
       toast.success("Warehouse access revoked.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not revoke warehouse access. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not revoke warehouse access. Please try again."));
     },
   });
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.

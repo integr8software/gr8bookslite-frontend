@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Ban } from "lucide-react";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import {
   JournalVoucherActionCopy,
   JournalVoucherHref,
@@ -29,6 +30,9 @@ export function JournalVoucherActionHeader({
   page,
 }: JournalVoucherActionHeaderProps) {
   const pendingSaveStatus = page.saveConfirmation?.status ?? null;
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "JV", amount: page.totals.totalDebit, enabled: pendingSaveStatus === "For Approval", documentLabel: "journal voucher", completedVerb: "post",
+  });
   const [releaseChoice, setReleaseChoice] = useState<(typeof page.copyFromRecords)[number] | null>(null);
   const [selectedReleaseKey, setSelectedReleaseKey] = useState("");
   const copy = JournalVoucherActionCopy[page.mode];
@@ -173,7 +177,7 @@ export function JournalVoucherActionHeader({
       isOpen={pendingSaveStatus !== null}
       isPending={page.isMutating}
       title={pendingSaveStatus === "Draft" ? "Save Journal Voucher as Draft?" : page.hasApprovalSetup ? "Submit Journal Voucher for Approval?" : page.mode === "edit" ? "Update Journal Voucher?" : "Save Journal Voucher?"}
-      description={pendingSaveStatus === "Draft" ? "This will save the voucher as a draft." : page.hasApprovalSetup ? "This will submit the voucher for approval." : "This will save and post the voucher."}
+      description={pendingSaveStatus === "Draft" ? "This will save the voucher as a draft." : approvalMessage ?? (page.hasApprovalSetup ? "This will submit the voucher for approval." : "This will save and post the voucher.")}
       confirmLabel={pendingSaveStatus === "Draft" ? "Save as Draft" : page.hasApprovalSetup ? "Submit for Approval" : page.mode === "edit" ? "Update" : "Save"}
       iconTone={pendingSaveStatus === "For Approval" && page.mode === "edit" ? "update" : "save"}
       onCancel={page.cancelSaveConfirmation}

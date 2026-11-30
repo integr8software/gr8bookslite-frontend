@@ -27,6 +27,7 @@ import type {
   WorkspaceCompanyFormMode,
   WorkspaceCompanyFormValues,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 function getDigitsOnly(value: string) {
   return value.replace(/\D/g, "");
@@ -258,8 +259,8 @@ export function useWorkspaceCompanyFormPage() {
             logoStoragePath: stagedLogo.logo.storagePath,
             logoUrl: stagedLogo.logo.publicUrl,
           };
-        } catch {
-          toast.error("Failed to upload company logo. Please try again.");
+        } catch (caughtError) {
+          toast.error(getApiErrorMessage(caughtError, "Failed to upload company logo. Please try again."));
           return;
         }
       }
@@ -302,7 +303,7 @@ export function useWorkspaceCompanyFormPage() {
       }
 
       if (values.billingPaymentMethodId === NewPayMongoCardPaymentMethodId) {
-        toast.error(error instanceof Error ? error.message : "We could not create the PayMongo payment method right now.");
+        toast.error(getApiErrorMessage(error, "We could not create the PayMongo payment method right now."));
       }
     }
   }

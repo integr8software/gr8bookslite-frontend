@@ -47,6 +47,7 @@ import {
   fetchRevolvingFundList,
   updateRevolvingFundStatusApi,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const columnHelper = createColumnHelper<RevolvingFundRecord>();
 
@@ -108,7 +109,7 @@ export function useRevolvingFundOverviewPage() {
         typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
           ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
           : undefined;
-      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Could not update the Revolving Fund status."));
+      toast.error(serverMessage ?? (getApiErrorMessage(error, "Could not update the Revolving Fund status.")));
     },
   });
 
@@ -120,8 +121,8 @@ export function useRevolvingFundOverviewPage() {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
       toast.success("Revolving Fund deleted successfully.");
     },
-    onError: () => {
-      toast.error("Could not delete Revolving Fund.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not delete Revolving Fund."));
     },
   });
 

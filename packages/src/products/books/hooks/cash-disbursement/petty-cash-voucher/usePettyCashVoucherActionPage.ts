@@ -1,5 +1,6 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { applyPettyCashVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 
 import {
@@ -210,8 +211,8 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
       if (exchangeRate != null) {
         updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
       }
-    } catch {
-      toast.error("Could not load exchange rate.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load exchange rate."));
     }
   }
 
@@ -263,10 +264,9 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
 
   const saveMutation = useMutation({
     mutationFn: async ({ submitValues }: { submitValues: PettyCashVoucherFormValues; navigate: boolean }) => {
-      if (mode === PettyCashVoucherFormModes.Add) {
-        return await createPettyCashVoucherApi(submitValues, taxCodes);
-      }
-      return await updatePettyCashVoucherApi(params.recordId!, submitValues, taxCodes);
+      const savedRecord = mode === PettyCashVoucherFormModes.Add ? await createPettyCashVoucherApi(submitValues, taxCodes) : await updatePettyCashVoucherApi(params.recordId!, submitValues, taxCodes);
+      // The saving user who is the current approver records that approval now.
+      return recordOwnApprovalAfterSave(savedRecord, "PCV", fetchPettyCashVoucherById, activeBranchId);
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
@@ -280,7 +280,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
       }
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Failed to save Petty Cash Voucher.";
+      const msg = getApiErrorMessage(err, "Failed to save Petty Cash Voucher.");
       toast.error(msg);
     },
   });

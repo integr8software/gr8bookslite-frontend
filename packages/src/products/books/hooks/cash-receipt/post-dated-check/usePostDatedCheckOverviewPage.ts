@@ -10,6 +10,7 @@ import {
 } from "@gr8books/frontend/products/books/services/cash-receipt/post-dated-check/PostDatedCheckService";
 import { PostDatedCheckQueryKeys } from "@gr8books/frontend/products/books/services/cash-receipt/post-dated-check/PostDatedCheckQueryKeys";
 import type { PostDatedCheckStatus } from "@gr8books/frontend/products/books/types/cash-receipt/post-dated-check/PostDatedCheckTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function usePostDatedCheckOverviewPage() {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
@@ -26,7 +27,7 @@ export function usePostDatedCheckOverviewPage() {
       await queryClient.invalidateQueries({ queryKey: PostDatedCheckQueryKeys.all });
       toast.success("Registry status updated.");
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not update status."),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not update status.")),
   });
   const records = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();

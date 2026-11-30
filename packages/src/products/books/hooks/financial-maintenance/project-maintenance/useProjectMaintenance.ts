@@ -21,6 +21,7 @@ import type {
   ProjectMaintenanceStatistics,
   ProjectMaintenanceStoreOptions,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type ProjectMaintenanceStoreState = {
   projects: ProjectMaintenance[];
@@ -85,7 +86,7 @@ export function useProjectMaintenanceStore<TSelected = ProjectMaintenanceStoreSt
       toast.success("Project created successfully.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create project record. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create project record. Please try again."));
     },
   });
 
@@ -105,7 +106,7 @@ export function useProjectMaintenanceStore<TSelected = ProjectMaintenanceStoreSt
       );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update project record. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update project record. Please try again."));
     },
   });
 

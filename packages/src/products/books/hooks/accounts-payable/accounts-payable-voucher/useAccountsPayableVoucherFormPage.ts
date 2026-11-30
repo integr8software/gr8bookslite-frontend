@@ -107,6 +107,7 @@ import {
   shouldSyncGeneratedAccountingForHeaderField,
   syncAccountsPayableVoucherWithGeneratedAccountingEntries,
 } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherFormStateData";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useAccountsPayableVoucherFormPage() {
   const router = useRouter();
@@ -550,13 +551,13 @@ export function useAccountsPayableVoucherFormPage() {
         ...current,
         exchangeRate: normalizeExchangeRate(exchangeRate),
       }));
-    } catch {
+    } catch (caughtError) {
       if (exchangeRateRequestIdRef.current === requestId) {
         setErrors((current) => ({
           ...current,
           exchangeRate: "Could not load the exchange rate.",
         }));
-        toast.error("Could not load the exchange rate for the selected currency.");
+        toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
       }
     } finally {
       if (exchangeRateRequestIdRef.current === requestId) {
@@ -593,8 +594,8 @@ export function useAccountsPayableVoucherFormPage() {
 
     try {
       selectedOrders = await Promise.all(selectedOrders.map((record) => fetchPurchaseOrder(record.id)));
-    } catch {
-      toast.error("Could not load the latest purchase order details. Please try copying it again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load the latest purchase order details. Please try copying it again."));
       return;
     }
 
@@ -652,8 +653,8 @@ export function useAccountsPayableVoucherFormPage() {
       expenseAccounts = expenseResult ?? [];
       payableOptions = payableResult;
       inventoryAccountFor = createPurchaseOrderItemInventoryAccountResolver(itemRecords, itemCategories);
-    } catch {
-      toast.error("Could not load payable or item inventory accounts. Try copying the purchase order again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load payable or item inventory accounts. Try copying the purchase order again."));
       return;
     }
     const party = partyRecords.find((record) => record.id === order.partyId || record.partyCodeNo === order.vceCode);

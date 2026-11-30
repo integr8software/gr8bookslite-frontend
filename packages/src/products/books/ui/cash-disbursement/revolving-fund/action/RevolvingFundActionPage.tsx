@@ -1,4 +1,6 @@
 "use client";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import { useRevolvingFundAuditTrail } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundAuditTrail";
 import { useRelatedRevolvingFundReplenishment } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRelatedRevolvingFundReplenishment";
 import {
@@ -122,8 +124,10 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const auditTrailQuery = useRevolvingFundAuditTrail(page.record?.id, activeCompanyId);
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories("RF");
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "RF", amount: page.totals.disburseAmount, documentLabel: "revolving fund voucher", completedVerb: "approve" });
   async function handleTrackerStepClick(step: { code: string }) {
     if (step.code !== ModuleScopeRfr || page.isSubmitting) return;
+    if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
     if (!savedRf) return;
     const query = new URLSearchParams({ sourceRfId: savedRf.id, sourceRfNo: savedRf.transactionNo });
@@ -218,6 +222,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   }
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
       <section className="grid gap-5">
         <RevolvingFundActionHeader
           canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}

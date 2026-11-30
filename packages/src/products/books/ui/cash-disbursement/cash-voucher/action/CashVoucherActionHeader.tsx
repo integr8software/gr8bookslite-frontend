@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import {
@@ -28,6 +29,7 @@ import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/
 export function CashVoucherActionHeader({
   mode,
   hasApprovalSetup,
+  approvalAmount = 0,
   hasDiscardableChanges,
   isSubmitting,
   pendingSubmitStatus,
@@ -78,6 +80,13 @@ export function CashVoucherActionHeader({
   const submitDialogCopy = pendingSubmitStatus
     ? getCashVoucherSubmitDialogCopy(isDraftEdit ? "add" : mode, pendingSubmitStatus, recordLabel)
     : null;
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "CV",
+    amount: approvalAmount,
+    enabled: Boolean(pendingSubmitStatus) && pendingSubmitStatus !== CashVoucherStatuses.Draft,
+    documentLabel: "cash voucher",
+    completedVerb: "post",
+  });
   const statusDialogCopy = statusToConfirm
     ? getCashVoucherStatusDialogCopy(statusToConfirm, recordLabel, voucher?.status ?? transaction?.status)
     : null;
@@ -166,7 +175,7 @@ export function CashVoucherActionHeader({
         <AppDialog
           isOpen
           title={submitDialogCopy.title}
-          description={submitDialogCopy.description}
+          description={pendingSubmitStatus !== CashVoucherStatuses.Draft ? (approvalMessage ?? submitDialogCopy.description) : submitDialogCopy.description}
           confirmLabel={submitDialogCopy.confirmLabel}
           cancelLabel="Cancel"
           iconTone={submitDialogCopy.iconTone}

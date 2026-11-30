@@ -52,6 +52,8 @@ import {
   getDisbursementVoucherViewLink,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 import { getPettyCashReplenishmentReference } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
@@ -117,6 +119,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
     : linkedCashVoucher
       ? { id: linkedCashVoucher.id, no: linkedCashVoucher.voucherNo, kind: "CV" as const }
       : undefined;
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: ModuleScopePcr, amount: page.totals.totalAmount, documentLabel: "petty cash replenishment", completedVerb: "approve" });
   async function saveDraftBeforeLeaving() {
     if (!page.record) {
       page.draft.clearDraft();
@@ -143,6 +146,8 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
       toast.error("Copy from a Petty Cash Voucher before navigating to its source.");
       return;
     }
+    const savesDraft = page.record?.status === PettyCashReplenishmentStatuses.Draft && page.isDirty;
+    if (savesDraft && !(await saveConfirmation.confirm({ asDraft: true }))) return;
     const savedPcr = await saveDraftBeforeLeaving();
     if (page.record && !savedPcr) return;
     const target = new URL(step.href ?? getPettyCashVoucherViewLink(sourcePettyCashVoucherId), window.location.origin);
@@ -158,6 +163,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
       toast.error("Copy from a Petty Cash Voucher before creating a payment.");
       return;
     }
+    if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedPcr = page.isReadonly
       ? page.record
       : await page.saveForWorkflow(PettyCashReplenishmentStatuses.ForApproval);
@@ -216,6 +222,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
   }
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
       <section className="grid gap-5">
         <PettyCashReplenishmentActionHeader
           canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}

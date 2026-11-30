@@ -41,8 +41,24 @@ function documentHref(document: Pick<SettlementSummary["documents"][number], "ty
   }
 }
 
+/**
+ * Linked documents plus release vouchers that do not count yet: pending (Draft / For Approval) and posted DVs
+ * waiting for their checks to be released. Awaiting DVs already linked stay as their linked row.
+ */
+function getCashAdvanceProcessDocuments(summary: SettlementSummary) {
+  const linked = new Set(summary.documents.map((document) => `${document.type}:${document.documentId}`));
+  const asRelease = <T,>(document: T) => ({ ...document, purpose: "ADVANCE_RELEASE" as const });
+  return [
+    ...summary.documents,
+    ...(summary.pendingReleaseDocuments ?? []).map(asRelease),
+    ...(summary.awaitingCheckReleaseDocuments ?? [])
+      .filter((document) => !linked.has(`${document.type}:${document.documentId}`))
+      .map(asRelease),
+  ];
+}
+
 export function createCashAdvanceReferenceRows(summary: SettlementSummary, includeCashAdvance = false): ModuleReferenceRow[] {
-  const documents = [...summary.documents, ...(summary.pendingReleaseDocuments ?? []).map((document) => ({ ...document, purpose: "ADVANCE_RELEASE" as const }))];
+  const documents = getCashAdvanceProcessDocuments(summary);
   const rows: ModuleReferenceRow[] = includeCashAdvance && summary.id && summary.transactionNo ? [{ moduleRefNo: summary.transactionNo, sourceModule: "Cash Advance", amount: formatCashAdvanceAmount(Number(summary.amounts.requested)), referenceDate: summary.documentDate ? formatTransactionDisplayDate(summary.documentDate) : "Unavailable", href: getCashAdvanceViewLink(summary.id) }] : [];
   // References describe the document links, including documents that are not posted.
   const documentRow = (document: typeof documents[number]): ModuleReferenceRow => ({
@@ -59,7 +75,7 @@ export function createCashAdvanceReferenceRows(summary: SettlementSummary, inclu
 }
 
 export function createCashAdvanceWorkflowStages(summary: SettlementSummary, pendingOutcome?: "For Refund" | "For Reimbursement" | null) {
-  const documents = [...summary.documents, ...(summary.pendingReleaseDocuments ?? []).map((document) => ({ ...document, purpose: "ADVANCE_RELEASE" as const }))];
+  const documents = getCashAdvanceProcessDocuments(summary);
   const uniqueDocuments = Array.from(new Map(documents.map((document) => [`${document.type}:${document.documentId}`, document])).values());
   const documentReference = (document: typeof uniqueDocuments[number]) => ({
     label: `${moduleNames[document.type]} ${document.number ?? `#${document.documentId}`} · ${summary.currencyCode} ${formatCashAdvanceAmount(Number(document.amount))} · ${document.status}`,

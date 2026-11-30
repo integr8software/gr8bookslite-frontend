@@ -1,4 +1,6 @@
 "use client";
+import { ApproveOwnApprovalStep } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
+import { PcfRfCountSheetModuleCode } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { useEmployeeLookup } from "@gr8books/frontend/products/books/hooks/party-management/usePartyLookup";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -73,6 +75,7 @@ export function usePcfRfCountSheetFormPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isDuplicateConfirmOpen, setIsDuplicateConfirmOpen] = useState(false);
+  const [isSubmitConfirmOpen, setIsSubmitConfirmOpen] = useState(false);
 
   // Edit: load the saved sheet once.
   if (recordQuery.data && loadedRecord?.id !== recordQuery.data.id) {
@@ -233,7 +236,15 @@ export function usePcfRfCountSheetFormPage() {
     async (status: PcfRfCountSheetSaveStatus) => {
       setIsSubmitting(true);
       try {
-        const saved = await savePcfRfCountSheet(values, status, activeBranchId);
+        let saved = await savePcfRfCountSheet(values, status, activeBranchId);
+        if (saved.status === "FOR_APPROVAL") {
+          // The saving user who is the current approver records that approval now.
+          const ownApproval = await ApproveOwnApprovalStep({
+            moduleCode: PcfRfCountSheetModuleCode, referenceId: saved.id, amount: authorizedFundAmount, branchUnitId: activeBranchId,
+          });
+          if (ownApproval.error) toast.error(getApiErrorMessage(ownApproval.error, "Saved for approval, but your approval could not be recorded."));
+          if (ownApproval.approved) saved = await fetchPcfRfCountSheetById(saved.id);
+        }
         // Mark the module stale without waiting for this form's live pulls, and refetch the list and the saved record
         // in the background even when their pages are not mounted (Next can keep a visited page alive without remounting).
         void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all, refetchType: "none" });
@@ -253,7 +264,7 @@ export function usePcfRfCountSheetFormPage() {
         setIsSubmitting(false);
       }
     },
-    [activeBranchId, isEdit, queryClient, router, values],
+    [activeBranchId, authorizedFundAmount, isEdit, queryClient, router, values],
   );
 
   const save = useCallback(
@@ -268,6 +279,11 @@ export function usePcfRfCountSheetFormPage() {
       // Submitting a second count for the same fund and date is allowed, after a confirmation.
       if (status === "FOR_APPROVAL" && duplicates.length) {
         setIsDuplicateConfirmOpen(true);
+        return;
+      }
+      // Submitting asks for confirmation with the approval outcome first.
+      if (status === "FOR_APPROVAL") {
+        setIsSubmitConfirmOpen(true);
         return;
       }
       await persist(status);
@@ -331,6 +347,13 @@ export function usePcfRfCountSheetFormPage() {
     save,
     confirmDuplicateSubmit,
     cancelDuplicateSubmit: () => setIsDuplicateConfirmOpen(false),
+    isSubmitConfirmOpen,
+    authorizedFundAmount,
+    cancelSubmit: () => setIsSubmitConfirmOpen(false),
+    confirmSubmit: async () => {
+      setIsSubmitConfirmOpen(false);
+      await persist("FOR_APPROVAL");
+    },
     openPreview: () => setIsPreviewOpen(true),
     closePreview: () => setIsPreviewOpen(false),
     goBack: () => router.push(PcfRfCountSheetHref),

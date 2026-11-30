@@ -43,7 +43,10 @@ import { AppSkeleton, AppSkeletonCard } from "@gr8books/frontend/shared/ui/feedb
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { useDisbursementVoucherCheckRelease } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherCheckRelease";
-import { DisbursementVoucherCheckReleasePanel } from "./DisbursementVoucherCheckReleasePanel";
+import { DisbursementVoucherCheckActionDialog, getDisbursementVoucherCheckMenuItems } from "./DisbursementVoucherCheckActionMenu";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
+import { ModuleActionMenu } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 
 import {
   type ModuleReferenceRow,
@@ -70,6 +73,7 @@ import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { getJournalVoucherNotReleasedMessage } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import toast from "react-hot-toast";
 import {
@@ -142,11 +146,13 @@ function DisbursementVoucherActionShell({
 }
 function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
   const { approvalHistory, auditTrail } = useDisbursementVoucherApprovalAudit(voucherAction.existingVoucher);
-  // Check release is recorded on saved vouchers only (view mode).
+  // Check release is recorded on saved vouchers only (view mode), from the header action menu.
   const checkRelease = useDisbursementVoucherCheckRelease(
     voucherAction.isReadonly ? voucherAction.existingVoucher?.id : undefined,
     voucherAction.values.partyName,
   );
+  const checkMenuItems = getDisbursementVoucherCheckMenuItems(checkRelease);
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "DV", amount: Number(voucherAction.values.amount) || 0, documentLabel: "disbursement voucher" });
   const router = useRouter();
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
   const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
@@ -299,6 +305,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   });
   async function handleCreateJournal() {
     if (voucherAction.isSubmitting) return;
+    if (!voucherAction.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedVoucher = voucherAction.isReadonly
       ? voucherAction.existingVoucher
       : await voucherAction.saveForWorkflow(hasApprovalSetup ? DisbursementVoucherStatuses.ForApproval : DisbursementVoucherStatuses.Posted);
@@ -316,6 +323,18 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       router.push(getDisbursementVoucherViewLink(savedVoucher.id));
       return;
     }
+    // Liquidation needs the release: every check on this DV must be released first.
+    // A user who can release checks is asked to release them here, then continues to JV.
+    const settlement = cashAdvanceProcess.source?.id ? (await cashAdvanceProcess.summary.refetch()).data : undefined;
+    if (settlement?.awaitingCheckReleaseDocuments?.some((document) => document.documentId === savedVoucher.id)) {
+      if (await checkRelease.releaseAllForJournal(savedVoucher.id)) {
+        router.push(nextHref);
+        return;
+      }
+      toast.error(getJournalVoucherNotReleasedMessage([savedVoucher.voucherNo]));
+      if (!voucherAction.isReadonly) router.replace(getDisbursementVoucherViewLink(savedVoucher.id));
+      return;
+    }
     router.push(nextHref);
   }
 
@@ -323,6 +342,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     if (step.code === "DV") return;
     if (step.code === AccountsPayableVoucherModuleCode && !step.href) return;
     if (!step.href) return;
+    if (!voucherAction.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedDv = voucherAction.isReadonly
       ? voucherAction.existingVoucher
       : await voucherAction.saveForWorkflow();
@@ -340,6 +360,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   return (
     <>
       <DisbursementVoucherActionHeader
+        approvalAmount={Number(voucherAction.values.amount) || 0}
         copyFromRecords={voucherAction.copyFromRecords}
         isCopyFromLoading={voucherAction.isCopyFromLoading}
         copyFromSources={DisbursementVoucherCopySources}
@@ -362,7 +383,12 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onSaveDraft={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.Draft)}
         onSubmit={() => voucherAction.handleSubmit()}
         onSubmitForApproval={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval)}
+        viewActions={checkMenuItems.length > 0 ? (
+          <ModuleActionMenu items={checkMenuItems} label={`More actions for disbursement voucher ${voucherAction.values.voucherNo}`} />
+        ) : null}
       />
+      <DisbursementVoucherCheckActionDialog state={checkRelease} />
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
       {isRevolvingFundFlow ? (
         <RevolvingFundWorkflowTracker
           currentStep="DV"
@@ -516,11 +542,8 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onUpdateEntry={voucherAction.handleUpdateEntry}
         onUpdateEntryFields={voucherAction.handleUpdateEntryFields}
       />
-      {checkRelease.checks.length > 0 ? (
-        <DisbursementVoucherCheckReleasePanel number={hasCashAdvanceSummary ? 7 : isCashAdvanceFlow ? 6 : 7} state={checkRelease} />
-      ) : null}
       <TransactionSection
-        number={(hasCashAdvanceSummary ? 7 : isCashAdvanceFlow ? 6 : 7) + (checkRelease.checks.length > 0 ? 1 : 0)}
+        number={hasCashAdvanceSummary ? 7 : isCashAdvanceFlow ? 6 : 7}
         title="Attachments, Approval & Audit"
         collapsible
         flush

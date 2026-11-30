@@ -1,5 +1,6 @@
 "use client";
 
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import {
   AccountsPayableVoucherModuleCode,
   AccountsPayableVoucherHref,
@@ -30,6 +31,7 @@ import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/t
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 import { PurchaseOrderPaymentScheduleModal } from "@gr8books/frontend/products/books/ui/purchasing/purchase-order/form/PurchaseOrderPaymentScheduleModal";
 
@@ -48,6 +50,7 @@ export function AccountsPayableVoucherFormPage() {
     linkedDisbursementVoucher,
     linkedCashVoucher,
     handleTrackerStepClick,
+    workflowSaveDialog,
     isProjectNameDialogOpen,
     setIsProjectNameDialogOpen,
     isReportPreviewOpen,
@@ -79,6 +82,13 @@ export function AccountsPayableVoucherFormPage() {
     selectProject,
     selectCostCenter,
   } = useAccountsPayableVoucherFormController();
+  const apvApprovalMessage = useApprovalSubmissionMessage({
+    moduleCode: "APV",
+    amount: Number(page.values.amount) || 0,
+    enabled: page.isSaveDialogOpen,
+    documentLabel: "accounts payable voucher",
+    completedVerb: "post",
+  });
 
   if (page.needsRecord && page.isRecordLoading) {
     return (
@@ -94,6 +104,7 @@ export function AccountsPayableVoucherFormPage() {
 
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={workflowSaveDialog} />
       <form onSubmit={page.handleSubmit} className="grid gap-5">
         <AccountsPayableVoucherHeaderPage page={page} onPreview={() => setIsReportPreviewOpen(true)} />
 
@@ -245,7 +256,7 @@ export function AccountsPayableVoucherFormPage() {
         isOpen={page.isSaveDialogOpen}
         isPending={page.isMutating}
         title="Save accounts payable voucher?"
-        description="Are you sure you want to save?"
+        description={apvApprovalMessage ?? "Are you sure you want to save?"}
         confirmLabel="Save"
         iconTone="save"
         tone="default"

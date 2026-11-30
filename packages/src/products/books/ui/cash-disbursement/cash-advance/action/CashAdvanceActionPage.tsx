@@ -31,6 +31,8 @@ import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/h
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { useCashAdvanceActionForm, useCashAdvanceClosure } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import type {
@@ -76,6 +78,7 @@ import { ModuleTransactionTracker, type ModuleTransactionTrackerStep } from "@gr
 import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { isCashAdvanceCashPaymentMethod } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
@@ -171,12 +174,13 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const isCashMethod = isCashAdvanceCashPaymentMethod(form.values.paymentMethod, paymentTypeRecords);
   const allowsCvRelease = !form.values.paymentMethod.trim() || isCashMethod;
   const allowsDvRelease = !isCashMethod;
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "CA", amount: Number(form.values.amount) || 0, documentLabel: "cash advance" });
   async function handleCreatePayment(kind: "CV" | "DV") {
     if (form.isSubmitting) return;
     if ((kind === "CV" && !allowsCvRelease) || (kind === "DV" && !allowsDvRelease)) return;
-    const saved = mode === "view" ? form.record : await form.saveForWorkflow(
-      form.hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved,
-    );
+    if (mode !== "view" && !(await saveConfirmation.confirm())) return;
+    // The backend decides For Approval or Saved from the approval rule matching the amount.
+    const saved = mode === "view" ? form.record : await form.saveForWorkflow(CashAdvanceStatuses.ForApproval);
     if (!saved) return;
     const savedIsCash = isCashAdvanceCashPaymentMethod(saved.paymentMethod, paymentTypeRecords);
     if ((kind === "CV" && (saved.paymentMethod ?? "").trim() && !savedIsCash) || (kind === "DV" && savedIsCash)) {
@@ -213,6 +217,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             onDismissLimitAcknowledgement={form.dismissLimitAcknowledgement}
             mode={mode}
             hasApprovalSetup={form.hasApprovalSetup}
+            amount={Number(form.values.amount) || 0}
             hasDiscardableChanges={form.hasDiscardableChanges}
             isSubmitting={form.isSubmitting}
             onBack={form.saveDraft}
@@ -223,9 +228,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
               void form.submitEntry(CashAdvanceStatuses.Draft);
             }}
             onSubmit={() => {
-              void form.submitEntry(
-                form.hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved,
-              );
+              void form.submitEntry(CashAdvanceStatuses.ForApproval);
             }}
             onUpdateStatus={form.updateEntryStatus}
             onApprovalDecided={form.reloadRecord}
@@ -276,7 +279,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
               await form.reloadRecord();
               await queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
               toast.success("Actual event date saved.");
-            } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Could not save event date."); }
+            } catch (cause) { toast.error(getApiErrorMessage(cause, "Could not save event date.")); }
           } : undefined}
         />
         <CashAdvanceEntrySection
@@ -474,6 +477,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
         signatories={signatories}
         onClose={() => setIsReportPreviewOpen(false)}
       />
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
     </>
   );
 }
@@ -524,7 +528,7 @@ function CashAdvanceWorkflowTracker({
       ? new URLSearchParams({ sourceVoucherKind: payment.kind, sourceVoucherId: payment.id, sourceVoucherNo: payment.no })
       : null;
 
-  if (currentStep === "CA" && summary && (summary.documents.length > 0 || (summary.pendingReleaseDocuments?.length ?? 0) > 0 || (summary.journalVouchers?.length ?? 0) > 0)) {
+  if (currentStep === "CA" && summary && (summary.documents.length > 0 || (summary.pendingReleaseDocuments?.length ?? 0) > 0 || (summary.awaitingCheckReleaseDocuments?.length ?? 0) > 0 || (summary.journalVouchers?.length ?? 0) > 0)) {
     const releaseHref = (kind: "CV" | "DV") => `${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}`;
     const [releaseStage, ...remainingStages] = createCashAdvanceWorkflowStages(summary);
     const hasSettlement = summary.documents.some((document) => document.purpose !== "ADVANCE_RELEASE") ||

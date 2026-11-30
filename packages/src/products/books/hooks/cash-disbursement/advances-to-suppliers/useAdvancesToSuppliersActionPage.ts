@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -241,9 +242,9 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     try {
       const exchangeRate = await transactionCurrency.loadExchangeRate(currencyCode);
       if (exchangeRate != null) updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
-    } catch {
+    } catch (caughtError) {
       setErrors((current) => ({ ...current, exchangeRate: "Could not load the exchange rate." }));
-      toast.error("Could not load the exchange rate for the selected currency.");
+      toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
     }
   }
 
@@ -333,10 +334,13 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         mode === AdvancesToSuppliersActionModes.Edit && record?.id
           ? await updateAdvancesToSuppliersApi(record.id, { ...values, status })
           : await createAdvancesToSuppliersApi({ ...values, status });
-      const nextRecord =
-        status === AdvancesToSuppliersStatuses.ForApproval && savedRecord.id
-          ? await updateAdvancesToSuppliersStatusApi(savedRecord.id, status)
-          : savedRecord;
+      // The saving user who is the current approver records that approval now.
+      const nextRecord = await recordOwnApprovalAfterSave(
+        status === AdvancesToSuppliersStatuses.ForApproval && savedRecord.id ? await updateAdvancesToSuppliersStatusApi(savedRecord.id, status) : savedRecord,
+        "ATS",
+        fetchAdvancesToSuppliersById,
+        activeBranchId,
+      );
       const nextValues = createAdvancesToSuppliersFormValues(nextRecord, "", transactionCurrency.baseCurrencyCode);
       setRecord(nextRecord);
       setValues(nextValues);
@@ -351,8 +355,8 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
       );
       options.onSaved?.();
       return true;
-    } catch {
-      toast.error("Could not save Advances to Suppliers. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not save Advances to Suppliers. Please try again."));
       return false;
     } finally {
       isSubmittingRef.current = false;

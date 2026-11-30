@@ -429,6 +429,8 @@ export type CashVoucherCopyFromRecord = {
 export type CashVoucherFieldUpdater<TValues> = <TKey extends keyof TValues>(field: TKey, value: TValues[TKey]) => void;
 
 export type CashVoucherActionHeaderProps = {
+  /** Amount the approval rule is matched against for the save confirmation. */
+  approvalAmount?: number;
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
   isCopyFromLoading?: boolean;

@@ -1,5 +1,7 @@
 "use client";
 
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
+import { PcfRfCountSheetModuleCode } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, FileText, RefreshCw } from "lucide-react";
 import {
@@ -38,6 +40,13 @@ const FundTypeOptions = (Object.keys(PcfRfCountSheetFundTypeLabels) as PcfRfCoun
 
 export function PcfRfCountSheetFormPage() {
   const page = usePcfRfCountSheetFormPage();
+  const submitMessage = useApprovalSubmissionMessage({
+    moduleCode: PcfRfCountSheetModuleCode,
+    amount: page.authorizedFundAmount,
+    enabled: page.isSubmitConfirmOpen,
+    documentLabel: "count sheet",
+    completedVerb: "approve",
+  });
   const report = usePcfRfCountSheetCustomizedReport(page.printData, page.isPreviewOpen);
   const { values, totals } = page;
   const fundLabel = PcfRfCountSheetFundTypeLabels[values.fundType];
@@ -276,6 +285,18 @@ export function PcfRfCountSheetFormPage() {
           }
         />
       </TransactionSection>
+
+      <AppDialog
+        isOpen={page.isSubmitConfirmOpen}
+        title="Submit PCF/RF Count Sheet?"
+        description={submitMessage ?? "Submit this count sheet?"}
+        confirmLabel="Submit"
+        tone="default"
+        iconTone="save"
+        isPending={page.isSubmitting}
+        onCancel={page.cancelSubmit}
+        onConfirm={page.confirmSubmit}
+      />
 
       <AppDialog
         isOpen={page.isDuplicateConfirmOpen}

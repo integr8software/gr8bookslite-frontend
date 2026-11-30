@@ -93,8 +93,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
       await invalidateJournalVoucherQueries();
       toast.success("Journal voucher saved.");
     },
-    onError: () => {
-      toast.error("Could not save journal voucher. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not save journal voucher. Please try again."));
     },
   });
 
@@ -104,8 +104,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
       await invalidateJournalVoucherQueries();
       toast.success("Journal voucher updated.");
     },
-    onError: () => {
-      toast.error("Could not update journal voucher. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not update journal voucher. Please try again."));
     },
   });
 

@@ -205,18 +205,21 @@ export async function fetchCashAdvanceCopyFromCandidates(query: {
   search?: string;
   target: "cash-voucher" | "disbursement-voucher";
 }): Promise<CashAdvanceCopyFromCandidate[]> {
-  const params = cleanCopyFromQueryParams({
+  const fetchPage = (page: number) => cashAdvanceControllerFindCopyFromCandidatesV1(cleanCopyFromQueryParams({
     branchUnitId: query.branchUnitId ?? undefined,
     limit: 100,
-    page: 1,
+    page,
     partyCode: query.partyCode,
     partyName: query.partyName,
     search: query.search,
     target: query.target,
-  }) as CashAdvanceControllerFindCopyFromCandidatesV1Params;
-  const response = await cashAdvanceControllerFindCopyFromCandidatesV1(params);
-
-  return response.records;
+  }) as CashAdvanceControllerFindCopyFromCandidatesV1Params);
+  // Every advance with a releasable amount is a candidate, not only the first page.
+  const firstPage = await fetchPage(1);
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(0, firstPage.pagination.totalPages - 1) }, (_, index) => fetchPage(index + 2)),
+  );
+  return [...firstPage.records, ...remainingPages.flatMap((page) => page.records)];
 }
 
 export async function fetchCashAdvanceById(id: string): Promise<CashAdvanceRecord> {

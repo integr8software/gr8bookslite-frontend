@@ -71,6 +71,7 @@ import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/trans
 import { CollectionReceiptProcessTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptProcessTracker";
 import { useCollectionReceiptLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptWorkflowSources";
 import { getCashPaymentType, isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type CollectionReceiptActionPageProps<
   TReceipt = Parameters<typeof useCollectionReceiptActionForm>[3] extends CollectionReceiptModuleConfig<infer TConfigReceipt>
@@ -294,8 +295,8 @@ function CollectionReceiptActionInner<TReceipt>({
                 if (result.isError) toast.error("Could not load refund records.");
               }
               else if (!copyFromRecords) await billingCopyFrom.loadSource(source);
-            } catch {
-              toast.error("Could not load Copy From records.");
+            } catch (caughtError) {
+              toast.error(getApiErrorMessage(caughtError, "Could not load Copy From records."));
             }
           }}
           mode={mode}

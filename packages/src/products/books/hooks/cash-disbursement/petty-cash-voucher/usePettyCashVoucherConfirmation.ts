@@ -17,10 +17,11 @@ type PettyCashVoucherConfirmationOptions = {
   };
 };
 
-export function usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page }: PettyCashVoucherConfirmationOptions) {
+export function usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, page }: PettyCashVoucherConfirmationOptions) {
   async function execute(action: PettyCashVoucherConfirmationAction, remarks = "") {
     if (action === "save") {
-      return page.save(hasApprovalSetup ? PettyCashVoucherStatuses.ForApproval : PettyCashVoucherStatuses.Approved);
+      // The backend decides For Approval or Approved from the approval rule matching the amount.
+      return page.save(PettyCashVoucherStatuses.ForApproval);
     }
     if (action === "draft") return page.save(PettyCashVoucherStatuses.Draft);
 

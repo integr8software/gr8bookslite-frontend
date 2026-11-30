@@ -75,6 +75,9 @@ import {
 
 import { getRevolvingFundViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
 
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
+
 export function CashVoucherActionPage() {
   return (
     <Suspense fallback={<CashVoucherActionSkeleton />}>
@@ -134,8 +137,10 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   });
   const hasCashAdvanceSummary = cashAdvanceProcess.sources.length > 0;
   const isCashAdvanceFlow = isCashAdvanceRelease || isReimbursement || hasCashAdvanceSummary;
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "CV", amount: voucherAction.totalDebit, documentLabel: "cash voucher" });
   async function handleCreateJournal() {
     if (voucherAction.isSubmitting) return;
+    if (!voucherAction.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedVoucher = voucherAction.isReadonly
       ? voucherAction.existingVoucher
       : await voucherAction.saveForWorkflow();
@@ -157,8 +162,10 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   }
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
       <CashVoucherActionHeader
         hasApprovalSetup={voucherAction.hasApprovalSetup}
+        approvalAmount={voucherAction.totalDebit}
         copyFromRecords={voucherAction.copyFromRecords}
         isCopyFromLoading={voucherAction.isCopyFromLoading}
         copyFromSources={CashVoucherCopySources}

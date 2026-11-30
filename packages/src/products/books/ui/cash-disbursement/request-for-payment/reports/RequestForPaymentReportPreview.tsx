@@ -10,6 +10,7 @@ import {
   loadRequestForPaymentLayout,
   openRequestForPaymentCustomizedPdf,
 } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/reports/RequestForPaymentCustomizedReport";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function RequestForPaymentReportPreview({
   isOpen,
@@ -40,7 +41,7 @@ export function RequestForPaymentReportPreview({
         if (!cancelled) setLoadedReport({ branchId: branchUnitId, layout: nextLayout });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setLayoutError(error instanceof Error ? error.message : "Unable to load the RFP report layout.");
+        if (!cancelled) setLayoutError(getApiErrorMessage(error, "Unable to load the RFP report layout."));
       });
     return () => {
       cancelled = true;
@@ -57,7 +58,7 @@ export function RequestForPaymentReportPreview({
     try {
       await openRequestForPaymentCustomizedPdf(page.values, layout, company, page.record, signatories);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to generate the RFP report PDF.");
+      toast.error(getApiErrorMessage(error, "Unable to generate the RFP report PDF."));
     }
   }
 

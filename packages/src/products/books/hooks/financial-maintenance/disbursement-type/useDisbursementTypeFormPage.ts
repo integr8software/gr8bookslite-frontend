@@ -21,6 +21,7 @@ import type {
   DisbursementTypeFormValues,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import { validateDisbursementTypeForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/disbursement-type/DisbursementTypeMaintenanceValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const EmptyDisbursementTypeFormValues: DisbursementTypeFormValues = {
   type: "EXPENSE",
@@ -206,7 +207,7 @@ export function useDisbursementTypeFormPage({ existingDisbursementType, isOpen =
 
       setErrors((current) => ({
         ...current,
-        disbursementTypeName: error instanceof Error ? error.message : "Could not save disbursement type.",
+        disbursementTypeName: getApiErrorMessage(error, "Could not save disbursement type."),
       }));
     }
   }

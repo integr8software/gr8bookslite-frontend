@@ -17,6 +17,7 @@ import type {
   RevolvingFundReplenishmentConfirmationAction,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import { RevolvingFundReplenishmentStatusActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund-replenishment/action/RevolvingFundReplenishmentStatusActions";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
@@ -53,6 +54,9 @@ export function RevolvingFundReplenishmentActionHeader({
 }) {
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const isSaveAction = page.mode === "add";
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "RFR", amount: page.totals.totalAmount, enabled: confirmation === "save", documentLabel: "revolving fund replenishment", completedVerb: "approve",
+  });
   const statusDialogCopy =
     confirmation && confirmation !== "save" && confirmation !== "draft"
       ? getRevolvingFundReplenishmentStatusDialogCopy(
@@ -194,11 +198,11 @@ export function RevolvingFundReplenishmentActionHeader({
           description={confirmation === "approve" ? "Are you sure you want to approve this transaction?" :
             statusDialogCopy?.description ??
             (confirmation === "save"
-              ? !isSaveAction
+              ? approvalMessage ?? (!isSaveAction
                 ? `This will update ${transactionNo}.`
                 : hasApprovalSetup
                   ? `This will save and submit ${transactionNo}.`
-                  : `This will save ${transactionNo}.`
+                  : `This will save ${transactionNo}.`)
               : `This will save ${transactionNo} as draft.`)
           }
           confirmLabel={

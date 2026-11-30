@@ -20,6 +20,7 @@ import type {
   DisbursementTypeStatistics,
   DisbursementTypeStoreOptions,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type DisbursementTypeStoreState = {
   disbursementTypes: DisbursementType[];
@@ -86,7 +87,7 @@ export function useDisbursementTypeStore<TSelected = DisbursementTypeStoreState>
       );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create disbursement type. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create disbursement type. Please try again."));
     },
   });
   const updateDisbursementTypeMutation = useMutation({
@@ -96,7 +97,7 @@ export function useDisbursementTypeStore<TSelected = DisbursementTypeStoreState>
       toast.success("Disbursement Type Updated Successfully.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update disbursement type. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update disbursement type. Please try again."));
     },
   });
   const updateDisbursementTypeStatusMutation = useMutation({
@@ -106,7 +107,7 @@ export function useDisbursementTypeStore<TSelected = DisbursementTypeStoreState>
       toast.success(`Disbursement Type ${account.status === DisbursementTypeStatuses.Active ? "activated" : "inactivated"} successfully.`);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update Disbursement Type status. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update Disbursement Type status. Please try again."));
     },
   });
   const state = useMemo<DisbursementTypeStoreState>(() => {

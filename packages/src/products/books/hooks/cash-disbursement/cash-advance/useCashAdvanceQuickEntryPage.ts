@@ -169,7 +169,7 @@ export function useCashAdvanceQuickEntryPage() {
       setErrors({});
       toast.success(`${imported.length} ${imported.length === 1 ? "row" : "rows"} loaded. Review and save the Cash Advances.`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not read the Cash Advance file.");
+      toast.error(getApiErrorMessage(error, "Could not read the Cash Advance file."));
     } finally {
       setIsImporting(false);
     }
@@ -178,8 +178,8 @@ export function useCashAdvanceQuickEntryPage() {
   async function downloadTemplate() {
     try {
       await downloadCashAdvanceImportTemplate(lookups, CashAdvanceQuickEntryTemplateFileName);
-    } catch {
-      toast.error("Could not download the Cash Advance template.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not download the Cash Advance template."));
     }
   }
 

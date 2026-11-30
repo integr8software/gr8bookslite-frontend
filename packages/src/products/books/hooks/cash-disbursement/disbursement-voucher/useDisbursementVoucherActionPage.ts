@@ -1,5 +1,6 @@
 "use client";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { applyDisbursementVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAssistantPrefillData";
 import { createDisbursementVoucherAssistantExpenseLines } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAssistantPrefillData";
@@ -896,9 +897,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         const formatted = formatLoadedExchangeRate(exchangeRate);
         updateField("exchangeRate", formatted);
       }
-    } catch {
+    } catch (caughtError) {
       setErrors((current) => ({ ...current, exchangeRate: "Could not load the exchange rate." }));
-      toast.error("Could not load the exchange rate for the selected currency.");
+      toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
     }
   }
 
@@ -1502,7 +1503,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       };
 
       const isEdit = mode === DisbursementVoucherActionModes.Edit && existingVoucher;
-      const savedVoucher = await cashAdvanceReleaseGuard.run((cashAdvanceReleaseConfirmation) =>
+      let savedVoucher = await cashAdvanceReleaseGuard.run((cashAdvanceReleaseConfirmation) =>
         isEdit
           ? updateDisbursementVoucherApi(existingVoucher.id, { ...payload, cashAdvanceReleaseConfirmation })
           : createDisbursementVoucherApi({ ...payload, cashAdvanceReleaseConfirmation }),
@@ -1516,6 +1517,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         submitLockReleaseRef.current = null;
         return false;
       }
+      // The saving user who is the current approver records that approval now.
+      savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "DV", fetchDisbursementVoucherById, activeBranchId);
       savedWorkflowVoucherRef.current = savedVoucher;
       toast.success(isEdit ? "Disbursement Voucher updated successfully." : "Disbursement Voucher created successfully.");
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
@@ -1611,8 +1614,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       });
       toast.success(`Disbursement Voucher status updated to ${status}.`);
       releaseActionLock();
-    } catch {
-      toast.error("Could not update the Disbursement Voucher. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not update the Disbursement Voucher. Please try again."));
       releaseActionLock();
     }
   }

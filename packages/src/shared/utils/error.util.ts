@@ -11,6 +11,8 @@ export function getApiErrorMessage(error: unknown, fallback = "An unexpected err
     if (Array.isArray(serverMessage) && serverMessage.every((message) => typeof message === "string")) {
       return serverMessage.join(" ");
     }
+    // No backend message (network failure, empty error body): axios' own text is not user-facing.
+    return fallback;
   }
 
   return getErrorMessage(error, fallback);

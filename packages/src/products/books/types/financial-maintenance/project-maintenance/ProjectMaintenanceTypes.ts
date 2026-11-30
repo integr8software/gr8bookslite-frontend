@@ -77,6 +77,7 @@ export type ProjectMaintenanceFieldsProps = {
   isReadonly: boolean;
   values: ProjectMaintenanceFormValues;
   onInputChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
+  onBudgetChange: (value: string) => void;
   onStatusChange: (value: ProjectMaintenanceFormValues["status"]) => void;
 };
 

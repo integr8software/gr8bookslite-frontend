@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -228,8 +230,8 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       if (exchangeRate != null) {
         updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
       }
-    } catch {
-      toast.error("Unable to load exchange rate.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Unable to load exchange rate."));
     }
   }
 
@@ -327,9 +329,11 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setIsSubmitting(true);
 
     try {
-      const savedRecord = record
-        ? await updateRequestForPaymentApi(record.id, values, status)
-        : await createRequestForPaymentApi(values, status);
+      // The saving user who is the current approver records that approval now.
+      const savedRecord = await recordOwnApprovalAfterSave(
+        record ? await updateRequestForPaymentApi(record.id, values, status) : await createRequestForPaymentApi(values, status),
+        "RFP", fetchRequestForPaymentById, activeBranchId,
+      );
       setRecord(savedRecord);
       setValues(savedRecord.formValues ?? values);
       setInitialValues(savedRecord.formValues ?? values);
@@ -346,8 +350,8 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
 
       if (!submitOptions.skipOnSaved) options.onSaved?.();
       return savedRecord;
-    } catch {
-      toast.error("Unable to save the Request for Payment.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Unable to save the Request for Payment."));
     } finally {
       releaseLock();
       isSubmittingRef.current = false;
@@ -393,15 +397,21 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     addLinks: { CV: CashVoucherAddLink, DV: DisbursementVoucherAddLink },
   });
 
+  const workflowSaveConfirmation = useWorkflowSaveConfirmation({
+    moduleCode: "RFP", amount: totals.totalAmount, documentLabel: "request for payment", completedVerb: "approve",
+  });
+  const isWorkflowSaveNeeded = () => !(isReadonly || (record && !isDirty && record.status !== RequestForPaymentStatuses.draft));
+
   /** Saves (submitting for approval) unless the request is already saved and unchanged. */
   async function saveForWorkflow() {
-    if (isReadonly || (record && !isDirty && record.status !== RequestForPaymentStatuses.draft)) return record;
+    if (!isWorkflowSaveNeeded()) return record;
     return submitRecord(RequestForPaymentStatuses.forApproval, { skipOnSaved: true });
   }
 
   async function handleTrackerStepClick(step: ModuleTransactionTrackerStep) {
     if (step.code !== "CV" && step.code !== "DV") return;
     const voucherType = step.code;
+    if (isWorkflowSaveNeeded() && !(await workflowSaveConfirmation.confirm())) return;
     const saved = await saveForWorkflow();
     if (!saved) {
       if (isReadonly) toast.error("Save this Request for Payment before creating a voucher.");
@@ -435,6 +445,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   return {
     addItems,
     handleTrackerStepClick,
+    workflowSaveDialog: workflowSaveConfirmation.dialog,
     trackerSteps,
     applyCopyDocuments,
     clearItem,

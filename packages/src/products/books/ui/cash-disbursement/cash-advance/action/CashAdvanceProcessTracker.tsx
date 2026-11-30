@@ -45,7 +45,7 @@ function CashAdvanceProcessTrackerView({ tracker, ...props }: CashAdvanceProcess
   const currentStage = getCashAdvanceProcessStage(tracker.source.role);
   const isNew = !props.documentId || props.copiedSources !== undefined && !(props.documentType === "JV"
     ? summary.journalVouchers.some((journal) => journal.id === props.documentId)
-    : [...summary.documents, ...summary.pendingReleaseDocuments].some((document) => document.type === props.documentType && document.documentId === props.documentId));
+    : [...summary.documents, ...summary.pendingReleaseDocuments, ...(summary.awaitingCheckReleaseDocuments ?? [])].some((document) => document.type === props.documentType && document.documentId === props.documentId));
   const outcome = props.pendingOutcome ?? summary.outcome;
   const { onCreateJournal, settlementOptions } = props;
   // A saved release voucher offers the next release until the Cash Advance is fully released.

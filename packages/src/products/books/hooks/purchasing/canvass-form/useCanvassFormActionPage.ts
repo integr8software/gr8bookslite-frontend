@@ -39,6 +39,7 @@ import type {
 import { validateCanvassForm } from "@gr8books/frontend/products/books/validations/purchasing/canvass-form/CanvassFormValidation";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useCanvassFormActionPage() {
   const router = useRouter();
@@ -258,8 +259,8 @@ export function useCanvassFormActionPage() {
       }
       draft.clearDraft();
       router.push(`${CanvassFormHref}/view/${nextForm.id}`);
-    } catch {
-      toast.error("Could not save the canvass form. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not save the canvass form. Please try again."));
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();

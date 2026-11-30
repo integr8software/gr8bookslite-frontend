@@ -7,6 +7,7 @@ import type { AddressAutocompleteDetails, AddressAutocompleteItem } from "@gr8bo
 import { AppSearchSuggestions } from "@gr8books/frontend/shared/ui/form-controls/AppSearchSuggestions";
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export type AppAddressAutocompleteValue = {
   addressLine1?: string;
@@ -534,5 +535,5 @@ function normalizeSpacing(value: string) {
 }
 
 function getAddressAutocompleteError(error: unknown) {
-  return error instanceof Error ? error.message : "Unable to search addresses.";
+  return getApiErrorMessage(error, "Unable to search addresses.");
 }

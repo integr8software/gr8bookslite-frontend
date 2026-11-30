@@ -22,6 +22,7 @@ import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/u
 import { RequestForPaymentActionHistory } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentActionHistory";
 import { useRequestForPaymentOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentOverviewApproval";
 import { RequestForPaymentStatusActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentStatusActions";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
@@ -31,6 +32,9 @@ import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/Report
 
 export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { onPreview: () => void; page: RequestForPaymentActionPageState; copyFrom: ReturnType<typeof useRequestForPaymentCopyFrom> }) {
   const [confirmation, setConfirmation] = useState<RequestForPaymentConfirmationAction | null>(null);
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "RFP", amount: page.totals.totalAmount, enabled: confirmation === "save", documentLabel: "request for payment", completedVerb: "approve",
+  });
   const [disapprovalReason, setDisapprovalReason] = useState("");
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const approval = useRequestForPaymentOverviewApproval({
@@ -170,11 +174,11 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
               }
               description={
                 confirmation === "save"
-                  ? page.mode === "edit"
+                  ? approvalMessage ?? (page.mode === "edit"
                     ? `This will update ${transactionNo}.`
                     : page.hasApprovalSetup
                       ? `This will save and submit ${transactionNo}.`
-                      : `This will save ${transactionNo}.`
+                      : `This will save ${transactionNo}.`)
                   : statusDialogCopy?.description ??
                     "Are you sure you want to proceed with this action?"
               }
@@ -221,11 +225,8 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
 
                 if (action === "save") {
                   setConfirmation(null);
-                  await page.submitRecord(
-                    page.hasApprovalSetup
-                      ? RequestForPaymentStatuses.forApproval
-                      : RequestForPaymentStatuses.approved,
-                  );
+                  // The backend decides For Approval or Approved from the approval rule matching the amount.
+                  await page.submitRecord(RequestForPaymentStatuses.forApproval);
                 } else if (action === "draft") {
                   setConfirmation(null);
                   await page.submitRecord(RequestForPaymentStatuses.draft);

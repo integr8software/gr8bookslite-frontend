@@ -38,6 +38,7 @@ import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-pic
 import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import type { PaymentAndCheckReleaseRecordDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { isDateInRange } from "@gr8books/frontend/shared/utils/range.util";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 /** Release and clearing keep the time (decision 2026-11-28): the dialog edits a Manila date-time, defaulting to now. */
 const nowInManila = () => toManilaDateTimeInputValue(new Date().toISOString());
@@ -182,7 +183,7 @@ export function usePaymentAndCheckReleaseListPage() {
       toast.success(getDisbursementVoucherCheckSuccessMessage(form.action, form.checkNo));
       setForm(null);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not update the check status.");
+      toast.error(getApiErrorMessage(cause, "Could not update the check status."));
     } finally {
       setIsSaving(false);
     }

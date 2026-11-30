@@ -13,6 +13,7 @@ import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function FundMaintenanceDrawer({
   mode,
@@ -86,7 +87,7 @@ export function FundMaintenanceDrawer({
       toast.success(isEdit ? "Fund updated." : `Fund ${saved.fundCode} saved. It stays Pending until its establishment is paid.`);
     } catch (cause) {
       setIsConfirmOpen(false);
-      toast.error(cause instanceof Error ? cause.message : `Could not ${isEdit ? "update" : "save"} the fund.`);
+      toast.error(getApiErrorMessage(cause, `Could not ${isEdit ? "update" : "save"} the fund.`));
     } finally {
       setSaving(false);
     }

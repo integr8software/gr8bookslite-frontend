@@ -27,6 +27,7 @@ import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { useCashAdvanceOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceOverviewApproval";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import { CashAdvanceLimitExceptionPanel } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceLimitExceptionPanel";
 
 export function CashAdvanceActionHeader({
@@ -38,6 +39,7 @@ export function CashAdvanceActionHeader({
   onDismissLimitAcknowledgement,
   mode,
   hasApprovalSetup,
+  amount = 0,
   hasDiscardableChanges,
   isSubmitting,
   onBack,
@@ -60,6 +62,8 @@ export function CashAdvanceActionHeader({
   onDismissLimitAcknowledgement?: () => void;
   mode: CashAdvanceActionMode;
   hasApprovalSetup?: boolean;
+  /** Amount the approval rule is matched against for the save confirmation. */
+  amount?: number;
   hasDiscardableChanges: boolean;
   isSubmitting?: boolean;
   onBack?: () => void;
@@ -94,6 +98,10 @@ export function CashAdvanceActionHeader({
         {record?.status ? <ModuleStatusBadge status={record.displayStatus ?? record.status} /> : null}
       </span>
     );
+
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "CA", amount, enabled: submitConfirmation === "save", documentLabel: "cash advance", completedVerb: "post",
+  });
 
   const handleSaveClick = () => {
     const targetStatus = hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved;
@@ -176,11 +184,11 @@ export function CashAdvanceActionHeader({
           }
           description={
             submitConfirmation === "save"
-              ? mode === "add"
+              ? approvalMessage ?? (mode === "add"
                 ? hasApprovalSetup
                   ? "Are you sure you want to save this cash advance for approval?"
                   : "Are you sure you want to save this cash advance?"
-                : "Are you sure you want to update this cash advance?"
+                : "Are you sure you want to update this cash advance?")
               : "Are you sure you want to save this cash advance as draft?"
           }
           confirmLabel={

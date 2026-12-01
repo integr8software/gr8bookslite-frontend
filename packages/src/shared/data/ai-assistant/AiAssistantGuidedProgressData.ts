@@ -151,6 +151,47 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
       },
     ],
   },
+  purchase_journal: {
+    title: "Purchase Journal (PJ)",
+    stages: [
+      {
+        key: "vendor",
+        label: "Vendor",
+        hint: "Choose the Vendor.",
+        steps: ["po_supplier", "purchase_order_supplier_custom"],
+        getValue: getSupplierValue,
+      },
+      {
+        key: "invoice",
+        label: "Invoice",
+        hint: "Enter the supplier's invoice number, or skip.",
+        steps: ["pj_invoice"],
+        getValue: (flow) => (flow.invoiceNo ? `Invoice ${flow.invoiceNo}` : ""),
+      },
+      ResponsibilityCenterStage,
+      { key: "lines", label: "Entries", hint: "Enter debit lines and the payable account.", steps: ["pj_lines"] },
+    ],
+  },
+  cash_voucher: {
+    title: "Cash Voucher (CV)",
+    stages: [
+      {
+        key: "payee",
+        label: "Payee",
+        hint: "Choose the Party to pay.",
+        steps: ["dv_payee"],
+        getValue: (flow) => flow.partyName ?? "",
+      },
+      ProjectStage,
+      ResponsibilityCenterStage,
+      {
+        key: "lines",
+        label: "Detail lines",
+        hint: "Enter disbursement types, particulars and amounts.",
+        steps: ["dv_lines"],
+      },
+    ],
+  },
 };
 
 /** Skipped label for a finished optional stage that has no answer. */

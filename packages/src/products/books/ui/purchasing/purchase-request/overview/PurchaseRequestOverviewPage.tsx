@@ -17,6 +17,8 @@ import {
   ModuleTableSearch,
   ModuleTableToolbar,
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
+import { getPurchaseRequestEditLockReason } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";
+import { usePurchaseOrderStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-order/usePurchaseOrder";
 import { PurchaseRequestRecordActions } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/overview/PurchaseRequestRecordActions";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { AmountRangePicker } from "@gr8books/frontend/shared/ui/amount-range-picker/AmountRangePicker";
@@ -44,6 +46,7 @@ export function PurchaseRequestOverviewPage() {
     table,
   } = usePurchaseRequestListPage();
   const rows = filteredRequests;
+  const purchaseOrders = usePurchaseOrderStore().orders;
   const count = (status: string) => requests.filter((request) => request.status === status).length;
 
   return (
@@ -187,6 +190,7 @@ export function PurchaseRequestOverviewPage() {
           renderRow={({ id, original }) => (
             <PurchaseRequestRecordActions
               key={id}
+              canEdit={!getPurchaseRequestEditLockReason(original, purchaseOrders)}
               request={original}
             />
           )}

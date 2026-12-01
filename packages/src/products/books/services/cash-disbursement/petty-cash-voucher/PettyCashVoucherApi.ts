@@ -99,6 +99,7 @@ export type PettyCashVoucherCopyFromCandidate = {
   }>;
   documentDate: string;
   exchangeRate: number;
+  fundId?: string | null;
   id: string;
   partyCode: string;
   partyId?: string | null;
@@ -252,6 +253,10 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     fundName: dto.fundName ?? "",
     custodianName: dto.custodianName ?? "",
     releasedAt: dto.releasedAt ?? null,
+    openingSource: dto.openingSource ?? null,
+    fundAccountingMethod: dto.fundAccountingMethod ?? null,
+    releaseJournal: dto.releaseJournal ?? null,
+    externalReferenceNo: dto.externalReferenceNo ?? null,
     closedAt: dto.closedAt ?? null,
     branchUnitId: dto.branchUnitId,
     transactionNo: dto.transactionNo,

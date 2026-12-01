@@ -4,6 +4,7 @@ import type { FundCustodianChoice, FundDraft } from "@gr8books/frontend/products
 export function createFundDraft(record: Fund | undefined, baseCurrencyCode: string): FundDraft {
   return {
     classification: record?.classification ?? "PETTY_CASH",
+    accountingMethod: record?.accountingMethod ?? "IMPREST",
     fundName: record?.fundName ?? "",
     custodianPartyId: record?.custodian.id ?? "",
     custodianName: record?.custodian.name ?? "",
@@ -13,6 +14,8 @@ export function createFundDraft(record: Fund | undefined, baseCurrencyCode: stri
     fundAccountId: record?.fundAccount.id ?? "",
     fundAccountCode: record?.fundAccount.code ?? "",
     fundAccountTitle: record?.fundAccount.title ?? "",
+    projectId: record?.project?.id ?? "",
+    projectName: record?.project?.name ?? "",
     currencyCode: record?.currencyCode ?? baseCurrencyCode,
     remarks: record?.remarks ?? "",
   };
@@ -35,4 +38,13 @@ export function applyFundCustodian(draft: FundDraft, custodian: FundCustodianCho
 /** Funds that left Pending keep their custodian, center and currency; those change only through a controlled process. */
 export function isFundFundingLocked(record: Fund | undefined) {
   return Boolean(record && record.status !== "PENDING");
+}
+
+/**
+ * Accounting section title of a PCV/RF (decision 2026-12-01): an imprest voucher is memo only; a fluctuating voucher
+ * previews its journal until Release Cash posts it.
+ */
+export function getFundVoucherAccountingTitle(accountingMethod: string | null | undefined, releaseJournal: { jeno: string; status: string } | null | undefined) {
+  if (accountingMethod !== "FLUCTUATING") return "Accounting Entries (Memo Only)";
+  return releaseJournal?.status === "Posted" ? `Accounting Entries · Posted (JE ${releaseJournal.jeno})` : "Accounting Entries (Preview · posts on Release Cash)";
 }

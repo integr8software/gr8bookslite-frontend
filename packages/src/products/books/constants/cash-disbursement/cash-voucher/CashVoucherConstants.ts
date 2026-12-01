@@ -95,6 +95,7 @@ export const CashVoucherCopySources: CashVoucherCopySource[] = [
   "Advances to Suppliers",
   "Cash Advance",
   "Cash Advance Reimbursement",
+  "Fund",
   "Petty Cash Replenishment",
   "Revolving Fund Replenishment",
   "Request for Payment",

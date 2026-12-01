@@ -311,7 +311,7 @@ export function PettyCashReplenishmentEntrySection({
         onUpdateEntry={handleUpdateAccountingEntry}
         responsibilityCenterOptions={responsibilityCenterOptions}
         rows={accountingRows}
-        title="Accounting Entries"
+        title="Accounting Entries (Memo Only)"
         totalCredit={accountingTotals.credit}
         totalDebit={accountingTotals.debit}
     />

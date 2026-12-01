@@ -1,4 +1,5 @@
 "use client";
+import { getHistoricalReplenishmentAccount } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundOpeningData";
 import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentService";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
@@ -2231,7 +2232,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         };
         const responsibilityCenter = detail.responsibilityCenter || pcr.projectCode || pcr.projectName || "";
         const particulars = detail.particulars || "";
-        const expenseAccount = findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
+        const expenseAccount = getHistoricalReplenishmentAccount(detail) ?? findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
 
         return createBlankDisbursementLineEntry({
         source: { pettyCashReplenishmentId: pcr.id },
@@ -2386,7 +2387,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         };
         const responsibilityCenter = detail.responsibilityCenter || rfr.projectCode || rfr.projectName || "";
         const particulars = detail.particulars || "";
-        const expenseAccount = findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
+        const expenseAccount = getHistoricalReplenishmentAccount(detail) ?? findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
 
         return createBlankDisbursementLineEntry({
         source: { revolvingFundReplenishmentId: rfr.id },

@@ -2,18 +2,24 @@
 
 import { useState, type Dispatch, type SetStateAction } from "react";
 import {
+  FundAccountingMethodDescriptions,
+  FundAccountingMethodLabels,
+  FundAccountingMethodLockedHint,
+  FundAccountingMethodOptions,
   FundClassificationLabels,
   FundClassificationOptions,
 } from "@gr8books/frontend/products/books/constants/financial-maintenance/fund-maintenance/FundMaintenanceConstants";
 import { applyFundCustodian } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundMaintenanceData";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { useFundAccountTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundAccountTitle";
+import { useProjectMaintenanceLookup, useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useEmployeeLookup } from "@gr8books/frontend/products/books/hooks/party-management/usePartyLookup";
-import type { FundClassification, FundDraft } from "@gr8books/frontend/products/books/types/financial-maintenance/fund-maintenance/FundMaintenanceTypes";
+import type { FundAccountingMethod, FundClassification, FundDraft } from "@gr8books/frontend/products/books/types/financial-maintenance/fund-maintenance/FundMaintenanceTypes";
 import { ChartsOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
@@ -45,16 +51,20 @@ export function FundMaintenanceFields({
   const employees = useEmployeeLookup({ detail: "complete" }, { enabled: !isLocked });
   const centers = useResponsibilityCenterLookup({ status: "ACTIVE" }, { enabled: !isLocked });
   const fundAccount = useFundAccountTitle({ draft, setDraft, isReadonly });
+  const projects = useProjectMaintenanceLookup();
   const currency = useTransactionCurrency();
   const partyStore = usePartyManagementStore();
   const canAddCenter = useResponsibilityCenterStore((state) => state.permissions.canCreate);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const [isCenterDrawerOpen, setIsCenterDrawerOpen] = useState(false);
+  const canAddProject = useProjectMaintenanceStore((state) => state.permissions.canCreate);
+  const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
 
   const employeeOptions = (employees.data ?? [])
     .filter((option) => option.status?.toUpperCase() === "ACTIVE")
     .map((option) => ({ value: option.partyId, name: option.partyName, label: option.partyCode }));
   const centerOptions = (centers.data ?? []).map((option) => ({ value: option.centerId, name: option.name, label: option.code }));
+  const projectOptions = (projects.data ?? []).map((option) => ({ value: option.projectId, name: option.projectName, label: option.projectCode }));
 
   return (
     <>
@@ -86,6 +96,27 @@ export function FundMaintenanceFields({
           placeholder="Enter Fund Name"
           onChange={(event) => setDraft({ ...draft, fundName: event.target.value })}
         />
+      </FormField>
+      <FormField
+        label="Accounting Method"
+        required
+        className="sm:col-span-2"
+        helper={isFundingLocked ? FundAccountingMethodLockedHint : FundAccountingMethodDescriptions[draft.accountingMethod]}
+      >
+        {isLocked ? (
+          <input value={FundAccountingMethodLabels[draft.accountingMethod]} readOnly />
+        ) : (
+          <select
+            value={draft.accountingMethod}
+            onChange={(event) => setDraft({ ...draft, accountingMethod: event.target.value as FundAccountingMethod })}
+          >
+            {FundAccountingMethodOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.name}
+              </option>
+            ))}
+          </select>
+        )}
       </FormField>
       <FormField label="Custodian Name" required>
         <AppAdvancedDropdown
@@ -150,6 +181,22 @@ export function FundMaintenanceFields({
       <FormField label="Fund Account Code">
         <input value={draft.fundAccountCode ?? ""} placeholder="Auto-filled from Fund Account Title" readOnly />
       </FormField>
+      <FormField label="Project Name">
+        <AppAdvancedDropdown
+          readOnly={isReadonly}
+          value={draft.projectId}
+          options={withSavedOption(projectOptions, draft.projectId, draft.projectName)}
+          placeholder="Select Project Name"
+          searchPlaceholder="Search Project Name"
+          emptyMessage={projects.isError ? "Unable to load projects." : "No projects found."}
+          addAction={!isReadonly && canAddProject ? { label: "Add Project Name", onClick: () => setIsProjectDrawerOpen(true) } : undefined}
+          onChange={(value) => {
+            const id = String(value || "");
+            const project = projects.data?.find((option) => option.projectId === id);
+            setDraft((current) => ({ ...current, projectId: id, projectName: project?.projectName ?? "" }));
+          }}
+        />
+      </FormField>
       <FormField label="Currency" required>
         <AppAdvancedDropdown
           readOnly={isLocked}
@@ -199,6 +246,17 @@ export function FundMaintenanceFields({
           onSaved={(center) => {
               setDraft((current) => ({ ...current, responsibilityCenterId: center.id, responsibilityCenterName: center.name, responsibilityCenterOverridden: true }));
             setIsCenterDrawerOpen(false);
+          }}
+        />
+      )}
+      {!isReadonly && isProjectDrawerOpen && (
+        <ProjectMaintenanceDrawer
+          isOpen
+          mode="add"
+          onClose={() => setIsProjectDrawerOpen(false)}
+          onSaved={(project) => {
+            setDraft((current) => ({ ...current, projectId: project.id, projectName: project.projectName }));
+            setIsProjectDrawerOpen(false);
           }}
         />
       )}

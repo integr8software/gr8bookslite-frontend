@@ -1,5 +1,8 @@
 "use client";
 
+import { FundAccountingMethodLabels } from "@gr8books/frontend/products/books/constants/financial-maintenance/fund-maintenance/FundMaintenanceConstants";
+import { getPcfRfExpectedCash } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
+import type { FundAccountingMethod } from "@gr8books/frontend/products/books/types/financial-maintenance/fund-maintenance/FundMaintenanceTypes";
 import { PcfRfCountSheetVoucherLabels } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import type { PcfRfCountSheetFundType, PcfRfCountSheetTotals } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import { TransactionField, TransactionFieldClassName } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
@@ -7,6 +10,8 @@ import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 type PcfRfCountSheetSummaryCardProps = {
   fundType: PcfRfCountSheetFundType;
+  /** Fund accounting method; FLUCTUATING adds the physical cash position (same variance). */
+  accountingMethod?: FundAccountingMethod | null;
   totals: PcfRfCountSheetTotals;
   remarks: string;
   /** Without a handler the remarks are read-only (view page). */
@@ -20,7 +25,7 @@ const CountResultLabels = { BALANCED: "Balanced", SHORTAGE: "Shortage", OVERAGE:
  * Imprest reconciliation (decision 2026-11-28): cash on hand + outstanding vouchers + checks on hand = fund accounted for,
  * compared with the authorized fund plus prior posted settlements at the count time. Only the remarks are editable.
  */
-export function PcfRfCountSheetSummaryCard({ fundType, totals, remarks, onRemarksChange }: PcfRfCountSheetSummaryCardProps) {
+export function PcfRfCountSheetSummaryCard({ fundType, accountingMethod, totals, remarks, onRemarksChange }: PcfRfCountSheetSummaryCardProps) {
   const labels = PcfRfCountSheetVoucherLabels[fundType];
   const rows = [
     { label: "Prior Posted Settlements", value: formatAmount(totals.settlementAdjustmentAmount ?? 0) },
@@ -50,6 +55,26 @@ export function PcfRfCountSheetSummaryCard({ fundType, totals, remarks, onRemark
             <dd className="font-bold tabular-nums text-darknavy">{formatAmount(totals.totalFundAccountedFor)}</dd>
           </div>
         </dl>
+        {accountingMethod ? (
+          <dl className="grid gap-1.5 border-t border-darknavy/10 pt-2 text-sm">
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-darknavy">Accounting Method</dt>
+              <dd className="text-darknavy">{FundAccountingMethodLabels[accountingMethod]}</dd>
+            </div>
+            {accountingMethod === "FLUCTUATING" ? (
+              <>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-darknavy">Expected Cash (Basis less Outstanding)</dt>
+                  <dd className="tabular-nums text-darknavy">{formatAmount(getPcfRfExpectedCash(totals))}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-darknavy">Physical Cash and Checks on Hand</dt>
+                  <dd className="tabular-nums text-darknavy">{formatAmount(totals.totalCashOnHand + totals.totalEligibleItems)}</dd>
+                </div>
+              </>
+            ) : null}
+          </dl>
+        ) : null}
         <div className="flex items-baseline justify-between gap-4 rounded-md bg-offwhite px-3 py-2 text-sm">
           <span className="font-semibold text-darknavy">Over / (Short)</span>
           <span className={`font-bold tabular-nums ${overShortTone}`}>{overShortText(totals.overShortAmount)}</span>

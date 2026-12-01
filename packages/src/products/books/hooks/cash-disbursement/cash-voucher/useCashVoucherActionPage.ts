@@ -1,4 +1,5 @@
 "use client";
+import { getHistoricalReplenishmentAccount } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundOpeningData";
 import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentService";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
@@ -1781,7 +1782,7 @@ export function useCashVoucherActionPage() {
         const atcAmount = scalePaymentVoucherCopyAmount(detail.atcAmount, ratio, roundHydratedCashVoucherAmount);
         const responsibilityCenter = detail.responsibilityCenter || pcr.projectCode || pcr.projectName || "";
         const particulars = detail.particulars || "";
-        const disbursementAccount = findReplenishmentDetailDisbursementAccount(defaultAccounts, detail.disbursementType);
+        const disbursementAccount = getHistoricalReplenishmentAccount(detail) ?? findReplenishmentDetailDisbursementAccount(defaultAccounts, detail.disbursementType);
 
         return createBlankCashVoucherLineEntry({
         source: { pettyCashReplenishmentId: pcr.id },
@@ -1915,7 +1916,7 @@ export function useCashVoucherActionPage() {
         const atcAmount = scalePaymentVoucherCopyAmount(detail.atcAmount, ratio, roundHydratedCashVoucherAmount);
         const responsibilityCenter = detail.responsibilityCenter || rfr.projectCode || rfr.projectName || "";
         const particulars = detail.particulars || "";
-        const disbursementAccount = findReplenishmentDetailDisbursementAccount(defaultAccounts, detail.disbursementType);
+        const disbursementAccount = getHistoricalReplenishmentAccount(detail) ?? findReplenishmentDetailDisbursementAccount(defaultAccounts, detail.disbursementType);
 
         return createBlankCashVoucherLineEntry({
         source: { revolvingFundReplenishmentId: rfr.id },

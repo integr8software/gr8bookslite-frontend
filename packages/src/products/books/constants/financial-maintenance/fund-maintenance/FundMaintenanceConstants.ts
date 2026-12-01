@@ -1,7 +1,7 @@
 import type { ColumnDef, SortingState, VisibilityState } from "@tanstack/react-table";
 import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type { Fund } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
-import type { FundClassification, FundStatus } from "@gr8books/frontend/products/books/types/financial-maintenance/fund-maintenance/FundMaintenanceTypes";
+import type { FundAccountingMethod, FundClassification, FundStatus } from "@gr8books/frontend/products/books/types/financial-maintenance/fund-maintenance/FundMaintenanceTypes";
 
 export const FundMaintenanceHref = MODULE_ROUTE_MAP.FUND;
 
@@ -9,6 +9,24 @@ export const FundClassificationLabels: Record<FundClassification, string> = {
   PETTY_CASH: "Petty Cash",
   REVOLVING_FUND: "Revolving Fund",
 };
+
+export const FundAccountingMethodLabels: Record<FundAccountingMethod, string> = {
+  IMPREST: "Imprest",
+  FLUCTUATING: "Fluctuating",
+};
+
+/** Decision 2026-12-01: how the fund's expenses reach the ledger. */
+export const FundAccountingMethodDescriptions: Record<FundAccountingMethod, string> = {
+  IMPREST: "Fixed-allocation fund. Expenses are recognized when the fund is replenished.",
+  FLUCTUATING: "Expenses are recognized when cash is released; the Fund Account changes with each release.",
+};
+
+export const FundAccountingMethodOptions = (Object.keys(FundAccountingMethodLabels) as FundAccountingMethod[]).map((value) => ({
+  value,
+  name: FundAccountingMethodLabels[value],
+}));
+
+export const FundAccountingMethodLockedHint = "Locked once the fund is established or opened.";
 
 export const FundStatusLabels: Record<FundStatus, string> = {
   PENDING: "Pending",
@@ -73,6 +91,7 @@ export const FundMaintenanceTablePaginationStorageKey = "fund-maintenance";
 
 /** Fund view tabs and lifecycle copy (decision 2026-11-28, round 2). */
 export const FundLifecycleTabs = [
+  { id: "opening", label: "Fund Setup" },
   { id: "balance", label: "Balance" },
   { id: "history", label: "Transaction History" },
   { id: "custodians", label: "Custodian History" },
@@ -94,3 +113,22 @@ export const FundMovementLabels: Record<string, string> = {
   ADJUSTMENT: "Count settlement",
 };
 export const FundCountPurposeLabels: Record<string, string> = { REGULAR: "Regular", SURPRISE: "Surprise", TURNOVER: "Turnover", CLOSURE: "Closure" };
+
+/** Existing Fund opening copy (decision 2026-12-01). */
+export const FundOpeningStatusLabels: Record<string, string> = {
+  DRAFT: "Draft",
+  FOR_APPROVAL: "For Approval",
+  APPROVED: "Approved",
+  DISAPPROVED: "Disapproved",
+  CANCELLED: "Cancelled",
+};
+export const FundOpeningSourceLabels: Record<string, string> = { APP_VOUCHER: "App voucher", EXTERNAL: "Historical voucher" };
+export const FundOpeningActionTitles: Record<string, string> = {
+  submit: "Submit Fund Opening?",
+  recall: "Recall Fund Opening?",
+  cancel: "Cancel Fund Opening?",
+  approve: "Approve Fund Opening?",
+  disapprove: "Disapprove Fund Opening?",
+};
+export const FundOpeningCheckLimitation =
+  "This setup has no checks-on-hand component. A fund that holds checks at the cutoff needs a separately reviewed setup; do not count a check as cash.";

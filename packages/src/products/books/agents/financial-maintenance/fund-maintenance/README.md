@@ -32,3 +32,29 @@ Frontend verification uses TypeScript and targeted ESLint; do not add frontend t
 The view drawer includes Balance, History, Custodian History and Count Sheets. History supports date filters, paging, carried opening balances and audit events. Turnover, closure and RC reassignment use confirmed dialogs and server-enforced gates. A posted permanent write-off may be finalized at closure after the remaining cash is returned; original funding and settlements stay in history.
 
 `useFundDocumentCopyFrom` loads active-company/branch fund and Count Sheet candidates on demand. OR/AR/CR offer Fund Return and Count Sheet Settlement; JV offers Count Sheet Settlement. Receipt settlements debit the fund account (recognize overage or restore a written-off shortage), while JV can credit the fund for write-offs. Users select balancing accounts through existing entry tools. Receipt/JV changes invalidate fund and Count Sheet queries.
+
+## Fund setup: New Fund or Existing Fund (decision 2026-12-01)
+
+- A Pending fund opens on the **Fund Setup** tab (`FundOpeningPanel`, `useFundOpening`). **New Fund** is unchanged: an establishment CV/DV through Copy From → Fund. **Existing Fund** records an opening: cutoff (Asia/Manila), authorized allocation, actual cash, adopted app vouchers (picker from `GET :id/opening/candidates`) and historical vouchers. Historical vouchers need a number, date, supplier, remaining amount and evidence; gross/VAT/EWT/net are evidence only.
+- Save Draft validates fields (`FundOpeningValidation`). Submit also requires cash + outstanding = allocation exactly, compared in centavos. The server re-checks everything. The panel shows the totals and a Balanced/difference indicator, plus the no-checks-on-hand limitation.
+- Approval follows Approval Management (`FOPN`). Approve/Disapprove buttons appear only when the current approval transaction allows the user (`canUpdateStatus`); there is no direct activation. Recall (FOR_APPROVAL) and Cancel Opening (reason required once approved) call `PATCH :id/opening/status`. Errors show the backend message.
+- PCV/RF opening vouchers show an "Opening" badge instead of Release Cash / Undo Release.
+- CV/DV Copy From PCR/RFR: a line without a disbursement type that carries a stored account (a historical opening line, charged to the fund account by the server) debits that account with no tax (`getHistoricalReplenishmentAccount`).
+- The approval inbox lists `FOPN` openings without a source link; there is no `/view` route for a fund.
+- No frontend test files; verified with `npx tsc --noEmit` and ESLint on the changed files.
+
+## Accounting method (decision 2026-12-01)
+
+- **Fund form:** Fund Maintenance has an `Accounting Method *` select (Imprest default, Fluctuating) on its own row after Fund Name.
+  - The helper text describes the selected method.
+  - Once the fund leaves Pending, the field is read-only with "Locked once the fund is established or opened."
+  - The server also rejects a change on a Pending fund that has a live opening or establishment payment, and that message is shown.
+  - There is no change-method action.
+- **PCV/RF accounting section title** (`useFundVoucherAccountingTitle`, `getFundVoucherAccountingTitle`):
+  - Imprest: "Accounting Entries (Memo Only)".
+  - Fluctuating before release: "Accounting Entries (Preview · posts on Release Cash)".
+  - Fluctuating after release: "Accounting Entries · Posted (JE n)".
+  - While editing, the selected fund decides the method; in view mode the server's `fundAccountingMethod` and `releaseJournal` decide.
+- **PCR/RFR:** the section title is "Accounting Entries (Memo Only)". Recognized sources (EXTERNAL opening vouchers and released Fluctuating vouchers) come from the backend Copy From candidates as fund-account lines with no disbursement type or tax. The existing copy flow and `getHistoricalReplenishmentAccount` then debit the fund account in the CV/DV. A PCR/RFR cannot mix recognized and ordinary sources.
+- **Count Sheet form:** the summary shows the Accounting Method. For Fluctuating it also shows "Expected Cash (Basis less Outstanding)" and "Physical Cash and Checks on Hand" (`getPcfRfExpectedCash`). Over/(Short) is unchanged, because the two views give the same variance. The printed report keeps the imprest layout.
+- Generated client regenerated with `pnpm api:generate` after the backend `openapi:generate`. Verified with `npx tsc --noEmit`, ESLint on the changed files and `pnpm build`.

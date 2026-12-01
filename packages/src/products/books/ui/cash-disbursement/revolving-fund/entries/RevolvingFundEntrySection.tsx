@@ -9,6 +9,7 @@ import {
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { useRevolvingFundEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundEntryLookups";
 import type { RevolvingFundEntrySectionProps } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
+import { useFundVoucherAccountingTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundVoucherAccountingTitle";
 import { RevolvingFundAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundAccountingEntryTable";
 import { RevolvingFundDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundDetailEntryTable";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
@@ -26,6 +27,12 @@ export function RevolvingFundEntrySection({
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
+  const accountingTitle = useFundVoucherAccountingTitle({
+    classification: "REVOLVING_FUND",
+    fundId: page.values.fundId,
+    isEditable: !page.isReadonly,
+    record: page.record,
+  });
   const {
     disbursementTypeOptions,
     ewtDefaultAccountOptions,
@@ -136,7 +143,7 @@ export function RevolvingFundEntrySection({
       />
       <RevolvingFundAccountingEntryTable
         rows={accountingRows}
-        title="Accounting Entries"
+        title={accountingTitle}
         totalCredit={accountingTotals.credit}
         totalDebit={accountingTotals.debit}
         variance={variance}

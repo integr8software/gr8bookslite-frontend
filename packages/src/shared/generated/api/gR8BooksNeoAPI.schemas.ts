@@ -6898,12 +6898,49 @@ export interface FundMaintenanceAccountResponseDto {
   title: string;
 }
 
+export interface FundClosureCountSheetResponseDto {
+  id: string;
+  sheetNo: string;
+}
+
+export interface FundClosureDocumentResponseDto {
+  /** OR, CR, AR or JV */
+  type: string;
+  id: string;
+  documentNo: string;
+}
+
+export interface FundClosureWriteOffResponseDto {
+  /** OR, CR, AR or JV */
+  type: string;
+  id: string;
+  documentNo: string;
+  countSheetNo: string;
+  /** Effect on the fund account (debit - credit) */
+  amount: number;
+}
+
+export interface FundClosureLinksResponseDto {
+  /** @nullable */
+  countSheet: FundClosureCountSheetResponseDto | null;
+  returnReceipts: FundClosureDocumentResponseDto[];
+  writeOffs: FundClosureWriteOffResponseDto[];
+}
+
 export type FundMaintenanceResponseDtoClassification = typeof FundMaintenanceResponseDtoClassification[keyof typeof FundMaintenanceResponseDtoClassification];
 
 
 export const FundMaintenanceResponseDtoClassification = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type FundMaintenanceResponseDtoAccountingMethod = typeof FundMaintenanceResponseDtoAccountingMethod[keyof typeof FundMaintenanceResponseDtoAccountingMethod];
+
+
+export const FundMaintenanceResponseDtoAccountingMethod = {
+  IMPREST: 'IMPREST',
+  FLUCTUATING: 'FLUCTUATING',
 } as const;
 
 export type FundMaintenanceResponseDtoStatus = typeof FundMaintenanceResponseDtoStatus[keyof typeof FundMaintenanceResponseDtoStatus];
@@ -6922,6 +6959,7 @@ export interface FundMaintenanceResponseDto {
   fundCode: string;
   fundName: string;
   classification: FundMaintenanceResponseDtoClassification;
+  accountingMethod: FundMaintenanceResponseDtoAccountingMethod;
   status: FundMaintenanceResponseDtoStatus;
   currencyCode: string;
   /** @nullable */
@@ -6937,6 +6975,16 @@ export interface FundMaintenanceResponseDto {
   activatedAt: string | null;
   /** @nullable */
   closedAt: string | null;
+  /**
+     * When the current closure was initiated
+     * @nullable
+     */
+  closureInitiatedAt: string | null;
+  /**
+     * Closed fund only (detail view)
+     * @nullable
+     */
+  closure?: FundClosureLinksResponseDto | null;
   /** Balance snapshot: received allocation */
   authorizedAmount: number;
   /** Balance snapshot: expected cash on hand */
@@ -7001,6 +7049,14 @@ export const FundMaintenanceReferenceResponseDtoClassification = {
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
+export type FundMaintenanceReferenceResponseDtoAccountingMethod = typeof FundMaintenanceReferenceResponseDtoAccountingMethod[keyof typeof FundMaintenanceReferenceResponseDtoAccountingMethod];
+
+
+export const FundMaintenanceReferenceResponseDtoAccountingMethod = {
+  IMPREST: 'IMPREST',
+  FLUCTUATING: 'FLUCTUATING',
+} as const;
+
 export type FundMaintenanceReferenceResponseDtoStatus = typeof FundMaintenanceReferenceResponseDtoStatus[keyof typeof FundMaintenanceReferenceResponseDtoStatus];
 
 
@@ -7017,6 +7073,7 @@ export interface FundMaintenanceReferenceResponseDto {
   fundCode: string;
   fundName: string;
   classification: FundMaintenanceReferenceResponseDtoClassification;
+  accountingMethod: FundMaintenanceReferenceResponseDtoAccountingMethod;
   status: FundMaintenanceReferenceResponseDtoStatus;
   currencyCode: string;
   /** @nullable */
@@ -7151,6 +7208,219 @@ export interface FundHistoryResponseDto {
   countSheets: FundCountSheetSummaryResponseDto[];
 }
 
+export type FundOpeningItemResponseDtoSourceType = typeof FundOpeningItemResponseDtoSourceType[keyof typeof FundOpeningItemResponseDtoSourceType];
+
+
+export const FundOpeningItemResponseDtoSourceType = {
+  APP_VOUCHER: 'APP_VOUCHER',
+  EXTERNAL: 'EXTERNAL',
+} as const;
+
+export type FundOpeningItemResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface FundOpeningItemResponseDto {
+  id: string;
+  lineNumber: number;
+  sourceType: FundOpeningItemResponseDtoSourceType;
+  /** @nullable */
+  voucherId?: string | null;
+  /** @nullable */
+  voucherNo?: string | null;
+  /** @nullable */
+  externalReferenceNo?: string | null;
+  voucherDate: string;
+  supplierName: string;
+  /** @nullable */
+  description?: string | null;
+  grossAmount: number;
+  vatAmount: number;
+  atcAmount: number;
+  netPayableAmount: number;
+  remainingAmount: number;
+  attachments: FundOpeningItemResponseDtoAttachmentsItem[];
+}
+
+export type FundOpeningResponseDtoStatus = typeof FundOpeningResponseDtoStatus[keyof typeof FundOpeningResponseDtoStatus];
+
+
+export const FundOpeningResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type FundOpeningResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface FundOpeningResponseDto {
+  id: string;
+  fundId: string;
+  transactionNo: string;
+  status: FundOpeningResponseDtoStatus;
+  openingCutoffAt: string;
+  currencyCode: string;
+  authorizedAmount: number;
+  cashAmount: number;
+  outstandingAmount: number;
+  /** @nullable */
+  remarks?: string | null;
+  attachments: FundOpeningResponseDtoAttachmentsItem[];
+  /** @nullable */
+  submittedAt?: string | null;
+  /** @nullable */
+  approvedAt?: string | null;
+  /** @nullable */
+  disapprovedAt?: string | null;
+  /** @nullable */
+  cancelledAt?: string | null;
+  /** @nullable */
+  cancelReason?: string | null;
+  createdAt: string;
+  items: FundOpeningItemResponseDto[];
+}
+
+export interface FundOpeningContainerResponseDto {
+  /**
+     * The live opening, else the latest one
+     * @nullable
+     */
+  opening?: FundOpeningResponseDto | null;
+  /** Every opening of the fund, newest first (audit history) */
+  history: FundOpeningResponseDto[];
+  /** A new opening can be prepared (Pending fund, no live opening or establishment payment) */
+  canPrepare: boolean;
+}
+
+export interface FundOpeningCandidateResponseDto {
+  id: string;
+  voucherNo: string;
+  documentDate: string;
+  /** @nullable */
+  releasedAt?: string | null;
+  partyName: string;
+  /** Full voucher amount (no replenishment line covers it yet) */
+  amount: number;
+  /** @nullable */
+  remarks?: string | null;
+}
+
+export interface FundOpeningCandidatesResponseDto {
+  candidates: FundOpeningCandidateResponseDto[];
+}
+
+export type FundOpeningItemDtoSourceType = typeof FundOpeningItemDtoSourceType[keyof typeof FundOpeningItemDtoSourceType];
+
+
+export const FundOpeningItemDtoSourceType = {
+  APP_VOUCHER: 'APP_VOUCHER',
+  EXTERNAL: 'EXTERNAL',
+} as const;
+
+export type FundOpeningItemDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface FundOpeningItemDto {
+  sourceType: FundOpeningItemDtoSourceType;
+  /** APP_VOUCHER: the PCV (petty cash) or RF (revolving fund) id to adopt */
+  voucherId?: string;
+  /**
+     * EXTERNAL: the historical voucher number
+     * @maxLength 80
+     */
+  externalReferenceNo?: string;
+  /** EXTERNAL: voucher date (YYYY-MM-DD) */
+  voucherDate?: string;
+  /**
+     * EXTERNAL: supplier / payee of the historical expense
+     * @maxLength 255
+     */
+  supplierName?: string;
+  /** @maxLength 500 */
+  description?: string;
+  /**
+     * EXTERNAL: historical gross amount (evidence only)
+     * @minimum 0
+     */
+  grossAmount?: number;
+  /**
+     * EXTERNAL: historical VAT (evidence only, never posted again)
+     * @minimum 0
+     */
+  vatAmount?: number;
+  /**
+     * EXTERNAL: historical withholding (evidence only, never posted again)
+     * @minimum 0
+     */
+  atcAmount?: number;
+  /**
+     * EXTERNAL: historical net paid amount
+     * @minimum 0
+     */
+  netPayableAmount?: number;
+  /**
+     * Cash still to be replenished at the cutoff
+     * @minimum 0
+     */
+  remainingAmount: number;
+  /**
+     * Evidence (required for an external voucher)
+     * @maxItems 20
+     * @nullable
+     */
+  attachments?: FundOpeningItemDtoAttachmentsItem[] | null;
+}
+
+export type SaveFundOpeningDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface SaveFundOpeningDto {
+  /** Opening cutoff; a date-time without offset is Asia/Manila */
+  openingCutoffAt: string;
+  /**
+     * Authorized allocation
+     * @minimum 0
+     */
+  authorizedAmount: number;
+  /**
+     * Actual cash on hand at the cutoff
+     * @minimum 0
+     */
+  cashAmount: number;
+  /** @maxItems 500 */
+  items: FundOpeningItemDto[];
+  /** @maxLength 500 */
+  remarks?: string;
+  /**
+     * @maxItems 50
+     * @nullable
+     */
+  attachments?: SaveFundOpeningDtoAttachmentsItem[] | null;
+  /** Submit for approval after saving */
+  submit?: boolean;
+}
+
+export interface SaveFundOpeningResponseDto {
+  message: string;
+  opening: FundOpeningResponseDto;
+}
+
+export type UpdateFundOpeningStatusDtoAction = typeof UpdateFundOpeningStatusDtoAction[keyof typeof UpdateFundOpeningStatusDtoAction];
+
+
+export const UpdateFundOpeningStatusDtoAction = {
+  SUBMIT: 'SUBMIT',
+  RECALL: 'RECALL',
+  CANCEL: 'CANCEL',
+} as const;
+
+export interface UpdateFundOpeningStatusDto {
+  action: UpdateFundOpeningStatusDtoAction;
+  /**
+     * Required to cancel an approved opening
+     * @maxLength 500
+     */
+  reason?: string;
+}
+
 export interface FundMaintenanceContainerResponseDto {
   fund: FundMaintenanceResponseDto;
   permissions: FundMaintenancePermissionsResponseDto;
@@ -7164,8 +7434,21 @@ export const CreateFundMaintenanceDtoClassification = {
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
+/**
+ * Changeable only while the fund is pending with no live opening or establishment payment
+ */
+export type CreateFundMaintenanceDtoAccountingMethod = typeof CreateFundMaintenanceDtoAccountingMethod[keyof typeof CreateFundMaintenanceDtoAccountingMethod];
+
+
+export const CreateFundMaintenanceDtoAccountingMethod = {
+  IMPREST: 'IMPREST',
+  FLUCTUATING: 'FLUCTUATING',
+} as const;
+
 export interface CreateFundMaintenanceDto {
   classification: CreateFundMaintenanceDtoClassification;
+  /** Changeable only while the fund is pending with no live opening or establishment payment */
+  accountingMethod?: CreateFundMaintenanceDtoAccountingMethod;
   /** @maxLength 150 */
   fundName: string;
   /** Employee party id of the accountable custodian */
@@ -7197,8 +7480,21 @@ export const UpdateFundMaintenanceDtoClassification = {
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
+/**
+ * Changeable only while the fund is pending with no live opening or establishment payment
+ */
+export type UpdateFundMaintenanceDtoAccountingMethod = typeof UpdateFundMaintenanceDtoAccountingMethod[keyof typeof UpdateFundMaintenanceDtoAccountingMethod];
+
+
+export const UpdateFundMaintenanceDtoAccountingMethod = {
+  IMPREST: 'IMPREST',
+  FLUCTUATING: 'FLUCTUATING',
+} as const;
+
 export interface UpdateFundMaintenanceDto {
   classification?: UpdateFundMaintenanceDtoClassification;
+  /** Changeable only while the fund is pending with no live opening or establishment payment */
+  accountingMethod?: UpdateFundMaintenanceDtoAccountingMethod;
   /** @maxLength 150 */
   fundName?: string;
   /** Employee party id of the accountable custodian */
@@ -21473,6 +21769,13 @@ export interface UpdateDisbursementVoucherStatusDto {
   reason?: string;
 }
 
+export interface FundVoucherReleaseJournalDto {
+  /** Journal entry number */
+  jeno: string;
+  /** Journal status */
+  status: string;
+}
+
 export type PettyCashVoucherDetailDtoAtcTreatment = typeof PettyCashVoucherDetailDtoAtcTreatment[keyof typeof PettyCashVoucherDetailDtoAtcTreatment];
 
 
@@ -21602,6 +21905,30 @@ export interface PettyCashVoucherDetailDto {
      */
   responsibilityCenter?: string;
 }
+
+/**
+ * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
+ * @nullable
+ */
+export type PettyCashVoucherResponseDtoOpeningSource = typeof PettyCashVoucherResponseDtoOpeningSource[keyof typeof PettyCashVoucherResponseDtoOpeningSource] | null;
+
+
+export const PettyCashVoucherResponseDtoOpeningSource = {
+  APP_VOUCHER: 'APP_VOUCHER',
+  EXTERNAL: 'EXTERNAL',
+} as const;
+
+/**
+ * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
+ * @nullable
+ */
+export type PettyCashVoucherResponseDtoFundAccountingMethod = typeof PettyCashVoucherResponseDtoFundAccountingMethod[keyof typeof PettyCashVoucherResponseDtoFundAccountingMethod] | null;
+
+
+export const PettyCashVoucherResponseDtoFundAccountingMethod = {
+  IMPREST: 'IMPREST',
+  FLUCTUATING: 'FLUCTUATING',
+} as const;
 
 /**
  * Status
@@ -21756,6 +22083,26 @@ export interface PettyCashVoucherResponseDto {
      * @nullable
      */
   closedAt?: string | null;
+  /**
+     * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
+     * @nullable
+     */
+  openingSource?: PettyCashVoucherResponseDtoOpeningSource;
+  /**
+     * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
+     * @nullable
+     */
+  fundAccountingMethod?: PettyCashVoucherResponseDtoFundAccountingMethod;
+  /**
+     * Release Cash journal of a fluctuating fund voucher
+     * @nullable
+     */
+  releaseJournal?: FundVoucherReleaseJournalDto | null;
+  /**
+     * Historical voucher number of an EXTERNAL opening voucher
+     * @nullable
+     */
+  externalReferenceNo?: string | null;
   /**
      * Remarks
      * @nullable
@@ -22902,6 +23249,18 @@ export const PcfRfCountSheetResponseDtoFundType = {
 export type PcfRfCountSheetResponseDtoAttachmentsItem = { [key: string]: unknown };
 
 /**
+ * Fund accounting method; the method is locked once the fund is funded, so it matches the count
+ * @nullable
+ */
+export type PcfRfCountSheetResponseDtoFundAccountingMethod = typeof PcfRfCountSheetResponseDtoFundAccountingMethod[keyof typeof PcfRfCountSheetResponseDtoFundAccountingMethod] | null;
+
+
+export const PcfRfCountSheetResponseDtoFundAccountingMethod = {
+  IMPREST: 'IMPREST',
+  FLUCTUATING: 'FLUCTUATING',
+} as const;
+
+/**
  * @nullable
  */
 export type PcfRfCountSheetResponseDtoCountResult = typeof PcfRfCountSheetResponseDtoCountResult[keyof typeof PcfRfCountSheetResponseDtoCountResult] | null;
@@ -22989,6 +23348,11 @@ export interface PcfRfCountSheetResponseDto {
   fundCode?: string | null;
   /** @nullable */
   fundName?: string | null;
+  /**
+     * Fund accounting method; the method is locked once the fund is funded, so it matches the count
+     * @nullable
+     */
+  fundAccountingMethod?: PcfRfCountSheetResponseDtoFundAccountingMethod;
   /** @nullable */
   currencyCode?: string | null;
   /**
@@ -23400,6 +23764,30 @@ export interface RevolvingFundDetailDto {
 }
 
 /**
+ * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
+ * @nullable
+ */
+export type RevolvingFundResponseDtoOpeningSource = typeof RevolvingFundResponseDtoOpeningSource[keyof typeof RevolvingFundResponseDtoOpeningSource] | null;
+
+
+export const RevolvingFundResponseDtoOpeningSource = {
+  APP_VOUCHER: 'APP_VOUCHER',
+  EXTERNAL: 'EXTERNAL',
+} as const;
+
+/**
+ * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
+ * @nullable
+ */
+export type RevolvingFundResponseDtoFundAccountingMethod = typeof RevolvingFundResponseDtoFundAccountingMethod[keyof typeof RevolvingFundResponseDtoFundAccountingMethod] | null;
+
+
+export const RevolvingFundResponseDtoFundAccountingMethod = {
+  IMPREST: 'IMPREST',
+  FLUCTUATING: 'FLUCTUATING',
+} as const;
+
+/**
  * Status
  */
 export type RevolvingFundResponseDtoStatus = typeof RevolvingFundResponseDtoStatus[keyof typeof RevolvingFundResponseDtoStatus];
@@ -23543,6 +23931,26 @@ export interface RevolvingFundResponseDto {
      * @nullable
      */
   closedAt?: string | null;
+  /**
+     * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
+     * @nullable
+     */
+  openingSource?: RevolvingFundResponseDtoOpeningSource;
+  /**
+     * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
+     * @nullable
+     */
+  fundAccountingMethod?: RevolvingFundResponseDtoFundAccountingMethod;
+  /**
+     * Release Cash journal of a fluctuating fund voucher
+     * @nullable
+     */
+  releaseJournal?: FundVoucherReleaseJournalDto | null;
+  /**
+     * Historical voucher number of an EXTERNAL opening voucher
+     * @nullable
+     */
+  externalReferenceNo?: string | null;
   /**
      * Remarks
      * @nullable
@@ -23702,6 +24110,8 @@ export interface RevolvingFundCopyFromCandidateDto {
   id: string;
   /** Revolving Fund transaction number */
   transactionNo: string;
+  /** The expense is already booked (historical opening or fluctuating release): its lines are replenished to the fund account with no tax */
+  expenseRecognized: boolean;
   /** Document date in YYYY-MM-DD format */
   documentDate: string;
   /**

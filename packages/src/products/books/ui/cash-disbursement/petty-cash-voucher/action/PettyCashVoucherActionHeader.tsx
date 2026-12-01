@@ -172,6 +172,7 @@ export function PettyCashVoucherActionHeader({
                 voucherNo={page.record.transactionNo}
                 isApproved={page.record.status === PettyCashVoucherStatuses.Approved}
                 releasedAt={page.record.releasedAt}
+                openingSource={page.record.openingSource}
                 replenishmentNo={replenishmentNo}
                 disabled={page.isSubmitting || page.isCashReleasePending}
                 onAction={page.cashRelease}

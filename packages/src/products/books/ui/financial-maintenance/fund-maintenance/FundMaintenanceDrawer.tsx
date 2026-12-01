@@ -68,11 +68,15 @@ export function FundMaintenanceDrawer({
           classification: values.classification,
           fundName: values.fundName,
           fundAccountId: values.fundAccountId,
+          // Optional and editable after funding; an empty string clears it.
+          projectId: values.projectId,
           remarks: values.remarks,
           // Locked fields are left out once funded; the backend rejects any change to them.
           ...(isFundingLocked
             ? {}
             : {
+                // The backend also rejects a change while an opening or establishment payment is live.
+                accountingMethod: values.accountingMethod,
                 custodianPartyId: values.custodianPartyId,
                 responsibilityCenterId: values.responsibilityCenterId,
                 currencyCode: values.currencyCode,

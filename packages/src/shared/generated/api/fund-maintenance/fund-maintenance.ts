@@ -37,11 +37,16 @@ import type {
   FundMaintenanceControllerGetHistoryV1Params,
   FundMaintenanceListResponseDto,
   FundMaintenanceOptionsResponseDto,
+  FundOpeningCandidatesResponseDto,
+  FundOpeningContainerResponseDto,
   FundResponsibilityCenterReassignDto,
   FundTurnoverDto,
   SaveFundMaintenanceResponseDto,
+  SaveFundOpeningDto,
+  SaveFundOpeningResponseDto,
   UpdateFundMaintenanceDto,
-  UpdateFundMaintenanceStatusDto
+  UpdateFundMaintenanceStatusDto,
+  UpdateFundOpeningStatusDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/frontend/shared/services/api/OrvalApiClient';
@@ -516,6 +521,318 @@ export function useFundMaintenanceControllerGetHistoryV1<TData = Awaited<ReturnT
 
 
 /**
+ * @summary Get the Existing Fund opening of a fund (live or latest) and its history
+ */
+export const fundMaintenanceControllerGetOpeningV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<FundOpeningContainerResponseDto>(
+      {url: `/api/v1/maintenance/fund-maintenance/${id}/opening`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getFundMaintenanceControllerGetOpeningV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/maintenance/fund-maintenance/${id}/opening`
+    ] as const;
+    }
+
+
+export const getFundMaintenanceControllerGetOpeningV1QueryOptions = <TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFundMaintenanceControllerGetOpeningV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>> = ({ signal }) => fundMaintenanceControllerGetOpeningV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type FundMaintenanceControllerGetOpeningV1QueryResult = NonNullable<Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>>
+export type FundMaintenanceControllerGetOpeningV1QueryError = unknown
+
+
+export function useFundMaintenanceControllerGetOpeningV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>,
+          TError,
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFundMaintenanceControllerGetOpeningV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>,
+          TError,
+          Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFundMaintenanceControllerGetOpeningV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the Existing Fund opening of a fund (live or latest) and its history
+ */
+
+export function useFundMaintenanceControllerGetOpeningV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerGetOpeningV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getFundMaintenanceControllerGetOpeningV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Save the draft Existing Fund opening (optionally submit it)
+ */
+export const fundMaintenanceControllerSaveOpeningV1 = (
+    id: string,
+    saveFundOpeningDto: SaveFundOpeningDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveFundOpeningResponseDto>(
+      {url: `/api/v1/maintenance/fund-maintenance/${id}/opening`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: saveFundOpeningDto, signal
+    },
+      options);
+    }
+
+
+
+export const getFundMaintenanceControllerSaveOpeningV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerSaveOpeningV1>>, TError,{id: string;data: SaveFundOpeningDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerSaveOpeningV1>>, TError,{id: string;data: SaveFundOpeningDto}, TContext> => {
+
+const mutationKey = ['fundMaintenanceControllerSaveOpeningV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fundMaintenanceControllerSaveOpeningV1>>, {id: string;data: SaveFundOpeningDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  fundMaintenanceControllerSaveOpeningV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FundMaintenanceControllerSaveOpeningV1MutationResult = NonNullable<Awaited<ReturnType<typeof fundMaintenanceControllerSaveOpeningV1>>>
+    export type FundMaintenanceControllerSaveOpeningV1MutationBody = SaveFundOpeningDto
+    export type FundMaintenanceControllerSaveOpeningV1MutationError = unknown
+
+    /**
+ * @summary Save the draft Existing Fund opening (optionally submit it)
+ */
+export const useFundMaintenanceControllerSaveOpeningV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerSaveOpeningV1>>, TError,{id: string;data: SaveFundOpeningDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof fundMaintenanceControllerSaveOpeningV1>>,
+        TError,
+        {id: string;data: SaveFundOpeningDto},
+        TContext
+      > => {
+      return useMutation(getFundMaintenanceControllerSaveOpeningV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary App vouchers an Existing Fund opening can adopt (released, unlinked, not replenished)
+ */
+export const fundMaintenanceControllerFindOpeningCandidatesV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<FundOpeningCandidatesResponseDto>(
+      {url: `/api/v1/maintenance/fund-maintenance/${id}/opening/candidates`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getFundMaintenanceControllerFindOpeningCandidatesV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/maintenance/fund-maintenance/${id}/opening/candidates`
+    ] as const;
+    }
+
+
+export const getFundMaintenanceControllerFindOpeningCandidatesV1QueryOptions = <TData = Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFundMaintenanceControllerFindOpeningCandidatesV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>> = ({ signal }) => fundMaintenanceControllerFindOpeningCandidatesV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type FundMaintenanceControllerFindOpeningCandidatesV1QueryResult = NonNullable<Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>>
+export type FundMaintenanceControllerFindOpeningCandidatesV1QueryError = unknown
+
+
+export function useFundMaintenanceControllerFindOpeningCandidatesV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>,
+          TError,
+          Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFundMaintenanceControllerFindOpeningCandidatesV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>,
+          TError,
+          Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFundMaintenanceControllerFindOpeningCandidatesV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary App vouchers an Existing Fund opening can adopt (released, unlinked, not replenished)
+ */
+
+export function useFundMaintenanceControllerFindOpeningCandidatesV1<TData = Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundMaintenanceControllerFindOpeningCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getFundMaintenanceControllerFindOpeningCandidatesV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Submit, recall or cancel the Existing Fund opening (approval is done in Approval Management)
+ */
+export const fundMaintenanceControllerUpdateOpeningStatusV1 = (
+    id: string,
+    updateFundOpeningStatusDto: UpdateFundOpeningStatusDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveFundOpeningResponseDto>(
+      {url: `/api/v1/maintenance/fund-maintenance/${id}/opening/status`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateFundOpeningStatusDto, signal
+    },
+      options);
+    }
+
+
+
+export const getFundMaintenanceControllerUpdateOpeningStatusV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerUpdateOpeningStatusV1>>, TError,{id: string;data: UpdateFundOpeningStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerUpdateOpeningStatusV1>>, TError,{id: string;data: UpdateFundOpeningStatusDto}, TContext> => {
+
+const mutationKey = ['fundMaintenanceControllerUpdateOpeningStatusV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fundMaintenanceControllerUpdateOpeningStatusV1>>, {id: string;data: UpdateFundOpeningStatusDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  fundMaintenanceControllerUpdateOpeningStatusV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FundMaintenanceControllerUpdateOpeningStatusV1MutationResult = NonNullable<Awaited<ReturnType<typeof fundMaintenanceControllerUpdateOpeningStatusV1>>>
+    export type FundMaintenanceControllerUpdateOpeningStatusV1MutationBody = UpdateFundOpeningStatusDto
+    export type FundMaintenanceControllerUpdateOpeningStatusV1MutationError = unknown
+
+    /**
+ * @summary Submit, recall or cancel the Existing Fund opening (approval is done in Approval Management)
+ */
+export const useFundMaintenanceControllerUpdateOpeningStatusV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundMaintenanceControllerUpdateOpeningStatusV1>>, TError,{id: string;data: UpdateFundOpeningStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof fundMaintenanceControllerUpdateOpeningStatusV1>>,
+        TError,
+        {id: string;data: UpdateFundOpeningStatusDto},
+        TContext
+      > => {
+      return useMutation(getFundMaintenanceControllerUpdateOpeningStatusV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Get fund details by ID
  */
 export const fundMaintenanceControllerFindOneV1 = (

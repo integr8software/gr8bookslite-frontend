@@ -29,6 +29,7 @@ import { PcfRfCountSheetFileAttachmentFields } from "@gr8books/frontend/products
 import { PcfRfCountSheetDenominationTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/entries/PcfRfCountSheetDenominationTable";
 import { PcfRfCountSheetOutstandingVouchersTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/entries/PcfRfCountSheetOutstandingVouchersTable";
 import { PcfRfCountSheetReportFrame } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/reports/PcfRfCountSheetReportFrame";
+import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundOptions";
 import { PcfRfCountSheetSummaryCard } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/action/PcfRfCountSheetSummaryCard";
 import { PcfRfCountSheetUnreleasedChecksTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/entries/PcfRfCountSheetUnreleasedChecksTable";
 
@@ -49,6 +50,9 @@ export function PcfRfCountSheetFormPage() {
   });
   const report = usePcfRfCountSheetCustomizedReport(page.printData, page.isPreviewOpen);
   const { values, totals } = page;
+  // Same statuses as the fund picker below, so the selected fund is in the cached list.
+  const { funds: countableFunds } = useFundOptions({ classification: values.fundType, statuses: ["ACTIVE", "SUSPENDED", "FOR_CLOSURE"] }, Boolean(values.fundId));
+  const accountingMethod = countableFunds.find((fund) => fund.id === values.fundId)?.accountingMethod ?? null;
   const fundLabel = PcfRfCountSheetFundTypeLabels[values.fundType];
   const voucherLabels = PcfRfCountSheetVoucherLabels[values.fundType];
 
@@ -262,6 +266,7 @@ export function PcfRfCountSheetFormPage() {
       <TransactionSection number={6} title="Reconciliation & Remarks" collapsible flush>
         <PcfRfCountSheetSummaryCard
           fundType={values.fundType}
+          accountingMethod={accountingMethod}
           totals={totals}
           remarks={values.remarks}
           onRemarksChange={(remarks) => page.setField("remarks", remarks)}

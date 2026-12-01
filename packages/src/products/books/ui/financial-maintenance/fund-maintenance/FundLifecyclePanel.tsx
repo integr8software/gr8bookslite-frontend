@@ -14,6 +14,7 @@ import { useFundBalance } from "@gr8books/frontend/products/books/hooks/financia
 import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import {
   closeFund,
+  fetchFund,
   fetchFundHistory,
   FundMaintenanceQueryKeys,
   reassignFundResponsibilityCenter,
@@ -21,6 +22,7 @@ import {
   turnOverFund,
   type Fund,
 } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { FundOpeningPanel } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundOpeningPanel";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
@@ -52,7 +54,8 @@ const dateTime = (value?: string | null) => formatDateTime(value ?? undefined, {
 export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund; canUpdate: boolean; onChanged: (fund: Fund) => void }) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>("balance");
+  // A Pending fund opens on its setup (New Fund or Existing Fund opening).
+  const [tab, setTab] = useState<Tab>(fund.status === "PENDING" ? "opening" : "balance");
   const [action, setAction] = useState<Action | null>(null);
   const [remarks, setRemarks] = useState("");
   const [countSheetId, setCountSheetId] = useState("");
@@ -153,6 +156,16 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
 
       <ModuleTabs ariaLabel="Fund details" variant="compact" activeTab={tab} onTabChange={setTab} tabs={Tabs} />
       {history.isError && <p role="alert" className="text-sm text-coralpink">Could not load fund history. <button type="button" className="underline" onClick={() => void history.refetch()}>Retry</button></p>}
+
+      {tab === "opening" && (
+        <FundOpeningPanel
+          fund={fund}
+          canUpdate={canUpdate}
+          onChanged={() => {
+            void fetchFund(fund.id).then(onChanged, () => undefined);
+          }}
+        />
+      )}
 
       {tab === "balance" && (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-darknavy/10 p-3 text-sm sm:grid-cols-2">

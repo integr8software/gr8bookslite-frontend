@@ -58,6 +58,9 @@ export type PettyCashReplenishmentCopyFromCandidate = {
     custodianPartyId?: string | null;
     supplierPartyId?: string | null;
     disbursementType?: string | null;
+    /** Stored line account; for a historical fund opening voucher it is the fund account (no expense type). */
+    accountCodeSnapshot?: string | null;
+    accountTitleSnapshot?: string | null;
     atcAmount: number;
     atcCode?: string | null;
     atcTreatment?: "Inclusive" | "Gross Up" | "None";

@@ -53,6 +53,7 @@ import {
 } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentCopyFromData";
 import { generateDocumentRangeRemarks } from "@gr8books/frontend/shared/utils/document-range.util";
 import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
+import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundOptions";
 
 export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashReplenishmentActionMode; onSaved?: () => void }) {
   const router = useRouter();
@@ -171,6 +172,11 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     enabled: activeCompanyId !== null && mode === PettyCashReplenishmentActionModes.Add && Boolean(sourcePcvId || sourcePcvNo),
   });
   const pettyCashVoucherCandidates = useMemo(() => pettyCashVoucherCandidatesQuery.data ?? [], [pettyCashVoucherCandidatesQuery.data]);
+  // Same query as the Fund Name dropdown (cached), so copying a PCV can fill the fund it was paid from.
+  const { funds: replenishableFunds } = useFundOptions(
+    { classification: "PETTY_CASH", branchUnitId: activeBranchId, statuses: ["ACTIVE", "FOR_CLOSURE"] },
+    mode === PettyCashReplenishmentActionModes.Add,
+  );
   const copiedPettyCashReferences = useMemo(
     () => new Set(values.entries.map((entry) => entry.pettyCashNo.trim()).filter(Boolean)),
     [values.entries],
@@ -465,6 +471,17 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       toast.error(selectionError);
       return;
     }
+    // A replenishment restores one fund (decision 2026-11-28).
+    const sourceFundId = selectedSources[0].fundId ?? "";
+    if (selectedSources.some((source) => (source.fundId ?? "") !== sourceFundId)) {
+      toast.error("All selected Petty Cash Vouchers must belong to the same Petty Cash Fund.");
+      return;
+    }
+    if (values.fundId && sourceFundId && sourceFundId !== values.fundId) {
+      toast.error("The selected Petty Cash Vouchers belong to a different Petty Cash Fund.");
+      return;
+    }
+    const sourceFund = values.fundId ? null : replenishableFunds.find((fund) => fund.id === sourceFundId);
 
     const copiedEntries = selectedVouchers.map((record) => {
       const availableAmount = record.availableAmount;
@@ -540,9 +557,21 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         remarks: generateDocumentRangeRemarks(nextEntries.map((entry) => entry.pettyCashNo)),
         responsibilityCenter: current.responsibilityCenter,
         responsibilityCenterCode: current.responsibilityCenterCode,
+        // Fill the fund the same way picking it in Fund Name does.
+        ...(sourceFund
+          ? {
+              fundId: sourceFund.id,
+              fundCode: sourceFund.fundCode,
+              fundName: sourceFund.fundName,
+              partyCode: sourceFund.custodian.code,
+              partyName: sourceFund.custodian.name,
+              responsibilityCenter: sourceFund.responsibilityCenter.name,
+              responsibilityCenterCode: sourceFund.responsibilityCenter.code,
+            }
+          : {}),
       };
     });
-    setErrors((current) => ({ ...current, entries: undefined }));
+    setErrors((current) => ({ ...current, entries: undefined, ...(sourceFund ? { fundId: undefined, partyName: undefined } : {}) }));
     toast.success(`Copied ${selectedSources.length} Petty Cash record${selectedSources.length > 1 ? "s" : ""}.`);
   }
 

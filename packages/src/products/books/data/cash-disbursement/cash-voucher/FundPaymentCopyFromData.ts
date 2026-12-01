@@ -3,6 +3,8 @@ import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/
 
 /** Copy From Fund (decision 2026-11-28): a CV/DV pays a fund's establishment (Pending fund) or an increase (Active fund). */
 export const FundPaymentCopyPrefix = "FUND";
+/** Copy From menu entry of fund payments (Cash and Disbursement Voucher). */
+export const FundPaymentCopySource = "Fund";
 export type FundSourcePurpose = "ESTABLISHMENT" | "INCREASE";
 
 export const getFundSourcePurpose = (fund: Pick<FundReference, "status">): FundSourcePurpose =>
@@ -18,8 +20,8 @@ export function buildFundPaymentCopyFromRecords(funds: FundReference[], copiedFu
     disabled: copiedFundId === fund.id,
     disabledReason: copiedFundId === fund.id ? "Already added" : undefined,
     partyName: fund.custodian.name,
-    remarks: fund.fundName,
-    source: FundSourceLabels[getFundSourcePurpose(fund)],
+    remarks: `${FundSourceLabels[getFundSourcePurpose(fund)]} · ${fund.fundName}`,
+    source: FundPaymentCopySource,
     sourceNo: fund.fundCode,
   }));
 }

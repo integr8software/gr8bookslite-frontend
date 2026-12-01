@@ -125,6 +125,14 @@ export function computePcfRfCountSheetTotals(input: {
   };
 }
 
+/**
+ * Fluctuating physical position (decision 2026-12-01): expected cash = reconciliation basis - outstanding vouchers, so
+ * cash + checks on hand - expected cash equals the stored over/(short). One variance, two presentations.
+ */
+export function getPcfRfExpectedCash(totals: Pick<PcfRfCountSheetTotals, "authorizedFundAmount" | "settlementAdjustmentAmount" | "totalOutstandingPcvs">) {
+  return roundMoney(totals.authorizedFundAmount + (totals.settlementAdjustmentAmount ?? 0) - totals.totalOutstandingPcvs);
+}
+
 export function sumPcfRfAmounts(rows: { amount: number }[]) {
   return roundMoney(rows.reduce((sum, row) => sum + row.amount, 0));
 }

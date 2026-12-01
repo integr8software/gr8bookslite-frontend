@@ -175,6 +175,7 @@ export function RevolvingFundActionHeader({
                 voucherNo={page.record.transactionNo}
                 isApproved={page.record.status === RevolvingFundStatuses.Approved}
                 releasedAt={page.record.releasedAt}
+                openingSource={page.record.openingSource}
                 replenishmentNo={replenishmentNo}
                 disabled={page.isSubmitting || page.isCashReleasePending}
                 onAction={page.cashRelease}

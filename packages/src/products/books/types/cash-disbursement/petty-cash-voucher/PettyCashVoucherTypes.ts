@@ -312,6 +312,12 @@ export type PettyCashVoucherRecord = {
   custodianName?: string;
   /** Release Cash: when the custodian handed out the cash. Only released vouchers reduce the fund. */
   releasedAt?: string | null;
+  /** Fund opening voucher (decision 2026-12-01): APP_VOUCHER adopted, EXTERNAL historical; never released again. */
+  openingSource?: string | null;
+  externalReferenceNo?: string | null;
+  /** Fund accounting method (decision 2026-12-01): FLUCTUATING posts the journal on Release Cash. */
+  fundAccountingMethod?: string | null;
+  releaseJournal?: { jeno: string; status: string } | null;
   closedAt?: string | null;
   branchUnitId?: number | null;
   partyId?: string;

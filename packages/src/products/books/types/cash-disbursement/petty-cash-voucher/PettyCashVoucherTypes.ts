@@ -51,6 +51,8 @@ export type PettyCashVoucherActionHandlersParams = {
 };
 export type PettyCashVoucherActionHeaderProps = {
   canDecideApproval?: boolean;
+  /** Replenishment that already includes this voucher (blocks Undo Release). */
+  replenishmentNo?: string | null;
   copyFromRecords?: AppCopyFromRecord[];
   isCopyFromApplying?: boolean;
   isCopyFromLoading?: boolean;

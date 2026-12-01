@@ -30,6 +30,7 @@
     "@types/pdfmake": "^0.3.3",
     "axios": "^1.16.0",
     "bwip-js": "^4.11.4",
+    "docx-preview": "^0.4.1",
     "exceljs": "^4.4.0",
     "framer-motion": "^12.39.0",
     "leaflet": "^1.9.4",
@@ -44,8 +45,7 @@
     "react-payment-inputs": "^1.2.0",
     "recharts": "^3.8.1",
     "zod": "^4.4.3",
-    "zustand": "^5.0.13",
-    "@gr8books/frontend": "workspace:*"
+    "zustand": "^5.0.13"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

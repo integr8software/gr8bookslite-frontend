@@ -226,6 +226,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       <section className="grid gap-5">
         <RevolvingFundActionHeader
           canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
+          replenishmentNo={relatedRfr?.transactionNo ?? null}
           copyFromRecords={copyFrom.records}
           isCopyFromApplying={copyFrom.isApplying}
           isCopyFromLoading={copyFrom.isLoading}

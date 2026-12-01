@@ -34,6 +34,7 @@ import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/
 
 export function RevolvingFundActionHeader({
   canDecideApproval = false,
+  replenishmentNo = null,
   copyFromRecords = [],
   isCopyFromApplying = false,
   isCopyFromLoading = false,
@@ -174,6 +175,7 @@ export function RevolvingFundActionHeader({
                 voucherNo={page.record.transactionNo}
                 isApproved={page.record.status === RevolvingFundStatuses.Approved}
                 releasedAt={page.record.releasedAt}
+                replenishmentNo={replenishmentNo}
                 disabled={page.isSubmitting || page.isCashReleasePending}
                 onAction={page.cashRelease}
               />

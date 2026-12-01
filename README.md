@@ -53,7 +53,7 @@ For the company billing page, the frontend only uses the PayMongo public key to 
 
 ## Shared Services Boilerplate
 
-Shared frontend foundation lives in the workspace packages:
+Shared frontend foundation lives in `packages/src`:
 
 ```txt
 packages/src/shared/services/api/ApiClient.ts
@@ -129,8 +129,8 @@ pnpm exec turbo run lint
 the root route in development. Use `pnpm dev:turbo` to retry Turbopack after a
 Next.js update. Stop the running server before switching commands.
 
-Use Node.js 22 or newer and pnpm 11.25.0. The frontend root is both the pnpm
-workspace root and the single Next.js app. Routes live in `app/`; source code
+Use Node.js 22 or newer and pnpm 11.25.0. The frontend root is a single
+package (one `package.json`) and Next.js app. Routes live in `app/`; source code
 lives in `packages/src/`, grouped into `products` (Books, CRM, and
 Payroll), `platform`, `shared`, and `public-site`. The shared folder also owns
 generated API code. Product imports use `@gr8books/frontend/products/<product>/...`.

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { fetchFundBalance, fetchFundOptions, FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import { fetchPcfRfCountSheetList } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetApi";
@@ -51,7 +52,7 @@ export function useFundDocumentCopyFrom() {
       if (next !== FundReturnCopySource && next !== FundSettlementCopySource) return;
       setSource(next);
       const result = await (next === FundReturnCopySource ? funds.refetch() : settlements.refetch());
-      if (result.error) toast.error(result.error instanceof Error ? result.error.message : "Could not load fund documents.");
+      if (result.error) toast.error(getApiErrorMessage(result.error, "Could not load fund documents."));
     },
   };
 }

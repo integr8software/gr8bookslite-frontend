@@ -132,7 +132,10 @@ export function usePcfRfCountSheetViewPage() {
     isLoading: recordQuery.isLoading,
     error: recordQuery.error ? getApiErrorMessage(recordQuery.error, "Could not load this PCF/RF Count Sheet.") : null,
     canEdit: record ? isPcfRfCountSheetEditable(record.status) : false,
-    statusActions: record ? getPcfRfCountSheetStatusActions(record.status, hasApprovalSetup) : [],
+    // A sheet with settlement documents cannot be cancelled (the backend refuses it), so Cancel is not offered.
+    statusActions: record
+      ? getPcfRfCountSheetStatusActions(record.status, hasApprovalSetup).filter((action) => action !== "cancel" || !record.settlementDocuments.length)
+      : [],
     hasApprovalSetup,
     approvalTransaction,
     canDecideApproval: Boolean(record?.status === "FOR_APPROVAL" && approvalTransaction?.canUpdateStatus),

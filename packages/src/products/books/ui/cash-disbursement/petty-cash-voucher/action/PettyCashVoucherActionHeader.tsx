@@ -35,6 +35,7 @@ import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/
 
 export function PettyCashVoucherActionHeader({
   canDecideApproval = false,
+  replenishmentNo = null,
   copyFromRecords = [],
   isCopyFromApplying = false,
   isCopyFromLoading = false,
@@ -171,6 +172,7 @@ export function PettyCashVoucherActionHeader({
                 voucherNo={page.record.transactionNo}
                 isApproved={page.record.status === PettyCashVoucherStatuses.Approved}
                 releasedAt={page.record.releasedAt}
+                replenishmentNo={replenishmentNo}
                 disabled={page.isSubmitting || page.isCashReleasePending}
                 onAction={page.cashRelease}
               />

@@ -15,3 +15,9 @@ export function getApiErrorMessage(error: unknown, fallback = "An unexpected err
 
   return getErrorMessage(error, fallback);
 }
+
+// A 5xx or a missing HTTP status (network drop, timeout) means the server may have acted on the request.
+export function isUnknownApiOutcome(error: unknown): boolean {
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+  return status === undefined || status >= 500;
+}

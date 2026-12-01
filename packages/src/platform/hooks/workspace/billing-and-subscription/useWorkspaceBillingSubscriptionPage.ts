@@ -9,6 +9,7 @@ import {
 	type ColumnDef,
 	type PaginationState,
 } from "@tanstack/react-table";
+import axios from "axios";
 import toast from "react-hot-toast";
 import {
 	WorkspaceBillingRenewalFilterOptions,
@@ -17,6 +18,7 @@ import {
 import type { BillingMode, BillingPaymentFormValues } from "@gr8books/frontend/platform/types/billing/BillingTypes";
 import { formatWorkspaceBillingCurrency } from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingSubscriptionData";
 import type { CreateBillingRefundDtoReason } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { getApiErrorMessage, isUnknownApiOutcome } from "@gr8books/frontend/shared/utils/error.util";
 import { CreateManualCheckout } from "@gr8books/frontend/platform/services/billing/ManualBillingApi";
 import { CreatePaymongoCardPaymentMethod } from "@gr8books/frontend/platform/services/billing/PaymongoClient";
 import {
@@ -43,6 +45,7 @@ import type {
 } from "@gr8books/frontend/platform/types/workspace/billing-and-subscription/WorkspaceBillingSubscriptionTypes";
 import { NewPayMongoCardPaymentMethodId } from "@gr8books/frontend/platform/ui/workspace/billing-and-subscription/WorkspaceBillingSubscriptionParts";
 
+const REFUND_UNKNOWN_MESSAGE = "Refund status is unknown; it will update when PayMongo confirms.";
 const AutoBillingMode: BillingMode = "AUTO";
 const ManualBillingMode: BillingMode = "MANUAL";
 type WorkspaceBillingRenewalFilter = (typeof WorkspaceBillingRenewalFilterOptions)[number];
@@ -344,13 +347,25 @@ export function useWorkspaceBillingSubscriptionPage() {
 		paymentId: string,
 		input: { amount: number; reason: CreateBillingRefundDtoReason; notes?: string },
 	) {
-		await RefundWorkspaceBillingPayment(Number(companyId), Number(paymentId), {
-			amountInCents: Math.round(input.amount * 100),
-			reason: input.reason,
-			notes: input.notes,
-		});
-		await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
-		toast.success(`Refund of PHP ${input.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} submitted.`);
+		try {
+			await RefundWorkspaceBillingPayment(Number(companyId), Number(paymentId), {
+				amountInCents: Math.round(input.amount * 100),
+				reason: input.reason,
+				notes: input.notes,
+			});
+			toast.success(`Refund of PHP ${input.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} submitted.`);
+		} catch (error) {
+			if (!isUnknownApiOutcome(error)) throw error; // 4xx: the dialog stays open and shows the error.
+			// Unknown outcome: the backend may hold a PENDING refund, so close the dialog rather than invite a duplicate.
+			toast.error(
+				axios.isAxiosError(error) && error.response
+					? getApiErrorMessage(error, REFUND_UNKNOWN_MESSAGE)
+					: REFUND_UNKNOWN_MESSAGE,
+			);
+		} finally {
+			// Refresh the refundable balance after success and failure alike.
+			await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
+		}
 	}
 
 	// Cancelling an add-on deactivates a branch/satellite or removes a user, so company and user screens go stale too.

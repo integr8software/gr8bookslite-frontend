@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import toast from "react-hot-toast";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -23,6 +24,7 @@ import {
 import {
   formatWorkspaceBillingCurrency,
   formatWorkspaceBillingDate,
+  formatWorkspaceBillingExactAmount,
   formatWorkspaceBillingRecordCategory,
 } from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingSubscriptionData";
 import { useWorkspaceBillingSubscriptionPage } from "@gr8books/frontend/platform/hooks/workspace/billing-and-subscription/useWorkspaceBillingSubscriptionPage";
@@ -34,7 +36,9 @@ import type {
   WorkspaceBillingPaymentRecord,
   WorkspaceBillingRecordStatus,
 } from "@gr8books/frontend/platform/types/workspace/billing-and-subscription/WorkspaceBillingSubscriptionTypes";
+import { WorkspaceBillingRefundDialog } from "@gr8books/frontend/platform/ui/workspace/billing-and-subscription/WorkspaceBillingRefundDialog";
 import { BillingMethodSelector } from "@gr8books/frontend/platform/ui/billing/BillingMethodSelector";
+import type { CreateBillingRefundDtoReason } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -47,6 +51,7 @@ import {
   ModuleTableToolbar,
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import {
   BillingPaymentCardForm,
   EmptyTableRow,
@@ -117,6 +122,7 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
       <ExpandedCompanyBilling
         account={account}
         activeTab={page.getActiveCompanyTab(account.id)}
+        canRefund={page.canRefund}
         invoices={page.getFilteredInvoices(account.id)}
         isCancelled={page.isCompanyCancelled(account.id)}
         paymentMethods={page.paymentMethods}
@@ -124,6 +130,9 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
         selectedPaymentMethod={selectedPaymentMethod}
         payments={page.getFilteredPayments(account.id)}
         onCancelSubscription={() => page.cancelSubscription(account.id)}
+        onCancelUnitAddOn={(unitId) => page.cancelUnitAddOn(account.id, unitId)}
+        onCancelUserAddOn={(userId) => page.cancelUserAddOn(account.id, userId)}
+        onRefundPayment={(paymentId, input) => page.refundPayment(account.id, paymentId, input)}
         onPayNow={(options) => page.payCompany(account.id, options)}
         onPayAddOns={() => page.payCompanyAddOns(account.id)}
         onReactivateSubscription={() => page.reactivateSubscription(account.id)}
@@ -149,9 +158,12 @@ type PaymentExecutionOptions = {
   newCardValues?: BillingPaymentFormValues;
 };
 
+type WorkspaceBillingRefundInput = { amount: number; reason: CreateBillingRefundDtoReason; notes?: string };
+
 type ExpandedCompanyBillingProps = {
   activeTab: WorkspaceBillingCompanyTab;
   account: WorkspaceBillingCompanyAccount;
+  canRefund: boolean;
   invoices: WorkspaceBillingInvoiceRecord[];
   isCancelled: boolean;
   payments: WorkspaceBillingPaymentRecord[];
@@ -159,6 +171,9 @@ type ExpandedCompanyBillingProps = {
   selectedBillingMode: BillingMode;
   selectedPaymentMethod?: WorkspaceBillingPaymentMethodRecord;
   onCancelSubscription: () => Promise<void> | void;
+  onCancelUnitAddOn: (unitId: string) => Promise<void>;
+  onCancelUserAddOn: (userId: string) => Promise<void>;
+  onRefundPayment: (paymentId: string, input: WorkspaceBillingRefundInput) => Promise<void>;
   onPayNow: (options?: PaymentExecutionOptions) => Promise<void> | void;
   onPayAddOns: () => Promise<void> | void;
   onReactivateSubscription: () => Promise<void> | void;
@@ -182,6 +197,7 @@ type ExpandedCompanyBillingProps = {
 export function ExpandedCompanyBilling({
   activeTab,
   account,
+  canRefund,
   invoices,
   isCancelled,
   payments,
@@ -189,6 +205,9 @@ export function ExpandedCompanyBilling({
   selectedBillingMode,
   selectedPaymentMethod,
   onCancelSubscription,
+  onCancelUnitAddOn,
+  onCancelUserAddOn,
+  onRefundPayment,
   onPayNow,
   onPayAddOns,
   onReactivateSubscription,
@@ -235,6 +254,8 @@ export function ExpandedCompanyBilling({
       {activeTab === "overview" ? (
         <CompanyOverviewTab
           account={account}
+          onCancelUnitAddOn={onCancelUnitAddOn}
+          onCancelUserAddOn={onCancelUserAddOn}
           onPayAddOns={() => void onPayAddOns()}
           outstandingAmount={outstandingAmount}
           selectedBillingMode={selectedBillingMode}
@@ -253,6 +274,8 @@ export function ExpandedCompanyBilling({
       ) : null}
       {activeTab === "payments" ? (
         <CompanyPaymentsTab
+          canRefund={canRefund}
+          onRefundPayment={onRefundPayment}
           payments={payments}
           query={transactionQuery}
           statusFilter={transactionStatusFilter}
@@ -281,17 +304,35 @@ export function ExpandedCompanyBilling({
 
 export function CompanyOverviewTab({
   account,
+  onCancelUnitAddOn,
+  onCancelUserAddOn,
   onPayAddOns,
   outstandingAmount,
   selectedBillingMode,
   selectedPaymentMethod,
 }: {
   account: WorkspaceBillingCompanyAccount;
+  onCancelUnitAddOn: (unitId: string) => Promise<void>;
+  onCancelUserAddOn: (userId: string) => Promise<void>;
   onPayAddOns: () => void;
   outstandingAmount: number;
   selectedBillingMode: BillingMode;
   selectedPaymentMethod?: WorkspaceBillingPaymentMethodRecord;
 }) {
+  const [addOnToCancel, setAddOnToCancel] = useState<{ kind: "unit" | "user"; id: string; name: string } | null>(null);
+  const adminCount = account.members.filter((member) => member.role === "ADMIN").length;
+
+  async function handleConfirmCancelAddOn() {
+    if (!addOnToCancel) return;
+    try {
+      await (addOnToCancel.kind === "unit" ? onCancelUnitAddOn(addOnToCancel.id) : onCancelUserAddOn(addOnToCancel.id));
+      setAddOnToCancel(null);
+    } catch (error) {
+      // Keep the dialog open so the person can read the reason and retry or dismiss.
+      toast.error(getApiErrorMessage(error, "Could not cancel the add-on. Try again."));
+    }
+  }
+
   const statusDotClassName =
     account.status === "Active"
       ? "bg-emerald-500"
@@ -420,6 +461,89 @@ export function CompanyOverviewTab({
           </div>
         </div>
       </section>
+
+      {/* Billable add-ons */}
+      <section className="min-w-0 overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04] lg:col-span-3">
+        <div className="p-5">
+          <SectionTitle icon={GitBranch} title="Billable add-ons" />
+          <div className="mt-4 grid gap-6 md:grid-cols-2">
+            <BillableAddOnList
+              emptyMessage="No billable branches or satellites."
+              title="Branches & Satellites"
+              rows={account.billableUnits.map((unit) => ({
+                id: unit.id,
+                name: unit.name,
+                detail: unit.type === "SATELLITE" ? "Satellite" : "Branch",
+                canCancel: true,
+                onCancel: () => setAddOnToCancel({ kind: "unit", id: unit.id, name: unit.name }),
+              }))}
+            />
+            <BillableAddOnList
+              emptyMessage="No billable users."
+              title="Users"
+              rows={account.members.map((member) => ({
+                id: member.userId,
+                name: member.name,
+                detail: `${member.email} · ${member.role}`,
+                // The backend still enforces the last-admin rule; this only hides the dead-end action.
+                canCancel: !(member.role === "ADMIN" && adminCount === 1),
+                onCancel: () => setAddOnToCancel({ kind: "user", id: member.userId, name: member.name }),
+              }))}
+            />
+          </div>
+        </div>
+      </section>
+
+      <AppDialog
+        isOpen={addOnToCancel !== null}
+        tone="danger"
+        title={`Deactivate ${addOnToCancel?.name ?? ""}?`}
+        description="It stops being billed from the next renewal and loses access immediately. This does not refund any payment; use Payments › Refund for that."
+        confirmLabel="Deactivate"
+        pendingLabel="Deactivating..."
+        onCancel={() => setAddOnToCancel(null)}
+        onConfirm={handleConfirmCancelAddOn}
+      />
+    </div>
+  );
+}
+
+function BillableAddOnList({
+  emptyMessage,
+  rows,
+  title,
+}: {
+  emptyMessage: string;
+  rows: { id: string; name: string; detail: string; canCancel: boolean; onCancel: () => void }[];
+  title: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-darknavy/40">{title}</p>
+      <ul className="mt-2 divide-y divide-darknavy/8 rounded-lg border border-darknavy/10">
+        {rows.length > 0 ? (
+          rows.map((row) => (
+            <li key={row.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-darknavy">{row.name}</p>
+                <p className="truncate text-xs text-darknavy/55">{row.detail}</p>
+              </div>
+              {row.canCancel ? (
+                <button
+                  type="button"
+                  onClick={row.onCancel}
+                  aria-label={`Cancel ${row.name}`}
+                  className="shrink-0 rounded-md border border-coralpink/30 px-3 py-1 text-xs font-semibold text-coralpink transition hover:bg-coralpink/10"
+                >
+                  Cancel
+                </button>
+              ) : null}
+            </li>
+          ))
+        ) : (
+          <li className="px-3 py-4 text-center text-sm font-medium text-darknavy/55">{emptyMessage}</li>
+        )}
+      </ul>
     </div>
   );
 }
@@ -554,18 +678,46 @@ export function CompanyInvoicesTab({
 }
 
 export function CompanyPaymentsTab({
+  canRefund,
   onQueryChange,
+  onRefundPayment,
   onStatusFilterChange,
   payments,
   query,
   statusFilter,
 }: {
+  canRefund: boolean;
+  onRefundPayment: (paymentId: string, input: WorkspaceBillingRefundInput) => Promise<void>;
   onQueryChange: (query: string) => void;
   onStatusFilterChange: (status: WorkspaceBillingStatusFilterValue) => void;
   payments: WorkspaceBillingPaymentRecord[];
   query: string;
   statusFilter: WorkspaceBillingStatusFilterValue;
 }) {
+  const [refundTarget, setRefundTarget] = useState<WorkspaceBillingPaymentRecord | null>(null);
+  const [isRefunding, setIsRefunding] = useState(false);
+
+  async function handleRefund(input: WorkspaceBillingRefundInput) {
+    if (!refundTarget) return;
+    setIsRefunding(true);
+    try {
+      await onRefundPayment(refundTarget.id, input);
+    } finally {
+      setIsRefunding(false);
+    }
+  }
+
+  const refundButton = (payment: WorkspaceBillingPaymentRecord) =>
+    canRefund && payment.refundableAmount > 0 ? (
+      <button
+        type="button"
+        onClick={() => setRefundTarget(payment)}
+        className="rounded-md border border-coralpink/30 px-3 py-1 text-xs font-semibold text-coralpink transition hover:bg-coralpink/10"
+      >
+        Refund
+      </button>
+    ) : null;
+
   return (
     <section className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white">
       <TransactionFilters
@@ -574,6 +726,13 @@ export function CompanyPaymentsTab({
         onQueryChange={onQueryChange}
         onStatusFilterChange={onStatusFilterChange}
         placeholder="Search payment reference, invoice, or method"
+      />
+      <WorkspaceBillingRefundDialog
+        isOpen={refundTarget !== null}
+        isPending={isRefunding}
+        payment={refundTarget}
+        onClose={() => setRefundTarget(null)}
+        onSubmit={handleRefund}
       />
       <div className="divide-y divide-darknavy/10 md:hidden">
         {payments.length > 0 ? (
@@ -600,6 +759,13 @@ export function CompanyPaymentsTab({
                 <span className="text-xs font-semibold uppercase tracking-[0.08em] text-darknavy/45">Amount</span>
                 <span className="font-semibold text-darknavy">{formatWorkspaceBillingCurrency(payment.amount)}</span>
               </div>
+              {payment.refundedAmount > 0 ? (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold uppercase tracking-[0.08em] text-darknavy/45">Refunded</span>
+                  <span className="font-semibold text-darknavy">₱{formatWorkspaceBillingExactAmount(payment.refundedAmount)}</span>
+                </div>
+              ) : null}
+              {refundButton(payment) ? <div className="flex justify-end">{refundButton(payment)}</div> : null}
             </article>
           ))
         ) : (
@@ -617,6 +783,8 @@ export function CompanyPaymentsTab({
               <th className="px-4 py-3">Payment Method</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Amount</th>
+              <th className="px-4 py-3 text-right">Refunded</th>
+              <th className="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-darknavy/10">
@@ -631,10 +799,14 @@ export function CompanyPaymentsTab({
                     <ModuleStatusBadge status={payment.status} />
                   </td>
                   <td className="px-4 py-3 text-right font-semibold text-darknavy">{formatWorkspaceBillingCurrency(payment.amount)}</td>
+                  <td className="px-4 py-3 text-right text-darknavy/65">
+                    {payment.refundedAmount > 0 ? `₱${formatWorkspaceBillingExactAmount(payment.refundedAmount)}` : ""}
+                  </td>
+                  <td className="px-4 py-3 text-right">{refundButton(payment)}</td>
                 </tr>
               ))
             ) : (
-              <EmptyTableRow colSpan={6} message="No payments yet." />
+              <EmptyTableRow colSpan={8} message="No payments yet." />
             )}
           </tbody>
         </table>

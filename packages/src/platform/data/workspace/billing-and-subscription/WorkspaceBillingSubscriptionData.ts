@@ -402,3 +402,8 @@ function formatCardBrand(rawBrand: string) {
 
 	return rawBrand.charAt(0).toUpperCase() + rawBrand.slice(1);
 }
+
+// Exact pesos with centavos; formatWorkspaceBillingCurrency rounds to whole pesos, which misstates refund balances.
+export function formatWorkspaceBillingExactAmount(value: number) {
+	return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}

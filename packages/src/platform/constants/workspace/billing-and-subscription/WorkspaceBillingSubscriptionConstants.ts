@@ -21,3 +21,12 @@ export const WorkspaceBillingSubscriptionTableColumns = [
 	{ key: "billingMode", label: "Payment", className: "w-[15rem]" },
 	{ label: "Action", className: "w-[8rem] text-right" },
 ] as const;
+
+export const WorkspaceBillingRefundReasonOptions = [
+	{ value: "REQUESTED_BY_CUSTOMER", label: "Requested by customer" },
+	{ value: "DUPLICATE", label: "Duplicate" },
+	{ value: "FRAUDULENT", label: "Fraudulent" },
+	{ value: "OTHERS", label: "Others" },
+] as const;
+
+export const WorkspaceBillingRefundNotesMaxLength = 255;

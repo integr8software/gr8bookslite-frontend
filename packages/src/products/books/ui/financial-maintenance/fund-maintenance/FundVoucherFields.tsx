@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useFundBalance } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundBalance";
 import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundOptions";
 import type { FundReference, FundOptionsQuery } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
@@ -24,13 +24,19 @@ type FundVoucherFieldsProps = {
   showBalance?: boolean;
   /** Fund statuses that can be picked (active only by default). */
   statuses?: FundOptionsQuery["statuses"];
+  /** "Add Fund" action in the Fund Name dropdown, shown only when the caller allows it. */
+  addFundAction?: { label: string; onClick: () => void };
+  /** Lets the user pick the custodian first; Fund Name and Fund Custodian then filter each other (PCV, decision 2026-12-01). */
+  selectableCustodian?: boolean;
 };
 
 const FundLabels = { PETTY_CASH: "Petty Cash Fund", REVOLVING_FUND: "Revolving Fund" } as const;
+const SavedCustodianValue = "__saved-custodian";
 
 /**
- * Fund Name, read-only Fund Custodian and the fund's live balance for a PCV or RF (decision 2026-11-28).
+ * Fund Name, Fund Custodian and the fund's live balance for a PCV or RF (decision 2026-11-28).
  * Only active funds of the classification can be picked; the custodian always comes from the fund.
+ * With `selectableCustodian`, picking a custodian narrows Fund Name to their funds and selects their only fund.
  */
 export function FundVoucherFields({
   classification,
@@ -44,17 +50,41 @@ export function FundVoucherFields({
   onSelect,
   showBalance = true,
   statuses,
+  addFundAction,
+  selectableCustodian = false,
 }: FundVoucherFieldsProps) {
   const branchUnitId = useAppStore((state) => state.activeBranchId);
   const { funds } = useFundOptions({ classification, branchUnitId, ...(statuses ? { statuses } : {}) }, !isReadonly);
   const { balance } = useFundBalance(showBalance && fundId ? fundId : undefined);
+  const [custodianFilter, setCustodianFilter] = useState("");
   const label = FundLabels[classification];
+  const selectedFund = funds.find((fund) => fund.id === fundId);
+  // A saved fund that is no longer listed keeps its custodian visible under a placeholder value.
+  const custodianValue = selectedFund?.custodian.id ?? (fundId ? SavedCustodianValue : custodianFilter);
+  const isCustodianPickable = selectableCustodian && !isReadonly;
+
   const options = useMemo(() => {
-    const list = funds.map((fund) => ({ value: fund.id, name: `${fund.fundCode} – ${fund.fundName}` }));
+    const visibleFunds = isCustodianPickable && custodianValue ? funds.filter((fund) => fund.custodian.id === custodianValue) : funds;
+    const list = visibleFunds.map((fund) => ({ value: fund.id, name: `${fund.fundCode} – ${fund.fundName}` }));
     // Keep a saved fund visible even if it is no longer active.
     if (fundId && !list.some((option) => option.value === fundId)) list.unshift({ value: fundId, name: `${fundCode} – ${fundName}` });
     return list;
-  }, [funds, fundId, fundCode, fundName]);
+  }, [funds, fundId, fundCode, fundName, isCustodianPickable, custodianValue]);
+
+  const custodianOptions = useMemo(() => {
+    if (!isCustodianPickable) return [];
+    if (fundId) return [{ value: custodianValue, name: selectedFund?.custodian.name ?? custodianName }];
+    const byId = new Map(funds.map((fund) => [fund.custodian.id, fund.custodian.name]));
+    return [...byId].map(([value, name]) => ({ value, name })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [isCustodianPickable, fundId, custodianValue, selectedFund, custodianName, funds]);
+
+  function handleCustodianChange(value: string) {
+    setCustodianFilter(value);
+    if (!value) return onSelect(null);
+    const custodianFunds = funds.filter((fund) => fund.custodian.id === value);
+    if (custodianFunds.length === 1) return onSelect(custodianFunds[0]);
+    if (fundId && selectedFund?.custodian.id !== value) onSelect(null);
+  }
 
   return (
     <>
@@ -67,13 +97,30 @@ export function FundVoucherFields({
             placeholder={isReadonly ? "" : `Select ${label}`}
             searchPlaceholder={`Search ${label}`}
             emptyMessage={`No ${statuses ? "" : "active "}${label.toLowerCase()} found.`}
-            onChange={(value) => onSelect(funds.find((fund) => fund.id === String(value ?? "")) ?? null)}
+            addAction={isReadonly ? undefined : addFundAction}
+            onChange={(value) => {
+              const fund = funds.find((item) => item.id === String(value ?? "")) ?? null;
+              if (fund) setCustodianFilter(fund.custodian.id);
+              onSelect(fund);
+            }}
           />
         </TransactionField>
       </div>
       <div className="min-w-0">
         <TransactionField compact controlId={`${classification}-custodian`} label="Fund Custodian">
-          <input id={`${classification}-custodian`} value={custodianName} readOnly className={TransactionReadOnlyFieldClassName} />
+          {isCustodianPickable ? (
+            <AppAdvancedDropdown
+              id={`${classification}-custodian`}
+              value={custodianValue}
+              options={custodianOptions}
+              placeholder="Select Fund Custodian"
+              searchPlaceholder="Search Fund Custodian"
+              emptyMessage="No custodian of an active fund found."
+              onChange={(value) => handleCustodianChange(String(value ?? ""))}
+            />
+          ) : (
+            <input id={`${classification}-custodian`} value={custodianName} readOnly className={TransactionReadOnlyFieldClassName} />
+          )}
         </TransactionField>
       </div>
       {balance ? (

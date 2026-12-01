@@ -70,9 +70,11 @@ export type PettyCashVoucherActionHeaderProps = {
   onApprovalRemarksChange?: (remarks: string) => void;
 };
 export type PettyCashVoucherDetailsFieldsProps = {
+  canAddFund: boolean;
   canAddPartyName: boolean;
   canAddProjectName: boolean;
   canAddResponsibilityCenter: boolean;
+  onOpenFundDrawer: () => void;
   onOpenPartyDrawer: () => void;
   onOpenProjectDrawer: () => void;
   onOpenResponsibilityCenterDrawer: () => void;

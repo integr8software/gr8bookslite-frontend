@@ -19,9 +19,11 @@ import { formatExchangeRateDisplay, formatExchangeRateInput } from "@gr8books/fr
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 
 export function PettyCashVoucherDetailsFields({
+  canAddFund,
   canAddPartyName,
   canAddProjectName,
   canAddResponsibilityCenter,
+  onOpenFundDrawer,
   onOpenPartyDrawer,
   onOpenProjectDrawer,
   onOpenResponsibilityCenterDrawer,
@@ -74,6 +76,8 @@ export function PettyCashVoucherDetailsFields({
             currency={page.values.currency}
             isReadonly={page.isReadonly}
             error={page.errors.fundId}
+            selectableCustodian
+            addFundAction={canAddFund ? { label: "Add Fund", onClick: onOpenFundDrawer } : undefined}
             onSelect={(fund) => {
               page.updateField("fundId", fund?.id ?? "");
               page.updateField("fundCode", fund?.fundCode ?? "");
@@ -115,22 +119,6 @@ export function PettyCashVoucherDetailsFields({
                 onOpen={handleResponsibilityCenterLookupOpen}
                 onSearchChange={setResponsibilityCenterSearch}
                 onChange={handleResponsibilityCenterChange}
-              />
-            </TransactionField>
-          </div>
-          <div className="min-w-0">
-            <TransactionField compact label="Project Name">
-              <AppLookupDropdown
-                value={page.values.projectCode}
-                options={projectOptions}
-                readOnly={page.isReadonly}
-                placeholder={page.isReadonly ? "" : "Select Project Name"}
-                searchPlaceholder="Search Project Name"
-                emptyMessage={handleProjectLoading()}
-                addAction={handleProjectAddAction()}
-                onOpen={handleProjectLookupOpen}
-                onSearchChange={setProjectSearch}
-                onChange={handleProjectChange}
               />
             </TransactionField>
           </div>
@@ -194,6 +182,20 @@ export function PettyCashVoucherDetailsFields({
               onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
               className={`${TransactionFieldClassName} transaction-exchange-rate text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder={page.isReadonly ? "" : "0.00"}
+            />
+          </TransactionField>
+          <TransactionField compact label="Project Name">
+            <AppLookupDropdown
+              value={page.values.projectCode}
+              options={projectOptions}
+              readOnly={page.isReadonly}
+              placeholder={page.isReadonly ? "" : "Select Project Name"}
+              searchPlaceholder="Search Project Name"
+              emptyMessage={handleProjectLoading()}
+              addAction={handleProjectAddAction()}
+              onOpen={handleProjectLookupOpen}
+              onSearchChange={setProjectSearch}
+              onChange={handleProjectChange}
             />
           </TransactionField>
           <TransactionField compact controlId="pcv-status" label="Status">

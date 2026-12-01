@@ -191,3 +191,41 @@ Each row has a Disbursement Type, Particulars and Gross Amount. Rows can be adde
 - The chat bubble renders `✓ ` lines with a check icon.
 - On the review step, the Prepare / Start over / Cancel choices show as full-width buttons. Prepare is the primary button. The values come from `AiAssistantReviewChoiceValues`.
 - Tests: `packages/src/shared/data/ai-assistant/AiAssistantGuidedProgressData.test.ts`.
+
+## Purchase Journal and Cash Voucher
+
+The menu lists "Prepare PR / PO / APV / DV / PJ / CV".
+
+**Purchase Journal (PJ)**
+
+- Steps: Vendor → Invoice → Responsibility Center → debit lines.
+  - Vendor: the PO/APV Vendor picker, including the Add Party form.
+  - Invoice: a typed invoice number, or skip.
+  - Responsibility Center: the RC step, including the RC create form.
+- The lines form is the APV lines form plus a "Payable account (credit)" dropdown.
+  - The dropdown uses the APV payable-account lookup. Its first account, the company default, is preselected.
+- `validateAssistantPjForm` requires:
+  - the Vendor;
+  - the payable account;
+  - a payable account that is not used on any debit line.
+- Open PJ saves `AiAssistantPurchaseJournalPrefill`, which `usePurchaseJournalFormPage` applies once in add mode.
+  - The apply is `applyPurchaseJournalAssistantPrefill`.
+  - `createPurchaseJournalAssistantEntries` builds one debit row per line, plus one credit row for the total on the payable account.
+  - Every row carries the Vendor, the Responsibility Center, and the invoice number as Ref No.
+- The PJ opens balanced.
+
+**Cash Voucher (CV)**
+
+- Blank CV only; Copy From stays in the CV form.
+- Steps: Payee → Project → Responsibility Center → detail lines.
+  - These reuse the DV steps and the DV lines form, with "Open CV".
+  - There is no Payment Method step, because a CV is always Cash.
+- Open CV saves `AiAssistantCashVoucherPrefill`, which `useCashVoucherActionPage` applies in add mode.
+  - The apply is `applyCashVoucherAssistantPrefill`; the lines come from `createCashVoucherAssistantExpenseLines`.
+  - After the cash and tax default accounts load, a one-time sync adds the generated accounting rows.
+
+**Tests**
+
+- `packages/src/products/books/data/purchasing/purchase-journal/PurchaseJournalAssistantPrefill.test.ts`
+- `packages/src/products/books/data/cash-disbursement/cash-voucher/CashVoucherAssistantPrefill.test.ts`
+- The tracker cases in `AiAssistantGuidedProgressData.test.ts`.

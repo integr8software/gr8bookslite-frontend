@@ -1,4 +1,4 @@
-import { Eye, MoreVertical } from "lucide-react";
+import { Eye, MoreVertical, Trash2 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
@@ -12,6 +12,9 @@ export type ModuleReferenceRow = {
   amount?: string;
   referenceDate?: string;
   onView?: () => void;
+  /** Optional discard action shown beside View, e.g. deleting a linked draft document. */
+  onDiscard?: () => void;
+  discardLabel?: string;
 };
 
 type ModuleReferenceTableProps = {
@@ -152,6 +155,16 @@ export function ModuleReferenceTable({
                         ) : (
                           "-"
                         )}
+                        {row.onDiscard ? (
+                          <button
+                            type="button"
+                            onClick={row.onDiscard}
+                            className="ml-3 inline-flex items-center gap-1 font-semibold !text-red-600 hover:!text-red-800 hover:underline"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            {row.discardLabel ?? "Discard"}
+                          </button>
+                        ) : null}
                       </div>
                     </td>
                   </tr>

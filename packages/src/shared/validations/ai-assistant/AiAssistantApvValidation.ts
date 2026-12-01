@@ -1,5 +1,9 @@
 import { z } from "zod";
-import type { AiAssistantApvLine, AiAssistantApvLineDraft } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
+import type {
+  AiAssistantApvLine,
+  AiAssistantApvLineDraft,
+  AiAssistantPurchaseJournalPayableAccount,
+} from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 
 const AssistantGrossAmountSchema = z
   .string()
@@ -48,4 +52,32 @@ export function validateAssistantApvLineDrafts(drafts: readonly AiAssistantApvLi
 export function validateAssistantApvForm({ partyCode, drafts }: { partyCode: string; drafts: readonly AiAssistantApvLineDraft[] }) {
   if (!partyCode.trim()) return { lines: [] as AiAssistantApvLine[], error: "Choose the Party Name." };
   return validateAssistantApvLineDrafts(drafts);
+}
+
+/**
+ * Validates the chat's Purchase Journal form: the Vendor and the payable (credit) account are required,
+ * then the debit lines as on the APV. The payable account can't also be a debit line's account.
+ */
+export function validateAssistantPjForm({
+  vendorCode,
+  payableAccount,
+  drafts,
+}: {
+  vendorCode: string;
+  payableAccount: AiAssistantPurchaseJournalPayableAccount | null;
+  drafts: readonly AiAssistantApvLineDraft[];
+}) {
+  if (!vendorCode.trim()) return { lines: [] as AiAssistantApvLine[], error: "Choose the Vendor." };
+  const result = validateAssistantApvLineDrafts(drafts);
+  if (result.error) return result;
+  if (!payableAccount?.accountCode.trim()) return { lines: [] as AiAssistantApvLine[], error: "Choose the payable account (credit)." };
+  const payableCode = payableAccount.accountCode.trim();
+  const clashIndex = result.lines.findIndex((line) => line.accountCode === payableCode);
+  if (clashIndex >= 0) {
+    return {
+      lines: [] as AiAssistantApvLine[],
+      error: `Line ${clashIndex + 1} uses the payable account. Choose an expense account for the line, or another payable account.`,
+    };
+  }
+  return result;
 }

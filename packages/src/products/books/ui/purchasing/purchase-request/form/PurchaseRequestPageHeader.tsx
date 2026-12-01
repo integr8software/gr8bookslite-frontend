@@ -19,6 +19,7 @@ import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-
 import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionViewActions";
 
 type PurchaseRequestFormHeaderProps = {
+  canEdit?: boolean;
   existingRequestId?: string;
   isSubmitting?: boolean;
   mode: PurchaseRequestFormMode;
@@ -31,6 +32,7 @@ type PurchaseRequestFormHeaderProps = {
 };
 
 export function PurchaseRequestFormHeader({
+  canEdit = true,
   existingRequestId,
   isSubmitting = false,
   mode,
@@ -59,7 +61,7 @@ export function PurchaseRequestFormHeader({
             <ModuleTransactionViewActions
               backHref={PurchaseRequestHref}
               onPreview={onPreview}
-              editHref={`${PurchaseRequestHref}/edit/${existingRequestId ?? ""}`}
+              editHref={canEdit ? `${PurchaseRequestHref}/edit/${existingRequestId ?? ""}` : undefined}
             >
               {values.status === "Draft" ? (
                 <button type="button" onClick={onDiscardDraft} className={moduleHeaderActionClassNames.danger}>

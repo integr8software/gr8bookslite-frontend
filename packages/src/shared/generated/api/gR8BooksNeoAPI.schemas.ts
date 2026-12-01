@@ -1569,9 +1569,7 @@ export interface ManualCheckoutSessionResponseDto {
 }
 
 export interface UsageAddOnAvailabilityResponseDto {
-  /** New branches and satellites can be purchased (shared Branch add-on is ACTIVE). */
   branch: boolean;
-  /** New users can be purchased (User add-on is ACTIVE). */
   user: boolean;
 }
 
@@ -2765,6 +2763,188 @@ export interface MasterAddOnCompanyGrantResponseDto {
   addOnId: number;
 }
 
+export type AnnouncementDerivedState = typeof AnnouncementDerivedState[keyof typeof AnnouncementDerivedState];
+
+
+export const AnnouncementDerivedState = {
+  DRAFT: 'DRAFT',
+  SCHEDULED: 'SCHEDULED',
+  LIVE: 'LIVE',
+  EXPIRED: 'EXPIRED',
+  ARCHIVED: 'ARCHIVED',
+} as const;
+
+export type MasterAnnouncementResponseDtoSeverity = typeof MasterAnnouncementResponseDtoSeverity[keyof typeof MasterAnnouncementResponseDtoSeverity];
+
+
+export const MasterAnnouncementResponseDtoSeverity = {
+  INFO: 'INFO',
+  WARNING: 'WARNING',
+  CRITICAL: 'CRITICAL',
+} as const;
+
+export type MasterAnnouncementResponseDtoCompanyScope = typeof MasterAnnouncementResponseDtoCompanyScope[keyof typeof MasterAnnouncementResponseDtoCompanyScope];
+
+
+export const MasterAnnouncementResponseDtoCompanyScope = {
+  ALL: 'ALL',
+  SELECTED: 'SELECTED',
+} as const;
+
+export type MasterAnnouncementResponseDtoRecipientScope = typeof MasterAnnouncementResponseDtoRecipientScope[keyof typeof MasterAnnouncementResponseDtoRecipientScope];
+
+
+export const MasterAnnouncementResponseDtoRecipientScope = {
+  ALL_ACCOUNTS: 'ALL_ACCOUNTS',
+  ADMINS_ONLY: 'ADMINS_ONLY',
+} as const;
+
+export type MasterAnnouncementResponseDtoStatus = typeof MasterAnnouncementResponseDtoStatus[keyof typeof MasterAnnouncementResponseDtoStatus];
+
+
+export const MasterAnnouncementResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED',
+  ARCHIVED: 'ARCHIVED',
+} as const;
+
+export interface MasterAnnouncementResponseDto {
+  id: string;
+  title: string;
+  body: string;
+  severity: MasterAnnouncementResponseDtoSeverity;
+  companyScope: MasterAnnouncementResponseDtoCompanyScope;
+  recipientScope: MasterAnnouncementResponseDtoRecipientScope;
+  companyIds: number[];
+  status: MasterAnnouncementResponseDtoStatus;
+  state: AnnouncementDerivedState;
+  /** @nullable */
+  publishAt: string | null;
+  expiresAt: string;
+  createdAt: string;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export type CreateMasterAnnouncementDtoSeverity = typeof CreateMasterAnnouncementDtoSeverity[keyof typeof CreateMasterAnnouncementDtoSeverity];
+
+
+export const CreateMasterAnnouncementDtoSeverity = {
+  INFO: 'INFO',
+  WARNING: 'WARNING',
+  CRITICAL: 'CRITICAL',
+} as const;
+
+export type CreateMasterAnnouncementDtoCompanyScope = typeof CreateMasterAnnouncementDtoCompanyScope[keyof typeof CreateMasterAnnouncementDtoCompanyScope];
+
+
+export const CreateMasterAnnouncementDtoCompanyScope = {
+  ALL: 'ALL',
+  SELECTED: 'SELECTED',
+} as const;
+
+export type CreateMasterAnnouncementDtoRecipientScope = typeof CreateMasterAnnouncementDtoRecipientScope[keyof typeof CreateMasterAnnouncementDtoRecipientScope];
+
+
+export const CreateMasterAnnouncementDtoRecipientScope = {
+  ALL_ACCOUNTS: 'ALL_ACCOUNTS',
+  ADMINS_ONLY: 'ADMINS_ONLY',
+} as const;
+
+export interface CreateMasterAnnouncementDto {
+  /** @maxLength 160 */
+  title: string;
+  /**
+     * Plain text, no HTML.
+     * @maxLength 2000
+     */
+  body: string;
+  severity: CreateMasterAnnouncementDtoSeverity;
+  companyScope: CreateMasterAnnouncementDtoCompanyScope;
+  recipientScope: CreateMasterAnnouncementDtoRecipientScope;
+  /** Required (at least one) when companyScope is SELECTED. */
+  companyIds?: number[];
+  /** ISO 8601 datetime (UTC). */
+  expiresAt: string;
+}
+
+export type UpdateMasterAnnouncementDtoSeverity = typeof UpdateMasterAnnouncementDtoSeverity[keyof typeof UpdateMasterAnnouncementDtoSeverity];
+
+
+export const UpdateMasterAnnouncementDtoSeverity = {
+  INFO: 'INFO',
+  WARNING: 'WARNING',
+  CRITICAL: 'CRITICAL',
+} as const;
+
+export type UpdateMasterAnnouncementDtoCompanyScope = typeof UpdateMasterAnnouncementDtoCompanyScope[keyof typeof UpdateMasterAnnouncementDtoCompanyScope];
+
+
+export const UpdateMasterAnnouncementDtoCompanyScope = {
+  ALL: 'ALL',
+  SELECTED: 'SELECTED',
+} as const;
+
+export type UpdateMasterAnnouncementDtoRecipientScope = typeof UpdateMasterAnnouncementDtoRecipientScope[keyof typeof UpdateMasterAnnouncementDtoRecipientScope];
+
+
+export const UpdateMasterAnnouncementDtoRecipientScope = {
+  ALL_ACCOUNTS: 'ALL_ACCOUNTS',
+  ADMINS_ONLY: 'ADMINS_ONLY',
+} as const;
+
+export interface UpdateMasterAnnouncementDto {
+  /** @maxLength 160 */
+  title?: string;
+  /**
+     * Plain text, no HTML.
+     * @maxLength 2000
+     */
+  body?: string;
+  severity?: UpdateMasterAnnouncementDtoSeverity;
+  companyScope?: UpdateMasterAnnouncementDtoCompanyScope;
+  recipientScope?: UpdateMasterAnnouncementDtoRecipientScope;
+  /** Required (at least one) when companyScope is SELECTED. */
+  companyIds?: number[];
+  /** ISO 8601 datetime (UTC). */
+  expiresAt?: string;
+  /** Only for a published announcement; a draft gets publishAt from publish. */
+  publishAt?: string;
+}
+
+export interface PublishMasterAnnouncementDto {
+  /** ISO 8601 datetime; defaults to now. A past value means live immediately. */
+  publishAt?: string;
+}
+
+export type ActiveAnnouncementDtoSeverity = typeof ActiveAnnouncementDtoSeverity[keyof typeof ActiveAnnouncementDtoSeverity];
+
+
+export const ActiveAnnouncementDtoSeverity = {
+  INFO: 'INFO',
+  WARNING: 'WARNING',
+  CRITICAL: 'CRITICAL',
+} as const;
+
+export interface ActiveAnnouncementDto {
+  id: string;
+  title: string;
+  body: string;
+  severity: ActiveAnnouncementDtoSeverity;
+  publishAt: string;
+  expiresAt: string;
+  isRead: boolean;
+  isAcknowledged: boolean;
+}
+
+export interface ActiveAnnouncementsResponseDto {
+  announcements: ActiveAnnouncementDto[];
+}
+
+export interface AnnouncementMessageResponseDto {
+  message: string;
+}
+
 export interface MasterDefaultRoleModuleItemDto {
   moduleCode: string;
   canView: boolean;
@@ -2929,6 +3109,13 @@ export type SaveTablePreferenceDtoConfiguration = { [key: string]: unknown };
 
 export interface SaveTablePreferenceDto {
   configuration: SaveTablePreferenceDtoConfiguration;
+}
+
+export interface RealtimeTicketResponseDto {
+  /** Short-lived JWT for the Socket.IO handshake `auth.ticket`. */
+  ticket: string;
+  /** Ticket lifetime in seconds. */
+  expiresIn: number;
 }
 
 export interface ItemSupplierResponseDto {
@@ -4252,6 +4439,124 @@ export interface CurrencyDenominationDto {
 export interface CurrencyDenominationListDto {
   currencyCode: string;
   denominations: CurrencyDenominationDto[];
+}
+
+export type VehicleTypeResponseDtoStatus = typeof VehicleTypeResponseDtoStatus[keyof typeof VehicleTypeResponseDtoStatus];
+
+
+export const VehicleTypeResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface VehicleTypeResponseDto {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  status: VehicleTypeResponseDtoStatus;
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface VehicleTypeStatisticsResponseDto {
+  totalVehicleTypes: number;
+  activeVehicleTypes: number;
+  inactiveVehicleTypes: number;
+}
+
+export interface VehicleTypePaginationResponseDto {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface VehicleTypePermissionsResponseDto {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canExport: boolean;
+}
+
+export interface VehicleTypeListResponseDto {
+  vehicleTypes: VehicleTypeResponseDto[];
+  statistics: VehicleTypeStatisticsResponseDto;
+  pagination: VehicleTypePaginationResponseDto;
+  permissions: VehicleTypePermissionsResponseDto;
+}
+
+export interface VehicleTypeOptionResponseDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface VehicleTypeOptionsResponseDto {
+  vehicleTypes: VehicleTypeOptionResponseDto[];
+}
+
+export interface VehicleTypeContainerResponseDto {
+  vehicleType: VehicleTypeResponseDto;
+  permissions: VehicleTypePermissionsResponseDto;
+}
+
+export type CreateVehicleTypeDtoStatus = typeof CreateVehicleTypeDtoStatus[keyof typeof CreateVehicleTypeDtoStatus];
+
+
+export const CreateVehicleTypeDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface CreateVehicleTypeDto {
+  /** @maxLength 50 */
+  code: string;
+  /** @maxLength 150 */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  status?: CreateVehicleTypeDtoStatus;
+}
+
+export interface SaveVehicleTypeResponseDto {
+  message: string;
+  vehicleType: VehicleTypeResponseDto;
+}
+
+export type UpdateVehicleTypeDtoStatus = typeof UpdateVehicleTypeDtoStatus[keyof typeof UpdateVehicleTypeDtoStatus];
+
+
+export const UpdateVehicleTypeDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface UpdateVehicleTypeDto {
+  /** @maxLength 50 */
+  code?: string;
+  /** @maxLength 150 */
+  name?: string;
+  /** @maxLength 500 */
+  description?: string;
+  status?: UpdateVehicleTypeDtoStatus;
+}
+
+export type UpdateVehicleTypeStatusDtoStatus = typeof UpdateVehicleTypeStatusDtoStatus[keyof typeof UpdateVehicleTypeStatusDtoStatus];
+
+
+export const UpdateVehicleTypeStatusDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface UpdateVehicleTypeStatusDto {
+  status: UpdateVehicleTypeStatusDtoStatus;
 }
 
 export type ProjectMaintenanceResponseDtoStatus = typeof ProjectMaintenanceResponseDtoStatus[keyof typeof ProjectMaintenanceResponseDtoStatus];
@@ -8921,6 +9226,22 @@ export interface ApprovalTransactionResponseDto {
 
 export interface ApprovalTransactionsResponseDto {
   transactions: ApprovalTransactionResponseDto[];
+  /** Completed approval transactions retained for history views. */
+  historyTransactions?: ApprovalTransactionResponseDto[];
+}
+
+export interface ApprovalTransactionAuditEventResponseDto {
+  id: string;
+  action: string;
+  label: string;
+  actorName: string;
+  description: string;
+  createdAt: string;
+}
+
+export interface ApprovalTransactionAuditTrailResponseDto {
+  events: ApprovalTransactionAuditEventResponseDto[];
+  total: number;
 }
 
 export interface CashAdvanceRowApprovalDto {
@@ -9293,6 +9614,11 @@ export interface CashAdvanceSettingsResponseDto {
   allowedRefundDocumentTypes: CashAdvanceSettingsResponseDtoAllowedRefundDocumentTypesItem[];
 }
 
+export interface PurchaseRequestSettingsResponseDto {
+  /** Allow users to pick a Requestor other than themselves. */
+  allowRequestorOverride: boolean;
+}
+
 export interface SalesInvoiceSettingsResponseDto {
   /** Users may change the payment terms defaulted from the linked Delivery Receipt or customer. */
   allowTermsOverride: boolean;
@@ -9311,25 +9637,9 @@ export interface ModuleSettingsResponseDto {
   branches: ModuleSettingsBranchResponseDto[];
   /** Effective Cash Advance settings for the requested scope. */
   cashAdvance: CashAdvanceSettingsResponseDto;
-  salesInvoice: SalesInvoiceSettingsResponseDto;
-}
-
-export interface SaveSalesInvoiceSettingsDto {
-  /** Branch override; omit for the company default. */
-  branchUnitId?: number;
-  /** Allow changing the payment terms defaulted from the linked Delivery Receipt or the customer on a Sales Invoice. */
-  allowTermsOverride?: boolean;
-  /** Company is VAT-registered. When false, Sales Invoices carry no output VAT. */
-  vatRegistered?: boolean;
-  /** Selling prices are VAT inclusive unless the customer tax treatment says otherwise. */
-  pricesVatInclusive?: boolean;
-  /** Allow typing line discounts; when off, discounts come from Discount Maintenance only. */
-  allowManualDiscounts?: boolean;
-  /** Highest line discount as a percent of the line gross; 0 means no limit. */
-  maxLineDiscountPercent?: number;
-}
-
-export interface SaveSalesInvoiceSettingsResponseDto {
+  /** Effective Purchase Request settings for the requested scope. */
+  purchaseRequest: PurchaseRequestSettingsResponseDto;
+  /** Effective Sales Invoice settings for the requested scope. */
   salesInvoice: SalesInvoiceSettingsResponseDto;
 }
 
@@ -9711,6 +10021,14 @@ export const UpdateDeliveryReceiptStatusDtoStatus = {
 export interface UpdateDeliveryReceiptStatusDto {
   /** New delivery receipt status */
   status: UpdateDeliveryReceiptStatusDtoStatus;
+}
+
+export interface ReverseDeliveryReceiptDto {
+  /**
+     * Why the posted delivery receipt is reversed (saved in the audit trail)
+     * @maxLength 500
+     */
+  reason: string;
 }
 
 export interface WarehouseStockItemResponseDto {
@@ -10506,6 +10824,15 @@ export interface CashAdvanceSettlementCandidateDto {
   journalVoucherId?: string;
   /** @nullable */
   remarks?: string | null;
+  /**
+     * Project of the liquidation JV, else of the Cash Advance.
+     * @nullable
+     */
+  projectId?: string | null;
+  /** @nullable */
+  projectCode?: string | null;
+  /** @nullable */
+  projectName?: string | null;
   employeePayableAmount?: number;
   disbursementTypeId?: string;
   disbursementTypeName?: string;
@@ -11905,6 +12232,24 @@ export interface CreateJournalVoucherDto {
   status?: CreateJournalVoucherDtoStatus;
   /** Source details for voucher lines */
   sourceDetails?: JournalVoucherSourceDetailDto[];
+  /**
+     * Project ID
+     * @maxLength 40
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Project Code (used when no Project ID is sent)
+     * @maxLength 80
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * Project Name snapshot
+     * @maxLength 255
+     * @nullable
+     */
+  projectName?: string | null;
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -11941,6 +12286,24 @@ export interface UpdateJournalVoucherDto {
   status?: UpdateJournalVoucherDtoStatus;
   /** Source details for voucher lines */
   sourceDetails?: JournalVoucherSourceDetailDto[];
+  /**
+     * Project ID
+     * @maxLength 40
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Project Code (used when no Project ID is sent)
+     * @maxLength 80
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * Project Name snapshot
+     * @maxLength 255
+     * @nullable
+     */
+  projectName?: string | null;
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -14907,6 +15270,38 @@ export interface SalesInvoiceListResponseDto {
   invoices: SalesInvoiceRecordResponseDto[];
 }
 
+export type SalesInvoiceNumberRegisterRowDtoStatus = typeof SalesInvoiceNumberRegisterRowDtoStatus[keyof typeof SalesInvoiceNumberRegisterRowDtoStatus];
+
+
+export const SalesInvoiceNumberRegisterRowDtoStatus = {
+  Issued: 'Issued',
+  Voided: 'Voided',
+} as const;
+
+export interface SalesInvoiceNumberRegisterRowDto {
+  id: string;
+  transactionNo: string;
+  invoiceDate: string;
+  customerName: string;
+  status: SalesInvoiceNumberRegisterRowDtoStatus;
+  /** Sales Invoice document status. */
+  documentStatus: string;
+  issuedAt: string;
+  /** @nullable */
+  voidedAt?: string | null;
+  /** @nullable */
+  voidedBy?: string | null;
+  /** @nullable */
+  voidReason?: string | null;
+}
+
+export interface SalesInvoiceNumberRegisterResponseDto {
+  branchUnitId: number;
+  rows: SalesInvoiceNumberRegisterRowDto[];
+  /** Numbers missing between the lowest and highest issued SI No. */
+  gaps: string[];
+}
+
 export interface SalesInvoiceContainerResponseDto {
   invoice: SalesInvoiceRecordResponseDto;
 }
@@ -14935,6 +15330,41 @@ export interface SaveSalesInvoiceDto {
 export interface SaveSalesInvoiceResponseDto {
   invoice: SalesInvoiceRecordResponseDto;
   message: string;
+}
+
+export interface VoidSalesInvoiceDto {
+  /**
+     * Why the issued Sales Invoice is voided. Kept in the void audit.
+     * @minLength 3
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface SaveSalesInvoiceSettingsDto {
+  /**
+     * Branch override; omit for the company default.
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /** Allow changing the payment terms defaulted from the linked Delivery Receipt or the customer on a Sales Invoice. */
+  allowTermsOverride?: boolean;
+  /** Company is VAT-registered. When false, Sales Invoices carry no output VAT. */
+  vatRegistered?: boolean;
+  /** Selling prices are VAT inclusive unless the customer tax treatment says otherwise. */
+  pricesVatInclusive?: boolean;
+  /** Allow typing line discounts; when off, discounts come from Discount Maintenance only. */
+  allowManualDiscounts?: boolean;
+  /**
+     * Highest line discount as a percent of the line gross; 0 means no limit.
+     * @minimum 0
+     * @maximum 100
+     */
+  maxLineDiscountPercent?: number;
+}
+
+export interface SaveSalesInvoiceSettingsResponseDto {
+  salesInvoice: SalesInvoiceSettingsResponseDto;
 }
 
 /**
@@ -15792,6 +16222,8 @@ export interface CollectionReceiptCopyFromCandidateDto {
   /** @nullable */
   remarks?: string | null;
   sourceReferences?: CollectionReceiptSourceReferenceDto[];
+  /** CWT already deducted on the Sales Invoice (Sales Invoice source only). */
+  invoiceCwtAmount?: number;
   details: CollectionReceiptCopyFromCandidateDetailDto[];
 }
 
@@ -15800,8 +16232,77 @@ export interface CollectionReceiptCopyFromCandidatesResponseDto {
   pagination: PaginationMetaDto;
 }
 
+export type CollectionReceiptWithCwtReferencesResponseDtoStatus = typeof CollectionReceiptWithCwtReferencesResponseDtoStatus[keyof typeof CollectionReceiptWithCwtReferencesResponseDtoStatus];
+
+
+export const CollectionReceiptWithCwtReferencesResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  DISAPPROVED: 'DISAPPROVED',
+  POSTED: 'POSTED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface CollectionReceiptWithCwtReferencesResponseDto {
+  id: string;
+  transactionNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
+  documentDate: string;
+  dueDate: string;
+  /** @nullable */
+  receiptNo?: string | null;
+  /** @nullable */
+  referenceNo?: string | null;
+  /** @nullable */
+  partyId?: string | null;
+  customerCode: string;
+  customerName: string;
+  /** @nullable */
+  billToName?: string | null;
+  /** @nullable */
+  paymentId?: string | null;
+  isMultiCheckNumber: boolean;
+  /** @nullable */
+  bankName?: string | null;
+  /** @nullable */
+  fromBank?: string | null;
+  /** @nullable */
+  fromAccountNo?: string | null;
+  /** @nullable */
+  toBank?: string | null;
+  /** @nullable */
+  toAccountNo?: string | null;
+  /** @nullable */
+  paymentType?: string | null;
+  currency: string;
+  exchangeRate: number;
+  netAmount: number;
+  vatAmount: number;
+  wvatAmount: number;
+  ewtAmount: number;
+  discountAmount: number;
+  grossAmount: number;
+  receivableAccountId: string;
+  receivableAccountCode: string;
+  receivableAccountTitle: string;
+  /** @nullable */
+  remarks?: string | null;
+  status: CollectionReceiptWithCwtReferencesResponseDtoStatus;
+  details: CollectionReceiptDetailResponseDto[];
+  journalEntries: CollectionReceiptJournalEntryResponseDto[];
+  /** @nullable */
+  createdBy?: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy?: string | null;
+  updatedAt: string;
+  /** Referenced Sales Invoices whose CWT was already deducted on the invoice. */
+  invoiceCwtReferences?: string[];
+}
+
 export interface CollectionReceiptContainerResponseDto {
-  receipt: CollectionReceiptResponseDto;
+  receipt: CollectionReceiptWithCwtReferencesResponseDto;
   permissions: CollectionReceiptPermissionsResponseDto;
 }
 
@@ -16049,7 +16550,7 @@ export interface CreateCollectionReceiptDto {
 }
 
 export interface SaveCollectionReceiptResponseDto {
-  receipt: CollectionReceiptResponseDto;
+  receipt: CollectionReceiptWithCwtReferencesResponseDto;
   permissions: CollectionReceiptPermissionsResponseDto;
   message: string;
 }
@@ -22777,6 +23278,12 @@ export interface PurchaseRequestResponseDto {
   deliveryAddress?: string | null;
   /** @nullable */
   deliveryLocation?: string | null;
+  /** @nullable */
+  requestorPartyId?: string | null;
+  /** @nullable */
+  requestorCode?: string | null;
+  /** @nullable */
+  requestorName?: string | null;
   partialDelivery: boolean;
   vatInclusive: boolean;
   /** @nullable */
@@ -22829,6 +23336,24 @@ export interface PurchaseRequestTypeResponseDto {
 
 export interface PurchaseRequestTypesResponseDto {
   purchaseTypes: PurchaseRequestTypeResponseDto[];
+}
+
+export interface PurchaseRequestRequestorResponseDto {
+  /**
+     * Employee Party ID; null when the user has no employee record.
+     * @nullable
+     */
+  partyId?: string | null;
+  /** @nullable */
+  partyCode?: string | null;
+  /** @nullable */
+  partyName?: string | null;
+}
+
+export interface PurchaseRequestRequestorContextResponseDto {
+  /** Whether the signed-in user may pick another employee as Requestor. */
+  allowRequestorOverride: boolean;
+  defaultRequestor: PurchaseRequestRequestorResponseDto;
 }
 
 export interface PurchaseRequestContainerResponseDto {
@@ -22921,10 +23446,17 @@ export interface CreatePurchaseRequestDto {
      */
   deliveryAddress?: string | null;
   /**
+     * Legacy field; no longer shown on the form.
+     * @deprecated
      * @maxLength 255
      * @nullable
      */
   deliveryLocation?: string | null;
+  /**
+     * Requestor employee Party ID. Omit to keep the saved Requestor on update; null or omitted on create uses the signed-in user. Another employee needs the Allow Requestor override module setting.
+     * @nullable
+     */
+  requestorPartyId?: string | null;
   partialDelivery?: boolean;
   vatInclusive?: boolean;
   /** @nullable */
@@ -23002,10 +23534,17 @@ export interface UpdatePurchaseRequestDto {
      */
   deliveryAddress?: string | null;
   /**
+     * Legacy field; no longer shown on the form.
+     * @deprecated
      * @maxLength 255
      * @nullable
      */
   deliveryLocation?: string | null;
+  /**
+     * Requestor employee Party ID. Omit to keep the saved Requestor on update; null or omitted on create uses the signed-in user. Another employee needs the Allow Requestor override module setting.
+     * @nullable
+     */
+  requestorPartyId?: string | null;
   partialDelivery?: boolean;
   vatInclusive?: boolean;
   /** @nullable */
@@ -23060,6 +23599,20 @@ export const UpdatePurchaseRequestStatusDtoStatus = {
 
 export interface UpdatePurchaseRequestStatusDto {
   status: UpdatePurchaseRequestStatusDtoStatus;
+}
+
+export interface SavePurchaseRequestSettingsDto {
+  /** Allow users to pick a Requestor other than themselves on a Purchase Request. */
+  allowRequestorOverride: boolean;
+  /**
+     * Branch override; omit for the company default.
+     * @minimum 1
+     */
+  branchUnitId?: number;
+}
+
+export interface SavePurchaseRequestSettingsResponseDto {
+  purchaseRequest: PurchaseRequestSettingsResponseDto;
 }
 
 export interface PurchaseOrderCopyFromCandidateDetailDto {
@@ -23566,6 +24119,212 @@ export interface UpdatePurchaseOrderDto {
   items?: PurchaseOrderItemDto[];
 }
 
+export interface PurchaseJournalLineDto {
+  /**
+     * Client row id, echoed back for UI row tracking.
+     * @maxLength 80
+     * @nullable
+     */
+  id?: string | null;
+  /**
+     * Posting account code
+     * @maxLength 20
+     */
+  accountCode: string;
+  /**
+     * @maxLength 250
+     * @nullable
+     */
+  accountTitle?: string | null;
+  /** @minimum 0 */
+  debit: number;
+  /** @minimum 0 */
+  credit: number;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  partyCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  partyName?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  vatType?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  atcCode?: string | null;
+  /**
+     * Responsibility center name
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  particulars?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  refNo?: string | null;
+}
+
+export interface CreatePurchaseJournalDto {
+  /** Keep the purchase journal in Draft status. */
+  saveAsDraft?: boolean;
+  /** @minimum 1 */
+  branchUnitId?: number;
+  /**
+     * Required only when PJ numbering is manual.
+     * @maxLength 80
+     * @nullable
+     */
+  transNo?: string | null;
+  journalDate: string;
+  /** @nullable */
+  postingDate?: string | null;
+  /**
+     * Supplier party code
+     * @maxLength 80
+     */
+  partyCode: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  supplierAddress?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  supplierTin?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  invoiceNo?: string | null;
+  /** @nullable */
+  invoiceDate?: string | null;
+  /**
+     * PO / RR reference
+     * @maxLength 80
+     * @nullable
+     */
+  referenceNo?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  terms?: string | null;
+  /** @nullable */
+  dueDate?: string | null;
+  /**
+     * @maxLength 10
+     * @nullable
+     */
+  currency?: string | null;
+  /** @minimum 0 */
+  exchangeRate?: number;
+  /** @nullable */
+  responsibilityCenterId?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  lines: PurchaseJournalLineDto[];
+}
+
+export interface UpdatePurchaseJournalDto {
+  /** Keep the purchase journal in Draft status. */
+  saveAsDraft?: boolean;
+  /** @minimum 1 */
+  branchUnitId?: number;
+  /**
+     * Required only when PJ numbering is manual.
+     * @maxLength 80
+     * @nullable
+     */
+  transNo?: string | null;
+  journalDate?: string;
+  /** @nullable */
+  postingDate?: string | null;
+  /**
+     * Supplier party code
+     * @maxLength 80
+     */
+  partyCode?: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  supplierAddress?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  supplierTin?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  invoiceNo?: string | null;
+  /** @nullable */
+  invoiceDate?: string | null;
+  /**
+     * PO / RR reference
+     * @maxLength 80
+     * @nullable
+     */
+  referenceNo?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  terms?: string | null;
+  /** @nullable */
+  dueDate?: string | null;
+  /**
+     * @maxLength 10
+     * @nullable
+     */
+  currency?: string | null;
+  /** @minimum 0 */
+  exchangeRate?: number;
+  /** @nullable */
+  responsibilityCenterId?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  lines?: PurchaseJournalLineDto[];
+}
+
+export type UpdatePurchaseJournalStatusDtoStatus = typeof UpdatePurchaseJournalStatusDtoStatus[keyof typeof UpdatePurchaseJournalStatusDtoStatus];
+
+
+export const UpdatePurchaseJournalStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface UpdatePurchaseJournalStatusDto {
+  status: UpdatePurchaseJournalStatusDtoStatus;
+}
+
 export type AuthControllerGoogleAuthV1Params = {
 mode?: unknown;
 };
@@ -23598,6 +24357,10 @@ export type ModuleSystemsControllerListAvailableModulesV1Params = {
  * @maxLength 32
  */
 system?: string;
+};
+
+export type MasterAnnouncementsControllerListV1Params = {
+state?: AnnouncementDerivedState;
 };
 
 export type MasterDefaultRolesControllerListDefaultRolesV1Params = {
@@ -23644,6 +24407,7 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
+
 export type FormSignatoriesControllerResolveV1Params = {
 unitId: number;
 moduleCodes: string;
@@ -24002,6 +24766,58 @@ export const TermsMaintenanceControllerFindOptionsV1IncludeHours = {
 export type CurrencyDenominationControllerListV1Params = {
 currencyCode?: string;
 };
+
+export type VehicleTypeControllerFindAllV1Params = {
+/**
+ * Search vehicle type code, name, or description
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Vehicle type status filter
+ */
+status?: VehicleTypeControllerFindAllV1Status;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Items per page
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+sortBy?: VehicleTypeControllerFindAllV1SortBy;
+sortDirection?: VehicleTypeControllerFindAllV1SortDirection;
+};
+
+export type VehicleTypeControllerFindAllV1Status = typeof VehicleTypeControllerFindAllV1Status[keyof typeof VehicleTypeControllerFindAllV1Status];
+
+
+export const VehicleTypeControllerFindAllV1Status = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export type VehicleTypeControllerFindAllV1SortBy = typeof VehicleTypeControllerFindAllV1SortBy[keyof typeof VehicleTypeControllerFindAllV1SortBy];
+
+
+export const VehicleTypeControllerFindAllV1SortBy = {
+  code: 'code',
+  name: 'name',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type VehicleTypeControllerFindAllV1SortDirection = typeof VehicleTypeControllerFindAllV1SortDirection[keyof typeof VehicleTypeControllerFindAllV1SortDirection];
+
+
+export const VehicleTypeControllerFindAllV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
 
 export type ProjectMaintenanceControllerFindAllV1Params = {
 /**
@@ -24443,9 +25259,9 @@ export type PartyMaintenanceControllerFindAllV1PartyType = typeof PartyMaintenan
 
 
 export const PartyMaintenanceControllerFindAllV1PartyType = {
-  EMPLOYEE: 'EMPLOYEE',
   VENDOR: 'VENDOR',
   CUSTOMER: 'CUSTOMER',
+  EMPLOYEE: 'EMPLOYEE',
   MEMBER: 'MEMBER',
 } as const;
 
@@ -27740,6 +28556,14 @@ export const BillingControllerFindOneV1SortDirection = {
   desc: 'desc',
 } as const;
 
+export type SalesInvoiceControllerGetNumberRegisterV1Params = {
+/**
+ * Branch whose SI series is listed.
+ * @minimum 1
+ */
+branchUnitId: number;
+};
+
 export type OfficialReceiptControllerFindAllV1Params = {
 /**
  * @minimum 1
@@ -29412,6 +30236,18 @@ limit?: number;
  */
 branchUnitId?: number;
 search?: string;
+/**
+ * Filter by Requestor employee Party ID.
+ */
+requestorPartyId?: string;
+/**
+ * Filter by Requestor code or name (contains).
+ */
+requestor?: string;
+};
+
+export type PurchaseRequestControllerGetRequestorContextV1Params = {
+branchUnitId?: number;
 };
 
 export type PurchaseRequestControllerGetAuditTrailV1Params = {
@@ -29484,214 +30320,35 @@ page?: number;
 limit?: number;
 };
 
-export interface WarehouseStockItemResponseDto {
-  id: string;
-  warehouseId: string;
-  warehouseCode: string;
-  warehouseName: string;
-  itemId: string;
-  itemCode: string;
-  itemName: string;
-  category: string;
-  uom: string;
-  unitCost: number;
-  onHand: number;
-  openingQuantity: number;
-  deliveredQuantity: number;
-  onHandExact: string;
-}
-
-export interface WarehouseStockMovementResponseDto {
-  id: string;
-  warehouseId: string;
-  itemId: string;
-  date: string;
-  referenceNumber: string;
-  quantityOut: number;
-  quantityOutExact: string;
-  balance: number;
-}
-
-export interface WarehouseStockItemOptionResponseDto {
-  id: string;
-  code: string;
-  name: string;
-}
-
-export interface WarehouseStockResponseDto {
-  stocks: WarehouseStockItemResponseDto[];
-  movements: WarehouseStockMovementResponseDto[];
-  canEditOpening: boolean;
-  itemOptions: WarehouseStockItemOptionResponseDto[];
-}
-
-export type VehicleTypeResponseDtoStatus = typeof VehicleTypeResponseDtoStatus[keyof typeof VehicleTypeResponseDtoStatus];
-
-
-export const VehicleTypeResponseDtoStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export interface VehicleTypeResponseDto {
-  id: string;
-  code: string;
-  name: string;
-  description: string;
-  status: VehicleTypeResponseDtoStatus;
-  /** @nullable */
-  createdBy: string | null;
-  createdAt: string;
-  /** @nullable */
-  updatedBy: string | null;
-  /** @nullable */
-  updatedAt: string | null;
-}
-
-export interface VehicleTypeStatisticsResponseDto {
-  totalVehicleTypes: number;
-  activeVehicleTypes: number;
-  inactiveVehicleTypes: number;
-}
-
-export interface VehicleTypePaginationResponseDto {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface VehicleTypePermissionsResponseDto {
-  canView: boolean;
-  canCreate: boolean;
-  canUpdate: boolean;
-  canExport: boolean;
-}
-
-export interface VehicleTypeListResponseDto {
-  vehicleTypes: VehicleTypeResponseDto[];
-  statistics: VehicleTypeStatisticsResponseDto;
-  pagination: VehicleTypePaginationResponseDto;
-  permissions: VehicleTypePermissionsResponseDto;
-}
-
-export interface VehicleTypeOptionResponseDto {
-  id: string;
-  code: string;
-  name: string;
-}
-
-export interface VehicleTypeOptionsResponseDto {
-  vehicleTypes: VehicleTypeOptionResponseDto[];
-}
-
-export interface VehicleTypeContainerResponseDto {
-  vehicleType: VehicleTypeResponseDto;
-  permissions: VehicleTypePermissionsResponseDto;
-}
-
-export type CreateVehicleTypeDtoStatus = typeof CreateVehicleTypeDtoStatus[keyof typeof CreateVehicleTypeDtoStatus];
-
-
-export const CreateVehicleTypeDtoStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export interface CreateVehicleTypeDto {
-  /** @maxLength 50 */
-  code: string;
-  /** @maxLength 150 */
-  name: string;
-  /** @maxLength 500 */
-  description?: string;
-  status?: CreateVehicleTypeDtoStatus;
-}
-
-export interface SaveVehicleTypeResponseDto {
-  message: string;
-  vehicleType: VehicleTypeResponseDto;
-}
-
-export type UpdateVehicleTypeDtoStatus = typeof UpdateVehicleTypeDtoStatus[keyof typeof UpdateVehicleTypeDtoStatus];
-
-
-export const UpdateVehicleTypeDtoStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export interface UpdateVehicleTypeDto {
-  /** @maxLength 50 */
-  code?: string;
-  /** @maxLength 150 */
-  name?: string;
-  /** @maxLength 500 */
-  description?: string;
-  status?: UpdateVehicleTypeDtoStatus;
-}
-
-export type UpdateVehicleTypeStatusDtoStatus = typeof UpdateVehicleTypeStatusDtoStatus[keyof typeof UpdateVehicleTypeStatusDtoStatus];
-
-
-export const UpdateVehicleTypeStatusDtoStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export interface UpdateVehicleTypeStatusDto {
-  status: UpdateVehicleTypeStatusDtoStatus;
-}
-
-export type VehicleTypeControllerFindAllV1Params = {
+export type PurchaseJournalControllerFindAllV1Params = {
 /**
- * Search vehicle type code, name, or description
- * @maxLength 120
- */
-search?: string;
-/**
- * Vehicle type status filter
- */
-status?: VehicleTypeControllerFindAllV1Status;
-/**
- * Page number
  * @minimum 1
  */
 page?: number;
 /**
- * Items per page
  * @minimum 1
- * @maximum 500
  */
 limit?: number;
-sortBy?: VehicleTypeControllerFindAllV1SortBy;
-sortDirection?: VehicleTypeControllerFindAllV1SortDirection;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+search?: string;
 };
 
-export type VehicleTypeControllerFindAllV1Status = typeof VehicleTypeControllerFindAllV1Status[keyof typeof VehicleTypeControllerFindAllV1Status];
-
-
-export const VehicleTypeControllerFindAllV1Status = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export type VehicleTypeControllerFindAllV1SortBy = typeof VehicleTypeControllerFindAllV1SortBy[keyof typeof VehicleTypeControllerFindAllV1SortBy];
-
-
-export const VehicleTypeControllerFindAllV1SortBy = {
-  code: 'code',
-  name: 'name',
-  status: 'status',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-} as const;
-
-export type VehicleTypeControllerFindAllV1SortDirection = typeof VehicleTypeControllerFindAllV1SortDirection[keyof typeof VehicleTypeControllerFindAllV1SortDirection];
-
-
-export const VehicleTypeControllerFindAllV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
+export type PurchaseJournalControllerSuggestTransactionNumberV1Params = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ */
+limit?: number;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+search?: string;
+};
 

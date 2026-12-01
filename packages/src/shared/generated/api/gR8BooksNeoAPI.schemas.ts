@@ -740,6 +740,39 @@ export interface WorkspaceBillingPaymentItemResponseDto {
   provider: string | null;
   /** @nullable */
   providerReference: string | null;
+  /** Sum of SUCCEEDED and PENDING refunds on this payment. */
+  refundedInCents: number;
+  /** Amount still refundable. Always 0 for paid-invoice fallback rows (their id is an invoice id). */
+  refundableInCents: number;
+}
+
+export type WorkspaceBillingBillableUnitResponseDtoType = typeof WorkspaceBillingBillableUnitResponseDtoType[keyof typeof WorkspaceBillingBillableUnitResponseDtoType];
+
+
+export const WorkspaceBillingBillableUnitResponseDtoType = {
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+} as const;
+
+export interface WorkspaceBillingBillableUnitResponseDto {
+  id: number;
+  name: string;
+  type: WorkspaceBillingBillableUnitResponseDtoType;
+}
+
+export type MembershipRole = typeof MembershipRole[keyof typeof MembershipRole];
+
+
+export const MembershipRole = {
+  ADMIN: 'ADMIN',
+  USER: 'USER',
+} as const;
+
+export interface WorkspaceBillingMemberResponseDto {
+  userId: number;
+  name: string;
+  email: string;
+  role: MembershipRole;
 }
 
 export type WorkspaceBillingCompanySubscriptionItemResponseDtoStatus = typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus[keyof typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus];
@@ -804,12 +837,18 @@ export interface WorkspaceBillingCompanySubscriptionItemResponseDto {
   openAddOnDueInCents: number;
   invoices: WorkspaceBillingInvoiceItemResponseDto[];
   payments: WorkspaceBillingPaymentItemResponseDto[];
+  /** Active branches and satellites. */
+  billableUnits: WorkspaceBillingBillableUnitResponseDto[];
+  /** Non-removed company members. */
+  members: WorkspaceBillingMemberResponseDto[];
 }
 
 export interface WorkspaceBillingSubscriptionsResponseDto {
   summary: WorkspaceBillingSubscriptionSummaryResponseDto;
   companies: WorkspaceBillingCompanySubscriptionItemResponseDto[];
   paymentMethods: WorkspaceBillingPaymentMethodItemResponseDto[];
+  /** True when the caller may refund payments (SUPER_ADMIN only). */
+  canRefund: boolean;
 }
 
 export type UpdateWorkspaceBillingPaymentMethodDtoBillingMode = typeof UpdateWorkspaceBillingPaymentMethodDtoBillingMode[keyof typeof UpdateWorkspaceBillingPaymentMethodDtoBillingMode];
@@ -832,6 +871,24 @@ export interface UpdateWorkspaceBillingPaymentMethodDto {
   expMonth?: number;
   /** @minimum 2000 */
   expYear?: number;
+}
+
+export type CreateBillingRefundDtoReason = typeof CreateBillingRefundDtoReason[keyof typeof CreateBillingRefundDtoReason];
+
+
+export const CreateBillingRefundDtoReason = {
+  DUPLICATE: 'DUPLICATE',
+  FRAUDULENT: 'FRAUDULENT',
+  REQUESTED_BY_CUSTOMER: 'REQUESTED_BY_CUSTOMER',
+  OTHERS: 'OTHERS',
+} as const;
+
+export interface CreateBillingRefundDto {
+  /** @minimum 1 */
+  amountInCents: number;
+  reason: CreateBillingRefundDtoReason;
+  /** @maxLength 255 */
+  notes?: string;
 }
 
 export interface WorkspaceAvailableEmployeePartyResponseDto {
@@ -9222,6 +9279,8 @@ export interface ApprovalTransactionResponseDto {
 
 export interface ApprovalTransactionsResponseDto {
   transactions: ApprovalTransactionResponseDto[];
+  /** Whether the current user can monitor all company approval transactions. */
+  canMonitorAll?: boolean;
   /** Completed approval transactions retained for history views. */
   historyTransactions?: ApprovalTransactionResponseDto[];
 }

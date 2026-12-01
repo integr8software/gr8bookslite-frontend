@@ -162,10 +162,12 @@ export function useBillingInvoiceActionForm(
   }, [mode, numberSuggestionQuery.data?.transactionNo]);
 
   // Journal accounts come from master data (customer AR, Tax Maintenance VAT, Sales Discount, revenue).
-  // Re-resolve when they load or the customer changes; view mode keeps the saved journal.
+  // Re-resolve when they load or the customer changes on a new invoice. A saved invoice (edit or view)
+  // keeps its journal: opening the edit form must not replace the saved accounts with today's master data.
+  // Changing the customer or the lines still rebuilds the journal in updateField / updateLineEntries.
   const accountContext = useBillingInvoiceAccountContext(values.code);
   useEffect(() => {
-    if (mode === "view") return;
+    if (mode !== "add") return;
     setValues((current) => {
       const hasAmounts = current.lineEntries.some((line) => parseMoneyNumberInput(line.grossAmount) > 0);
       // A saved invoice keeps its journal until its lines change.

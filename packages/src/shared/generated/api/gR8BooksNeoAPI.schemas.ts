@@ -2941,6 +2941,10 @@ export interface ActiveAnnouncementsResponseDto {
   announcements: ActiveAnnouncementDto[];
 }
 
+export interface AnnouncementMessageResponseDto {
+  message: string;
+}
+
 export interface MasterDefaultRoleModuleItemDto {
   moduleCode: string;
   canView: boolean;

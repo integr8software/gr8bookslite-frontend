@@ -25,7 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  ActiveAnnouncementsResponseDto
+  ActiveAnnouncementsResponseDto,
+  AnnouncementMessageResponseDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/frontend/shared/services/api/OrvalApiClient';
@@ -151,7 +152,7 @@ export const announcementsControllerReadV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<AnnouncementMessageResponseDto>(
       {url: `/api/v1/announcements/${id}/read`, method: 'PATCH', signal
     },
       options);
@@ -212,7 +213,7 @@ export const announcementsControllerAcknowledgeV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<AnnouncementMessageResponseDto>(
       {url: `/api/v1/announcements/${id}/acknowledge`, method: 'PATCH', signal
     },
       options);

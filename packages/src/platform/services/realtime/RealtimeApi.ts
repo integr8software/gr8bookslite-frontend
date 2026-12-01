@@ -1,8 +1,8 @@
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
-import type { RealtimeTicketResponse } from "@gr8books/frontend/platform/types/realtime/RealtimeTypes";
+import type { RealtimeTicketResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
 export async function GetRealtimeTicket() {
-  const response = await ApiClient.post<RealtimeTicketResponse>("/realtime/ticket");
+  const response = await ApiClient.post<RealtimeTicketResponseDto>("/realtime/ticket");
 
   return response.data.ticket;
 }

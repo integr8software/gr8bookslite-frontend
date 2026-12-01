@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { RealtimeEnabled, RealtimeEvents } from "@gr8books/frontend/platform/constants/realtime/RealtimeConstants";
+import { useActiveAnnouncements } from "@gr8books/frontend/platform/hooks/app-shell/useActiveAnnouncements";
+import { useRealtimeConnection } from "@gr8books/frontend/platform/hooks/realtime/useRealtimeConnection";
+import { useRealtimeInvalidate } from "@gr8books/frontend/platform/hooks/realtime/useRealtimeInvalidate";
 import { useApprovalAlertStore } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalAlertStore";
 import {
   GetApprovalOutcomeNotifications,
@@ -51,6 +55,7 @@ import {
 } from "@gr8books/frontend/platform/data/app-shell/main-layout/sidebar/SidebarNavigationData";
 import { MainLayoutDefaultSubscription } from "@gr8books/frontend/platform/data/app-shell/main-layout/MainLayoutDefaults";
 import {
+  getAnnouncementNotifications,
   getApprovalNotifications,
   getApprovalOutcomeNotifications,
 } from "@gr8books/frontend/platform/data/app-shell/main-layout/NotificationData";
@@ -217,9 +222,17 @@ export function useMainLayout() {
     queryFn: GetApprovalOutcomeNotifications,
     enabled: Boolean(accessToken) && isAuthSessionReady && storedActiveCompanyId !== null,
     placeholderData: [],
-    refetchInterval: 60_000,
+    refetchInterval: RealtimeEnabled ? 300_000 : 60_000,
     retry: false,
   });
+  useRealtimeConnection(storedActiveCompanyId, Boolean(accessToken) && isAuthSessionReady);
+  useRealtimeInvalidate(RealtimeEvents.notificationsChanged, ApprovalManagementQueryKeys.notifications(storedActiveCompanyId));
+  useRealtimeInvalidate(RealtimeEvents.approvalsChanged, ApprovalManagementQueryKeys.transactions(storedActiveCompanyId));
+  const announcementState = useActiveAnnouncements(
+    storedActiveCompanyId,
+    Boolean(accessToken) && isAuthSessionReady && storedActiveCompanyId !== null,
+  );
+  const announcementRecords = announcementState.announcements;
   const {
     data: authProfile,
     error: authProfileError,
@@ -285,10 +298,11 @@ export function useMainLayout() {
     const outcomeNotifications = getApprovalOutcomeNotifications(approvalOutcomeNotificationsQuery.data ?? []);
     setApprovalTransactions(transactions);
     setNotifications((current) => [
+      ...getAnnouncementNotifications(announcementRecords),
       ...outcomeNotifications,
       ...getApprovalNotifications(transactions, current),
     ]);
-  }, [approvalOutcomeNotificationsQuery.data, approvalTransactionsQuery.data, setApprovalTransactions]);
+  }, [announcementRecords, approvalOutcomeNotificationsQuery.data, approvalTransactionsQuery.data, setApprovalTransactions]);
   const query = queryState.pathname === pathname ? queryState.value : "";
   const isSearchOpen = searchOpenPath === pathname;
   const isNotificationsOpen = notificationsOpenPath === pathname;
@@ -913,7 +927,9 @@ export function useMainLayout() {
     setNotifications((current) =>
       current.map((notification) => (notification.id === notificationId ? { ...notification, isRead: true } : notification)),
     );
-    if (notificationId.startsWith("approval-outcome-")) {
+    if (notificationId.startsWith("announcement-")) {
+      announcementState.markRead(notificationId.slice("announcement-".length));
+    } else if (notificationId.startsWith("approval-outcome-")) {
       const persistedId = notificationId.slice("approval-outcome-".length);
       void MarkApprovalOutcomeNotificationRead(persistedId)
         .then(() => queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.notifications(storedActiveCompanyId) }))
@@ -923,12 +939,14 @@ export function useMainLayout() {
 
   function markAllNotificationsAsRead() {
     setNotifications((current) => current.map((notification) => ({ ...notification, isRead: true })));
+    announcementRecords.filter((announcement) => !announcement.isRead).forEach((announcement) => announcementState.markRead(announcement.id));
     void MarkAllApprovalOutcomeNotificationsRead()
       .then(() => queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.notifications(storedActiveCompanyId) }))
       .catch(() => undefined);
   }
 
   return {
+    announcementState,
     activeHref: pathname,
     activeNavigationScope,
     availableCompanies,

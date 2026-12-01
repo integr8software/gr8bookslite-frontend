@@ -2763,6 +2763,188 @@ export interface MasterAddOnCompanyGrantResponseDto {
   addOnId: number;
 }
 
+export type AnnouncementDerivedState = typeof AnnouncementDerivedState[keyof typeof AnnouncementDerivedState];
+
+
+export const AnnouncementDerivedState = {
+  DRAFT: 'DRAFT',
+  SCHEDULED: 'SCHEDULED',
+  LIVE: 'LIVE',
+  EXPIRED: 'EXPIRED',
+  ARCHIVED: 'ARCHIVED',
+} as const;
+
+export type MasterAnnouncementResponseDtoSeverity = typeof MasterAnnouncementResponseDtoSeverity[keyof typeof MasterAnnouncementResponseDtoSeverity];
+
+
+export const MasterAnnouncementResponseDtoSeverity = {
+  INFO: 'INFO',
+  WARNING: 'WARNING',
+  CRITICAL: 'CRITICAL',
+} as const;
+
+export type MasterAnnouncementResponseDtoCompanyScope = typeof MasterAnnouncementResponseDtoCompanyScope[keyof typeof MasterAnnouncementResponseDtoCompanyScope];
+
+
+export const MasterAnnouncementResponseDtoCompanyScope = {
+  ALL: 'ALL',
+  SELECTED: 'SELECTED',
+} as const;
+
+export type MasterAnnouncementResponseDtoRecipientScope = typeof MasterAnnouncementResponseDtoRecipientScope[keyof typeof MasterAnnouncementResponseDtoRecipientScope];
+
+
+export const MasterAnnouncementResponseDtoRecipientScope = {
+  ALL_ACCOUNTS: 'ALL_ACCOUNTS',
+  ADMINS_ONLY: 'ADMINS_ONLY',
+} as const;
+
+export type MasterAnnouncementResponseDtoStatus = typeof MasterAnnouncementResponseDtoStatus[keyof typeof MasterAnnouncementResponseDtoStatus];
+
+
+export const MasterAnnouncementResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED',
+  ARCHIVED: 'ARCHIVED',
+} as const;
+
+export interface MasterAnnouncementResponseDto {
+  id: string;
+  title: string;
+  body: string;
+  severity: MasterAnnouncementResponseDtoSeverity;
+  companyScope: MasterAnnouncementResponseDtoCompanyScope;
+  recipientScope: MasterAnnouncementResponseDtoRecipientScope;
+  companyIds: number[];
+  status: MasterAnnouncementResponseDtoStatus;
+  state: AnnouncementDerivedState;
+  /** @nullable */
+  publishAt: string | null;
+  expiresAt: string;
+  createdAt: string;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export type CreateMasterAnnouncementDtoSeverity = typeof CreateMasterAnnouncementDtoSeverity[keyof typeof CreateMasterAnnouncementDtoSeverity];
+
+
+export const CreateMasterAnnouncementDtoSeverity = {
+  INFO: 'INFO',
+  WARNING: 'WARNING',
+  CRITICAL: 'CRITICAL',
+} as const;
+
+export type CreateMasterAnnouncementDtoCompanyScope = typeof CreateMasterAnnouncementDtoCompanyScope[keyof typeof CreateMasterAnnouncementDtoCompanyScope];
+
+
+export const CreateMasterAnnouncementDtoCompanyScope = {
+  ALL: 'ALL',
+  SELECTED: 'SELECTED',
+} as const;
+
+export type CreateMasterAnnouncementDtoRecipientScope = typeof CreateMasterAnnouncementDtoRecipientScope[keyof typeof CreateMasterAnnouncementDtoRecipientScope];
+
+
+export const CreateMasterAnnouncementDtoRecipientScope = {
+  ALL_ACCOUNTS: 'ALL_ACCOUNTS',
+  ADMINS_ONLY: 'ADMINS_ONLY',
+} as const;
+
+export interface CreateMasterAnnouncementDto {
+  /** @maxLength 160 */
+  title: string;
+  /**
+     * Plain text, no HTML.
+     * @maxLength 2000
+     */
+  body: string;
+  severity: CreateMasterAnnouncementDtoSeverity;
+  companyScope: CreateMasterAnnouncementDtoCompanyScope;
+  recipientScope: CreateMasterAnnouncementDtoRecipientScope;
+  /** Required (at least one) when companyScope is SELECTED. */
+  companyIds?: number[];
+  /** ISO 8601 datetime (UTC). */
+  expiresAt: string;
+}
+
+export type UpdateMasterAnnouncementDtoSeverity = typeof UpdateMasterAnnouncementDtoSeverity[keyof typeof UpdateMasterAnnouncementDtoSeverity];
+
+
+export const UpdateMasterAnnouncementDtoSeverity = {
+  INFO: 'INFO',
+  WARNING: 'WARNING',
+  CRITICAL: 'CRITICAL',
+} as const;
+
+export type UpdateMasterAnnouncementDtoCompanyScope = typeof UpdateMasterAnnouncementDtoCompanyScope[keyof typeof UpdateMasterAnnouncementDtoCompanyScope];
+
+
+export const UpdateMasterAnnouncementDtoCompanyScope = {
+  ALL: 'ALL',
+  SELECTED: 'SELECTED',
+} as const;
+
+export type UpdateMasterAnnouncementDtoRecipientScope = typeof UpdateMasterAnnouncementDtoRecipientScope[keyof typeof UpdateMasterAnnouncementDtoRecipientScope];
+
+
+export const UpdateMasterAnnouncementDtoRecipientScope = {
+  ALL_ACCOUNTS: 'ALL_ACCOUNTS',
+  ADMINS_ONLY: 'ADMINS_ONLY',
+} as const;
+
+export interface UpdateMasterAnnouncementDto {
+  /** @maxLength 160 */
+  title?: string;
+  /**
+     * Plain text, no HTML.
+     * @maxLength 2000
+     */
+  body?: string;
+  severity?: UpdateMasterAnnouncementDtoSeverity;
+  companyScope?: UpdateMasterAnnouncementDtoCompanyScope;
+  recipientScope?: UpdateMasterAnnouncementDtoRecipientScope;
+  /** Required (at least one) when companyScope is SELECTED. */
+  companyIds?: number[];
+  /** ISO 8601 datetime (UTC). */
+  expiresAt?: string;
+  /** Only for a published announcement; a draft gets publishAt from publish. */
+  publishAt?: string;
+}
+
+export interface PublishMasterAnnouncementDto {
+  /** ISO 8601 datetime; defaults to now. A past value means live immediately. */
+  publishAt?: string;
+}
+
+export type ActiveAnnouncementDtoSeverity = typeof ActiveAnnouncementDtoSeverity[keyof typeof ActiveAnnouncementDtoSeverity];
+
+
+export const ActiveAnnouncementDtoSeverity = {
+  INFO: 'INFO',
+  WARNING: 'WARNING',
+  CRITICAL: 'CRITICAL',
+} as const;
+
+export interface ActiveAnnouncementDto {
+  id: string;
+  title: string;
+  body: string;
+  severity: ActiveAnnouncementDtoSeverity;
+  publishAt: string;
+  expiresAt: string;
+  isRead: boolean;
+  isAcknowledged: boolean;
+}
+
+export interface ActiveAnnouncementsResponseDto {
+  announcements: ActiveAnnouncementDto[];
+}
+
+export interface AnnouncementMessageResponseDto {
+  message: string;
+}
+
 export interface MasterDefaultRoleModuleItemDto {
   moduleCode: string;
   canView: boolean;
@@ -2927,6 +3109,13 @@ export type SaveTablePreferenceDtoConfiguration = { [key: string]: unknown };
 
 export interface SaveTablePreferenceDto {
   configuration: SaveTablePreferenceDtoConfiguration;
+}
+
+export interface RealtimeTicketResponseDto {
+  /** Short-lived JWT for the Socket.IO handshake `auth.ticket`. */
+  ticket: string;
+  /** Ticket lifetime in seconds. */
+  expiresIn: number;
 }
 
 export interface ItemSupplierResponseDto {
@@ -26378,6 +26567,10 @@ export type ModuleSystemsControllerListAvailableModulesV1Params = {
  * @maxLength 32
  */
 system?: string;
+};
+
+export type MasterAnnouncementsControllerListV1Params = {
+state?: AnnouncementDerivedState;
 };
 
 export type MasterDefaultRolesControllerListDefaultRolesV1Params = {

@@ -1,3 +1,5 @@
+import type { ActiveAnnouncementDtoSeverity } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+
 export type MainAccessAction = "view" | "add" | "edit" | "delete" | "cancel" | "uncancel";
 
 export type MainAccessKey =
@@ -218,9 +220,11 @@ export type MainNotification = {
   id: string;
   title: string;
   body: string;
-  href: string;
+  href?: string;
   time: string;
   isRead: boolean;
+  tag?: "Announcement";
+  severity?: ActiveAnnouncementDtoSeverity;
 };
 
 export type MainDashboardWidget = {

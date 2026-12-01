@@ -240,8 +240,9 @@ function mapWorkspaceBillingPaymentRecord(
 		paymentReference: payment.paymentReference,
 		provider: payment.provider,
 		providerReference: payment.providerReference,
-		refundableAmount: centsToCurrencyAmount(payment.refundableInCents ?? 0),
-		refundedAmount: centsToCurrencyAmount(payment.refundedInCents ?? 0),
+		// Exact centavos (not whole pesos) so a full refund round-trips to refundableInCents.
+		refundableAmount: (payment.refundableInCents ?? 0) / 100,
+		refundedAmount: (payment.refundedInCents ?? 0) / 100,
 		status: normalizeRecordStatus(payment.status),
 	};
 }

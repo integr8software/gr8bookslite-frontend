@@ -350,7 +350,7 @@ export function useWorkspaceBillingSubscriptionPage() {
 			notes: input.notes,
 		});
 		await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
-		toast.success(`Refund of ${formatWorkspaceBillingCurrency(input.amount)} submitted.`);
+		toast.success(`Refund of PHP ${input.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} submitted.`);
 	}
 
 	// Cancelling an add-on deactivates a branch/satellite or removes a user, so company and user screens go stale too.

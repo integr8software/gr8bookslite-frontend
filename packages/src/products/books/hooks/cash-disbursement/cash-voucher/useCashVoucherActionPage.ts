@@ -1,5 +1,7 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { applyCashVoucherAssistantPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAssistantPrefillData";
+import { TakeAiAssistantCashVoucherPrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 
 import { isCashAdvanceReleaseEntry, isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 
@@ -178,10 +180,17 @@ export function useCashVoucherActionPage() {
   const returnLink = createVoucherActionReturnLink(searchParams.get("from"), recordId);
   const transactionCurrency = useTransactionCurrency();
 
+  // A CV opened from the AI chat starts with the payee, project, RC and detail lines it collected.
+  const [assistantPrefill] = useState(() =>
+    mode === CashVoucherFormModes.Add && searchParams.get("assistant") === "1" ? TakeAiAssistantCashVoucherPrefill() : null,
+  );
   const [values, setValues] = useState<CashVoucherFormValues>(() =>
-    createInitialCashVoucherFormValues({
-      mode,
-    }),
+    applyCashVoucherAssistantPrefill(
+      createInitialCashVoucherFormValues({
+        mode,
+      }),
+      assistantPrefill,
+    ),
   );
   const [errors, setErrors] = useState<CashVoucherFormErrors>({});
   const [pendingSubmitValues, setPendingSubmitValues] = useState<CashVoucherFormValues | null>(null);
@@ -2025,6 +2034,15 @@ export function useCashVoucherActionPage() {
   ];
 
   useCashProcessAssistantPrefill("CV", mode === CashVoucherFormModes.Add, setValues);
+
+  // Detail lines from the chat start as plain expense rows; once the cash and tax accounts load,
+  // add the generated accounting rows the same way the detail table does after an edit.
+  const assistantLinesSyncedRef = useRef(!assistantPrefill?.expenseLines?.length);
+  useEffect(() => {
+    if (assistantLinesSyncedRef.current || !defaultAccountsQuery.isFetched || !taxDefaultAccountOptionsQuery.isFetched) return;
+    assistantLinesSyncedRef.current = true;
+    updateField(CashVoucherLineEntriesField, createAutomaticEntriesForPayment(values.lineEntries));
+  });
   return {
     cashAdvanceReleaseGuard,
     discardDraft,

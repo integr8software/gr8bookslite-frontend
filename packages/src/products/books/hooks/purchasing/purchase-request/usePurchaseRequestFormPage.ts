@@ -16,6 +16,7 @@ import {
   enrichPurchaseRequestPrintRecord,
   emptyPurchaseRequestItem,
   PurchaseRequestMaterialPlanRecords,
+  parseLinkedPurchaseOrderNumbers,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";
 import type {
   PurchaseRequestFormErrors,
@@ -49,6 +50,10 @@ import {
   updatePurchaseRequest,
 } from "@gr8books/frontend/products/books/services/purchasing/purchase-request/PurchaseRequestApi";
 import { PurchaseRequestQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-request/PurchaseRequestQueryKeys";
+import { deletePurchaseOrder, fetchPurchaseOrders } from "@gr8books/frontend/products/books/services/purchasing/purchase-order/PurchaseOrderApi";
+import { PurchaseOrderQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-order/PurchaseOrderQueryKeys";
+import { isDiscardablePurchaseOrder } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
+import { showLinkedPurchaseOrderToast } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/form/PurchaseRequestLinkedOrderToast";
 import { openPurchaseRequestCustomizedReportPdf } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/reports/PurchaseRequestPdf";
 import {
   getNextPurchaseTransactionNumberPreview,
@@ -466,11 +471,49 @@ export function usePurchaseRequestFormPage() {
       releaseSubmitLock();
       return nextRequest.id;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save the purchase request. Please try again.");
+      const message = error instanceof Error ? error.message : "Could not save the purchase request. Please try again.";
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
+      if (!(await offerDiscardLinkedDraftOrders(message, saveAsDraft, navigateAfterSave))) {
+        toast.error(message);
+      }
       return undefined;
+    }
+  }
+
+  /**
+   * When a removed line is still referenced by Purchase Orders that are all unapproved (not Closed), show the error with a
+   * "Discard draft" action that deletes those drafts and retries the save. Returns false when not applicable.
+   */
+  async function offerDiscardLinkedDraftOrders(message: string, saveAsDraft: boolean, navigateAfterSave: boolean) {
+    const orderNos = parseLinkedPurchaseOrderNumbers(message);
+    if (orderNos.length === 0) return false;
+
+    try {
+      const orders = await queryClient.fetchQuery({ queryKey: PurchaseOrderQueryKeys.orders(), queryFn: fetchPurchaseOrders });
+      const normalizedNos = orderNos.map((orderNo) => orderNo.toLowerCase());
+      const linkedOrders = orders.filter((order) => normalizedNos.includes(order.transNo.trim().toLowerCase()));
+      if (linkedOrders.length !== orderNos.length || linkedOrders.some((order) => !isDiscardablePurchaseOrder(order))) return false;
+
+      showLinkedPurchaseOrderToast({
+        message,
+        orderNos,
+        onDiscard: async () => {
+          try {
+            for (const order of linkedOrders) await deletePurchaseOrder(order.id);
+            await queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() });
+            toast.success(`Discarded Purchase Order ${orderNos.join(", ")}.`);
+          } catch (discardError) {
+            toast.error(discardError instanceof Error ? discardError.message : "Could not discard the draft Purchase Order.");
+            return;
+          }
+          await handleSubmit(saveAsDraft, navigateAfterSave);
+        },
+      });
+      return true;
+    } catch {
+      return false;
     }
   }
 

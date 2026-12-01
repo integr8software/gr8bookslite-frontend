@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Eye, Trash2 } from "lucide-react";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import {
   PurchaseRequestDownstreamWorkflowQueryParamKeys,
@@ -22,6 +22,9 @@ import {
 import { getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
+import { isCopyablePurchaseRequest } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
+import { getPurchaseRequestEditLockReason } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";
+import { isDiscardablePurchaseOrder } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import { ResponsibilityCenterInitialFormValues } from "@gr8books/frontend/products/books/data/financial-maintenance/responsibility-center/ResponsibilityCenterData";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { getDefaultPartyPurchaseType } from "@gr8books/frontend/products/books/data/party-management/PartyPurchaseTypeData";
@@ -125,6 +128,7 @@ function PurchaseRequestActionPageInner() {
         referenceMatches(voucher.voucherReferenceNo, `APV:${relatedApv.transactionNo}`)),
     );
   }, [cashVouchers, relatedApv, relatedDv, workflowDvId]);
+  const [pendingDiscardOrder, setPendingDiscardOrder] = useState<{ id: string; transNo: string } | null>(null);
   const referenceRows = useMemo<ModuleReferenceRow[]>(() => {
     const rows: ModuleReferenceRow[] = [];
 
@@ -134,6 +138,8 @@ function PurchaseRequestActionPageInner() {
         sourceModule: "Purchase Order",
         referenceDate: formatTransactionDisplayDate(relatedPurchaseOrder.documentDate),
         onView: () => router.push(`${PurchaseOrderHref}/view/${relatedPurchaseOrder.id}`),
+        // Only an unapproved (not Closed) PO can be discarded from here; it frees the PR lines it references.
+        ...(isDiscardablePurchaseOrder(relatedPurchaseOrder) ? { onDiscard: () => setPendingDiscardOrder(relatedPurchaseOrder) } : {}),
       });
     }
     if (relatedApv) {
@@ -265,6 +271,10 @@ function PurchaseRequestActionPageInner() {
           router.push(`${target.pathname}${target.search}`);
           return;
         }
+        if (!isCopyablePurchaseRequest(page.existingRequest)) {
+          toast.error(`${page.existingRequest.transNo} is not approved yet. Create the Purchase Order after it is approved.`);
+          return;
+        }
         const target = new URL(`${PurchaseOrderHref}/add?sourcePurchaseRequestId=${encodeURIComponent(page.existingRequest.id)}`, window.location.origin);
         for (const key of PurchaseRequestWorkflowQueryParamKeys) {
           const value = searchParams.get(key);
@@ -274,9 +284,11 @@ function PurchaseRequestActionPageInner() {
         return;
       }
 
+      // A newly saved request is For Approval, so it cannot be copied to a Purchase Order yet.
       const requestId = await page.handleSubmit(false, false);
       if (requestId) {
-        router.push(`${PurchaseOrderHref}/add?sourcePurchaseRequestId=${encodeURIComponent(requestId)}`);
+        toast("Purchase Request submitted for approval. Create the Purchase Order after it is approved.");
+        router.push(`${PurchaseRequestHref}/view/${requestId}`);
       }
       return;
     }
@@ -284,6 +296,9 @@ function PurchaseRequestActionPageInner() {
     if (step.href) router.push(step.href);
   }
   const recordedViewRef = useRef<string | null>(null);
+  const editLockReason = page.existingRequest
+    ? getPurchaseRequestEditLockReason(page.existingRequest, purchaseOrderStore.orders)
+    : undefined;
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
@@ -376,6 +391,14 @@ function PurchaseRequestActionPageInner() {
       });
   }, [page.existingRequest?.id, page.mode, queryClient]);
 
+  // Closed or already-copied requests open read-only instead of in edit mode.
+  useEffect(() => {
+    const requestId = page.existingRequest?.id;
+    if (page.mode !== "edit" || !requestId || !editLockReason) return;
+    toast.error(editLockReason);
+    router.replace(`${PurchaseRequestHref}/view/${requestId}`);
+  }, [editLockReason, page.existingRequest?.id, page.mode, router]);
+
   if (page.isQrPdfRequest) {
     return (
       <section role="status" className="mx-auto p-8 text-center text-darknavy">
@@ -446,6 +469,7 @@ function PurchaseRequestActionPageInner() {
   return (
     <section className="purchase-request-form-page grid gap-5">
       <PurchaseRequestFormHeader
+        canEdit={!editLockReason}
         existingRequestId={page.existingRequest?.id}
         isSubmitting={page.isSubmitting}
         mode={page.mode}
@@ -482,6 +506,15 @@ function PurchaseRequestActionPageInner() {
               : page.existingRequest?.id
                 ? `${PurchaseOrderHref}/add?sourcePurchaseRequestId=${encodeURIComponent(page.existingRequest.id)}`
                 : undefined,
+            // An unapproved PO can be discarded straight from the tracker to release the PR lines it references.
+            ...(relatedPurchaseOrder && isDiscardablePurchaseOrder(relatedPurchaseOrder)
+              ? {
+                  dropdownItems: [
+                    { type: "link" as const, label: "View Purchase Order", href: `${PurchaseOrderHref}/view/${relatedPurchaseOrder.id}`, icon: Eye },
+                    { type: "button" as const, label: "Discard Purchase Order", icon: Trash2, tone: "danger" as const, onSelect: () => setPendingDiscardOrder(relatedPurchaseOrder) },
+                  ],
+                }
+              : {}),
           },
           ...(relatedApv || workflowApvId
             ? [
@@ -606,6 +639,21 @@ function PurchaseRequestActionPageInner() {
         onConfirm={async () => {
           await page.handleSubmit(saveAsDraft);
           setIsSaveDialogOpen(false);
+        }}
+      />
+      <AppDialog
+        confirmLabel="Discard Purchase Order"
+        description={`This permanently deletes unapproved Purchase Order ${pendingDiscardOrder?.transNo ?? ""} and its lines, releasing the Purchase Request lines it references. This action cannot be undone.`}
+        iconTone="cancel"
+        isOpen={Boolean(pendingDiscardOrder)}
+        isPending={purchaseOrderStore.isMutating}
+        pendingLabel="Discarding..."
+        title="Discard purchase order?"
+        tone="danger"
+        onCancel={() => setPendingDiscardOrder(null)}
+        onConfirm={() => {
+          if (pendingDiscardOrder) purchaseOrderStore.deleteOrder(pendingDiscardOrder.id);
+          setPendingDiscardOrder(null);
         }}
       />
       <AppDialog

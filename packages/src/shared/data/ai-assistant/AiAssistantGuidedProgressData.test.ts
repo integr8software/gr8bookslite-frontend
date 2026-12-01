@@ -88,3 +88,21 @@ test("summary total notes when some items have no price, and is left out when no
 
   assert.doesNotMatch(formatAssistantGuidedSummary({ heading: "H", items: [{ description: "A" }], question: "Q" }), /total/);
 });
+
+test("PJ and CV trackers follow their own steps", () => {
+  const pj = getAssistantGuidedProgress({ document: "purchase_journal", step: "pj_lines", supplierName: "Acme", invoiceNo: "INV-9" });
+  assert.deepEqual(
+    pj?.stages.map((stage) => [stage.key, stage.status, stage.value]),
+    [
+      ["vendor", "done", "Acme"],
+      ["invoice", "done", "Invoice INV-9"],
+      ["responsibility_center", "done", "Skipped"],
+      ["lines", "current", undefined],
+    ],
+  );
+
+  const cv = getAssistantGuidedProgress({ document: "cash_voucher", step: "project", partyName: "Juan" });
+  assert.equal(cv?.title, "Cash Voucher (CV)");
+  assert.deepEqual(cv?.stages.map((stage) => stage.status), ["done", "current", "todo", "todo"]);
+  assert.equal(getAssistantGuidedProgress({ document: "cash_voucher", step: "dv_payment_method" }), null);
+});

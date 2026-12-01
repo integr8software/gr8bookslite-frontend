@@ -35,7 +35,23 @@ export function createPurchaseRequestLineColumns(
 	serviceDescriptionOptions: ServiceMaintenanceOptionResponseDto[] = [],
 	itemDescriptionOptions: ItemRecord[] = [],
 	responsibilityCenters: ResponsibilityCenter[] = [],
+	headerResponsibilityCenter?: { id: string; name: string },
+	onAddItem?: (rowId: string) => void,
 ): ModuleDataEntryColumn<PurchaseRequestItem>[] {
+	// The header Responsibility Center wins over the item master's default when an item is picked.
+	// The item's own center is used only when the header has none. A center the user picks on the row is kept.
+	const hasHeaderCenter = Boolean(headerResponsibilityCenter?.id || headerResponsibilityCenter?.name);
+	const updateEntry: PurchaseRequestLineUpdater = (rowId, updates) =>
+		onUpdateEntry(
+			rowId,
+			hasHeaderCenter && "itemId" in updates && "responsibilityCenterId" in updates
+				? {
+						...updates,
+						responsibilityCenterId: headerResponsibilityCenter?.id ?? "",
+						responsibilityCenter: headerResponsibilityCenter?.name ?? "",
+					}
+				: updates,
+		);
 	const normalizedPurchaseType = (purchaseType ?? "").toLowerCase();
 	const hasGoods = normalizedPurchaseType.includes("goods");
 	const hasServices = normalizedPurchaseType.includes("services");
@@ -69,7 +85,8 @@ export function createPurchaseRequestLineColumns(
 				responsibilityCenters={responsibilityCenters}
 				row={row}
 				serviceDescriptionOptions={serviceDescriptionOptions}
-				onUpdateEntry={onUpdateEntry}
+				onUpdateEntry={updateEntry}
+				onAddItem={onAddItem}
 			/>
 		),
 	}));
@@ -86,6 +103,7 @@ function PurchaseRequestLineCell({
 	itemDescriptionOptions,
 	responsibilityCenters,
 	onUpdateEntry,
+	onAddItem,
 	row,
 	serviceDescriptionOptions,
 }: {
@@ -99,12 +117,16 @@ function PurchaseRequestLineCell({
 	itemDescriptionOptions: ItemRecord[];
 	responsibilityCenters: ResponsibilityCenter[];
 	onUpdateEntry: PurchaseRequestLineUpdater;
+	onAddItem?: (rowId: string) => void;
 	row: PurchaseRequestItem;
 	serviceDescriptionOptions: ServiceMaintenanceOptionResponseDto[];
 }) {
 	const value = String(row[column.id] ?? "");
 	const isServiceRow =
 		Boolean(row.serviceMaintenanceId) || (isServices && !row.itemId);
+	// Same pattern as "Add Vendor": the dropdown footer opens the Item drawer for this row.
+	const createAddItemAction = (label: string) =>
+		!isReadonly && onAddItem ? { label, onClick: () => onAddItem(row.id) } : undefined;
 
 	if (isGoodsAndServices && column.id === "description") {
 		return (
@@ -120,6 +142,7 @@ function PurchaseRequestLineCell({
 				)}
 				placeholder=""
 				className={EntryDropdownClassName}
+				addAction={createAddItemAction("Add Description")}
 				onChange={(nextValue) =>
 					onUpdateEntry(
 						row.id,
@@ -144,6 +167,7 @@ function PurchaseRequestLineCell({
 				options={createItemDescriptionDropdownOptions(itemDescriptionOptions, value)}
 				placeholder=""
 				className={EntryDropdownClassName}
+				addAction={createAddItemAction("Add Description")}
 				onChange={(nextValue) =>
 					onUpdateEntry(
 						row.id,
@@ -233,6 +257,7 @@ function PurchaseRequestLineCell({
 				placeholder={isBarcode ? "Optional barcode" : "Select item code"}
 				searchPlaceholder={isBarcode ? "Search barcode or item" : "Search item code or item"}
 				className={EntryDropdownClassName}
+				addAction={createAddItemAction(isBarcode ? "Add Barcode" : "Add Item")}
 				onChange={(nextValue) => {
 					const item = itemDescriptionOptions.find((option) => option.id === String(nextValue));
 					onUpdateEntry(row.id, item ? getPurchaseRequestItemUpdates(item) : isBarcode ? {
@@ -413,7 +438,7 @@ function getPurchaseRequestItemAutoFillUpdates(
 	return getPurchaseRequestItemUpdates(selectedItem);
 }
 
-function getPurchaseRequestItemUpdates(selectedItem: ItemRecord): Partial<PurchaseRequestItem> {
+export function getPurchaseRequestItemUpdates(selectedItem: ItemRecord): Partial<PurchaseRequestItem> {
 	return {
 		barcode: selectedItem.barcode,
 		cost: selectedItem.costPrice,

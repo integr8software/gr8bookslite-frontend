@@ -101,7 +101,7 @@ export function WorkspaceBillingAddOnCancellationCard({
         <p className="mt-1 text-xs text-darknavy/55">
           {isReadOnly
             ? WorkspaceBillingAddOnAllEndNote
-            : "Cancelled add-ons stay active until the end of the billing cycle and are left off the next renewal."}
+            : "Cancelled add-ons stay active until your next renewal and are left off it."}
         </p>
       </div>
 
@@ -126,7 +126,7 @@ export function WorkspaceBillingAddOnCancellationCard({
                       <div className="flex shrink-0 items-center gap-2">
                         {row.isScheduled ? (
                           <span className="inline-flex rounded-md bg-coralpink/15 px-2 py-0.5 text-xs font-semibold text-coralpink">
-                            {endDate ? `Ends ${endDate}` : "Ends at renewal"}
+                            {endDate ? `Ends at renewal (${endDate})` : "Ends at renewal"}
                           </span>
                         ) : null}
                         {isReadOnly ? null : row.isScheduled ? (

@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import type { PickListLineEntry } from "@gr8books/frontend/products/books/types/inventory/pick-list/PickListTypes";
+import { createBlankPickListLineEntry } from "@gr8books/frontend/products/books/data/inventory/pick-list/PickListData";
 import {
 	ModuleDataEntry,
 	type ModuleDataEntryClearAction,
@@ -15,6 +16,7 @@ import {
 	movePickListLine,
 	removePickListLine,
 } from "@gr8books/frontend/products/books/ui/inventory/pick-list/entries/utils/PickListEntryRowUtils";
+import { pasteModuleDataEntryExcelRows } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryExcelPaste";
 
 type PickListEntrySectionProps = {
 	isReadonly: boolean;
@@ -76,11 +78,16 @@ export function PickListEntrySection({
 		onRowsChange(removePickListLine(rows, rowId));
 	}
 
+	function pasteExcelRows(target: import("@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes").ModuleDataEntryCellTarget, pastedRows: string[][]) {
+		if (isReadonly) return;
+		onRowsChange(pasteModuleDataEntryExcelRows({ rows, pastedRows, target, columns: columns.map((column) => ({ id: column.id, label: column.header })), createRow: createBlankPickListLineEntry }));
+	}
+
 	return (
 		<ModuleDataEntry
 			columns={columns}
 			columnOptions={columnOptions}
-			description=""
+			description="Select a cell and paste rows copied from Excel. Column headers are matched automatically when included."
 			emptyRowLabel="pick list line"
 			exportOptions={[
 				{ id: "csv", label: "CSV", onSelect: () => undefined },
@@ -101,7 +108,7 @@ export function PickListEntrySection({
 			onClearRows={clearRows}
 			onDuplicateRow={duplicateRow}
 			onFitColumnWidth={() => undefined}
-			onImport={() => undefined}
+			onPasteCells={pasteExcelRows}
 			onInsertRow={insertRow}
 			onMoveRow={moveRow}
 			onRemoveRow={removeRow}

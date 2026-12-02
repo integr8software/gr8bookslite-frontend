@@ -27,6 +27,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-maintenance/bank-masterfile/BankMasterfileTypes";
 import type {
   BankReconciliationActionMode,
+  BankReconciliationCheckingItem,
   BankReconciliationFormErrors,
   BankReconciliationFormValues,
   BankReconciliationTabKey,
@@ -198,6 +199,13 @@ export function useBankReconciliationFormPage() {
     toast.success(`Uncleared ${count} transaction(s).`);
   }
 
+  function handleImportCheckingItems(items: BankReconciliationCheckingItem[]) {
+    if (isReadonly || !items.length) return;
+    setValues((current) => ({ ...current, checkingItems: [...current.checkingItems, ...items] }));
+    setSelectedItemIds(new Set());
+    toast.success(`${items.length} checking item${items.length === 1 ? "" : "s"} imported.`);
+  }
+
   // Smart Recon Upload Handler
   async function handleUploadStatement() {
     if (!selectedFile) {
@@ -294,6 +302,7 @@ export function useBankReconciliationFormPage() {
     handleConfirmCancel,
     handleConfirmSave,
     handleInputChange,
+    handleImportCheckingItems,
     handleSubmit,
     handleUnclearSelected,
     handleUploadStatement,

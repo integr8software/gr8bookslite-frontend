@@ -22,6 +22,7 @@ import {
 } from "@gr8books/frontend/products/books/data/financial-maintenance/collection-type/CollectionTypeData";
 import { useCollectionTypeImportDialog } from "@gr8books/frontend/products/books/hooks/financial-maintenance/collection-type/useCollectionTypeImportDialog";
 import type { CollectionTypeImportDialogProps } from "@gr8books/frontend/products/books/types/financial-maintenance/collection-type/CollectionTypeTypes";
+import { ModuleDataEntryColumnSettingsButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnSettings";
 import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog";
 import {
   ModuleImportEmptyDropzone,
@@ -59,13 +60,22 @@ export function CollectionTypeImportDialog({
       description={description}
       onClose={onClose}
       actions={
-        <ModuleImportHeaderActions
+        <div className="flex flex-wrap items-center gap-3">
+          <ModuleDataEntryColumnSettingsButton
+            columns={importDialog.previewColumns.options}
+            menuZIndex={150}
+            onMoveColumn={importDialog.previewColumns.move}
+            onResetColumns={importDialog.previewColumns.reset}
+            onToggleColumnVisibility={importDialog.previewColumns.toggle}
+          />
+          <ModuleImportHeaderActions
           accept={CollectionTypeImportAcceptedFileExtensions}
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
           onDownloadTemplate={() => void downloadCollectionTypeImportTemplate()}
           onFileSelect={(file) => void importDialog.handleFileUpload(file)}
-        />
+          />
+        </div>
       }
       progress={importDialog.progress ? <ModuleImportProgressPanel progress={importDialog.progress} /> : null}
       footer={
@@ -125,13 +135,13 @@ export function CollectionTypeImportDialog({
               <colgroup>
                 <col style={{ width: ModuleImportSelectionColumnWidth }} />
                 <col style={{ width: ModuleImportRowNumberColumnWidth }} />
-                {CollectionTypeImportFieldOrder.map((field) => (
+                {importDialog.previewFields.map((field) => (
                   <col
                     key={field}
                     style={{
                       width: getModuleImportDataColumnWidth(
                         importDialog.columnWidths[field],
-                        Object.values(importDialog.columnWidths).reduce((total, width) => total + width, 0),
+                        importDialog.previewFields.reduce((total, field) => total + importDialog.columnWidths[field], 0),
                       ),
                     }}
                   />
@@ -149,11 +159,11 @@ export function CollectionTypeImportDialog({
                     onToggleOpen={() => importDialog.setIsSelectionMenuOpen((isOpen) => !isOpen)}
                   />
                   <ModuleImportRowNumberHeader />
-                  {CollectionTypeImportColumnHeaders.map((column) => (
+                  {importDialog.previewColumns.columns.map((column) => (
                     <ModuleImportResizableColumnHeader
                       key={column.id}
-                      className={column.className}
-                      left={column.stickyLeft === undefined ? undefined : ModuleImportFixedColumnsWidth}
+                      className={column.id === importDialog.previewFields[0] ? "module-import-first-data-column sticky z-40" : undefined}
+                      left={column.id === importDialog.previewFields[0] ? ModuleImportFixedColumnsWidth : undefined}
                       width={importDialog.columnWidths[column.id]}
                       onResize={(width) => importDialog.updateColumnWidth(column.id, width)}
                     >
@@ -166,6 +176,7 @@ export function CollectionTypeImportDialog({
                 {importDialog.visibleRows.length > 0 ? (
                   importDialog.visibleRows.map((row) => (
                     <CollectionTypeImportPreviewTableRow
+                      fields={importDialog.previewFields}
                       key={row.id}
                       row={row}
                       isSelected={importDialog.selectedRowIds.has(row.id)}
@@ -178,7 +189,7 @@ export function CollectionTypeImportDialog({
                 ) : (
                   <tr>
                     <td
-                      colSpan={CollectionTypeImportPreviewColumnCount + 1}
+                      colSpan={importDialog.previewFields.length + 2}
                       className="module-import-empty-cell px-3 py-10 text-center text-sm font-medium text-darknavy/45"
                     >
                       <ModuleImportEmptyDropzone

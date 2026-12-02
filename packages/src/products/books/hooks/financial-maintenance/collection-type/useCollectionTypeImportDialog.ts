@@ -2,10 +2,13 @@
 
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
+import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import {
   CollectionTypeImportBatchSize,
   CollectionTypeImportDefaultColumnWidths,
   CollectionTypeImportFieldOrder,
+  CollectionTypeImportColumnHeaders,
   CollectionTypeImportPreviewPageSize,
 } from "@gr8books/frontend/products/books/constants/financial-maintenance/collection-type/CollectionTypeConstants";
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
@@ -39,6 +42,7 @@ export function useCollectionTypeImportDialog({
   onClose,
   onImportCollectionTypes,
 }: Pick<CollectionTypeImportDialogProps, "existingCollectionTypes" | "onClose" | "onImportCollectionTypes">) {
+  const audit = useModuleImportAudit("collection-type");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [previewRows, setPreviewRows] = useState<CollectionTypeImportPreviewRow[]>([]);
@@ -72,8 +76,10 @@ export function useCollectionTypeImportDialog({
   const canImportAllRows = validatedRows.length > 0 && !isBusy;
   const canImportAllValid = validRows.length > 0 && !isBusy;
   const canImportSelectedValid = validSelectedRows.length > 0 && !isBusy;
+  const previewColumns = useModuleImportPreviewColumns(CollectionTypeImportColumnHeaders, [CollectionTypeImportFieldOrder[0]]);
+  const previewFields = previewColumns.columns.map((column) => column.id);
   const importTableWidth =
-    ModuleImportFixedColumnsWidth + CollectionTypeImportFieldOrder.reduce((total, field) => total + columnWidths[field], 0);
+    ModuleImportFixedColumnsWidth + previewFields.reduce((total, field) => total + columnWidths[field], 0);
 
   function updateColumnWidth(field: CollectionTypeImportColumnId, width: number) {
     setColumnWidths((current) => ({ ...current, [field]: width }));
@@ -131,6 +137,7 @@ export function useCollectionTypeImportDialog({
       const rows = parseCollectionTypeImportText(text, getNextCollectionTypeImportRowNumber(previewRows));
       if (rows.length === 0) throw new Error("No collection type rows were found.");
       appendRows(rows);
+      audit.setFileName(file.name);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Could not read the imported collection types.");
     } finally {
@@ -175,7 +182,7 @@ export function useCollectionTypeImportDialog({
     const pastedRows = parseImportTabularRows(text).filter((row) => row.some((cell) => cell.trim() !== ""));
 
     if (pastedRows.length === 0) return;
-    const startColumnIndex = CollectionTypeImportFieldOrder.indexOf(field);
+    const startColumnIndex = previewFields.indexOf(field);
 
     if (pastedRows.length === 1 && pastedRows[0]?.length === 1) {
       updatePreviewCell(rowId, field, pastedRows[0]?.[0] ?? "");
@@ -194,7 +201,7 @@ export function useCollectionTypeImportDialog({
         const nextCollectionType = { ...targetRow.collectionType };
 
         pastedRow.forEach((cellValue, cellIndex) => {
-          const targetField = CollectionTypeImportFieldOrder[startColumnIndex + cellIndex];
+          const targetField = previewFields[startColumnIndex + cellIndex];
           if (!targetField) return;
           nextCollectionType[targetField] = normalizeImportedCollectionTypeCellValue(targetField, cellValue) as never;
         });
@@ -289,11 +296,14 @@ export function useCollectionTypeImportDialog({
     const importedRowIds = new Set(rowsToImport.map((row) => row.id));
     setProgress({ imported: 0, total: rowsToImport.length });
     setImportError(null);
+    let importedCount = 0;
+    let failureReason: string | undefined;
 
     try {
       for (let index = 0; index < rowsToImport.length; index += CollectionTypeImportBatchSize) {
         const batch = rowsToImport.slice(index, index + CollectionTypeImportBatchSize);
         await onImportCollectionTypes(batch.map((row) => row.collectionType));
+        importedCount += batch.length;
         setProgress({
           imported: Math.min(index + batch.length, rowsToImport.length),
           total: rowsToImport.length,
@@ -309,10 +319,13 @@ export function useCollectionTypeImportDialog({
       setImportMode("all-rows");
       if (nextRows.length === 0) onClose();
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Collection types could not be imported.");
+      failureReason = error instanceof Error ? error.message : "Collection types could not be imported.";
+      setImportError(failureReason);
       releaseLock();
     } finally {
+      await audit.record({ mode, rows: rowsToImport, importedCount, failureReason });
       setProgress(null);
+      releaseLock();
     }
   }
 
@@ -328,6 +341,8 @@ export function useCollectionTypeImportDialog({
     importError,
     importMode,
     importTableWidth,
+    previewColumns,
+    previewFields,
     invalidRows,
     isImportMenuOpen,
     isParsing,

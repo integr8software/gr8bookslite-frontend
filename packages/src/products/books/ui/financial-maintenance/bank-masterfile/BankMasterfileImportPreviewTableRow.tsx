@@ -1,6 +1,7 @@
 "use client";
 
 import { BankMasterfileAccountTypeOptions } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
+import { BankImportFieldOrder } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
 import type {
   BankImportColumnId,
   BankImportPreviewRow,
@@ -14,8 +15,9 @@ import {
 } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportControls";
 import { isTabularPaste } from "@gr8books/frontend/shared/utils/clipboard.util";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import { ModuleImportPreviewRowCells } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportPreviewRowCells";
 
-export function BankImportRow({ row, selected, disabled, onToggle, onUpdate, onPasteCell, onMoveRow }: BankImportRowProps) {
+export function BankImportRow({ row, fields, selected, disabled, onToggle, onUpdate, onPasteCell, onMoveRow }: BankImportRowProps) {
   const hasErrors = rowHasBankImportErrors(row);
   const stickyCellBackground = selected ? "bg-skyblue/10" : hasErrors ? "bg-coralpink/[0.025]" : "bg-white";
 
@@ -35,6 +37,7 @@ export function BankImportRow({ row, selected, disabled, onToggle, onUpdate, onP
           </div>
         </td>
         <ModuleImportRowNumberCell disabled={disabled} rowId={row.id} rowNumber={row.rowNumber} onMoveRow={onMoveRow} />
+        <ModuleImportPreviewRowCells defaultFieldOrder={BankImportFieldOrder} fieldOrder={fields}>
         <EditableCell row={row} field="bankName" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         <EditableCell row={row} field="branch" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         <EditableCell row={row} field="accountNumber" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
@@ -50,12 +53,13 @@ export function BankImportRow({ row, selected, disabled, onToggle, onUpdate, onP
         <EditableCell row={row} field="seriesStart" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         <EditableCell row={row} field="seriesEnd" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         <EditableCell row={row} field="seriesDigits" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
+        </ModuleImportPreviewRowCells>
       </tr>
       {row.rowErrors.length > 0 ? (
         <tr className="bg-coralpink/[0.025]">
           <td />
           <td />
-          <td colSpan={8} className="px-2 pb-3 text-xs font-semibold text-coralpink">
+          <td colSpan={fields.length} className="px-2 pb-3 text-xs font-semibold text-coralpink">
             <span className="inline-flex items-start gap-1.5">
               <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{row.rowErrors.join(" ")}</span>

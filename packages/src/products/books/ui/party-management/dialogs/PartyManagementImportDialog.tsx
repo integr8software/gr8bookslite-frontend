@@ -20,6 +20,7 @@ import {
 import { usePartyManagementImportDialog } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagementImportDialog";
 import type { PartyManagementImportDialogProps } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import { PartyManagementImportPreviewTableRow } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementImportPreviewTableRow";
+import { ModuleDataEntryColumnSettingsButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnSettings";
 import {
   ModuleImportEmptyDropzone,
   ModuleImportFooter,
@@ -46,22 +47,17 @@ export function PartyManagementImportDialog({ existingParties, isOpen, onClose, 
       isBusy={Boolean(importDialog.progress)}
       title="Import Parties"
       titleId="party-management-import-title"
-      description="Upload a template or paste spreadsheet rows, review validation, then import the ready party records."
+      description="Upload a template, paste spreadsheet rows into the grid, or focus a column header and paste its Excel cells. Review validation before importing."
       onClose={onClose}
       actions={
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm font-medium text-darknavy">
-            Uploader
-            <select
-              value={importDialog.uploaderMode}
-              disabled={importDialog.isParsing || Boolean(importDialog.progress)}
-              onChange={(event) => importDialog.setUploaderMode(event.target.value as "basic" | "detailed")}
-              className="rounded-md border border-darknavy/20 bg-white px-3 py-2"
-            >
-              <option value="basic">Basic Uploader</option>
-              <option value="detailed">Detailed Uploader</option>
-            </select>
-          </label>
+          <ModuleDataEntryColumnSettingsButton
+            columns={importDialog.columnOptions}
+            menuZIndex={150}
+            onMoveColumn={importDialog.moveColumn}
+            onResetColumns={importDialog.resetColumns}
+            onToggleColumnVisibility={importDialog.toggleColumnVisibility}
+          />
           <ModuleImportHeaderActions
             accept={PartyImportAcceptedFileExtensions}
             disabled={Boolean(importDialog.progress)}
@@ -156,13 +152,14 @@ export function PartyManagementImportDialog({ existingParties, isOpen, onClose, 
                     onToggleOpen={() => importDialog.setIsSelectionMenuOpen((isOpen) => !isOpen)}
                   />
                   <ModuleImportRowNumberHeader />
-                  {PartyImportColumnHeaders.filter((column) => importDialog.fieldOrder.includes(column.id)).map((column) => (
+                  {importDialog.fieldOrder.map((field) => PartyImportColumnHeaders.find((column) => column.id === field)!).map((column) => (
                     <ModuleImportResizableColumnHeader
                       key={column.id}
                       className={column.className}
                       left={column.id === importDialog.fieldOrder[0] ? ModuleImportFixedColumnsWidth : undefined}
                       width={importDialog.columnWidths[column.id]}
                       onResize={(width) => importDialog.updateColumnWidth(column.id, width)}
+                      onPaste={(text) => importDialog.pasteIntoPreviewColumn(column.id, text)}
                     >
                       {column.label}
                     </ModuleImportResizableColumnHeader>

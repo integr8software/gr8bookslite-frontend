@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useCallback, useState } from "react";
 import { useBankMasterfileListPage } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfileListPage";
 import { useMaintenanceAddDrawerSpotlight } from "@gr8books/frontend/products/books/hooks/useMaintenanceAddDrawerSpotlight";
@@ -66,6 +68,7 @@ export function BankMasterfileListPage() {
         isOpen={Boolean(templateBank)}
         onClose={() => setTemplateBank(undefined)}
       />
+      <ModuleImportHistory moduleKey="bank-masterfile" />
       {page.permissions.canImport ? (
         <BankMasterfileImportDialog
           existingBanks={page.banks}

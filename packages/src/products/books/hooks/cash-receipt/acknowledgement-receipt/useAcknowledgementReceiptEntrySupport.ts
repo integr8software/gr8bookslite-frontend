@@ -61,7 +61,7 @@ export function useAcknowledgementReceiptEntryMaintenance(
 
 export function useAcknowledgementReceiptEntryLookups() {
   const partyStore = usePartyManagementStore();
-  const collectionTypesQuery = useCollectionTypeLookup({ includeReceiptTypes: true });
+  const collectionTypesQuery = useCollectionTypeLookup();
   const outputVatQuery = useTaxDefaultAccountOptionGroups("output-sales");
   const cwtCodesQuery = useAlphanumericTaxCodes({ taxType: "CWT" });
   const centersQuery = useQuery({

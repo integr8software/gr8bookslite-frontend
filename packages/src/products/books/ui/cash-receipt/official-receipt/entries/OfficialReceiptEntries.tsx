@@ -6,6 +6,7 @@ import {
   createBlankOfficialReceiptLineEntry,
   calculateOfficialReceiptTotals,
   formatOfficialReceiptAmount,
+  officialReceiptEntryHasData,
 } from "@gr8books/frontend/products/books/data/cash-receipt/official-receipt/OfficialReceiptData";
 import { useOfficialReceiptEntryColumns } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceiptEntryColumns";
 import { useOfficialReceiptEntryRows } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceiptEntryRows";
@@ -15,6 +16,7 @@ import { OfficialReceiptAccountingEntryView, OfficialReceiptCollectionEntryView 
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { createOfficialReceiptAccountingColumns, createOfficialReceiptCollectionColumns } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/entries/OfficialReceiptEntryTableColumns";
+import { OfficialReceiptDetailImportPanel } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/entries/OfficialReceiptDetailImportPanel";
 
 type OfficialReceiptEntriesProps = {
   entryView: OfficialReceiptEntryView;
@@ -22,6 +24,8 @@ type OfficialReceiptEntriesProps = {
   settlementAccount?: { accountCode: string; accountTitle: string };
   isMultiCheckNumber?: boolean;
   rows: OfficialReceiptLineEntry[];
+  formPartyCode?: string;
+  formPartyName?: string;
   onOpenPartyDrawer: () => void;
   onRowsChange: (rows: OfficialReceiptLineEntry[]) => void;
 };
@@ -34,6 +38,8 @@ export function OfficialReceiptEntries({
   onOpenPartyDrawer,
   onRowsChange,
   rows,
+  formPartyCode = "",
+  formPartyName = "",
 }: OfficialReceiptEntriesProps) {
   const rowHandlers = useOfficialReceiptEntryRows({ onRowsChange, rows });
   const maintenance = useOfficialReceiptEntryMaintenance(isReadonly, rowHandlers.updateEntry);
@@ -138,6 +144,7 @@ export function OfficialReceiptEntries({
   return (
     <>
     <ModuleDataEntry
+      headerActions={entryView === OfficialReceiptCollectionEntryView ? <OfficialReceiptDetailImportPanel isReadonly={isReadonly} collectionTypes={lookup.collectionTypeOptions} parties={lookup.partyOptions} responsibilityCenters={lookup.responsibilityCenterOptions} formPartyCode={formPartyCode} formPartyName={formPartyName} onImport={(imported) => onRowsChange([...rows.filter(officialReceiptEntryHasData), ...imported])} /> : undefined}
       rowNumberColumnWidth={64}
       fitColumnsToContainer
       isSquare={entryView === OfficialReceiptAccountingEntryView}

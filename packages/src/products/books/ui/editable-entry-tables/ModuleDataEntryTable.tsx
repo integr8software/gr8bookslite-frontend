@@ -33,6 +33,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 
 export function ModuleDataEntryTable<TRow extends { id: string }>({
+  disableClipboardShortcuts = false,
   columns,
   emptyRowLabel,
   getCellValue,
@@ -364,7 +365,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
       return;
     }
 
-    if (event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === "c") {
+    if (!disableClipboardShortcuts && event.ctrlKey && !event.shiftKey && event.key.toLowerCase() === "c") {
       event.preventDefault();
       copySelection(cell);
       return;

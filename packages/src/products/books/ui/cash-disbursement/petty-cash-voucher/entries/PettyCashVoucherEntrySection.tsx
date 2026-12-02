@@ -2,15 +2,20 @@
 import { useMemo, useState } from "react";
 import {
   clearPettyCashVoucherItems,
+  createBlankPettyCashVoucherItem,
   createPettyCashVoucherAccountingRows,
+  getPettyCashVoucherSupplierAutoFill,
+  hasPettyCashVoucherItemData,
   PettyCashVoucherCashAccountCode,
   PettyCashVoucherCashAccountTitle,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { usePettyCashVoucherEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/usePettyCashVoucherEntryLookups";
+import { useDisbursementTypeLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
 import type { PettyCashVoucherEntrySectionProps } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { PettyCashVoucherAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherAccountingEntryTable";
 import { PettyCashVoucherDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherDetailEntryTable";
+import { VoucherDetailImportPanel } from "@gr8books/frontend/products/books/ui/transactions/imports/VoucherDetailImportPanel";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
@@ -26,6 +31,7 @@ export function PettyCashVoucherEntrySection({
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
+  const importTypesQuery = useDisbursementTypeLookup();
   const {
     disbursementTypeOptions,
     ewtDefaultAccountOptions,
@@ -87,6 +93,57 @@ export function PettyCashVoucherEntrySection({
   return (
     <div className="grid gap-5">
       <PettyCashVoucherDetailEntryTable
+        headerActions={<VoucherDetailImportPanel
+          isReadonly={page.isReadonly}
+          moduleCode="PCV"
+          title="Import Petty Cash Details"
+          partyLabel="Supplier/Payee"
+          storageKey="gr8books:petty-cash-voucher-import-mappings"
+          partyOptions={supplierOptions}
+          taxCodes={taxCodes}
+          defaultAccounts={(importTypesQuery.data ?? []).map((option) => ({
+            id: String(option.id ?? option.value),
+            disbursementTypeName: option.name,
+            status: "Active",
+            type: "EXPENSE",
+            accountCode: String(option.accountCode ?? option.label ?? ""),
+          }))}
+          onImport={(imported) => {
+            const items = imported.map((entry) => {
+              const type = importTypesQuery.data?.find((option) => String(option.id ?? option.value) === entry.disbursementTypeId);
+              const supplier = supplierOptions.find((option) => option.value === entry.partyCode)
+                ?? (entry.partyCode && entry.partyName ? {
+                  name: entry.partyName,
+                  value: entry.partyCode,
+                  label: entry.partyCode,
+                  vatCode: entry.vatType,
+                  atcCode: entry.atcCode,
+                } : undefined);
+              const amount = entry.debit.toFixed(2);
+              const item = {
+                ...createBlankPettyCashVoucherItem(entry.particulars),
+                disbursementType: type?.value ?? entry.disbursementType ?? "",
+                disbursementTypeId: entry.disbursementTypeId,
+                type: type?.value ?? entry.disbursementType ?? "",
+                accountCode: String(type?.accountCode ?? type?.label ?? ""),
+                accountTitle: String(type?.accountTitle ?? type?.description ?? ""),
+                particulars: entry.particulars,
+                remarks: entry.refId ?? "",
+                amount,
+              };
+              return {
+                ...item,
+                ...getPettyCashVoucherSupplierAutoFill(supplier, item, {
+                  responsibilityCenters: responsibilityCenterOptions,
+                  vatOptions,
+                  ewtOptions,
+                  taxCodes,
+                }),
+              };
+            });
+            page.updateItems([...page.values.items.filter((item) => hasPettyCashVoucherItemData(item, page.values.remarks)), ...items]);
+          }}
+        />}
         canAddDisbursementType={canAddDisbursementType}
         canAddResponsibilityCenter={canAddResponsibilityCenter}
         canAddSupplier={canAddSupplier}

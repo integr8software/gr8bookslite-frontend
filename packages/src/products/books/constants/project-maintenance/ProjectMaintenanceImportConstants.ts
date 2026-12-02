@@ -9,9 +9,14 @@ export const ProjectImportColumns: { id: ProjectImportColumnId; label: string }[
 ];
 export const ProjectImportPageSize = 20;
 
-export const ProjectImportBasicColumns = ProjectImportColumns.filter((column) =>
-  ["projectName", "projectBudget", "status"].includes(column.id),
-);
+export const ProjectImportHeaderAliases: Record<ProjectImportColumnId, string[]> = {
+  projectName: ["project name", "name of project", "project title", "title", "name"],
+  projectBudget: ["project budget", "budget", "budget amount", "amount", "estimated cost", "cost"],
+  address: ["address", "project address", "location", "project location", "site"],
+  description: ["description", "project description", "details", "notes", "remarks"],
+  status: ["status", "project status", "active status"],
+};
+
 export const ProjectImportColumnWidths: Record<ProjectImportColumnId, number> = {
   projectName: 260,
   projectBudget: 180,

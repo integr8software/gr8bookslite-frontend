@@ -9,6 +9,7 @@ import {
 	type ColumnDef,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
+import type { CreateApproverSetupDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import {
 	ApproverSetupAllStatusesFilter,
 	ApproverSetupAllTypesFilter,
@@ -409,6 +410,17 @@ export function useApproverSetupPage() {
 		});
 	}
 
+	async function importAssignment(payload: CreateApproverSetupDto) {
+		const record = await CreateApproverSetup(payload);
+		queryClient.setQueryData<ApproverSetupRecord[]>(
+			ApproverSetupQueryKeys.records(),
+			(current = []) => [record, ...current],
+		);
+		setRecords((current) => [record, ...current]);
+		invalidateConnectedApprovalData();
+		return record;
+	}
+
 	return {
 		activeCount,
 		approverUsers,
@@ -418,6 +430,7 @@ export function useApproverSetupPage() {
 		drawerState,
 		expiringCount,
 		formValues,
+		importAssignment,
 		levelCount,
 		moduleOptions,
 		openAddDrawer,

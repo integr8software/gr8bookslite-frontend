@@ -83,7 +83,7 @@ export function clearPettyCashVoucherItems(items: PettyCashVoucherItem[], action
   return nextItems.length > 0 ? nextItems : [createBlankPettyCashVoucherItem(defaultParticulars)];
 }
 
-function hasPettyCashVoucherItemData(item: PettyCashVoucherItem, defaultParticulars: string) {
+export function hasPettyCashVoucherItemData(item: PettyCashVoucherItem, defaultParticulars: string) {
   return [
     item.disbursementType,
     item.accountCode,

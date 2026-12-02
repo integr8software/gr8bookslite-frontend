@@ -9,6 +9,7 @@ import {
   ModuleImportSelectionColumnWidth,
 } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { useTermsMaintenanceImportDialog } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenanceImportDialog";
+import { ModuleDataEntryColumnSettingsButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnSettings";
 import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog";
 import {
   ModuleImportFooter,
@@ -49,12 +50,21 @@ export function TermsMaintenanceImportDialog({ existingTerms, isOpen, onClose, o
       description="Upload, validate, edit, and import data in queued batches."
       onClose={onClose}
       actions={
-        <ModuleImportHeaderActions
+        <div className="flex flex-wrap items-center gap-3">
+          <ModuleDataEntryColumnSettingsButton
+            columns={importDialog.previewColumns.options}
+            menuZIndex={150}
+            onMoveColumn={importDialog.previewColumns.move}
+            onResetColumns={importDialog.previewColumns.reset}
+            onToggleColumnVisibility={importDialog.previewColumns.toggle}
+          />
+          <ModuleImportHeaderActions
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
           onDownloadTemplate={() => void downloadTermImportTemplate()}
           onFileSelect={(file) => void importDialog.handleFileUpload(file)}
-        />
+          />
+        </div>
       }
       progress={importDialog.progress ? <ModuleImportProgressPanel progress={importDialog.progress} /> : null}
       footer={
@@ -127,13 +137,13 @@ export function TermsMaintenanceImportDialog({ existingTerms, isOpen, onClose, o
                     width: ModuleImportRowNumberColumnWidth,
                   }}
                 />
-                {TermImportFieldOrder.map((field) => (
+                {importDialog.previewFields.map((field) => (
                   <col
                     key={field}
                     style={{
                       width: getModuleImportDataColumnWidth(
                         importDialog.columnWidths[field],
-                        Object.values(importDialog.columnWidths).reduce((total, width) => total + width, 0),
+                        importDialog.previewFields.reduce((total, field) => total + importDialog.columnWidths[field], 0),
                       ),
                     }}
                   />
@@ -151,11 +161,11 @@ export function TermsMaintenanceImportDialog({ existingTerms, isOpen, onClose, o
                     onToggleOpen={() => importDialog.setIsSelectionMenuOpen((isOpen) => !isOpen)}
                   />
                   <ModuleImportRowNumberHeader />
-                  {TermImportColumnHeaders.map((column) => (
+                  {importDialog.previewColumns.columns.map((column) => (
                     <ModuleImportResizableColumnHeader
                       key={column.id}
-                      className={column.className}
-                      left={column.stickyLeft === undefined ? undefined : ModuleImportFixedColumnsWidth}
+                      className={column.id === importDialog.previewFields[0] ? "module-import-first-data-column sticky z-40" : undefined}
+                      left={column.id === importDialog.previewFields[0] ? ModuleImportFixedColumnsWidth : undefined}
                       width={importDialog.columnWidths[column.id]}
                       onResize={(width) => importDialog.updateColumnWidth(column.id, width)}
                     >
@@ -168,6 +178,7 @@ export function TermsMaintenanceImportDialog({ existingTerms, isOpen, onClose, o
                 {importDialog.visibleRows.length > 0 ? (
                   importDialog.visibleRows.map((row) => (
                     <TermImportPreviewTableRow
+                      fields={importDialog.previewFields}
                       key={row.id}
                       row={row}
                       isSelected={importDialog.selectedRowIds.has(row.id)}
@@ -180,7 +191,7 @@ export function TermsMaintenanceImportDialog({ existingTerms, isOpen, onClose, o
                 ) : (
                   <tr>
                     <td
-                      colSpan={TermImportPreviewColumnCount + 1}
+                      colSpan={importDialog.previewFields.length + 2}
                       className="module-import-empty-cell px-3 py-10 text-center text-sm font-medium text-darknavy/45"
                     >
                       <ModuleImportEmptyDropzone

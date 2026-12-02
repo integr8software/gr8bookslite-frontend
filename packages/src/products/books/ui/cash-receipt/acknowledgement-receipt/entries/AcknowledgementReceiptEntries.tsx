@@ -4,6 +4,7 @@ import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui
 import {
   createAcknowledgementReceiptAccountingRows,
   createBlankAcknowledgementReceiptLineEntry,
+  acknowledgementReceiptEntryHasData,
   calculateAcknowledgementReceiptTotals,
   formatAcknowledgementReceiptAmount,
 } from "@gr8books/frontend/products/books/data/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptData";
@@ -13,10 +14,13 @@ import { useAcknowledgementReceiptEntryLookups, useAcknowledgementReceiptEntryMa
 import type { AcknowledgementReceiptEntryView, AcknowledgementReceiptLineEntry } from "@gr8books/frontend/products/books/types/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptTypes";
 import { AcknowledgementReceiptAccountingEntryView, AcknowledgementReceiptCollectionEntryView } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptEntryColumns";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
+import { OfficialReceiptDetailImportPanel } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/entries/OfficialReceiptDetailImportPanel";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { createAcknowledgementReceiptAccountingColumns, createAcknowledgementReceiptCollectionColumns } from "@gr8books/frontend/products/books/ui/cash-receipt/acknowledgement-receipt/entries/AcknowledgementReceiptEntryTableColumns";
 
 type AcknowledgementReceiptEntriesProps = {
+  formPartyCode?: string;
+  formPartyName?: string;
   entryView: AcknowledgementReceiptEntryView;
   isReadonly: boolean;
   settlementAccount?: { accountCode: string; accountTitle: string };
@@ -27,6 +31,8 @@ type AcknowledgementReceiptEntriesProps = {
 };
 
 export function AcknowledgementReceiptEntries({
+  formPartyCode = "",
+  formPartyName = "",
   entryView,
   isReadonly,
   settlementAccount,
@@ -138,6 +144,7 @@ export function AcknowledgementReceiptEntries({
   return (
     <>
     <ModuleDataEntry
+      headerActions={entryView === AcknowledgementReceiptCollectionEntryView ? <OfficialReceiptDetailImportPanel receiptCode="AR" receiptLabel="Acknowledgement Receipt" createLineEntry={createBlankAcknowledgementReceiptLineEntry} isReadonly={isReadonly} collectionTypes={lookup.collectionTypeOptions} parties={lookup.partyOptions} responsibilityCenters={lookup.responsibilityCenterOptions} formPartyCode={formPartyCode} formPartyName={formPartyName} onImport={(imported) => onRowsChange([...rows.filter(acknowledgementReceiptEntryHasData), ...imported])} /> : undefined}
       rowNumberColumnWidth={64}
       fitColumnsToContainer
       isSquare={entryView === AcknowledgementReceiptAccountingEntryView}

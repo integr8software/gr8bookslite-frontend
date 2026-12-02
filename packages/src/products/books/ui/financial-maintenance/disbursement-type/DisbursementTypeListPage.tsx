@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useCallback, useState } from "react";
 import { useDisbursementTypeListPage } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementTypeListPage";
 import { useMaintenanceAddDrawerSpotlight } from "@gr8books/frontend/products/books/hooks/useMaintenanceAddDrawerSpotlight";
@@ -58,6 +60,7 @@ export function DisbursementTypeListPage() {
         onClose={closeDrawer}
         disbursementType={drawerState?.disbursementType}
       />
+      <ModuleImportHistory moduleKey="disbursement-type" />
       {page.permissions.canImport ? (
         <DisbursementTypeImportDialog
           existingDisbursementTypes={page.disbursementTypes}

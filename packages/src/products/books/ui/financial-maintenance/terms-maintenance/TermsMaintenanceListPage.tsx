@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useCallback, useState } from "react";
 import { useTermsMaintenanceAssistantActions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenanceAssistantActions";
 import { useTermsMaintenanceListPage } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenanceListPage";
@@ -73,6 +75,7 @@ export function TermsMaintenanceListPage() {
         onClose={closeDrawer}
         term={drawerState?.term}
       />
+      <ModuleImportHistory moduleKey="terms-maintenance" />
       {page.permissions.canImport ? (
         <TermsMaintenanceImportDialog
           existingTerms={page.terms}

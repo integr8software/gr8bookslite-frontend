@@ -1,4 +1,4 @@
-import { Network, Plus } from "lucide-react";
+import { Network, Plus, Upload } from "lucide-react";
 import {
   ResponsibilityCenterDescription,
   ResponsibilityCenterParentLabel,
@@ -7,7 +7,7 @@ import {
 import type { ResponsibilityCenterPermissions } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
-export function ResponsibilityCenterHeader({ onAdd, permissions }: { onAdd: () => void; permissions: ResponsibilityCenterPermissions }) {
+export function ResponsibilityCenterHeader({ onAdd, onImport, permissions }: { onAdd: () => void; onImport: () => void; permissions: ResponsibilityCenterPermissions }) {
   return (
     <ModuleHeader
       variant="panel"
@@ -22,7 +22,11 @@ export function ResponsibilityCenterHeader({ onAdd, permissions }: { onAdd: () =
         </>
       }
       actions={
-        permissions.canCreate ? (
+        permissions.canCreate ? (<>
+          <button type="button" onClick={onImport} className={moduleHeaderActionClassNames.secondary}>
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            Import
+          </button>
           <button
             type="button"
             onClick={onAdd}
@@ -31,7 +35,7 @@ export function ResponsibilityCenterHeader({ onAdd, permissions }: { onAdd: () =
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add Responsibility Center
-          </button>
+          </button></>
         ) : null
       }
     />

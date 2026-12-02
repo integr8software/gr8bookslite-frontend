@@ -20,6 +20,7 @@ export type VoucherDataEntryProps = {
   canAddDisbursementType: boolean;
   canAddPartyName: boolean;
   canAddResponsibilityCenter: boolean;
+  defaultAccounts: Array<{ id: string; disbursementTypeName: string; status: string; type: string }>;
   entries: CashVoucherLineEntry[];
   errors: CashVoucherFormErrors;
   isReadonly: boolean;
@@ -107,6 +108,7 @@ export type CashVoucherAccountingEntryTableProps = {
 
 export type CashVoucherDetailEntryTableProps = {
   sectionNumber?: number;
+  headerActions?: ReactNode;
   isCashAdvanceFlow?: boolean;
   accountingColumns: Record<CashVoucherAccountingTableColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
   canAddDisbursementType: boolean;

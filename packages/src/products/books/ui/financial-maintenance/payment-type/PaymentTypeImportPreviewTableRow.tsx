@@ -1,3 +1,5 @@
+import { ModuleImportPreviewRowCells } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportPreviewRowCells";
+import { PaymentTypeImportFieldOrder } from "@gr8books/frontend/products/books/constants/financial-maintenance/payment-type/PaymentTypeConstants";
 import { PaymentTypeClassificationOptions } from "@gr8books/frontend/products/books/constants/financial-maintenance/payment-type/PaymentTypeConstants";
 import type {
   PaymentTypeImportColumnId,
@@ -12,6 +14,7 @@ import {
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 
 export function PaymentTypeImportPreviewTableRow({
+  fields,
   isSelected,
   onPasteCell,
   onMoveRow,
@@ -19,6 +22,7 @@ export function PaymentTypeImportPreviewTableRow({
   onUpdateCell,
   row,
 }: {
+  fields: PaymentTypeImportColumnId[];
   isSelected: boolean;
   onPasteCell: (rowId: string, field: PaymentTypeImportColumnId, text: string) => void;
   onToggleSelected: (rowId: string, isSelected: boolean) => void;
@@ -45,6 +49,7 @@ export function PaymentTypeImportPreviewTableRow({
           </div>
         </td>
         <ModuleImportRowNumberCell rowId={row.id} rowNumber={row.rowNumber} onMoveRow={onMoveRow} />
+        <ModuleImportPreviewRowCells defaultFieldOrder={PaymentTypeImportFieldOrder} fieldOrder={fields} backgroundClassName={stickyCellBackground}>
         <td className={joinClasses("module-import-first-data-column sticky z-10 px-3 py-2 align-middle", stickyCellBackground)}>
           <ModuleImportEditableCell
             value={row.paymentType.paymentType}
@@ -73,12 +78,13 @@ export function PaymentTypeImportPreviewTableRow({
             onPaste={(text) => onPasteCell(row.id, "type", text)}
           />
         </td>
+        </ModuleImportPreviewRowCells>
       </tr>
       {row.rowErrors.length > 0 ? (
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
           <td />
           <td />
-          <td colSpan={3} className="px-3 pb-3 text-xs font-semibold text-coralpink">
+          <td colSpan={fields.length} className="px-3 pb-3 text-xs font-semibold text-coralpink">
             {row.rowErrors.join(" ")}
           </td>
         </tr>

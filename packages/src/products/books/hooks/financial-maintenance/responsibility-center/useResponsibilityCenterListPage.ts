@@ -24,7 +24,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 
 export function useResponsibilityCenterListPage() {
-  const { centers, isLoading, isMutating, isRefreshing, lastSyncedAt, permissions, refreshCenters, statistics, updateCenterStatus } =
+  const { centers, classifications, types, isLoading, isMutating, isRefreshing, lastSyncedAt, permissions, refreshCenters, statistics, updateCenterStatus } =
     useResponsibilityCenterStore();
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
@@ -165,6 +165,7 @@ export function useResponsibilityCenterListPage() {
   return {
     categoryFilter,
     centers,
+    classifications,
     confirmCenterStatusChange,
     expandedTreeIds,
     filteredCenters,
@@ -187,6 +188,7 @@ export function useResponsibilityCenterListPage() {
     statistics,
     statusFilter,
     tablePreferences,
+    types,
     toggleTreeNode,
     treeTable,
     viewMode,

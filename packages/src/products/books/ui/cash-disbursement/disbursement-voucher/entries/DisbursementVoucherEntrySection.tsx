@@ -21,6 +21,7 @@ import { DisbursementVoucherDetailEntryTable } from "@gr8books/frontend/products
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { VoucherDetailImportPanel } from "@gr8books/frontend/products/books/ui/transactions/imports/VoucherDetailImportPanel";
 
 export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
@@ -157,6 +158,19 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     <div className="grid gap-5">
       <DisbursementVoucherDetailEntryTable
         sectionNumber={4 + sectionOffset}
+        headerActions={<VoucherDetailImportPanel
+          isReadonly={isReadonly}
+          partyOptions={partyOptions}
+          formPartyCode={partyCode}
+          formPartyName={partyName}
+          taxCodes={taxCodes}
+          defaultAccounts={defaultAccounts as import("@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeTypes").DisbursementType[]}
+          onImport={(imported) => {
+            if (!props.onReplaceEntries) return;
+            const current = entries.filter((entry) => entry.disbursementType || entry.debit || entry.credit || entry.particulars || entry.accountCode);
+            props.onReplaceEntries([...current, ...imported]);
+          }}
+        />}
         key={isCashAdvanceFlow ? "cash-advance" : "standard"}
         isCashAdvanceFlow={isCashAdvanceFlow}
         accountingColumns={detailColumns}

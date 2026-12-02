@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import {
   PartyImportBatchSize,
   PartyImportBasicFieldOrder,
+  PartyImportColumnHeaders,
   PartyImportDefaultColumnWidths,
   PartyImportFieldOrder,
   PartyImportPreviewPageSize,
@@ -53,9 +55,17 @@ export function usePartyManagementImportDialog({
   onClose,
   onImportParties,
 }: Pick<PartyManagementImportDialogProps, "existingParties" | "onClose" | "onImportParties">) {
-  const [uploaderMode, setUploaderMode] = useState<"basic" | "detailed">("basic");
-  const fieldOrder = uploaderMode === "basic" ? PartyImportBasicFieldOrder : PartyImportFieldOrder;
+  const [columnOrder, setColumnOrder] = useState<PartyImportColumnId[]>(PartyImportFieldOrder);
+  const [visibleColumnIds, setVisibleColumnIds] = useState<PartyImportColumnId[]>(PartyImportBasicFieldOrder);
+  const fieldOrder = columnOrder.filter((field) => visibleColumnIds.includes(field));
+  const columnOptions = columnOrder.map((id) => ({
+    id,
+    label: PartyImportColumnHeaders.find((column) => column.id === id)?.label ?? id,
+    isHideable: id !== "partyName",
+    isVisible: visibleColumnIds.includes(id),
+  }));
   const partyAccountOptions = usePartyManagementAccountOptions();
+  const audit = useModuleImportAudit("party-management");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [previewRows, setPreviewRows] = useState<PartyImportPreviewRow[]>([]);
@@ -90,6 +100,29 @@ export function usePartyManagementImportDialog({
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice((safePreviewPage - 1) * PartyImportPreviewPageSize, safePreviewPage * PartyImportPreviewPageSize);
   const importTableWidth = PartyImportSelectionColumnWidth + fieldOrder.reduce((total, field) => total + columnWidths[field], 0);
+
+  function toggleColumnVisibility(id: string, isVisible: boolean) {
+    if (progress || isParsing || id === "partyName" || !PartyImportFieldOrder.some((field) => field === id)) return;
+    setVisibleColumnIds((current) =>
+      isVisible ? columnOrder.filter((field) => field === id || current.includes(field)) : current.filter((field) => field !== id),
+    );
+  }
+  function moveColumn(fromId: string, toId: string) {
+    if (progress || isParsing || fromId === toId) return;
+    setColumnOrder((current) => {
+      const source = current.find((id) => id === fromId);
+      const target = current.find((id) => id === toId);
+      if (!source || !target) return current;
+      const next = current.filter((id) => id !== source);
+      next.splice(next.indexOf(target), 0, source);
+      return next;
+    });
+  }
+  function resetColumns() {
+    if (progress || isParsing) return;
+    setColumnOrder(PartyImportFieldOrder);
+    setVisibleColumnIds(PartyImportBasicFieldOrder);
+  }
 
   function updateColumnWidth(field: PartyImportColumnId, width: number) {
     setColumnWidths((current) => ({ ...current, [field]: width }));
@@ -268,6 +301,7 @@ export function usePartyManagementImportDialog({
       const text = await readPartyImportFileText(file);
 
       previewImportText(text, true);
+      audit.setFileName(file.name);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Could not read the imported parties.");
     } finally {
@@ -276,34 +310,53 @@ export function usePartyManagementImportDialog({
   }
 
   function pasteIntoPreviewCell(rowId: string, field: PartyImportColumnId, text: string) {
-    const pastedRows = parsePartyImportTabularRows(text).filter((row) => row.some((cell) => cell.trim() !== ""));
+    pasteIntoPreviewCells(rowId, field, text);
+  }
+
+  function pasteIntoPreviewColumn(field: PartyImportColumnId, text: string) {
+    pasteIntoPreviewCells(null, field, text);
+  }
+
+  function pasteIntoPreviewCells(rowId: string | null, field: PartyImportColumnId, text: string) {
+    if (progress || !text.trim()) {
+      return;
+    }
+
+    const normalizedText = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const pastedRows = normalizedText.includes("\n") && !normalizedText.includes("\t")
+      ? normalizedText.split("\n").map((value) => [value.trim()])
+      : rowId === null && !normalizedText.includes("\t")
+        ? [[normalizedText.trim()]]
+        : parsePartyImportTabularRows(text);
+    // Excel ends copied ranges with a newline. Keep blank cells inside the range
+    // so later columns still line up with the original spreadsheet rows.
+    if (normalizedText.endsWith("\n") && pastedRows.length > 1 && pastedRows[pastedRows.length - 1]?.every((cell) => cell === "")) {
+      pastedRows.pop();
+    }
 
     if (pastedRows.length === 0) {
       return;
     }
 
     setPristineManualRowIds((current) => {
-      if (!current.has(rowId)) {
-        return current;
-      }
-
+      const startIndex = rowId === null ? 0 : previewRows.findIndex((row) => row.id === rowId);
+      if (startIndex < 0) return current;
       const next = new Set(current);
-
-      next.delete(rowId);
+      previewRows.slice(startIndex, startIndex + pastedRows.length).forEach((row) => next.delete(row.id));
       return next;
     });
 
     const startColumnIndex = fieldOrder.indexOf(field);
     const isSingleCellPaste = pastedRows.length === 1 && pastedRows[0]?.length === 1;
 
-    if (isSingleCellPaste) {
+    if (isSingleCellPaste && rowId) {
       updatePreviewCell(rowId, field, pastedRows[0]?.[0] ?? "");
       return;
     }
 
     setImportError(null);
     setPreviewRows((rows) => {
-      const startRowIndex = rows.findIndex((row) => row.id === rowId);
+      const startRowIndex = rowId === null ? 0 : rows.findIndex((row) => row.id === rowId);
 
       if (startRowIndex < 0) {
         return rows;
@@ -402,13 +455,16 @@ export function usePartyManagementImportDialog({
     );
 
     setProgress({ imported: 0, total: partiesToImport.length });
+    let importedCount = 0;
 
     for (let index = 0; index < partiesToImport.length; index += PartyImportBatchSize) {
       const batch = partiesToImport.slice(index, index + PartyImportBatchSize);
 
       try {
         await onImportParties(batch);
-      } catch {
+        importedCount += batch.length;
+      } catch (error) {
+        await audit.record({ mode, rows: rowsToImport, importedCount, failureReason: error instanceof Error ? error.message : "Import failed." });
         setProgress(null);
         return;
       }
@@ -419,6 +475,7 @@ export function usePartyManagementImportDialog({
       await waitForNextPartyImportBatch();
     }
 
+    await audit.record({ mode, rows: rowsToImport, importedCount });
     setProgress(null);
     toast.success(`${partiesToImport.length} party ${partiesToImport.length === 1 ? "record" : "records"} imported.`);
     const nextRows = renumberPartyImportRows(previewRows.filter((row) => !importedRowIds.has(row.id)));
@@ -450,8 +507,10 @@ export function usePartyManagementImportDialog({
 
   return {
     addBlankRow,
-    uploaderMode,
-    setUploaderMode,
+    columnOptions,
+    toggleColumnVisibility,
+    moveColumn,
+    resetColumns,
     fieldOrder,
     canImport,
     canImportAllRows,
@@ -470,6 +529,7 @@ export function usePartyManagementImportDialog({
     isSelectionMenuOpen,
     movePreviewRow,
     pasteIntoPreviewCell,
+    pasteIntoPreviewColumn,
     pasteIntoPreviewGrid,
     progress,
     removeSelectedRows,

@@ -233,6 +233,7 @@ function SalesQuotationActionPageInner() {
           isReadonly={page.isReadonly}
           requiredItemType="Goods"
           useSummaryColumnOrder
+          enableImport
           itemOptions={sellableItems}
           discountOptions={salesDiscountOptions}
           discountReadonly={page.values.status === SalesQuotationApprovedStatus}

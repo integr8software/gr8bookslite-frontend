@@ -1,3 +1,5 @@
+import { ModuleImportPreviewRowCells } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportPreviewRowCells";
+import { DisbursementTypeImportFieldOrder } from "@gr8books/frontend/products/books/constants/financial-maintenance/disbursement-type/DisbursementTypeConstants";
 import { DisbursementTypeImportRowHasErrors } from "@gr8books/frontend/products/books/data/financial-maintenance/disbursement-type/DisbursementTypeMaintenanceData";
 import type {
   DisbursementTypeImportColumnId,
@@ -10,6 +12,7 @@ import {
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 
 export function DisbursementTypeImportPreviewTableRow({
+  fields,
   isSelected,
   onMoveRow,
   onPasteCell,
@@ -17,6 +20,7 @@ export function DisbursementTypeImportPreviewTableRow({
   onUpdateCell,
   row,
 }: {
+  fields: DisbursementTypeImportColumnId[];
   isSelected: boolean;
   onMoveRow: (sourceRowId: string, targetRowId: string, position: "before" | "after") => void;
   onPasteCell: (rowId: string, field: DisbursementTypeImportColumnId, text: string) => void;
@@ -43,6 +47,7 @@ export function DisbursementTypeImportPreviewTableRow({
           </div>
         </td>
         <ModuleImportRowNumberCell rowId={row.id} rowNumber={row.rowNumber} onMoveRow={onMoveRow} />
+        <ModuleImportPreviewRowCells defaultFieldOrder={DisbursementTypeImportFieldOrder} fieldOrder={fields} backgroundClassName={stickyCellBackground}>
         <td className={joinClasses("module-import-first-data-column sticky z-10 px-3 py-2 align-middle", stickyCellBackground)}>
           <ModuleImportEditableCell
             value={row.disbursementType.disbursementTypeName}
@@ -59,12 +64,13 @@ export function DisbursementTypeImportPreviewTableRow({
             onPaste={(text) => onPasteCell(row.id, "description", text)}
           />
         </td>
+        </ModuleImportPreviewRowCells>
       </tr>
       {row.rowErrors.length > 0 ? (
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
           <td />
           <td />
-          <td colSpan={2} className="px-3 pb-3 text-xs font-semibold text-coralpink">
+          <td colSpan={fields.length} className="px-3 pb-3 text-xs font-semibold text-coralpink">
             {row.rowErrors.join(" ")}
           </td>
         </tr>

@@ -20,6 +20,9 @@ import {
   type ModuleDataEntryColumnOption,
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { createSalesQuotationLineColumns } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/entries/SalesQuotationLineColumns";
+import { pasteModuleDataEntryExcelRows } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryExcelPaste";
+import { SalesQuotationImportPanel } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/entries/SalesQuotationImportPanel";
+import { mergeSalesQuotationImportedItems } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationImportData";
 
 type SalesQuotationEntrySectionProps = {
   error?: string;
@@ -35,6 +38,7 @@ type SalesQuotationEntrySectionProps = {
   itemSource?: SalesEntryItemSource;
   /** Show amount columns in the SQ totals order (DISCT AMT, LESS DISCR, NET AMT, VAT, TOTAL AMT). */
   useSummaryColumnOrder?: boolean;
+  enableImport?: boolean;
   rows: SalesQuotationItem[];
   onCwtEnabledChange: (enabled: boolean) => void;
   onRowsChange: (rows: SalesQuotationItem[]) => void;
@@ -95,6 +99,7 @@ export function SalesQuotationEntrySection({
   requiredItemType,
   itemSource = "item-master",
   useSummaryColumnOrder = false,
+  enableImport = false,
   onCwtEnabledChange,
   onRowsChange,
   rows,
@@ -219,6 +224,19 @@ export function SalesQuotationEntrySection({
     onRowsChange(nextRows.length > 0 ? nextRows : [createBlankSalesQuotationItem()]);
   }
 
+  function pasteExcelRows(target: import("@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes").ModuleDataEntryCellTarget, pastedRows: string[][]) {
+    if (isReadonly) return;
+    const readonlyIds = new Set(["grossAmount", "grossWithVatAmount", "ewtAmount", "discountAmount", "vatAmount", "netOfVatAmount", "netAmount"]);
+    onRowsChange(pasteModuleDataEntryExcelRows({
+      rows,
+      pastedRows,
+      target,
+      columns: visibleColumns.map((column) => ({ id: column.id, label: column.header, readonly: readonlyIds.has(column.id) })),
+      createRow: createBlankSalesQuotationItem,
+      updateRow: recalculateSalesQuotationItem,
+    }));
+  }
+
   function toggleColumnVisibility(columnId: string, isVisible: boolean) {
     if (columnId === "ewtRate" || columnId === "ewtAmount") {
       onCwtEnabledChange(isVisible);
@@ -235,9 +253,13 @@ export function SalesQuotationEntrySection({
   return (
     <div className="sales-quotation-entry">
       <ModuleDataEntry
+        disableClipboardShortcuts={enableImport}
         columns={visibleColumns}
         columnOptions={columnOptions}
-        description=""
+        description={enableImport ? undefined : "Select a cell and paste rows copied from Excel. Column headers are matched automatically when included."}
+        headerActions={enableImport ? <SalesQuotationImportPanel isReadonly={isReadonly} discountReadonly={discountReadonly} itemOptions={itemOptions} discountOptions={discountOptions} onImport={(imported) => {
+          onRowsChange(mergeSalesQuotationImportedItems(rows, imported));
+        }} /> : undefined}
         emptyRowLabel={title === "Services" ? "service" : "row"}
         error={error}
         exportOptions={[
@@ -265,7 +287,7 @@ export function SalesQuotationEntrySection({
         onClearRows={clearRows}
         onDuplicateRow={duplicateRow}
         onFitColumnWidth={() => undefined}
-        onImport={() => undefined}
+        onPasteCells={enableImport ? undefined : pasteExcelRows}
         onInsertRow={insertRow}
         onMoveRow={moveRow}
         onRemoveRow={removeRow}

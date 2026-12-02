@@ -19,6 +19,8 @@ import { CashVoucherDetailEntryTable } from "@gr8books/frontend/products/books/u
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { createBlankCashVoucherLineEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherData";
+import { VoucherDetailImportPanel } from "@gr8books/frontend/products/books/ui/transactions/imports/VoucherDetailImportPanel";
 
 export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
@@ -27,6 +29,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
     canAddDisbursementType,
     canAddPartyName,
     canAddResponsibilityCenter,
+    defaultAccounts,
     entries,
     currency,
     errors,
@@ -160,6 +163,21 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
     <div className="grid gap-5">
       <CashVoucherDetailEntryTable
         sectionNumber={4 + sectionOffset}
+        headerActions={<VoucherDetailImportPanel
+          moduleCode="CV"
+          isReadonly={isReadonly}
+          partyOptions={partyOptions}
+          formPartyCode={partyCode}
+          formPartyName={partyName}
+          taxCodes={taxCodes}
+          defaultAccounts={defaultAccounts}
+          storageKey="gr8books:cash-voucher-import-mappings"
+          title="Import Cash Voucher Details"
+          onImport={(imported) => {
+            const current = entries.filter((entry) => entry.disbursementType || entry.debit || entry.credit || entry.particulars || entry.accountCode);
+            props.onReplaceEntries([...current, ...imported.map((entry) => createBlankCashVoucherLineEntry({ ...entry, atcId: entry.atcId == null ? undefined : String(entry.atcId) }))]);
+          }}
+        />}
         key={isCashAdvanceFlow ? "cash-advance" : "standard"}
         isCashAdvanceFlow={isCashAdvanceFlow}
         accountingColumns={detailColumns}

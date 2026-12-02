@@ -68,6 +68,7 @@ import type {
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
+import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/party-management/PartyLookupTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import { validateJournalVoucherForm } from "@gr8books/frontend/products/books/validations/general-journal/journal-voucher/JournalVoucherValidation";
 import { useQuery } from "@tanstack/react-query";
@@ -477,6 +478,32 @@ export function useJournalVoucherFormPage() {
         atcTreatment: "None",
       }))],
     }));
+  }
+
+  function importDetails(details: Array<Pick<JournalVoucherSourceDetail, "maintenanceTypeId" | "maintenanceTypeSource" | "maintenanceTypeName" | "accountCode" | "accountTitle" | "partyName" | "grossAmount" | "particulars"> & { partyRecord?: PartyLookupOption }>) {
+    if (isReadonly || !details.length) return;
+    const imported = details.map(({ partyRecord: _partyRecord, ...detail }) => createExpenseDetail({ atcTreatment: "None", ...detail }));
+    setValues((current) => ({
+      ...current,
+      sourceDetails: [
+        ...current.sourceDetails.filter((detail) => detail.source !== "JV" || detail.maintenanceTypeId || detail.partyName || Number(detail.grossAmount) || detail.particulars),
+        ...imported,
+      ],
+    }));
+    imported.forEach((detail, index) => updateDetail(detail.id!, {
+      maintenanceTypeId: detail.maintenanceTypeId,
+      maintenanceTypeSource: detail.maintenanceTypeSource,
+      maintenanceTypeName: detail.maintenanceTypeName,
+      accountCode: detail.accountCode,
+      accountTitle: detail.accountTitle,
+      partyName: detail.partyName,
+      grossAmount: detail.grossAmount,
+    }, details[index].partyRecord ? {
+      ...details[index].partyRecord,
+      id: details[index].partyRecord.partyId,
+      partyCodeNo: details[index].partyRecord.partyCode,
+      partyTypes: details[index].partyRecord.partyTypes ?? [],
+    } : undefined));
   }
 
   function getDetailParty(detail: JournalVoucherSourceDetail) {
@@ -1092,6 +1119,7 @@ export function useJournalVoucherFormPage() {
   return {
     cashAdvanceProcessSources,
     addDetails,
+    importDetails,
     isCashAdvanceExpenseFlow,
     hasPaymentSource: Boolean(paymentSourceId || paymentSourceNo),
     paymentSource,

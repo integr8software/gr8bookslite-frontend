@@ -375,6 +375,8 @@ function CollectionReceiptActionInner<TReceipt>({
         <TransactionSection number={4 + caSectionOffset} title="Collection Details" collapsible flush className="overflow-hidden">
           <CollectionReceiptEntries
             entryView="collection"
+            formPartyCode={receiptForm.values.partyCode}
+            formPartyName={receiptForm.values.customerName}
             isReadonly={isReadonly}
             isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Debit Memo" || /check|debit memo/i.test(receiptForm.values.paymentType))}
             rows={receiptForm.values.lineEntries}

@@ -47,6 +47,7 @@ export function ReceivingReportActionPage() {
               isReadonly={page.isReadonly}
               rows={page.values.lines}
               totals={page.totals}
+              warehouse={page.values.warehouse}
               onAccountingRowsChange={page.updateAccountingEntries}
               onUpdateAccountingEntry={page.updateAccountingEntry}
               onRowsChange={page.updateLines}

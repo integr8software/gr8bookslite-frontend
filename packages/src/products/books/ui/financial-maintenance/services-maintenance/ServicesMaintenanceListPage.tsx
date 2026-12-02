@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useCallback, useState } from "react";
 import { useServicesMaintenanceListPage } from "@gr8books/frontend/products/books/hooks/financial-maintenance/services-maintenance/useServicesMaintenanceListPage";
 import type { ServicesMaintenanceDrawerState } from "@gr8books/frontend/products/books/types/financial-maintenance/services-maintenance/ServicesMaintenanceTypes";
@@ -50,6 +52,7 @@ export function ServicesMaintenanceListPage() {
         onClose={closeDrawer}
         service={drawerState?.service}
       />
+      <ModuleImportHistory moduleKey="services-maintenance" />
       {page.permissions.canImport ? (
         <ServicesMaintenanceImportDialog
           existingServices={page.services}

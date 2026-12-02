@@ -5,6 +5,7 @@ import type { MaterialRequestItem } from "@gr8books/frontend/products/books/type
 import { ModuleDataEntry } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { ModuleTextareaDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleTextareaDialog";
 import { MaterialRequestItemImportDialog } from "@gr8books/frontend/products/books/ui/inventory/material-request/entries/MaterialRequestItemImportDialog";
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
 
 type MaterialRequestItemsTableViewProps = {
 	importDialogProps: ComponentProps<typeof MaterialRequestItemImportDialog>;
@@ -20,6 +21,7 @@ export function MaterialRequestItemsTable({
 	return (
 		<>
 			<ModuleDataEntry {...moduleDataEntryProps} />
+			<ModuleImportHistory moduleKey="material-request" />
 			<MaterialRequestItemImportDialog {...importDialogProps} />
 			<ModuleTextareaDialog {...remarksDialogProps} />
 		</>

@@ -4,6 +4,7 @@ import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui
 import {
   createCollectionReceiptAccountingRows,
   createBlankCollectionReceiptLineEntry,
+  collectionReceiptEntryHasData,
   calculateCollectionReceiptTotals,
   formatCollectionReceiptAmount,
 } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
@@ -13,10 +14,13 @@ import { useCollectionReceiptEntryLookups, useCollectionReceiptEntryMaintenance 
 import type { CollectionReceiptEntryView, CollectionReceiptLineEntry } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 import { CollectionReceiptAccountingEntryView, CollectionReceiptCollectionEntryView } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptEntryColumns";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
+import { OfficialReceiptDetailImportPanel } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/entries/OfficialReceiptDetailImportPanel";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { createCollectionReceiptAccountingColumns, createCollectionReceiptCollectionColumns } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/entries/CollectionReceiptEntryTableColumns";
 
 type CollectionReceiptEntriesProps = {
+  formPartyCode?: string;
+  formPartyName?: string;
   entryView: CollectionReceiptEntryView;
   isReadonly: boolean;
   settlementAccount?: { accountCode: string; accountTitle: string };
@@ -27,6 +31,8 @@ type CollectionReceiptEntriesProps = {
 };
 
 export function CollectionReceiptEntries({
+  formPartyCode = "",
+  formPartyName = "",
   entryView,
   isReadonly,
   settlementAccount,
@@ -37,7 +43,7 @@ export function CollectionReceiptEntries({
 }: CollectionReceiptEntriesProps) {
   const rowHandlers = useCollectionReceiptEntryRows({ onRowsChange, rows });
   const maintenance = useCollectionReceiptEntryMaintenance(isReadonly, rowHandlers.updateEntry);
-  const lookup = useCollectionReceiptEntryLookups(rows);
+  const lookup = useCollectionReceiptEntryLookups();
   useEffect(() => {
     if (entryView !== CollectionReceiptCollectionEntryView) return;
     let changed = false;
@@ -144,6 +150,7 @@ export function CollectionReceiptEntries({
   return (
     <>
     <ModuleDataEntry
+      headerActions={entryView === CollectionReceiptCollectionEntryView ? <OfficialReceiptDetailImportPanel receiptCode="CR" receiptLabel="Collection Receipt" createLineEntry={createBlankCollectionReceiptLineEntry} isReadonly={isReadonly} collectionTypes={lookup.collectionTypeOptions} parties={lookup.partyOptions} responsibilityCenters={lookup.responsibilityCenterOptions} formPartyCode={formPartyCode} formPartyName={formPartyName} onImport={(imported) => onRowsChange([...rows.filter(collectionReceiptEntryHasData), ...imported])} /> : undefined}
       maxVisibleRows={5}
       rowNumberColumnWidth={64}
       fitColumnsToContainer

@@ -43,6 +43,7 @@ export type AccountsPayableVoucherLookupParty = {
   termName: string;
   defaultPurchaseInputVatTaxSourceKey: string;
   defaultPurchaseEwtTaxSourceKey: string;
+  defaultTaxTreatment?: "Gross Up" | "Inclusive" | "None";
   defaultPurchaseFwtTaxSourceKey: string;
   defaultPurchaseWvatTaxSourceKey: string;
   contactPerson: string;

@@ -17,6 +17,7 @@ import { ResponsibilityCenterQueryKeys } from "@gr8books/frontend/products/books
 import {
   createProvisionalReceiptAccountingRows,
   createBlankProvisionalReceiptLineEntry,
+  provisionalReceiptEntryHasData,
   calculateProvisionalReceiptTotals,
   formatProvisionalReceiptAmount,
 } from "@gr8books/frontend/products/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptData";
@@ -31,6 +32,7 @@ import {
   ProvisionalReceiptCollectionEntryView,
 } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptEntryColumns";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
+import { OfficialReceiptDetailImportPanel } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/entries/OfficialReceiptDetailImportPanel";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import {
   createProvisionalReceiptAccountingColumns,
@@ -38,6 +40,8 @@ import {
 } from "@gr8books/frontend/products/books/ui/cash-receipt/provisional-receipt/entries/ProvisionalReceiptEntryTableColumns";
 
 type ProvisionalReceiptEntriesProps = {
+  formPartyCode?: string;
+  formPartyName?: string;
   entryView: ProvisionalReceiptEntryView;
   isReadonly: boolean;
   settlementAccount?: { accountCode: string; accountTitle: string };
@@ -48,6 +52,8 @@ type ProvisionalReceiptEntriesProps = {
 };
 
 export function ProvisionalReceiptEntries({
+  formPartyCode = "",
+  formPartyName = "",
   entryView,
   isReadonly,
   settlementAccount,
@@ -159,6 +165,7 @@ export function ProvisionalReceiptEntries({
   return (
     <>
     <ModuleDataEntry
+      headerActions={entryView === ProvisionalReceiptCollectionEntryView ? <OfficialReceiptDetailImportPanel receiptCode="PVR" receiptLabel="Provisional Receipt" createLineEntry={createBlankProvisionalReceiptLineEntry} isReadonly={isReadonly} collectionTypes={lookup.collectionTypeOptions} parties={lookup.partyOptions} responsibilityCenters={lookup.responsibilityCenterOptions} formPartyCode={formPartyCode} formPartyName={formPartyName} onImport={(imported) => onRowsChange([...rows.filter(provisionalReceiptEntryHasData), ...imported])} /> : undefined}
       rowNumberColumnWidth={64}
       fitColumnsToContainer
       isSquare={entryView === ProvisionalReceiptAccountingEntryView}
@@ -252,7 +259,7 @@ function useProvisionalReceiptEntryMaintenance(
 
 function useProvisionalReceiptEntryLookups() {
   const partyStore = usePartyManagementStore();
-  const collectionTypesQuery = useCollectionTypeLookup({ includeReceiptTypes: true });
+  const collectionTypesQuery = useCollectionTypeLookup();
   const outputVatQuery = useTaxDefaultAccountOptionGroups("output-sales");
   const cwtCodesQuery = useAlphanumericTaxCodes({ taxType: "CWT" });
   const centersQuery = useQuery({

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { usePettyCashVoucherActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionPage";
 import type { usePettyCashVoucherOverviewPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/usePettyCashVoucherOverviewPage";
@@ -163,6 +164,7 @@ export type PettyCashVoucherItemColumnsParams = {
   vatOptions: AppAdvancedDropdownOption[];
 };
 export type PettyCashVoucherDetailEntryTableProps = {
+  headerActions?: ReactNode;
   disbursementTypeOptions: AppAdvancedDropdownOption[];
   ewtOptions: AppAdvancedDropdownOption[];
   errors: PettyCashVoucherFormErrors;

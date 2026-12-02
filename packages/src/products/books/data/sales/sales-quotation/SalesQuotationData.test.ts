@@ -11,10 +11,21 @@ import {
   recalculateSalesQuotationItem,
 } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
+import { mergeSalesQuotationImportedItems } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationImportData";
 
 function line(overrides: Partial<SalesQuotationItem>): SalesQuotationItem {
   return { ...emptySalesQuotationItem, id: "line-1", quantity: 10, itemPrice: 1000, vatable: "True", ...overrides };
 }
+
+test("quotation import fills a trailing row missing its item code or name", () => {
+  const complete = line({ id: "complete", itemCode: "A", itemName: "Item A" });
+  const imported = [line({ id: "import-1", itemCode: "B", itemName: "Item B" }), line({ id: "import-2", itemCode: "C", itemName: "Item C" })];
+
+  for (const blank of [line({ id: "blank", itemCode: "", itemName: "" }), line({ id: "code-only", itemCode: "A", itemName: "" }), line({ id: "name-only", itemCode: "", itemName: "Item A" })]) {
+    assert.deepEqual(mergeSalesQuotationImportedItems([complete, blank], imported), [complete, ...imported]);
+  }
+  assert.deepEqual(mergeSalesQuotationImportedItems([complete], imported), [complete, ...imported]);
+});
 
 test("VAT-exclusive line: discount deducted once, TOTAL AMT = NET AMT + VAT", () => {
   const totals = getSalesQuotationTotals({ items: [line({ vatInclusive: "False", discountValueType: "Percentage", discountPercent: 10 })] });

@@ -2,6 +2,30 @@ import type { ChangeEventHandler, ReactNode } from "react";
 import type { Row, Table } from "@tanstack/react-table";
 import type { ResponsibilityCenterResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { TablePreferencesState } from "@gr8books/frontend/shared/types/table-preferences/TablePreferencesTypes";
+import type { ResponsibilityCenterImportFields } from "@gr8books/frontend/products/books/constants/financial-maintenance/responsibility-center/ResponsibilityCenterConstants";
+
+export type ResponsibilityCenterImportField = (typeof ResponsibilityCenterImportFields)[number];
+export type ResponsibilityCenterImportValues = Record<ResponsibilityCenterImportField, string>;
+export type ResponsibilityCenterImportRow = {
+  id: string;
+  rowNumber: number;
+  values: ResponsibilityCenterImportValues;
+  cellErrors: Partial<Record<ResponsibilityCenterImportField, string[]>>;
+  rowErrors: string[];
+};
+
+export type ResponsibilityCenterUpload = {
+  id: string;
+  fileName: string;
+  mode: string;
+  attemptedCount: number;
+  importedCount: number;
+  centers: { id: string; code: string; name: string }[];
+  failureReason: string | null;
+  actorName: string;
+  actorEmail: string | null;
+  createdAt: string;
+};
 
 export type ResponsibilityCenterStatus = "Active" | "Inactive";
 export type ResponsibilityCenterStatusFilter = "" | ResponsibilityCenterStatus;

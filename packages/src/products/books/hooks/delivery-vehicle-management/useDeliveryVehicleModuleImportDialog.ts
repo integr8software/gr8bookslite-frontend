@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import toast from "react-hot-toast";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import type { ModuleImportMode } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportControls";
 import type {
   DeliveryVehicleImportProgress,
@@ -42,7 +44,13 @@ export function useDeliveryVehicleModuleImportDialog({
   onClose,
   onImportRecords,
 }: Params) {
+  const audit = useModuleImportAudit(config.key);
   const fields = useMemo(() => getDeliveryVehicleImportFields(config), [config]);
+  const previewColumns = useModuleImportPreviewColumns(
+    fields.map((field) => ({ id: field.key, label: field.label })),
+    fields.filter((field) => field.required).map((field) => field.key),
+  );
+  const previewFields = previewColumns.columns.map((column) => fields.find((field) => field.key === column.id)!);
   const existingNames = useMemo(
     () => createDeliveryVehicleImportExistingNameMap(existingRecords),
     [existingRecords],
@@ -234,6 +242,7 @@ export function useDeliveryVehicleModuleImportDialog({
     setIsParsing(true);
     try {
       previewImportText(await readDeliveryVehicleImportFileText(file), true);
+      audit.setFileName(file.name);
     } catch (error) {
       setImportError(
         error instanceof Error
@@ -251,7 +260,7 @@ export function useDeliveryVehicleModuleImportDialog({
     );
     if (pastedRows.length === 0) return;
 
-    const startColumnIndex = fields.findIndex((field) => field.key === fieldKey);
+    const startColumnIndex = previewFields.findIndex((field) => field.key === fieldKey);
     const isSingleCellPaste = pastedRows.length === 1 && pastedRows[0]?.length === 1;
     if (isSingleCellPaste) {
       updatePreviewCell(rowId, fieldKey, pastedRows[0]?.[0] ?? "");
@@ -279,7 +288,7 @@ export function useDeliveryVehicleModuleImportDialog({
           );
         const values = { ...targetRow.values };
         pastedRow.forEach((cellValue, cellIndex) => {
-          const field = fields[startColumnIndex + cellIndex];
+          const field = previewFields[startColumnIndex + cellIndex];
           if (field) values[field.key] = normalizeDeliveryVehicleImportedValue(field, cellValue);
         });
         nextRows[targetIndex] = { ...targetRow, values };
@@ -331,17 +340,25 @@ export function useDeliveryVehicleModuleImportDialog({
     );
 
     setProgress({ imported: 0, total: recordsToImport.length });
-    for (let index = 0; index < recordsToImport.length; index += DeliveryVehicleImportBatchSize) {
-      const batch = recordsToImport.slice(index, index + DeliveryVehicleImportBatchSize);
-      onImportRecords(batch);
-      setProgress({
-        imported: Math.min(index + batch.length, recordsToImport.length),
-        total: recordsToImport.length,
-      });
-      await waitForNextDeliveryVehicleImportBatch();
+    let importedCount = 0;
+    let failureReason: string | undefined;
+    try {
+      for (let index = 0; index < recordsToImport.length; index += DeliveryVehicleImportBatchSize) {
+        const batch = recordsToImport.slice(index, index + DeliveryVehicleImportBatchSize);
+        onImportRecords(batch);
+        importedCount += batch.length;
+        setProgress({ imported: importedCount, total: recordsToImport.length });
+        await waitForNextDeliveryVehicleImportBatch();
+      }
+    } catch (error) {
+      failureReason = error instanceof Error ? error.message : "Import failed.";
+      setImportError(failureReason);
+    } finally {
+      await audit.record({ mode, rows: rowsToImport, importedCount, failureReason });
     }
 
     setProgress(null);
+    if (failureReason) return;
     toast.success(
       `${recordsToImport.length} ${config.noun} ${
         recordsToImport.length === 1 ? "record" : "records"
@@ -383,6 +400,8 @@ export function useDeliveryVehicleModuleImportDialog({
     clearRowSelection,
     columnWidths,
     fields,
+    previewColumns,
+    previewFields,
     handleFileUpload,
     handleImport,
     importError,

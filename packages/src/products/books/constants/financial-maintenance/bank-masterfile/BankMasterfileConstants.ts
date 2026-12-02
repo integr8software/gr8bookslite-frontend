@@ -154,3 +154,5 @@ export const BankImportFieldOrder: BankImportColumnId[] = [
   "seriesEnd",
   "seriesDigits",
 ];
+
+export const BankImportPreviewColumns = BankImportFieldOrder.map((id, index) => ({ id, label: BankImportTemplateHeaders[index] }));

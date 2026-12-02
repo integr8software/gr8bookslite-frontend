@@ -11,9 +11,6 @@ import {
 import {
 	UnitOfMeasurementImportAcceptedFileExtensions,
 	UnitOfMeasurementImportAcceptedFileLabel,
-	UnitOfMeasurementImportColumnHeaders,
-	UnitOfMeasurementImportFieldOrder,
-	UnitOfMeasurementImportPreviewColumnCount,
 	UnitOfMeasurementImportPreviewGridLabel,
 } from "@gr8books/frontend/products/books/constants/item-management/unit-of-measurement/UnitOfMeasurementConstants";
 import {
@@ -23,6 +20,7 @@ import {
 import { useUnitOfMeasurementImportDialog } from "@gr8books/frontend/products/books/hooks/item-management/unit-of-measurement/useUnitOfMeasurementImportDialog";
 import type { UnitOfMeasurementImportDialogProps } from "@gr8books/frontend/products/books/types/item-management/unit-of-measurement/UnitOfMeasurementTypes";
 import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog";
+import { ModuleDataEntryColumnSettingsButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnSettings";
 import {
 	ModuleImportFooter,
 	ModuleImportEmptyDropzone,
@@ -56,6 +54,8 @@ export function UnitOfMeasurementImportDialog({
 			description="Upload, validate, edit, and import units of measurement in queued batches."
 			onClose={onClose}
 			actions={
+				<div className="flex flex-wrap items-center gap-3">
+					<ModuleDataEntryColumnSettingsButton columns={importDialog.previewColumns.options} menuZIndex={150} onMoveColumn={importDialog.previewColumns.move} onResetColumns={importDialog.previewColumns.reset} onToggleColumnVisibility={importDialog.previewColumns.toggle} />
 				<ModuleImportHeaderActions
 					accept={UnitOfMeasurementImportAcceptedFileExtensions}
 					disabled={Boolean(importDialog.progress)}
@@ -67,6 +67,7 @@ export function UnitOfMeasurementImportDialog({
 						void importDialog.handleFileUpload(file)
 					}
 				/>
+				</div>
 			}
 			progress={
 				importDialog.progress ? (
@@ -159,14 +160,14 @@ export function UnitOfMeasurementImportDialog({
 										width: ModuleImportRowNumberColumnWidth,
 									}}
 								/>
-								{UnitOfMeasurementImportFieldOrder.map(
+								{importDialog.previewFields.map(
 									(field) => (
 										<col
 											key={field}
 											style={{
 												width: getModuleImportDataColumnWidth(
 													importDialog.columnWidths[field],
-													Object.values(importDialog.columnWidths).reduce((total, width) => total + width, 0),
+																	importDialog.previewFields.reduce((total, current) => total + importDialog.columnWidths[current], 0),
 												),
 											}}
 										/>
@@ -203,17 +204,12 @@ export function UnitOfMeasurementImportDialog({
 										}
 									/>
 									<ModuleImportRowNumberHeader />
-									{UnitOfMeasurementImportColumnHeaders.map(
+									{importDialog.previewColumns.columns.map(
 										(column) => (
 											<ModuleImportResizableColumnHeader
 												key={column.id}
-												className={column.className}
-												left={
-													column.stickyLeft ===
-													undefined
-														? undefined
-														: ModuleImportFixedColumnsWidth
-												}
+												className={column.id === importDialog.previewFields[0] ? "module-import-first-data-column sticky z-40" : undefined}
+												left={column.id === importDialog.previewFields[0] ? ModuleImportFixedColumnsWidth : undefined}
 												width={
 													importDialog.columnWidths[
 														column.id
@@ -236,6 +232,7 @@ export function UnitOfMeasurementImportDialog({
 								{importDialog.visibleRows.length > 0 ? (
 									importDialog.visibleRows.map((row) => (
 										<UnitOfMeasurementImportPreviewTableRow
+											fields={importDialog.previewFields}
 											key={row.id}
 											row={row}
 											isSelected={importDialog.selectedRowIds.has(
@@ -259,8 +256,7 @@ export function UnitOfMeasurementImportDialog({
 									<tr>
 										<td
 											colSpan={
-												UnitOfMeasurementImportPreviewColumnCount +
-												1
+												importDialog.previewFields.length + 2
 											}
 											className="module-import-empty-cell px-3 py-10 text-center text-sm font-medium text-darknavy/45"
 										>

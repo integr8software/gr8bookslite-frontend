@@ -9,6 +9,7 @@ import {
 } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { useBankMasterfileImportDialog } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfileImportDialog";
 import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog";
+import { ModuleDataEntryColumnSettingsButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnSettings";
 import {
   ModuleImportFooter,
   ModuleImportEmptyDropzone,
@@ -20,7 +21,7 @@ import {
 } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportControls";
 import { ModuleImportResizableColumnHeader } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportResizableColumnHeader";
 
-import { BankImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
+import { BankImportFieldOrder } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
 import type { BankMasterfileImportDialogProps } from "@gr8books/frontend/products/books/types/financial-maintenance/bank-masterfile/BankMasterfileTypes";
 import { BankImportRow } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileImportPreviewTableRow";
 import { downloadBankImportTemplate } from "@gr8books/frontend/products/books/data/financial-maintenance/bank-masterfile/BankMasterfileData";
@@ -41,12 +42,21 @@ export function BankMasterfileImportDialog({ existingBanks, isOpen, onClose, onI
       description="Upload, validate, edit, and import bank accounts in queued batches."
       onClose={onClose}
       actions={
-        <ModuleImportHeaderActions
+        <div className="flex flex-wrap items-center gap-3">
+          <ModuleDataEntryColumnSettingsButton
+            columns={importDialog.previewColumns.options}
+            menuZIndex={150}
+            onMoveColumn={importDialog.previewColumns.move}
+            onResetColumns={importDialog.previewColumns.reset}
+            onToggleColumnVisibility={importDialog.previewColumns.toggle}
+          />
+          <ModuleImportHeaderActions
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
           onDownloadTemplate={() => void downloadBankImportTemplate()}
           onFileSelect={(file) => void importDialog.handleFileUpload(file)}
-        />
+          />
+        </div>
       }
       progress={importDialog.progress ? <ModuleImportProgressPanel progress={importDialog.progress} /> : null}
       footer={
@@ -117,13 +127,13 @@ export function BankMasterfileImportDialog({ existingBanks, isOpen, onClose, onI
                     width: ModuleImportRowNumberColumnWidth,
                   }}
                 />
-                {importDialog.columnWidths.map((width, index) => (
+                {importDialog.previewFields.map((field) => (
                   <col
-                    key={`${BankImportTemplateHeaders[index]}-${index}`}
+                    key={field}
                     style={{
                       width: getModuleImportDataColumnWidth(
-                        width,
-                        importDialog.columnWidths.reduce((total, current) => total + current, 0),
+                        importDialog.columnWidths[BankImportFieldOrder.indexOf(field)],
+                        importDialog.previewFields.reduce((total, current) => total + importDialog.columnWidths[BankImportFieldOrder.indexOf(current)], 0),
                       ),
                     }}
                   />
@@ -141,13 +151,13 @@ export function BankMasterfileImportDialog({ existingBanks, isOpen, onClose, onI
                     onToggleOpen={() => importDialog.setIsSelectionMenuOpen((isOpen) => !isOpen)}
                   />
                   <ModuleImportRowNumberHeader />
-                  {BankImportTemplateHeaders.map((header, index) => (
+                  {importDialog.previewColumns.columns.map((column) => (
                     <ModuleImportResizableColumnHeader
-                      key={header}
-                      width={importDialog.columnWidths[index] ?? 160}
-                      onResize={(width) => importDialog.updateColumnWidth(index, width)}
+                      key={column.id}
+                      width={importDialog.columnWidths[BankImportFieldOrder.indexOf(column.id)] ?? 160}
+                      onResize={(width) => importDialog.updateColumnWidth(BankImportFieldOrder.indexOf(column.id), width)}
                     >
-                      {header}
+                      {column.label}
                     </ModuleImportResizableColumnHeader>
                   ))}
                 </tr>
@@ -157,6 +167,7 @@ export function BankMasterfileImportDialog({ existingBanks, isOpen, onClose, onI
                   importDialog.visibleRows.map((row) => (
                     <BankImportRow
                       key={row.id}
+                      fields={importDialog.previewFields}
                       row={row}
                       selected={importDialog.selectedRowIds.has(row.id)}
                       disabled={Boolean(importDialog.progress)}
@@ -169,7 +180,7 @@ export function BankMasterfileImportDialog({ existingBanks, isOpen, onClose, onI
                 ) : (
                   <tr>
                     <td
-                      colSpan={BankImportTemplateHeaders.length + 2}
+                      colSpan={importDialog.previewFields.length + 2}
                       className="module-import-empty-cell px-3 py-10 text-center font-medium text-darknavy/45"
                     >
                       <ModuleImportEmptyDropzone

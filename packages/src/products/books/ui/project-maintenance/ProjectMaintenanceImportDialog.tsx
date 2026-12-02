@@ -1,10 +1,11 @@
 "use client";
 
 import { AlertCircle } from "lucide-react";
-import { ProjectImportPageSize } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceImportConstants";
+import { ProjectImportColumns, ProjectImportPageSize } from "@gr8books/frontend/products/books/constants/project-maintenance/ProjectMaintenanceImportConstants";
 import { useProjectMaintenanceImportDialog } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenanceImportDialog";
 import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
 import { ProjectMaintenanceImportPreviewTableRow } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceImportPreviewTableRow";
+import { ModuleDataEntryColumnSettingsButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnSettings";
 import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog";
 import {
   ModuleImportEmptyDropzone,
@@ -36,7 +37,7 @@ export function ProjectMaintenanceImportDialog({
 }) {
   const uploader = useProjectMaintenanceImportDialog(projects, canImport);
   const busy = uploader.isBusy;
-  const ready = canImport && !busy;
+  const ready = canImport && !busy && !uploader.source;
   const totalWidth = uploader.columns.reduce((total, column) => total + uploader.columnWidths[column.id], 0);
   return (
     <ModuleImportDialog
@@ -44,26 +45,20 @@ export function ProjectMaintenanceImportDialog({
       isBusy={busy}
       title="Import Projects"
       titleId="project-details-import-title"
-      description="Upload a template or paste spreadsheet rows, review validation, then import the ready project records. Project codes are generated automatically."
+      description="Upload a spreadsheet with any column order, map its fields, then review and import the projects. Project codes are generated automatically."
       onClose={onClose}
       actions={
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm font-medium text-darknavy">
-            Uploader
-            <select
-              value={uploader.uploaderMode}
-              disabled={busy}
-              onChange={(event) => uploader.setUploaderMode(event.target.value as "basic" | "detailed")}
-              className="rounded-md border border-darknavy/20 bg-white px-3 py-2"
-            >
-              <option value="basic">Basic Uploader</option>
-              <option value="detailed">Detailed Uploader</option>
-            </select>
-          </label>
+          <ModuleDataEntryColumnSettingsButton
+            columns={uploader.columnOptions}
+            menuZIndex={150}
+            onMoveColumn={uploader.moveColumn}
+            onResetColumns={uploader.resetColumns}
+            onToggleColumnVisibility={uploader.toggleColumnVisibility}
+          />
           <ModuleImportHeaderActions
             disabled={busy}
             isParsing={uploader.isParsing}
-            onDownloadTemplate={() => void uploader.downloadTemplate()}
             onFileSelect={(file) => void uploader.upload(file)}
           />
         </div>
@@ -101,6 +96,39 @@ export function ProjectMaintenanceImportDialog({
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{uploader.error}</span>
           </div>
+        ) : null}
+        {uploader.source ? (
+          <section className="max-h-[45%] overflow-auto rounded-lg border border-skyblue/25 bg-skyblue/5 p-3 text-sm text-darknavy" aria-label="Map uploaded columns">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-semibold">Map uploaded columns</h3>
+                <p className="text-xs text-darknavy/60">{uploader.source.assistance === "ai" ? "AI suggested these matches from header names. " : "Common header matches are suggested. "}Choose Project Name and any other fields you want to import; unused columns are ignored.</p>
+              </div>
+              <label className="flex items-center gap-2 text-xs font-medium">
+                <input type="checkbox" checked={uploader.source.hasHeader} onChange={(event) => uploader.setSourceHeader(event.target.checked)} />
+                First row contains headers
+              </label>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {uploader.source.headers.map((header, index) => (
+                <label key={index} className="flex flex-col gap-1 text-xs font-medium">
+                  <span className="truncate" title={header}>{header} <span className="text-darknavy/45">({uploader.source?.rows[0]?.[index] || "empty sample"})</span></span>
+                  <select
+                    value={uploader.source?.mapping[index] ?? ""}
+                    onChange={(event) => uploader.setSourceMapping(index, event.target.value ? event.target.value as (typeof ProjectImportColumns)[number]["id"] : null)}
+                    className="rounded-md border border-darknavy/20 bg-white px-2 py-1.5 text-sm"
+                  >
+                    <option value="">Ignore column</option>
+                    {ProjectImportColumns.map((column) => <option key={column.id} value={column.id}>{column.label}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <span className="text-xs text-darknavy/55">{uploader.source.rows.length} data rows found</span>
+              <button type="button" onClick={uploader.addMappedRows} disabled={!uploader.source.mapping.includes("projectName") || !uploader.source.rows.length} className="rounded-md bg-skyblue px-3 py-2 text-xs font-semibold text-white disabled:opacity-45">Add rows to preview</button>
+            </div>
+          </section>
         ) : null}
         <div
           tabIndex={0}

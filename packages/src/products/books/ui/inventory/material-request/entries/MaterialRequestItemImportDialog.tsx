@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import {
 	AlertCircle,
 	CheckCircle2,
@@ -37,6 +38,8 @@ import type {
 } from "@gr8books/frontend/products/books/types/inventory/material-request/MaterialRequestItemEntryTypes";
 import type { MaterialRequestItem } from "@gr8books/frontend/products/books/types/inventory/material-request/MaterialRequestTypes";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
+import { ModuleDataEntryColumnSettingsButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnSettings";
 import { CellValidationWarning } from "@gr8books/frontend/products/books/ui/inventory/material-request/entries/MaterialRequestItemCells";
 import { previewCellClassName } from "@gr8books/frontend/products/books/ui/inventory/material-request/entries/MaterialRequestItemEntryStyles";
 
@@ -51,12 +54,18 @@ export function MaterialRequestItemImportDialog({
 	onImportItems: (items: MaterialRequestItem[]) => void;
 	requiredColumnIds: MaterialRequestItemColumnId[];
 }) {
+	const audit = useModuleImportAudit("material-request");
 	const [fileInputKey, setFileInputKey] = useState(0);
 	const [importError, setImportError] = useState<string | null>(null);
 	const [isDragActive, setIsDragActive] = useState(false);
 	const [pageIndex, setPageIndex] = useState(0);
 	const [pasteText, setPasteText] = useState("");
 	const [previewRows, setPreviewRows] = useState<MaterialRequestImportPreviewRow[]>([]);
+	const previewColumns = useModuleImportPreviewColumns(
+		DefaultItemColumnOrder.map((id) => ({ id, label: DefaultItemColumnLabels[id] })),
+		requiredColumnIds,
+	);
+	const previewFieldOrder = previewColumns.columns.map((column) => column.id);
 	const validatedPreviewRows = useMemo(
 		() =>
 			previewRows.map((row) => ({
@@ -118,6 +127,7 @@ export function MaterialRequestItemImportDialog({
 			.then((text) => {
 				setPasteText(text);
 				previewText(text);
+				audit.setFileName(file.name);
 				setFileInputKey((current) => current + 1);
 			})
 			.catch((error) => {
@@ -152,6 +162,7 @@ export function MaterialRequestItemImportDialog({
 	}
 
 	function resetImportState() {
+		audit.setFileName("Manual entry or paste");
 		setFileInputKey((current) => current + 1);
 		setImportError(null);
 		setIsDragActive(false);
@@ -330,6 +341,13 @@ export function MaterialRequestItemImportDialog({
 									</p>
 								</div>
 								<div className="flex items-center gap-2">
+									<ModuleDataEntryColumnSettingsButton
+										columns={previewColumns.options}
+										menuZIndex={150}
+										onMoveColumn={previewColumns.move}
+										onResetColumns={previewColumns.reset}
+										onToggleColumnVisibility={previewColumns.toggle}
+									/>
 									<span className="inline-flex items-center gap-1.5 rounded-full border border-darknavy/10 bg-offwhite/45 px-3 py-1 text-xs font-semibold text-darknavy/60">
 										<FileText className="h-3.5 w-3.5" aria-hidden="true" />
 										Page {pageIndex + 1} of {totalPages}
@@ -362,6 +380,7 @@ export function MaterialRequestItemImportDialog({
 							</div>
 
 							<MaterialRequestImportPreviewTable
+								columns={previewFieldOrder}
 								rows={currentRows}
 								rowOffset={pageIndex * ImportPageSize}
 								onUpdateItem={updatePreviewItem}
@@ -398,9 +417,15 @@ export function MaterialRequestItemImportDialog({
 						<button
 							type="button"
 							disabled={!canImport}
-							onClick={() =>
-								onImportItems(validatedPreviewRows.map((row) => row.item))
-							}
+							onClick={() => {
+								const items = validatedPreviewRows.map((row) => row.item);
+								try {
+									onImportItems(items);
+									void audit.record({ mode: "all-valid", rows: validatedPreviewRows, importedCount: items.length });
+								} catch (error) {
+									setImportError(error instanceof Error ? error.message : "Could not import items.");
+								}
+							}}
 							className="theme-accent-contrast-text inline-flex h-10 items-center justify-center rounded-xl bg-skyblue px-5 text-sm font-semibold transition hover:bg-skyblue/85 disabled:cursor-not-allowed disabled:opacity-45"
 						>
 							Import Valid Items
@@ -413,10 +438,12 @@ export function MaterialRequestItemImportDialog({
 }
 
 function MaterialRequestImportPreviewTable({
+	columns,
 	rows,
 	rowOffset,
 	onUpdateItem,
 }: {
+	columns: MaterialRequestItemColumnId[];
 	rows: MaterialRequestImportPreviewRow[];
 	rowOffset: number;
 	onUpdateItem: (
@@ -427,13 +454,13 @@ function MaterialRequestImportPreviewTable({
 }) {
 	return (
 		<div className="app-theme-field max-h-[25rem] overflow-auto rounded-lg border">
-			<table className="min-w-[96rem] table-fixed border-collapse text-left text-xs text-darknavy">
+			<table className="min-w-full table-fixed border-collapse text-left text-xs text-darknavy" style={{ width: Math.max(640, 160 * columns.length + 64) }}>
 				<thead className="bg-skyblue/10">
 					<tr>
 						<th className="w-16 border border-darknavy/10 px-2 py-2 text-center font-semibold">
 							No.
 						</th>
-						{DefaultItemColumnOrder.map((columnId) => (
+						{columns.map((columnId) => (
 							<th
 								key={columnId}
 								className="border border-darknavy/10 px-2 py-2 font-semibold"
@@ -458,7 +485,7 @@ function MaterialRequestImportPreviewTable({
 								<td className="border border-darknavy/10 px-2 py-2 text-center font-semibold">
 									{rowOffset + index + 1}
 								</td>
-								{DefaultItemColumnOrder.map((columnId) => (
+								{columns.map((columnId) => (
 									<td
 										key={`${row.id}-${columnId}`}
 										className="border border-darknavy/10 p-0"

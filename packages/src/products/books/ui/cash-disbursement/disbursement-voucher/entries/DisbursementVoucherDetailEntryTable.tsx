@@ -31,6 +31,7 @@ import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 
 export function DisbursementVoucherDetailEntryTable({
   sectionNumber = 4,
+  headerActions,
   accountingColumns,
   canAddDisbursementType,
   canAddResponsibilityCenter,
@@ -234,6 +235,7 @@ export function DisbursementVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry bordered
+      headerActions={headerActions}
       isRowReadonly={isPaymentVoucherSourceLockedEntry}
       sectionNumber={sectionNumber}
       integratedHeader

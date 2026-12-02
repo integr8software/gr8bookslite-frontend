@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useState } from "react";
 import type {
   DeliveryVehicleModuleListPageProps,
@@ -75,6 +77,7 @@ export function DeliveryVehicleModuleListView({ page, paginationKey }: DeliveryV
           onSave={page.saveRecord}
         />
       ) : null}
+      <ModuleImportHistory moduleKey={page.config.key} />
       <DeliveryVehicleModuleImportDialog
         config={page.config}
         existingRecords={page.records}

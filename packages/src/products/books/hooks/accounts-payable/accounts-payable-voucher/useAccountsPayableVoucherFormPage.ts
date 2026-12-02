@@ -60,6 +60,7 @@ import {
 } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
 import type {
   AccountsPayableVoucherAccountingEntryField,
+  AccountsPayableVoucherExpenseLine,
   AccountsPayableVoucherExpenseLineField,
   AccountsPayableVoucherFormErrors,
   AccountsPayableVoucherFormValues,
@@ -836,6 +837,21 @@ export function useAccountsPayableVoucherFormPage() {
     setErrors((current) => ({ ...current, expenseLines: undefined }));
   }
 
+  function importExpenseLines(lines: AccountsPayableVoucherExpenseLine[]) {
+    if (isExpenseDetailsReadonly || lines.length === 0) return;
+    setValues((current) => {
+      const existing = current.expenseLines.filter((line) => line.expenseType || line.amount || line.particulars || line.referenceNo);
+      return syncAccountsPayableVoucherWithGeneratedAccountingEntries(
+        {
+          ...current,
+          expenseLines: renumberAccountsPayableVoucherExpenseLines([...existing, ...lines]),
+        },
+        taxAccountingContext,
+      );
+    });
+    setErrors((current) => ({ ...current, expenseLines: undefined }));
+  }
+
   function removeExpenseLine(lineId: string) {
     if (isExpenseDetailsReadonly) {
       return;
@@ -1294,6 +1310,7 @@ export function useAccountsPayableVoucherFormPage() {
     accountingTotals,
     addAccountingEntries,
     addExpenseLines,
+    importExpenseLines,
     clearAccountingEntries,
     clearExpenseLines,
     copyFromPurchaseOrder,

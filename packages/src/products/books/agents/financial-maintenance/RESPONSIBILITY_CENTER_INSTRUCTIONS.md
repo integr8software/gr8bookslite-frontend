@@ -1,5 +1,9 @@
 # Responsibility Center Instructions
 
+## Implemented upload history
+
+The responsibility center import dialog records each attempted import through the backend upload-history endpoint after the row create loop finishes. It sends the source name, selection mode, attempted count, successfully created center IDs, and any failure reason. The backend resolves the authenticated user's account name and login email; the browser does not supply uploader identity. The list page displays the latest company-scoped audit events with uploader name and email, timestamp, counts, failure summary, and created centers. A failed row leaves earlier successful rows in place.
+
 ## Purpose
 
 Responsibility Centers let Gr8Books Neo support SMEs that track performance across departments, branches, projects, business units, sales teams, warehouses, and similar operating units.

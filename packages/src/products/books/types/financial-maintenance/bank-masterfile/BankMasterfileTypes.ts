@@ -228,6 +228,7 @@ export type BankMasterfileImportDialogProps = {
 };
 
 export type BankImportRowProps = {
+  fields: BankImportColumnId[];
   row: BankImportPreviewRow;
   selected: boolean;
   disabled: boolean;

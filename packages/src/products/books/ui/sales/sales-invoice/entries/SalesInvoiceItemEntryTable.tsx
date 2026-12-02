@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { createBlankSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import { recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
+import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
+import { mergeSalesInvoiceImportedItems } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceImportData";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { SalesInvoiceLineItem } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import {
@@ -9,6 +11,7 @@ import {
   type ModuleDataEntryClearAction,
   type ModuleDataEntryExportOption,
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
+import { SalesQuotationImportPanel } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/entries/SalesQuotationImportPanel";
 import { createSalesInvoiceItemColumns } from "@gr8books/frontend/products/books/ui/sales/sales-invoice/entries/SalesInvoiceEntryColumns";
 import {
   calculateSalesInvoiceItemEntrySummary,
@@ -25,6 +28,7 @@ type SalesInvoiceItemEntryTableProps = {
 
 export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, title }: SalesInvoiceItemEntryTableProps) {
   const sellableItems = useItemManagementStore(selectSellableItems);
+  const { discounts } = useDiscountMaintenanceStore();
   const [visibleColumnIds, setVisibleColumnIds] = useState(() => new Set(SalesInvoiceDefaultItemColumnIds));
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesInvoiceLineItem>) => {
@@ -42,10 +46,11 @@ export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, tit
   return (
     <div className="sales-invoice-entry [&_[data-module-data-entry-table]_th]:!border-[#102a5c]/45 [&_[data-module-data-entry-table]_td]:!border-[#102a5c]/35">
       <ModuleDataEntry
+        disableClipboardShortcuts
         columns={columns.filter((column) => visibleColumnIds.has(column.id))}
         columnOptions={columnOptions}
         canConfigureColumnsWhenReadonly
-        description=""
+        headerActions={<SalesQuotationImportPanel documentName="Sales Invoice" isReadonly={isReadonly} discountReadonly={false} itemOptions={sellableItems} discountOptions={discounts} onImport={(imported) => onRowsChange(mergeSalesInvoiceImportedItems(rows, imported, sellableItems))} />}
         emptyRowLabel="item"
         exportOptions={EntryExportOptions}
         isDraggable
@@ -60,7 +65,6 @@ export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, tit
         onClearRows={(action) => clearRows(action, rows, onRowsChange)}
         onDuplicateRow={(rowId) => duplicateRow(rowId, rows, onRowsChange)}
         onFitColumnWidth={() => undefined}
-        onImport={() => undefined}
         onInsertRow={(rowId, position) => insertRow(rowId, position, rows, onRowsChange)}
         onMoveRow={(fromRowId, toRowId) => moveRow(fromRowId, toRowId, rows, onRowsChange)}
         onRemoveRow={(rowId) => removeRow(rowId, rows, onRowsChange)}

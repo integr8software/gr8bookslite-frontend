@@ -5,6 +5,7 @@ import { Sparkles, Search } from "lucide-react";
 import { BankReconciliationTabs } from "@gr8books/frontend/products/books/constants/cash-receipt/bank-reconciliation/BankReconciliationConstants";
 import { formatBankReconciliationAmount } from "@gr8books/frontend/products/books/data/cash-receipt/bank-reconciliation/BankReconciliationData";
 import type { useBankReconciliationFormPage } from "@gr8books/frontend/products/books/hooks/cash-receipt/bank-reconciliation/useBankReconciliationFormPage";
+import { BankReconciliationImportPanel } from "@gr8books/frontend/products/books/ui/cash-receipt/bank-reconciliation/BankReconciliationImportPanel";
 
 type BankReconciliationCheckingTableProps = {
   page: ReturnType<typeof useBankReconciliationFormPage>;
@@ -114,7 +115,7 @@ export function BankReconciliationCheckingTable({
 
       {/* Toolbar: Action button on left, search on right */}
       <div className="my-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
           {page.activeTab === "cleared" ? (
             <button
               type="button"
@@ -134,6 +135,12 @@ export function BankReconciliationCheckingTable({
               Clear
             </button>
           )}
+          {!page.isReadonly && page.activeTab !== "cleared" && <BankReconciliationImportPanel
+            key={page.activeTab}
+            itemType={page.activeTab === "deposit-in-transit" ? "deposit" : "check"}
+            existing={page.values.checkingItems}
+            onImport={page.handleImportCheckingItems}
+          />}
         </div>
 
         {/* Search Input */}

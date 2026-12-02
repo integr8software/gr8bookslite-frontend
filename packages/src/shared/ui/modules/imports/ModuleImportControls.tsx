@@ -46,7 +46,7 @@ export function ModuleImportHeaderActions({
 	accept?: string;
 	disabled?: boolean;
 	isParsing?: boolean;
-	onDownloadTemplate: () => void;
+	onDownloadTemplate?: () => void;
 	onFileSelect: (file: File | undefined) => void;
 }) {
 	return (
@@ -60,15 +60,17 @@ export function ModuleImportHeaderActions({
 				className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-darknavy/12 bg-white px-3 text-xs font-semibold text-darknavy transition hover:bg-purple-500/8 disabled:cursor-not-allowed"
 				onFileSelect={onFileSelect}
 			/>
-			<button
-				type="button"
-				onClick={onDownloadTemplate}
-				disabled={disabled}
-				className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-darknavy/12 bg-white px-3 text-xs font-semibold text-darknavy transition hover:bg-purple-500/8 disabled:cursor-not-allowed disabled:opacity-45"
-			>
-				<Download className="h-4 w-4" aria-hidden="true" />
-				<span className="hidden sm:inline">Template</span>
-			</button>
+			{onDownloadTemplate ? (
+				<button
+					type="button"
+					onClick={onDownloadTemplate}
+					disabled={disabled}
+					className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-darknavy/12 bg-white px-3 text-xs font-semibold text-darknavy transition hover:bg-purple-500/8 disabled:cursor-not-allowed disabled:opacity-45"
+				>
+					<Download className="h-4 w-4" aria-hidden="true" />
+					<span className="hidden sm:inline">Template</span>
+				</button>
+			) : null}
 		</>
 	);
 }

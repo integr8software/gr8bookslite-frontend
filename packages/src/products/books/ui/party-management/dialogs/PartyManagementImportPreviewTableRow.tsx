@@ -60,8 +60,8 @@ export function PartyManagementImportPreviewTableRow({
             key={field}
             className={joinClasses(
               "px-3 py-2 align-middle",
-              field === PartyImportFieldOrder[0] && "module-import-first-data-column sticky z-10",
-              field === PartyImportFieldOrder[0] && stickyCellBackground,
+              field === fields[0] && "module-import-first-data-column sticky z-10",
+              field === fields[0] && stickyCellBackground,
             )}
           >
             {field === "classification" ? (

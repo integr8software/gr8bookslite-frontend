@@ -2,9 +2,12 @@
 
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
+import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import {
   ServicesMaintenanceImportDefaultColumnWidths,
   ServicesMaintenanceImportFieldOrder,
+  ServicesMaintenanceImportColumnHeaders,
 } from "@gr8books/frontend/products/books/constants/financial-maintenance/services-maintenance/ServicesMaintenanceConstants";
 import {
   ModuleImportDefaultBatchSize,
@@ -41,6 +44,7 @@ export function useServicesMaintenanceImportDialog({
   onClose,
   onImportServices,
 }: Pick<ServicesMaintenanceImportDialogProps, "existingServices" | "onClose" | "onImportServices">) {
+  const audit = useModuleImportAudit("services-maintenance");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [previewRows, setPreviewRows] = useState<ServicesMaintenanceImportPreviewRow[]>([]);
@@ -74,8 +78,10 @@ export function useServicesMaintenanceImportDialog({
   const canImportAllRows = validatedRows.length > 0 && !isBusy;
   const canImportAllValid = validRows.length > 0 && !isBusy;
   const canImportSelectedValid = validSelectedRows.length > 0 && !isBusy;
+  const previewColumns = useModuleImportPreviewColumns(ServicesMaintenanceImportColumnHeaders, [ServicesMaintenanceImportFieldOrder[0]]);
+  const previewFields = previewColumns.columns.map((column) => column.id);
   const importTableWidth =
-    ModuleImportFixedColumnsWidth + ServicesMaintenanceImportFieldOrder.reduce((total, field) => total + columnWidths[field], 0);
+    ModuleImportFixedColumnsWidth + previewFields.reduce((total, field) => total + columnWidths[field], 0);
 
   function updateColumnWidth(field: ServicesMaintenanceImportColumnId, width: number) {
     setColumnWidths((current) => ({ ...current, [field]: width }));
@@ -133,6 +139,7 @@ export function useServicesMaintenanceImportDialog({
       const rows = parseServicesMaintenanceImportText(text, getNextServicesMaintenanceImportRowNumber(previewRows));
       if (rows.length === 0) throw new Error("No service rows were found.");
       appendRows(rows);
+      audit.setFileName(file.name);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Could not read the imported services.");
     } finally {
@@ -177,7 +184,7 @@ export function useServicesMaintenanceImportDialog({
     const pastedRows = parseImportTabularRows(text).filter((row) => row.some((cell) => cell.trim() !== ""));
 
     if (pastedRows.length === 0) return;
-    const startColumnIndex = ServicesMaintenanceImportFieldOrder.indexOf(field);
+    const startColumnIndex = previewFields.indexOf(field);
 
     if (pastedRows.length === 1 && pastedRows[0]?.length === 1) {
       updatePreviewCell(rowId, field, pastedRows[0]?.[0] ?? "");
@@ -197,7 +204,7 @@ export function useServicesMaintenanceImportDialog({
         const nextServicesMaintenance = { ...targetRow.service };
 
         pastedRow.forEach((cellValue, cellIndex) => {
-          const targetField = ServicesMaintenanceImportFieldOrder[startColumnIndex + cellIndex];
+          const targetField = previewFields[startColumnIndex + cellIndex];
           if (!targetField) return;
           nextServicesMaintenance[targetField] = normalizeImportedServicesMaintenanceCellValue(targetField, cellValue) as never;
         });
@@ -292,11 +299,14 @@ export function useServicesMaintenanceImportDialog({
     const importedRowIds = new Set(rowsToImport.map((row) => row.id));
     setProgress({ imported: 0, total: rowsToImport.length });
     setImportError(null);
+    let importedCount = 0;
+    let failureReason: string | undefined;
 
     try {
       for (let index = 0; index < rowsToImport.length; index += ModuleImportDefaultBatchSize) {
         const batch = rowsToImport.slice(index, index + ModuleImportDefaultBatchSize);
         await onImportServices(batch.map((row) => row.service));
+        importedCount += batch.length;
         setProgress({
           imported: Math.min(index + batch.length, rowsToImport.length),
           total: rowsToImport.length,
@@ -312,10 +322,13 @@ export function useServicesMaintenanceImportDialog({
       setImportMode("all-rows");
       if (nextRows.length === 0) onClose();
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Services could not be imported.");
+      failureReason = error instanceof Error ? error.message : "Services could not be imported.";
+      setImportError(failureReason);
       releaseLock();
     } finally {
+      await audit.record({ mode, rows: rowsToImport, importedCount, failureReason });
       setProgress(null);
+      releaseLock();
     }
   }
 
@@ -331,6 +344,8 @@ export function useServicesMaintenanceImportDialog({
     importError,
     importMode,
     importTableWidth,
+    previewColumns,
+    previewFields,
     invalidRows,
     isImportMenuOpen,
     isParsing,

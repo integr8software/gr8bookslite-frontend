@@ -29,3 +29,7 @@ Sales Orders are persisted in the backend `sales_orders` table and loaded throug
 The Sales Order stores its header form in `form_values` and item lines in `sales_order_entries`. The table owns the company, branch, transaction number, status, and audit timestamps. The quotation reference and source line IDs remain part of the saved form payload.
 
 Active Sales discount types can be selected on editable item lines. Users with Discount Maintenance permissions can create or edit a type in the line's drawer when SO discount editing is allowed; saving refreshes the options and applies the saved type to that line without submitting the order or changing its source quotation.
+
+## Item Import
+
+Unlinked editable orders use the Sales Quotation item import dialog for pasted spreadsheet rows or CSV/TSV files. The dialog resolves items and optional Sales discounts before import. A trailing row with a blank item code or name receives the first imported item; complete rows stay in place. Quotation-linked orders cannot import additional lines because their quantities come from the source quotation. The item grid's copy and multi-cell paste shortcuts are disabled.

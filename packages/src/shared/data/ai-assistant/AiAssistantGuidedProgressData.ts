@@ -123,8 +123,8 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
       {
         key: "source",
         label: "Source",
-        hint: "Copy an APV or start blank.",
-        steps: ["dv_source_choice", "select_apv"],
+        hint: "Copy an APV, a Request for Payment, a Cash Advance or a JV reimbursement, or start blank.",
+        steps: ["dv_source_choice", "select_apv", "select_request_for_payment", "select_cash_advance", "select_jv_settlement"],
         getValue: () => "Blank DV",
       },
       {
@@ -176,6 +176,13 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
     title: "Cash Voucher (CV)",
     stages: [
       {
+        key: "source",
+        label: "Source",
+        hint: "Copy a Request for Payment, a Cash Advance or a JV reimbursement, or start blank.",
+        steps: ["dv_source_choice", "select_request_for_payment", "select_cash_advance", "select_jv_settlement"],
+        getValue: () => "Blank CV",
+      },
+      {
         key: "payee",
         label: "Payee",
         hint: "Choose the Party to pay.",
@@ -192,13 +199,122 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
       },
     ],
   },
+  request_for_payment: {
+    title: "Request for Payment (RFP)",
+    stages: [
+      {
+        key: "requestor",
+        label: "Requestor",
+        hint: "Choose the Party to be paid.",
+        steps: ["dv_payee"],
+        getValue: (flow) => flow.partyName ?? "",
+      },
+      {
+        key: "payment_method",
+        label: "Payment Method",
+        hint: "Choose how it will be paid, or skip.",
+        steps: ["dv_payment_method"],
+        getValue: (flow) => flow.paymentMethod ?? "",
+      },
+      ProjectStage,
+      ResponsibilityCenterStage,
+      {
+        key: "lines",
+        label: "Detail lines",
+        hint: "Enter disbursement types, particulars and amounts.",
+        steps: ["dv_lines"],
+      },
+    ],
+  },
+  cash_advance: {
+    title: "Cash Advance (CA)",
+    stages: [
+      {
+        key: "recipient",
+        label: "Advance Recipient",
+        hint: "Choose the employee who receives the funds.",
+        steps: ["dv_payee"],
+        getValue: (flow) => flow.partyName ?? "",
+      },
+      {
+        key: "type",
+        label: "Cash Advance Type",
+        hint: "Choose the type; it sets the Advance Account.",
+        steps: ["ca_type"],
+        getValue: (flow) => flow.cashAdvanceTypeName ?? "",
+      },
+      {
+        key: "amount",
+        label: "Amount",
+        hint: "Enter the amount requested.",
+        steps: ["ca_amount"],
+        getValue: (flow) => (flow.amount ? formatCurrency(flow.amount) : ""),
+      },
+      {
+        key: "purpose",
+        label: "Purpose",
+        hint: "Describe what the advance is for, or skip.",
+        steps: ["ca_purpose"],
+        getValue: (flow) => flow.purpose ?? "",
+      },
+      ProjectStage,
+      ResponsibilityCenterStage,
+      { key: "review", label: "Review", hint: "Check the details and open the CA form.", steps: ["cash_advance_confirm"] },
+    ],
+  },
+  cash_advance_settlement: {
+    title: "Cash Advance Settlement",
+    stages: [
+      {
+        key: "cash_advance",
+        label: "Cash Advance",
+        hint: "Choose the posted Cash Advance to settle.",
+        steps: ["select_ca_to_settle"],
+      },
+      {
+        key: "settlement",
+        label: "Settlement",
+        hint: "Exact, Return Fund or Reimbursement: open the next step.",
+        steps: ["ca_settlement_action"],
+      },
+    ],
+  },
+  journal_voucher: {
+    title: "Journal Voucher (JV)",
+    stages: [
+      {
+        key: "source",
+        label: "Source",
+        hint: "Copy a posted Cash or Disbursement Voucher, or start blank.",
+        steps: ["jv_source_choice", "select_jv_source_voucher"],
+      },
+    ],
+  },
+  cash_receipt: {
+    title: "Cash Receipt",
+    stages: [
+      {
+        key: "type",
+        label: "Receipt type",
+        hint: "Acknowledgement, Collection or Official Receipt.",
+        steps: ["cr_type"],
+        getValue: (flow) => flow.receiptType ?? "",
+      },
+      {
+        key: "source",
+        label: "Source",
+        hint: "Copy a JV's Cash Advance return or start blank.",
+        steps: ["cr_source_choice", "select_jv_settlement"],
+      },
+    ],
+  },
 };
 
 /** Skipped label for a finished optional stage that has no answer. */
 export const AiAssistantGuidedSkippedValue = "Skipped";
 
 /**
- * Builds the step tracker shown at the top of the chat for a guided PR, PO, APV or DV flow.
+ * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA, CA Settlement, RFP or JV).
  * Stages before the current one are done, the stage holding the current step is current,
  * and the rest are still to do. Returns null for a flow the tracker doesn't cover.
  */

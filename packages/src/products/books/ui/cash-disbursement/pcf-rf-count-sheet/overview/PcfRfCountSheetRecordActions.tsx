@@ -11,6 +11,7 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import Link from "next/link";
 import { ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function PcfRfCountSheetRecordActions({ record, onPreview, onDeleted }: {
   record: PcfRfCountSheetRecord;
@@ -56,7 +57,7 @@ export function PcfRfCountSheetRecordActions({ record, onPreview, onDeleted }: {
               setConfirmDelete(false);
               onDeleted();
             } catch (cause) {
-              toast.error(cause instanceof Error ? cause.message : "Could not delete the PCF/RF Count Sheet.");
+              toast.error(getApiErrorMessage(cause, "Could not delete the PCF/RF Count Sheet."));
             }
           }}
         />

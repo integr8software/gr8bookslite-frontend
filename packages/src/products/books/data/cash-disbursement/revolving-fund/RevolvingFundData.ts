@@ -124,6 +124,10 @@ export function createRevolvingFundFormValues(
     return {
       transactionNo: record.transactionNo,
       documentDate: record.documentDate,
+      fundId: record.fundId ?? "",
+      fundCode: record.fundCode ?? "",
+      fundName: record.fundName ?? "",
+      custodianName: record.custodianName ?? "",
       status: record.status,
       partyCode: record.partyCode,
       partyName: record.partyName,
@@ -156,6 +160,10 @@ export function createRevolvingFundFormValues(
     transactionNo,
     documentDate: todayDateValue(),
     status: RevolvingFundStatuses.Open,
+    fundId: "",
+    fundCode: "",
+    fundName: "",
+    custodianName: "",
     partyCode: "",
     partyName: "",
     responsibilityCenter: "",
@@ -637,7 +645,7 @@ export function getRevolvingFundReportParticulars(values: RevolvingFundFormValue
 
 export function getRevolvingFundUncancelStatus(action: string): RevolvingFundStatus {
   if (action === "uncancelForApproval") return RevolvingFundStatuses.ForApproval;
-  if (action === "uncancelSaved") return RevolvingFundStatuses.Saved;
+  if (action === "uncancelSaved") return RevolvingFundStatuses.Approved;
   if (action === "uncancelDisapproved") return RevolvingFundStatuses.Disapproved;
   return RevolvingFundStatuses.Draft;
 }
@@ -684,4 +692,16 @@ function normalizeRevolvingFundItem(
     atcTreatment,
     ...calculateRevolvingFundItemTaxFields(amount, item.vatType ?? "", item.ewtCode ?? "", taxCodes, atcTreatment),
   };
+}
+
+/** AI assistant prefill for a new RF: the first item gets the purpose as particulars and the amount with its tax fields. */
+export function applyRevolvingFundTransactionPrefill<T extends { items?: Array<Record<string, unknown>> }>(
+  values: T,
+  _prefill: unknown,
+  { purpose, amount }: { purpose?: string; amount?: string },
+): T {
+  if (!values.items?.length) return values;
+  const item = values.items[0];
+  return { ...values, items: [{ ...item, ...(purpose ? { particulars: purpose } : {}),
+    ...(amount ? { amount, ...calculateRevolvingFundItemTaxFields(amount) } : {}) }, ...values.items.slice(1)] } as T;
 }

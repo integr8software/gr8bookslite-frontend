@@ -22,6 +22,7 @@ import type {
   AccountTheme,
 } from "@gr8books/frontend/platform/types/account/AccountTypes";
 import { GradientBlurBackground } from "@gr8books/frontend/shared/ui/backgrounds/GradientBlurBackground";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type AccountSettingsPageProps = {
   scope: "account" | "master" | "workspace";
@@ -256,7 +257,7 @@ function ChangePasswordPanel({ accessToken, email }: { accessToken: string | nul
       setErrors({});
       toast.success(response.message);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "We could not send the OTP right now.");
+      toast.error(getApiErrorMessage(error, "We could not send the OTP right now."));
     } finally {
       setIsSendingOtp(false);
     }
@@ -285,7 +286,7 @@ function ChangePasswordPanel({ accessToken, email }: { accessToken: string | nul
       toast.success(response.message);
     } catch (error) {
       setErrors({
-        otp: error instanceof Error ? error.message : "We could not verify the OTP right now.",
+        otp: getApiErrorMessage(error, "We could not verify the OTP right now."),
       });
     } finally {
       setIsVerifyingOtp(false);
@@ -321,7 +322,7 @@ function ChangePasswordPanel({ accessToken, email }: { accessToken: string | nul
       resetFlow();
       toast.success(response.message);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "We could not change your password right now.");
+      toast.error(getApiErrorMessage(error, "We could not change your password right now."));
     } finally {
       setIsSavingPassword(false);
     }

@@ -1,88 +1,96 @@
 import type {
   CustomizeReportField,
   CustomizeReportLayout,
-  CustomizeReportLine,
-  CustomizeReportPageSetup,
   CustomizeReportTableSetup,
 } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
-import { DefaultTableColumns } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
-const CustomizeReportDefaultPageSetup: CustomizeReportPageSetup = {
-  format: "Letter", orientation: "portrait", width: 816, height: 1056,
-  applyTo: "whole-document", firstPageSource: "Default tray", footerHeight: 96,
-  headerHeight: 104, otherPagesSource: "Default tray", showSectionGuides: true,
+import { PettyCashVoucherStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
+
+// Request for Payment uses the same standard document layout as the other cash disbursement
+// vouchers (Petty Cash Voucher), relabelled for a payment request.
+const layout = PettyCashVoucherStandardDocumentPreset;
+
+const RequestForPaymentNotes =
+  "1. Supporting documents must be attached to this request.\n2. Payment is subject to company policies and approval.\n3. This is a system generated document. No signature is required if electronically approved.";
+
+function relabel(field: CustomizeReportField, text: string): CustomizeReportField {
+  return field.value !== undefined ? { ...field, value: text, label: text } : { ...field, label: text };
+}
+
+function toRequestForPaymentField(field: CustomizeReportField): CustomizeReportField {
+  switch (field.id) {
+    case "pcv-no-label":
+      return relabel(field, "RFP No.");
+    case "documentNo":
+      return relabel(field, "RFP No.");
+    case "pcv-date-label":
+      return relabel(field, "RFP Date");
+    case "documentDate":
+      return relabel(field, "RFP Date");
+    case "payee-heading":
+      return relabel(field, "PAYEE INFORMATION");
+    case "payee-name-label":
+      return relabel(field, "Payee Name");
+    case "partyName":
+      return relabel(field, "Payee Name");
+    case "fund-heading":
+      return relabel(field, "PAYMENT INFORMATION");
+    case "fund-label":
+      return relabel(field, "Date Needed");
+    case "pettyCashFund":
+      return { ...field, id: "dateNeeded", label: "Date Needed", binding: "dateNeeded" };
+    case "gross-label":
+      return relabel(field, "Gross Amount");
+    case "less-vat-label":
+      return relabel(field, "Value Added Tax");
+    case "less-ewt-label":
+      return relabel(field, "Less: Expanded Withholding Tax");
+    case "net-amount-label":
+      return relabel(field, "Net Amount Payable");
+    case "totalNetAmount":
+      return relabel(field, "Net Amount Payable");
+    case "prepared-label":
+      return relabel(field, "Requested by:");
+    case "preparedBy":
+      return relabel(field, "Requested by");
+    case "notes":
+      return { ...field, value: RequestForPaymentNotes };
+    default:
+      return field;
+  }
+}
+
+const columns: CustomizeReportTableSetup["columns"] = [
+  { key: "lineNo", label: "#", width: 24, visible: true, align: "center", headerAlign: "center" },
+  { key: "date", label: "Date", width: 48, visible: true, align: "center", headerAlign: "center" },
+  { key: "supplierName", label: "Vendor Name", width: 86, visible: true, align: "left", headerAlign: "center" },
+  { key: "disbursementType", label: "Disbursement Type", width: 76, visible: true, align: "left", headerAlign: "center" },
+  { key: "particulars", label: "Particulars", width: 80, visible: true, align: "left", headerAlign: "center" },
+  { key: "amount", label: "Amount", width: 58, visible: true, align: "right", headerAlign: "center" },
+  { key: "grossAmount", label: "Gross Amount", width: 58, visible: true, align: "right", headerAlign: "center" },
+  { key: "vatAmount", label: "VAT Amount", width: 52, visible: true, align: "right", headerAlign: "center" },
+  { key: "atcCode", label: "EWT Code", width: 46, visible: true, align: "center", headerAlign: "center" },
+  { key: "atcAmount", label: "EWT Amount", width: 52, visible: true, align: "right", headerAlign: "center" },
+  { key: "netPayableAmount", label: "Net Amount Payable", width: 66, visible: true, align: "right", headerAlign: "center" },
+  { key: "costCenter", label: "Responsibility Center", width: 70, visible: false, align: "left", headerAlign: "center" },
+];
+
+export const RequestForPaymentStandardDocumentPreset: CustomizeReportLayout = {
+  ...layout,
+  fields: layout.fields.map(toRequestForPaymentField),
+  lines: layout.lines.map((line) => ({ ...line })),
+  tableSetup: {
+    ...layout.tableSetup!,
+    columns,
+    footerRow: {
+      ...layout.tableSetup!.footerRow!,
+      labelColSpan: 5,
+      cells: {
+        amount: "totalEnteredAmount",
+        grossAmount: "totalGrossAmount",
+        vatAmount: "totalVatAmount",
+        atcAmount: "totalEwtAmount",
+        netPayableAmount: "totalNetAmount",
+      },
+    },
+  },
 };
-function cashDisbursementField(
-	id: string, label: string, binding: string, x: number, y: number, width: number,
-	fontSize = 11, bold = false,
-): CustomizeReportField {
-	return { id, label, binding, type: "text", x, y, width, height: 22, fontSize, align: "left", bold, visible: true };
-}
-
-function cashDisbursementLabel(id: string, label: string, x: number, y: number, width: number, bold = false): CustomizeReportField {
-	return { ...cashDisbursementField(id, label, "", x, y, width, 10, bold), value: label };
-}
-
-function cashDisbursementHeader(title: string, width: number): CustomizeReportField[] {
-	return [
-		cashDisbursementField("companyName", "Company Name", "companyName", 190, 24, width - 380, 17, true),
-		cashDisbursementField("companyAddress", "Company Address", "companyAddress", 190, 49, width - 380, 9),
-		cashDisbursementField("vatRegTin", "VAT REG TIN", "vatRegTin", 190, 68, width - 380, 9),
-		cashDisbursementField("telephoneNo", "Telephone No", "telephoneNo", 190, 87, width - 380, 9),
-		{ ...cashDisbursementField("reportTitle", title, "reportTitle", 32, 124, width - 64, 22, true), height: 34 },
-	];
-}
-
-function cashDisbursementTable(
-	width: number, y: number, columns: CustomizeReportTableSetup["columns"],
-): CustomizeReportTableSetup {
-	const configuredColumns = DefaultTableColumns.map((defaultColumn) =>
-		columns.find((column) => column.key === defaultColumn.key) ?? { ...defaultColumn, visible: false },
-	);
-	const customColumns = columns.filter((column) => !DefaultTableColumns.some((defaultColumn) => defaultColumn.key === column.key));
-	return {
-		x: 32, y, width: width - 64, fontSize: 9, previewRows: 5, rowHeight: 30,
-		showBorders: true, showHeader: true,
-		borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
-		columns: [...configuredColumns, ...customColumns],
-	};
-}
-export const RequestForPaymentStandardDocumentPreset: CustomizeReportLayout = (() => {
-	const width = CustomizeReportDefaultPageSetup.width;
-	return {
-		pageSetup: { ...CustomizeReportDefaultPageSetup },
-		fields: [
-			...cashDisbursementHeader("Request for Payment", width),
-			cashDisbursementLabel("rfp-number-label", "RFP No.", 515, 145, 240, true),
-			cashDisbursementLabel("rfp-date-label", "Request Date", 515, 174, 240),
-			cashDisbursementLabel("rfp-needed-label", "Date Needed", 515, 202, 240),
-			cashDisbursementLabel("rfp-status-label", "Status", 515, 230, 240),
-			cashDisbursementLabel("rfp-payee-label", "Payee", 36, 151, 440, true),
-			cashDisbursementLabel("rfp-method-label", "Payment Method", 36, 184, 440),
-			cashDisbursementLabel("rfp-project-label", "Project", 36, 210, 440),
-			cashDisbursementLabel("rfp-remarks-label", "Remarks", 36, 292, 440),
-			cashDisbursementField("documentNo", "RFP No.", "documentNo", 515, 166, 240, 13, true),
-			cashDisbursementField("documentDate", "Request Date", "documentDate", 515, 192, 240),
-			cashDisbursementField("dateNeeded", "Date Needed", "dateNeeded", 515, 218, 240),
-			cashDisbursementField("status", "Status", "status", 515, 244, 240),
-			cashDisbursementField("partyName", "Payee", "partyName", 36, 174, 440, 12, true),
-			cashDisbursementField("paymentType", "Payment Method", "paymentType", 36, 200, 440),
-			cashDisbursementField("projectName", "Project", "projectName", 36, 226, 440),
-			cashDisbursementField("remarks", "Remarks", "remarks", 36, 305, 720),
-			cashDisbursementField("amountInWords", "Amount in Words", "amountInWords", 36, 730, 480),
-			cashDisbursementField("totalAmount", "Total Requested", "totalAmount", 540, 730, 215, 15, true),
-			cashDisbursementField("preparedBy", "Requested By", "preparedBy", 36, 830, 210),
-			cashDisbursementField("verifiedBy", "Checked By", "verifiedBy", 292, 830, 210),
-			cashDisbursementField("approvedBy", "Approved By", "approvedBy", 548, 830, 210),
-		],
-		lines: [],
-		tableSetup: cashDisbursementTable(width, 365, [
-			{ key: "date", label: "Date", width: 85, visible: true, align: "left" },
-			{ key: "refType", label: "Reference Type", width: 105, visible: true, align: "left" },
-			{ key: "refNumber", label: "Reference No.", width: 110, visible: true, align: "left" },
-			{ key: "particulars", label: "Particulars", width: 240, visible: true, align: "left" },
-			{ key: "costCenter", label: "Cost Center", width: 110, visible: true, align: "left" },
-			{ key: "amount", label: "Amount", width: 110, visible: true, align: "right" },
-		]),
-		marginSetup: { visible: true, top: 28, right: 28, bottom: 28, left: 28 },
-	};
-})();

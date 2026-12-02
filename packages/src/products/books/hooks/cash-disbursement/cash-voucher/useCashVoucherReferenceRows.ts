@@ -4,12 +4,17 @@ import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/consta
 import { getPettyCashReplenishmentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { parseCashDisbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherReferenceData";
 import { createCashVoucherReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherReferenceData";
+import { useFundReferenceRow } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundReferenceRow";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
 import type { CashVoucherFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { CashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherQueryKeys";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { getRequestForPaymentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import { useRequestForPaymentVoucherSource } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentVoucherSource";
+import { createRequestForPaymentReferenceRows, formatRequestForPaymentAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
+import { createRequestForPaymentVoucherReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentProcessData";
 
 export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const companyId = useAppStore((state) => state.activeCompanyId);
@@ -43,8 +48,12 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
     },
     enabled: companyId !== null && replenishmentNumbers.length > 0,
   });
+  const requestForPayment = useRequestForPaymentVoucherSource({ sourceModule: values.sourceModule, voucherReferenceNo: values.voucherReferenceNo }).data;
 
-  return rows.map((row, index) => {
+  const fundRow = useFundReferenceRow(values.fundId, rows);
+
+  const currentVoucherNo = values.voucherNo.trim().toUpperCase();
+  const linkedRows = rows.flatMap((row, index) => {
     const reference = references[index];
     const replenishment = reference.replenishmentNumber
       ? replenishmentsQuery.data?.find((item) => item.transactionNo.trim().toUpperCase() === reference.replenishmentNumber?.toUpperCase())
@@ -52,6 +61,23 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
     const cashAdvance = reference.cashAdvanceNumber
       ? cashAdvancesQuery.data?.find((item) => item.transNo.trim().toUpperCase() === reference.cashAdvanceNumber?.toUpperCase())
       : undefined;
+    const paidRequest =
+      requestForPayment && row.moduleRefNo.trim().toUpperCase() === requestForPayment.transactionNo.trim().toUpperCase() ? requestForPayment : undefined;
+    if (paidRequest) {
+      // Process order, as in the Cash Advance flow: the request, its sources, then the other vouchers paying it.
+      return [
+        {
+          ...row,
+          displayRefNo: reference.displayRefNo,
+          sourceModule: "Request for Payment",
+          amount: formatRequestForPaymentAmount(paidRequest.amount),
+          referenceDate: formatTransactionDisplayDate(paidRequest.documentDate),
+          href: getRequestForPaymentViewLink(paidRequest.id),
+        },
+        ...createRequestForPaymentReferenceRows(paidRequest.formValues?.items ?? []),
+        ...createRequestForPaymentVoucherReferenceRows(paidRequest.vouchers).filter((voucher) => voucher.moduleRefNo.trim().toUpperCase() !== currentVoucherNo),
+      ];
+    }
     return {
       ...row,
       displayRefNo: reference.displayRefNo,
@@ -61,4 +87,5 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
         : replenishment ? getPettyCashReplenishmentViewLink(replenishment.id) : undefined,
     };
   });
+  return fundRow ? [...linkedRows, fundRow] : linkedRows;
 }

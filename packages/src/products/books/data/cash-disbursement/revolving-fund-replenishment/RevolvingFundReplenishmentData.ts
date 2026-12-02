@@ -106,6 +106,9 @@ export function createRevolvingFundReplenishmentFormValues(
     const amount = formatRevolvingFundReplenishmentAmount(record.amount);
     return {
       transactionNo: record.transactionNo,
+      fundId: record.fundId ?? "",
+      fundCode: record.fundCode ?? "",
+      fundName: record.fundName ?? "",
       documentDate: record.documentDate,
       status: record.status,
       partyCode: record.partyCode,
@@ -142,6 +145,9 @@ export function createRevolvingFundReplenishmentFormValues(
     transactionNo,
     documentDate: todayDateValue(),
     status: RevolvingFundReplenishmentStatuses.Open,
+    fundId: "",
+    fundCode: "",
+    fundName: "",
     partyCode: "",
     partyName: "",
     responsibilityCenter: "",

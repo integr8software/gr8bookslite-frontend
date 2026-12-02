@@ -11,6 +11,7 @@ import type {
   WarehouseRecord,
   WarehouseStatistics,
 } from "@gr8books/frontend/products/books/types/warehouse-management/warehouses/WarehouseTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type WarehouseStoreState = {
   warehouses: WarehouseRecord[];
@@ -63,7 +64,7 @@ export function useWarehousesStore<TSelected = WarehouseStoreState>(selector?: (
       toast.success("Warehouse created.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create warehouse. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create warehouse. Please try again."));
     },
   });
 
@@ -76,7 +77,7 @@ export function useWarehousesStore<TSelected = WarehouseStoreState>(selector?: (
       toast.success("Warehouse updated.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update warehouse. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update warehouse. Please try again."));
     },
   });
 
@@ -89,7 +90,7 @@ export function useWarehousesStore<TSelected = WarehouseStoreState>(selector?: (
       toast.success(`Warehouse set ${warehouse.status.toLowerCase()}.`);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update warehouse status. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update warehouse status. Please try again."));
     },
   });
 

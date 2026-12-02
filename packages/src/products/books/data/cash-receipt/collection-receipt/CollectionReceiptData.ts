@@ -49,12 +49,6 @@ export function getReceiptOutputVatUpdate(taxes: TaxDefaultAccountOption[], sour
   };
 }
 
-export const CollectionReceiptPaymentTypeOptions = [
-  { name: "Cash", value: "Cash" },
-  { name: "Check", value: "Check" },
-  { name: "Bank deposit", value: "Bank deposit" },
-  { name: "Online transfer", value: "Online transfer" },
-];
 
 export const CollectionReceiptCopyFromRecords: CollectionReceiptCopyFromRecord[] = [];
 
@@ -115,13 +109,20 @@ export function applyCopyFromRecordToCollectionReceiptForm(
 
   return {
     ...currentValues,
+    fundId: record.fundId ?? null,
+    discountAmount: record.fundId || record.pcfRfCountSheetId ? 0 : currentValues.discountAmount,
+    fundReturnPurpose: record.fundReturnPurpose ?? null,
+    pcfRfCountSheetId: record.pcfRfCountSheetId ?? null,
+    settlementAccountCode: record.settlementAccountCode ?? (currentValues.pcfRfCountSheetId ? "" : currentValues.settlementAccountCode),
+    settlementAccountTitle: record.settlementAccountTitle ?? (currentValues.pcfRfCountSheetId ? "" : currentValues.settlementAccountTitle),
     bankName: record.bankName || lineEntries[0]?.bankName || currentValues.bankName,
     checkDate: record.checkDate || lineEntries[0]?.checkDate || currentValues.checkDate,
     checkNo: record.checkNo || lineEntries[0]?.checkNo || currentValues.checkNo,
     customerName: partyName,
     partyCode,
     paymentType: record.paymentType || currentValues.paymentType,
-    paymentId: currentValues.paymentId,
+    paymentId: record.paymentId ?? currentValues.paymentId,
+    paymentClassification: record.paymentClassification ?? currentValues.paymentClassification,
     currency: record.currency || currentValues.currency,
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
@@ -130,6 +131,20 @@ export function applyCopyFromRecordToCollectionReceiptForm(
     remarks: record.source === "Sales Invoice" ? record.remarks ?? "" : record.remarks || `Copied from ${record.source} ${record.sourceNo}`,
     lineEntries,
   };
+}
+
+const CollectionReceiptCopySourceLinkFields: Record<string, keyof CollectionReceiptLineEntry> = {
+  billing: "billingId",
+  "billing-invoice": "billingInvoiceId",
+  "billing-statement": "billingStatementId",
+  "sales-invoice": "salesInvoiceId",
+  "service-invoice": "serviceInvoiceId",
+};
+
+/** Copy From links by id: the copied document is saved on the line as a foreign key for its source type. */
+function getCollectionReceiptCopySourceLink(record: CollectionReceiptCopyFromRecord): Partial<CollectionReceiptLineEntry> {
+  const field = record.sourceKind ? CollectionReceiptCopySourceLinkFields[record.sourceKind] : undefined;
+  return field && record.sourceRecordId ? { [field]: record.sourceRecordId } : {};
 }
 
 export function applyCopyFromRecordsToCollectionReceiptForm(
@@ -158,6 +173,7 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
     if (record.lineEntries && record.lineEntries.length > 0) {
       return record.lineEntries.map((entry, entryIndex) => ({
         ...entry,
+        ...getCollectionReceiptCopySourceLink(record),
         id: `copied-line-${record.id}-${index}-${entryIndex}-${Date.now()}`,
         referenceNo: entry.referenceNo || record.sourceNo,
       }));
@@ -170,6 +186,7 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
 
     return [
       createBlankCollectionReceiptLineEntry({
+        ...getCollectionReceiptCopySourceLink(record),
         id: `copied-line-${record.id}-${index}-${Date.now()}`,
           accountId: record.accountId || "",
           accountCode: record.accountCode || "",
@@ -202,13 +219,17 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
 
   return {
     ...currentValues,
+    fundId: null,
+    fundReturnPurpose: null,
+    pcfRfCountSheetId: null,
     bankName: firstRecord.bankName || lineEntries[0]?.bankName || currentValues.bankName,
     checkDate: firstRecord.checkDate || lineEntries[0]?.checkDate || currentValues.checkDate,
     checkNo: firstRecord.checkNo || lineEntries[0]?.checkNo || currentValues.checkNo,
     customerName: partyName,
     partyCode,
     paymentType: firstRecord.paymentType || currentValues.paymentType,
-    paymentId: currentValues.paymentId,
+    paymentId: firstRecord.paymentId ?? currentValues.paymentId,
+    paymentClassification: firstRecord.paymentClassification ?? currentValues.paymentClassification,
     currency: firstRecord.currency || currentValues.currency,
     exchangeRate: firstRecord.exchangeRate || currentValues.exchangeRate,
     referenceNo: combinedRefNo,
@@ -258,6 +279,7 @@ export function createCollectionReceiptFormValues(): CollectionReceiptFormValues
     partyCode: "",
     paymentType: "",
     paymentId: "",
+    paymentClassification: "",
     settlementAccountCode: "",
     settlementAccountTitle: "",
     bankName: "",

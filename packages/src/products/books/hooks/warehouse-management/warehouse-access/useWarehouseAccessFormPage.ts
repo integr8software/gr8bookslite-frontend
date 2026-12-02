@@ -19,6 +19,7 @@ import {
 } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-access/WarehouseAccessApi";
 import { WarehouseAccessQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-access/WarehouseAccessQueryKeys";
 import type { WarehouseAccessPermission } from "@gr8books/frontend/products/books/types/warehouse-management/warehouse-access/WarehouseAccessTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useWarehouseAccessFormPage() {
   const router = useRouter();
@@ -80,7 +81,7 @@ export function useWarehouseAccessFormPage() {
       router.push(WarehouseAccessHref);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not grant warehouse access. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not grant warehouse access. Please try again."));
     },
   });
 

@@ -25,6 +25,7 @@ import {
   isSavedLayout,
 } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 import { createCustomizeReportCodeDataUrl } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const PurchaseOrderReportId = "purchasing-purchase-order";
 const PurchaseOrderModuleCode = "PO";
@@ -61,7 +62,7 @@ export async function openPurchaseOrderCustomizedReportPdf(
     }
   } catch (error) {
     previewWindow?.close();
-    toast.error(error instanceof Error ? error.message : "Unable to generate customized purchase order preview.");
+    toast.error(getApiErrorMessage(error, "Unable to generate customized purchase order preview."));
   }
 }
 

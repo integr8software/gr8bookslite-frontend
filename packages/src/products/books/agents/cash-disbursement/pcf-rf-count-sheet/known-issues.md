@@ -4,9 +4,9 @@
 
 The old "unreimbursed" lookups excluded a voucher on any replenishment relation (including cancelled) and the PCV lookup had no status or permission filter. Replaced by `outstanding-vouchers`: approved vouchers of the custodian, excluded only by For Approval/Saved/Closed replenishments, PRCS VIEW checked.
 
-## K9 — formula policy still open
+## K9 — formula policy (resolved 2026-11-28)
 
-Actual fund on hand = cash + unreleased checks - outstanding vouchers; over/(short) = actual - authorized. This differs from an imprest check that adds vouchers as supporting assets. Unchanged by the rename; needs a business decision before changing.
+Resolved by the imprest decision in [Decisions](decisions.md). Legacy sheets keep their saved old totals.
 
 ## Other limits
 

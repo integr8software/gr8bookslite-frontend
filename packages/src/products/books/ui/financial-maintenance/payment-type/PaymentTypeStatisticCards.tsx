@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { CreditCard, Landmark, ReceiptText, WalletCards } from "lucide-react";
+import { Banknote, CreditCard, Landmark, ReceiptText, WalletCards } from "lucide-react";
 import type { PaymentTypeStatisticCardsProps } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 
@@ -13,6 +13,13 @@ export function PaymentTypeStatisticCards({ isLoading, statistics }: PaymentType
         icon: CreditCard,
         label: "Total",
         value: statistics.totalPaymentTypes,
+      },
+      {
+        helper: "Paid through Cash Voucher",
+        icon: Banknote,
+        label: "Cash",
+        tone: "emerald",
+        value: statistics.cashPaymentTypes ?? 0,
       },
       {
         helper: "Bank transfer types",
@@ -39,5 +46,5 @@ export function PaymentTypeStatisticCards({ isLoading, statistics }: PaymentType
     [statistics],
   );
 
-  return <ModuleStatisticCards compact items={statisticCards} isLoading={isLoading} className="!gap-3 xl:grid-cols-4" />;
+  return <ModuleStatisticCards compact items={statisticCards} isLoading={isLoading} className="!gap-3 xl:grid-cols-5" />;
 }

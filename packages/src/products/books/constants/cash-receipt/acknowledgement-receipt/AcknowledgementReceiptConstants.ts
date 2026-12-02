@@ -1,3 +1,4 @@
+import type { ColumnOrderState, SortingState, VisibilityState } from "@tanstack/react-table";
 import type { AcknowledgementReceiptStatus } from "@gr8books/frontend/products/books/types/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptTypes";
 
 export const AcknowledgementReceiptHref = "/books/cash-receipt/acknowledgement-receipt";
@@ -46,3 +47,32 @@ export const AcknowledgementReceiptLabel = "Acknowledgement Receipt";
 export const AcknowledgementReceiptDescription =
   "Search acknowledgement receipt transactions, review linked parties, and create or update collection entries.";
 export const AcknowledgementReceiptTableTitle = "Acknowledgement receipt entries";
+
+export const AcknowledgementReceiptTablePreferencesStorageKey = "gr8booksneo:acknowledgement-receipt:table-preferences";
+export const AcknowledgementReceiptTablePreferencesModuleKey = "cash-receipt:acknowledgement-receipt";
+export const AcknowledgementReceiptDefaultColumnOrder: ColumnOrderState = [
+  "receiptNo",
+  "receiptDate",
+  "customerName",
+  "paymentMethod",
+  "currency",
+  "exchangeRate",
+  "amount",
+  "status",
+  "remarks",
+  "createdBy",
+  "createdAt",
+  "updatedBy",
+  "updatedAt",
+  "actions",
+];
+export const AcknowledgementReceiptDefaultColumnVisibility: VisibilityState = {
+  currency: false,
+  exchangeRate: false,
+  remarks: false,
+  createdBy: false,
+  createdAt: false,
+  updatedBy: false,
+  updatedAt: false,
+};
+export const AcknowledgementReceiptDefaultSorting: SortingState = [{ id: "receiptDate", desc: true }];

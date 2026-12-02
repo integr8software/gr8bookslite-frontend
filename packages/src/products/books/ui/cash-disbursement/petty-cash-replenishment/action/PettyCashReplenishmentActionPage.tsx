@@ -14,7 +14,7 @@ import { usePettyCashReplenishmentApprovalActions } from "@gr8books/frontend/pro
 import { usePettyCashReplenishmentConfirmation } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentConfirmation";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import type {
   PettyCashReplenishmentActionMode,
@@ -33,7 +33,7 @@ import { PettyCashReplenishmentNotFound } from "@gr8books/frontend/products/book
 import { PettyCashReplenishmentReportPreview } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/reports/PettyCashReplenishmentReportPreview";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -52,6 +52,8 @@ import {
   getDisbursementVoucherViewLink,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 import { getPettyCashReplenishmentReference } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
@@ -117,6 +119,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
     : linkedCashVoucher
       ? { id: linkedCashVoucher.id, no: linkedCashVoucher.voucherNo, kind: "CV" as const }
       : undefined;
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: ModuleScopePcr, amount: page.totals.totalAmount, documentLabel: "petty cash replenishment", completedVerb: "approve" });
   async function saveDraftBeforeLeaving() {
     if (!page.record) {
       page.draft.clearDraft();
@@ -143,6 +146,8 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
       toast.error("Copy from a Petty Cash Voucher before navigating to its source.");
       return;
     }
+    const savesDraft = page.record?.status === PettyCashReplenishmentStatuses.Draft && page.isDirty;
+    if (savesDraft && !(await saveConfirmation.confirm({ asDraft: true }))) return;
     const savedPcr = await saveDraftBeforeLeaving();
     if (page.record && !savedPcr) return;
     const target = new URL(step.href ?? getPettyCashVoucherViewLink(sourcePettyCashVoucherId), window.location.origin);
@@ -158,6 +163,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
       toast.error("Copy from a Petty Cash Voucher before creating a payment.");
       return;
     }
+    if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedPcr = page.isReadonly
       ? page.record
       : await page.saveForWorkflow(PettyCashReplenishmentStatuses.ForApproval);
@@ -176,7 +182,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
       });
       return;
     }
-    if (savedPcr.status !== PettyCashReplenishmentStatuses.Saved) {
+    if (savedPcr.status !== PettyCashReplenishmentStatuses.Approved) {
       toast.error("Save this Petty Cash Replenishment before creating a payment.");
       return;
     }
@@ -216,6 +222,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
   }
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
       <section className="grid gap-5">
         <PettyCashReplenishmentActionHeader
           canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}

@@ -8,7 +8,7 @@ import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/boo
 import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 
-export type PettyCashVoucherStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
+export type PettyCashVoucherStatus = "Draft" | "For Approval" | "Approved" | "Disapproved" | "Cancelled" | "Closed";
 export type PettyCashVoucherListColumnId = keyof PettyCashVoucherRecord | "actions";
 export type PettyCashVoucherListColumnConfig = {
   id: PettyCashVoucherListColumnId;
@@ -51,6 +51,8 @@ export type PettyCashVoucherActionHandlersParams = {
 };
 export type PettyCashVoucherActionHeaderProps = {
   canDecideApproval?: boolean;
+  /** Replenishment that already includes this voucher (blocks Undo Release). */
+  replenishmentNo?: string | null;
   copyFromRecords?: AppCopyFromRecord[];
   isCopyFromApplying?: boolean;
   isCopyFromLoading?: boolean;
@@ -68,9 +70,11 @@ export type PettyCashVoucherActionHeaderProps = {
   onApprovalRemarksChange?: (remarks: string) => void;
 };
 export type PettyCashVoucherDetailsFieldsProps = {
+  canAddFund: boolean;
   canAddPartyName: boolean;
   canAddProjectName: boolean;
   canAddResponsibilityCenter: boolean;
+  onOpenFundDrawer: () => void;
   onOpenPartyDrawer: () => void;
   onOpenProjectDrawer: () => void;
   onOpenResponsibilityCenterDrawer: () => void;
@@ -208,6 +212,11 @@ export type PettyCashVoucherOverviewPageState = ReturnType<typeof usePettyCashVo
 export type PettyCashVoucherItem = {
   id: string;
   copyFromReference?: string;
+  /** Copy From source ids, saved as foreign keys on the line. */
+  requestForPaymentId?: string;
+  requestForPaymentDetailId?: string;
+  accountsPayableVoucherId?: string;
+  accountsPayableVoucherDetailId?: string;
   disbursementType: string;
   disbursementTypeId?: string;
   accountCode?: string;
@@ -240,10 +249,13 @@ export type PettyCashVoucherItemColumnId = Exclude<
   keyof PettyCashVoucherItem,
   "id"
   | "copyFromReference"
+  | "requestForPaymentId"
+  | "requestForPaymentDetailId"
+  | "accountsPayableVoucherId"
+  | "accountsPayableVoucherDetailId"
   | "partyId"
   | "disbursementTypeId"
   | "remarks"
-  | "grossAmount"
   | "accountCode"
   | "accountTitle"
   | "vatTypeId"
@@ -253,6 +265,11 @@ export type PettyCashVoucherItemColumnId = Exclude<
 >;
 
 export type PettyCashVoucherFormValues = {
+  /** Fund the voucher is paid from (decision 2026-11-28); the custodian comes from the fund. */
+  fundId: string;
+  fundCode: string;
+  fundName: string;
+  custodianName: string;
   transactionNo: string;
   documentDate: string;
   status: PettyCashVoucherFormStatus;
@@ -289,6 +306,19 @@ export type PettyCashVoucherAccountingColumnId = Exclude<keyof PettyCashVoucherA
 
 export type PettyCashVoucherRecord = {
   id: string;
+  fundId?: string;
+  fundCode?: string;
+  fundName?: string;
+  custodianName?: string;
+  /** Release Cash: when the custodian handed out the cash. Only released vouchers reduce the fund. */
+  releasedAt?: string | null;
+  /** Fund opening voucher (decision 2026-12-01): APP_VOUCHER adopted, EXTERNAL historical; never released again. */
+  openingSource?: string | null;
+  externalReferenceNo?: string | null;
+  /** Fund accounting method (decision 2026-12-01): FLUCTUATING posts the journal on Release Cash. */
+  fundAccountingMethod?: string | null;
+  releaseJournal?: { jeno: string; status: string } | null;
+  closedAt?: string | null;
   branchUnitId?: number | null;
   partyId?: string;
   transactionNo: string;

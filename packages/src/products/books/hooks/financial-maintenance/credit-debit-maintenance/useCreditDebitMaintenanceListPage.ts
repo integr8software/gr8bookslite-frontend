@@ -10,6 +10,7 @@ import { GetAuthProfileCompanyId } from "@gr8books/frontend/platform/services/au
 import { fetchCreditDebitMaintenance, saveCreditDebitMaintenance, changeCreditDebitMaintenanceStatus } from "@gr8books/frontend/products/books/services/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceApi";
 import { CreditDebitMaintenanceTableColumns } from "@gr8books/frontend/products/books/constants/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceConstants";
 import type { CreditDebitMaintenanceDrawerState, CreditDebitMaintenanceFormValues, CreditDebitMaintenanceRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useCreditDebitMaintenanceListPage() {
   const accessToken = useAppStore((state) => state.accessToken);
@@ -32,12 +33,12 @@ export function useCreditDebitMaintenanceListPage() {
   const saveMutation = useMutation({
     mutationFn: ({ values, id }: { values: CreditDebitMaintenanceFormValues; id?: string }) => saveCreditDebitMaintenance(values, id),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey }); setDrawer(null); toast.success("Memo type saved successfully."); },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not save memo type."),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not save memo type.")),
   });
   const statusMutation = useMutation({
     mutationFn: changeCreditDebitMaintenanceStatus,
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey }); setPendingStatus(null); toast.success("Memo type status updated."); },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not update status."),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not update status.")),
   });
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns its state handlers.
   const table = useReactTable({ data: filteredRecords, columns: CreditDebitMaintenanceTableColumns, state: { pagination, sorting, columnVisibility }, onPaginationChange: setPagination, onSortingChange: setSorting, onColumnVisibilityChange: setColumnVisibility, getCoreRowModel: getCoreRowModel(), getPaginationRowModel: getPaginationRowModel(), getSortedRowModel: getSortedRowModel(), getRowId: record => record.id });

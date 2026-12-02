@@ -107,6 +107,7 @@ import {
   shouldSyncGeneratedAccountingForHeaderField,
   syncAccountsPayableVoucherWithGeneratedAccountingEntries,
 } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherFormStateData";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useAccountsPayableVoucherFormPage() {
   const router = useRouter();
@@ -550,13 +551,13 @@ export function useAccountsPayableVoucherFormPage() {
         ...current,
         exchangeRate: normalizeExchangeRate(exchangeRate),
       }));
-    } catch {
+    } catch (caughtError) {
       if (exchangeRateRequestIdRef.current === requestId) {
         setErrors((current) => ({
           ...current,
           exchangeRate: "Could not load the exchange rate.",
         }));
-        toast.error("Could not load the exchange rate for the selected currency.");
+        toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
       }
     } finally {
       if (exchangeRateRequestIdRef.current === requestId) {
@@ -593,8 +594,8 @@ export function useAccountsPayableVoucherFormPage() {
 
     try {
       selectedOrders = await Promise.all(selectedOrders.map((record) => fetchPurchaseOrder(record.id)));
-    } catch {
-      toast.error("Could not load the latest purchase order details. Please try copying it again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load the latest purchase order details. Please try copying it again."));
       return;
     }
 
@@ -652,8 +653,8 @@ export function useAccountsPayableVoucherFormPage() {
       expenseAccounts = expenseResult ?? [];
       payableOptions = payableResult;
       inventoryAccountFor = createPurchaseOrderItemInventoryAccountResolver(itemRecords, itemCategories);
-    } catch {
-      toast.error("Could not load payable or item inventory accounts. Try copying the purchase order again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load payable or item inventory accounts. Try copying the purchase order again."));
       return;
     }
     const party = partyRecords.find((record) => record.id === order.partyId || record.partyCodeNo === order.vceCode);
@@ -710,6 +711,7 @@ export function useAccountsPayableVoucherFormPage() {
         responsibilityCenter: copiedExpenseLines[0]?.responsibilityCenter || current.responsibilityCenter,
         responsibilityCenterId: copiedExpenseLines[0]?.responsibilityCenterId || current.responsibilityCenterId,
         referenceNo: order.prNo || order.transNo,
+        purchaseOrderId: order.id,
         remarks: order.remarks || current.remarks,
         termId: resolvedTermId,
         dueDate: calculateAccountsPayableVoucherDueDate(
@@ -1277,9 +1279,9 @@ export function useAccountsPayableVoucherFormPage() {
     }
   }
 
-  async function saveForWorkflow(): Promise<{ id: string; transactionNo: string } | undefined> {
+  async function saveForWorkflow(): Promise<{ id: string; status: string; transactionNo: string } | undefined> {
     if (isReadonly) {
-      return existingRecord ? { id: existingRecord.id, transactionNo: existingRecord.transactionNo } : undefined;
+      return existingRecord ? { id: existingRecord.id, status: existingRecord.status, transactionNo: existingRecord.transactionNo } : undefined;
     }
 
     const submitValues = syncAccountsPayableVoucherWithGeneratedAccountingEntries(values, taxAccountingContext);
@@ -1305,7 +1307,7 @@ export function useAccountsPayableVoucherFormPage() {
 
       setValues({ ...submitValues, transactionNo: savedRecord.transactionNo });
       setPendingSaveValues(null);
-      return { id: savedRecord.id, transactionNo: savedRecord.transactionNo };
+      return { id: savedRecord.id, status: savedRecord.status, transactionNo: savedRecord.transactionNo };
     } catch {
       return undefined;
     }

@@ -51,7 +51,7 @@ export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, stri
   supplierCode: "Supplier Code",
   vatType: "VAT Type",
   vatPercent: "VAT %",
-  netAmount: "Net of VAT",
+  netAmount: "Net of Value Added Tax",
   vatAmount: "VAT Amount",
   date: "Date",
   ewtCode: "ATC",

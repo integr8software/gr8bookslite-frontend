@@ -124,6 +124,8 @@ export type AccountsPayableVoucherExpenseLine = {
   responsibilityCenterId?: string;
   responsibilityCenter: string;
   referenceNo: string;
+  /** Purchase Order line this row was copied from. */
+  purchaseOrderEntryId?: string;
 };
 
 export type AccountsPayableVoucherAccountingEntry = {
@@ -173,6 +175,8 @@ export type AccountsPayableVoucherRecord = {
   dueDate: string;
   paymentSchedules: PaymentScheduleItem[];
   referenceNo: string;
+  /** Purchase Order this voucher was copied from. */
+  purchaseOrderId?: string;
   creditAccountId?: string;
   creditAccountCode: string;
   creditAccountTitle: string;

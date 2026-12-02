@@ -39,6 +39,7 @@ import {
 import { clampImportColumnWidth } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportResizableColumnHeader";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useBankMasterfileImportDialog({
   existingBanks,
@@ -149,7 +150,7 @@ export function useBankMasterfileImportDialog({
 
       appendRows(parsedRows);
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "The selected file could not be read.");
+      setImportError(getApiErrorMessage(error, "The selected file could not be read."));
     } finally {
       setIsParsing(false);
     }
@@ -372,7 +373,7 @@ export function useBankMasterfileImportDialog({
 
       if (nextRows.length === 0) onClose();
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Bank accounts could not be imported.");
+      setImportError(getApiErrorMessage(error, "Bank accounts could not be imported."));
       releaseLock();
     } finally {
       setProgress(null);

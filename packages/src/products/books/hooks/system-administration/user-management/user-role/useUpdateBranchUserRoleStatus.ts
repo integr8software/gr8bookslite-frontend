@@ -6,6 +6,7 @@ import type { UserRoleRecord } from "@gr8books/frontend/products/books/data/syst
 import { UpdateBranchRoleStatus } from "@gr8books/frontend/products/books/services/system-administration/user-management/user-role/BranchUserRoleApi";
 import { UserRoleQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/user-management/user-role/UserRoleQueryKeys";
 import { UserListQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/user-management/users/UserListQueryKeys";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type UpdateRoleStatusVariables = {
   role: UserRoleRecord;
@@ -37,7 +38,7 @@ export function useUpdateBranchUserRoleStatus(branchId: string | null | undefine
       onSuccess?.();
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update user role status.");
+      toast.error(getApiErrorMessage(error, "Could not update user role status."));
     },
   });
 }

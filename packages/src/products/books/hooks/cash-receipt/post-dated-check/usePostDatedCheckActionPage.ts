@@ -29,6 +29,7 @@ import type {
   PostDatedCheckFormValues,
 } from "@gr8books/frontend/products/books/types/cash-receipt/post-dated-check/PostDatedCheckTypes";
 import { validatePostDatedCheck } from "@gr8books/frontend/products/books/validations/cash-receipt/post-dated-check/PostDatedCheckValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function usePostDatedCheckActionPage() {
   const pathname = usePathname();
@@ -62,7 +63,7 @@ export function usePostDatedCheckActionPage() {
       toast.success("Post Dated Check saved.");
       router.push(`${PostDatedCheckHref}/view/${record.id}`);
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not save the registry."),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not save the registry.")),
   });
 
   useEffect(() => {

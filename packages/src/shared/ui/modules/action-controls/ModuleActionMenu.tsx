@@ -41,6 +41,9 @@ type ModuleActionMenuProps = {
 	label: string;
 	className?: string;
 	icon?: LucideIcon;
+	/** Controlled open state, so another element (e.g. a tracker step) can open the menu. */
+	isOpen?: boolean;
+	onOpenChange?: (isOpen: boolean) => void;
 };
 
 const ViewportPadding = 8;
@@ -51,8 +54,19 @@ export function ModuleActionMenu({
 	icon: TriggerIcon = MoreHorizontal,
 	items,
 	label,
+	isOpen: controlledIsOpen,
+	onOpenChange,
 }: ModuleActionMenuProps) {
-	const [isOpen, setIsOpen] = useState(false);
+	const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(false);
+	const isOpen = controlledIsOpen ?? uncontrolledIsOpen;
+	const setIsOpen = useCallback(
+		(next: boolean | ((current: boolean) => boolean)) => {
+			const value = typeof next === "function" ? next(isOpen) : next;
+			setUncontrolledIsOpen(value);
+			onOpenChange?.(value);
+		},
+		[isOpen, onOpenChange],
+	);
 	const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const menuRef = useRef<HTMLDivElement>(null);
@@ -93,7 +107,7 @@ export function ModuleActionMenu({
 		}
 
 		updateMenuPosition();
-	}, [isOpen, updateMenuPosition]);
+	}, [isOpen, setIsOpen, updateMenuPosition]);
 
 	useEffect(() => {
 		if (!isOpen) {
@@ -130,7 +144,7 @@ export function ModuleActionMenu({
 			window.removeEventListener("resize", updateMenuPosition);
 			window.removeEventListener("scroll", updateMenuPosition, true);
 		};
-	}, [isOpen, updateMenuPosition]);
+	}, [isOpen, setIsOpen, updateMenuPosition]);
 
 	return (
 		<div className={joinClasses("flex justify-end", className)}>

@@ -36,7 +36,7 @@ import {
   mergePayableAccountOptions,
   shouldApplyPartyDefaultsToLineParty,
 } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherFormData";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
 import {
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherPayableAccountOptions,
@@ -48,18 +48,20 @@ import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/h
 import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import { useTermsMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenance";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequest";
 import { useTransactionAuditTrail } from "@gr8books/frontend/shared/hooks/audit-logs/useTransactionAuditTrail";
+import { useRecordApprovalTimeline } from "@gr8books/frontend/shared/hooks/approval-management/useTransactionApprovalHistory";
 import { useTaxes } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 import type { PurchaseOrderTermScheduleContext } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import type { AccountsPayableVoucherPartyAddTarget } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableTypes";
 import type { AccountsPayableVoucherLookupParty } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type { TermsMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
-import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
 const PurchaseTaxCodeQuery = {
@@ -71,6 +73,7 @@ export function useAccountsPayableVoucherFormController() {
   const page = useAccountsPayableVoucherFormPage();
   const router = useRouter();
   const audit = useTransactionAuditTrail("Accounts Payable Voucher", page.existingRecord?.id);
+  const approval = useRecordApprovalTimeline("APV", page.existingRecord);
   const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const cashVouchers = useCashVoucherStore((state) => state.vouchers);
   const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
@@ -93,7 +96,7 @@ export function useAccountsPayableVoucherFormController() {
     : disbursementVouchers.find(
       (voucher) =>
         Boolean(page.existingRecord?.transactionNo) &&
-        voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+        voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
         (referenceMatches(voucher.voucherReferenceNo, page.existingRecord!.transactionNo) ||
           referenceMatches(voucher.invoiceReferenceNo, page.existingRecord!.transactionNo)),
     );
@@ -102,7 +105,7 @@ export function useAccountsPayableVoucherFormController() {
     : cashVouchers.find(
       (voucher) =>
         Boolean(page.existingRecord?.transactionNo) &&
-        voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+        voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
         (referenceMatches(voucher.voucherReferenceNo, page.existingRecord!.transactionNo) ||
           referenceMatches(voucher.invoiceReferenceNo, page.existingRecord!.transactionNo)),
     );
@@ -232,6 +235,10 @@ export function useAccountsPayableVoucherFormController() {
     }
   }, [page.mode, page.values.responsibilityCenterId, responsibilityCenters]);
 
+  const workflowSaveConfirmation = useWorkflowSaveConfirmation({
+    moduleCode: "APV", amount: Number(page.values.amount) || 0, documentLabel: "accounts payable voucher",
+  });
+
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === AccountsPayableVoucherModuleCode || step.code === "PAY") return;
     // DV and CV are the two payment choices after an APV; they share the same handoff.
@@ -242,11 +249,13 @@ export function useAccountsPayableVoucherFormController() {
       toast.error(`Copy from a Purchase Order before proceeding to a ${paymentLabel}.`);
       return;
     }
+    // Every branch below saves an editable APV (payment step, or a linked step with a link).
+    if (!page.isReadonly && (isPaymentStep || step.href) && !(await workflowSaveConfirmation.confirm())) return;
 
     if (isPaymentStep && page.values.status !== "Posted") {
       const savedApv = page.isReadonly
         ? page.existingRecord
-          ? { id: page.existingRecord.id, transactionNo: page.existingRecord.transactionNo }
+          ? { id: page.existingRecord.id, status: page.existingRecord.status, transactionNo: page.existingRecord.transactionNo }
           : undefined
         : await page.saveForWorkflow();
       if (!savedApv) return;
@@ -255,6 +264,11 @@ export function useAccountsPayableVoucherFormController() {
       if (page.workflowPurchaseOrderNo) query.set("sourcePurchaseOrderNo", page.workflowPurchaseOrderNo);
       if (page.workflowPurchaseRequestId) query.set("sourcePurchaseRequestId", page.workflowPurchaseRequestId);
       if (page.workflowPurchaseRequestNo) query.set("sourcePurchaseRequestNo", page.workflowPurchaseRequestNo);
+      // No active APV approval rule: the voucher posted on save, so continue straight to payment.
+      if (savedApv.status === "Posted") {
+        router.push(`${paymentAddLink}?${query.toString()}`);
+        return;
+      }
       showApprovalRequiredToast({
         moduleCode: AccountsPayableVoucherModuleCode,
         moduleLabel: "AP Voucher",
@@ -489,6 +503,7 @@ export function useAccountsPayableVoucherFormController() {
   return {
     page,
     audit,
+    approval,
     partyStore,
     canCreateTerms: termsMaintenanceStore.permissions.canCreate,
     isPayableAccountLoading: payableAccountOptionsQuery.isLoading,
@@ -498,6 +513,7 @@ export function useAccountsPayableVoucherFormController() {
     linkedDisbursementVoucher,
     linkedCashVoucher,
     handleTrackerStepClick,
+    workflowSaveDialog: workflowSaveConfirmation.dialog,
     isProjectNameDialogOpen,
     setIsProjectNameDialogOpen,
     isReportPreviewOpen,

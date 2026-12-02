@@ -1,6 +1,8 @@
+import type { ColumnOrderState, SortingState, VisibilityState } from "@tanstack/react-table";
 import type { ProvisionalReceiptStatus } from "@gr8books/frontend/products/books/types/cash-receipt/provisional-receipt/ProvisionalReceiptTypes";
 
 export const ProvisionalReceiptHref = "/books/cash-receipt/provisional-receipt";
+export const ProvisionalReceiptModuleCode = "PVR";
 
 export const ProvisionalReceiptStatuses = {
   Cancelled: "Cancelled",
@@ -46,3 +48,32 @@ export const ProvisionalReceiptLabel = "Provisional Receipt";
 export const ProvisionalReceiptDescription =
   "Search provisional receipt transactions, review linked parties, and create or update collection entries.";
 export const ProvisionalReceiptTableTitle = "Provisional receipt entries";
+
+export const ProvisionalReceiptTablePreferencesStorageKey = "gr8booksneo:provisional-receipt:table-preferences";
+export const ProvisionalReceiptTablePreferencesModuleKey = "cash-receipt:provisional-receipt";
+export const ProvisionalReceiptDefaultColumnOrder: ColumnOrderState = [
+  "receiptNo",
+  "receiptDate",
+  "customerName",
+  "paymentMethod",
+  "currency",
+  "exchangeRate",
+  "amount",
+  "status",
+  "remarks",
+  "createdBy",
+  "createdAt",
+  "updatedBy",
+  "updatedAt",
+  "actions",
+];
+export const ProvisionalReceiptDefaultColumnVisibility: VisibilityState = {
+  currency: false,
+  exchangeRate: false,
+  remarks: false,
+  createdBy: false,
+  createdAt: false,
+  updatedBy: false,
+  updatedAt: false,
+};
+export const ProvisionalReceiptDefaultSorting: SortingState = [{ id: "receiptDate", desc: true }];

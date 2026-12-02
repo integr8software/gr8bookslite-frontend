@@ -37,7 +37,7 @@ export type AppDialogProps = {
   pendingLabel?: string;
   showCancel?: boolean;
   statusIcon?: ReactNode;
-  title: string;
+  title: ReactNode;
   tone?: AppDialogTone;
   onCancel: () => void;
   onConfirm: () => Promise<void> | void;

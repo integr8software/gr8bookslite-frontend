@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import { ArrowLeft } from "lucide-react";
 import {
   DisbursementVoucherLink,
@@ -27,6 +28,7 @@ export function DisbursementVoucherActionHeader({
   pendingSubmitStatus,
   transaction,
   voucher,
+  approvalAmount = 0,
   onBack,
   onDiscard,
   onPreview,
@@ -43,7 +45,8 @@ export function DisbursementVoucherActionHeader({
   onCancelSubmit,
   onConfirmSubmit,
   returnLink = DisbursementVoucherLink,
-}: DisbursementVoucherActionHeaderProps) {
+  viewActions,
+}:DisbursementVoucherActionHeaderProps) {
   const transactionLabel = transaction?.transactionNo ?? "Disbursement voucher";
   const recordLabel = voucher?.voucherNo ?? transaction?.transactionNo ?? "this disbursement voucher";
   const isDraftEdit =
@@ -62,6 +65,13 @@ export function DisbursementVoucherActionHeader({
     mode === "view"
       ? "Review the transaction source and choose whether to create or update a voucher."
       : "Complete the voucher header and accounting entries on one page before saving.";
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "DV",
+    amount: approvalAmount,
+    enabled: Boolean(pendingSubmitStatus) && pendingSubmitStatus !== DisbursementVoucherStatuses.Draft,
+    documentLabel: "disbursement voucher",
+    completedVerb: "post",
+  });
   const submitDialogCopy = pendingSubmitStatus
     ? getDisbursementVoucherSubmitDialogCopy(mode, pendingSubmitStatus, recordLabel)
     : null;
@@ -98,7 +108,9 @@ export function DisbursementVoucherActionHeader({
                 editHref={transaction && voucher && canEditDisbursementVoucherStatus(voucher.status)
                   ? getDisbursementVoucherEditLink(transaction.id)
                   : undefined}
-              />
+              >
+                {viewActions}
+              </ModuleTransactionViewActions>
             ) : (
               <span className="inline-flex shrink-0 items-center gap-2">
                 {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
@@ -142,7 +154,7 @@ export function DisbursementVoucherActionHeader({
         <AppDialog
           isOpen
           title={submitDialogCopy.title}
-          description={submitDialogCopy.description}
+          description={pendingSubmitStatus !== DisbursementVoucherStatuses.Draft ? (approvalMessage ?? submitDialogCopy.description) : submitDialogCopy.description}
           confirmLabel={submitDialogCopy.confirmLabel}
           cancelLabel="Cancel"
           iconTone={submitDialogCopy.iconTone}

@@ -8,12 +8,15 @@ export function getCashAdvanceProcessStage(role?: CashAdvanceProcessSource["role
   return role === "ADVANCE_RELEASE" ? "RELEASE" : role === "LIQUIDATION" ? "LIQUIDATION" : "SETTLEMENT";
 }
 
-export function getCopiedCashAdvanceVoucherSources(entries: Array<{ cashAdvanceDetailId?: string; refId?: string }>): CashAdvanceProcessSource[] {
-  const sources = entries.flatMap((entry): CashAdvanceProcessSource[] => {
-    const reimbursementId = /^CA-REIMBURSEMENT(?:-OFFSET)?:(\d+)$/i.exec(entry.refId ?? "")?.[1];
-    const id = entry.cashAdvanceDetailId || reimbursementId;
-    return id ? [{ id, role: reimbursementId ? "REIMBURSEMENT" : "ADVANCE_RELEASE" }] : [];
-  });
+/** Cash Advances a voucher releases (line links) or reimburses (voucher link). */
+export function getCopiedCashAdvanceVoucherSources(
+  entries: Array<{ source?: { cashAdvanceId?: string } }>,
+  cashAdvanceReimbursementId?: string,
+): CashAdvanceProcessSource[] {
+  const sources: CashAdvanceProcessSource[] = [
+    ...entries.flatMap((entry): CashAdvanceProcessSource[] => (entry.source?.cashAdvanceId ? [{ id: entry.source.cashAdvanceId, role: "ADVANCE_RELEASE" }] : [])),
+    ...(cashAdvanceReimbursementId ? [{ id: cashAdvanceReimbursementId, role: "REIMBURSEMENT" as const }] : []),
+  ];
   return Array.from(new Map(sources.map((source) => [source.id, source])).values());
 }
 
@@ -48,10 +51,14 @@ export function createCashAdvanceLoadingSteps(documentType: CashAdvanceProcessDo
   return { currentStep, steps };
 }
 
-/** Approved amount still available to release: approved − released − cancelled releases − pending release vouchers. */
+/**
+ * Approved amount still available to release: approved − released − cancelled releases − pending release vouchers
+ * − posted DVs waiting for their checks to be released (not counted as released yet, but they hold the amount).
+ */
 export function getCashAdvanceRemainingReleaseAmount(summary: SettlementSummary | undefined) {
   if (!summary) return 0;
-  const pending = summary.pendingReleaseDocuments.reduce((sum, document) => sum + Number(document.amount), 0);
+  const pending = [...summary.pendingReleaseDocuments, ...(summary.awaitingCheckReleaseDocuments ?? [])]
+    .reduce((sum, document) => sum + (Number(document.amount) || 0), 0);
   return Math.max(0, Number(summary.amounts.approved) - Number(summary.amounts.released) - Number(summary.amounts.releaseCancelled) - pending);
 }
 

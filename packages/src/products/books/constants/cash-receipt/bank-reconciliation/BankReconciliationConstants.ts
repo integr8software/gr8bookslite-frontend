@@ -139,7 +139,7 @@ export function canEditBankReconciliationStatus(
 export function canApproveBankReconciliationStatus(
   status: BankReconciliationStatus,
 ) {
-  return status === "For Approval" || status === "Posted";
+  return status === "For Approval";
 }
 
 export function canDisapproveBankReconciliationStatus(

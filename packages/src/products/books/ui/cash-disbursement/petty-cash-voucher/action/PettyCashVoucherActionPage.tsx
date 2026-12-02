@@ -1,4 +1,6 @@
 "use client";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import { useRelatedPettyCashReplenishment } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/useRelatedPettyCashReplenishment";
 
 import toast from "react-hot-toast";
@@ -15,7 +17,7 @@ import { usePettyCashVoucherApprovalActions } from "@gr8books/frontend/products/
 import { usePettyCashVoucherActionHandlers } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionHandlers";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
-import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import type {
   PettyCashVoucherConfirmationAction,
@@ -26,7 +28,11 @@ import type {
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
+import { FundMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundMaintenanceDrawer";
+import { useFundMaintenancePermissions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundMaintenancePermissions";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { useQueryClient } from "@tanstack/react-query";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
@@ -84,6 +90,9 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const page = usePettyCashVoucherActionPage({ mode, onSaved: () => router.push(PettyCashVoucherLink) });
+  const queryClient = useQueryClient();
+  const [isFundDrawerOpen, setIsFundDrawerOpen] = useState(false);
+  const fundPermissions = useFundMaintenancePermissions(!page.isReadonly);
   const relatedPcrQuery = useRelatedPettyCashReplenishment(page.record?.id, activeCompanyId, activeBranchId);
   const relatedPcr = relatedPcrQuery.data?.data.find((record) => record.status !== PettyCashReplenishmentStatuses.Cancelled);
   const cashVouchers = useCashVoucherStore((state) => state.vouchers);
@@ -132,12 +141,14 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const confirmationActions = usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories(ModuleScopePcv);
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: ModuleScopePcv, amount: page.totals.disburseAmount, documentLabel: "petty cash voucher", completedVerb: "approve" });
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === ModuleScopePcv || page.isSubmitting) return;
     if ((step.code === "CV" || step.code === "DV" || step.code === "JE") && step.href) {
       router.push(step.href);
       return;
     }
+    if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedPcv = page.isReadonly
       ? page.record
       : await page.saveForWorkflow(PettyCashVoucherStatuses.ForApproval);
@@ -156,7 +167,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
       });
       return;
     }
-    if (savedPcv.status !== PettyCashVoucherStatuses.Saved) {
+    if (savedPcv.status !== PettyCashVoucherStatuses.Approved) {
       toast.error("Save this Petty Cash Voucher before creating a replenishment.");
       return;
     }
@@ -171,9 +182,11 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   if (page.isRecordMissing) return <PettyCashVoucherNotFound />;
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
       <section className="grid gap-5">
         <PettyCashVoucherActionHeader
           canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
+          replenishmentNo={relatedPcr?.transactionNo ?? null}
           copyFromRecords={copyFrom.records}
           isCopyFromApplying={copyFrom.isApplying}
           isCopyFromLoading={copyFrom.isLoading}
@@ -201,10 +214,12 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           onStepClick={handleTrackerStepClick}
         />
         <PettyCashVoucherDetailsFields
+          canAddFund={fundPermissions.canCreate}
           canAddPartyName={partyStore.permissions.canCreate}
           canAddProjectName={projectStore.permissions.canCreate}
           canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
           page={page}
+          onOpenFundDrawer={() => setIsFundDrawerOpen(true)}
           onOpenPartyDrawer={actionHandlers.handleOpenPartyDrawer}
           onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
           onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
@@ -259,6 +274,18 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
         onClose={actionHandlers.closeSupplierDrawer}
         onCreateParty={actionHandlers.handleCreateSupplier}
       />
+      {!page.isReadonly && isFundDrawerOpen ? (
+        <FundMaintenanceDrawer
+          mode="add"
+          branchUnitId={activeBranchId}
+          onClose={() => setIsFundDrawerOpen(false)}
+          onSaved={() => {
+            // A new fund stays Pending until its establishment is paid, so it is not selected here (decision 2026-12-01).
+            setIsFundDrawerOpen(false);
+            void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+          }}
+        />
+      ) : null}
       <ProjectMaintenanceDrawer
         isOpen={!page.isReadonly && isProjectDrawerOpen}
         mode="add"

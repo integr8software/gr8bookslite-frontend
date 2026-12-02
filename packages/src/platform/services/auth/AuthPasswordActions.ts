@@ -14,6 +14,7 @@ import {
 } from "@gr8books/frontend/platform/types/auth/AuthTypes";
 import { PostAuthJson } from "@gr8books/frontend/platform/services/auth/AuthApi";
 import { GetFormValue, InvalidState } from "@gr8books/frontend/platform/services/auth/AuthActionUtils";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export async function ForgotPasswordAction(_previousState: AuthActionState, formData: FormData): Promise<AuthActionState> {
   const parsed = ForgotPasswordSchema.safeParse({
@@ -37,7 +38,7 @@ export async function ForgotPasswordAction(_previousState: AuthActionState, form
   } catch (error) {
     return {
       status: AuthActionStatuses.Error,
-      message: error instanceof Error ? error.message : "We could not send a reset code right now.",
+      message: getApiErrorMessage(error, "We could not send a reset code right now."),
     };
   }
 }
@@ -78,7 +79,7 @@ export async function ForgotPasswordOtpAction(_previousState: AuthActionState, f
       resetToken: response.resetToken,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "We could not verify your reset code right now.";
+    const message = getApiErrorMessage(error, "We could not verify your reset code right now.");
 
     return {
       status: AuthActionStatuses.Error,
@@ -116,7 +117,7 @@ export async function ResendForgotPasswordAction(_previousState: AuthActionState
   } catch (error) {
     return {
       status: AuthActionStatuses.Error,
-      message: error instanceof Error ? error.message : "We could not resend the reset code right now.",
+      message: getApiErrorMessage(error, "We could not resend the reset code right now."),
     };
   }
 }
@@ -155,7 +156,7 @@ export async function ResetPasswordAction(_previousState: AuthActionState, formD
       redirectTo: "/login",
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "We could not reset your password right now.";
+    const message = getApiErrorMessage(error, "We could not reset your password right now.");
 
     return {
       status: AuthActionStatuses.Error,
@@ -210,7 +211,7 @@ export async function ActivateWorkspaceInvitationAction(_previousState: AuthActi
   } catch (error) {
     return {
       status: AuthActionStatuses.Error,
-      message: error instanceof Error ? error.message : "We could not activate this invitation right now.",
+      message: getApiErrorMessage(error, "We could not activate this invitation right now."),
     };
   }
 }

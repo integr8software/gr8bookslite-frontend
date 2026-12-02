@@ -28,10 +28,12 @@ import type {
   CreateRequestForPaymentDto,
   RequestForPaymentControllerFindAllV1Params,
   RequestForPaymentControllerFindCopyFromCandidatesV1Params,
+  RequestForPaymentControllerFindVoucherSourceCandidatesV1Params,
   RequestForPaymentControllerGetAuditTrailV1Params,
   RequestForPaymentControllerRecordViewV1Params,
   RequestForPaymentListResponseDto,
   RequestForPaymentResponseDto,
+  RequestForPaymentVoucherCandidatesResponseDto,
   UpdateRequestForPaymentDto,
   UpdateRequestForPaymentStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -296,6 +298,99 @@ export function useRequestForPaymentControllerFindCopyFromCandidatesV1<TData = A
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getRequestForPaymentControllerFindCopyFromCandidatesV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary List approved Requests for Payment that a Cash or Disbursement Voucher can pay, with remaining balances
+ */
+export const requestForPaymentControllerFindVoucherSourceCandidatesV1 = (
+    params: RequestForPaymentControllerFindVoucherSourceCandidatesV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<RequestForPaymentVoucherCandidatesResponseDto>(
+      {url: `/api/v1/cash-disbursement/request-for-payment/voucher-sources/candidates`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getRequestForPaymentControllerFindVoucherSourceCandidatesV1QueryKey = (params?: RequestForPaymentControllerFindVoucherSourceCandidatesV1Params,) => {
+    return [
+    `/api/v1/cash-disbursement/request-for-payment/voucher-sources/candidates`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getRequestForPaymentControllerFindVoucherSourceCandidatesV1QueryOptions = <TData = Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError = unknown>(params: RequestForPaymentControllerFindVoucherSourceCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRequestForPaymentControllerFindVoucherSourceCandidatesV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>> = ({ signal }) => requestForPaymentControllerFindVoucherSourceCandidatesV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RequestForPaymentControllerFindVoucherSourceCandidatesV1QueryResult = NonNullable<Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>>
+export type RequestForPaymentControllerFindVoucherSourceCandidatesV1QueryError = unknown
+
+
+export function useRequestForPaymentControllerFindVoucherSourceCandidatesV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError = unknown>(
+ params: RequestForPaymentControllerFindVoucherSourceCandidatesV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>,
+          TError,
+          Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRequestForPaymentControllerFindVoucherSourceCandidatesV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError = unknown>(
+ params: RequestForPaymentControllerFindVoucherSourceCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>,
+          TError,
+          Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRequestForPaymentControllerFindVoucherSourceCandidatesV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError = unknown>(
+ params: RequestForPaymentControllerFindVoucherSourceCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List approved Requests for Payment that a Cash or Disbursement Voucher can pay, with remaining balances
+ */
+
+export function useRequestForPaymentControllerFindVoucherSourceCandidatesV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError = unknown>(
+ params: RequestForPaymentControllerFindVoucherSourceCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerFindVoucherSourceCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRequestForPaymentControllerFindVoucherSourceCandidatesV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

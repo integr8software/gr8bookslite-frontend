@@ -75,7 +75,7 @@ export function AdvancesToSuppliersDetailsFields({
         </TransactionSection>
         <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
           <div className="grid min-w-0 grid-cols-1 content-start gap-2.5 @min-[40rem]/transaction-form:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @min-[40rem]/transaction-form:[--transaction-form-label-width:10rem]">
-            <TransactionTextField compact value={page.values.transactionNo} isReadonly isRequired label="ATS No."
+            <TransactionTextField compact value={page.values.transactionNo} isReadonly={page.isTransactionNumberReadonly} isRequired label="ATS No."
               error={page.errors.transactionNo} onValueChange={(value) => page.updateField("transactionNo", value)}
             />
             <div className="min-w-0 @min-[40rem]/transaction-form:[--transaction-form-label-width:7.5rem]">

@@ -9,6 +9,7 @@ import type {
 	SalesJournalRecord,
 	SalesJournalStatus,
 } from "@gr8books/frontend/products/books/types/sales/sales-journal/SalesJournalTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type SalesJournalStoreState = {
 	records: SalesJournalRecord[];
@@ -49,8 +50,8 @@ export function useSalesJournalStore<TSelected = SalesJournalStoreState>(
 			updateCachedRecords((records) => [...records, record]);
 			toast.success("Sales journal saved.");
 		},
-		onError: () => {
-			toast.error("Could not save sales journal. Please try again.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not save sales journal. Please try again."));
 		},
 	});
 
@@ -64,8 +65,8 @@ export function useSalesJournalStore<TSelected = SalesJournalStoreState>(
 			);
 			toast.success("Sales journal updated.");
 		},
-		onError: () => {
-			toast.error("Could not update sales journal. Please try again.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not update sales journal. Please try again."));
 		},
 	});
 
@@ -77,8 +78,8 @@ export function useSalesJournalStore<TSelected = SalesJournalStoreState>(
 			);
 			toast.success("Sales journal deleted.");
 		},
-		onError: () => {
-			toast.error("Could not delete sales journal. Please try again.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not delete sales journal. Please try again."));
 		},
 	});
 

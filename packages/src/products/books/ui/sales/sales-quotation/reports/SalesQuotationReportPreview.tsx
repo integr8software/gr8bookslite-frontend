@@ -15,6 +15,7 @@ import type { CustomizeReportLayout } from "@gr8books/frontend/products/books/ty
 import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { createCustomizeReportCodeDataUrl } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 import { buildReportTemplate, getPageSetupWithDefaults, getReportStorageKey, isSavedLayout, renderCustomizeReportPreviewHtml } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const reportId = "sales-sales-quotation";
 
@@ -99,7 +100,7 @@ export function SalesQuotationReportPreview({ isOpen, onClose, record }: SalesQu
       else window.location.href = pdfUrl;
     } catch (cause) {
       previewWindow?.close();
-      toast.error(cause instanceof Error ? cause.message : "Unable to generate the sales quotation PDF.");
+      toast.error(getApiErrorMessage(cause, "Unable to generate the sales quotation PDF."));
     }
   }
 

@@ -10,6 +10,7 @@ import {
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function FieldManagementPage() {
   const {
@@ -37,7 +38,7 @@ export function FieldManagementPage() {
   }
 
   if (isError) {
-    return <PanelMessage>{error instanceof Error ? error.message : "Could not load field settings."}</PanelMessage>;
+    return <PanelMessage>{getApiErrorMessage(error, "Could not load field settings.")}</PanelMessage>;
   }
 
   if (isEmpty) {

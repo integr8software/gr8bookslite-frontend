@@ -78,7 +78,11 @@ const ModuleSubpages: Record<string, ModuleSubpage[]> = {
 const ModuleAccessKeys = collectModuleAccessKeys(MainModuleCatalogSections);
 
 export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNavigationSection[] {
-  return items.map(mapSection);
+  // The backend appends a fallback link for entitled modules missing from the sidebar template; a module with
+  // no page would link to /not-found, so it is left out.
+  return items
+    .filter((item) => item.itemType !== "LINK" || getModuleRoute(item.moduleCode) !== MODULE_ROUTE_FALLBACK)
+    .map(mapSection);
 }
 
 function mapSection(item: AuthUserModuleItem): MainNavigationSection {

@@ -20,6 +20,7 @@ import type {
   TermsMaintenanceStatistics,
   TermsMaintenanceStoreOptions,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type TermsMaintenanceStoreState = {
   terms: TermsMaintenance[];
@@ -93,7 +94,7 @@ export function useTermsMaintenanceStore<TSelected = TermsMaintenanceStoreState>
       toast.success("Term created successfully.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create term definition. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create term definition. Please try again."));
     },
   });
   const addTermsMutation = useMutation({
@@ -104,7 +105,7 @@ export function useTermsMaintenanceStore<TSelected = TermsMaintenanceStoreState>
       });
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not import term definitions. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not import term definitions. Please try again."));
     },
   });
 
@@ -124,7 +125,7 @@ export function useTermsMaintenanceStore<TSelected = TermsMaintenanceStoreState>
       );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update term definition. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update term definition. Please try again."));
     },
   });
 
@@ -141,8 +142,8 @@ export function useTermsMaintenanceStore<TSelected = TermsMaintenanceStoreState>
       );
       toast.success("Term deleted successfully.");
     },
-    onError: () => {
-      toast.error("Could not delete term definition. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not delete term definition. Please try again."));
     },
   });
 

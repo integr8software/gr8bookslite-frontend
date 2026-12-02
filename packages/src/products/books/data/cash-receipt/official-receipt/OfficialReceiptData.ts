@@ -49,12 +49,6 @@ export function getReceiptOutputVatUpdate(taxes: TaxDefaultAccountOption[], sour
   };
 }
 
-export const OfficialReceiptPaymentTypeOptions = [
-  { name: "Cash", value: "Cash" },
-  { name: "Check", value: "Check" },
-  { name: "Bank deposit", value: "Bank deposit" },
-  { name: "Online transfer", value: "Online transfer" },
-];
 
 export const OfficialReceiptPartyOptions = [
   { name: "Aster Foods Corporation", value: "Aster Foods Corporation" },
@@ -222,13 +216,20 @@ export function applyCopyFromRecordToOfficialReceiptForm(
 
   return {
     ...currentValues,
+    serviceInvoiceId: record.fundId || record.pcfRfCountSheetId ? undefined : currentValues.serviceInvoiceId,
+    fundId: record.fundId ?? null,
+    fundReturnPurpose: record.fundReturnPurpose ?? null,
+    pcfRfCountSheetId: record.pcfRfCountSheetId ?? null,
+    settlementAccountCode: record.settlementAccountCode ?? (currentValues.pcfRfCountSheetId ? "" : currentValues.settlementAccountCode),
+    settlementAccountTitle: record.settlementAccountTitle ?? (currentValues.pcfRfCountSheetId ? "" : currentValues.settlementAccountTitle),
     bankName: record.bankName || lineEntries[0]?.bankName || currentValues.bankName,
     checkDate: record.checkDate || lineEntries[0]?.checkDate || currentValues.checkDate,
     checkNo: record.checkNo || lineEntries[0]?.checkNo || currentValues.checkNo,
     customerName: partyName,
     partyCode,
     paymentType: record.paymentType || currentValues.paymentType,
-    paymentId: currentValues.paymentId,
+    paymentId: record.paymentId ?? currentValues.paymentId,
+    paymentClassification: record.paymentClassification ?? currentValues.paymentClassification,
     currency: record.currency || currentValues.currency,
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
@@ -309,13 +310,17 @@ export function applyCopyFromRecordsToOfficialReceiptForm(
 
   return {
     ...currentValues,
+    fundId: null,
+    fundReturnPurpose: null,
+    pcfRfCountSheetId: null,
     bankName: firstRecord.bankName || lineEntries[0]?.bankName || currentValues.bankName,
     checkDate: firstRecord.checkDate || lineEntries[0]?.checkDate || currentValues.checkDate,
     checkNo: firstRecord.checkNo || lineEntries[0]?.checkNo || currentValues.checkNo,
     customerName: partyName,
     partyCode,
     paymentType: firstRecord.paymentType || currentValues.paymentType,
-    paymentId: currentValues.paymentId,
+    paymentId: firstRecord.paymentId ?? currentValues.paymentId,
+    paymentClassification: firstRecord.paymentClassification ?? currentValues.paymentClassification,
     currency: firstRecord.currency || currentValues.currency,
     exchangeRate: firstRecord.exchangeRate || currentValues.exchangeRate,
     referenceNo: combinedRefNo,
@@ -357,13 +362,14 @@ export function createBlankOfficialReceiptLineEntry(overrides: Partial<OfficialR
 export function createOfficialReceiptFormValues(): OfficialReceiptFormValues {
   return {
     receiptNo: "",
-    receiptDate: "2026-07-08",
+    receiptDate: new Date().toLocaleDateString("en-CA"),
     referenceNo: "",
     cashAdvanceRefundNo: "",
     customerName: "",
     partyCode: "",
     paymentType: "",
     paymentId: "",
+    paymentClassification: "",
     settlementAccountCode: "",
     settlementAccountTitle: "",
     bankName: "",
@@ -734,4 +740,20 @@ export function getCashAdvanceReference(referenceText: string) {
       .join(":")
       .trim() ?? ""
   );
+}
+
+/**
+ * AI assistant prefill for a new OR, CR or AR: the first line gets the purpose as particulars and the amount as gross
+ * receipt, when the chat did not pick a source document to copy.
+ */
+export function applyReceiptTransactionPrefill<T extends { lineEntries?: Array<Record<string, unknown>> }>(
+  values: T,
+  prefill: { sourceReferenceNo?: string },
+  { purpose, amount }: { purpose?: string; amount?: string },
+): T {
+  if (!values.lineEntries?.length || prefill.sourceReferenceNo) return values;
+  const entry = values.lineEntries[0];
+  return { ...values, lineEntries: [{ ...entry,
+    ...(purpose ? { particulars: purpose } : {}),
+    ...(amount ? { grossReceipt: Number(amount).toFixed(4) } : {}) }, ...values.lineEntries.slice(1)] } as T;
 }

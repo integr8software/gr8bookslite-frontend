@@ -41,6 +41,7 @@ import {
 	getApproverSelectionError,
 	normalizeSelectedApproverIds,
 } from "@gr8books/frontend/products/books/validations/system-administration/user-management/approver-setup/ApproverSetupValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useApproverSetupPage() {
 	const queryClient = useQueryClient();
@@ -73,8 +74,8 @@ export function useApproverSetupPage() {
 				`${createdRecords.length} approver ${createdRecords.length === 1 ? "setup" : "setups"} created.`,
 			);
 		},
-		onError: () => {
-			toast.error("Could not create approver setup.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not create approver setup."));
 		},
 	});
 	const updateApproverSetupMutation = useMutation({
@@ -91,8 +92,8 @@ export function useApproverSetupPage() {
 			invalidateConnectedApprovalData();
 			toast.success("Approver setup updated.");
 		},
-		onError: () => {
-			toast.error("Could not update approver setup.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not update approver setup."));
 		},
 	});
 	const updateApproverSetupStatusMutation = useMutation({
@@ -109,8 +110,8 @@ export function useApproverSetupPage() {
 			invalidateConnectedApprovalData();
 			toast.success("Approver setup status updated.");
 		},
-		onError: () => {
-			toast.error("Could not update approver setup status.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not update approver setup status."));
 		},
 	});
 	const deleteApproverSetupMutation = useMutation({
@@ -126,8 +127,8 @@ export function useApproverSetupPage() {
 			invalidateConnectedApprovalData();
 			toast.success("Approver setup deleted.");
 		},
-		onError: () => {
-			toast.error("Could not delete approver setup.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not delete approver setup."));
 		},
 		onSettled: () => {
 			setPendingDelete(null);

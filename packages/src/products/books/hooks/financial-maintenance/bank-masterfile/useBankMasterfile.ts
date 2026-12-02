@@ -24,6 +24,7 @@ import type {
   BankMasterfileStatistics,
   BankMasterfileStoreOptions,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/bank-masterfile/BankMasterfileTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type BankMasterfileStoreState = {
   banks: BankMasterfile[];
@@ -163,7 +164,7 @@ export function useBankMasterfileStore<TSelected = BankMasterfileStoreState>(
       toast.success("Bank account created successfully.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create bank account. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create bank account. Please try again."));
     },
   });
   const addBanksMutation = useMutation({
@@ -176,7 +177,7 @@ export function useBankMasterfileStore<TSelected = BankMasterfileStoreState>(
       toast.success("Bank accounts imported successfully.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not import bank accounts. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not import bank accounts. Please try again."));
     },
   });
   const updateBankMutation = useMutation({
@@ -189,7 +190,7 @@ export function useBankMasterfileStore<TSelected = BankMasterfileStoreState>(
       toast.success(updatedBank.status === "Active" ? "Bank account updated successfully." : "Bank account updated successfully.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update bank account. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update bank account. Please try again."));
     },
   });
   const updateBankStatusMutation = useMutation({
@@ -202,7 +203,7 @@ export function useBankMasterfileStore<TSelected = BankMasterfileStoreState>(
       toast.success(`Bank account ${updatedBank.status === "Active" ? "activated" : "inactivated"} successfully.`);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update bank account status. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update bank account status. Please try again."));
     },
   });
   const state = useMemo<BankMasterfileStoreState>(() => {

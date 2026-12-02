@@ -1,178 +1,210 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   RequestForPaymentDefaultItemColumnIds,
   RequestForPaymentDefaultVisibleItemColumnIds,
+  RequestForPaymentDetailTablePreferencesStorageKey,
+  RequestForPaymentFrozenItemColumnIds,
   RequestForPaymentItemColumnLabels,
   RequestForPaymentItemColumnWidths,
   RequestForPaymentProtectedItemColumnIds,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
-import {
-  createBlankRequestForPaymentItem,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
+import { formatRequestForPaymentAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
+import { useDataEntryTablePreferences } from "@gr8books/frontend/shared/hooks/module/useDataEntryTablePreferences";
 import type {
   RequestForPaymentDetailEntryTableProps,
   RequestForPaymentItemColumnId,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
+import type { ModuleDataEntryColumnOption } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import { createRequestForPaymentItemColumns } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/entries/RequestForPaymentEntryColumns";
 import { ModuleDataEntry } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
-import {
-  buildColumnOptions,
-  calculateFitColumnWidth,
-  reorderColumnIds,
-  toggleVisibleColumnId,
-} from "@gr8books/frontend/shared/utils/entry-table-state.util";
-import { clampColumnWidth } from "@gr8books/frontend/shared/utils/entry-table-state.util";
-import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 
+/** Section 4 "Payment Request Items". Same structure as the Petty Cash Voucher detail table. */
 export function RequestForPaymentDetailEntryTable({
+  canAddDisbursementType,
+  canAddResponsibilityCenter,
+  canAddSupplier,
+  disbursementTypeOptions,
+  ewtOptions,
+  onDisbursementTypeLookupOpen,
+  onDisbursementTypeSearchChange,
+  onOpenDisbursementTypeDrawer,
   onOpenResponsibilityCenterDrawer,
+  onOpenSupplierDrawer,
+  onResponsibilityCenterLookupOpen,
+  onResponsibilityCenterSearchChange,
+  onSupplierLookupOpen,
+  onSupplierSearchChange,
+  onTaxLookupOpen,
   page,
+  responsibilityCenterOptions,
+  supplierOptions,
+  taxCodes,
+  vatOptions,
 }: RequestForPaymentDetailEntryTableProps) {
-  const [columnOrder, setColumnOrder] = useState<RequestForPaymentItemColumnId[]>([
-    ...RequestForPaymentDefaultItemColumnIds,
-  ]);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<RequestForPaymentItemColumnId[]>([
-    ...RequestForPaymentDefaultVisibleItemColumnIds,
-  ]);
-  const [columnWidths, setColumnWidths] = useState({ ...RequestForPaymentItemColumnWidths });
-  const [columnLabels, setColumnLabels] = useState({ ...RequestForPaymentItemColumnLabels });
+  const {
+    columnOrder: savedColumnOrder,
+    visibleColumnIds,
+    columnWidths,
+    columnLabels,
+    handleMoveColumn: moveColumn,
+    handleToggleColumnVisibility: toggleColumnVisibility,
+    handleUpdateColumnHeader: updateColumnHeader,
+    handleUpdateColumnWidth: updateColumnWidth,
+    handleFitColumnWidth: fitColumnWidth,
+    handleResetColumns,
+  } = useDataEntryTablePreferences<RequestForPaymentItemColumnId>({
+    storageKey: RequestForPaymentDetailTablePreferencesStorageKey,
+    defaultColumnOrder: RequestForPaymentDefaultItemColumnIds,
+    defaultVisibleColumnIds: RequestForPaymentDefaultVisibleItemColumnIds,
+    defaultColumnWidths: RequestForPaymentItemColumnWidths,
+    defaultColumnLabels: RequestForPaymentItemColumnLabels,
+    protectedColumnIds: RequestForPaymentProtectedItemColumnIds,
+  });
+  const columnOrder = useMemo(
+    () => [
+      ...savedColumnOrder.filter((id) => RequestForPaymentFrozenItemColumnIds.has(id)),
+      ...savedColumnOrder.filter((id) => !RequestForPaymentFrozenItemColumnIds.has(id)),
+    ],
+    [savedColumnOrder],
+  );
 
   const allColumns = useMemo(
     () =>
-      createRequestForPaymentItemColumns(
-        page,
+      createRequestForPaymentItemColumns({
+        canAddDisbursementType,
+        canAddResponsibilityCenter,
+        canAddSupplier,
         columnLabels,
         columnWidths,
+        disbursementTypeOptions,
+        ewtOptions,
+        hasItemErrors: Boolean(page.errors.items),
+        isReadonly: page.isReadonly,
+        onDisbursementTypeLookupOpen,
+        onDisbursementTypeSearchChange,
+        onOpenDisbursementTypeDrawer,
         onOpenResponsibilityCenterDrawer,
-      ),
-    [columnLabels, columnWidths, onOpenResponsibilityCenterDrawer, page],
+        onOpenSupplierDrawer,
+        onResponsibilityCenterLookupOpen,
+        onResponsibilityCenterSearchChange,
+        onSupplierLookupOpen,
+        onSupplierSearchChange,
+        onTaxLookupOpen,
+        responsibilityCenterOptions,
+        supplierOptions,
+        taxCodes,
+        updateItem: page.updateItem,
+        vatOptions,
+      }),
+    [
+      canAddDisbursementType,
+      canAddResponsibilityCenter,
+      canAddSupplier,
+      columnLabels,
+      columnWidths,
+      disbursementTypeOptions,
+      ewtOptions,
+      onDisbursementTypeLookupOpen,
+      onDisbursementTypeSearchChange,
+      onOpenDisbursementTypeDrawer,
+      onOpenResponsibilityCenterDrawer,
+      onOpenSupplierDrawer,
+      onResponsibilityCenterLookupOpen,
+      onResponsibilityCenterSearchChange,
+      onSupplierLookupOpen,
+      onSupplierSearchChange,
+      onTaxLookupOpen,
+      page.errors.items,
+      page.isReadonly,
+      page.updateItem,
+      responsibilityCenterOptions,
+      supplierOptions,
+      taxCodes,
+      vatOptions,
+    ],
   );
 
   const columns = useMemo(
-    () => columnOrder.filter((id) => visibleColumnIds.includes(id)).map((id) => allColumns[id]),
-    [allColumns, columnOrder, visibleColumnIds],
+    () =>
+      columnOrder
+        .filter((columnId) => visibleColumnIds.includes(columnId))
+        .map((columnId) => ({
+          ...allColumns[columnId],
+          header: columnLabels[columnId] || allColumns[columnId].header,
+          stickyLeft: RequestForPaymentFrozenItemColumnIds.has(columnId),
+          width: columnWidths[columnId] ?? allColumns[columnId].width,
+        })),
+    [allColumns, columnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
-  const columnOptions = useMemo(
+  const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
-      buildColumnOptions(
-        columnOrder,
-        columnLabels,
-        columnWidths,
-        visibleColumnIds,
-        RequestForPaymentProtectedItemColumnIds,
-      ),
+      columnOrder.map((columnId) => ({
+        id: columnId,
+        isHideable: !RequestForPaymentProtectedItemColumnIds.has(columnId),
+        isVisible: visibleColumnIds.includes(columnId),
+        label: columnLabels[columnId],
+        width: columnWidths[columnId],
+      })),
     [columnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
-    if (isItemColumnId(fromId) && isItemColumnId(toId)) {
-      setColumnOrder((order) => reorderColumnIds(order, fromId, toId));
+    if (
+      isItemColumnId(fromId) &&
+      isItemColumnId(toId) &&
+      RequestForPaymentFrozenItemColumnIds.has(fromId) === RequestForPaymentFrozenItemColumnIds.has(toId)
+    ) {
+      moveColumn(fromId, toId);
     }
   }
 
   function handleToggleColumnVisibility(columnId: string, isVisible: boolean) {
-    if (isItemColumnId(columnId) && (!isVisible && RequestForPaymentProtectedItemColumnIds.has(columnId))) {
-      return;
-    }
-    if (isItemColumnId(columnId)) {
-      setVisibleColumnIds((ids) => toggleVisibleColumnId(ids, columnOrder, columnId, isVisible));
-    }
+    if (isItemColumnId(columnId)) toggleColumnVisibility(columnId, isVisible);
   }
 
   function handleUpdateColumnHeader(columnId: string, header: string) {
-    if (isItemColumnId(columnId)) {
-      setColumnLabels((labels) => ({ ...labels, [columnId]: header }));
-    }
+    if (isItemColumnId(columnId)) updateColumnHeader(columnId, header);
   }
 
   function handleUpdateColumnWidth(columnId: string, width: number) {
-    if (isItemColumnId(columnId)) {
-      setColumnWidths((widths) => ({ ...widths, [columnId]: clampColumnWidth(width) }));
-    }
+    if (isItemColumnId(columnId)) updateColumnWidth(columnId, width);
   }
 
   function handleFitColumnWidth(columnId: string) {
-    if (isItemColumnId(columnId)) {
-      const fitWidth = calculateFitColumnWidth(columnLabels[columnId], page.values.items, columnId);
-      handleUpdateColumnWidth(columnId, fitWidth);
-    }
-  }
-
-  function handleResetColumns() {
-    setColumnOrder([...RequestForPaymentDefaultItemColumnIds]);
-    setVisibleColumnIds([...RequestForPaymentDefaultVisibleItemColumnIds]);
-    setColumnWidths({ ...RequestForPaymentItemColumnWidths });
-    setColumnLabels({ ...RequestForPaymentItemColumnLabels });
-  }
-
-  function handleDuplicateRow(rowId: string) {
-    const row = page.values.items.find((item) => item.id === rowId);
-    if (!row) return;
-    const nextRow = {
-      ...row,
-      id: `rfp-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      sourceModule: undefined,
-      sourceRecordId: undefined,
-      sourceDetailId: undefined,
-      sourceTransactionNoSnapshot: undefined,
-      sourcePartyCodeSnapshot: undefined,
-      sourcePartyNameSnapshot: undefined,
-      sourceCurrencyCodeSnapshot: undefined,
-      sourceAmountSnapshot: undefined,
-    };
-    page.updateField("items", [...page.values.items, nextRow]);
-  }
-
-  function handleInsertRow(targetRowId: string, position: "above" | "below") {
-    const index = page.values.items.findIndex((row) => row.id === targetRowId);
-    if (index === -1) return;
-    const newRow = createBlankRequestForPaymentItem();
-    const nextItems = [...page.values.items];
-    nextItems.splice(position === "above" ? index : index + 1, 0, newRow);
-    page.updateField("items", nextItems);
-  }
-
-  function handleMoveRow(fromRowId: string, toRowId: string) {
-    const fromIndex = page.values.items.findIndex((row) => row.id === fromRowId);
-    const toIndex = page.values.items.findIndex((row) => row.id === toRowId);
-    if (fromIndex === -1 || toIndex === -1) return;
-    const next = [...page.values.items];
-    const [moved] = next.splice(fromIndex, 1);
-    next.splice(toIndex, 0, moved);
-    page.reorderItems(next);
+    if (isItemColumnId(columnId)) fitColumnWidth(columnId, page.values.items);
   }
 
   return (
-    <ModuleDataEntry rowNumberColumnWidth={48} bordered autoGrow fitColumnsToContainer integratedHeader collapsible collapseOnHeaderClick
-      sectionNumber={4}
+    <ModuleDataEntry
+      rowNumberColumnWidth={48}
+      autoGrow
+      fitColumnsToContainer
+      integratedHeader
+      bordered
+      collapsible
+      collapseOnHeaderClick
       addButtonLabel="Add Request Item"
+      sectionNumber={4}
       title="Payment Request Items"
       emptyRowLabel="row"
       error={page.errors.items}
-      footerDetails={
-        <span className="text-sm font-semibold text-darknavy">
-          Total Amount: {formatCurrency(page.totals.totalAmount)}
-        </span>
-      }
       columns={columns}
       columnOptions={columnOptions}
       rows={page.values.items}
       canConfigureColumnsWhenReadonly
       isDraggable={false}
       isReadonly={page.isReadonly}
-      onAddRows={page.addItem}
-      onClearRow={(rowId) =>
-        page.updateField(
-          "items",
-          page.values.items.map((row) => (row.id === rowId ? { ...createBlankRequestForPaymentItem(), id: rowId } : row)),
-        )
-      }
-      onClearRows={() => page.updateField("items", [createBlankRequestForPaymentItem()])}
-      onDuplicateRow={handleDuplicateRow}
-      onInsertRow={handleInsertRow}
-      onMoveRow={handleMoveRow}
-      onRemoveRow={(rowId) => page.removeItem(rowId)}
+      onAddRows={page.addItems}
+      onClearRow={page.clearItem}
+      onClearSelectedRow={(rowId) => {
+        if (rowId) page.clearItem(rowId);
+      }}
+      onClearRows={page.clearItems}
+      onDuplicateRow={page.duplicateItem}
+      onInsertRow={page.insertItem}
+      onMoveRow={page.moveItem}
+      onRemoveRow={page.removeItem}
       onAutoColumnWidth={handleFitColumnWidth}
       onFitColumnWidth={handleFitColumnWidth}
       onMoveColumn={handleMoveColumn}
@@ -182,7 +214,12 @@ export function RequestForPaymentDetailEntryTable({
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryCells={{
-        totalAmount: formatCurrency(page.totals.totalAmount),
+        amount: formatRequestForPaymentAmount(page.totals.amount),
+        grossAmount: formatRequestForPaymentAmount(page.totals.grossAmount),
+        vatAmount: formatRequestForPaymentAmount(page.totals.vatAmount),
+        netAmount: formatRequestForPaymentAmount(page.totals.netAmount),
+        atcAmount: formatRequestForPaymentAmount(page.totals.atcAmount),
+        disburseAmount: formatRequestForPaymentAmount(page.totals.disburseAmount),
       }}
     />
   );

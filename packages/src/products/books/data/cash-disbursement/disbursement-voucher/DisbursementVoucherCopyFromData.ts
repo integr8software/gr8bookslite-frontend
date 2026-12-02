@@ -1,4 +1,8 @@
 // To be removed once the legacy copy from candidates are removed from the API
+import {
+  getPaymentVoucherLineSourceKey,
+  type PaymentVoucherLineSource,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import type { AccountsPayableVoucherCopyFromCandidate } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
 import type { AdvanceToSupplierCopyFromCandidate } from "@gr8books/frontend/products/books/services/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersApi";
 import type { CashAdvanceCopyFromCandidate, CashAdvanceSettlementCandidate } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
@@ -6,6 +10,9 @@ import type { PettyCashReplenishmentCopyFromCandidate } from "@gr8books/frontend
 import type { RevolvingFundReplenishmentCopyFromCandidate } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
 import type { JournalVoucherCopyFromCandidate } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
+import type { RequestForPaymentVoucherCandidate } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentVoucherSourceService";
+
+export type PaymentVoucherCopiedFrom = "Cash Advance" | "Cash Advance Reimbursement";
 
 export const PaymentVoucherCopyPrefixes = {
   AccountsPayableVoucher: "APV",
@@ -16,26 +23,40 @@ export const PaymentVoucherCopyPrefixes = {
   PettyCashReplenishment: "PCR",
   PettyCashVoucher: "PCV",
   PurchaseOrder: "PO",
+  RequestForPayment: "RFP",
   RevolvingFund: "RF",
   RevolvingFundReplenishment: "RFR",
 } as const;
 
-type ReferencedVoucherEntry = { id: string; refId?: string; cashAdvanceDetailId?: string; copiedFrom?: "Cash Advance"; particulars?: string; remarks?: string; debit?: number; credit?: number; taxDetails?: { refId?: string } };
+type ReferencedVoucherEntry = {
+  id: string;
+  refId?: string;
+  source?: PaymentVoucherLineSource;
+  copiedFrom?: PaymentVoucherCopiedFrom;
+  particulars?: string;
+  remarks?: string;
+  debit?: number;
+  credit?: number;
+  taxDetails?: { refId?: string };
+};
 
+/** Copied Cash Advance release rows: the line links the released Cash Advance. */
 export function isCashAdvanceReleaseEntry(entry: ReferencedVoucherEntry) {
-  return entry.copiedFrom === "Cash Advance" || Boolean(entry.cashAdvanceDetailId) ||
-    [entry.refId, entry.taxDetails?.refId].some((reference) => /^(CA:|CA-DETAIL:)/i.test(reference?.trim() ?? ""));
+  return entry.copiedFrom === "Cash Advance" || Boolean(entry.source?.cashAdvanceId);
+}
+
+/** Copied Cash Advance reimbursement rows (the voucher links the reimbursed Cash Advance; rows carry no line link). */
+export function isCashAdvanceReimbursementEntry(entry: ReferencedVoucherEntry) {
+  return entry.copiedFrom === "Cash Advance Reimbursement";
 }
 
 /** Copied Cash Advance release or reimbursement rows. Their account is fixed; only Amount and Particulars are editable. */
 export function isCashAdvanceSettlementEntry(entry: ReferencedVoucherEntry) {
-  return isCashAdvanceReleaseEntry(entry) ||
-    [entry.refId, entry.taxDetails?.refId].some((reference) => /^CA-REIMBURSEMENT:/i.test(reference?.trim() ?? ""));
+  return isCashAdvanceReleaseEntry(entry) || isCashAdvanceReimbursementEntry(entry);
 }
 
 export function isPaymentVoucherSourceLockedEntry(entry: ReferencedVoucherEntry) {
-  return entry.copiedFrom === "Cash Advance" ||
-    [entry.refId, entry.taxDetails?.refId].some((reference) => /^(PCR:|RFR:|CA:|CA-DETAIL:|CA-REIMBURSEMENT:)/i.test(reference?.trim() ?? ""));
+  return isCashAdvanceSettlementEntry(entry) || Boolean(entry.source?.pettyCashReplenishmentId || entry.source?.revolvingFundReplenishmentId);
 }
 
 export function preservePaymentVoucherSourceEntries<TEntry extends ReferencedVoucherEntry>(
@@ -95,6 +116,7 @@ export function buildPaymentVoucherCopyFromRecords({
   copiedReferences,
   journalVouchers = [],
   pettyCashReplenishments,
+  requestsForPayment = [],
   revolvingFundReplenishments,
 }: {
   accountsPayableVouchers: AccountsPayableVoucherCopyFromCandidate[];
@@ -104,6 +126,7 @@ export function buildPaymentVoucherCopyFromRecords({
   copiedReferences: Set<string>;
   journalVouchers?: JournalVoucherCopyFromCandidate[];
   pettyCashReplenishments: PettyCashReplenishmentCopyFromCandidate[];
+  requestsForPayment?: RequestForPaymentVoucherCandidate[];
   revolvingFundReplenishments: RevolvingFundReplenishmentCopyFromCandidate[];
 }): AppCopyFromRecord[] {
   return [
@@ -112,6 +135,7 @@ export function buildPaymentVoucherCopyFromRecords({
       copiedReferences,
       getAmount: (apv) => apv.availableAmount,
       getRemarks: (apv) => apv.remarks || apv.referenceNo || "",
+      isAlreadyAdded: (apv) => copiedReferences.has(`accountsPayableVoucherId:${apv.id}`),
       prefix: PaymentVoucherCopyPrefixes.AccountsPayableVoucher,
       source: "Accounts Payable Voucher",
     }),
@@ -119,14 +143,15 @@ export function buildPaymentVoucherCopyFromRecords({
       candidates: advancesToSuppliers,
       copiedReferences,
       getRemarks: (ats) => ats.remarks || ats.poReference || "",
+      isAlreadyAdded: (ats) => copiedReferences.has(`advancesToSupplierId:${ats.id}`),
       prefix: PaymentVoucherCopyPrefixes.AdvancesToSuppliers,
       source: "Advances to Suppliers",
     }),
     ...buildCashAdvanceCopyFromRecords(cashAdvances, copiedReferences),
     ...cashAdvanceReimbursements.map((candidate) => ({
       amount: formatPaymentVoucherCopyAmount(candidate.availableAmount),
-      disabled: copiedReferences.has(`CA-REIMBURSEMENT:${candidate.id}`),
-      disabledReason: copiedReferences.has(`CA-REIMBURSEMENT:${candidate.id}`) ? "Already added" : undefined,
+      disabled: copiedReferences.has(getCashAdvanceReimbursementCopyKey(candidate.id)),
+      disabledReason: copiedReferences.has(getCashAdvanceReimbursementCopyKey(candidate.id)) ? "Already added" : undefined,
       documentDate: candidate.documentDate,
       id: `${PaymentVoucherCopyPrefixes.CashAdvanceReimbursement}:${candidate.id}`,
       partyName: candidate.partyName,
@@ -136,8 +161,8 @@ export function buildPaymentVoucherCopyFromRecords({
     })),
     ...journalVouchers.map((journalVoucher) => ({
       amount: formatPaymentVoucherCopyAmount(journalVoucher.availableAmount),
-      disabled: copiedReferences.has(journalVoucher.id),
-      disabledReason: copiedReferences.has(journalVoucher.id) ? "Already added" : undefined,
+      disabled: copiedReferences.has(`journalEntryDetailId:${journalVoucher.journalEntryDetailId}`),
+      disabledReason: copiedReferences.has(`journalEntryDetailId:${journalVoucher.journalEntryDetailId}`) ? "Already added" : undefined,
       documentDate: journalVoucher.documentDate,
       id: journalVoucher.id,
       partyName: journalVoucher.partyName ?? undefined,
@@ -148,14 +173,25 @@ export function buildPaymentVoucherCopyFromRecords({
     ...buildCashDisbursementCopyRecordSet({
       candidates: pettyCashReplenishments,
       copiedReferences,
+      isAlreadyAdded: (pcr) => copiedReferences.has(`pettyCashReplenishmentId:${pcr.id}`),
       prefix: PaymentVoucherCopyPrefixes.PettyCashReplenishment,
       source: "Petty Cash Replenishment",
     }),
     ...buildCashDisbursementCopyRecordSet({
       candidates: revolvingFundReplenishments,
       copiedReferences,
+      isAlreadyAdded: (rfr) => copiedReferences.has(`revolvingFundReplenishmentId:${rfr.id}`),
       prefix: PaymentVoucherCopyPrefixes.RevolvingFundReplenishment,
       source: "Revolving Fund Replenishment",
+    }),
+    ...buildCashDisbursementCopyRecordSet({
+      candidates: requestsForPayment,
+      copiedReferences,
+      getAmount: (request) => request.availableAmount,
+      // Copied lines link the RFP line; any of the request's lines already present marks it added.
+      isAlreadyAdded: (request) => request.details.some((line) => copiedReferences.has(`requestForPaymentDetailId:${line.id}`)),
+      prefix: PaymentVoucherCopyPrefixes.RequestForPayment,
+      source: "Request for Payment",
     }),
   ];
 }
@@ -178,7 +214,7 @@ function buildCashAdvanceCopyFromRecords(candidates: CashAdvanceCopyFromCandidat
 
   return [...groups].map(([transactionNo, details]) => {
     const first = details[0];
-    const disabled = details.some((detail) => isPaymentVoucherCopyAlreadyAdded(detail, PaymentVoucherCopyPrefixes.CashAdvance, copiedReferences));
+    const disabled = details.some((detail) => copiedReferences.has(`cashAdvanceId:${detail.id}`));
     const availableAmount = details.reduce((sum, detail) => sum + Number(detail.availableAmount || 0), 0);
     return {
       amount: formatPaymentVoucherCopyAmount(availableAmount),
@@ -207,6 +243,7 @@ export function validatePaymentVoucherCopySelection<TCandidate extends PaymentVo
   copiedReferences,
   duplicateMessage,
   getReferencePrefix,
+  sourceKey,
   mixedCurrencyMessage,
   mixedPartyMessage,
   prefix,
@@ -216,6 +253,8 @@ export function validatePaymentVoucherCopySelection<TCandidate extends PaymentVo
   copiedReferences: Set<string>;
   duplicateMessage: string;
   getReferencePrefix?: (candidate: TCandidate) => string;
+  /** CV/DV: the typed line link of these candidates; the copied set holds `<sourceKey>:<id>` entries. */
+  sourceKey?: keyof PaymentVoucherLineSource;
   mixedCurrencyMessage: (currency: string) => string;
   mixedPartyMessage: (partyName: string) => string;
   prefix: string;
@@ -223,7 +262,9 @@ export function validatePaymentVoucherCopySelection<TCandidate extends PaymentVo
 }) {
   if (
     records.some((record) =>
-      isPaymentVoucherCopyAlreadyAdded(record, getReferencePrefix ? getReferencePrefix(record) : prefix, copiedReferences),
+      sourceKey
+        ? copiedReferences.has(`${sourceKey}:${record.id}`)
+        : isPaymentVoucherCopyAlreadyAdded(record, getReferencePrefix ? getReferencePrefix(record) : prefix, copiedReferences),
     )
   ) {
     return duplicateMessage;
@@ -346,7 +387,17 @@ function isPaymentVoucherCopyAlreadyAdded(candidate: PaymentVoucherCopyCandidate
   );
 }
 
-export function isPaymentVoucherCopiedApvEntry(entry: { refId?: string | null }): boolean {
-  const refId = entry.refId?.trim() ?? "";
-  return refId.startsWith("APV:") || refId.startsWith(`${PaymentVoucherCopyPrefixes.AccountsPayableVoucher}:`);
+export function isPaymentVoucherCopiedApvEntry(entry: { source?: PaymentVoucherLineSource }): boolean {
+  return Boolean(entry.source?.accountsPayableVoucherId);
+}
+
+/** Typed source keys of the copied lines, plus the reimbursed Cash Advance, for "already added" checks. */
+export function getPaymentVoucherCopiedSourceKeys(entries: Array<{ source?: PaymentVoucherLineSource }>, cashAdvanceReimbursementId?: string) {
+  const keys = new Set(entries.map((entry) => getPaymentVoucherLineSourceKey(entry.source)).filter((key): key is string => Boolean(key)));
+  if (cashAdvanceReimbursementId) keys.add(getCashAdvanceReimbursementCopyKey(cashAdvanceReimbursementId));
+  return keys;
+}
+
+function getCashAdvanceReimbursementCopyKey(cashAdvanceId: string) {
+  return `cashAdvanceReimbursementId:${cashAdvanceId}`;
 }

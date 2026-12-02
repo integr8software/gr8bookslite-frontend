@@ -7,6 +7,7 @@ import {
 import type { OfficialReceiptFormValues } from "@gr8books/frontend/products/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
 import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import type { ReactNode } from "react";
+import { isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 type OfficialReceiptReportPreviewProps = {
 	isOpen: boolean;
@@ -44,7 +45,7 @@ function OfficialReceiptReportDocument({
 	const totals = calculateOfficialReceiptTotals(values.lineEntries);
 	const receiptAmount = Math.max(totals.credit, totals.debit);
 	const paymentType = values.paymentType.toLowerCase();
-	const cashAmount = paymentType.includes("cash") ? receiptAmount : 0;
+	const cashAmount = isCashPaymentClassification(values.paymentClassification) ? receiptAmount : 0;
 	const checkAmount = paymentType.includes("check") ? receiptAmount : 0;
 	const primaryParticular =
 		values.remarks ||
@@ -131,7 +132,7 @@ function OfficialReceiptReportDocument({
 					<div className="mt-1 grid grid-cols-[1fr_auto] items-end gap-4">
 						<h2 className="text-base font-bold">OFFICIAL RECEIPT</h2>
 						<div className="text-right text-sm font-bold">
-							No. {formatReceiptNo(values.receiptNo)}
+							No. {values.receiptNo || "-"}
 						</div>
 					</div>
 
@@ -253,12 +254,6 @@ function createPaymentRows(
 			amount: "",
 		})),
 	].slice(0, 7);
-}
-
-function formatReceiptNo(value: string) {
-	const numeric = value.replace(/\D/g, "");
-
-	return numeric ? numeric.slice(-6).padStart(6, "0") : value || "-";
 }
 
 function formatAutoReceiptDate() {

@@ -68,7 +68,7 @@ export function CashAdvanceTypeImportDialog({
     () => [
       "",
       CashAdvanceTypeCashDisbursementMethodName,
-      ...(paymentTypes ?? []).map((option) => option.name).filter((name) => name.trim().toLowerCase() !== "cash"),
+      ...(paymentTypes ?? []).filter((option) => option.classification !== "Cash").map((option) => option.name),
     ],
     [paymentTypes],
   );

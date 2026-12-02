@@ -19,9 +19,10 @@ routes, layouts, or server/client boundaries, check the relevant guide in
 
 # Project Structure
 
-Use a two-package pnpm workspace: the Next.js app at the repository root and
-`@gr8books/frontend` in `packages`. Routes stay thin and import UI
-from the source package.
+Use a single package with one `package.json` at the repository root. Source
+lives in `packages/src` and is imported through the `@gr8books/frontend/*`
+`tsconfig.json` path alias. Do not add another `package.json` under `packages`.
+Routes stay thin and import UI from `packages/src`.
 
 ```txt
 app/
@@ -43,7 +44,6 @@ app/
   crm/
   payroll/
 packages/
-  package.json
   src/
     products/
       books/{ui,hooks,data,types,constants,services,validations}/

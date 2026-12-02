@@ -148,7 +148,7 @@ function RegistryRow({
                 Edit
               </Link>
               <button disabled={pending} className="rounded bg-skyblue px-2 py-1 text-white" onClick={() => onStatus("For Approval")}>
-                Approve
+                Submit
               </button>
               <button
                 disabled={pending}
@@ -161,7 +161,7 @@ function RegistryRow({
           ) : null}
           {record.status === "For Approval" ? (
             <button disabled={pending} className="rounded bg-darknavy px-2 py-1 text-white" onClick={() => onStatus("Posted")}>
-              Post
+              Approve
             </button>
           ) : null}
         </div>

@@ -72,3 +72,12 @@ export function applyCashVoucherAssistantPrefill(values: CashVoucherFormValues, 
     paymentDetails: { ...values.paymentDetails, payee: partyName || values.paymentDetails.payee },
   };
 }
+
+/** AI assistant prefill for a new CashVoucher: sets the amount when the chat did not pick a source document to copy. */
+export function applyCashVoucherTransactionPrefill<T extends { amount?: string }>(
+  values: T,
+  prefill: { sourceReferenceNo?: string },
+  { amount }: { amount?: string },
+): T {
+  return amount && !prefill.sourceReferenceNo ? ({ ...values, amount } as T) : values;
+}

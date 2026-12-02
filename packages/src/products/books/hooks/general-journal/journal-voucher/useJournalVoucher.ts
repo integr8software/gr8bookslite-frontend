@@ -1,7 +1,10 @@
 "use client";
 
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { TransactionNumberSetupQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberSetupQueryKeys";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
 import { WorkspaceAuditLogQueryKeys } from "@gr8books/frontend/platform/services/workspace/audit-logs/WorkspaceAuditLogQueryKeys";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 
@@ -74,6 +77,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
         queryKey: JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId),
       }),
       queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all }),
       queryClient.invalidateQueries({ queryKey: TransactionNumberSetupQueryKeys.setups() }),
       queryClient.invalidateQueries({ queryKey: WorkspaceAuditLogQueryKeys.records() }),
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) }),
@@ -90,8 +95,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
       await invalidateJournalVoucherQueries();
       toast.success("Journal voucher saved.");
     },
-    onError: () => {
-      toast.error("Could not save journal voucher. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not save journal voucher. Please try again."));
     },
   });
 
@@ -101,8 +106,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
       await invalidateJournalVoucherQueries();
       toast.success("Journal voucher updated.");
     },
-    onError: () => {
-      toast.error("Could not update journal voucher. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not update journal voucher. Please try again."));
     },
   });
 
@@ -112,8 +117,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
       await invalidateJournalVoucherQueries();
       toast.success("Journal voucher status updated.");
     },
-    onError: () => {
-      toast.error("Could not update journal voucher status. Please try again.");
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not update journal voucher status. Please try again."));
     },
   });
 

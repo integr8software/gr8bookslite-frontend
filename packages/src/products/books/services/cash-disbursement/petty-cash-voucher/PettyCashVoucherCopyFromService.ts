@@ -24,15 +24,17 @@ function requestForPayment(record: RequestForPaymentRecord): PettyCashVoucherCop
     partyName: record.partyName,
     currency: record.currency,
     exchangeRate: record.formValues?.exchangeRate,
-    amount: record.amount,
+    // Only what vouchers have not taken yet can be paid (the backend rejects more).
+    amount: record.balanceAmount ?? record.amount,
     remarks: record.remarks,
     projectCode: record.projectCode,
     projectName: record.projectName,
     responsibilityCenterCode: record.responsibilityCenterCode,
     responsibilityCenterName: record.responsibilityCenterName,
-    lines: record.formValues?.items.map((item) => ({
-      amount: Number(item.amount) || 0,
-      particulars: item.particulars || item.refNumber,
+    lines: record.formValues?.items.filter((item) => item.availableAmount === undefined || item.availableAmount > 0).map((item) => ({
+      sourceDetailId: item.id,
+      amount: item.availableAmount ?? (Number(item.amount) || 0),
+      particulars: item.particulars || item.sourceTransactionNoSnapshot || "",
       responsibilityCenterCode: item.responsibilityCenterCode,
       responsibilityCenterName: item.responsibilityCenterName,
     })),
@@ -59,6 +61,7 @@ function accountsPayableVoucher(record: AccountsPayableVoucherRecord): PettyCash
         (entry) => entry.accountCode.trim() === line.expenseAccountCode.trim(),
       );
       return {
+        sourceDetailId: line.id,
         amount: Number(line.amount) || 0,
         particulars: line.particulars || record.remarks,
         disbursementType: line.expenseType,
@@ -75,7 +78,8 @@ function accountsPayableVoucher(record: AccountsPayableVoucherRecord): PettyCash
 export async function fetchPettyCashVoucherCopyDocuments(branchUnitId?: number | null) {
   const requests = [
     fetchRequestForPaymentList({ page: 1, limit: 100 }).then((response) =>
-      response.data.filter((item) => eligible(item.status)).map(requestForPayment),
+      // A Request for Payment is paid only while Approved; Closed ones are fully paid.
+      response.data.filter((item) => item.status === "Approved").map(requestForPayment),
     ),
     fetchAccountsPayableVouchers({ branchUnitId, limit: 100 }).then((response) =>
       response.records.filter((item) => eligible(item.status)).map(accountsPayableVoucher),

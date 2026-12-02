@@ -121,6 +121,7 @@ export type PaymentTypeStatistics = {
   totalPaymentTypes: number;
   activePaymentTypes: number;
   inactivePaymentTypes: number;
+  cashPaymentTypes?: number;
   bankTransferPaymentTypes: number;
   checkPaymentTypes: number;
   digitalWalletPaymentTypes: number;

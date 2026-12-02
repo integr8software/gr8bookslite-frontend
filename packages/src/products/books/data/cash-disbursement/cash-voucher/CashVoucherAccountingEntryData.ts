@@ -93,7 +93,12 @@ export function isGeneratedEwtEntry(entry: CashVoucherLineEntry) {
 }
 
 export function isGeneratedAccountingEntry(entry: CashVoucherLineEntry) {
-  return isPaymentCreditEntry(entry) || isGeneratedVatEntry(entry) || isGeneratedEwtEntry(entry);
+  return isPaymentCreditEntry(entry) || isGeneratedVatEntry(entry) || isGeneratedEwtEntry(entry) || isSavedCreditOnlyEntry(entry);
+}
+
+/** A saved voucher reloads its payment credit line with a database id; a credit-only line is never a disbursement detail. */
+function isSavedCreditOnlyEntry(entry: CashVoucherLineEntry) {
+  return Number(entry.credit || 0) > 0 && Number(entry.debit || 0) <= 0;
 }
 
 export function shouldSyncCashVoucherEntryParty(entry: CashVoucherLineEntry, previousPartyCode: string, previousPartyName: string) {
@@ -383,11 +388,14 @@ export function roundAccountingAmount(value: number) {
 
 export function getExpenseEntryColumnTotal(
   entries: CashVoucherLineEntry[],
-  columnId: "amount" | "atcAmount" | "netAmount" | "vatAmount" | "disburseAmount",
+  columnId: "amount" | "grossAmount" | "atcAmount" | "netAmount" | "vatAmount" | "disburseAmount",
 ) {
   return entries.reduce((sum, entry) => {
     switch (columnId) {
       case "amount":
+        // Entered Amount: the net payable under Gross Up, otherwise the gross amount.
+        return sum + Number((entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount) || 0);
+      case "grossAmount":
         return sum + Number(entry.taxDetails.grossAmount || 0);
       case "atcAmount":
         return sum + Number(entry.taxDetails.atcAmount || 0);
@@ -414,6 +422,8 @@ export function getCashVoucherEntryColumnText(
     case "disbursementType":
       return entry.accountName ?? "";
     case "amount":
+      return formatAmount((entry.taxDetails?.atcTreatment === "Gross Up" ? entry.taxDetails?.amount : entry.taxDetails?.grossAmount) ?? 0);
+    case "grossAmount":
       return formatAmount(entry.taxDetails?.grossAmount ?? 0);
     case "netAmount":
       return formatAmount(entry.taxDetails?.netAmount ?? 0);

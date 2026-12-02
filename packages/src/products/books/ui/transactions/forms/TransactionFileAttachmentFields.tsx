@@ -26,6 +26,7 @@ import { OcrReviewDialog } from "@gr8books/frontend/products/books/ui/transactio
 import { AttachmentPreviewDialog } from "@gr8books/frontend/shared/ui/modules/attachments/AttachmentPreviewDialog";
 import { isTransactionAttachmentWithinSizeLimit } from "@gr8books/frontend/products/books/validations/transaction-setup/TransactionAttachmentValidation";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type TransactionFileAttachmentFieldsProps<TAttachment extends TransactionAttachment = TransactionAttachment> = {
   attachments?: TAttachment[];
@@ -117,7 +118,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
         onOcrApply(updated);
       }
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Failed to extract document via OCR.";
+      const message = getApiErrorMessage(error, "Failed to extract document via OCR.");
 
       const updated = attachmentsRef.current.map((att) => {
         if (att.id !== attachmentToScan.id) return att;
@@ -129,7 +130,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
       }) as TAttachment[];
 
       updateAttachments(updated);
-      toast.error(`OCR failed for ${attachmentToScan.name}: ${message}`);
+      toast.error(getApiErrorMessage(error, `OCR failed for ${attachmentToScan.name}: ${message}`));
     }
   }
 
@@ -212,7 +213,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
         );
       }
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Unable to attach the selected file.";
+      const message = getApiErrorMessage(error, "Unable to attach the selected file.");
       toast.error(message);
     }
   }

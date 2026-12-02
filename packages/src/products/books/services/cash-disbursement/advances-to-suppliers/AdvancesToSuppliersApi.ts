@@ -58,6 +58,7 @@ export type AdvanceToSupplierCopyFromCandidate = {
   partyId?: string | null;
   partyName: string;
   poReference?: string | null;
+  purchaseOrderId?: string | null;
   projectCode?: string | null;
   projectName?: string | null;
   remarks?: string | null;
@@ -222,6 +223,7 @@ function mapFormValuesToCreateDto(values: AdvancesToSuppliersFormValues): Create
     currency: values.currency || "PHP",
     exchangeRate: values.exchangeRate || "1.00",
     poReference: values.poReference,
+    purchaseOrderId: values.poReference ? values.purchaseOrderId || undefined : undefined,
     totalPoAmount: String(parseMoneyNumberInput(values.totalPoAmount)),
     advancePaymentType: PaymentTypeToApi[values.advancePaymentType],
     advancePaymentPercentage: String(parseMoneyNumberInput(values.advancePaymentPercentage)),
@@ -260,6 +262,7 @@ function mapAdvancesToSuppliersRecordFromDto(dto: AdvanceToSupplierResponseDto):
     currency: dto.currency,
     exchangeRate,
     poReference: dto.poReference,
+    purchaseOrderId: dto.purchaseOrderId ?? undefined,
     totalPoAmount: Number(dto.totalPoAmount ?? 0),
     advancePaymentType: paymentType,
     advancePaymentPercentage: Number(dto.advancePaymentPercentage ?? 0),

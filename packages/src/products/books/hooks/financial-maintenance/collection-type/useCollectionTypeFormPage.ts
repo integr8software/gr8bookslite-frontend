@@ -16,6 +16,7 @@ import type {
   CollectionTypeFormValues,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/collection-type/CollectionTypeTypes";
 import { validateCollectionTypeForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/collection-type/CollectionTypeValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const EmptyCollectionTypeFormValues: CollectionTypeFormValues = {
   type: "COLLECTION",
@@ -197,7 +198,7 @@ export function useCollectionTypeFormPage({
 
       setErrors((current) => ({
         ...current,
-        collectionTypeName: error instanceof Error ? error.message : "Could not save collection type.",
+        collectionTypeName: getApiErrorMessage(error, "Could not save collection type."),
       }));
     }
   }

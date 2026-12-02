@@ -47,9 +47,9 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
-import { useProjectMaintenanceLookup, useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
+import { useProjectMaintenanceLookup, useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
@@ -233,9 +233,15 @@ function JournalVoucherActionInner() {
     currentLiquidation,
     previewOutcome,
   }), [refundSummary, cashAdvanceRecord.data, page.existingRecord?.id, page.values.transactionNo, page.values.documentDate, currentLiquidation, previewOutcome]);
+  // Settlement refetches after save already include this unsaved-id JV, so keep the pre-save summary until navigation.
+  const [preSaveLiquidationSummary, setPreSaveLiquidationSummary] = useState(liquidationSummary);
+  useEffect(() => {
+    if (!page.isSaveSubmitted) setPreSaveLiquidationSummary(liquidationSummary);
+  }, [liquidationSummary, page.isSaveSubmitted]);
+  const shownLiquidationSummary = page.isSaveSubmitted ? preSaveLiquidationSummary : liquidationSummary;
   const showLiquidationSummary = isCashAdvanceProcess && page.values.status !== "Cancelled" && page.values.status !== "Disapproved";
   // A posted JV follows the backend settlement outcome; an unposted one previews its own.
-  const pendingLiquidationOutcome = showLiquidationSummary && page.values.status !== "Posted" ? liquidationSummary?.pendingOutcome ?? null : null;
+  const pendingLiquidationOutcome = showLiquidationSummary && page.values.status !== "Posted" ? shownLiquidationSummary?.pendingOutcome ?? null : null;
   let nextSectionNumber = 5;
   const liquidationSummarySectionNumber = showLiquidationSummary ? nextSectionNumber++ : 0;
   const totalsSectionNumber = !isCashAdvanceProcess ? nextSectionNumber++ : 0;
@@ -271,7 +277,9 @@ function JournalVoucherActionInner() {
     ] as const).filter((choice) => choice.allowed).map((choice) => ({
       code: choice.code,
       label: choice.label,
-      onSelect: () => page.requestSave("For Approval", `${choice.href}?${new URLSearchParams({ sourceCaNo: cashAdvanceNo, settlement: "reimbursement" })}`),
+      // The reimbursement voucher links back to this JV once it is saved.
+      onSelect: () => page.requestSave("For Approval", (recordId: string) =>
+        `${choice.href}?${new URLSearchParams({ sourceCaNo: cashAdvanceNo, sourceJvId: recordId, settlement: "reimbursement" })}`),
     })) : []),
     ...(previewRefund ? refundChoices.map(({ value, label }) => ({
       code: value,
@@ -424,7 +432,6 @@ function JournalVoucherActionInner() {
         </div>
 
         <JournalVoucherLinkedReferenceTable
-          emptyState={referenceRows.length === 0 ? <p role="status">No linked references for this Journal Voucher.</p> : undefined}
           sourceDocument={page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined}
           referenceText={paymentSource.data?.referenceNo ?? ""}
           currentDocumentNo={page.values.transactionNo}
@@ -438,7 +445,7 @@ function JournalVoucherActionInner() {
         {showLiquidationSummary ? (
           <JournalVoucherLiquidationSummarySection
             number={liquidationSummarySectionNumber}
-            summary={liquidationSummary}
+            summary={shownLiquidationSummary}
             currency={page.values.currencyType}
             isLoading={cashAdvanceSource.isLoading || cashAdvanceSettlement.isLoading}
             isError={cashAdvanceSource.isError || cashAdvanceSettlement.isError}
@@ -477,8 +484,8 @@ function JournalVoucherActionInner() {
           rowOptions={JournalVoucherTotalsRowOptions}
           rows={[
             ...(page.detailTotals.grossAmount !== 0 ? [{ label: "Subtotal (Gross Amount)", amount: page.detailTotals.grossAmount }] : []),
-            ...(page.detailTotals.taxRows.some((row) => row.label === "Input VAT" || row.label === "Output VAT")
-              ? [{ label: "Net of VAT", amount: page.detailTotals.netOfVat }]
+            ...(page.detailTotals.taxRows.some((row) => row.label === "Input Value Added Tax" || row.label === "Output Value Added Tax")
+              ? [{ label: "Net of Value Added Tax", amount: page.detailTotals.netOfVat }]
               : []),
             ...page.detailTotals.taxRows,
           ].map((row) => ({
@@ -602,7 +609,6 @@ function JournalVoucherLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage,
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<JournalVoucherLinkedReferenceOptions, "rows">) {
@@ -633,7 +639,7 @@ function JournalVoucherLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage ?? (hasCashAdvanceSource ? "No linked Cash Advance references." : "No linked references.")}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />

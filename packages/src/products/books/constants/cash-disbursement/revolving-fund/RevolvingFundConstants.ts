@@ -1,3 +1,4 @@
+import type { ColumnOrderState, SortingState } from "@tanstack/react-table";
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
   RevolvingFundActionMode,
@@ -22,7 +23,7 @@ export const RevolvingFundActionModes = {
 } as const satisfies Record<string, RevolvingFundActionMode>;
 export const RevolvingFundStorageKey = "cash-disbursement-revolving-fund-records";
 export const RevolvingFundPaginationStorageKey = "cash-disbursement-revolving-fund-table";
-export const RevolvingFundDetailTablePreferencesStorageKey = "gr8books:revolving-fund:detail-table-preferences-v6";
+export const RevolvingFundDetailTablePreferencesStorageKey = "gr8books:revolving-fund:detail-table-preferences-v7";
 export const RevolvingFundAccountingTablePreferencesStorageKey = "gr8books:revolving-fund:accounting-table-preferences";
 export const RevolvingFundCopyFromSources = ["Revolving Fund"] as const;
 export const RevolvingFundColumnLabels = {
@@ -55,7 +56,7 @@ export const RevolvingFundStatuses = {
   Draft: "Draft",
   ForApproval: "For Approval",
   Open: "Open",
-  Saved: "Saved",
+  Approved: "Approved",
 } as const satisfies Record<string, RevolvingFundFormStatus>;
 
 export const RevolvingFundFormPageCopy = {
@@ -112,16 +113,21 @@ export function canDisapproveRevolvingFund(status: RevolvingFundStatus) {
   return status === RevolvingFundStatuses.ForApproval;
 }
 
-export function canReturnToDraftRevolvingFund(status: RevolvingFundStatus, hasApprovalSetup = true) {
-  return status === RevolvingFundStatuses.ForApproval || status === RevolvingFundStatuses.Disapproved || (!hasApprovalSetup && status === RevolvingFundStatuses.Saved);
+export function canReturnToDraftRevolvingFund(status: RevolvingFundStatus, _hasApprovalSetup = true) {
+  return (
+    status === RevolvingFundStatuses.ForApproval ||
+    status === RevolvingFundStatuses.Disapproved
+  );
 }
 
-export function canUncancelRevolvingFund(status: RevolvingFundStatus, hasApprovalSetup = true) {
-  return !hasApprovalSetup && status === RevolvingFundStatuses.Cancelled;
+// Uncancel always returns to Draft for re-approval, with or without an approval rule.
+export function canUncancelRevolvingFund(status: RevolvingFundStatus, _hasApprovalSetup = true) {
+  return status === RevolvingFundStatuses.Cancelled;
 }
 
-export function canUndoApprovalRevolvingFund(status: RevolvingFundStatus) {
-  return status === RevolvingFundStatuses.Saved;
+// An approved document is final: it can only be cancelled.
+export function canUndoApprovalRevolvingFund(_status: RevolvingFundStatus) {
+  return false;
 }
 
 export function canUndoDisapprovalRevolvingFund(status: RevolvingFundStatus) {
@@ -130,9 +136,7 @@ export function canUndoDisapprovalRevolvingFund(status: RevolvingFundStatus) {
 
 export function canCancelRevolvingFund(status: RevolvingFundStatus) {
   return (
-    status === RevolvingFundStatuses.ForApproval ||
-    status === RevolvingFundStatuses.Saved ||
-    status === RevolvingFundStatuses.Disapproved
+    status === RevolvingFundStatuses.ForApproval || status === RevolvingFundStatuses.Approved || status === RevolvingFundStatuses.Disapproved
   );
 }
 
@@ -185,7 +189,7 @@ export function getRevolvingFundStatusDialogCopy(
     return {
       confirmLabel: "Uncancel",
       cancelLabel: "Keep Cancelled",
-      description: `This will restore ${recordLabel} to Saved status.`,
+      description: `This will return ${recordLabel} to Draft so it can be submitted for approval again.`,
       iconTone: "undo" as const,
       pendingLabel: "Uncancelling...",
       title: "Uncancel Revolving Fund?",
@@ -201,9 +205,10 @@ export function getRevolvingFundStatusDialogCopy(
     return {
       confirmLabel: "Return to Draft",
       cancelLabel,
-      description: currentStatus === RevolvingFundStatuses.Saved
-        ? "This saved transaction will return to Draft so you can edit it again."
-        : "This transaction will be withdrawn from approval so you can edit and submit it again.",
+      description:
+        currentStatus === RevolvingFundStatuses.Approved
+          ? "This saved transaction will return to Draft so you can edit it again."
+          : "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
       pendingLabel: "Returning to Draft...",
       title: "Return Revolving Fund to Draft?",
@@ -214,7 +219,7 @@ export function getRevolvingFundStatusDialogCopy(
   if (
     actionOrStatus === "undoApproval" ||
     actionOrStatus === "undoApprove" ||
-    (actionOrStatus === RevolvingFundStatuses.ForApproval && currentStatus === RevolvingFundStatuses.Saved)
+    (actionOrStatus === RevolvingFundStatuses.ForApproval && currentStatus === RevolvingFundStatuses.Approved)
   ) {
     return {
       confirmLabel: "Undo Approval",
@@ -243,7 +248,7 @@ export function getRevolvingFundStatusDialogCopy(
     };
   }
 
-  if (actionOrStatus === "approve" || actionOrStatus === RevolvingFundStatuses.Saved) {
+  if (actionOrStatus === "approve" || actionOrStatus === RevolvingFundStatuses.Approved) {
     return {
       confirmLabel: "Approve",
       cancelLabel: "Cancel",
@@ -279,23 +284,21 @@ export function getRevolvingFundStatusDialogCopy(
 }
 
 export const RevolvingFundRecordStatuses = [
-  RevolvingFundStatuses.Saved,
+  RevolvingFundStatuses.Approved,
   RevolvingFundStatuses.ForApproval,
   RevolvingFundStatuses.Draft,
   RevolvingFundStatuses.Disapproved,
   RevolvingFundStatuses.Cancelled,
 ] as const satisfies readonly RevolvingFundStatus[];
 
-export const EditableRevolvingFundStatuses: readonly RevolvingFundStatus[] = [
-  RevolvingFundStatuses.Draft,
-];
+export const EditableRevolvingFundStatuses: readonly RevolvingFundStatus[] = [RevolvingFundStatuses.Draft];
 export const RevolvingFundAllStatusFilter = "all";
 
 export const RevolvingFundStatusFilterOptions = [
   { label: "All statuses", value: RevolvingFundAllStatusFilter },
   { label: "Draft", value: RevolvingFundStatuses.Draft },
   { label: "For Approval", value: RevolvingFundStatuses.ForApproval },
-  { label: "Saved", value: RevolvingFundStatuses.Saved },
+  { label: "Approved", value: RevolvingFundStatuses.Approved },
   { label: "Disapproved", value: RevolvingFundStatuses.Disapproved },
   { label: "Cancelled", value: RevolvingFundStatuses.Cancelled },
 ] as const;
@@ -313,6 +316,7 @@ export const RevolvingFundDefaultItemColumnIds: RevolvingFundItemColumnId[] = [
   "supplierName",
   "disbursementType",
   "amount",
+  "grossAmount",
   "vatType",
   "vatPercent",
   "vatAmount",
@@ -334,12 +338,13 @@ export const RevolvingFundDefaultVisibleItemColumnIds: RevolvingFundItemColumnId
 export const RevolvingFundItemColumnLabels: Record<RevolvingFundItemColumnId, string> = {
   disbursementType: "Disbursement Type",
   particulars: "Particulars",
-  amount: "Gross Amount",
+  amount: "Amount",
+  grossAmount: "Gross Amount",
   supplierCode: "Supplier/Payee Code",
   supplierName: "Supplier/Payee Name",
   vatType: "VAT Type",
   vatPercent: "VAT %",
-  netAmount: "Net of VAT",
+  netAmount: "Net of Value Added Tax",
   vatAmount: "VAT Amount",
   date: "Date",
   ewtCode: "EWT Code",
@@ -355,6 +360,7 @@ export const RevolvingFundItemColumnWidths: Record<RevolvingFundItemColumnId, nu
   disbursementType: 155,
   particulars: 220,
   amount: 110,
+  grossAmount: 110,
   supplierCode: 100,
   supplierName: 160,
   vatType: 112,
@@ -407,12 +413,13 @@ export const RevolvingFundAccountingColumnWidths: Record<RevolvingFundAccounting
   partyName: 220,
   particulars: 260,
 };
-export const RevolvingFundProtectedAccountingColumnIds = new Set<RevolvingFundAccountingColumnId>([
-  "accountTitle",
-  "debit",
-  "credit",
-]);
+export const RevolvingFundProtectedAccountingColumnIds = new Set<RevolvingFundAccountingColumnId>(["accountTitle", "debit", "credit"]);
 
 export function canEditRevolvingFund(status: RevolvingFundStatus) {
   return EditableRevolvingFundStatuses.includes(status);
 }
+
+export const RevolvingFundTablePreferencesStorageKey = "gr8booksneo:revolving-fund:table-preferences";
+export const RevolvingFundTablePreferencesModuleKey = "cash-disbursement:revolving-fund";
+export const RevolvingFundDefaultColumnOrder: ColumnOrderState = Object.keys(RevolvingFundColumnLabels);
+export const RevolvingFundDefaultSorting: SortingState = [];

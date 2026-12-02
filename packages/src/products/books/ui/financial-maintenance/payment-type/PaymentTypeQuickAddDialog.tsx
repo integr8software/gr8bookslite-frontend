@@ -15,6 +15,7 @@ import type {
 import { validatePaymentTypeForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/payment-type/PaymentTypeValidation";
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 import { QuickAddDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/QuickAddDialog";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const fieldClassName =
   "h-11 rounded-md border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-darknavy/5";
@@ -53,7 +54,7 @@ export function PaymentTypeQuickAddDialog({
     try {
       onSaved(await addPaymentType(createPaymentTypeFromForm(nextValues)));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save payment type.");
+      setError(getApiErrorMessage(cause, "Could not save payment type."));
     } finally {
       setIsSaving(false);
     }

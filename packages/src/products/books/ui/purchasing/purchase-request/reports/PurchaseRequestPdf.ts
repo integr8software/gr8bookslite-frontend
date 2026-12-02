@@ -31,6 +31,7 @@ import {
   getReportStorageKey,
   isSavedLayout,
 } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 pdfMake.addVirtualFileSystem(pdfFonts);
 
@@ -66,7 +67,7 @@ export async function openPurchaseRequestCustomizedReportPdf(record: PurchaseReq
     }
   } catch (error) {
     previewWindow?.close();
-    toast.error(error instanceof Error ? error.message : "Unable to generate customized purchase request preview.");
+    toast.error(getApiErrorMessage(error, "Unable to generate customized purchase request preview."));
   }
 }
 

@@ -9,6 +9,7 @@ import {
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { usePettyCashVoucherEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/usePettyCashVoucherEntryLookups";
 import type { PettyCashVoucherEntrySectionProps } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import { useFundCreditAccount, useFundVoucherAccountingTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundVoucherAccountingTitle";
 import { PettyCashVoucherAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherAccountingEntryTable";
 import { PettyCashVoucherDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherDetailEntryTable";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
@@ -26,6 +27,13 @@ export function PettyCashVoucherEntrySection({
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
+  const fundAccount = useFundCreditAccount("PETTY_CASH", page.values.fundId);
+  const accountingTitle = useFundVoucherAccountingTitle({
+    classification: "PETTY_CASH",
+    fundId: page.values.fundId,
+    isEditable: !page.isReadonly,
+    record: page.record,
+  });
   const {
     disbursementTypeOptions,
     ewtDefaultAccountOptions,
@@ -50,8 +58,8 @@ export function PettyCashVoucherEntrySection({
     () =>
       createPettyCashVoucherAccountingRows(
         page.values.items,
-        page.values.accountCode || PettyCashVoucherCashAccountCode,
-        page.values.accountTitle || PettyCashVoucherCashAccountTitle,
+        fundAccount?.code || page.values.accountCode || PettyCashVoucherCashAccountCode,
+        fundAccount?.title || page.values.accountTitle || PettyCashVoucherCashAccountTitle,
         disbursementTypeOptions,
         vatDefaultAccountOptions,
         ewtDefaultAccountOptions,
@@ -60,6 +68,7 @@ export function PettyCashVoucherEntrySection({
         page.values.partyName,
       ),
     [
+      fundAccount,
       page.values.accountCode,
       page.values.accountTitle,
       page.values.items,
@@ -125,9 +134,9 @@ export function PettyCashVoucherEntrySection({
         title="Petty Cash Voucher Totals"
         rows={[
           { label: "Subtotal (Gross Amount)", value: formatPettyCashVoucherSummaryMoney(page.totals.grossAmount, page.values.currency) },
-          { label: "Net of VAT", value: formatPettyCashVoucherSummaryMoney(page.totals.netAmount, page.values.currency) },
-          { label: "Input VAT", value: formatPettyCashVoucherSummaryMoney(page.totals.vatAmount, page.values.currency) },
-          { label: "Less: Withholding Tax", value: formatPettyCashVoucherSummaryMoney(page.totals.atcAmount, page.values.currency, true) },
+          { label: "Net of Value Added Tax", value: formatPettyCashVoucherSummaryMoney(page.totals.netAmount, page.values.currency) },
+          { label: "Input Value Added Tax", value: formatPettyCashVoucherSummaryMoney(page.totals.vatAmount, page.values.currency) },
+          { label: "Less: Expanded Withholding Tax", value: formatPettyCashVoucherSummaryMoney(page.totals.atcAmount, page.values.currency, true) },
         ]}
         totalLabel="Amount for Disbursement"
         totalValue={formatPettyCashVoucherSummaryMoney(page.totals.disburseAmount, page.values.currency)}
@@ -135,6 +144,7 @@ export function PettyCashVoucherEntrySection({
       />
       <PettyCashVoucherAccountingEntryTable
         rows={accountingRows}
+        title={accountingTitle}
         totalCredit={accountingTotals.credit}
         totalDebit={accountingTotals.debit}
         variance={variance}

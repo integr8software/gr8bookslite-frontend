@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import {
   ApproveApprovalTransaction,
   DisapproveApprovalTransaction,
@@ -34,8 +35,8 @@ export function usePettyCashReplenishmentApprovalActions() {
       ]);
       toast.success(action === "approve" ? "Transaction approved." : "Transaction disapproved.");
     },
-    onError: (_error, { action }) => {
-      toast.error(action === "approve" ? "Could not approve this transaction." : "Could not disapprove this transaction.");
+    onError: (error, { action }) => {
+      toast.error(getApiErrorMessage(error, action === "approve" ? "Could not approve this transaction." : "Could not disapprove this transaction."));
     },
   });
 

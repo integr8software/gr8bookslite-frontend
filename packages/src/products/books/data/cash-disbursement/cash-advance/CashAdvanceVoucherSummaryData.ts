@@ -20,8 +20,8 @@ export function createCashAdvanceVoucherSummary(source: CashAdvanceProcessSource
   const isCurrent = (document: { type: string; documentId: string }) => document.type === context.documentType && document.documentId === context.documentId;
   const currentDocument = summary.documents.find(isCurrent);
   const currentRows = context.entries.filter((entry) => isReimbursement
-    ? entry.refId?.trim().toUpperCase() === `CA-REIMBURSEMENT:${source.id}`
-    : entry.cashAdvanceDetailId === source.id && !/^CA-REIMBURSEMENT/i.test(entry.refId ?? ""));
+    ? entry.copiedFrom === "Cash Advance Reimbursement"
+    : entry.source?.cashAdvanceId === source.id);
   // View can include older vouchers without local source metadata. Use persisted per-CA allocation there.
   const currentCents = currentRows.length ? currentRows.reduce<number | null>((total, entry) => {
     const debit = cents(entry.debit);
@@ -33,7 +33,9 @@ export function createCashAdvanceVoucherSummary(source: CashAdvanceProcessSource
     return valueInCents == null ? null : valueInCents / 100;
   };
   const row = (label: string, value: string | number | null | undefined, highlighted = false): CashAdvanceVoucherSummaryRow => ({ label, amount: amount(value), highlighted });
-  const warnings = [summary.classificationWarning, summary.reimbursementWarning, summary.historicalWarning].filter((warning): warning is string => Boolean(warning));
+  const warnings = [summary.classificationWarning, summary.reimbursementWarning, summary.historicalWarning, getCashAdvanceCheckReleaseWarning(summary)].filter(
+    (warning): warning is string => Boolean(warning),
+  );
   if (summary.needsReconciliation) warnings.push("This Cash Advance requires reconciliation. Review its accounting entries before preparing payment.");
 
   let rows: CashAdvanceVoucherSummaryRow[];
@@ -42,7 +44,7 @@ export function createCashAdvanceVoucherSummary(source: CashAdvanceProcessSource
     rows = [
       row("Total CA Released", summary.amounts.released),
       row("Gross Liquidation", summary.amounts.grossLiquidated),
-      ...(Number(summary.amounts.liquidationWithholding) ? [row("Less Withholding Tax", summary.amounts.liquidationWithholding)] : []),
+      ...(Number(summary.amounts.liquidationWithholding) ? [row("Less: Expanded Withholding Tax", summary.amounts.liquidationWithholding)] : []),
       row("Net Liquidation", summary.amounts.liquidated),
       row("Employee Payable", summary.amounts.employeePayable),
       row("Total Reimbursed", summary.amounts.reimbursed),
@@ -92,4 +94,17 @@ export function createCashAdvanceVoucherSummary(source: CashAdvanceProcessSource
     }));
   }
   return { isReimbursement, rows, history, warnings };
+}
+
+/**
+ * A Cash Advance released or reimbursed by check moves forward only when every check on the DV is released.
+ * Returns the waiting message, or null when no posted DV is waiting for its checks.
+ */
+export function getCashAdvanceCheckReleaseWarning(summary: Pick<SettlementSummary, "documents" | "awaitingCheckReleaseDocuments">): string | null {
+  const numbers = [
+    ...(summary.awaitingCheckReleaseDocuments ?? []).map((document) => document.number),
+    ...summary.documents.filter((document) => document.awaitingCheckRelease).map((document) => document.number),
+  ].filter((number, index, all): number is string => Boolean(number) && all.indexOf(number) === index);
+  if (!numbers.length) return null;
+  return `Waiting for check release: ${numbers.join(", ")}. Release all checks in Payment / Check Release before this Cash Advance moves forward.`;
 }

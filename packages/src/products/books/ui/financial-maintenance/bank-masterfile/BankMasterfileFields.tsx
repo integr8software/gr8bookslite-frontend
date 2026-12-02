@@ -3,7 +3,7 @@ import {
   BankMasterfileDefaultBankSwitchOption,
   BankMasterfileNotDefaultBankSwitchOption,
 } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
-import { buildBankMasterfileAccountName } from "@gr8books/frontend/products/books/data/financial-maintenance/bank-masterfile/BankMasterfileData";
+import { buildBankCheckNumberPreview, buildBankMasterfileAccountName } from "@gr8books/frontend/products/books/data/financial-maintenance/bank-masterfile/BankMasterfileData";
 import type { BankMasterfileFieldsProps } from "@gr8books/frontend/products/books/types/financial-maintenance/bank-masterfile/BankMasterfileTypes";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
@@ -25,6 +25,7 @@ export function BankMasterfileFields({
   onStatusChange,
 }: BankMasterfileFieldsProps) {
   const accountName = buildBankMasterfileAccountName(values);
+  const checkNumberPreview = buildBankCheckNumberPreview(values);
 
   return (
     <div className="grid gap-5">
@@ -96,7 +97,7 @@ export function BankMasterfileFields({
           />
         </FormField>
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-4">
         <FormField label="Series Start" error={errors.seriesStart} required>
           <input
             id="bank-masterfile-series-start"
@@ -136,6 +137,13 @@ export function BankMasterfileFields({
             onPaste={preventNonWholeNumberPaste}
             readOnly={isReadonly}
             placeholder="6"
+          />
+        </FormField>
+        <FormField label="Check No. Preview">
+          <input
+            id="bank-masterfile-check-number-preview"
+            value={checkNumberPreview}
+            readOnly
           />
         </FormField>
       </div>

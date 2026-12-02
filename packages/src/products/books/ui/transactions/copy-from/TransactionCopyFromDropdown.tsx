@@ -12,6 +12,7 @@ import {
   EmptyCopyFromFilters,
   type TransactionCopyFromFiltersValue,
 } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromFilters";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export type { AppCopyFromRecord };
 
@@ -252,8 +253,8 @@ export function TransactionCopyFromDropdown({
     try {
       await onApply(selectedIds);
       closeDialog();
-    } catch {
-      toast.error("Could not copy the selected records. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not copy the selected records. Please try again."));
     } finally {
       setIsApplying(false);
     }

@@ -28,15 +28,15 @@ import { isDiscardablePurchaseOrder } from "@gr8books/frontend/products/books/da
 import { ResponsibilityCenterInitialFormValues } from "@gr8books/frontend/products/books/data/financial-maintenance/responsibility-center/ResponsibilityCenterData";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { getDefaultPartyPurchaseType } from "@gr8books/frontend/products/books/data/party-management/PartyPurchaseTypeData";
-import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
+import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { PartyAddress, PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
 import type { PurchaseRequestFormValues } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
-import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/project-maintenance/ProjectMaintenanceTypes";
+import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { usePurchaseRequestFormPage } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequestFormPage";
 import { usePurchaseOrderStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-order/usePurchaseOrder";
@@ -45,7 +45,7 @@ import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/h
 import { usePurchaseRequestApprovalHistory } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequestApprovalHistory";
 import { usePurchaseRequestSupportQueries } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequestSupportQueries";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { PurchaseRequestDetailsForm } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/form/PurchaseRequestFieldContent";
@@ -72,6 +72,8 @@ const PurchaseRequestApprovalStatus = {
   Rejected: "REJECTED",
   ReturnedForRevision: "RETURNED FOR REVISION",
 } as const;
+
+const ActiveRecordStatus = "Active";
 
 export function PurchaseRequestActionPage() {
   return (
@@ -113,7 +115,7 @@ function PurchaseRequestActionPageInner() {
     if (workflowDv) return workflowDv;
     if (!relatedApv) return undefined;
     return disbursementVoucherStore.vouchers.find((voucher) =>
-      voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+      voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
       (referenceMatches(voucher.voucherReferenceNo, relatedApv.transactionNo) ||
         referenceMatches(voucher.invoiceReferenceNo, relatedApv.transactionNo) ||
         referenceMatches(voucher.voucherReferenceNo, `APV:${relatedApv.transactionNo}`)),
@@ -122,7 +124,7 @@ function PurchaseRequestActionPageInner() {
   const relatedCv = useMemo(() => {
     if (relatedDv || workflowDvId || !relatedApv) return undefined;
     return cashVouchers.find((voucher) =>
-      voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+      voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
       (referenceMatches(voucher.voucherReferenceNo, relatedApv.transactionNo) ||
         referenceMatches(voucher.invoiceReferenceNo, relatedApv.transactionNo) ||
         referenceMatches(voucher.voucherReferenceNo, `APV:${relatedApv.transactionNo}`)),
@@ -878,7 +880,7 @@ function createPartyOptions(
   const options: AppAdvancedDropdownOption[] = records
     .filter(
       (record) =>
-        record.status === "Active" &&
+        record.status === ActiveRecordStatus &&
         record.partyCodeNo.trim() &&
         record.partyTypes.some((partyType) => partyType.trim().toUpperCase() === "VENDOR"),
     )
@@ -925,7 +927,7 @@ function createRequestorOptions(
   const options: AppAdvancedDropdownOption[] = records
     .filter(
       (record) =>
-        record.status === "Active" &&
+        record.status === ActiveRecordStatus &&
         record.id.trim() &&
         record.partyTypes.some((partyType) => partyType.trim().toUpperCase() === "EMPLOYEE"),
     )
@@ -972,7 +974,7 @@ function createHeaderResponsibilityCenterOptions({
   records: ResponsibilityCenter[];
 }): AppAdvancedDropdownOption[] {
   const options: AppAdvancedDropdownOption[] = records
-    .filter((record) => record.status === "Active" && record.code.trim())
+    .filter((record) => record.status === ActiveRecordStatus && record.code.trim())
     .map((record) => ({
       description: `${record.category} · ${record.financialType}`,
       label: record.code,

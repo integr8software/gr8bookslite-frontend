@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type KeyboardEvent } from "react";
+import toast from "react-hot-toast";
 import { parsePcfRfQuantity } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 import type { PcfRfCountSheetDenominationItem } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
@@ -95,7 +96,14 @@ export function PcfRfCountSheetDenominationTable({
                       aria-label={`${row.label} ${group.title === "Other" ? "" : group.title.slice(0, -1).toLowerCase()} quantity`.replace(/\s+/g, " ")}
                       value={String(row.quantity)}
                       onFocus={(event) => event.currentTarget.select()}
-                      onChange={(event) => onQuantityChange(index, parsePcfRfQuantity(event.target.value))}
+                      onChange={(event) => {
+                        const quantity = parsePcfRfQuantity(event.target.value);
+                        if (quantity === null) {
+                          toast.error("Enter the quantity as a whole number of 0 or more.", { id: "pcf-rf-quantity" });
+                          return;
+                        }
+                        onQuantityChange(index, quantity);
+                      }}
                       onKeyDown={(event) => handleKeyDown(event, index)}
                       className="h-9 w-full rounded-md border border-darknavy/10 bg-white px-2 text-right text-base font-medium tabular-nums outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/30 sm:h-8 sm:text-sm"
                     />

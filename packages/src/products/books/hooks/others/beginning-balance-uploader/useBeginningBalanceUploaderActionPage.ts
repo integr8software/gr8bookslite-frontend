@@ -39,6 +39,7 @@ import type { ModuleDataEntryCellTarget } from "@gr8books/frontend/products/book
 import { validateBeginningBalanceUploaderForm } from "@gr8books/frontend/products/books/validations/others/beginning-balance-uploader/BeginningBalanceUploaderValidation";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@gr8books/frontend/shared/hooks/module/useModuleDraftChanges";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useBeginningBalanceUploaderActionPage(
   mode: BeginningBalanceUploaderActionMode,
@@ -296,7 +297,7 @@ export function useBeginningBalanceUploaderActionPage(
       }
     } catch (err) {
       console.error("Paste error:", err);
-      toast.error("Failed to paste data. Please check clipboard format.");
+      toast.error(getApiErrorMessage(err, "Failed to paste data. Please check clipboard format."));
     } finally {
       if (isMountedRef.current) {
         setPasteProgress({

@@ -25,7 +25,7 @@ Header: branchUnitId, documentDate, partyId/code/name, optional RC/project, curr
 
 The adapter flattens nested voucherDetails. Source numbers are currently forwarded raw; backend allocation checks collect only `RF:` references. Detail creation can still resolve the source FK when the allocation validator was skipped. This is a documented mismatch, not a guarantee of save-time source validation.
 
-Payment Copy From uses header referenceModule **Revolving Fund Replenishment** and detail `RFR:<transactionNo>` (or supported numeric legacy ID). The copy service validates Saved state, party/branch/currency and remaining gross/net across CV/DV.
+Payment Copy From uses header referenceModule **Revolving Fund Replenishment** and detail `RFR:<transactionNo>` (or supported numeric legacy ID). The copy service validates Saved state, party/branch/currency and remaining gross/net across CV/DV. (Superseded 2026-11-26: see `packages/src/products/books/agents/cash-disbursement/payment-voucher-source-links.md`.)
 
 ## Errors
 

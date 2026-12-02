@@ -6,6 +6,7 @@ import {
   ReadAddOnPendingCheckoutDraft,
 } from "@gr8books/frontend/platform/data/billing/AddOnPendingCheckoutData";
 import { CompleteAddOnCheckoutDraft } from "@gr8books/frontend/platform/services/billing/AddOnBillingApi";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type AddOnCompletionStatus = "idle" | "creating" | "created" | "redirecting" | "failed";
 
@@ -56,7 +57,7 @@ export function useAddOnCheckoutCompletion(input: {
         })
         .catch((cause: unknown) => {
           setStatus("failed");
-          setError(cause instanceof Error ? cause.message : "Could not finish after payment confirmation.");
+          setError(getApiErrorMessage(cause, "Could not finish after payment confirmation."));
         });
     }, 0);
   }, [isAddOn, isPaid, isTerminal, paymentAttemptId]);

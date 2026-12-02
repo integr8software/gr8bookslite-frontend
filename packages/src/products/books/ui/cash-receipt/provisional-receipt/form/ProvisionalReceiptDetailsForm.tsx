@@ -12,6 +12,7 @@ import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/A
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 import { TransactionDateInput } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
+import { isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 type ProvisionalReceiptDetailsFormProps = {
   section: "customer" | "receipt";
@@ -46,10 +47,7 @@ export function ProvisionalReceiptDetailsForm({
   receiptCodeLabel = "PVR",
   values,
 }: ProvisionalReceiptDetailsFormProps) {
-  const selectedPaymentTypeId =
-    values.paymentType.toLowerCase() === "cash"
-      ? "cash"
-      : values.paymentId || paymentTypeOptions.find((option) => option.name === values.paymentType)?.value || "";
+  const selectedPaymentTypeId = values.paymentId || paymentTypeOptions.find((option) => option.name === values.paymentType)?.value || "";
   const isBankTransfer =
     paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Bank Transfer" ||
     /transfer|instapay|pesonet|wire/i.test(values.paymentType);
@@ -57,7 +55,7 @@ export function ProvisionalReceiptDetailsForm({
   const isCheck = isCheckPaymentType(values.paymentType) ||
     isCheckPaymentType(selectedPaymentType?.name ?? "") ||
     isCheckPaymentType(selectedPaymentType?.label ?? "") ||
-    (Boolean(values.checkNo.trim()) && values.paymentType.trim().toLowerCase() !== "cash" && !isBankTransfer);
+    (Boolean(values.checkNo.trim()) && !isCashPaymentClassification(selectedPaymentType?.label ?? values.paymentClassification) && !isBankTransfer);
   const hasPaymentFields = isCheck || isBankTransfer;
   const { banks, permissions } = useBankMasterfileStore();
   const matchingBanks = banks.filter((bank) => bank.bankName.toLowerCase() === values.bankName.trim().toLowerCase());
@@ -117,7 +115,8 @@ export function ProvisionalReceiptDetailsForm({
               const paymentId = String(value);
               const selectedOption = paymentTypeOptions.find((option) => option.value === paymentId);
 
-              onUpdateField("paymentId", paymentId === "cash" ? "" : paymentId);
+              onUpdateField("paymentId", paymentId);
+              onUpdateField("paymentClassification", selectedOption?.label ?? "");
               onUpdateField("paymentType", selectedOption?.name ?? paymentId);
               onUpdateField("settlementAccountCode", "");
               onUpdateField("settlementAccountTitle", "");

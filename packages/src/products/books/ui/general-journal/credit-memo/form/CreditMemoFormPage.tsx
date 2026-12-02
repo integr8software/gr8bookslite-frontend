@@ -6,6 +6,7 @@ import {
   CreditMemoActionCopy,
   CreditMemoCurrencyOptions,
   CreditMemoHref,
+  canEditCreditMemoStatus,
 } from "@gr8books/frontend/products/books/constants/general-journal/credit-memo/CreditMemoConstants";
 import { useCreditMemoFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/credit-memo/useCreditMemoFormPage";
 import {
@@ -58,7 +59,7 @@ export function CreditMemoFormPage() {
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
               </Link>
-              {page.mode === "view" && page.existingRecord ? (
+              {page.mode === "view" && page.existingRecord && canEditCreditMemoStatus(page.existingRecord.status) ? (
                 <Link
                   href={`${CreditMemoHref}/edit/${page.existingRecord.id}`}
                   className={moduleHeaderActionClassNames.primary}
@@ -255,7 +256,7 @@ export function CreditMemoFormPage() {
                 name="transactionNo"
                 value={page.values.transactionNo}
                 error={page.errors.transactionNo}
-                disabled={page.isReadonly}
+                disabled={page.isTransactionNumberReadonly}
                 isRequired
                 onChange={page.handleInputChange}
               />

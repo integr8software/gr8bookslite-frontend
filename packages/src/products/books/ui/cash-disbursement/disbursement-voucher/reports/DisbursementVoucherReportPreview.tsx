@@ -16,6 +16,7 @@ import {
   loadDisbursementVoucherLayout,
   openDisbursementVoucherCustomizedPdf,
 } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherCustomizedReport";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function DisbursementVoucherReportPreview({ isOpen, onClose, values }: DisbursementVoucherReportPreviewProps) {
   const accessToken = useAppStore((state) => state.accessToken);
@@ -99,7 +100,7 @@ export function DisbursementVoucherReportPreview({ isOpen, onClose, values }: Di
     void loadDisbursementVoucherLayout(activeBranchId).then((nextLayout) => {
       if (!cancelled) setLoadedReport({ branchId: activeBranchId, layout: nextLayout });
     }).catch((error: unknown) => {
-      if (!cancelled) setLayoutError(error instanceof Error ? error.message : "Unable to load the saved report layout.");
+      if (!cancelled) setLayoutError(getApiErrorMessage(error, "Unable to load the saved report layout."));
     });
     return () => { cancelled = true; };
   }, [activeBranchId, isOpen]);

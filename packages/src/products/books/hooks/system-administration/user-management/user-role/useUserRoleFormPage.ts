@@ -37,6 +37,7 @@ import type {
 	UserRoleFormErrors,
 } from "@gr8books/frontend/products/books/types/user-management/UserManagementTypes";
 import { validateUserRoleForm } from "@gr8books/frontend/products/books/validations/system-administration/user-management/user-role/UserRoleValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useUserRoleFormPage() {
 	const router = useRouter();
@@ -121,7 +122,7 @@ export function useUserRoleFormPage() {
 		},
 		onError: (error) => {
 			toast.error(
-				error instanceof Error ? error.message : "Could not save user role.",
+				getApiErrorMessage(error, "Could not save user role."),
 			);
 		},
 	});
@@ -164,7 +165,7 @@ export function useUserRoleFormPage() {
 		},
 		onError: (error) => {
 			toast.error(
-				error instanceof Error ? error.message : "Could not save user role.",
+				getApiErrorMessage(error, "Could not save user role."),
 			);
 		},
 	});

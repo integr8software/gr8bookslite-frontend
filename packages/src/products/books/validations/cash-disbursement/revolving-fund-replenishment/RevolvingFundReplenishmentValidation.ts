@@ -16,7 +16,8 @@ const schema = z.object({
   transactionNo: z.string().trim().min(1, "RFR No. is required."),
   documentDate: z.string().min(1, "Select an RFR Date."),
   partyCode: z.string().trim().min(1, "Party Code is required."),
-  partyName: z.string().trim().min(1, "Requestor Name is required."),
+  fundId: z.string().trim().min(1, "Select the Revolving Fund."),
+  partyName: z.string().trim().min(1, "Custodian Name is required."),
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 

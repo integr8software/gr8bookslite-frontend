@@ -6,8 +6,12 @@ import { PcfRfCountSheetUnreleasedChecksEmptyText } from "@gr8books/frontend/pro
 import type { PcfRfCountSheetCheckItem } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { getPcfRfCheckOnHandWarning } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 
-/** Read-only unreleased checks in the required column order: Date, DV No., Bank, Check No., Payee, Amt. */
+/**
+ * Checks of DVs that fund this fund or pay its replenishments, at the count cutoff (decision 2026-11-28).
+ * An unreleased check is shown only. A released check that is not yet encashed counts when the counter marks it on hand.
+ */
 export function PcfRfCountSheetUnreleasedChecksTable({
   checks,
   total,
@@ -15,6 +19,8 @@ export function PcfRfCountSheetUnreleasedChecksTable({
   isLoading = false,
   emptyText = PcfRfCountSheetUnreleasedChecksEmptyText,
   currency = "PHP",
+  countDate,
+  onToggleOnHand,
 }: {
   checks: PcfRfCountSheetCheckItem[];
   total: number;
@@ -22,11 +28,15 @@ export function PcfRfCountSheetUnreleasedChecksTable({
   isLoading?: boolean;
   emptyText?: string;
   currency?: string;
+  /** Count date, to flag old released checks. */
+  countDate?: string;
+  /** Editable sheets mark released checks on hand; without it the column is read-only. */
+  onToggleOnHand?: (key: string) => void;
 }) {
   return (
     <div className="overflow-x-auto bg-white">
       <table className="w-full min-w-[36rem] table-fixed border-collapse text-sm text-darknavy">
-        <caption className="sr-only">Unreleased checks of the custodian</caption>
+        <caption className="sr-only">Checks of the fund at the count time</caption>
         <thead>
           <tr className="border-b border-skyblue/20 bg-skyblue/14 text-sm font-semibold text-darknavy">
             <th scope="col" className="w-28 px-3 py-2 text-left">Date</th>
@@ -35,18 +45,19 @@ export function PcfRfCountSheetUnreleasedChecksTable({
             <th scope="col" className="w-28 px-3 py-2 text-left">Check No.</th>
             <th scope="col" className="px-3 py-2 text-left">Payee</th>
             <th scope="col" className="w-32 px-3 py-2 text-right">Amount ({currency})</th>
+            <th scope="col" className="w-28 px-3 py-2 text-center">On Hand</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-darknavy/5">
           {error ? (
             <tr>
-              <td colSpan={6} role="alert" className="px-3 py-5 text-center text-coralpink">
+              <td colSpan={7} role="alert" className="px-3 py-5 text-center text-coralpink">
                 {error}
               </td>
             </tr>
           ) : checks.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-3 py-5 text-center text-darknavy/55">
+              <td colSpan={7} className="px-3 py-5 text-center text-darknavy/55">
                 {isLoading ? "Loading unreleased checks..." : emptyText}
               </td>
             </tr>
@@ -67,6 +78,25 @@ export function PcfRfCountSheetUnreleasedChecksTable({
                 <td className="truncate px-3 py-1.5 tabular-nums">{check.checkNo}</td>
                 <td className="truncate px-3 py-1.5" title={check.payee || undefined}>{check.payee || "-"}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{formatAmount(check.amount)}</td>
+                <td className="px-3 py-1.5 text-center">
+                  {check.status !== "RELEASED" ? (
+                    <span className="text-xs text-darknavy/55">Unreleased</span>
+                  ) : onToggleOnHand && check.key ? (
+                    <span className="inline-grid justify-items-center gap-0.5">
+                      <label className="inline-flex items-center gap-1.5 text-xs">
+                        <input type="checkbox" checked={check.isOnHand} onChange={() => onToggleOnHand(check.key!)} aria-label={`Check ${check.checkNo} is on hand`} />
+                        Released
+                      </label>
+                      {getPcfRfCheckOnHandWarning(check, countDate) ? (
+                        <span role="note" className="text-[11px] leading-tight text-coralpink" title={getPcfRfCheckOnHandWarning(check, countDate) ?? undefined}>
+                          {getPcfRfCheckOnHandWarning(check, countDate)}
+                        </span>
+                      ) : null}
+                    </span>
+                  ) : (
+                    <span className="text-xs">{check.isOnHand ? "On hand" : "Released"}</span>
+                  )}
+                </td>
               </tr>
             ))
           )}
@@ -74,11 +104,12 @@ export function PcfRfCountSheetUnreleasedChecksTable({
         <tfoot>
           <tr className="border-t border-darknavy/15 font-bold">
             <td colSpan={5} className="px-3 py-2 text-right">
-              Total Unreleased Checks
+              Total Unreleased Checks (not counted)
             </td>
             <td className="px-3 py-2 text-right tabular-nums">
               {currency} {formatAmount(total)}
             </td>
+            <td />
           </tr>
         </tfoot>
       </table>

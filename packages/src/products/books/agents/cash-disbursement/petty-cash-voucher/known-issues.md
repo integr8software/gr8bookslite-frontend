@@ -14,6 +14,12 @@ Availability excludes disapproved/cancelled/deleted consumption. PCV/RF and PCR/
 
 **Evidence:** `get*ConsumedAmounts` versus `assertStatusChangeAllowedWhenUsed` in the owning services/copy-source services. Test and display the actual blocking document. Decide any business-rule change separately; do not collapse predicates for convenience.
 
+## K14 — VAT rate and inclusion fixed in the shared line calculation (25 November 2026)
+
+**Current Implementation.** The line calculation PCV shares with Request for Payment (`packages/src/products/books/data/cash-disbursement/petty-cash-voucher/DisbursementLineTaxData.ts`) no longer reads the digit in a VAT code name as a rate. It also treats VAT as included at any rate above zero. Zero-rated codes `V2` and `V6` now give 0 VAT instead of 2% and 6%.
+
+The PCV backend saves the amounts the screen sends, and PCV recalculates lines when a record is opened. So a PCV saved earlier with V2 or V6 shows 0 VAT when reopened, and saves the corrected figures if it is saved again. Details: `packages/src/products/books/agents/cash-disbursement/request-for-payment/known-issues.md` (K1).
+
 ## Related findings and verification limits
 
 PCR owns the raw PCV reference gap (K1), direct-approval/audit parity (K6), and remaining allocation/rate/concurrency questions (K13). See `packages/src/products/books/agents/cash-disbursement/petty-cash-replenishment/known-issues.md`. CA owns the cross-module authorization audit and attachment finding (K4/K10).

@@ -7,6 +7,7 @@ import { PurchaseOrderQueryKeys } from "@gr8books/frontend/products/books/servic
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import type { PurchaseOrderRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type PurchaseOrderStoreState = {
   orders: PurchaseOrderRecord[];
@@ -34,7 +35,7 @@ export function usePurchaseOrderStore<TSelected = PurchaseOrderStoreState>(selec
       queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() });
     },
     onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Failed to delete purchase order.");
+      toast.error(getApiErrorMessage(error, "Failed to delete purchase order."));
     },
   });
   const state = useMemo<PurchaseOrderStoreState>(

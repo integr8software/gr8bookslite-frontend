@@ -18,6 +18,7 @@ import { getSalesQuotationTotal } from "@gr8books/frontend/products/books/data/s
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useSalesQuotationOverviewPage() {
   const { deleteRequest, isMutating, lastSyncedAt, requests } = useSalesQuotationStore();
@@ -116,8 +117,8 @@ export function useSalesQuotationOverviewPage() {
     try {
       await deleteRequest(pendingDeleteRequest.id);
       setPendingDeleteRequest(null);
-    } catch {
-      toast.error("Could not delete the sales quotation. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not delete the sales quotation. Please try again."));
     }
   }
 

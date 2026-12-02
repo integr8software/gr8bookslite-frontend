@@ -35,6 +35,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-maintenance/services-maintenance/ServicesMaintenanceTypes";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useServicesMaintenanceImportDialog({
   existingServices,
@@ -134,7 +135,7 @@ export function useServicesMaintenanceImportDialog({
       if (rows.length === 0) throw new Error("No service rows were found.");
       appendRows(rows);
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported services.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported services."));
     } finally {
       setIsParsing(false);
     }
@@ -312,7 +313,7 @@ export function useServicesMaintenanceImportDialog({
       setImportMode("all-rows");
       if (nextRows.length === 0) onClose();
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Services could not be imported.");
+      setImportError(getApiErrorMessage(error, "Services could not be imported."));
       releaseLock();
     } finally {
       setProgress(null);

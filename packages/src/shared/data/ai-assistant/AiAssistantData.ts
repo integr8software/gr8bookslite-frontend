@@ -3,6 +3,7 @@ import {
   AiAssistantChatOpenStorageKey,
   AiAssistantChatStorageVersion,
   AiAssistantChatStorageVersionKey,
+  AiAssistantCashAdvancePrefillStorageKey,
   AiAssistantCashVoucherPrefillStorageKey,
   AiAssistantDisbursementVoucherPrefillStorageKey,
   AiAssistantLauncherCorner,
@@ -11,18 +12,21 @@ import {
   AiAssistantPurchaseJournalPrefillStorageKey,
   AiAssistantPurchaseOrderPrefillStorageKey,
   AiAssistantPurchaseRequestPrefillStorageKey,
+  AiAssistantRequestForPaymentPrefillStorageKey,
   AiAssistantTransactionPrefillStorageKey,
   AiAssistantTermsMaintenancePendingActionStorageKey,
   AiAssistantWelcomeMessage,
 } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import type {
   AiAssistantChatMessage,
+  AiAssistantCashAdvancePrefill,
   AiAssistantCashVoucherPrefill,
   AiAssistantDisbursementVoucherPrefill,
   AiAssistantLauncherCorner as AiAssistantLauncherCornerType,
   AiAssistantPurchaseJournalPrefill,
   AiAssistantPurchaseOrderPrefill,
   AiAssistantPurchaseRequestPrefill,
+  AiAssistantRequestForPaymentPrefill,
   AiAssistantTransactionPrefill,
   AiAssistantTermsMaintenanceAction,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
@@ -173,6 +177,28 @@ export function TakeAiAssistantPurchaseJournalPrefill(): AiAssistantPurchaseJour
   return prefill && Array.isArray(prefill.lines) && prefill.payableAccount ? prefill : null;
 }
 
+export function SaveAiAssistantCashAdvancePrefill(prefill: AiAssistantCashAdvancePrefill) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AiAssistantCashAdvancePrefillStorageKey, JSON.stringify(prefill));
+}
+
+/** Reads and clears the Cash Advance prefill the chat saved, so it applies once. */
+export function TakeAiAssistantCashAdvancePrefill(): AiAssistantCashAdvancePrefill | null {
+  const prefill = takeStoredPrefill<AiAssistantCashAdvancePrefill>(AiAssistantCashAdvancePrefillStorageKey);
+  return prefill && prefill.partyCode ? prefill : null;
+}
+
+export function SaveAiAssistantRequestForPaymentPrefill(prefill: AiAssistantRequestForPaymentPrefill) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AiAssistantRequestForPaymentPrefillStorageKey, JSON.stringify(prefill));
+}
+
+/** Reads and clears the Request for Payment prefill the chat saved, so it applies once. */
+export function TakeAiAssistantRequestForPaymentPrefill(): AiAssistantRequestForPaymentPrefill | null {
+  const prefill = takeStoredPrefill<AiAssistantRequestForPaymentPrefill>(AiAssistantRequestForPaymentPrefillStorageKey);
+  return prefill && prefill.partyCode ? prefill : null;
+}
+
 function takeStoredPrefill<T>(storageKey: string): T | null {
   if (typeof window === "undefined") return null;
   try {
@@ -235,6 +261,8 @@ export function ClearAiAssistantStorage() {
   window.localStorage.removeItem(AiAssistantDisbursementVoucherPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantCashVoucherPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantPurchaseJournalPrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantCashAdvancePrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantRequestForPaymentPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantTermsMaintenancePendingActionStorageKey);
 }
 

@@ -37,7 +37,12 @@ import { fetchCashVoucherList } from "@gr8books/frontend/products/books/services
 import { fetchJournalVoucherPaymentSourceUsage } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { isJournalVoucherPaymentSourceAvailable } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
-import { CashAdvanceTypeResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import {
+  CashAdvanceTypeResponseDtoStatus,
+  PartyAccountingAccountOptionResponseDtoStatus,
+  ResponsibilityCenterClassificationResponseDtoStatus,
+  ResponsibilityCenterTypeResponseDtoStatus,
+} from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 import { fetchAccountsPayableVoucherPayableAccountOptions } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
 import type { AiAssistantPurchaseJournalPayableAccount } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
@@ -625,7 +630,7 @@ export function useAiAssistantChat() {
     staleTime: 5 * 60 * 1000,
   });
   const partyEmployeePayableAccountOptions = useMemo(
-    () => (partyAccountingOptionsQuery.data?.accountOptions.employeePayableAccount ?? []).filter((account) => account.status === "Active"),
+    () => (partyAccountingOptionsQuery.data?.accountOptions.employeePayableAccount ?? []).filter((account) => account.status === PartyAccountingAccountOptionResponseDtoStatus.Active),
     [partyAccountingOptionsQuery.data],
   );
   const missingPartyEmployeePayableAccount =
@@ -794,10 +799,10 @@ export function useAiAssistantChat() {
   const disbursementTypePermissions = disbursementTypeListQuery.data?.permissions;
   const canCreateResponsibilityCenter = canCreateChartAccount || Boolean(responsibilityCenterQuery.data?.permissions.canCreate);
   const responsibilityCenterClassificationOptions = (responsibilityCenterClassificationsQuery.data ?? []).filter(
-    (classification) => classification.status === "ACTIVE",
+    (classification) => classification.status === ResponsibilityCenterClassificationResponseDtoStatus.ACTIVE,
   );
   const responsibilityCenterTypeOptions = (responsibilityCenterTypesQuery.data ?? []).filter(
-    (type) => type.status === "ACTIVE" && type.classificationId === missingResponsibilityCenterValues.classificationId,
+    (type) => type.status === ResponsibilityCenterTypeResponseDtoStatus.ACTIVE && type.classificationId === missingResponsibilityCenterValues.classificationId,
   );
   const matchingPurchaseRequestItems = useMemo(() => {
     const search = itemSearchText.trim().toLocaleLowerCase();

@@ -53,8 +53,14 @@ export function useMasterRefundRequestListPage() {
     queryKey: MasterRefundRequestQueryKeys.records(statusFilter),
     queryFn: () => GetMasterRefundRequests(toMasterRefundListParams(statusFilter)),
   });
+  // The table is filtered server-side, so the cards read the unfiltered list (same cache entry when "ALL" is selected).
+  const summaryQuery = useQuery({
+    queryKey: MasterRefundRequestQueryKeys.records("ALL"),
+    queryFn: () => GetMasterRefundRequests(toMasterRefundListParams("ALL")),
+  });
   const records = recordsQuery.data ?? EmptyRecords;
-  const summary = useMemo(() => getMasterRefundRequestSummary(records), [records]);
+  const summaryRecords = summaryQuery.data ?? EmptyRecords;
+  const summary = useMemo(() => getMasterRefundRequestSummary(summaryRecords), [summaryRecords]);
   // Derived from the list so the dialog closes itself once a refetch shows the request is no longer pending.
   const reviewTarget = review ? (records.find((record) => record.id === review.requestId && record.status === "PENDING_REVIEW") ?? null) : null;
   const retryTarget = retryRequestId === null ? null : (records.find((record) => record.id === retryRequestId && isMasterRefundRetryable(record)) ?? null);

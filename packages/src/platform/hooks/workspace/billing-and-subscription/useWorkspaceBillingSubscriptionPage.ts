@@ -15,19 +15,24 @@ import {
 	WorkspaceBillingSubscriptionTableColumns,
 } from "@gr8books/frontend/platform/constants/workspace/billing-and-subscription/WorkspaceBillingSubscriptionConstants";
 import type { BillingMode, BillingPaymentFormValues } from "@gr8books/frontend/platform/types/billing/BillingTypes";
+import { getWorkspaceBillingAddOnKey } from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingAddOnCancellationData";
 import { formatWorkspaceBillingCurrency } from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingSubscriptionData";
 import { CreateManualCheckout } from "@gr8books/frontend/platform/services/billing/ManualBillingApi";
 import { CreatePaymongoCardPaymentMethod } from "@gr8books/frontend/platform/services/billing/PaymongoClient";
 import {
+	CancelWorkspaceBillingAddOn,
 	CancelWorkspaceBillingSubscription,
 	GetWorkspaceBillingSubscriptions,
 	ReactivateWorkspaceBillingSubscription,
 	RenewWorkspaceBillingSubscription,
+	UndoCancelWorkspaceBillingAddOn,
 	UnlinkWorkspaceBillingPaymentMethod,
 	UpdateWorkspaceBillingPaymentMethod,
 } from "@gr8books/frontend/platform/services/workspace/billing-and-subscription/WorkspaceBillingSubscriptionApi";
 import { WorkspaceBillingSubscriptionQueryKeys } from "@gr8books/frontend/platform/services/workspace/billing-and-subscription/WorkspaceBillingSubscriptionQueryKeys";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import type {
+	WorkspaceBillingAddOnCancellationTarget,
 	WorkspaceBillingCompanyAccount,
 	WorkspaceBillingCompanyTab,
 	WorkspaceBillingInvoiceRecord,
@@ -71,6 +76,7 @@ export function useWorkspaceBillingSubscriptionPage() {
 		Record<string, WorkspaceBillingRecordStatus | "all">
 	>({});
 	const [cancelledCompanyIds, setCancelledCompanyIds] = useState<string[]>([]);
+	const [pendingAddOnKeys, setPendingAddOnKeys] = useState<ReadonlySet<string>>(new Set());
 	const [selectedInvoice, setSelectedInvoice] = useState<WorkspaceBillingInvoiceRecord | null>(null);
 
 	const billingQuery = useQuery({
@@ -332,6 +338,39 @@ export function useWorkspaceBillingSubscriptionPage() {
 		toast.success(`Subscription for ${account.name} reactivated.`);
 	}
 
+	async function changeAddOnCancellation(
+		companyId: string,
+		target: WorkspaceBillingAddOnCancellationTarget,
+		request: typeof CancelWorkspaceBillingAddOn,
+		successMessage: string,
+	) {
+		const key = getWorkspaceBillingAddOnKey(target.kind, target.id);
+
+		setPendingAddOnKeys((current) => new Set(current).add(key));
+		try {
+			await request(Number(companyId), target);
+			// Refetch rather than patch one company: the response only refreshes that company's item.
+			await queryClient.invalidateQueries({ queryKey: WorkspaceBillingSubscriptionQueryKeys.all });
+			toast.success(successMessage);
+		} catch (error) {
+			toast.error(getApiErrorMessage(error));
+		} finally {
+			setPendingAddOnKeys((current) => {
+				const next = new Set(current);
+				next.delete(key);
+				return next;
+			});
+		}
+	}
+
+	function cancelAddOn(companyId: string, target: WorkspaceBillingAddOnCancellationTarget, name: string) {
+		return changeAddOnCancellation(companyId, target, CancelWorkspaceBillingAddOn, `${name} will end at renewal.`);
+	}
+
+	function undoAddOnCancellation(companyId: string, target: WorkspaceBillingAddOnCancellationTarget, name: string) {
+		return changeAddOnCancellation(companyId, target, UndoCancelWorkspaceBillingAddOn, `${name} will continue at renewal.`);
+	}
+
 	async function unlinkCompanyPaymentMethod(companyId: string) {
 		const account = accounts.find((current) => current.id === companyId);
 
@@ -577,14 +616,17 @@ export function useWorkspaceBillingSubscriptionPage() {
 		summary,
 		table,
 		addPaymentMethod,
+		cancelAddOn,
 		cancelSubscription,
 		payCompany,
 		payCompanyAddOns,
+		pendingAddOnKeys,
 		reactivateSubscription,
 		renewSubscription,
 		saveCompanyBillingMethod,
 		selectedInvoice,
 		setSelectedInvoice,
+		undoAddOnCancellation,
 		unlinkCompanyPaymentMethod,
 		updateActiveCompanyTab,
 		setQuery,

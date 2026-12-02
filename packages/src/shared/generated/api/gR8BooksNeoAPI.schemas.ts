@@ -641,6 +641,55 @@ export interface WorkspaceBillingModuleAddOnResponseDto {
   billingAmountInCents: number;
 }
 
+export type WorkspaceBillingCancellableUserResponseDtoRole = typeof WorkspaceBillingCancellableUserResponseDtoRole[keyof typeof WorkspaceBillingCancellableUserResponseDtoRole];
+
+
+export const WorkspaceBillingCancellableUserResponseDtoRole = {
+  ADMIN: 'ADMIN',
+  USER: 'USER',
+} as const;
+
+export interface WorkspaceBillingCancellableUserResponseDto {
+  userId: number;
+  name: string;
+  email: string;
+  role: WorkspaceBillingCancellableUserResponseDtoRole;
+  /** Ends when the current billing cycle ends; not billed at renewal. */
+  cancelAtPeriodEnd: boolean;
+}
+
+export type WorkspaceBillingCancellableUnitResponseDtoType = typeof WorkspaceBillingCancellableUnitResponseDtoType[keyof typeof WorkspaceBillingCancellableUnitResponseDtoType];
+
+
+export const WorkspaceBillingCancellableUnitResponseDtoType = {
+  HEAD_OFFICE: 'HEAD_OFFICE',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+} as const;
+
+export interface WorkspaceBillingCancellableUnitResponseDto {
+  unitId: number;
+  name: string;
+  type: WorkspaceBillingCancellableUnitResponseDtoType;
+  /** Ends when the current billing cycle ends; not billed at renewal. */
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface WorkspaceBillingCancellableModuleResponseDto {
+  /** CompanySubscriptionAddOn id. */
+  grantId: number;
+  name: string;
+  billingAmountInCents: number;
+  /** Ends when the current billing cycle ends; not billed at renewal. */
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface WorkspaceBillingCancellableAddOnsResponseDto {
+  users: WorkspaceBillingCancellableUserResponseDto[];
+  units: WorkspaceBillingCancellableUnitResponseDto[];
+  modules: WorkspaceBillingCancellableModuleResponseDto[];
+}
+
 export type WorkspaceBillingCompanyRenewalResponseDtoState = typeof WorkspaceBillingCompanyRenewalResponseDtoState[keyof typeof WorkspaceBillingCompanyRenewalResponseDtoState];
 
 
@@ -740,6 +789,10 @@ export interface WorkspaceBillingPaymentItemResponseDto {
   provider: string | null;
   /** @nullable */
   providerReference: string | null;
+  /** Sum of SUCCEEDED and PENDING refunds on this payment. */
+  refundedInCents: number;
+  /** Amount still refundable. Always 0 for paid-invoice fallback rows (their id is an invoice id). */
+  refundableInCents: number;
 }
 
 export type WorkspaceBillingCompanySubscriptionItemResponseDtoStatus = typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus[keyof typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus];
@@ -793,7 +846,14 @@ export interface WorkspaceBillingCompanySubscriptionItemResponseDto {
   plan: WorkspaceBillingCompanyPlanResponseDto;
   pricing: WorkspaceBillingCompanyPricingResponseDto;
   addOns: WorkspaceBillingAddOnQuoteResponseDto[];
+  /** Module add-ons billed at the next renewal (scheduled cancellations excluded). */
   moduleAddOns: WorkspaceBillingModuleAddOnResponseDto[];
+  cancellableAddOns: WorkspaceBillingCancellableAddOnsResponseDto;
+  /**
+     * Date scheduled add-on cancellations take effect (the subscription next billing date).
+     * @nullable
+     */
+  addOnsEndAt: string | null;
   renewal: WorkspaceBillingCompanyRenewalResponseDto;
   /** @nullable */
   paymentMethod: WorkspaceBillingPaymentMethodItemResponseDto | null;
@@ -832,6 +892,145 @@ export interface UpdateWorkspaceBillingPaymentMethodDto {
   expMonth?: number;
   /** @minimum 2000 */
   expYear?: number;
+}
+
+export type WorkspaceReturnRequestItemResponseDtoTargetType = typeof WorkspaceReturnRequestItemResponseDtoTargetType[keyof typeof WorkspaceReturnRequestItemResponseDtoTargetType];
+
+
+export const WorkspaceReturnRequestItemResponseDtoTargetType = {
+  USER: 'USER',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+  ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
+  SUBSCRIPTION: 'SUBSCRIPTION',
+} as const;
+
+export type WorkspaceReturnRequestItemResponseDtoReason = typeof WorkspaceReturnRequestItemResponseDtoReason[keyof typeof WorkspaceReturnRequestItemResponseDtoReason];
+
+
+export const WorkspaceReturnRequestItemResponseDtoReason = {
+  DUPLICATE: 'DUPLICATE',
+  FRAUDULENT: 'FRAUDULENT',
+  REQUESTED_BY_CUSTOMER: 'REQUESTED_BY_CUSTOMER',
+  OTHERS: 'OTHERS',
+} as const;
+
+export type WorkspaceReturnRequestItemResponseDtoStatus = typeof WorkspaceReturnRequestItemResponseDtoStatus[keyof typeof WorkspaceReturnRequestItemResponseDtoStatus];
+
+
+export const WorkspaceReturnRequestItemResponseDtoStatus = {
+  PENDING_REVIEW: 'PENDING_REVIEW',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  CANCELED: 'CANCELED',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkspaceReturnRequestItemResponseDtoRefundStatus = typeof WorkspaceReturnRequestItemResponseDtoRefundStatus[keyof typeof WorkspaceReturnRequestItemResponseDtoRefundStatus] | null;
+
+
+export const WorkspaceReturnRequestItemResponseDtoRefundStatus = {
+  PENDING: 'PENDING',
+  SUCCEEDED: 'SUCCEEDED',
+  FAILED: 'FAILED',
+} as const;
+
+export interface WorkspaceReturnRequestItemResponseDto {
+  id: number;
+  companyId: number;
+  companyName: string;
+  targetType: WorkspaceReturnRequestItemResponseDtoTargetType;
+  targetLabel: string;
+  invoiceNo: string;
+  reason: WorkspaceReturnRequestItemResponseDtoReason;
+  /** @nullable */
+  notes: string | null;
+  suggestedAmountInCents: number;
+  /** @nullable */
+  approvedAmountInCents: number | null;
+  status: WorkspaceReturnRequestItemResponseDtoStatus;
+  /** @nullable */
+  reviewNotes: string | null;
+  /** @nullable */
+  refundStatus: WorkspaceReturnRequestItemResponseDtoRefundStatus;
+  /** ISO date-time */
+  createdAt: string;
+  /**
+     * ISO date-time
+     * @nullable
+     */
+  reviewedAt: string | null;
+}
+
+export interface WorkspaceReturnTargetResponseDto {
+  id: number;
+  label: string;
+}
+
+export type WorkspaceReturnableItemResponseDtoTargetType = typeof WorkspaceReturnableItemResponseDtoTargetType[keyof typeof WorkspaceReturnableItemResponseDtoTargetType];
+
+
+export const WorkspaceReturnableItemResponseDtoTargetType = {
+  USER: 'USER',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+  ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
+  SUBSCRIPTION: 'SUBSCRIPTION',
+} as const;
+
+export interface WorkspaceReturnableItemResponseDto {
+  companyId: number;
+  companyName: string;
+  paymentAttemptId: number;
+  invoiceNo: string;
+  /** ISO date-time */
+  paidAt: string;
+  amountInCents: number;
+  refundableInCents: number;
+  suggestedAmountInCents: number;
+  targetType: WorkspaceReturnableItemResponseDtoTargetType;
+  targets: WorkspaceReturnTargetResponseDto[];
+}
+
+export interface WorkspaceReturnAndRefundResponseDto {
+  requests: WorkspaceReturnRequestItemResponseDto[];
+  returnableItems: WorkspaceReturnableItemResponseDto[];
+}
+
+export type CreateBillingReturnRequestDtoTargetType = typeof CreateBillingReturnRequestDtoTargetType[keyof typeof CreateBillingReturnRequestDtoTargetType];
+
+
+export const CreateBillingReturnRequestDtoTargetType = {
+  USER: 'USER',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+  ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
+  SUBSCRIPTION: 'SUBSCRIPTION',
+} as const;
+
+export type CreateBillingReturnRequestDtoReason = typeof CreateBillingReturnRequestDtoReason[keyof typeof CreateBillingReturnRequestDtoReason];
+
+
+export const CreateBillingReturnRequestDtoReason = {
+  DUPLICATE: 'DUPLICATE',
+  FRAUDULENT: 'FRAUDULENT',
+  REQUESTED_BY_CUSTOMER: 'REQUESTED_BY_CUSTOMER',
+  OTHERS: 'OTHERS',
+} as const;
+
+export interface CreateBillingReturnRequestDto {
+  /** @minimum 1 */
+  paymentAttemptId: number;
+  targetType: CreateBillingReturnRequestDtoTargetType;
+  /** @minimum 1 */
+  targetUserId?: number;
+  /** @minimum 1 */
+  targetUnitId?: number;
+  reason: CreateBillingReturnRequestDtoReason;
+  /** @maxLength 255 */
+  notes?: string;
 }
 
 export interface WorkspaceAvailableEmployeePartyResponseDto {
@@ -2761,6 +2960,21 @@ export interface MasterAddOnCompanyGrantResponseDto {
   message: string;
   companyId: number;
   addOnId: number;
+}
+
+export interface ApproveBillingReturnRequestDto {
+  /**
+     * Amount to refund, in centavos.
+     * @minimum 1
+     */
+  amountInCents: number;
+  /** @maxLength 255 */
+  reviewNotes?: string;
+}
+
+export interface RejectBillingReturnRequestDto {
+  /** @maxLength 255 */
+  reviewNotes: string;
 }
 
 export type AnnouncementDerivedState = typeof AnnouncementDerivedState[keyof typeof AnnouncementDerivedState];
@@ -19262,6 +19476,109 @@ export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
 }
 
+export type BankDepositItemResponseDtoSourceType = typeof BankDepositItemResponseDtoSourceType[keyof typeof BankDepositItemResponseDtoSourceType];
+
+
+export const BankDepositItemResponseDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface BankDepositItemResponseDto {
+  sourceType: BankDepositItemResponseDtoSourceType;
+  sourceId: string;
+  sourceNo: string;
+  sourceAccountId: string;
+  sourceAccountCode: string;
+  sourceAccountTitle: string;
+  amount: number;
+}
+
+export type BankDepositResponseDtoStatus = typeof BankDepositResponseDtoStatus[keyof typeof BankDepositResponseDtoStatus];
+
+
+export const BankDepositResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  POSTED: 'POSTED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface BankDepositResponseDto {
+  id: string;
+  depositNo: string;
+  depositDate: string;
+  bankAccountId: string;
+  bankName: string;
+  bankAccountNo: string;
+  bankAccountCode: string;
+  bankAccountTitle: string;
+  /** @nullable */
+  depositSlipNo?: string | null;
+  currencyCode: string;
+  totalAmount: number;
+  /** @nullable */
+  remarks?: string | null;
+  status: BankDepositResponseDtoStatus;
+  branchUnitId: number;
+  createdAt: string;
+  items: BankDepositItemResponseDto[];
+}
+
+export type AvailableBankDepositReceiptResponseDtoSourceType = typeof AvailableBankDepositReceiptResponseDtoSourceType[keyof typeof AvailableBankDepositReceiptResponseDtoSourceType];
+
+
+export const AvailableBankDepositReceiptResponseDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface AvailableBankDepositReceiptResponseDto {
+  sourceType: AvailableBankDepositReceiptResponseDtoSourceType;
+  sourceId: string;
+  sourceNo: string;
+  date: string;
+  party: string;
+  currencyCode: string;
+  exchangeRate: number;
+  amount: number;
+  sourceAccountId: string;
+}
+
+export interface BankDepositBankResponseDto {
+  /** Bank account ID as a decimal string. */
+  id: string;
+  bankName: string;
+  accountNumber: string;
+  /** @nullable */
+  currencyCode?: string | null;
+}
+
+export type BankDepositSourceDtoSourceType = typeof BankDepositSourceDtoSourceType[keyof typeof BankDepositSourceDtoSourceType];
+
+
+export const BankDepositSourceDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface BankDepositSourceDto {
+  sourceType: BankDepositSourceDtoSourceType;
+  sourceId: string;
+}
+
+export interface CreateBankDepositDto {
+  /** @minimum 1 */
+  branchUnitId: number;
+  depositDate: string;
+  bankAccountId: string;
+  /** @maxLength 120 */
+  depositSlipNo?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  /** @minItems 1 */
+  sources: BankDepositSourceDto[];
+}
+
 export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
 
 
@@ -26629,6 +26946,20 @@ export type ModuleSystemsControllerListAvailableModulesV1Params = {
 system?: string;
 };
 
+export type MasterRefundRequestsControllerListV1Params = {
+status?: MasterRefundRequestsControllerListV1Status;
+};
+
+export type MasterRefundRequestsControllerListV1Status = typeof MasterRefundRequestsControllerListV1Status[keyof typeof MasterRefundRequestsControllerListV1Status];
+
+
+export const MasterRefundRequestsControllerListV1Status = {
+  PENDING_REVIEW: 'PENDING_REVIEW',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  CANCELED: 'CANCELED',
+} as const;
+
 export type MasterAnnouncementsControllerListV1Params = {
 state?: AnnouncementDerivedState;
 };
@@ -31538,6 +31869,20 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
+
+export type BankDepositControllerListV1Params = {
+/**
+ * Active company branch ID.
+ */
+branchUnitId: number;
+};
+
+export type BankDepositControllerAvailableV1Params = {
+/**
+ * Active company branch ID.
+ */
+branchUnitId: number;
+};
 
 export type AdvancesToSuppliersControllerFindAllV1Params = {
 /**

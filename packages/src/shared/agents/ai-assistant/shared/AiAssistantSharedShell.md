@@ -194,7 +194,7 @@ Each row has a Disbursement Type, Particulars and Gross Amount. Rows can be adde
 
 ## Purchase Journal and Cash Voucher
 
-The menu lists "Prepare PR / PO / APV / DV / PJ / CV".
+The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / JV".
 
 **Purchase Journal (PJ)**
 
@@ -216,7 +216,7 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV".
 
 **Cash Voucher (CV)**
 
-- Blank CV only; Copy From stays in the CV form.
+- Source step: "Copy from Cash Advance" or "Start blank CV" (see Cash Advance chain below). Other Copy From sources stay in the CV form.
 - Steps: Payee → Project → Responsibility Center → detail lines.
   - These reuse the DV steps and the DV lines form, with "Open CV".
   - There is no Payment Method step, because a CV is always Cash.
@@ -229,3 +229,45 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV".
 - `packages/src/products/books/data/purchasing/purchase-journal/PurchaseJournalAssistantPrefill.test.ts`
 - `packages/src/products/books/data/cash-disbursement/cash-voucher/CashVoucherAssistantPrefill.test.ts`
 - The tracker cases in `AiAssistantGuidedProgressData.test.ts`.
+
+## Cash Advance chain: CA → DV/CV → JV
+
+**Cash Advance (CA)**
+
+- Steps:
+  1. Advance Recipient: the payee picker, limited to `EMPLOYEE` parties. Add Party defaults to an Individual Employee.
+  2. Cash Advance Type: active types with an Advance Account only, the same rule as the CA form.
+     - "Add Cash Advance Type" opens the same `CashAdvanceTypeDrawer` as the CA form. It shows only for users with CATM edit access. The new type is selected automatically if it is active and has an Advance Account.
+     - "Skip – choose the type later in the form" skips only this step; the chat confirms the type is left blank and continues to Amount. The type is still required when the CA is saved.
+  3. Amount: typed; it must be greater than zero.
+  4. Purpose: typed, or skip.
+  5. Project and Responsibility Center: the shared steps.
+  6. Review.
+- Open CA saves `AiAssistantCashAdvancePrefill`. `useCashAdvanceActionForm` applies it once in add mode (`?assistant=1`) through `applyCashAdvanceAssistantPrefill`.
+  - It sets the recipient, the type and the type's default Payment Method. Bank fields are cleared, as on a manual Payment Method change.
+  - It also sets the amount, the purpose (remarks and particulars), the Project and the Responsibility Center.
+  - The Requestor stays the signed-in user.
+  - The form maps the type to its Advance Account and loads the recipient's balance and limit.
+
+**Release: DV or CV from a Cash Advance**
+
+- The DV source step offers Copy from APV, Copy from Cash Advance, or blank. The CV source step offers Copy from Cash Advance, or blank.
+- The CA picker lists the same Copy From candidates as the form (`fetchCashAdvanceCopyFromCandidates` with the DV or CV target). It shows one choice per CA, using the summed available amount.
+- Choosing a CA opens the form with `?sourceCaNo=`. The form's existing workflow auto-copy then copies it.
+
+**Journal Voucher: blank or copied from a CV**
+
+- The menu item is a normal "Journal Voucher". It asks "Copy from Cash Voucher" (`__choose_cv__`) or "Start blank JV" (`__blank_jv__`).
+- Blank opens `/add` with no source.
+- The CV picker lists any posted CV still available per `isJournalVoucherPaymentSourceAvailable` and the JV payment-source usage. An Employee Advance CV already liquidated drops out.
+- Choosing one opens the JV with `sourceVoucherKind=CV`, `sourceVoucherId` and `sourceVoucherNo`. These are the same params as the CA page's "Create JV". The JV's existing workflow copy fills it.
+
+**JV settlement: DV/CV reimbursement and receipt return**
+
+- The DV and CV source step adds "Copy from JV (CA reimbursement)" (`__choose_jv__`).
+  - The picker lists `fetchCashAdvanceSettlementCandidates("REIMBURSEMENT", branch, "DV" | "CV")` with an available amount.
+  - Choosing one opens the DV/CV with `sourceCaNo`, `sourceJvId` and `settlement=reimbursement`, the same as the JV's "Reimbursement" settlement option.
+- The menu adds "Cash Receipt (AR / CR / OR)". It asks the receipt type, then "Copy from JV (CA return)" or "Start blank".
+  - The picker lists `fetchCashAdvanceSettlementCandidates("REFUND", branch, type)`.
+  - Choosing one opens the receipt with `sourceCaNo` and `settlement=refund`, the same as the JV's "Return Fund". The receipt's own auto-copy fills it.
+- A candidate with `blockedReason` stays in the list but the chat explains the reason instead of opening the form.

@@ -1,6 +1,9 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { applyCashAdvanceTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
+import { useSearchParams } from "next/navigation";
+import { applyCashAdvanceAssistantPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAssistantPrefillData";
+import { TakeAiAssistantCashAdvancePrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 
 import { applyCashAdvanceTypeAccount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAccountData";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -795,6 +798,15 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
   }
 
   useCashProcessAssistantPrefill("CA", mode === CashAdvanceActionModes.Add, setValues, applyCashAdvanceTransactionPrefill);
+  // Guided chat handoff (`?assistant=1`): recipient, type, amount, purpose, Project and Responsibility Center.
+  const searchParams = useSearchParams();
+  const isAssistantHandoff = searchParams.get("assistant") === "1";
+  const assistantRequestId = searchParams.get("assistantRequest");
+  useEffect(() => {
+    if (mode !== CashAdvanceActionModes.Add || !isAssistantHandoff) return;
+    const prefill = TakeAiAssistantCashAdvancePrefill();
+    if (prefill) setValues((current) => applyCashAdvanceAssistantPrefill(current, prefill));
+  }, [mode, isAssistantHandoff, assistantRequestId]);
   return {
     isTransactionNumberManual,
     limitSummary,

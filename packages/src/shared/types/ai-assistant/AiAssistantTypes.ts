@@ -80,7 +80,10 @@ export type AiAssistantSuggestedChoice = {
     | "accounts_payable_voucher"
     | "disbursement_voucher"
     | "purchase_journal"
-    | "cash_voucher";
+    | "cash_voucher"
+    | "cash_advance"
+    | "journal_voucher"
+    | "cash_receipt";
   item?: AiAssistantPurchaseRequestItemPrefill;
   party?: {
     id: string;
@@ -97,7 +100,14 @@ export type AiAssistantSuggestedChoice = {
   record?: {
     id: string;
     transactionNo: string;
-    kind: "purchase_request" | "purchase_order" | "accounts_payable_voucher";
+    kind:
+      | "purchase_request"
+      | "purchase_order"
+      | "accounts_payable_voucher"
+      | "cash_advance"
+      | "cash_voucher"
+      | "disbursement_voucher"
+      | "journal_voucher";
   };
 };
 
@@ -191,6 +201,10 @@ export type AiAssistantGuidedProgressFlow = {
   partyName?: string;
   paymentMethod?: string;
   invoiceNo?: string;
+  cashAdvanceTypeName?: string;
+  amount?: number;
+  purpose?: string;
+  receiptType?: string;
 };
 
 export type AiAssistantGuidedStageStatus = "done" | "current" | "todo";
@@ -230,4 +244,18 @@ export type AiAssistantPurchaseJournalPrefill = {
   responsibilityCenterName?: string;
   lines: AiAssistantApvLine[];
   payableAccount: AiAssistantPurchaseJournalPayableAccount;
+};
+
+/** Cash Advance prefill from the chat: Advance Recipient, type, amount, purpose, Project and Responsibility Center. */
+export type AiAssistantCashAdvancePrefill = {
+  partyCode: string;
+  partyName: string;
+  cashAdvanceTypeId?: string;
+  /** The type's default Payment Method, applied the same way as choosing the type in the form. */
+  paymentMethod?: string;
+  amount?: number;
+  purpose?: string;
+  projectCode?: string;
+  projectName?: string;
+  responsibilityCenterName?: string;
 };

@@ -1,4 +1,4 @@
-import { fetchReceiptTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
+import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   officialReceiptControllerCreateV1,
   officialReceiptControllerFindAllV1,
@@ -28,6 +28,7 @@ import type {
   OfficialReceiptRecord,
   OfficialReceiptStatus,
 } from "@gr8books/frontend/products/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
+import { isCashPaymentClassification, toPaymentTypeClassificationLabel } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 export type OfficialReceiptListData = Awaited<ReturnType<typeof officialReceiptControllerFindAllV1>>;
 export type OfficialReceiptNumberSuggestion = { transactionNo: string };
@@ -92,7 +93,7 @@ export async function fetchOfficialReceipt(
 export async function fetchOfficialReceiptNumberSuggestion(
   branchUnitId?: number | null,
 ): Promise<OfficialReceiptNumberSuggestion> {
-  return { transactionNo: await fetchReceiptTransactionNumberPreview("OR", branchUnitId) };
+  return { transactionNo: await fetchTransactionNumberPreview("OR", branchUnitId) };
 }
 
 export async function createOfficialReceipt(
@@ -154,6 +155,9 @@ export function mapApiOfficialReceipt(receipt: OfficialReceiptResponseDto): Offi
 
 function createFormValuesFromApi(receipt: OfficialReceiptResponseDto): OfficialReceiptFormValues {
   return {
+    fundId: receipt.fundId,
+    fundReturnPurpose: receipt.fundReturnPurpose,
+    pcfRfCountSheetId: receipt.pcfRfCountSheetId,
     currency: receipt.currency,
     customerName: receipt.customerName,
     exchangeRate: receipt.exchangeRate.toFixed(4),
@@ -161,6 +165,7 @@ function createFormValuesFromApi(receipt: OfficialReceiptResponseDto): OfficialR
     partyCode: receipt.customerCode,
     paymentType: receipt.paymentType ?? "",
     paymentId: receipt.paymentId ?? "",
+    paymentClassification: toPaymentTypeClassificationLabel(receipt.paymentClassification),
     settlementAccountCode: receipt.journalEntries[0]?.accountCode ?? "",
     settlementAccountTitle: receipt.journalEntries[0]?.accountTitle ?? "",
     fromBank: receipt.fromBank ?? "",
@@ -174,6 +179,7 @@ function createFormValuesFromApi(receipt: OfficialReceiptResponseDto): OfficialR
     receiptDate: receipt.documentDate,
     receiptNo: receipt.receiptNo ?? receipt.transactionNo,
     referenceNo: receipt.referenceNo ?? "",
+    serviceInvoiceId: (receipt as { serviceInvoiceId?: string | null }).serviceInvoiceId ?? undefined,
     remarks: receipt.remarks ?? "",
     status: mapStatusFromApi(receipt.status),
   };
@@ -215,12 +221,14 @@ function createLineEntriesFromApi(receipt: OfficialReceiptResponseDto): Official
     const credit = pairedJournalEntries.reduce((sum, entry) => sum + entry.credit, 0);
 
     return {
-      accountCode: accountEntry?.accountCode ?? "",
-      accountTitle: accountEntry?.accountTitle ?? "",
+      // The line's own saved account wins; older lines fall back to the journal entry.
+      accountId: detail.accountId ?? "",
+      accountCode: detail.accountCode ?? accountEntry?.accountCode ?? "",
+      accountTitle: detail.accountTitle ?? accountEntry?.accountTitle ?? "",
       bankName: receipt.bankName ?? "",
       checkDate: detail.checkDate ?? "",
       checkNo: detail.checkNo ?? "",
-      collectionType: detail.description,
+      collectionType: detail.accountId && detail.description === detail.accountTitle ? "" : detail.description,
       credit: credit.toFixed(2),
       customerName: accountEntry?.partyName ?? receipt.customerName,
       cwtCode: detail.cwtCode ?? accountEntry?.atcCode ?? "WC 160",
@@ -267,6 +275,9 @@ function toApiOfficialReceiptPayload(
   const referenceNo = cleanOptional(syncedValues.referenceNo);
 
   return {
+    fundId: syncedValues.fundId ?? null,
+    fundReturnPurpose: syncedValues.fundReturnPurpose ?? null,
+    pcfRfCountSheetId: syncedValues.pcfRfCountSheetId ?? null,
     billToName: cleanOptional(syncedValues.customerName),
     branchUnitId: branchUnitId ?? undefined,
     currency: currencyCode,
@@ -280,7 +291,11 @@ function toApiOfficialReceiptPayload(
       return {
         cwtCode: cleanOptional(line.cwtCode),
         cwtPercent: toNumber(line.cwtPercent),
-        description: line.collectionType.trim(),
+        // Collection Type is optional when the line carries its own account (e.g. a Cash Advance refund).
+        description: line.collectionType.trim() || line.accountTitle.trim(),
+        accountId: cleanOptional(line.accountId),
+        accountCode: cleanOptional(line.accountCode),
+        accountTitle: cleanOptional(line.accountTitle),
         discountAmount: 0,
         ewtAmount,
         grossAmount: grossReceipt,
@@ -314,9 +329,10 @@ function toApiOfficialReceiptPayload(
     toBank: cleanOptional(syncedValues.toBank),
     toAccountNo: cleanOptional(syncedValues.toAccountNo),
     receivableAccountCode: syncedValues.settlementAccountCode?.trim() || "",
-    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (syncedValues.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
+    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (isCashPaymentClassification(syncedValues.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
+    serviceInvoiceId: syncedValues.fundId || syncedValues.pcfRfCountSheetId ? null : cleanOptional(syncedValues.serviceInvoiceId),
     cashAdvanceRefundNo: syncedValues.cashAdvanceRefundNo || undefined,
     remarks: cleanOptional(syncedValues.remarks),
     transactionNo: cleanOptional(syncedValues.transactionNo || syncedValues.receiptNo),
@@ -347,7 +363,7 @@ function createOfficialReceiptJournalEntries(
     journalEntries.push(
       createJournalEntry({
         accountCode: values.settlementAccountCode?.trim() || "",
-        accountTitle: values.settlementAccountTitle?.trim() || (values.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
+        accountTitle: values.settlementAccountTitle?.trim() || (isCashPaymentClassification(values.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
         credit: 0,
         debit: totalReceived,
         entry,
@@ -457,6 +473,7 @@ function createFormValuesFromRecord(record: OfficialReceiptRecord): OfficialRece
     partyCode: record.partyCode,
     paymentType: record.formValues?.paymentType ?? "",
     paymentId: record.formValues?.paymentId ?? "",
+    paymentClassification: record.formValues?.paymentClassification ?? "",
     bankName: record.formValues?.bankName ?? record.formValues?.lineEntries[0]?.bankName ?? "",
     checkNo: record.formValues?.checkNo ?? record.formValues?.lineEntries[0]?.checkNo ?? "",
     checkDate: record.formValues?.checkDate ?? record.formValues?.lineEntries[0]?.checkDate ?? "",

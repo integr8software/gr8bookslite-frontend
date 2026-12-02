@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export type ModuleDraftEnvelope<TValues> = {
 	createdAt?: number;
@@ -16,6 +17,11 @@ export type UseModuleDraftOptions<TValues> = {
 	branchId?: string | number | null;
 	companyId?: string | number | null;
 	debounceMs?: number;
+	/**
+	 * When false the hook never reads, writes or deletes a stored draft.
+	 * Use it for copy-from / workflow Add pages so source data is never persisted
+	 * under the module's shared Add key (and the user's own draft is not wiped).
+	 */
 	enabled?: boolean;
 	initialValues?: TValues;
 	isDirty?: boolean;
@@ -25,6 +31,11 @@ export type UseModuleDraftOptions<TValues> = {
 	/** Keep an Add-mode draft when leaving the route and restore it on return. */
 	preserveOnNavigation?: boolean;
 	restoreValues?: (draftValues: TValues, currentValues: TValues) => TValues;
+	/**
+	 * Return true to drop a stored draft instead of restoring it, e.g. a legacy draft that holds
+	 * copied source data whose source may have been settled since.
+	 */
+	shouldDiscard?: (draftValues: TValues) => boolean;
 	setValues: (updater: (current: TValues) => TValues) => void;
 	values: TValues;
 };
@@ -129,6 +140,7 @@ export function useModuleDraft<TValues>({
 	restoreOnMount = true,
 	restoreValues,
 	setValues,
+	shouldDiscard,
 	values,
 }: UseModuleDraftOptions<TValues>) {
 	const storeCompanyId = useAppStore((state) => state.activeCompanyId);
@@ -152,6 +164,7 @@ export function useModuleDraft<TValues>({
 	const skipNextSaveRef = useRef(false);
 	const hasShownSaveErrorRef = useRef(false);
 	const saveTimeoutIdRef = useRef<number | null>(null);
+	const suspendedRef = useRef(false);
 	const defaultInitialRef = useRef<TValues | undefined>(initialValues ?? values);
 
 	const cancelPendingSave = useCallback(() => {
@@ -179,6 +192,10 @@ export function useModuleDraft<TValues>({
 	}, [storageKey]);
 
 	const persistDraft = useCallback(() => {
+		if (!enabled || suspendedRef.current) {
+			return;
+		}
+
 		if (isFormClean()) {
 			removeStoredDraft();
 			if (isAddMode && typeof window !== "undefined") {
@@ -210,6 +227,7 @@ export function useModuleDraft<TValues>({
 		}
 		hasShownSaveErrorRef.current = false;
 	}, [
+		enabled,
 		isAddMode,
 		isFormClean,
 		removeStoredDraft,
@@ -303,8 +321,9 @@ export function useModuleDraft<TValues>({
 			}
 
 			if (
-				initialValues !== undefined &&
-				JSON.stringify(draft.values) === JSON.stringify(initialValues)
+				shouldDiscard?.(draft.values) ||
+				(initialValues !== undefined &&
+					JSON.stringify(draft.values) === JSON.stringify(initialValues))
 			) {
 				window.localStorage.removeItem(storageKey);
 				return;
@@ -315,8 +334,8 @@ export function useModuleDraft<TValues>({
 				restoreValues ? restoreValues(draft.values, current) : draft.values,
 			);
 			toast.success("Your unsaved changes have been restored.");
-		} catch {
-			toast.error("Could not recover the saved draft.");
+		} catch (caughtError) {
+			toast.error(getApiErrorMessage(caughtError, "Could not recover the saved draft."));
 		}
 	}, [
 		cancelPendingSave,
@@ -330,11 +349,12 @@ export function useModuleDraft<TValues>({
 		scopeToken,
 		sessionKey,
 		setValues,
+		shouldDiscard,
 		storageKey,
 	]);
 
 	useEffect(() => {
-		if (!enabled || loadedKeyRef.current !== storageKey) {
+		if (!enabled || suspendedRef.current || loadedKeyRef.current !== storageKey) {
 			return;
 		}
 
@@ -357,10 +377,10 @@ export function useModuleDraft<TValues>({
 
 			try {
 				persistDraft();
-			} catch {
+			} catch (caughtError) {
 				if (!hasShownSaveErrorRef.current) {
 					hasShownSaveErrorRef.current = true;
-					toast.error("Could not autosave this draft.");
+					toast.error(getApiErrorMessage(caughtError, "Could not autosave this draft."));
 				}
 			}
 		}, debounceMs);
@@ -394,8 +414,8 @@ export function useModuleDraft<TValues>({
 				}
 			}
 			skipNextSaveRef.current = true;
-		} catch {
-			toast.error("Could not clear the saved draft.");
+		} catch (caughtError) {
+			toast.error(getApiErrorMessage(caughtError, "Could not clear the saved draft."));
 		}
 	}
 
@@ -407,20 +427,30 @@ export function useModuleDraft<TValues>({
 		}
 	}
 
+	/**
+	 * Clear the stored draft and stop autosaving for the rest of this form's
+	 * lifetime. Call it after a successful save that keeps the page open, or when
+	 * Copy From fills the form, so the data is never restored on a later Add.
+	 */
+	function suspend() {
+		suspendedRef.current = true;
+		clearDraft();
+	}
+
 	function saveDraft() {
-		if (!enabled) {
+		if (!enabled || suspendedRef.current) {
 			return;
 		}
 
 		try {
 			cancelPendingSave();
 			persistDraft();
-		} catch {
-			toast.error("Could not autosave this draft.");
+		} catch (caughtError) {
+			toast.error(getApiErrorMessage(caughtError, "Could not autosave this draft."));
 		}
 	}
 
-	return { clearDraft, discardDraft, saveDraft };
+	return { clearDraft, discardDraft, saveDraft, suspend };
 }
 
 export function createModuleDraftKey({

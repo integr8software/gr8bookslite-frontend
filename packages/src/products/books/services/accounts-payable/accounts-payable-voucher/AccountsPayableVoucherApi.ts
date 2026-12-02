@@ -36,6 +36,8 @@ type ApiAccountsPayableVoucherPayableType = string;
 
 type ApiAccountsPayableVoucherDetails = {
   amount: number | string | null;
+  grossAmount?: number | string | null;
+  purchaseOrderEntryId?: string | null;
   branchUnitId?: number | null;
   companyId?: number | null;
   currencyCode?: string | null;
@@ -109,6 +111,7 @@ type ApiAccountsPayableVoucher = {
   termId?: string | null;
   terms?: string | null;
   referenceNo?: string | null;
+  purchaseOrderId?: string | null;
   creditAccountId?: string | null;
   creditAccountCode: string;
   creditAccountTitle: string;
@@ -521,6 +524,7 @@ function mapApiAccountsPayableVoucher(voucher: ApiAccountsPayableVoucher): Accou
     responsibilityCenterId: voucher.responsibilityCenterId ?? undefined,
     responsibilityCenter: voucher.responsibilityCenter ?? "",
     referenceNo: voucher.referenceNo ?? "",
+    purchaseOrderId: voucher.purchaseOrderId ?? undefined,
     remarks,
     status: mapStatusFromApi(voucher.status),
     termId: voucher.termId ?? "",
@@ -532,13 +536,20 @@ function mapApiAccountsPayableVoucher(voucher: ApiAccountsPayableVoucher): Accou
 
 function mapApiAccountsPayableVoucherDetails(detail: ApiAccountsPayableVoucherDetails, remarks = "") {
   return {
-    amount: toNumber(detail.amount),
+    // amount is the entered Amount and grossAmount the computed gross; older records only stored the gross in amount.
+    amount: toNumber(detail.grossAmount ?? detail.amount),
     branchUnitId: detail.branchUnitId ?? undefined,
     companyId: detail.companyId ?? undefined,
     currencyCode: detail.currencyCode ?? undefined,
     atc: detail.atc ?? "",
     atcTreatment: (detail.atcTreatment as "Inclusive" | "Gross Up" | "None") ?? "None",
-    enteredAmount: detail.atcTreatment === "Gross Up" ? toNumber(detail.totalAmountDue) : toNumber(detail.amount),
+    enteredAmount:
+      detail.grossAmount != null
+        ? toNumber(detail.amount)
+        : detail.atcTreatment === "Gross Up"
+          ? toNumber(detail.totalAmountDue)
+          : toNumber(detail.amount),
+    purchaseOrderEntryId: detail.purchaseOrderEntryId ?? undefined,
     atcAmount: toNumber(detail.atcAmount),
     atcPercent: toNumber(detail.atcPercent),
     exchangeRate: toExchangeRate(detail.exchangeRate),
@@ -608,7 +619,10 @@ function toApiAccountsPayableVoucherPayload(
     creditAccountTitle: values.creditAccountTitle.trim(),
     currency: currencyCode,
     details: values.expenseLines.filter(accountsPayableVoucherExpenseLineHasPayloadData).map((line, index) => ({
-      amount: toNumber(line.amount),
+      // amount is the entered Amount; grossAmount is computed from it by the EWT treatment.
+      amount: toNumber(line.enteredAmount ?? line.amount),
+      grossAmount: toNumber(line.amount),
+      purchaseOrderEntryId: cleanOptional(line.purchaseOrderEntryId),
       currencyCode: cleanOptional(line.currencyCode) ?? currencyCode,
       atc: cleanOptional(line.atc),
       atcTreatment: line.atcTreatment ?? "None",
@@ -666,6 +680,7 @@ function toApiAccountsPayableVoucherPayload(
     responsibilityCenterId: cleanOptionalPositiveIntegerId(values.responsibilityCenterId),
     responsibilityCenter: cleanOptional(values.responsibilityCenter),
     referenceNo: cleanOptional(values.referenceNo),
+    purchaseOrderId: cleanOptional(values.purchaseOrderId),
     remarks,
     termId: values.termId.trim(),
     terms: cleanOptional(values.terms),

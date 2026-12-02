@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import type { CashAdvanceProcessState } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceVoucherSummaryTypes";
 import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { createCashAdvanceWorkflowStages } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
-import { getCashAdvanceProcessStage } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceProcessData";
+import { createCashAdvanceAdditionalReleaseReferences, createCashAdvanceLoadingSteps, getCashAdvanceProcessStage, getCashAdvanceRemainingReleaseAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceProcessData";
 import { useCashAdvanceProcessTracker } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceProcessTracker";
-import type { CashAdvanceProcessTrackerProps } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceProcessTypes";
+import type { CashAdvanceProcessSource, CashAdvanceProcessTrackerProps } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceProcessTypes";
 import { ModuleTransactionTracker, type ModuleTransactionTrackerStep } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 
 export type CashAdvanceSettlementOption = { code: "DV" | "CV" | "AR" | "CR" | "OR"; label: string; onSelect: () => void };
@@ -31,7 +31,8 @@ function CashAdvanceProcessTrackerWithQueries(props: CashAdvanceProcessTrackerVi
 function CashAdvanceProcessTrackerView({ tracker, ...props }: CashAdvanceProcessTrackerViewProps & { tracker: CashAdvanceProcessState }) {
   const selectorId = useId();
   const router = useRouter();
-  if (tracker.isLoadingSources) return <p role="status" className="text-sm">Loading transaction workflow…</p>;
+  // Only a known Cash Advance flow (copied CA sources) shows the CA step frame; otherwise keep the page's own fallback.
+  if (tracker.isLoadingSources) return props.copiedSources?.length ? <CashAdvanceLoadingTracker documentType={props.documentType} documentNo={props.documentNo} /> : (props.fallback ?? null);
   if (props.copiedSources === undefined && tracker.sourceQuery.isError && !tracker.sourceQuery.data) return <p role="alert" className="text-sm">Could not load transaction workflow. <button type="button" className="underline" onClick={() => void tracker.sourceQuery.refetch()}>Retry</button></p>;
   if (!tracker.source) return props.fallback ?? null;
   const selector = tracker.sources.length > 1 ? <label htmlFor={selectorId} className="flex flex-wrap items-center gap-3 text-sm font-semibold text-darknavy">Cash Advance
@@ -39,14 +40,24 @@ function CashAdvanceProcessTrackerView({ tracker, ...props }: CashAdvanceProcess
       {tracker.sources.map((source) => <option key={source.id} value={source.id}>{source.no || `Cash Advance #${source.id}`}</option>)}
     </select>
   </label> : null;
-  if (!tracker.summary.data) return <div className="grid gap-2">{selector}{tracker.summary.isError ? <p role="alert" className="text-sm">Could not load Cash Advance workflow. <button type="button" className="underline" onClick={() => void tracker.summary.refetch()}>Retry</button></p> : <p role="status" className="text-sm">Loading Cash Advance workflow…</p>}</div>;
+  if (!tracker.summary.data) return <div className="grid gap-2">{selector}{tracker.summary.isError ? <p role="alert" className="text-sm">Could not load Cash Advance workflow. <button type="button" className="underline" onClick={() => void tracker.summary.refetch()}>Retry</button></p> : <CashAdvanceLoadingTracker documentType={props.documentType} documentNo={props.documentNo} role={tracker.source.role} />}</div>;
   const summary = tracker.summary.data;
   const currentStage = getCashAdvanceProcessStage(tracker.source.role);
   const isNew = !props.documentId || props.copiedSources !== undefined && !(props.documentType === "JV"
     ? summary.journalVouchers.some((journal) => journal.id === props.documentId)
-    : [...summary.documents, ...summary.pendingReleaseDocuments].some((document) => document.type === props.documentType && document.documentId === props.documentId));
+    : [...summary.documents, ...summary.pendingReleaseDocuments, ...(summary.awaitingCheckReleaseDocuments ?? [])].some((document) => document.type === props.documentType && document.documentId === props.documentId));
   const outcome = props.pendingOutcome ?? summary.outcome;
   const { onCreateJournal, settlementOptions } = props;
+  // A saved release voucher offers the next release until the Cash Advance is fully released.
+  const additionalReleases = currentStage === "RELEASE" && !isNew
+    ? createCashAdvanceAdditionalReleaseReferences({
+        amount: getCashAdvanceRemainingReleaseAmount(summary),
+        sourceCaNo: summary.transactionNo || tracker.source.no,
+        currency: summary.currencyCode,
+        canCreateCv: summary.permissions.canCreateCv,
+        canCreateDv: summary.permissions.canCreateDv,
+      })
+    : [];
   const steps: ModuleTransactionTrackerStep[] = [
     { code: "CA", label: "Cash Advance", documentNo: summary.transactionNo || tracker.source.no, href: getCashAdvanceViewLink(tracker.source.id) },
     ...createCashAdvanceWorkflowStages(summary, props.pendingOutcome)
@@ -59,6 +70,9 @@ function CashAdvanceProcessTrackerView({ tracker, ...props }: CashAdvanceProcess
         if (stage.code === "LIQUIDATION" && stage.code !== currentStage && stage.references.length === 0) return [{ code: "JV", label: "Journal Voucher" }];
         if (stage.code === "SETTLEMENT" && stage.code !== currentStage && stage.references.length === 0 && settlementOptions?.length) {
           return settlementOptions.map((option, index) => ({ code: option.code, documentNo: option.code, label: option.label, alternativeToPrevious: index > 0 }));
+        }
+        if (stage.code === "RELEASE" && additionalReleases.length) {
+          return [{ ...stage, references: [...stage.references, ...additionalReleases], referenceMenuLabel: "View releases or create another release" }];
         }
         return [stage];
       }),
@@ -80,6 +94,16 @@ function CashAdvanceProcessTrackerView({ tracker, ...props }: CashAdvanceProcess
       if (step.href) router.push(step.href);
     } : undefined}
   /></div>;
+}
+
+/** Same frame as the loaded tracker, without document links, while the workflow loads. */
+function CashAdvanceLoadingTracker({ documentType, documentNo, role }: { documentType: CashAdvanceProcessTrackerProps["documentType"]; documentNo?: string; role?: CashAdvanceProcessSource["role"] }) {
+  const loading = createCashAdvanceLoadingSteps(documentType, documentNo, role);
+  return (
+    <div role="status" aria-label="Loading Cash Advance workflow" aria-busy="true">
+      <ModuleTransactionTracker label="Cash advance workflow" currentStep={loading.currentStep} steps={loading.steps} />
+    </div>
+  );
 }
 
 const processDocumentLabels: Record<CashAdvanceProcessTrackerProps["documentType"], string> = {

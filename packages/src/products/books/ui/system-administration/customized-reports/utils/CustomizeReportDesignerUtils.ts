@@ -13,8 +13,12 @@ import {
   PurchaseOrderCustomizeReportTableSetup,
   ReceiptCustomizeReportModuleIds,
   CustomizeReportStorageKey,
+  isPcfRfCountSheetReportId,
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportData";
-import { createCountSheetReportData } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CountSheetStandardDocumentPreset";
+import {
+  createPcfRfCountSheetSampleReportData,
+  getPcfRfCountSheetReportFundType,
+} from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PcfRfCountSheetStandardDocumentPreset";
 import type {
   AlignmentGuide,
   ReportElementBounds,
@@ -491,10 +495,10 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
     };
   }
 
-  if (report.moduleCode === "CS" || report.id === "cash-disbursement-count-sheet" || report.id === "cash-disbursement-petty-cash-count-sheet") {
+  if (isPcfRfCountSheetReportId(report.id)) {
     return {
       ...data,
-      ...createCountSheetReportData(),
+      ...createPcfRfCountSheetSampleReportData(getPcfRfCountSheetReportFundType(report.id)),
     };
   }
 

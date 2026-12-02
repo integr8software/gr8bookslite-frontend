@@ -27,12 +27,19 @@ import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { useCashAdvanceOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceOverviewApproval";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
+import { CashAdvanceLimitExceptionPanel } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceLimitExceptionPanel";
 
 export function CashAdvanceActionHeader({
   approval,
-  availabilityWarning,
+  limitWarning,
+  onAcknowledgeOverLimit,
+  limitAcknowledgement,
+  onConfirmLimitAcknowledgement,
+  onDismissLimitAcknowledgement,
   mode,
   hasApprovalSetup,
+  amount = 0,
   hasDiscardableChanges,
   isSubmitting,
   onBack,
@@ -46,9 +53,17 @@ export function CashAdvanceActionHeader({
   record,
 }: {
   approval: ReturnType<typeof useCashAdvanceOverviewApproval>;
-  availabilityWarning?: string | null;
+  /** Over-limit warning under the allow-with-warning policy; the submitter must confirm it. */
+  limitWarning?: string | null;
+  onAcknowledgeOverLimit?: () => void;
+  /** Warning returned by the backend when it needs confirmation (e.g. balances changed). */
+  limitAcknowledgement?: string | null;
+  onConfirmLimitAcknowledgement?: () => Promise<void>;
+  onDismissLimitAcknowledgement?: () => void;
   mode: CashAdvanceActionMode;
   hasApprovalSetup?: boolean;
+  /** Amount the approval rule is matched against for the save confirmation. */
+  amount?: number;
   hasDiscardableChanges: boolean;
   isSubmitting?: boolean;
   onBack?: () => void;
@@ -62,12 +77,16 @@ export function CashAdvanceActionHeader({
   record: CashAdvanceRecord | null;
 }) {
   const [submitConfirmation, setSubmitConfirmation] = useState<CashAdvanceSubmitConfirmationAction | null>(null);
-  const [isAvailabilityWarningOpen, setIsAvailabilityWarningOpen] = useState(false);
+  const [isLimitWarningOpen, setIsLimitWarningOpen] = useState(false);
+  const [isLimitExceptionAcknowledged, setIsLimitExceptionAcknowledged] = useState(false);
   const [statusToConfirm, setStatusToConfirm] = useState<CashAdvanceStatus | null>(null);
   const [disapprovalReason, setDisapprovalReason] = useState("");
   const recordLabel = record?.transNo ?? "this cash advance";
   const statusDialogCopy = statusToConfirm ? getCashAdvanceStatusDialogCopy(statusToConfirm, recordLabel, record?.status) : null;
   const isSaveAction = mode === "add";
+  // Approving a Cash Advance submitted above a limit requires the approver's acknowledgement.
+  const requiresLimitExceptionAcknowledgement =
+    statusToConfirm === CashAdvanceStatuses.Saved && record?.status === CashAdvanceStatuses.ForApproval && record.limitEvaluation?.flagged === true;
   const title =
     mode === "add" ? (
       "Add Cash Advance"
@@ -80,13 +99,17 @@ export function CashAdvanceActionHeader({
       </span>
     );
 
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "CA", amount, enabled: submitConfirmation === "save", documentLabel: "cash advance", completedVerb: "post",
+  });
+
   const handleSaveClick = () => {
     const targetStatus = hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved;
     if (onValidate && !onValidate(targetStatus)) {
       return;
     }
-    if (availabilityWarning) {
-      setIsAvailabilityWarningOpen(true);
+    if (limitWarning) {
+      setIsLimitWarningOpen(true);
       return;
     }
     setSubmitConfirmation("save");
@@ -161,11 +184,11 @@ export function CashAdvanceActionHeader({
           }
           description={
             submitConfirmation === "save"
-              ? mode === "add"
+              ? approvalMessage ?? (mode === "add"
                 ? hasApprovalSetup
                   ? "Are you sure you want to save this cash advance for approval?"
                   : "Are you sure you want to save this cash advance?"
-                : "Are you sure you want to update this cash advance?"
+                : "Are you sure you want to update this cash advance?")
               : "Are you sure you want to save this cash advance as draft?"
           }
           confirmLabel={
@@ -192,19 +215,33 @@ export function CashAdvanceActionHeader({
         />
       ) : null}
 
-      {isAvailabilityWarningOpen ? (
+      {isLimitWarningOpen ? (
         <AppDialog
           isOpen
-          title="Cash Advance Balance Warning"
-          description={`${availabilityWarning ?? ""} Do you still want to proceed with saving?`}
-          confirmLabel="Proceed"
+          title="Cash Advance Limit Warning"
+          description={`${limitWarning ?? ""} Do you want to submit it for approval?`}
+          confirmLabel="Submit with Warning"
           cancelLabel="Cancel"
           tone="warning"
           onConfirm={() => {
-            setIsAvailabilityWarningOpen(false);
+            setIsLimitWarningOpen(false);
+            onAcknowledgeOverLimit?.();
             setSubmitConfirmation("save");
           }}
-          onCancel={() => setIsAvailabilityWarningOpen(false)}
+          onCancel={() => setIsLimitWarningOpen(false)}
+        />
+      ) : null}
+
+      {limitAcknowledgement ? (
+        <AppDialog
+          isOpen
+          title="Cash Advance Limit Warning"
+          description={`${limitAcknowledgement} Do you want to submit it for approval?`}
+          confirmLabel="Submit with Warning"
+          cancelLabel="Cancel"
+          tone="warning"
+          onConfirm={() => void onConfirmLimitAcknowledgement?.()}
+          onCancel={() => onDismissLimitAcknowledgement?.()}
         />
       ) : null}
 
@@ -219,12 +256,27 @@ export function CashAdvanceActionHeader({
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
           isConfirmDisabled={
+            (requiresLimitExceptionAcknowledgement && !isLimitExceptionAcknowledged) ||
             (statusToConfirm === CashAdvanceStatuses.Disapproved && !disapprovalReason.trim()) ||
             (statusToConfirm === CashAdvanceStatuses.Saved && Boolean(approval.error || approval.isLoading))
           }
           isPending={approval.isPending}
           content={
             <>
+              {requiresLimitExceptionAcknowledgement && record?.limitEvaluation ? (
+                <div className="mb-3 grid gap-2 text-left">
+                  <CashAdvanceLimitExceptionPanel evaluation={record.limitEvaluation} showStatus />
+                  <label className="flex items-start gap-2 text-sm text-darknavy">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 accent-darknavy"
+                      checked={isLimitExceptionAcknowledged}
+                      onChange={(event) => setIsLimitExceptionAcknowledged(event.target.checked)}
+                    />
+                    <span>I reviewed the Cash Advance limit exception and approve it.</span>
+                  </label>
+                </div>
+              ) : null}
               {statusToConfirm === CashAdvanceStatuses.Saved && approval.canSetApprovedAmount && approval.error ? (
                 <p role="alert" className="mb-3 text-sm text-coralpink">{approval.error} Review the Approved Amounts in the List of Cash Advances.</p>
               ) : null}
@@ -249,18 +301,20 @@ export function CashAdvanceActionHeader({
             const targetStatus = statusToConfirm;
             const reason = disapprovalReason.trim();
             if (record?.status === CashAdvanceStatuses.ForApproval && (targetStatus === CashAdvanceStatuses.Saved || targetStatus === CashAdvanceStatuses.Disapproved)) {
-              if (!(await approval.decide(targetStatus === CashAdvanceStatuses.Saved ? "approve" : "disapprove", reason))) return;
+              if (!(await approval.decide(targetStatus === CashAdvanceStatuses.Saved ? "approve" : "disapprove", reason, isLimitExceptionAcknowledged))) return;
               await onApprovalDecided?.();
             } else {
               await onUpdateStatus(targetStatus, reason);
             }
             setStatusToConfirm(null);
             setDisapprovalReason("");
+            setIsLimitExceptionAcknowledged(false);
             approval.resetApprovedAmount();
           }}
           onCancel={() => {
             setStatusToConfirm(null);
             setDisapprovalReason("");
+            setIsLimitExceptionAcknowledged(false);
           }}
         />
       ) : null}

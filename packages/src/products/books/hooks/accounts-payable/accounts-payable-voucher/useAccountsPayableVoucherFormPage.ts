@@ -20,7 +20,14 @@ import {
   syncAccountsPayableVoucherExpenseTaxAmounts,
   updateAccountsPayableVoucherFromForm,
 } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
-import { createAccountsPayableVoucherPurchaseOrderLines } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherPurchaseOrderData";
+import { createAccountsPayableVoucherAssistantExpenseLines } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherAssistantPrefillData";
+import { TakeAiAssistantTransactionPrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
+import {
+  createAccountsPayableVoucherPurchaseOrderLines,
+  createPurchaseOrderItemInventoryAccountResolver,
+} from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherPurchaseOrderData";
+import { fetchItemCategoryOptions } from "@gr8books/frontend/products/books/services/item-management/item-category/ItemCategoryApi";
+import { fetchItems } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementApi";
 import {
   buildJournalVoucherCopyFromRecords,
 } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
@@ -100,6 +107,7 @@ import {
   shouldSyncGeneratedAccountingForHeaderField,
   syncAccountsPayableVoucherWithGeneratedAccountingEntries,
 } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherFormStateData";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useAccountsPayableVoucherFormPage() {
   const router = useRouter();
@@ -115,6 +123,15 @@ export function useAccountsPayableVoucherFormPage() {
   const recordId = params.recordId;
   const sourcePurchaseOrderId = searchParams.get("sourcePurchaseOrderId") ?? "";
   const autoCopiedPurchaseOrderIdRef = useRef<string | null>(null);
+  const assistantRequestId = searchParams.get("assistantRequest");
+  const appliedAssistantRequestIdRef = useRef<string | null>(null);
+  // Party / Project chosen in the AI assistant; the form controller applies them through its own selection logic.
+  const [assistantHeaderPrefill, setAssistantHeaderPrefill] = useState<{
+    partyCode: string;
+    partyName: string;
+    projectCode: string;
+    projectName: string;
+  } | null>(null);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const {
@@ -262,6 +279,24 @@ export function useAccountsPayableVoucherFormPage() {
   const purchaseOrderTotalsById = useMemo(
     () => new Map(purchaseOrders.map((order) => [order.id, getPurchaseOrderTotals(order).netAmount])),
     [purchaseOrders],
+  );
+  const purchaseOrderReferences = useMemo(
+    () =>
+      new Set(
+        purchaseOrders.flatMap((order) => [normalizePurchaseOrderReference(order.transNo), normalizePurchaseOrderReference(order.id)]).filter(Boolean),
+      ),
+    [purchaseOrders],
+  );
+  // Lines copied from a Purchase Order keep the item's Inventory Account; users cannot change it.
+  function isExpenseLineAccountLocked(line: AccountsPayableVoucherExpenseLine) {
+    const reference = normalizePurchaseOrderReference(line.referenceNo ?? "");
+    return Boolean(reference) && purchaseOrderReferences.has(reference);
+  }
+  // Copy From is hidden once the voucher references a Purchase Order (copied now or on the saved draft).
+  const isCopyFromApplied = purchaseOrders.some(
+    (order) =>
+      usedByCurrentPurchaseOrderReferences.has(normalizePurchaseOrderReference(order.transNo)) ||
+      usedByCurrentPurchaseOrderReferences.has(normalizePurchaseOrderReference(order.id)),
   );
   const currentPartyName = values.partyName.trim().toLowerCase();
   const purchaseOrderCopyRecords = useMemo<AppCopyFromRecord[]>(
@@ -516,13 +551,13 @@ export function useAccountsPayableVoucherFormPage() {
         ...current,
         exchangeRate: normalizeExchangeRate(exchangeRate),
       }));
-    } catch {
+    } catch (caughtError) {
       if (exchangeRateRequestIdRef.current === requestId) {
         setErrors((current) => ({
           ...current,
           exchangeRate: "Could not load the exchange rate.",
         }));
-        toast.error("Could not load the exchange rate for the selected currency.");
+        toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
       }
     } finally {
       if (exchangeRateRequestIdRef.current === requestId) {
@@ -559,8 +594,8 @@ export function useAccountsPayableVoucherFormPage() {
 
     try {
       selectedOrders = await Promise.all(selectedOrders.map((record) => fetchPurchaseOrder(record.id)));
-    } catch {
-      toast.error("Could not load the latest purchase order details. Please try copying it again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load the latest purchase order details. Please try copying it again."));
       return;
     }
 
@@ -607,15 +642,19 @@ export function useAccountsPayableVoucherFormPage() {
 
     let expenseAccounts;
     let payableOptions;
+    let inventoryAccountFor;
     try {
-      const [expenseResult, payableResult] = await Promise.all([
+      const [expenseResult, payableResult, itemRecords, itemCategories] = await Promise.all([
         postingAccountOptionsQuery.data ?? postingAccountOptionsQuery.refetch({ throwOnError: true }).then((result) => result.data),
         payableAccountOptionsQuery.data ?? payableAccountOptionsQuery.refetch({ throwOnError: true }).then((result) => result.data),
+        fetchItems(),
+        fetchItemCategoryOptions(),
       ]);
       expenseAccounts = expenseResult ?? [];
       payableOptions = payableResult;
-    } catch {
-      toast.error("Could not load payable accounts. Try copying the purchase order again.");
+      inventoryAccountFor = createPurchaseOrderItemInventoryAccountResolver(itemRecords, itemCategories);
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load payable or item inventory accounts. Try copying the purchase order again."));
       return;
     }
     const party = partyRecords.find((record) => record.id === order.partyId || record.partyCodeNo === order.vceCode);
@@ -639,7 +678,12 @@ export function useAccountsPayableVoucherFormPage() {
     ];
     const payableAccount = party?.defaultPayableAccount ? findModuleChartAccount(party.defaultPayableAccount, payableAccounts) : undefined;
     const copiedExpenseLines = selectedOrders.flatMap((selectedOrder) => {
-      const lines = createAccountsPayableVoucherPurchaseOrderLines(selectedOrder, expenseAccounts, taxAccountingContext.taxCodes);
+      const lines = createAccountsPayableVoucherPurchaseOrderLines(
+        selectedOrder,
+        expenseAccounts,
+        taxAccountingContext.taxCodes,
+        inventoryAccountFor,
+      );
       const orderPayable = getPurchaseOrderTotals(selectedOrder).netAmount;
       const consumedAmount = usedByOtherPurchaseOrderAmounts.get(normalizePurchaseOrderReference(selectedOrder.transNo)) ?? 0;
       const remainingAmount = Math.max(0, Math.round((orderPayable - consumedAmount) * 100) / 100);
@@ -667,6 +711,7 @@ export function useAccountsPayableVoucherFormPage() {
         responsibilityCenter: copiedExpenseLines[0]?.responsibilityCenter || current.responsibilityCenter,
         responsibilityCenterId: copiedExpenseLines[0]?.responsibilityCenterId || current.responsibilityCenterId,
         referenceNo: order.prNo || order.transNo,
+        purchaseOrderId: order.id,
         remarks: order.remarks || current.remarks,
         termId: resolvedTermId,
         dueDate: calculateAccountsPayableVoucherDueDate(
@@ -749,6 +794,46 @@ export function useAccountsPayableVoucherFormPage() {
     router,
     searchParams,
     sourcePurchaseOrderId,
+  ]);
+
+  // Expense lines collected in the AI assistant (Account / Allocation, Particulars, Gross Amount), applied once per request.
+  useEffect(() => {
+    if (
+      mode !== AccountsPayableVoucherAddMode ||
+      isReadonly ||
+      sourcePurchaseOrderId ||
+      searchParams.get("assistant") !== "1" ||
+      appliedAssistantRequestIdRef.current === assistantRequestId ||
+      taxCodesQuery.isLoading ||
+      postingAccountOptionsQuery.isLoading
+    ) {
+      return;
+    }
+
+    appliedAssistantRequestIdRef.current = assistantRequestId;
+    const prefill = TakeAiAssistantTransactionPrefill("APV");
+    if (prefill?.partyCode || prefill?.projectName) {
+      setAssistantHeaderPrefill({
+        partyCode: prefill.partyCode ?? "",
+        partyName: prefill.partyName ?? "",
+        projectCode: prefill.projectCode ?? "",
+        projectName: prefill.projectName ?? "",
+      });
+    }
+    const expenseLines = createAccountsPayableVoucherAssistantExpenseLines(prefill?.expenseLines ?? []);
+    if (expenseLines.length === 0) return;
+
+    setValues((current) => syncAccountsPayableVoucherWithGeneratedAccountingEntries({ ...current, expenseLines }, taxAccountingContext));
+    setErrors({});
+  }, [
+    assistantRequestId,
+    isReadonly,
+    mode,
+    postingAccountOptionsQuery.isLoading,
+    searchParams,
+    sourcePurchaseOrderId,
+    taxAccountingContext,
+    taxCodesQuery.isLoading,
   ]);
 
   function copyFromJournalVouchers(selectedRecords: JournalVoucherCopyFromCandidate[]) {
@@ -1209,9 +1294,9 @@ export function useAccountsPayableVoucherFormPage() {
     }
   }
 
-  async function saveForWorkflow(): Promise<{ id: string; transactionNo: string } | undefined> {
+  async function saveForWorkflow(): Promise<{ id: string; status: string; transactionNo: string } | undefined> {
     if (isReadonly) {
-      return existingRecord ? { id: existingRecord.id, transactionNo: existingRecord.transactionNo } : undefined;
+      return existingRecord ? { id: existingRecord.id, status: existingRecord.status, transactionNo: existingRecord.transactionNo } : undefined;
     }
 
     const submitValues = syncAccountsPayableVoucherWithGeneratedAccountingEntries(values, taxAccountingContext);
@@ -1237,7 +1322,7 @@ export function useAccountsPayableVoucherFormPage() {
 
       setValues({ ...submitValues, transactionNo: savedRecord.transactionNo });
       setPendingSaveValues(null);
-      return { id: savedRecord.id, transactionNo: savedRecord.transactionNo };
+      return { id: savedRecord.id, status: savedRecord.status, transactionNo: savedRecord.transactionNo };
     } catch {
       return undefined;
     }
@@ -1334,6 +1419,7 @@ export function useAccountsPayableVoucherFormPage() {
     isCancelDialogOpen,
     isExchangeRateLoading,
     isExpenseDetailsReadonly,
+    isExpenseLineAccountLocked,
     isMutating,
     isRecordLoading: recordQuery.isLoading,
     isReadonly,
@@ -1343,6 +1429,9 @@ export function useAccountsPayableVoucherFormPage() {
     moveExpenseLine,
     needsRecord: mode === AccountsPayableVoucherEditMode || mode === AccountsPayableVoucherViewMode,
     sourcePurchaseOrderId,
+    isCopyFromApplied,
+    assistantHeaderPrefill,
+    clearAssistantHeaderPrefill: () => setAssistantHeaderPrefill(null),
     workflowPurchaseOrderId: workflowPurchaseOrder?.id || sourcePurchaseOrderId || workflowPurchaseOrderId,
     workflowPurchaseOrderNo:
       workflowPurchaseOrder?.transNo ||

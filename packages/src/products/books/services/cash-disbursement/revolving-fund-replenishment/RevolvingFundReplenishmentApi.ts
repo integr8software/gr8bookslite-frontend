@@ -59,6 +59,9 @@ export type RevolvingFundReplenishmentCopyFromCandidate = {
     amount: number;
     disburseAmount: number;
     disbursementType?: string | null;
+    /** Stored line account; for a historical fund opening voucher it is the fund account (no expense type). */
+    accountCodeSnapshot?: string | null;
+    accountTitleSnapshot?: string | null;
     atcAmount: number;
     atcCode?: string | null;
     atcTreatment?: "Inclusive" | "Gross Up" | "None";
@@ -125,9 +128,9 @@ type MappedRevolvingFundReplenishmentListResponse = Omit<RevolvingFundReplenishm
 export const StatusFromApi: Record<string, RevolvingFundReplenishmentStatus> = {
   DRAFT: RevolvingFundReplenishmentStatuses.Draft,
   FOR_APPROVAL: "For Approval",
-  APPROVED: RevolvingFundReplenishmentStatuses.Saved,
-  POSTED: RevolvingFundReplenishmentStatuses.Saved,
-  SAVED: RevolvingFundReplenishmentStatuses.Saved,
+  APPROVED: RevolvingFundReplenishmentStatuses.Approved,
+  POSTED: RevolvingFundReplenishmentStatuses.Approved,
+  SAVED: RevolvingFundReplenishmentStatuses.Approved,
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
   CLOSED: "Closed",
@@ -136,7 +139,7 @@ export const StatusFromApi: Record<string, RevolvingFundReplenishmentStatus> = {
 export const StatusToApi: Record<RevolvingFundReplenishmentStatus, string> = {
   Draft: "DRAFT",
   "For Approval": "FOR_APPROVAL",
-  Saved: "SAVED",
+  Approved: "APPROVED",
   Disapproved: "DISAPPROVED",
   Cancelled: "CANCELLED",
   Closed: "CLOSED",
@@ -249,6 +252,9 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
   const entries = Array.from(entriesByRevolvingFundNo.values());
 
   const formValues: RevolvingFundReplenishmentFormValues = {
+    fundId: dto.fundId ?? "",
+    fundCode: dto.fundCode ?? "",
+    fundName: dto.fundName ?? "",
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     status: StatusFromApi[dto.status] ?? RevolvingFundReplenishmentStatuses.Draft,
@@ -275,6 +281,10 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
 
   return {
     id: dto.id,
+    fundId: dto.fundId ?? "",
+    fundCode: dto.fundCode ?? "",
+    fundName: dto.fundName ?? "",
+    closedAt: dto.closedAt ?? null,
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     partyCode: dto.partyCodeSnapshot ?? dto.partyCode ?? "",
@@ -379,6 +389,7 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(values: Revol
     partyName: values.partyName,
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
+    fundId: values.fundId || undefined,
     projectId: values.projectId || undefined,
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,

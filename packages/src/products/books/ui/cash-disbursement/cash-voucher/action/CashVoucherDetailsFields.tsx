@@ -22,6 +22,7 @@ export function CashVoucherDetailsFields({
   errors,
   isExchangeRateLoading,
   isReadonly,
+  isTransactionNumberReadonly,
   onOpenPartyNameDrawer,
   onOpenProjectNameDrawer,
   onCurrencyChange,
@@ -108,7 +109,7 @@ export function CashVoucherDetailsFields({
         <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
           <TransactionTextField compact
             value={values.voucherNo}
-            isReadonly
+            isReadonly={isTransactionNumberReadonly}
             isRequired
             label="CV No."
             error={errors.voucherNo}

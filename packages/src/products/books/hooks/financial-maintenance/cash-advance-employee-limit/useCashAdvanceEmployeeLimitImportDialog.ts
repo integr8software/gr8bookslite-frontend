@@ -7,6 +7,7 @@ import type { EmployeeCashAdvanceLimit } from "@gr8books/frontend/products/books
 import type { EmployeeLimitImport } from "@gr8books/frontend/products/books/types/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitTypes";
 import { validateEmployeeLimitImportRows } from "@gr8books/frontend/products/books/validations/financial-maintenance/cash-advance-employee-limit/CashAdvanceEmployeeLimitImportValidation";
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useCashAdvanceEmployeeLimitImportDialog({
   employees,
@@ -36,7 +37,7 @@ export function useCashAdvanceEmployeeLimitImportDialog({
     try {
       setText(await readCashAdvanceEmployeeLimitImportFile(file));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not read the selected file.");
+      setError(getApiErrorMessage(cause, "Could not read the selected file."));
     } finally {
       setIsParsing(false);
     }
@@ -50,7 +51,7 @@ export function useCashAdvanceEmployeeLimitImportDialog({
       await onImport(validRows.map((row) => row.value));
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not import employee limits.");
+      setError(getApiErrorMessage(cause, "Could not import employee limits."));
     } finally {
       setIsImporting(false);
     }

@@ -33,6 +33,7 @@ import type {
   BankReconciliationTabKey,
 } from "@gr8books/frontend/products/books/types/cash-receipt/bank-reconciliation/BankReconciliationTypes";
 import { validateBankReconciliationForm } from "@gr8books/frontend/products/books/validations/cash-receipt/bank-reconciliation/BankReconciliationValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useBankReconciliationFormPage() {
   const router = useRouter();
@@ -235,8 +236,8 @@ export function useBankReconciliationFormPage() {
       toast.success(
         `Smart Recon: Automatically cleared ${result.clearedCount} matched transaction(s).`,
       );
-    } catch {
-      toast.error("Failed to parse statement file.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Failed to parse statement file."));
     } finally {
       setIsUploading(false);
     }

@@ -1,4 +1,8 @@
 "use client";
+import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDocumentCopyFrom";
+import { useFundDebitSettlement } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDebitSettlement";
+import { FundReturnCopySource, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
+
 
 import type { CollectionReceiptModuleConfig } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 
@@ -46,7 +50,7 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { CollectionReceiptActionHeader } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptActionHeader";
 import { CollectionReceiptDetailsForm } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptDetailsForm";
 import { CollectionReceiptEntries } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/entries/CollectionReceiptEntries";
-import { calculateCollectionReceiptTotals, CollectionReceiptCopySources, formatCollectionReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
+import { calculateCollectionReceiptTotals, CollectionReceiptCopySources, formatCollectionReceiptAmount, resolveReceiptWorkflowReferenceNo } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { CollectionReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/overview/CollectionReceiptNotFound";
 import { openCollectionReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/reports/CollectionReceiptPdf";
@@ -60,13 +64,15 @@ import { TransactionSection } from "@gr8books/frontend/products/books/ui/transac
 import { useCashAdvanceReturnSummary } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceReturnSummary";
 import { CashAdvanceReturnSummarySection } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/settlement/CashAdvanceReturnSummarySection";
 
-import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/shared/ReceiptWorkflowTracker";
+import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/ReceiptWorkflowTracker";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { CollectionReceiptProcessTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptProcessTracker";
 import { useCollectionReceiptLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptWorkflowSources";
+import { getCashPaymentType, isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type CollectionReceiptActionPageProps<
   TReceipt = Parameters<typeof useCollectionReceiptActionForm>[3] extends CollectionReceiptModuleConfig<infer TConfigReceipt>
@@ -116,9 +122,14 @@ function CollectionReceiptActionInner<TReceipt>({
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId, "CR"),
     enabled: activeCompanyId !== null && activeBranchId !== null && mode === "add" && Boolean(sourceCaNo),
   });
-  const refundCopyRecords = useMemo(() => (refundCandidatesQuery.data ?? []).map(mapCashAdvanceRefundCopyRecord), [refundCandidatesQuery.data]);
-  const availableCopyFromRecords: CollectionReceiptCopyFromRecord[] = [...(copyFromRecords ?? billingCopyFrom.records), ...refundCopyRecords];
-  const availableCopyFromSources = [...(copyFromSources ?? CollectionReceiptCopySources), "Cash Advance Refund"];
+  const fundCopyFrom = useFundDocumentCopyFrom();
+  const paymentTypeRecords = usePaymentTypeStore((state) => state.paymentTypes);
+  const refundCopyRecords = useMemo(() => {
+    const cashPaymentType = getCashPaymentType(paymentTypeRecords);
+    return (refundCandidatesQuery.data ?? []).map((candidate) => mapCashAdvanceRefundCopyRecord(candidate, cashPaymentType));
+  }, [paymentTypeRecords, refundCandidatesQuery.data]);
+  const availableCopyFromRecords: CollectionReceiptCopyFromRecord[] = [...(copyFromRecords ?? billingCopyFrom.records), ...refundCopyRecords, ...fundCopyFrom.records];
+  const availableCopyFromSources = [...(copyFromSources ?? CollectionReceiptCopySources), "Cash Advance Refund", FundReturnCopySource, FundSettlementCopySource];
   const appliedSourceId = useRef<string | null>(null);
   const [selectedCopyFromIds, setSelectedCopyFromIds] = useState<string[]>([]);
   // Add mode has no recordId until navigation; without the saved id the refetched CA settlement counts this receipt twice (flashes Over-Returned).
@@ -150,7 +161,7 @@ function CollectionReceiptActionInner<TReceipt>({
     {
       api,
       copyFromRecords: availableCopyFromRecords,
-      receiptLabel: receiptLabel.toLowerCase(),
+      receiptLabel,
       transactionNumberCode: receiptCodeLabel,
       storageKey,
     },
@@ -180,7 +191,7 @@ function CollectionReceiptActionInner<TReceipt>({
   const bankStore = useBankMasterfileStore();
   const paymentCategory = paymentTypeStore.paymentTypes.find((payment) => payment.id === receiptForm.values.paymentId)?.type ?? "";
   const isBankPayment = /check|transfer|instapay|pesonet|wire/i.test(`${receiptForm.values.paymentType} ${paymentCategory}`);
-  const isCashPayment = Boolean(receiptForm.values.paymentType.trim()) && !isBankPayment;
+  const isCashPayment = isCashPaymentClassification(paymentCategory || receiptForm.values.paymentClassification);
   const cashAccountsQuery = useCashVoucherDefaultAccounts();
   const cashPostingAccountsQuery = usePostingAccountLookup({ search: "Cash" }, { enabled: isCashPayment });
   const selectedSettlementBank = bankStore.banks.find((bank) => bank.id === receiptForm.values.fromBank);
@@ -188,7 +199,10 @@ function CollectionReceiptActionInner<TReceipt>({
     /^cash (on|in) hand$/i.test(account.accountTitle.trim()),
   ) ?? cashPostingAccountsQuery.data?.find((account) => /cash (on|in) hand/i.test(account.accountTitle));
   const defaultCashAccount = cashAccountsQuery.data?.defaultCashAccount;
-  const resolvedSettlementAccount = isCashPayment
+  const isFundDebitSettlement = useFundDebitSettlement(receiptForm.values.pcfRfCountSheetId, receiptForm.values.settlementAccountCode);
+  const resolvedSettlementAccount = isFundDebitSettlement
+    ? { accountCode: receiptForm.values.settlementAccountCode ?? "", accountTitle: receiptForm.values.settlementAccountTitle ?? "" }
+    : isCashPayment
     ? defaultCashAccount?.accountCode ? defaultCashAccount : cashPostingAccount
     : isBankPayment ? selectedSettlementBank : undefined;
   const settlementAccount = useMemo(() => ({
@@ -233,6 +247,7 @@ function CollectionReceiptActionInner<TReceipt>({
     selectedSalesInvoiceRecord ??
     selectedSourceRecords[0];
   const isSalesInvoiceSource = linkedSourceRecord?.source === "Sales Invoice" || sourceKey === "sales invoice";
+  const workflowReferenceNo = resolveReceiptWorkflowReferenceNo(receiptForm.values.referenceNo, linkedSourceRecord?.sourceNo, sourceNo);
   const sourceInvoiceDiscountRows = salesInvoices.flatMap((invoice) => {
     const linkedById = isSalesInvoiceSource && linkedSourceRecord?.sourceRecordId === invoice.id;
     const linkedByNumber = referenceNumbers.includes(invoice.invoiceNo);
@@ -247,7 +262,8 @@ function CollectionReceiptActionInner<TReceipt>({
 
   useEffect(() => {
     if (mode !== "add" || !sourceId || !sourceKey || appliedSourceId.current === sourceId) return;
-    if (receiptForm.restoredLocalDraftRef.current) {
+    // A restored draft that is already linked keeps its data; an unlinked draft takes the URL source.
+    if (receiptForm.restoredLocalDraftRef.current && receiptForm.values.referenceNo.trim()) {
       appliedSourceId.current = sourceId;
       return;
     }
@@ -257,7 +273,7 @@ function CollectionReceiptActionInner<TReceipt>({
     if (!sourceRecord) return;
     receiptForm.applyCopyFrom([sourceRecord.id]);
     appliedSourceId.current = sourceId;
-  }, [availableCopyFromRecords, mode, receiptForm.applyCopyFrom, sourceId, sourceKey]);
+  }, [availableCopyFromRecords, mode, receiptForm.applyCopyFrom, receiptForm.restoredLocalDraftRef, receiptForm.values.referenceNo, sourceId, sourceKey]);
 
   if (receiptForm.isNotFound) {
     return notFoundFallback ?? <CollectionReceiptNotFound />;
@@ -271,17 +287,18 @@ function CollectionReceiptActionInner<TReceipt>({
           hasDiscardableChanges={receiptForm.hasDiscardableChanges}
           copyFromRecords={availableCopyFromRecords}
           copyFromSources={availableCopyFromSources}
-          isCopyFromLoading={activeCopyFromSource === "Cash Advance Refund" ? refundCandidatesQuery.isFetching : billingCopyFrom.loadingSource !== null}
+          isCopyFromLoading={fundCopyFrom.isLoading || (activeCopyFromSource === "Cash Advance Refund" ? refundCandidatesQuery.isFetching : billingCopyFrom.loadingSource !== null)}
           onCopyFromSourceOpen={async (source) => {
             setActiveCopyFromSource(source);
+            await fundCopyFrom.open(source);
             try {
               if (source === "Cash Advance Refund") {
                 const result = await refundCandidatesQuery.refetch();
                 if (result.isError) toast.error("Could not load refund records.");
               }
               else if (!copyFromRecords) await billingCopyFrom.loadSource(source);
-            } catch {
-              toast.error("Could not load Copy From records.");
+            } catch (caughtError) {
+              toast.error(getApiErrorMessage(caughtError, "Could not load Copy From records."));
             }
           }}
           mode={mode}
@@ -299,16 +316,22 @@ function CollectionReceiptActionInner<TReceipt>({
           onDiscard={receiptForm.discardDraft}
           onSaveDraft={() => receiptForm.requestSubmit(true)}
         />
+        {(receiptForm.values.fundId || receiptForm.values.pcfRfCountSheetId) && (
+          <p className="rounded-lg border border-darknavy/10 p-3 text-sm text-darknavy">
+            {receiptForm.values.fundId ? `${receiptForm.values.fundReturnPurpose === "CLOSURE" ? "Closure" : "Decrease"} fund return` : "Count Sheet settlement"}: {receiptForm.values.referenceNo}. Review the fund account and balancing entries before submitting.
+          </p>
+        )}
         {/* Cash Advance refunds use the CA process; sales and billing receipts use the shared receipt workflow. */}
         {recordId || receiptForm.values.cashAdvanceRefundId ? <CollectionReceiptProcessTracker
           documentId={recordId}
           copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]}
           receiptNo={receiptForm.values.receiptNo}
-          fallback={<ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
-        /> : <ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
+          fallback={<ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={workflowReferenceNo} />}
+        /> : <ReceiptWorkflowTracker code="CR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={workflowReferenceNo} />}
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-          <TransactionSection number={1} title="Customer Information" collapsible>
+          <TransactionSection number={1} title={receiptForm.values.fundId || receiptForm.values.pcfRfCountSheetId ? "Payer Information" : "Customer Information"} collapsible>
             <CollectionReceiptDetailsForm
+              isSettlementAccountLocked={isFundDebitSettlement}
               section="customer"
               currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
@@ -327,6 +350,7 @@ function CollectionReceiptActionInner<TReceipt>({
           </TransactionSection>
           <TransactionSection number={2} title="Receipt Information" collapsible>
             <CollectionReceiptDetailsForm
+              isSettlementAccountLocked={isFundDebitSettlement}
               section="receipt"
               currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
@@ -377,6 +401,7 @@ function CollectionReceiptActionInner<TReceipt>({
             entryView="collection"
             formPartyCode={receiptForm.values.partyCode}
             formPartyName={receiptForm.values.customerName}
+            isCopyLocked={isReceiptCopyLocked(receiptForm.values)}
             isReadonly={isReadonly}
             isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Debit Memo" || /check|debit memo/i.test(receiptForm.values.paymentType))}
             rows={receiptForm.values.lineEntries}
@@ -385,7 +410,7 @@ function CollectionReceiptActionInner<TReceipt>({
           />
         </TransactionSection>
         <TransactionTotalsSummary
-          customizationKey="collection-receipt:visible-totals"
+          customizationKey="collection-receipt:visible-totals:v2"
           className="[&_dt]:text-black [&_dd]:text-black"
           number={5 + caSectionOffset}
           title="Collection Receipt Totals"
@@ -394,9 +419,9 @@ function CollectionReceiptActionInner<TReceipt>({
             ...(recordedDiscount > 0
               ? [{ label: "Receipt discount (recorded)", value: formatCollectionReceiptAmount(recordedDiscount) }]
               : sourceInvoiceDiscountRows),
-            { label: "Net of VAT", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
-            { label: "Output VAT", value: formatCollectionReceiptAmount(receiptTotals.vat) },
-            { label: "Less: CWT", value: formatCollectionReceiptAmount(-receiptTotals.ewt) },
+            { label: "Net of Value Added Tax", value: formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
+            { label: "Output Value Added Tax", value: formatCollectionReceiptAmount(receiptTotals.vat) },
+            { label: "Less: Creditable Withholding Tax", value: formatCollectionReceiptAmount(-receiptTotals.ewt) },
           ]}
           totalLabel="Total Amount Received"
           totalValue={formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
@@ -465,8 +490,10 @@ function CollectionReceiptActionInner<TReceipt>({
           receiptForm.updateField("fromBank", bank.id);
           receiptForm.updateField("fromAccountNo", bank.accountNumber);
           receiptForm.updateField("bankName", bank.bankName);
-          receiptForm.updateField("settlementAccountCode", bank.accountCode);
-          receiptForm.updateField("settlementAccountTitle", bank.accountTitle);
+          if (!isFundDebitSettlement) {
+            receiptForm.updateField("settlementAccountCode", bank.accountCode);
+            receiptForm.updateField("settlementAccountTitle", bank.accountTitle);
+          }
         }}
       />
       <PartyManagementDrawer
@@ -522,9 +549,8 @@ function createPartyOptions(records: PartyInformationRecord[]): AppAdvancedDropd
 
 function createPaymentTypeOptions(records: PaymentTypeRecord[]): AppAdvancedDropdownOption[] {
   return [
-    { label: "Cash", name: "Cash", value: "cash" },
     ...records
-      .filter((record) => record.status === "Active" && record.paymentType.trim() && record.paymentType.trim().toLowerCase() !== "cash")
+      .filter((record) => record.status === "Active" && record.paymentType.trim())
       .sort((leftRecord, rightRecord) =>
         leftRecord.sortOrder === rightRecord.sortOrder
           ? leftRecord.paymentType.localeCompare(rightRecord.paymentType)
@@ -547,11 +573,10 @@ function CollectionReceiptLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage = "No linked Cash Advance references.",
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<CollectionReceiptLinkedReferenceOptions, "rows">) {
-  const { mergedRows, isLoading, isError, hasLinkedRows, retry } = useCollectionReceiptLinkedReferences({
+  const { mergedRows, isLoading, isError, hasLinkedRows, hasCashAdvanceSource, retry } = useCollectionReceiptLinkedReferences({
     referenceText,
     sourceCashAdvanceNo,
     sourceDocument,
@@ -564,12 +589,12 @@ function CollectionReceiptLinkedReferenceTable({
     <>
       {isLoading ? (
         <p role="status" className="text-sm">
-          Loading Cash Advance references...
+          Loading linked references...
         </p>
       ) : null}
       {isError ? (
         <p role="alert" className="text-sm">
-          Could not load Cash Advance references.{" "}
+          {hasCashAdvanceSource ? "Could not load Cash Advance references." : "Could not load linked references."}{" "}
           <button type="button" className="underline" onClick={retry}>
             Retry
           </button>
@@ -578,11 +603,17 @@ function CollectionReceiptLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />
       ) : null}
     </>
   );
+}
+
+/** A receipt filled by Copy From: its lines carry the source reference (saved with the receipt). */
+function isReceiptCopyLocked(values: { cashAdvanceRefundNo?: string; lineEntries: Array<{ referenceNo?: string; accountId?: string; collectionType?: string }> }) {
+  return Boolean(values.cashAdvanceRefundNo?.trim()) ||
+    values.lineEntries.some((line) => Boolean(line.referenceNo?.trim()) && Boolean(line.accountId?.trim() || line.collectionType?.trim()));
 }

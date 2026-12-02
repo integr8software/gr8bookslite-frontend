@@ -42,6 +42,8 @@ export type AcknowledgementReceiptRecord = {
 };
 
 export type AcknowledgementReceiptLineEntry = {
+  /** Chart of Accounts ID saved on the line (e.g. a Cash Advance refund); empty when derived from the Collection Type. */
+  accountId?: string;
   id: string;
   accountCode: string;
   accountTitle: string;
@@ -68,16 +70,23 @@ export type AcknowledgementReceiptLineEntry = {
 };
 
 export type AcknowledgementReceiptFormValues = {
+  fundId?: string | null;
+  fundReturnPurpose?: "DECREASE" | "CLOSURE" | null;
+  pcfRfCountSheetId?: string | null;
   receiptNo: string;
   transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
+  /** Service Invoice this receipt was copied from (Copy From). */
+  serviceInvoiceId?: string;
   cashAdvanceRefundNo?: string;
   cashAdvanceRefundId?: string;
   customerName: string;
   partyCode: string;
   paymentType: string;
   paymentId: string;
+  /** Payment Type classification label ("Cash", "Check", ...). Cash is decided by classification, never by name. */
+  paymentClassification: string;
   settlementAccountCode?: string;
   settlementAccountTitle?: string;
   bankName: string;
@@ -106,11 +115,19 @@ export type AcknowledgementReceiptTotals = {
 };
 
 export type AcknowledgementReceiptCopyFromRecord = AppCopyFromRecord & {
+  fundId?: string | null;
+  fundReturnPurpose?: "DECREASE" | "CLOSURE" | null;
+  pcfRfCountSheetId?: string | null;
+  settlementAccountCode?: string;
+  settlementAccountTitle?: string;
+  accountId?: string;
   cashAdvanceRefundNo?: string;
   cashAdvanceRefundId?: string;
   customerName?: string;
   partyCode?: string;
   paymentType?: string;
+  paymentId?: string;
+  paymentClassification?: string;
   bankName?: string;
   checkNo?: string;
   checkDate?: string;

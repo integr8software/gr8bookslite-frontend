@@ -4,11 +4,19 @@ import {
 	formatInventoryReportDate,
 	formatInventoryReportNumber,
 } from "@gr8books/frontend/products/books/ui/inventory/shared/report/InventoryReportLayout";
-import { openInventoryReportPdf } from "@gr8books/frontend/products/books/ui/inventory/shared/report/InventoryReportPdf";
+import { createInventoryReportPdfBlob, openInventoryReportPdf } from "@gr8books/frontend/products/books/ui/inventory/shared/report/InventoryReportPdf";
 import { DeliveryReceiptReportColumns } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/reports/DeliveryReceiptReportPreview";
 
 export function openDeliveryReceiptPdf(values: DeliveryReceiptFormValues) {
-	openInventoryReportPdf({
+	openInventoryReportPdf(createDeliveryReceiptPdfInput(values));
+}
+
+export function createDeliveryReceiptPdfBlob(values: DeliveryReceiptFormValues): Promise<Blob> {
+	return createInventoryReportPdfBlob(createDeliveryReceiptPdfInput(values));
+}
+
+function createDeliveryReceiptPdfInput(values: DeliveryReceiptFormValues) {
+	return {
 		title: "Delivery Receipt",
 		afterTitle: [
 			`Delivery Receipt Date: ${formatInventoryReportDate(values.documentDate)}`,
@@ -18,8 +26,12 @@ export function openDeliveryReceiptPdf(values: DeliveryReceiptFormValues) {
 		codeValue: formatInventoryReportCode(values.transactionNo, "000000"),
 		infoRows: [
 			{ label: "Customer", value: values.vceName },
-			{ label: "Address", value: values.address },
+			{ label: "Billing Address", value: values.billingAddress },
+			{ label: "Ship-to Address", value: values.address },
 			{ label: "Driver", value: values.driverName },
+			{ label: "Vehicle Type", value: values.vehicleType },
+			{ label: "Delivery Route", value: values.deliveryRoute },
+			{ label: "Received By", value: values.receivedBy },
 			{ label: "FOR", value: values.remarks },
 		],
 		tableColumns: DeliveryReceiptReportColumns,
@@ -31,5 +43,5 @@ export function openDeliveryReceiptPdf(values: DeliveryReceiptFormValues) {
 				quantity: formatInventoryReportNumber(entry.quantity),
 				warehouse: entry.warehouse,
 			})),
-	});
+	};
 }

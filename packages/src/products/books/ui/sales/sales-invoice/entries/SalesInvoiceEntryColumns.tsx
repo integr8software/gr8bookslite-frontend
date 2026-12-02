@@ -1,7 +1,13 @@
-import { getSalesInvoiceItemAmounts } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
+import { getSalesInvoiceItemAmounts, getSalesInvoiceLineVatRate } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { SalesInvoiceEwtTypeOptions } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceOptions";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
 import type { SalesInvoiceAccountEntry, SalesInvoiceLineItem } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
+import {
+  getSalesInvoiceItemPricing,
+  type SalesInvoiceReceiptLineBalance,
+  type SalesInvoiceVatContext,
+} from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import {
   AppAdvancedDropdown,
@@ -17,20 +23,28 @@ export function createSalesInvoiceItemColumns(
   isReadonly: boolean,
   onUpdateEntry: (rowId: string, updates: Partial<SalesInvoiceLineItem>) => void,
   itemOptions: ItemRecord[],
+  receiptLineBalances: Record<string, SalesInvoiceReceiptLineBalance> = {},
+  vatContext?: SalesInvoiceVatContext,
+  discountOptions: Discount[] = [],
+  discountControls: SalesInvoiceDiscountControls = DefaultSalesInvoiceDiscountControls,
 ): ModuleDataEntryColumn<SalesInvoiceLineItem>[] {
   return [
     itemTextColumn("itemCode", "Item Code", 108, true, onUpdateEntry),
-    itemNameColumn(isReadonly, onUpdateEntry, itemOptions),
+    itemNameColumn(isReadonly, onUpdateEntry, itemOptions, vatContext),
     itemTextColumn("uom", "UOM", 68, true, onUpdateEntry),
     itemAmountColumn("quantity", "QTY", 76, isReadonly, onUpdateEntry),
+    receiptBalanceColumn("drQty", "DR Qty", 84, receiptLineBalances),
+    receiptBalanceColumn("unservedDrQty", "Unserved DR Qty", 120, receiptLineBalances),
     itemAmountColumn("price", "Unit Price", 104, isReadonly, onUpdateEntry),
     readOnlyItemAmountColumn("grossAmount", "Gross Amount", 112, "grossAmount"),
-    itemAmountColumn("discount", "Discount", 100, isReadonly, onUpdateEntry),
+    ...discountColumns(isReadonly, onUpdateEntry, discountOptions, discountControls),
     readOnlyItemAmountColumn("netOfVatAmount", "Net before VAT", 120, "netOfVatAmount"),
+    vatRateColumn(),
     readOnlyItemAmountColumn("vatAmount", "VAT Amount", 104, "vatAmount"),
     ewtRateColumn(isReadonly, onUpdateEntry),
     readOnlyItemAmountColumn("ewtAmount", "CWT Amount", 104, "ewtAmount"),
     readOnlyItemAmountColumn("lineTotal", "Net Amount", 108, "lineTotal"),
+    readOnlyItemAmountColumn("netAmount", "Expected Collection", 132, "netAmount"),
   ];
 }
 
@@ -38,6 +52,7 @@ function itemNameColumn(
   isReadonly: boolean,
   onUpdateEntry: (rowId: string, updates: Partial<SalesInvoiceLineItem>) => void,
   itemOptions: ItemRecord[],
+  vatContext?: SalesInvoiceVatContext,
 ): ModuleDataEntryColumn<SalesInvoiceLineItem> {
   return {
     header: "Item Name",
@@ -71,7 +86,7 @@ function itemNameColumn(
           searchPlaceholder="Search item code or name"
           onChange={(value) => {
             const item = itemOptions.find((option) => option.id === String(value));
-            onUpdateEntry(row.id, item ? getSalesInvoiceItemUpdates(item) : clearSalesInvoiceItemSelection());
+            onUpdateEntry(row.id, item ? getSalesInvoiceItemUpdates(item, vatContext) : clearSalesInvoiceItemSelection());
           }}
         />
       );
@@ -79,31 +94,14 @@ function itemNameColumn(
   };
 }
 
-function getSalesInvoiceItemUpdates(item: ItemRecord): Partial<SalesInvoiceLineItem> {
-  const taxTreatment = item.taxTreatment.trim();
-  const normalizedTaxTreatment = taxTreatment.toLowerCase();
-  const isVatExempt = normalizedTaxTreatment.includes("exempt");
-  const isZeroRated = normalizedTaxTreatment.includes("zero rated") || normalizedTaxTreatment.includes("zero-rated");
-  const isVatable = Boolean(taxTreatment) &&
-    !normalizedTaxTreatment.includes("non-vat") &&
-    !isVatExempt &&
-    !isZeroRated;
-
+function getSalesInvoiceItemUpdates(item: ItemRecord, vatContext?: SalesInvoiceVatContext): Partial<SalesInvoiceLineItem> {
   return {
     itemId: item.id,
     itemCode: item.code,
     barcode: item.barcode,
     name: item.name,
     uom: item.uom || "PC",
-    price: item.sellingPrice.toFixed(4),
-    discount: "0.00",
-    vatType: isVatExempt ? "VAT Exempt" : isZeroRated ? "Zero Rated" : isVatable ? "VATable" : "",
-    vatable: isVatable ? "True" : "False",
-    vatInc: isVatable && normalizedTaxTreatment.includes("inclusive") ? "True" : "False",
-    vatAmount: "0.00",
-    ewtType: "0.00",
-    ewtAmount: "0.00",
-    withEwt: "False",
+    ...getSalesInvoiceItemPricing(item, vatContext),
   };
 }
 
@@ -230,7 +228,7 @@ function readOnlyItemAmountColumn(
   id: string,
   header: string,
   width: number,
-  amountKey: "ewtAmount" | "grossAmount" | "lineTotal" | "netOfVatAmount" | "vatAmount",
+  amountKey: "ewtAmount" | "grossAmount" | "lineTotal" | "netAmount" | "netOfVatAmount" | "vatAmount",
 ): ModuleDataEntryColumn<SalesInvoiceLineItem> {
   return {
     header,
@@ -244,6 +242,171 @@ function readOnlyItemAmountColumn(
         onValueChange={() => undefined}
       />
     ),
+  };
+}
+
+export type SalesInvoiceDiscountControls = { allowManual: boolean; maxPercent: number };
+export const DefaultSalesInvoiceDiscountControls: SalesInvoiceDiscountControls = { allowManual: true, maxPercent: 0 };
+
+const discountDropdownClassName =
+  "min-w-0 [&_.app-advanced-dropdown-control]:!h-10 [&_.app-advanced-dropdown-control]:!rounded-none [&_.app-advanced-dropdown-control]:!border-0";
+
+/**
+ * Discount, Disc. Type, Disc. Rate % and Disc. Amount. Without "Allow manual line discounts" only the
+ * Discount Maintenance pick is editable, and lines copied from a Delivery Receipt keep the Sales Order discount.
+ */
+function discountColumns(
+  isReadonly: boolean,
+  onUpdateEntry: (rowId: string, updates: Partial<SalesInvoiceLineItem>) => void,
+  discountOptions: Discount[],
+  controls: SalesInvoiceDiscountControls,
+): ModuleDataEntryColumn<SalesInvoiceLineItem>[] {
+  const salesDiscounts = discountOptions.filter((discount) => discount.type === "Sales" && discount.status === "Active");
+  const lineLocked = (row: SalesInvoiceLineItem) => isReadonly || (Boolean(row.sourceDeliveryReceiptLineId) && !controls.allowManual);
+  const manualLocked = (row: SalesInvoiceLineItem) => lineLocked(row) || !controls.allowManual;
+  const valueLabel = (discount: Discount) =>
+    discount.discountType === "Percentage" ? `${discount.amount}%` : formatSalesInvoiceEntryAmount(discount.amount);
+  return [
+    {
+      header: "Discount",
+      id: "discountMaintenanceId",
+      width: 170,
+      widthClassName: "w-[10.625rem]",
+      renderCell: (row, _index, context) => {
+        const options: AppAdvancedDropdownOption[] = salesDiscounts.map((discount) => ({
+          label: `${discount.name} · ${valueLabel(discount)}`,
+          name: discount.name,
+          selectedDetails: valueLabel(discount),
+          value: discount.id,
+        }));
+        const selectedId = row.discountMaintenanceId ?? "";
+        if (selectedId && !options.some((option) => option.value === selectedId)) {
+          options.unshift({ label: `Discount ${selectedId}`, name: `Discount ${selectedId}`, value: selectedId });
+        }
+        return (
+          <AppAdvancedDropdown
+            id={context.fieldId}
+            name={context.fieldName}
+            className={discountDropdownClassName}
+            readOnly={lineLocked(row)}
+            value={selectedId}
+            options={options}
+            placeholder="No discount"
+            searchPlaceholder="Search sales discounts"
+            onChange={(value) => {
+              const discount = salesDiscounts.find((option) => option.id === String(value));
+              onUpdateEntry(
+                row.id,
+                discount
+                  ? {
+                      discountMaintenanceId: discount.id,
+                      discountValueType: discount.discountType,
+                      discountRate: discount.discountType === "Percentage" ? discount.amount.toFixed(2) : "0.00",
+                      discount: discount.discountType === "Fixed" ? discount.amount.toFixed(2) : "0.00",
+                    }
+                  : { discountMaintenanceId: "", discountValueType: "Fixed", discountRate: "0.00", discount: "0.00" },
+              );
+            }}
+          />
+        );
+      },
+    },
+    {
+      header: "Disc. Type",
+      id: "discountValueType",
+      width: 120,
+      widthClassName: "w-[7.5rem]",
+      renderCell: (row, _index, context) => (
+        <select
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.discountValueType ?? "Fixed"}
+          disabled={manualLocked(row)}
+          onChange={(event) =>
+            onUpdateEntry(row.id, {
+              discountMaintenanceId: "",
+              discountValueType: event.target.value as SalesInvoiceLineItem["discountValueType"],
+              discountRate: "0.00",
+              discount: "0.00",
+            })
+          }
+          className="h-10 w-full min-w-0 border-0 bg-transparent px-2 text-sm text-darknavy disabled:opacity-70"
+        >
+          <option value="Percentage">Percentage</option>
+          <option value="Fixed">Fixed amount</option>
+        </select>
+      ),
+    },
+    {
+      header: "Disc. Rate %",
+      id: "discountRate",
+      width: 96,
+      widthClassName: "w-[6rem]",
+      renderCell: (row) =>
+        row.discountValueType === "Percentage" ? (
+          <SalesInvoiceEntryAmountInput
+            readOnly={manualLocked(row)}
+            value={formatSalesInvoiceEntryAmount(Number(String(row.discountRate ?? "0").replaceAll(",", "")) || 0)}
+            onValueChange={(value) => onUpdateEntry(row.id, { discountRate: value, discountMaintenanceId: "" })}
+          />
+        ) : (
+          <SalesInvoiceEntryInput readOnly value="—" onChange={() => undefined} />
+        ),
+    },
+    {
+      header: "Disc. Amount",
+      id: "discount",
+      width: 108,
+      widthClassName: "w-[6.75rem]",
+      renderCell: (row) => (
+        <SalesInvoiceEntryAmountInput
+          readOnly={manualLocked(row) || row.discountValueType === "Percentage"}
+          value={formatSalesInvoiceEntryAmount(getSalesInvoiceItemAmounts(row).discountAmount)}
+          onValueChange={(value) => onUpdateEntry(row.id, { discount: value, discountMaintenanceId: "" })}
+        />
+      ),
+    },
+  ];
+}
+
+// Read-only VAT rate resolved from company, customer and item tax settings ("-" for non-VAT lines).
+function vatRateColumn(): ModuleDataEntryColumn<SalesInvoiceLineItem> {
+  return {
+    header: "VAT Rate",
+    id: "vatRate",
+    width: 84,
+    widthClassName: "w-[5.25rem]",
+    renderCell: (row) => {
+      const isVatable = String(row.vatable).toLowerCase() === "true" || row.vatType === "VATable";
+      const label = isVatable ? `${getSalesInvoiceLineVatRate(row).toFixed(2)}%` : row.vatType || "—";
+      return <SalesInvoiceEntryInput readOnly value={label} onChange={() => undefined} />;
+    },
+  };
+}
+
+// Read-only DR Qty / Unserved DR Qty. Lines not copied from a Delivery Receipt show a dash.
+function receiptBalanceColumn(
+  id: "drQty" | "unservedDrQty",
+  header: string,
+  width: number,
+  receiptLineBalances: Record<string, SalesInvoiceReceiptLineBalance>,
+): ModuleDataEntryColumn<SalesInvoiceLineItem> {
+  return {
+    header,
+    id,
+    width,
+    widthClassName: `w-[${width / 16}rem]`,
+    renderCell: (row) => {
+      const balance = receiptLineBalances[row.id];
+      if (!balance) return <SalesInvoiceEntryInput readOnly value="—" onChange={() => undefined} />;
+      return (
+        <SalesInvoiceEntryAmountInput
+          readOnly
+          value={formatSalesInvoiceEntryAmount(id === "drQty" ? balance.drQty : balance.unservedQty)}
+          onValueChange={() => undefined}
+        />
+      );
+    },
   };
 }
 

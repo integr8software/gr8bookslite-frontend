@@ -1,5 +1,6 @@
 "use client";
 
+import { FundVoucherFields } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundVoucherFields";
 import { useState } from "react";
 import { useRevolvingFundReplenishmentDetailsLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentDetailsLookups";
 import { formatRevolvingFundReplenishmentExchangeRate } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentData";
@@ -35,7 +36,7 @@ export function RevolvingFundReplenishmentDetailsFields({
   page: RevolvingFundReplenishmentActionPageState;
 }) {
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
-  const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
+  const isRemarksReadonly = page.isReadonly || ["Approved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
   const {
     handlePartyLookupOpen,
@@ -53,27 +54,29 @@ export function RevolvingFundReplenishmentDetailsFields({
     <div className="grid min-w-0 gap-2.5 xl:grid-cols-2">
       <TransactionSection collapsible number={1} title="General Information" className="transaction-form-panel transaction-compact-fields transaction-square-compact-fields">
         <div className="grid min-w-0 content-start gap-2.5">
-          <div className="min-w-0">
-            <TransactionField compact label="Requestor Name" error={page.errors.partyName} isRequired>
-              <AppLookupDropdown
-                value={page.values.partyCode}
-                options={partyOptions}
-                readOnly={page.isReadonly}
-                placeholder={page.isReadonly ? "" : "Select Requestor Name"}
-                searchPlaceholder="Search Requestor Name"
-                emptyMessage={isPartyLookupLoading ? "Loading Requestor Name options..." : "No Requestor Name options found."}
-                addAction={
-                  !page.isReadonly && canAddPartyName ? { label: "Add Requestor Name", onClick: onOpenPartyDrawer } : undefined
-                }
-                onOpen={handlePartyLookupOpen}
-                onSearchChange={setPartySearch}
-                onChange={(code, name) => {
-                  const party = partyOptions.find((option) => option.value === code);
-                  page.selectParty(code, name, party);
-                }}
-              />
-            </TransactionField>
-          </div>
+          <FundVoucherFields
+            classification="REVOLVING_FUND"
+              statuses={["ACTIVE", "FOR_CLOSURE"]}
+            fundId={page.values.fundId}
+            fundCode={page.values.fundCode}
+            fundName={page.values.fundName}
+            custodianName={page.values.partyName}
+            currency={page.values.currency}
+            isReadonly={page.isReadonly}
+            error={page.errors.fundId ?? page.errors.partyName}
+            onSelect={(fund) => {
+              // A replenishment restores one fund and is payable to its custodian (decision 2026-11-28).
+              page.updateField("fundId", fund?.id ?? "");
+              page.updateField("fundCode", fund?.fundCode ?? "");
+              page.updateField("fundName", fund?.fundName ?? "");
+              page.updateField("partyCode", fund?.custodian.code ?? "");
+              page.updateField("partyName", fund?.custodian.name ?? "");
+              if (!fund) return;
+              page.updateField("responsibilityCenter", fund.responsibilityCenter.name);
+              page.updateField("responsibilityCenterCode", fund.responsibilityCenter.code);
+              if (fund.currencyCode !== page.values.currency) void page.updateCurrency(fund.currencyCode);
+            }}
+          />
 
           <div className="min-w-0">
             <TransactionField compact label="Responsibility Center">
@@ -143,7 +146,7 @@ export function RevolvingFundReplenishmentDetailsFields({
         <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
           <TransactionTextField compact
             value={page.values.transactionNo}
-            isReadonly
+            isReadonly={page.isTransactionNumberReadonly}
             isRequired
             label="RFR No."
             error={page.errors.transactionNo}

@@ -49,6 +49,7 @@ import {
   usePartyManagementAccountOptions,
 } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagementAccountOptions";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function usePartyManagementImportDialog({
   existingParties,
@@ -184,7 +185,7 @@ export function usePartyManagementImportDialog({
         skippedCount > 0 && nextRowCount > 0 ? `${skippedCount} duplicate ${skippedCount === 1 ? "row was" : "rows were"} skipped.` : null,
       );
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported parties.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported parties."));
     }
   }
 
@@ -303,7 +304,7 @@ export function usePartyManagementImportDialog({
       previewImportText(text, true);
       audit.setFileName(file.name);
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported parties.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported parties."));
     } finally {
       setIsParsing(false);
     }

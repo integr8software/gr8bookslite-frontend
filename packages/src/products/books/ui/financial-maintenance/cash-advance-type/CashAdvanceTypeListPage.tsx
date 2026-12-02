@@ -35,6 +35,7 @@ import {
   ModuleTableToolbar,
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 /** `embedded` renders inside the Module Settings "Cash Advance Type" tab: compact header, no page title or statistic cards. */
 export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boolean } = {}) {
@@ -60,7 +61,7 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
       setFetchedAt(Date.now());
       setError("");
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Could not load Cash Advance Types.";
+      const message = getApiErrorMessage(cause, "Could not load Cash Advance Types.");
       setError(message);
       toast.error(message);
     } finally {
@@ -81,7 +82,7 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
       setPendingStatusType(null);
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all })]);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not update status.");
+      toast.error(getApiErrorMessage(cause, "Could not update status."));
     }
   }
 
@@ -93,19 +94,20 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
         const saved = await saveCashAdvanceType({
           ...(row.code ? { code: row.code } : {}),
           name: row.name,
-          advanceDisbursementTypeId: row.advanceDisbursementTypeId,
+          advanceAccountId: row.advanceAccountId,
           description: row.description,
           limit: row.limit,
           liquidationTermId: row.liquidationTermId,
           dueDateBasis: row.dueDateBasis,
           defaultPaymentTypeId: row.defaultPaymentTypeId,
+          defaultDisbursementMethod: row.defaultDisbursementMethod,
         });
         if (row.status !== saved.status) await setCashAdvanceTypeStatus(saved.id, row.status);
         imported += 1;
       }
     } catch (cause) {
       throw new Error(
-        `${imported} of ${rows.length} Cash Advance Types imported. ${cause instanceof Error ? cause.message : "Import stopped."}`,
+        `${imported} of ${rows.length} Cash Advance Types imported. ${getApiErrorMessage(cause, "Import stopped.")}`,
       );
     } finally {
       await refresh();

@@ -1,11 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { fetchCashAdvanceDisbursementTypeOptions } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { fetchCashAdvanceAdvanceAccountOptions } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import {
+  CashAdvanceTypeCashDisbursementMethodName,
   CashAdvanceTypeImportColumnHeaders,
   CashAdvanceTypeImportFieldOrder,
   CashAdvanceTypeImportPreviewColumnCount,
@@ -52,18 +53,25 @@ export function CashAdvanceTypeImportDialog({
   onImport: (rows: CashAdvanceTypeImport[]) => Promise<void>;
 }) {
   const [numberingMode, setNumberingMode] = useState<"Auto" | "Manual">("Auto");
-  const advanceAccountsQuery = useQuery({ queryKey: CashAdvanceQueryKeys.disbursementTypeOptions(), queryFn: fetchCashAdvanceDisbursementTypeOptions });
+  const advanceAccountsQuery = useQuery({ queryKey: CashAdvanceQueryKeys.advanceAccountOptions(), queryFn: fetchCashAdvanceAdvanceAccountOptions });
   const advanceAccounts = advanceAccountsQuery.data;
   const termsQuery = useTermDropdownOptions({ includeHours: true });
   const paymentTypesQuery = usePaymentTypeLookup();
   const terms = termsQuery.terms;
   const paymentTypes = paymentTypesQuery.data;
   const lookups = useMemo(
-    () => ({ advanceAccounts: (advanceAccounts ?? []).map((item) => ({ value: item.disbursementTypeId, name: item.disbursementTypeName })), existing, terms, paymentTypes: paymentTypes ?? [], numberingMode }),
+    () => ({ advanceAccounts: (advanceAccounts ?? []).map((item) => ({ value: item.accountId, name: item.accountTitle, code: item.accountCode })), existing, terms, paymentTypes: paymentTypes ?? [], numberingMode }),
     [advanceAccounts, existing, terms, paymentTypes, numberingMode],
   );
   const termOptions = useMemo(() => ["", ...termsQuery.options.map((option) => option.name)], [termsQuery.options]);
-  const paymentMethodOptions = useMemo(() => ["", ...(paymentTypes ?? []).map((option) => option.name)], [paymentTypes]);
+  const paymentMethodOptions = useMemo(
+    () => [
+      "",
+      CashAdvanceTypeCashDisbursementMethodName,
+      ...(paymentTypes ?? []).filter((option) => option.classification !== "Cash").map((option) => option.name),
+    ],
+    [paymentTypes],
+  );
   const importDialog = useCashAdvanceTypeImportDialog({ lookups, onImport, onClose });
   const lookupQueries = [advanceAccountsQuery, termsQuery, paymentTypesQuery];
   // Rows are validated against these lookups, so block uploads until they resolve to avoid false validation errors.
@@ -211,7 +219,7 @@ export function CashAdvanceTypeImportDialog({
                       key={row.id}
                       row={row}
                       isSelected={importDialog.selectedRowIds.has(row.id)}
-                      advanceAccountOptions={(advanceAccounts ?? []).map((item) => item.disbursementTypeName)}
+                      advanceAccountOptions={(advanceAccounts ?? []).map((item) => item.accountTitle)}
                       termOptions={termOptions}
                       paymentMethodOptions={paymentMethodOptions}
                       onUpdateCell={importDialog.updatePreviewCell}

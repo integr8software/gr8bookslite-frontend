@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import Link from "next/link";
 import { ArrowLeft, Edit3 } from "lucide-react";
 import {
@@ -28,6 +29,13 @@ import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/Report
 
 export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview: () => void; page: AdvancesToSuppliersActionPageState }) {
   const [confirmation, setConfirmation] = useState<AdvancesToSuppliersConfirmationAction | null>(null);
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "ATS",
+    amount: Number(page.values.advancePaymentAmount) || 0,
+    enabled: confirmation === "save",
+    documentLabel: "advance to supplier",
+    completedVerb: "post",
+  });
   const [disapprovalReason, setDisapprovalReason] = useState("");
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const isDraftEdit = page.mode === "edit" && page.record?.status === AdvancesToSuppliersStatuses.Draft;
@@ -152,11 +160,12 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
               description={
                 statusDialogCopy?.description ??
                 (confirmation === "save"
-                  ? !isSaveAction
-                    ? `This will update ${transactionNo}.`
-                    : page.hasApprovalSetup
-                      ? `This will save and submit ${transactionNo}.`
-                      : `This will save ${transactionNo}.`
+                  ? (approvalMessage ??
+                    (!isSaveAction
+                      ? `This will update ${transactionNo}.`
+                      : page.hasApprovalSetup
+                        ? `This will save and submit ${transactionNo}.`
+                        : `This will save ${transactionNo}.`))
                   : `This will save ${transactionNo} as draft.`)
               }
               confirmLabel={
@@ -216,15 +225,6 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
                 } else if (confirmation === "draft") {
                   const ok = await page.save(AdvancesToSuppliersStatuses.Draft);
                   if (ok) setConfirmation(null);
-                } else if (confirmation === "approve") {
-                  const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Posted);
-                  if (ok) setConfirmation(null);
-                } else if (confirmation === "disapprove") {
-                  const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Disapproved, disapprovalReason.trim());
-                  if (ok) {
-                    setConfirmation(null);
-                    setDisapprovalReason("");
-                  }
                 } else if (confirmation === "returnDraft") {
                   const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Draft);
                   if (ok) setConfirmation(null);

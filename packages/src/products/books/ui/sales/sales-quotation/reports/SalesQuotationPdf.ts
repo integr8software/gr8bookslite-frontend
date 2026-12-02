@@ -20,14 +20,19 @@ import type {
 
 pdfMake.addVirtualFileSystem(pdfFonts);
 
-export function openSalesQuotationPdf(record: SalesQuotationRecord) {
+export function openSalesQuotationPdf(record: SalesQuotationRecord, documentKind: "quotation" | "order" = "quotation") {
 	pdfMake
-		.createPdf(createSalesQuotationPdfDefinition(record))
+		.createPdf(createSalesQuotationPdfDefinition(record, documentKind))
 		.open();
+}
+
+export function createSalesQuotationPdfBlob(record: SalesQuotationRecord, documentKind: "quotation" | "order" = "quotation"): Promise<Blob> {
+	return pdfMake.createPdf(createSalesQuotationPdfDefinition(record, documentKind)).getBlob();
 }
 
 function createSalesQuotationPdfDefinition(
 	record: SalesQuotationRecord,
+	documentKind: "quotation" | "order",
 ): TDocumentDefinitions {
 	return {
 		pageSize: "A4",
@@ -44,7 +49,7 @@ function createSalesQuotationPdfDefinition(
 					widths: ["*"],
 					body: [
 						[createHeaderTable(record)],
-						[createTitleRow(record)],
+						[createTitleRow(record, documentKind)],
 						[createPartyRow(record)],
 						[createForRow(record)],
 						[createItemsTable(record)],
@@ -118,20 +123,22 @@ function createHeaderTable(record: SalesQuotationRecord): TableCell {
 	};
 }
 
-function createTitleRow(record: SalesQuotationRecord): TableCell {
+function createTitleRow(record: SalesQuotationRecord, documentKind: "quotation" | "order"): TableCell {
+	const documentTitle = documentKind === "order" ? "SALES ORDER" : "SALES QUOTATION";
+	const dateLabel = documentKind === "order" ? "Sales Order Date" : "Sales Quotation Date";
 	return {
 		table: {
 			widths: ["*", 210],
 			body: [
 				[
 					{
-						text: "SALES QUOTATION",
+						text: documentTitle,
 						bold: true,
 						fontSize: 18,
 						margin: [6, 8, 0, 6],
 					},
 					{
-						text: `Sales Quotation Date: ${formatSalesQuotationDate(record.prDate)}`,
+						text: `${dateLabel}: ${formatSalesQuotationDate(record.prDate)}`,
 						bold: true,
 						alignment: "right",
 						margin: [0, 13, 7, 0],

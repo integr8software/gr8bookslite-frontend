@@ -12,16 +12,16 @@ import {
 } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { createAccountsPayableVoucherExpenseLine, formatAccountsPayableVoucherAmount, syncAccountsPayableVoucherExpenseTaxAmounts } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import {
-  createExpenseLineLookupAccount,
+  createDisbursementTypeLookupAccounts,
+  getDisbursementTypeLookupChartAccountId,
   getLookupAccountEmptyMessage,
-  getSelectableLookupAccountId,
-  mergeLookupAccountOptions,
 } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableLookups";
 import {
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherResponsibilityCenterOptions,
-  useAccountsPayableVoucherPostingAccountOptions,
 } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
+import { useDisbursementTypeLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
+import type { DisbursementTypeLookupOption } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeLookupTypes";
 import type { useAccountsPayableVoucherFormPage } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucherFormPage";
 import { useTaxes } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 import type { AccountsPayableVoucherDataEntryPanelProps } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableTypes";
@@ -91,7 +91,8 @@ export function AccountsPayableVoucherExpenseTable({
     ...AccountsPayableVoucherExpenseColumnWidths,
   });
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
-  const postingAccountOptionsQuery = useAccountsPayableVoucherPostingAccountOptions();
+  const disbursementTypeQuery = useDisbursementTypeLookup();
+  const disbursementTypeOptions = useMemo(() => disbursementTypeQuery.data ?? [], [disbursementTypeQuery.data]);
   const responsibilityCenterOptionsQuery = useAccountsPayableVoucherResponsibilityCenterOptions();
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
   const supplierRecord = partyRecords.find((party) =>
@@ -100,10 +101,10 @@ export function AccountsPayableVoucherExpenseTable({
   );
   const responsibilityCenters = useMemo(() => responsibilityCenterOptionsQuery.data ?? [], [responsibilityCenterOptionsQuery.data]);
   const expenseTypeAccounts = useMemo(
-    () => mergeLookupAccountOptions(postingAccountOptionsQuery.data ?? [], page.values.expenseLines.map(createExpenseLineLookupAccount)),
-    [page.values.expenseLines, postingAccountOptionsQuery.data],
+    () => createDisbursementTypeLookupAccounts(disbursementTypeOptions, page.values.expenseLines),
+    [disbursementTypeOptions, page.values.expenseLines],
   );
-  const expenseTypeEmptyMessage = getLookupAccountEmptyMessage(postingAccountOptionsQuery, "No account allocations found.");
+  const expenseTypeEmptyMessage = getLookupAccountEmptyMessage(disbursementTypeQuery, "No expense/disbursement types found.");
   const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
@@ -136,6 +137,7 @@ export function AccountsPayableVoucherExpenseTable({
         line,
         columnId,
         expenseTypeAccounts,
+        disbursementTypeOptions,
         expenseTypeEmptyMessage,
         partyOptions,
         partyRecords,
@@ -339,6 +341,7 @@ function renderExpenseCell(
   line: AccountsPayableVoucherExpenseLine,
   columnId: AccountsPayableVoucherExpenseColumnId,
   expenseTypeAccounts: AccountsPayableVoucherLookupAccount[],
+  disbursementTypeOptions: DisbursementTypeLookupOption[],
   expenseTypeEmptyMessage: string,
   partyOptions: AppAdvancedDropdownOption[],
   partyRecords: AccountsPayableVoucherLookupParty[],
@@ -361,15 +364,15 @@ function renderExpenseCell(
           emptyMessage={expenseTypeEmptyMessage}
           value={line.expenseType}
           valueField="accountName"
-          readOnly={isReadonly}
+          readOnly={isReadonly || page.isExpenseLineAccountLocked(line)}
           isClearable
           className={entryDropdownClassName(lineErrors.expenseType || lineErrors.expenseAccountCode)}
           ariaInvalid={Boolean(lineErrors.expenseType || lineErrors.expenseAccountCode)}
           placeholder="Select account / allocation"
-          searchPlaceholder="Search account code or allocation"
+          searchPlaceholder="Search expense/disbursement type or account code"
           onChange={() => undefined}
           onSelectAccount={(account) => {
-            page.updateExpenseLine(line.id, "expenseAccountId", getSelectableLookupAccountId(account));
+            page.updateExpenseLine(line.id, "expenseAccountId", getDisbursementTypeLookupChartAccountId(account, disbursementTypeOptions));
             page.updateExpenseLine(line.id, "expenseAccountCode", account?.accountNumber ?? "");
             page.updateExpenseLine(line.id, "expenseType", account?.accountName ?? "");
           }}

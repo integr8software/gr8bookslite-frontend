@@ -1,5 +1,7 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
+import { applyPettyCashVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 
 import {
   PettyCashVoucherFormModes,
@@ -42,7 +44,10 @@ import {
   updatePettyCashVoucherStatusApi,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { releasePettyCashVoucherCashApi, undoPettyCashVoucherCashReleaseApi } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucherFormMode; onSaved?: () => void } = {}) {
   const router = useRouter();
@@ -50,6 +55,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("PCV", activeBranchId);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const transactionCurrency = useTransactionCurrency();
@@ -205,8 +211,8 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
       if (exchangeRate != null) {
         updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
       }
-    } catch {
-      toast.error("Could not load exchange rate.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load exchange rate."));
     }
   }
 
@@ -258,10 +264,9 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
 
   const saveMutation = useMutation({
     mutationFn: async ({ submitValues }: { submitValues: PettyCashVoucherFormValues; navigate: boolean }) => {
-      if (mode === PettyCashVoucherFormModes.Add) {
-        return await createPettyCashVoucherApi(submitValues, taxCodes);
-      }
-      return await updatePettyCashVoucherApi(params.recordId!, submitValues, taxCodes);
+      const savedRecord = mode === PettyCashVoucherFormModes.Add ? await createPettyCashVoucherApi(submitValues, taxCodes) : await updatePettyCashVoucherApi(params.recordId!, submitValues, taxCodes);
+      // The saving user who is the current approver records that approval now.
+      return recordOwnApprovalAfterSave(savedRecord, "PCV", fetchPettyCashVoucherById, activeBranchId);
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
@@ -275,7 +280,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
       }
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Failed to save Petty Cash Voucher.";
+      const msg = getApiErrorMessage(err, "Failed to save Petty Cash Voucher.");
       toast.error(msg);
     },
   });
@@ -333,6 +338,30 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     }
   }
 
+  // Release Cash (decision 2026-11-28): only released vouchers reduce the fund's cash.
+  const cashReleaseMutation = useMutation({
+    mutationFn: ({ action, reason }: { action: "release" | "undo"; reason?: string }) =>
+      action === "release" ? releasePettyCashVoucherCashApi(params.recordId!) : undoPettyCashVoucherCashReleaseApi(params.recordId!, reason ?? ""),
+    onSuccess: (updatedRecord, { action }) => {
+      queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      queryClient.setQueryData(PettyCashVoucherQueryKeys.record(params.recordId), updatedRecord);
+      toast.success(action === "release" ? "Cash released to the requestor." : "Cash release undone.");
+    },
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the cash release."));
+    },
+  });
+
+  async function handleCashRelease(action: "release" | "undo", reason?: string) {
+    try {
+      await cashReleaseMutation.mutateAsync({ action, reason });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function handleUpdateStatus(status: PettyCashVoucherStatus, reason?: string) {
     try {
       await updateStatusMutation.mutateAsync({ status, reason });
@@ -374,7 +403,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     draft.discardDraft();
   }
 
-  useCashProcessAssistantPrefill("PCV", mode === PettyCashVoucherFormModes.Add, setValues);
+  useCashProcessAssistantPrefill("PCV", mode === PettyCashVoucherFormModes.Add, setValues, applyPettyCashVoucherTransactionPrefill);
   return {
     addItem,
     addItems,
@@ -393,7 +422,9 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     isLoading: recordQuery.isLoading,
     isPreviewOpen,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isRecordMissing: mode !== PettyCashVoucherFormModes.Add && !recordQuery.isLoading && !record,
+    isRecordLoading: mode !== PettyCashVoucherFormModes.Add && recordQuery.isLoading,
     isSubmitting: saveMutation.isPending || updateStatusMutation.isPending,
     mode,
     moveItem,
@@ -418,6 +449,8 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     updateItem,
     updateItems,
     updateStatus: handleUpdateStatus,
+    cashRelease: handleCashRelease,
+    isCashReleasePending: cashReleaseMutation.isPending,
     validate: (status?: PettyCashVoucherStatus) => {
       const nextValues = status ? { ...values, status } : values;
       const errs = nextValues.status === "Draft" ? {} : validatePettyCashVoucherForm(nextValues);

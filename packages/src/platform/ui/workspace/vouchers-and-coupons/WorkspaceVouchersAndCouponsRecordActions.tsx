@@ -6,6 +6,7 @@ import { getMasterPromotionViewHref } from "@gr8books/frontend/platform/constant
 import { WorkspaceBillingSubscriptionHref } from "@gr8books/frontend/platform/constants/workspace/billing-and-subscription/WorkspaceBillingSubscriptionConstants";
 import type { WorkspaceVouchersAndCouponsRecord } from "@gr8books/frontend/platform/types/workspace/vouchers-and-coupons/WorkspaceVouchersAndCouponsTypes";
 import { ModuleActionMenu } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type WorkspaceVouchersAndCouponsRecordActionsProps = {
 	record: WorkspaceVouchersAndCouponsRecord;
@@ -52,7 +53,7 @@ async function copyPromotionCode(code: string) {
 	try {
 		await navigator.clipboard.writeText(code);
 		toast.success(`${code} copied.`);
-	} catch {
-		toast.error("Unable to copy code.");
+	} catch (caughtError) {
+		toast.error(getApiErrorMessage(caughtError, "Unable to copy code."));
 	}
 }

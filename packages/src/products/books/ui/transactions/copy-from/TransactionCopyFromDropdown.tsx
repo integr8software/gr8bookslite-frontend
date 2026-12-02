@@ -12,6 +12,7 @@ import {
   EmptyCopyFromFilters,
   type TransactionCopyFromFiltersValue,
 } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromFilters";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export type { AppCopyFromRecord };
 
@@ -23,6 +24,7 @@ export function TransactionCopyFromDropdown({
   disabled = false,
   isLoading = false,
   isApplying: externalApplying = false,
+  isSourceApplied = false,
   enableSourceSearch = false,
   lockedPartyName,
   records,
@@ -42,6 +44,8 @@ export function TransactionCopyFromDropdown({
   disabled?: boolean;
   isLoading?: boolean;
   isApplying?: boolean;
+  /** True once the draft holds copied source data; Copy From is then hidden so a draft is copied only once. */
+  isSourceApplied?: boolean;
   enableSourceSearch?: boolean;
   lockedPartyName?: string;
   records: AppCopyFromRecord[];
@@ -249,11 +253,15 @@ export function TransactionCopyFromDropdown({
     try {
       await onApply(selectedIds);
       closeDialog();
-    } catch {
-      toast.error("Could not copy the selected records. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not copy the selected records. Please try again."));
     } finally {
       setIsApplying(false);
     }
+  }
+
+  if (isSourceApplied) {
+    return null;
   }
 
   return (

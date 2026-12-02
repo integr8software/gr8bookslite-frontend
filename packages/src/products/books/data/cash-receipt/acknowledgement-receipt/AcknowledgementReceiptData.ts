@@ -49,12 +49,6 @@ export function getReceiptOutputVatUpdate(taxes: TaxDefaultAccountOption[], sour
   };
 }
 
-export const AcknowledgementReceiptPaymentTypeOptions = [
-  { name: "Cash", value: "Cash" },
-  { name: "Check", value: "Check" },
-  { name: "Bank deposit", value: "Bank deposit" },
-  { name: "Online transfer", value: "Online transfer" },
-];
 
 export const AcknowledgementReceiptCopyFromRecords: AcknowledgementReceiptCopyFromRecord[] = [];
 
@@ -82,6 +76,7 @@ export function applyCopyFromRecordToAcknowledgementReceiptForm(
       ? record.lineEntries.map((entry) => ({ ...entry }))
       : [
           createBlankAcknowledgementReceiptLineEntry({
+          accountId: record.accountId || "",
           accountCode: record.accountCode || "",
           accountTitle: record.accountTitle || "",
             collectionType: record.collectionType || "",
@@ -109,13 +104,20 @@ export function applyCopyFromRecordToAcknowledgementReceiptForm(
 
   return {
     ...currentValues,
+    serviceInvoiceId: record.fundId || record.pcfRfCountSheetId ? undefined : currentValues.serviceInvoiceId,
+    fundId: record.fundId ?? null,
+    fundReturnPurpose: record.fundReturnPurpose ?? null,
+    pcfRfCountSheetId: record.pcfRfCountSheetId ?? null,
+    settlementAccountCode: record.settlementAccountCode ?? (currentValues.pcfRfCountSheetId ? "" : currentValues.settlementAccountCode),
+    settlementAccountTitle: record.settlementAccountTitle ?? (currentValues.pcfRfCountSheetId ? "" : currentValues.settlementAccountTitle),
     bankName: record.bankName || lineEntries[0]?.bankName || currentValues.bankName,
     checkDate: record.checkDate || lineEntries[0]?.checkDate || currentValues.checkDate,
     checkNo: record.checkNo || lineEntries[0]?.checkNo || currentValues.checkNo,
     customerName: partyName,
     partyCode,
     paymentType: record.paymentType || currentValues.paymentType,
-    paymentId: currentValues.paymentId,
+    paymentId: record.paymentId ?? currentValues.paymentId,
+    paymentClassification: record.paymentClassification ?? currentValues.paymentClassification,
     currency: record.currency || currentValues.currency,
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
@@ -165,6 +167,7 @@ export function applyCopyFromRecordsToAcknowledgementReceiptForm(
     return [
       createBlankAcknowledgementReceiptLineEntry({
         id: `copied-line-${record.id}-${index}-${Date.now()}`,
+          accountId: record.accountId || "",
           accountCode: record.accountCode || "",
           accountTitle: record.accountTitle || "",
         collectionType: record.collectionType || "",
@@ -193,13 +196,17 @@ export function applyCopyFromRecordsToAcknowledgementReceiptForm(
 
   return {
     ...currentValues,
+    fundId: null,
+    fundReturnPurpose: null,
+    pcfRfCountSheetId: null,
     bankName: firstRecord.bankName || lineEntries[0]?.bankName || currentValues.bankName,
     checkDate: firstRecord.checkDate || lineEntries[0]?.checkDate || currentValues.checkDate,
     checkNo: firstRecord.checkNo || lineEntries[0]?.checkNo || currentValues.checkNo,
     customerName: partyName,
     partyCode,
     paymentType: firstRecord.paymentType || currentValues.paymentType,
-    paymentId: currentValues.paymentId,
+    paymentId: firstRecord.paymentId ?? currentValues.paymentId,
+    paymentClassification: firstRecord.paymentClassification ?? currentValues.paymentClassification,
     currency: firstRecord.currency || currentValues.currency,
     exchangeRate: firstRecord.exchangeRate || currentValues.exchangeRate,
     referenceNo: combinedRefNo,
@@ -249,6 +256,7 @@ export function createAcknowledgementReceiptFormValues(): AcknowledgementReceipt
     partyCode: "",
     paymentType: "",
     paymentId: "",
+    paymentClassification: "",
     settlementAccountCode: "",
     settlementAccountTitle: "",
     bankName: "",

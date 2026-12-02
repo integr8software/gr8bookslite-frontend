@@ -714,3 +714,63 @@ export function generateDefaultPaymentSchedule(
     ? [...downpaymentItems, { ...items[0], installmentNo: 2, remarks: "Balance payment after downpayment" }]
     : items;
 }
+
+/**
+ * Only an approved Purchase Request ("Closed" = backend POSTED, with a permanent PR No.) can be copied
+ * into a Purchase Order. The backend enforces the same rule.
+ */
+export function isCopyablePurchaseRequest(request: { status: string; transNo: string }) {
+  return request.status === "Closed" && !/TMP-/i.test(request.transNo);
+}
+
+/**
+ * PO quantity already ordered per Purchase Request line, from For Approval and Closed orders.
+ * Same rule as the backend's remaining-quantity check; `excludeOrderId` leaves out the order being edited.
+ */
+export function getPurchaseRequestOrderedQuantities(orders: readonly PurchaseOrderRecord[], excludeOrderId?: string) {
+  const orderedByEntryId = new Map<string, number>();
+  orders
+    .filter((order) => order.id !== excludeOrderId && ["For Approval", "Closed"].includes(order.status))
+    .forEach((order) =>
+      order.items?.forEach((item) => {
+        if (!item.purchaseRequestEntryId) return;
+        orderedByEntryId.set(item.purchaseRequestEntryId, (orderedByEntryId.get(item.purchaseRequestEntryId) ?? 0) + (Number(item.quantity) || 0));
+      }),
+    );
+  return orderedByEntryId;
+}
+
+/** Quantity of a Purchase Request line not yet ordered on another Purchase Order. */
+export function getPurchaseRequestLineRemainingQuantity(item: { id: string; quantity: number | string }, orderedByEntryId: ReadonlyMap<string, number>) {
+  return Math.max((Number(item.quantity) || 0) - (orderedByEntryId.get(item.id) ?? 0), 0);
+}
+
+/**
+ * PR and Canvass numbers already copied into a Purchase Order. A source can be copied only once, so
+ * Copy From (form and AI assistant) hides these. Cancelled orders free their sources; `excludeOrderId`
+ * leaves out the order being edited.
+ */
+export function getPurchaseOrderUsedSourceNos(orders: readonly PurchaseOrderRecord[], excludeOrderId?: string) {
+  const usedPrNos = new Set<string>();
+  const usedCanvassNos = new Set<string>();
+
+  orders
+    .filter((order) => order.id !== excludeOrderId && order.status !== "Cancelled")
+    .forEach((order) => {
+      order.prNo?.split(/[;,]/).forEach((no) => {
+        const trimmed = no.trim().toLowerCase();
+        if (trimmed) usedPrNos.add(trimmed);
+      });
+      order.items?.forEach((item) => {
+        if (item.linePrNo?.trim()) usedPrNos.add(item.linePrNo.trim().toLowerCase());
+        if (item.canvassNo?.trim()) usedCanvassNos.add(item.canvassNo.trim().toLowerCase());
+      });
+    });
+
+  return { usedPrNos, usedCanvassNos };
+}
+
+/** A Purchase Order that is not Closed (Draft, For Approval, Disapproved, Cancelled) can be discarded to release its PR lines. */
+export function isDiscardablePurchaseOrder(order: { status: string }) {
+  return order.status !== "Closed";
+}

@@ -5,7 +5,7 @@ import type { AcknowledgementReceiptModuleConfig } from "@gr8books/frontend/prod
 import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import Link from "next/link";
 import { formatDateTime } from "@gr8books/frontend/shared/utils/date.util";
-import { Ban, CheckCircle2, Clock3, Download, PackageCheck, Plus, ReceiptText, Search, Upload, XCircle } from "lucide-react";
+import { Ban, CheckCircle2, Clock3, PackageCheck, Plus, ReceiptText, Search, XCircle } from "lucide-react";
 import {
   countAcknowledgementReceiptsByStatus,
   formatAcknowledgementReceiptCurrency,
@@ -59,7 +59,7 @@ export function AcknowledgementReceiptListPage<TReceipt>({
 }: AcknowledgementReceiptListPageProps<TReceipt> = {}) {
   const { isLoading, isRefreshing, lastSyncedAt, receipts, refreshRecords, updateReceiptStatus } = useAcknowledgementReceiptStore(undefined, {
     api,
-    receiptLabel: receiptLabel.toLowerCase(),
+    receiptLabel,
     storageKey,
   });
   const tableState = useAcknowledgementReceiptTable(receipts);
@@ -79,14 +79,6 @@ export function AcknowledgementReceiptListPage<TReceipt>({
         }
         actions={
           <>
-            <button type="button" className={moduleHeaderActionClassNames.secondary}>
-              <Upload className="h-4 w-4" aria-hidden="true" />
-              Upload
-            </button>
-            <button type="button" className={moduleHeaderActionClassNames.secondary}>
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Export
-            </button>
             <Link data-spotlight-id="maintenance-create-record" href={`${baseHref}/add`} className={moduleHeaderActionClassNames.primary}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {startNewLabel ?? `Start New ${receiptLabel}`}
@@ -153,8 +145,9 @@ export function AcknowledgementReceiptListPage<TReceipt>({
             updatedAt: formatDateTime(record.updatedAt, { emptyValue: "", locale: "en-US" }),
             actions: (
               <AcknowledgementReceiptRecordActions
+                onDecided={refreshRecords}
                 baseHref={baseHref}
-                receiptLabel={receiptLabel.toLowerCase()}
+                receiptLabel={receiptLabel}
                 record={record}
                 onUpdateStatus={updateReceiptStatus}
               />

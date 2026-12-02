@@ -206,15 +206,15 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         vatOptions={vatOptions}
     />
       {!isCashAdvanceFlow && <TransactionTotalsSummary
-        customizationKey="cash-voucher:visible-totals"
+        customizationKey="cash-voucher:visible-totals:v2"
         number={5}
         title="Cash Voucher Totals"
         rows={[
           { label: "Subtotal (Gross Amount)", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "amount"), currency) },
-          { label: "Net of VAT", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "netAmount"), currency) },
-          { label: "Input VAT", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "vatAmount"), currency) },
+          { label: "Net of Value Added Tax", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "netAmount"), currency) },
+          { label: "Input Value Added Tax", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "vatAmount"), currency) },
           {
-            label: "Less: Withholding Tax",
+            label: "Less: Expanded Withholding Tax",
             value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "atcAmount"), currency, true),
           },
         ]}

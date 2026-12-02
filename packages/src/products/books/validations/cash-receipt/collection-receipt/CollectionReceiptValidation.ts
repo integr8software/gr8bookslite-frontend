@@ -32,7 +32,9 @@ export function validateCollectionReceiptForm(values: CollectionReceiptFormValue
   if (!values.receiptNo.trim()) return { isValid: false, message: "Enter the transaction number." };
 
   for (const [index, entry] of values.lineEntries.entries()) {
-    if (!entry.collectionType.trim()) {
+    // A line with its own saved account (e.g. a Cash Advance refund) may leave the Collection Type blank.
+    const hasOwnAccount = Boolean(entry.accountId?.trim() && entry.accountCode.trim());
+    if (!entry.collectionType.trim() && !hasOwnAccount) {
       return { isValid: false, message: `Select a collection type for entry ${index + 1}.` };
     }
     if (parseMoneyNumberInput(entry.grossReceipt) <= 0) {

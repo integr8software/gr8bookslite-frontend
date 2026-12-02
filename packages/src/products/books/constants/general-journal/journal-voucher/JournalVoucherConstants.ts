@@ -8,18 +8,18 @@ export const JournalVoucherHref = "/books/general-journal/journal-voucher";
 
 export const JournalVoucherTablePaginationStorageKey = "general-journal.journal-voucher";
 
-export const JournalVoucherTotalsPreferencesStorageKey = "journal-voucher:visible-totals";
+export const JournalVoucherTotalsPreferencesStorageKey = "journal-voucher:visible-totals:v2";
 
 export const JournalVoucherTotalsRowOptions = [
   "Subtotal (Gross Amount)",
-  "Net of VAT",
-  "Input VAT",
-  "Output VAT",
-  "VAT Amount",
-  "Creditable Withholding Tax",
-  "Expanded Withholding Tax",
-  "Final Withholding Tax",
-  "Withholding Tax",
+  "Net of Value Added Tax",
+  "Input Value Added Tax",
+  "Output Value Added Tax",
+  "Value Added Tax",
+  "Less: Creditable Withholding Tax",
+  "Less: Expanded Withholding Tax",
+  "Less: Final Withholding Tax",
+  "Less: Withholding Tax",
   "Refund Outstanding",
 ] as const;
 
@@ -184,7 +184,10 @@ export const JournalVoucherFwtTaxType = "FWT";
 
 export const JournalVoucherDefaultStatus = ["ACTIVE"] as const;
 
-export const JournalVoucherExpensesToLiquidateTitle = "Expenses to Liquidate";
+export const JournalVoucherLiquidationDetailsTitle = "Liquidation Details";
+export const JournalVoucherLiquidationVendorNameLabel = "Vendor Name";
+/** Cash Advance liquidation details label the expense column by its Disbursement Type. */
+export const JournalVoucherLiquidationDisbursementTypeLabel = "Disbursement Type";
 
 export const JournalVoucherLiquidationSummaryTitle = "Cash Advance Liquidation Summary";
 

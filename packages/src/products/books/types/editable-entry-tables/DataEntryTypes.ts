@@ -102,6 +102,8 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   isDraggable?: boolean;
   isReadonly: boolean;
   isRowReadonly?: (row: TRow) => boolean;
+  /** Highlights a row that has a validation error (e.g. qty above the allowed balance). */
+  isRowInvalid?: (row: TRow) => boolean;
   isRowNumberColumnFixed?: boolean;
   rowNumberColumnWidth?: number;
   rows: TRow[];
@@ -159,6 +161,7 @@ export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
   isReadonly: boolean;
   hideRowActionMenu?: boolean;
   isRowReadonly?: (row: TRow) => boolean;
+  isRowInvalid?: (row: TRow) => boolean;
   isRowNumberColumnFixed: boolean;
   rowNumberColumnWidth?: number;
   rows: TRow[];

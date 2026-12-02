@@ -1,5 +1,7 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
+import { applyRevolvingFundTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundData";
 
 import { RevolvingFundActionModes, RevolvingFundStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -35,10 +37,14 @@ import {
   updateRevolvingFundStatusApi,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { releaseRevolvingFundCashApi, undoRevolvingFundCashReleaseApi } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionMode; onSaved?: () => void }) {
   const router = useRouter();
@@ -46,6 +52,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RF");
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("RF", activeBranchId);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const transactionCurrency = useTransactionCurrency();
@@ -202,8 +209,8 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
       if (exchangeRate != null) {
         updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
       }
-    } catch {
-      toast.error("Could not load exchange rate.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load exchange rate."));
     }
   }
 
@@ -255,16 +262,15 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
 
   const saveMutation = useMutation({
     mutationFn: async ({ submitValues }: { submitValues: RevolvingFundFormValues; navigate: boolean }) => {
-      if (mode === RevolvingFundActionModes.Add) {
-        return await createRevolvingFundApi(submitValues, taxCodes);
-      }
-      return await updateRevolvingFundApi(params.recordId!, submitValues, taxCodes);
+      const savedRecord = mode === RevolvingFundActionModes.Add ? await createRevolvingFundApi(submitValues, taxCodes) : await updateRevolvingFundApi(params.recordId!, submitValues, taxCodes);
+      // The saving user who is the current approver records that approval now.
+      return recordOwnApprovalAfterSave(savedRecord, "RF", fetchRevolvingFundById, activeBranchId);
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
       draft.clearDraft();
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(savedRecord.id) });
-      const isSavedStatus = savedRecord?.status === RevolvingFundStatuses.Saved;
+      const isSavedStatus = savedRecord?.status === RevolvingFundStatuses.Approved;
       const actionVerb = mode === RevolvingFundActionModes.Add
         ? (isSavedStatus ? "saved" : "submitted")
         : "updated";
@@ -277,7 +283,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
       }
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Failed to save Revolving Fund.";
+      const msg = getApiErrorMessage(err, "Failed to save Revolving Fund.");
       toast.error(msg);
     },
   });
@@ -303,7 +309,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
         typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
           ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
           : undefined;
-      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Could not update status."));
+      toast.error(serverMessage ?? (getApiErrorMessage(error, "Could not update status.")));
     },
   });
 
@@ -339,6 +345,30 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
       return await saveMutation.mutateAsync({ submitValues, navigate: false });
     } catch {
       return undefined;
+    }
+  }
+
+  // Release Cash (decision 2026-11-28): only released vouchers reduce the fund's cash.
+  const cashReleaseMutation = useMutation({
+    mutationFn: ({ action, reason }: { action: "release" | "undo"; reason?: string }) =>
+      action === "release" ? releaseRevolvingFundCashApi(params.recordId!) : undoRevolvingFundCashReleaseApi(params.recordId!, reason ?? ""),
+    onSuccess: (updatedRecord, { action }) => {
+      queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      queryClient.setQueryData(RevolvingFundQueryKeys.record(params.recordId), updatedRecord);
+      toast.success(action === "release" ? "Cash released to the requestor." : "Cash release undone.");
+    },
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the cash release."));
+    },
+  });
+
+  async function handleCashRelease(action: "release" | "undo", reason?: string) {
+    try {
+      await cashReleaseMutation.mutateAsync({ action, reason });
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -383,7 +413,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     draft.discardDraft();
   }
 
-  useCashProcessAssistantPrefill("RF", mode === RevolvingFundActionModes.Add, setValues);
+  useCashProcessAssistantPrefill("RF", mode === RevolvingFundActionModes.Add, setValues, applyRevolvingFundTransactionPrefill);
   return {
     activeTab,
     addItem,
@@ -404,7 +434,9 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     isLoading: recordQuery.isLoading,
     isPreviewOpen,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isRecordMissing: mode !== RevolvingFundActionModes.Add && !recordQuery.isLoading && !record,
+    isRecordLoading: mode !== RevolvingFundActionModes.Add && recordQuery.isLoading,
     isSubmitting: saveMutation.isPending || updateStatusMutation.isPending,
     mode,
     moveItem,
@@ -430,6 +462,8 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     updateItem,
     updateItems,
     updateStatus: handleUpdateStatus,
+    cashRelease: handleCashRelease,
+    isCashReleasePending: cashReleaseMutation.isPending,
     validate: (status?: RevolvingFundStatus) => {
       const nextValues = status ? { ...values, status } : values;
       const errs = nextValues.status === "Draft" ? {} : validateRevolvingFundForm(nextValues);

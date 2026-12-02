@@ -40,6 +40,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function usePaymentTypeImportDialog({
   existingPaymentTypes,
@@ -145,7 +146,7 @@ export function usePaymentTypeImportDialog({
         skippedCount > 0 && nextRowCount > 0 ? `${skippedCount} duplicate ${skippedCount === 1 ? "row was" : "rows were"} skipped.` : null,
       );
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported payment types.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported payment types."));
     }
   }
 
@@ -278,7 +279,7 @@ export function usePaymentTypeImportDialog({
       previewImportText(text, true);
       audit.setFileName(file.name);
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported payment types.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported payment types."));
     } finally {
       setIsParsing(false);
     }

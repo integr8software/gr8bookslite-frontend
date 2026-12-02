@@ -15,6 +15,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/approval-management/ApprovalManagementTypes";
 import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
 import type { CashAdvanceRowApproval } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
+import type { ApprovalSubmissionPreview } from "@gr8books/frontend/products/books/types/approval-management/ApprovalSubmissionTypes";
 
 type ApprovalManagementModulesResponse = {
   modules: Array<ApprovalManagementModuleOption & { id: number }>;
@@ -36,6 +37,8 @@ type UpsertApprovalWorkflowResponse = {
 
 type ApprovalTransactionsResponse = {
   transactions: ApprovalTransactionApiRecord[];
+  historyTransactions?: ApprovalTransactionApiRecord[];
+  canMonitorAll?: boolean;
 };
 
 export type ApprovalTransactionHistoryEvent = {
@@ -44,6 +47,30 @@ export type ApprovalTransactionHistoryEvent = {
   actor: string;
   createdAt: string;
   remarks: string;
+};
+
+export type ApprovalTransactionAuditEvent = {
+  id: string;
+  action: string;
+  label: string;
+  actorName: string;
+  description: string;
+  createdAt: string;
+};
+
+export type ApprovalTransactionAuditTrail = {
+  events: ApprovalTransactionAuditEvent[];
+  total: number;
+};
+
+export type ApprovalOutcomeNotificationRecord = {
+  id: string;
+  title: string;
+  body: string;
+  moduleScope: string;
+  referenceId: string;
+  isRead: boolean;
+  createdAt: string;
 };
 
 type UpsertApprovalWorkflowPayload = {
@@ -108,19 +135,60 @@ export async function InactivateApprovalManagementWorkflow(workflowId: string) {
   return mapApprovalWorkflowApiRecord(response);
 }
 
+export async function GetApprovalTransactionInbox() {
+  const response = await OrvalApiClient<ApprovalTransactionsResponse>({
+    method: "GET",
+    url: "/api/v1/system-administration/approval-management/transactions/inbox",
+  });
+
+  return {
+    canMonitorAll: response.canMonitorAll ?? false,
+    historyTransactions: response.historyTransactions ?? [],
+    transactions: response.transactions,
+  };
+}
+
 export async function GetApprovalTransactions() {
   const response = await OrvalApiClient<ApprovalTransactionsResponse>({
     method: "GET",
     url: "/api/v1/system-administration/approval-management/transactions",
   });
-
   return response.transactions;
+}
+
+export async function GetApprovalOutcomeNotifications() {
+  const response = await OrvalApiClient<{ notifications: ApprovalOutcomeNotificationRecord[] }>({
+    method: "GET",
+    url: "/api/v1/system-administration/approval-management/notifications",
+  });
+  return response.notifications;
+}
+
+export async function MarkApprovalOutcomeNotificationRead(notificationId: string) {
+  return OrvalApiClient<{ message: string }>({
+    method: "PATCH",
+    url: `/api/v1/system-administration/approval-management/notifications/${encodeURIComponent(notificationId)}/read`,
+  });
+}
+
+export async function MarkAllApprovalOutcomeNotificationsRead() {
+  return OrvalApiClient<{ updatedCount: number }>({
+    method: "PATCH",
+    url: "/api/v1/system-administration/approval-management/notifications/read-all",
+  });
 }
 
 export async function GetApprovalTransactionHistory({ moduleId, referenceId }: { moduleId: string; referenceId: string }) {
   return OrvalApiClient<ApprovalTransactionHistoryEvent[]>({
     method: "GET",
     url: `/api/v1/system-administration/approval-management/transactions/${encodeURIComponent(moduleId)}/${encodeURIComponent(referenceId)}/history`,
+  });
+}
+
+export async function GetApprovalTransactionAuditTrail({ moduleId, referenceId }: { moduleId: string; referenceId: string }) {
+  return OrvalApiClient<ApprovalTransactionAuditTrail>({
+    method: "GET",
+    url: `/api/v1/system-administration/approval-management/transactions/${encodeURIComponent(moduleId)}/${encodeURIComponent(referenceId)}/audit-trail`,
   });
 }
 
@@ -142,6 +210,20 @@ export async function DisapproveApprovalTransaction({
   transactionId: string;
 }) {
   return approvalManagementControllerDisapproveTransactionV1(encodeURIComponent(transactionId), data) as Promise<ApprovalTransactionApiRecord>;
+}
+
+export async function ReturnApprovalTransactionForRevision({
+  data,
+  transactionId,
+}: {
+  data: ApprovalManagementControllerApproveTransactionV1MutationBody;
+  transactionId: string;
+}) {
+  return OrvalApiClient<ApprovalTransactionApiRecord>({
+    method: "POST",
+    url: `/api/v1/system-administration/approval-management/transactions/${encodeURIComponent(transactionId)}/return-for-revision`,
+    data,
+  });
 }
 
 function mapApprovalWorkflowApiRecord(workflow: ApprovalWorkflowApiRecord): ApprovalManagementRecord {
@@ -196,4 +278,30 @@ function getSourceApproverSetupId(stageId: string) {
 
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
+export async function GetApprovalSubmissionPreview({ moduleCode, amount, branchUnitId }: { moduleCode: string; amount: number; branchUnitId?: number | null }) {
+  const params = new URLSearchParams({ moduleCode, amount: (Math.round(Math.max(0, amount) * 100) / 100).toFixed(2) });
+  if (branchUnitId) params.set("branchUnitId", String(branchUnitId));
+  return OrvalApiClient<ApprovalSubmissionPreview>({
+    method: "GET",
+    url: `/api/v1/system-administration/approval-management/submission-preview?${params}`,
+  });
+}
+
+/**
+ * After a save leaves the document For Approval, records the saving user's own approval when they are the
+ * current approver. Returns whether an approval was recorded, or the error message when it failed.
+ */
+export async function ApproveOwnApprovalStep({ moduleCode, referenceId, amount, branchUnitId }: {
+  moduleCode: string; referenceId: string; amount: number; branchUnitId?: number | null;
+}): Promise<{ approved: boolean; error?: unknown }> {
+  try {
+    const preview = await GetApprovalSubmissionPreview({ moduleCode, amount, branchUnitId });
+    if (!preview.canSelfApprove) return { approved: false };
+    await ApproveApprovalTransaction({ transactionId: `${moduleCode}:${referenceId}`, data: {} });
+    return { approved: true };
+  } catch (error) {
+    return { approved: false, error };
+  }
 }

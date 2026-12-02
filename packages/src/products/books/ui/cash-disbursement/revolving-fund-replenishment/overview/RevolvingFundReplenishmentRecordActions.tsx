@@ -200,7 +200,7 @@ export function RevolvingFundReplenishmentRecordActions({
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, RevolvingFundReplenishmentStatuses.Draft);
             } else if (dialogAction === "uncancel") {
-              onUpdateStatus(record, RevolvingFundReplenishmentStatuses.Saved);
+              onUpdateStatus(record, RevolvingFundReplenishmentStatuses.Draft);
             } else if (dialogAction === "undoApproval") {
               onUpdateStatus(record, RevolvingFundReplenishmentStatuses.ForApproval);
             } else if (dialogAction === "undoDisapproval") {

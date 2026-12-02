@@ -1,4 +1,5 @@
 import { SalesInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
+import { isOfficialSalesInvoiceNumber } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceStatusData";
 import type {
 	SalesInvoiceRecord,
 	SalesInvoiceStatus,
@@ -11,11 +12,15 @@ import {
 
 export function SalesInvoiceRecordActions({
 	onUpdateStatus,
+	onVoid,
 	record,
 }: {
 	onUpdateStatus: (record: SalesInvoiceRecord, status: SalesInvoiceStatus) => void;
+	onVoid: (record: SalesInvoiceRecord) => void;
 	record: SalesInvoiceRecord;
 }) {
+	// An issued (official) number is voided with a reason; temporary drafts are simply cancelled.
+	const requiresVoid = record.status !== "Cancelled" && isOfficialSalesInvoiceNumber(record.invoiceNo);
 	return (
 		<ModuleTableActions className="justify-center">
 			<ModuleTableActionLink
@@ -32,13 +37,14 @@ export function SalesInvoiceRecordActions({
 				label={
 					record.status === "Cancelled"
 						? `Reactivate ${record.invoiceNo}`
-						: `Cancel ${record.invoiceNo}`
+						: requiresVoid
+							? `Void ${record.invoiceNo}`
+							: `Cancel ${record.invoiceNo}`
 				}
 				onClick={() =>
-					onUpdateStatus(
-						record,
-						record.status === "Cancelled" ? "Active" : "Cancelled",
-					)
+					requiresVoid
+						? onVoid(record)
+						: onUpdateStatus(record, record.status === "Cancelled" ? "Active" : "Cancelled")
 				}
 				variant={record.status === "Cancelled" ? "active" : "inactive"}
 			/>

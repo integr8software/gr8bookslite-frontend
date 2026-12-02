@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getCashAdvanceCopiedAmountError } from "@gr8books/frontend/products/books/validations/cash-disbursement/cash-voucher/CashVoucherValidation";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import type {
   DisbursementVoucherEntryDraft,
@@ -166,7 +167,8 @@ export function validateDisbursementVoucherEntries(values: DisbursementVoucherFo
   const result = DisbursementVoucherEntriesValidationSchema.safeParse(values.lineEntries);
 
   if (result.success) {
-    return {};
+    const capError = getCashAdvanceCopiedAmountError(values.lineEntries);
+    return capError ? ({ lineEntries: capError } satisfies DisbursementVoucherFormErrors) : {};
   }
 
   return {

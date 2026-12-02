@@ -45,7 +45,6 @@ type SalesOrderEntrySectionProps = {
   quotedQuantities: ReadonlyMap<string, number>;
   remainingQuantities: ReadonlyMap<string, number>;
   deliveredQuantities: ReadonlyMap<string, number>;
-  remainingDeliveryQuantities: ReadonlyMap<string, number>;
   quantityLimits: ReadonlyMap<string, number>;
   isReadonly: boolean;
   itemOptions: ItemRecord[];
@@ -57,7 +56,6 @@ type SalesOrderEntrySectionProps = {
 export function SalesOrderEntrySection({
   canEditDiscount,
   deliveredQuantities,
-  remainingDeliveryQuantities,
   discountOptions,
   error,
   isQuotationLinked,
@@ -79,12 +77,11 @@ export function SalesOrderEntrySection({
     }
   }, [rows]);
   const updateEntry = useCallback(
-    (rowId: string, updates: Partial<SalesQuotationItem>) => {
+    (rowId: string, requested: Partial<SalesQuotationItem>) => {
       const limit = quantityLimits.get(rowId);
-      if (updates.quantity !== undefined && limit !== undefined && updates.quantity > limit) {
-        toast.error("Order quantity cannot exceed " + formatQuantity(limit) + ".", { id: "sales-order-quantity-limit" });
-        return;
-      }
+      const isOverLimit = requested.quantity !== undefined && limit !== undefined && requested.quantity > limit;
+      if (isOverLimit) showQuantityLimitError(limit);
+      const updates = isOverLimit ? { ...requested, quantity: limit } : requested;
       if (updates.quantity !== undefined && updates.quantity < (deliveredQuantities.get(rowId) ?? 0)) {
         toast.error("Order quantity cannot be less than the delivered quantity.", { id: "sales-order-delivered-limit" });
         return;
@@ -97,6 +94,8 @@ export function SalesOrderEntrySection({
   const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(() => {
     const lineColumns = createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, false, true, {
       isItemLocked: isQuotationLinked,
+      getQuantityLimit: (rowId) => quantityLimits.get(rowId),
+      onQuantityLimitExceeded: showQuantityLimitError,
       isDiscountLocked: !canEditDiscount,
       onAddItem: canCreateItem && !isQuotationLinked ? (rowId) => setDrawer({ rowId, type: "item" }) : undefined,
       onAddDiscount: canCreateDiscount && canEditDiscount ? (rowId) => setDrawer({ rowId, type: "discount" }) : undefined,
@@ -123,22 +122,17 @@ export function SalesOrderEntrySection({
         quantityColumn("deliveredQuantity", "Delivered Qty", deliveredQuantities),
       );
     }
-    lineColumns.splice(
-      lineColumns.findIndex((column) => column.id === "deliveredQuantity" || column.id === "quantity") + 1,
-      0,
-      quantityColumn("remainingDeliveryQuantity", "To Deliver", remainingDeliveryQuantities),
-    );
     return lineColumns;
   }, [
     canCreateDiscount,
     canCreateItem,
     canEditDiscount,
     deliveredQuantities,
-    remainingDeliveryQuantities,
     discountOptions,
     isQuotationLinked,
     isReadonly,
     itemOptions,
+    quantityLimits,
     quotedQuantities,
     remainingQuantities,
     setDrawer,
@@ -161,14 +155,14 @@ export function SalesOrderEntrySection({
     );
   }
   const visibleColumns = useMemo(
-    () => columns.filter((column) => visibleColumnIds.includes(column.id) || ["sqQuantity", "remainingQuantity", "deliveredQuantity", "remainingDeliveryQuantity"].includes(column.id)),
+    () => columns.filter((column) => visibleColumnIds.includes(column.id) || ["sqQuantity", "remainingQuantity", "deliveredQuantity"].includes(column.id)),
     [columns, visibleColumnIds],
   );
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
       columns.map((column) => ({
         id: column.id,
-        isHideable: !["itemCode", "itemName", "quantity", "sqQuantity", "remainingQuantity", "deliveredQuantity", "remainingDeliveryQuantity"].includes(column.id),
+        isHideable: !["itemCode", "itemName", "quantity", "sqQuantity", "remainingQuantity", "deliveredQuantity"].includes(column.id),
         isVisible: visibleColumns.some((visible) => visible.id === column.id),
         label: column.header,
         width: column.width,
@@ -252,9 +246,7 @@ export function SalesOrderEntrySection({
           quantity: formatQuantity(rows.reduce((sum, row) => sum + Number(row.quantity), 0)),
           sqQuantity: formatQuantity(rows.reduce((sum, row) => sum + (quotedQuantities.get(row.id) ?? 0), 0)),
           remainingQuantity: formatQuantity(rows.reduce((sum, row) => sum + (remainingQuantities.get(row.id) ?? 0), 0)),
-          deliveredQuantity: formatQuantity(rows.reduce((sum, row) => sum + (deliveredQuantities.get(row.id) ?? 0), 0)),
-          remainingDeliveryQuantity: formatQuantity(rows.reduce((sum, row) => sum + (remainingDeliveryQuantities.get(row.id) ?? 0), 0)),
-          grossAmount: formatSalesQuotationCurrency(totals.grossAmount),
+          deliveredQuantity: formatQuantity(rows.reduce((sum, row) => sum + (deliveredQuantities.get(row.id) ?? 0), 0)),          grossAmount: formatSalesQuotationCurrency(totals.grossAmount),
           vatAmount: formatSalesQuotationCurrency(totals.vatAmount),
           grossWithVatAmount: formatSalesQuotationCurrency(rows.reduce((total, item) => total + getSalesQuotationItemGrossAmount(item), 0)),
           ewtAmount: formatSalesQuotationCurrency(totals.ewtAmount),
@@ -326,4 +318,8 @@ function quantityColumn(id: string, header: string, quantities: ReadonlyMap<stri
 
 function formatQuantity(quantity: number) {
   return quantity.toLocaleString("en-US", { maximumFractionDigits: 6 });
+}
+
+function showQuantityLimitError(limit: number) {
+  toast.error("Order quantity cannot exceed " + formatQuantity(limit) + ".", { id: "sales-order-quantity-limit" });
 }

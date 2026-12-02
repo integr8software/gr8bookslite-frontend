@@ -49,12 +49,6 @@ export function getReceiptOutputVatUpdate(taxes: TaxDefaultAccountOption[], sour
   };
 }
 
-export const CollectionReceiptPaymentTypeOptions = [
-  { name: "Cash", value: "Cash" },
-  { name: "Check", value: "Check" },
-  { name: "Bank deposit", value: "Bank deposit" },
-  { name: "Online transfer", value: "Online transfer" },
-];
 
 export const CollectionReceiptCopyFromRecords: CollectionReceiptCopyFromRecord[] = [];
 
@@ -84,6 +78,7 @@ export function applyCopyFromRecordToCollectionReceiptForm(
       ? record.lineEntries.map((entry) => ({ ...entry }))
       : [
           createBlankCollectionReceiptLineEntry({
+          accountId: record.accountId || "",
           accountCode: record.accountCode || "",
           accountTitle: record.accountTitle || "",
             collectionType: record.collectionType || "",
@@ -99,8 +94,10 @@ export function applyCopyFromRecordToCollectionReceiptForm(
             referenceNo: record.sourceNo,
             vatType: record.vatType || "",
             vatPercent: record.vatPercent || "0",
-            cwtCode: record.cwtCode || "",
-            cwtPercent: record.cwtPercent || "0",
+            // CWT already deducted on the Sales Invoice: do not withhold it again on the collection.
+            cwtCode: Number(record.invoiceCwtAmount) > 0 ? "" : record.cwtCode || "",
+            cwtPercent: Number(record.invoiceCwtAmount) > 0 ? "0" : record.cwtPercent || "0",
+            invoiceCwtRecorded: Number(record.invoiceCwtAmount) > 0,
             particulars: record.source === "Sales Invoice" && /^service fees$/i.test((record.particulars || record.remarks || "").trim())
               ? `Collection of ${record.sourceNo}` : record.particulars || record.remarks || "",
             responsibilityCenter: record.responsibilityCenter || "",
@@ -112,13 +109,20 @@ export function applyCopyFromRecordToCollectionReceiptForm(
 
   return {
     ...currentValues,
+    fundId: record.fundId ?? null,
+    discountAmount: record.fundId || record.pcfRfCountSheetId ? 0 : currentValues.discountAmount,
+    fundReturnPurpose: record.fundReturnPurpose ?? null,
+    pcfRfCountSheetId: record.pcfRfCountSheetId ?? null,
+    settlementAccountCode: record.settlementAccountCode ?? (currentValues.pcfRfCountSheetId ? "" : currentValues.settlementAccountCode),
+    settlementAccountTitle: record.settlementAccountTitle ?? (currentValues.pcfRfCountSheetId ? "" : currentValues.settlementAccountTitle),
     bankName: record.bankName || lineEntries[0]?.bankName || currentValues.bankName,
     checkDate: record.checkDate || lineEntries[0]?.checkDate || currentValues.checkDate,
     checkNo: record.checkNo || lineEntries[0]?.checkNo || currentValues.checkNo,
     customerName: partyName,
     partyCode,
     paymentType: record.paymentType || currentValues.paymentType,
-    paymentId: currentValues.paymentId,
+    paymentId: record.paymentId ?? currentValues.paymentId,
+    paymentClassification: record.paymentClassification ?? currentValues.paymentClassification,
     currency: record.currency || currentValues.currency,
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
@@ -127,6 +131,20 @@ export function applyCopyFromRecordToCollectionReceiptForm(
     remarks: record.source === "Sales Invoice" ? record.remarks ?? "" : record.remarks || `Copied from ${record.source} ${record.sourceNo}`,
     lineEntries,
   };
+}
+
+const CollectionReceiptCopySourceLinkFields: Record<string, keyof CollectionReceiptLineEntry> = {
+  billing: "billingId",
+  "billing-invoice": "billingInvoiceId",
+  "billing-statement": "billingStatementId",
+  "sales-invoice": "salesInvoiceId",
+  "service-invoice": "serviceInvoiceId",
+};
+
+/** Copy From links by id: the copied document is saved on the line as a foreign key for its source type. */
+function getCollectionReceiptCopySourceLink(record: CollectionReceiptCopyFromRecord): Partial<CollectionReceiptLineEntry> {
+  const field = record.sourceKind ? CollectionReceiptCopySourceLinkFields[record.sourceKind] : undefined;
+  return field && record.sourceRecordId ? { [field]: record.sourceRecordId } : {};
 }
 
 export function applyCopyFromRecordsToCollectionReceiptForm(
@@ -155,6 +173,7 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
     if (record.lineEntries && record.lineEntries.length > 0) {
       return record.lineEntries.map((entry, entryIndex) => ({
         ...entry,
+        ...getCollectionReceiptCopySourceLink(record),
         id: `copied-line-${record.id}-${index}-${entryIndex}-${Date.now()}`,
         referenceNo: entry.referenceNo || record.sourceNo,
       }));
@@ -167,7 +186,9 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
 
     return [
       createBlankCollectionReceiptLineEntry({
+        ...getCollectionReceiptCopySourceLink(record),
         id: `copied-line-${record.id}-${index}-${Date.now()}`,
+          accountId: record.accountId || "",
           accountCode: record.accountCode || "",
           accountTitle: record.accountTitle || "",
         collectionType: record.collectionType || "",
@@ -183,8 +204,9 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
         referenceNo: record.sourceNo,
         vatType: record.vatType || "",
         vatPercent: record.vatPercent || "0",
-        cwtCode: record.cwtCode || "",
-        cwtPercent: record.cwtPercent || "0",
+        cwtCode: Number(record.invoiceCwtAmount) > 0 ? "" : record.cwtCode || "",
+        cwtPercent: Number(record.invoiceCwtAmount) > 0 ? "0" : record.cwtPercent || "0",
+        invoiceCwtRecorded: Number(record.invoiceCwtAmount) > 0,
         particulars: record.source === "Sales Invoice" && /^service fees$/i.test((record.particulars || record.remarks || "").trim())
           ? `Collection of ${record.sourceNo}` : record.particulars || record.remarks || "",
         responsibilityCenter: record.responsibilityCenter || "",
@@ -197,13 +219,17 @@ export function applyCopyFromRecordsToCollectionReceiptForm(
 
   return {
     ...currentValues,
+    fundId: null,
+    fundReturnPurpose: null,
+    pcfRfCountSheetId: null,
     bankName: firstRecord.bankName || lineEntries[0]?.bankName || currentValues.bankName,
     checkDate: firstRecord.checkDate || lineEntries[0]?.checkDate || currentValues.checkDate,
     checkNo: firstRecord.checkNo || lineEntries[0]?.checkNo || currentValues.checkNo,
     customerName: partyName,
     partyCode,
     paymentType: firstRecord.paymentType || currentValues.paymentType,
-    paymentId: currentValues.paymentId,
+    paymentId: firstRecord.paymentId ?? currentValues.paymentId,
+    paymentClassification: firstRecord.paymentClassification ?? currentValues.paymentClassification,
     currency: firstRecord.currency || currentValues.currency,
     exchangeRate: firstRecord.exchangeRate || currentValues.exchangeRate,
     referenceNo: combinedRefNo,
@@ -253,6 +279,7 @@ export function createCollectionReceiptFormValues(): CollectionReceiptFormValues
     partyCode: "",
     paymentType: "",
     paymentId: "",
+    paymentClassification: "",
     settlementAccountCode: "",
     settlementAccountTitle: "",
     bankName: "",
@@ -617,4 +644,16 @@ export function getCashAdvanceReference(referenceText: string) {
       .join(":")
       .trim() ?? ""
   );
+}
+
+/**
+ * Reference the receipt workflow tracker uses to find the source chain (SQ → SO → DR → SI, or SQS → SVI).
+ * The saved reference wins; a receipt opened from a source record falls back to that record's number.
+ */
+export function resolveReceiptWorkflowReferenceNo(
+  referenceNo: string | null | undefined,
+  linkedSourceNo?: string | null,
+  urlSourceNo?: string | null,
+) {
+  return [referenceNo, linkedSourceNo, urlSourceNo].map((value) => value?.trim() ?? "").find(Boolean) ?? "";
 }

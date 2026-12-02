@@ -68,6 +68,8 @@ export type CashVoucherAccountingEntryColumnsParams = {
 };
 
 export type CashVoucherExpenseEntryColumnsParams = {
+  /** Cash Advance release/reimbursement rows: Disbursement Type is optional and shows only a real type. */
+  isCashAdvanceFlow?: boolean;
   accountingColumns: Record<CashVoucherAccountingTableColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
   canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;

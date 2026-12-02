@@ -1,3 +1,4 @@
+import type { PaymentVoucherLineSource, PaymentVoucherSourceModule } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { ReactNode } from "react";
@@ -34,7 +35,8 @@ export type DisbursementVoucherTableColumnKey =
 export type DisbursementPaymentMethod =
   "Bank Transfer" | "Check" | "Debit Memo" | "E-Wallet" | "InstaPay" | "Manager's Check" | "PESONet" | (string & {});
 
-export type DisbursementPaymentClassification = "Bank Transfer" | "Check" | "Debit Memo" | "Digital Wallet";
+/** Payment Type classification. "Cash" is the only cash classification; no Payment Type name is treated as cash. */
+export type DisbursementPaymentClassification = "Cash" | "Bank Transfer" | "Check" | "Debit Memo" | "Digital Wallet";
 
 export type DisbursementType = "Vendor Payment" | "Operating Expense" | "Reimbursement" | "Capital Expenditure" | (string & {});
 
@@ -165,7 +167,9 @@ export type DisbursementTransactionRecord = {
 
 export type DisbursementLineEntry = {
   id: string;
-  copiedFrom?: "Cash Advance";
+  copiedFrom?: "Cash Advance" | "Cash Advance Reimbursement";
+  /** Available Cash Advance amount when copied (release or reimbursement); the row Amount cannot exceed it. */
+  cashAdvanceAvailableAmount?: number;
   accountCode: string;
   accountName: string;
   disbursementType?: string;
@@ -177,7 +181,8 @@ export type DisbursementLineEntry = {
   responsibilityCenter?: string;
   responsibilityCenterId?: string;
   refId?: string;
-  cashAdvanceDetailId?: string;
+  /** Typed Copy From link of this line (refId is display text only). */
+  source?: PaymentVoucherLineSource;
   vatType?: string;
   vatTypeId?: string;
   atcCode?: string;
@@ -222,8 +227,8 @@ export type DisbursementVoucherFileAttachmentFieldsProps = {
 
 export type DisbursementVoucherRecord = {
   id: string;
+  branchUnitId?: number | null;
   journalEntryNo?: string | null;
-  referenceId?: string | null;
   transactionId: string;
   voucherNo: string;
   temporaryTransactionNo?: string | null;
@@ -242,7 +247,13 @@ export type DisbursementVoucherRecord = {
   taxRate: string;
   taxDetails: DisbursementTaxDetails;
   remarks: string;
-  referenceModule: string;
+  /** Copy From module, derived by the backend from the line links (not stored). */
+  sourceModule: PaymentVoucherSourceModule | "";
+  /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
+  cashAdvanceReimbursementId?: string;
+  /** Fund this voucher establishes or increases (Copy From Fund). */
+  fundId?: string;
+  fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
   voucherReferenceNo: string;
   invoiceReferenceNo: string;
   paymentDueDate: string;
@@ -302,7 +313,13 @@ export type DisbursementVoucherFormValues = {
   taxRate: string;
   taxDetails: DisbursementTaxDetails;
   remarks: string;
-  referenceModule: string;
+  /** Copy From module, derived by the backend from the line links (not stored). */
+  sourceModule: PaymentVoucherSourceModule | "";
+  /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
+  cashAdvanceReimbursementId?: string;
+  /** Fund this voucher establishes or increases (Copy From Fund). */
+  fundId?: string;
+  fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
   voucherReferenceNo: string;
   invoiceReferenceNo: string;
   paymentDueDate: string;
@@ -366,6 +383,8 @@ export type DisbursementVoucherCopyFromRecord = {
 export type DisbursementVoucherFieldUpdater<TValues> = <TKey extends keyof TValues>(field: TKey, value: TValues[TKey]) => void;
 
 export type DisbursementVoucherActionHeaderProps = {
+  /** Amount the approval rule is matched against for the save confirmation. */
+  approvalAmount?: number;
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
   isCopyFromLoading?: boolean;
@@ -374,6 +393,8 @@ export type DisbursementVoucherActionHeaderProps = {
   mode: DisbursementVoucherActionMode;
   isSubmitting?: boolean;
   returnLink?: string;
+  /** Extra view-mode header actions, such as the check release menu. */
+  viewActions?: ReactNode;
   transaction?: DisbursementTransactionRecord;
   voucher?: DisbursementVoucherRecord;
   pendingSubmitStatus: DisbursementVoucherStatus | null;
@@ -400,6 +421,7 @@ export type DisbursementVoucherDetailsFormProps = {
   isExchangeRateLoading: boolean;
   isCopyLocked?: boolean;
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   partyOptions?: AppAdvancedDropdownOption[];
   paymentTypeOptions?: AppAdvancedDropdownOption[];
   paymentTypeRecords?: AppPaymentTypeRecord[];

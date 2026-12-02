@@ -43,8 +43,6 @@ type DeliveryReceiptEntrySectionProps = {
   partyOptions: AppAdvancedDropdownOption[];
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   uomOptions: AppAdvancedDropdownOption[];
-  warehouseOptions?: AppAdvancedDropdownOption[];
-  defaultWarehouse?: string;
   orderedQuantityByLineId?: Record<string, number>;
   previouslyDeliveredQuantityByLineId?: Record<string, number>;
   vatTypeOptions: AppAdvancedDropdownOption[];
@@ -61,8 +59,6 @@ export function DeliveryReceiptEntrySection({
   partyOptions,
   responsibilityCenterOptions,
   uomOptions,
-  warehouseOptions = [],
-  defaultWarehouse = "",
   orderedQuantityByLineId = {},
   previouslyDeliveredQuantityByLineId = {},
   vatTypeOptions,
@@ -112,9 +108,10 @@ export function DeliveryReceiptEntrySection({
 
     return rows.map((row) => {
       const lineId = row.sourceSalesOrderEntryId;
-      if (!lineId) return { ...row, remainingQuantity: "" };
+      if (!lineId) return { ...row, previouslyDeliveredQuantity: "", currentRemainingQuantity: "", remainingQuantity: "" };
 
-      const deliveredThroughRow = (deliveredByLineId.get(lineId) ?? 0) + parseMoneyNumberInput(row.quantity);
+      const deliveredBeforeRow = deliveredByLineId.get(lineId) ?? 0;
+      const deliveredThroughRow = deliveredBeforeRow + parseMoneyNumberInput(row.quantity);
       deliveredByLineId.set(lineId, deliveredThroughRow);
       const ordered = orderedQuantityByLineId[lineId] ?? parseMoneyNumberInput(row.salesOrderQuantity);
       const previouslyDelivered = previouslyDeliveredQuantityByLineId[lineId] ?? 0;
@@ -122,7 +119,10 @@ export function DeliveryReceiptEntrySection({
       return {
         ...row,
         salesOrderQuantity: String(ordered),
-        remainingQuantity: String(Math.max(ordered - previouslyDelivered - deliveredThroughRow, 0)),
+        previouslyDeliveredQuantity: String(previouslyDelivered),
+        currentRemainingQuantity: String(Math.max(ordered - previouslyDelivered - deliveredBeforeRow, 0)),
+        // Not clamped: a negative projected qty flags an over-delivery in the grid.
+        remainingQuantity: String(ordered - previouslyDelivered - deliveredThroughRow),
       };
     });
   }, [orderedQuantityByLineId, previouslyDeliveredQuantityByLineId, rows]);
@@ -147,25 +147,50 @@ export function DeliveryReceiptEntrySection({
       0,
     );
   }, [orderedQuantityByLineId, previouslyDeliveredQuantityByLineId, rows]);
+  const currentRemainingQuantityTotal = useMemo(
+    () =>
+      Object.entries(orderedQuantityByLineId).reduce(
+        (total, [lineId, ordered]) => total + Math.max(ordered - (previouslyDeliveredQuantityByLineId[lineId] ?? 0), 0),
+        0,
+      ),
+    [orderedQuantityByLineId, previouslyDeliveredQuantityByLineId],
+  );
+  const previouslyDeliveredQuantityTotal = useMemo(
+    () => Object.keys(orderedQuantityByLineId).reduce((total, lineId) => total + (previouslyDeliveredQuantityByLineId[lineId] ?? 0), 0),
+    [orderedQuantityByLineId, previouslyDeliveredQuantityByLineId],
+  );
+  const hasSalesOrderLines = Object.keys(orderedQuantityByLineId).length > 0;
+  // SO lines whose DR qty exceeds the remaining SO qty; every row on such a line is highlighted.
+  const overDeliveredLineIds = useMemo(
+    () =>
+      new Set(
+        deliveryRows
+          .filter((row) => row.sourceSalesOrderEntryId && row.remainingQuantity !== "" && parseMoneyNumberInput(row.remainingQuantity) < -0.000001)
+          .map((row) => row.sourceSalesOrderEntryId as string),
+      ),
+    [deliveryRows],
+  );
+  const isRowInvalid = useCallback(
+    (row: DeliveryReceiptLineEntry) => !isReadonly && Boolean(row.sourceSalesOrderEntryId && overDeliveredLineIds.has(row.sourceSalesOrderEntryId)),
+    [isReadonly, overDeliveredLineIds],
+  );
+  const isColumnVisible = useCallback((columnId: string) => visibleColumnIds.includes(columnId), [visibleColumnIds]);
   const columns = useMemo<ModuleDataEntryColumn<DeliveryReceiptLineEntry>[]>(
-    () => createDeliveryReceiptLineColumns(isReadonly, updateEntry, uomOptions, warehouseOptions),
-    [isReadonly, updateEntry, uomOptions, warehouseOptions],
+    () => createDeliveryReceiptLineColumns(isReadonly, updateEntry, uomOptions),
+    [isReadonly, updateEntry, uomOptions],
   );
-  const visibleColumns = useMemo(
-    () => columns.filter((column) => visibleColumnIds.includes(column.id)),
-    [columns, visibleColumnIds],
-  );
+  const visibleColumns = useMemo(() => columns.filter((column) => isColumnVisible(column.id)), [columns, isColumnVisible]);
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
       columns.map((column) => ({
         id: column.id,
         isHideable: !["itemCode", "name", "quantity"].includes(column.id),
-        isVisible: visibleColumnIds.includes(column.id),
+        isVisible: isColumnVisible(column.id),
         label: column.header,
         width: column.width,
         widthMode: column.widthMode,
       })),
-    [columns, visibleColumnIds],
+    [columns, isColumnVisible],
   );
 
   if (entryView === "accounting") {
@@ -214,7 +239,7 @@ export function DeliveryReceiptEntrySection({
   }
 
   function addRows(count: number) {
-    onRowsChange([...rows, ...createDeliveryReceiptLineEntries(count).map((row) => ({ ...row, warehouse: defaultWarehouse }))]);
+    onRowsChange([...rows, ...createDeliveryReceiptLineEntries(count)]);
   }
 
   return (
@@ -224,16 +249,19 @@ export function DeliveryReceiptEntrySection({
         columns={visibleColumns}
         columnOptions={columnOptions}
         columnResetLabel="Reset columns"
-        headerActions={<InventoryReceiptImportPanel kind="delivery" isReadonly={isReadonly} itemOptions={itemOptions} onImport={(imported) => onRowsChange(mergeImportedDeliveryReceiptLines(rows, imported, defaultWarehouse))} />}
+        headerActions={<InventoryReceiptImportPanel kind="delivery" isReadonly={isReadonly} itemOptions={itemOptions} onImport={(imported) => onRowsChange(mergeImportedDeliveryReceiptLines(rows, imported, ""))} />}
         emptyRowLabel="DR Row"
         exportOptions={EntryExportOptions}
         isDraggable
         isReadonly={isReadonly}
+        isRowInvalid={isRowInvalid}
         rows={deliveryRows}
         summaryCells={{
           salesOrderQuantity: formatDeliveryReceiptQuantity(orderedQuantityTotal),
+          previouslyDeliveredQuantity: formatDeliveryReceiptQuantity(previouslyDeliveredQuantityTotal, { showZero: hasSalesOrderLines }),
           quantity: formatDeliveryReceiptQuantity(totalQuantity),
-          remainingQuantity: formatDeliveryReceiptQuantity(remainingQuantityTotal),
+          currentRemainingQuantity: formatDeliveryReceiptQuantity(currentRemainingQuantityTotal, { showZero: hasSalesOrderLines }),
+          remainingQuantity: formatDeliveryReceiptQuantity(remainingQuantityTotal, { showZero: hasSalesOrderLines }),
         }}
         summaryRowHeader="Totals"
         title="Delivery Details"
@@ -242,17 +270,15 @@ export function DeliveryReceiptEntrySection({
         onClearRows={(action: ModuleDataEntryClearAction) => onRowsChange(clearDeliveryReceiptLines(rows, action))}
         onDuplicateRow={(rowId) => onRowsChange(duplicateDeliveryReceiptLine(rows, rowId))}
         onFitColumnWidth={() => undefined}
-        onInsertRow={(rowId, position) => onRowsChange(insertDeliveryReceiptLine(rows, rowId, position).map((row) =>
-          rows.some((existing) => existing.id === row.id) ? row : { ...row, warehouse: defaultWarehouse },
-        ))}
+        onInsertRow={(rowId, position) => onRowsChange(insertDeliveryReceiptLine(rows, rowId, position))}
         onMoveRow={(fromRowId, toRowId) => onRowsChange(moveDeliveryReceiptLine(rows, fromRowId, toRowId))}
         onRemoveRow={(rowId) => onRowsChange(removeDeliveryReceiptLine(rows, rowId))}
         onResetColumns={() => setVisibleColumnIds(DefaultVisibleColumnIds)}
-        onToggleColumnVisibility={(columnId, isVisible) =>
+        onToggleColumnVisibility={(columnId, isVisible) => {
           setVisibleColumnIds((current) =>
             isVisible ? [...new Set([...current, columnId])] : current.filter((id) => id !== columnId),
-          )
-        }
+          );
+        }}
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
       />
@@ -266,15 +292,13 @@ const EntryExportOptions = [
   { id: "pdf", label: "PDF", onSelect: () => undefined },
 ] satisfies ModuleDataEntryExportOption[];
 
+// Accounting-Only DR: no warehouse, stock, lot, serial or expiry columns this release.
 const DefaultVisibleColumnIds = [
   "itemCode",
   "name",
   "uom",
   "salesOrderQuantity",
+  "previouslyDeliveredQuantity",
   "quantity",
-  "warehouse",
-  "lotNo",
-  "serialNo",
-  "expirationDate",
   "remainingQuantity",
 ];

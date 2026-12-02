@@ -2,6 +2,8 @@ import type { AcknowledgementReceiptEntryView } from "@gr8books/frontend/product
 
 export const AcknowledgementReceiptCollectionColumnIds = [
   "collectionType",
+  "accountCode",
+  "accountTitle",
   "grossReceipt",
   "vatType",
   "vatPercent",
@@ -27,6 +29,9 @@ export const AcknowledgementReceiptCollectionProtectedColumnIds = new Set<Acknow
   "partyName",
 ]);
 
+// Account Code / Title belong to the Accounting Entries view only, not the Collection Details.
+export const AcknowledgementReceiptCollectionDetailsHiddenColumnIds: ReadonlySet<string> = new Set(["accountCode", "accountTitle"]);
+
 export const AcknowledgementReceiptCollectionDefaultVisibleColumnIds = [
   "collectionType",
   "totalReceived",
@@ -37,8 +42,10 @@ export const AcknowledgementReceiptCollectionDefaultVisibleColumnIds = [
 
 export const AcknowledgementReceiptCollectionColumnLabels: Record<AcknowledgementReceiptCollectionColumnId, string> = {
   collectionType: "Collection Type",
+  accountCode: "Account Code",
+  accountTitle: "Account Title",
   grossReceipt: "Gross Amount",
-  netOfVat: "Net of VAT",
+  netOfVat: "Net of Value Added Tax",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   vatAmount: "VAT Amount",
@@ -57,6 +64,8 @@ export const AcknowledgementReceiptCollectionColumnLabels: Record<Acknowledgemen
 
 export const AcknowledgementReceiptCollectionColumnWidths: Record<AcknowledgementReceiptCollectionColumnId, number> = {
   collectionType: 190,
+  accountCode: 140,
+  accountTitle: 220,
   grossReceipt: 150,
   netOfVat: 150,
   vatType: 170,

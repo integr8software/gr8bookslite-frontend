@@ -34,6 +34,7 @@ export type DisbursementEntryColumnId =
 export type ExpenseEntryColumnId =
   | "disbursementType"
   | "amount"
+  | "grossAmount"
   | "checkDate"
   | "checkNo"
   | "checkStatus"
@@ -118,6 +119,8 @@ export type DisbursementAccountingEntryColumnsParams = {
 };
 
 export type DisbursementExpenseEntryColumnsParams = {
+  /** Cash Advance release/reimbursement rows: Disbursement Type is optional and shows only a real type. */
+  isCashAdvanceFlow?: boolean;
   accountingColumns: Record<DisbursementEntryColumnId, ModuleDataEntryColumn<DisbursementLineEntry>>;
   canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;

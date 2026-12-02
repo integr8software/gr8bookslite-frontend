@@ -268,6 +268,7 @@ export function PettyCashVoucherDetailEntryTable({
       summaryRowHeader="Totals"
       summaryCells={{
         amount: formatPettyCashVoucherAmount(totals.amount),
+        grossAmount: formatPettyCashVoucherAmount(totals.grossAmount),
         netAmount: formatPettyCashVoucherAmount(totals.netAmount),
         vatAmount: formatPettyCashVoucherAmount(totals.vatAmount),
         atcAmount: formatPettyCashVoucherAmount(totals.atcAmount),

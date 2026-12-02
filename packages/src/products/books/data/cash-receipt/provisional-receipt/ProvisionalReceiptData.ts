@@ -49,12 +49,6 @@ export function getReceiptOutputVatUpdate(taxes: TaxDefaultAccountOption[], sour
   };
 }
 
-export const ProvisionalReceiptPaymentTypeOptions = [
-  { name: "Cash", value: "Cash" },
-  { name: "Check", value: "Check" },
-  { name: "Bank deposit", value: "Bank deposit" },
-  { name: "Online transfer", value: "Online transfer" },
-];
 
 export const ProvisionalReceiptCopyFromRecords: ProvisionalReceiptCopyFromRecord[] = [];
 
@@ -116,6 +110,7 @@ export function applyCopyFromRecordToProvisionalReceiptForm(
     partyCode,
     paymentType: record.paymentType || currentValues.paymentType,
     paymentId: currentValues.paymentId,
+    paymentClassification: currentValues.paymentClassification,
     currency: record.currency || currentValues.currency,
     exchangeRate: record.exchangeRate || currentValues.exchangeRate,
     referenceNo: record.sourceNo,
@@ -198,6 +193,7 @@ export function applyCopyFromRecordsToProvisionalReceiptForm(
     partyCode,
     paymentType: firstRecord.paymentType || currentValues.paymentType,
     paymentId: currentValues.paymentId,
+    paymentClassification: currentValues.paymentClassification,
     currency: firstRecord.currency || currentValues.currency,
     exchangeRate: firstRecord.exchangeRate || currentValues.exchangeRate,
     referenceNo: combinedRefNo,
@@ -244,6 +240,7 @@ export function createProvisionalReceiptFormValues(): ProvisionalReceiptFormValu
     partyCode: "",
     paymentType: "",
     paymentId: "",
+    paymentClassification: "",
     settlementAccountCode: "",
     settlementAccountTitle: "",
     bankName: "",

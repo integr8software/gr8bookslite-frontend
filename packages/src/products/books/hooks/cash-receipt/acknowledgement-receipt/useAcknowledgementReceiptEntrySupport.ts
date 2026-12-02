@@ -35,6 +35,7 @@ export function useAcknowledgementReceiptEntryMaintenance(
       const account = record.generatedAccounts.find((item) => item.role === "REVENUE");
       updateEntry(collectionTypeRowId, {
         collectionType: record.collectionTypeName,
+        accountId: "",
         accountCode: account?.accountCode ?? "",
         accountTitle: account?.accountTitle ?? "",
       });

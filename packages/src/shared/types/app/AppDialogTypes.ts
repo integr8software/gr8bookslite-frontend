@@ -29,7 +29,7 @@ export type AppDialogProps = {
   confirmationPhrase?: string;
   content?: ReactNode;
   maxWidthClassName?: string;
-  description: string;
+  description: ReactNode;
   iconTone?: AppDialogIconTone | false;
   isConfirmDisabled?: boolean;
   isOpen: boolean;
@@ -37,7 +37,7 @@ export type AppDialogProps = {
   pendingLabel?: string;
   showCancel?: boolean;
   statusIcon?: ReactNode;
-  title: string;
+  title: ReactNode;
   tone?: AppDialogTone;
   onCancel: () => void;
   onConfirm: () => Promise<void> | void;

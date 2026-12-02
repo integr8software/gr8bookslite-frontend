@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { formatJournalVoucherAmount, resolveJournalVoucherCopiedDisbursementType, resolveJournalVoucherTaxCode } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
+import { formatJournalVoucherAmount, getJournalVoucherEnteredAmount, resolveJournalVoucherCopiedDisbursementType, resolveJournalVoucherTaxCode } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import type { JournalVoucherLookupTax, JournalVoucherMaintenanceType, JournalVoucherSourceDetail } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 import { ModuleDataEntryDropdownCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryDropdownCell";
@@ -13,35 +13,35 @@ import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
 import { getJournalVoucherVisibleDetails } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherLiquidationSummaryData";
-import { JournalVoucherExpensesToLiquidateTitle, JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { JournalVoucherLiquidationDetailsTitle, JournalVoucherLiquidationVendorNameLabel, JournalVoucherLiquidationDisbursementTypeLabel, JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { JournalVoucherDetailImportPanel } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/entries/JournalVoucherDetailImportPanel";
 
-type DetailRow = JournalVoucherSourceDetail & { id: string; transactionDetail: string };
-type DetailColumnId = "partyName" | "transactionDetail" | "grossAmount" | "vatType" | "vatPercent" | "vatAmount" | "netOfVat" | "atc" | "atcTreatment" | "atcPercent" | "atcAmount" | "netPayableAmount" | "particulars" | "responsibilityCenter" | "referenceNo";
+type DetailRow = JournalVoucherSourceDetail & { id: string; transactionDetail: string; amount: number };
+type DetailColumnId = "partyName" | "transactionDetail" | "amount" | "grossAmount" | "vatType" | "vatPercent" | "vatAmount" | "netOfVat" | "atc" | "atcTreatment" | "atcPercent" | "atcAmount" | "netPayableAmount" | "particulars" | "responsibilityCenter" | "referenceNo";
 
-const columnIds: DetailColumnId[] = ["partyName", "transactionDetail", "grossAmount", "vatType", "vatPercent", "vatAmount", "netOfVat", "atcTreatment", "atc", "atcPercent", "atcAmount", "netPayableAmount", "particulars", "responsibilityCenter", "referenceNo"];
-const defaultVisibleColumns: DetailColumnId[] = ["partyName", "transactionDetail", "grossAmount", "vatType", "vatAmount", "atcTreatment", "atc", "atcAmount", "netPayableAmount", "particulars"];
-const protectedColumns = new Set<DetailColumnId>(["partyName", "transactionDetail", "grossAmount", "netPayableAmount"]);
+const columnIds: DetailColumnId[] = ["partyName", "transactionDetail", "amount", "grossAmount", "vatType", "vatPercent", "vatAmount", "netOfVat", "atcTreatment", "atc", "atcPercent", "atcAmount", "netPayableAmount", "particulars", "responsibilityCenter", "referenceNo"];
+const defaultVisibleColumns: DetailColumnId[] = ["partyName", "transactionDetail", "amount", "grossAmount", "vatType", "vatAmount", "atcTreatment", "atc", "atcAmount", "netPayableAmount", "particulars"];
+const protectedColumns = new Set<DetailColumnId>(["partyName", "transactionDetail", "amount", "netPayableAmount"]);
 const withholdingColumns = new Set<DetailColumnId>(["atcTreatment", "atc", "atcPercent", "atcAmount"]);
 const labels: Record<DetailColumnId, string> = {
-  partyName: "Party Name", transactionDetail: "Account Name", grossAmount: "Gross Amount",
-  vatType: "VAT Type", vatPercent: "VAT %", vatAmount: "VAT Amount", netOfVat: "Net of VAT",
+  partyName: "Party Name", transactionDetail: "Account Name", amount: "Amount", grossAmount: "Gross Amount",
+  vatType: "VAT Type", vatPercent: "VAT %", vatAmount: "VAT Amount", netOfVat: "Net of Value Added Tax",
   atc: "ATC", atcTreatment: "WHT Treatment", atcPercent: "Withholding %", atcAmount: "WHT Amount",
   netPayableAmount: "Net Amount", particulars: "Particulars", responsibilityCenter: "Responsibility Center", referenceNo: "Reference No",
 };
 const widths: Record<DetailColumnId, number> = {
-  partyName: 220, transactionDetail: 230, grossAmount: 110, vatType: 112, vatPercent: 70,
-  vatAmount: 100, netOfVat: 100, atcTreatment: 125, atc: 95, atcPercent: 105, atcAmount: 100,
-  netPayableAmount: 110, particulars: 220, responsibilityCenter: 190, referenceNo: 135,
+  partyName: 190, transactionDetail: 215, amount: 115, grossAmount: 115, vatType: 160, vatPercent: 70,
+  vatAmount: 95, netOfVat: 100, atcTreatment: 125, atc: 95, atcPercent: 105, atcAmount: 100,
+  netPayableAmount: 115, particulars: 220, responsibilityCenter: 190, referenceNo: 135,
 };
-const amountColumns = new Set<DetailColumnId>(["grossAmount", "vatAmount", "netOfVat", "atcAmount", "netPayableAmount"]);
+const amountColumns = new Set<DetailColumnId>(["amount", "grossAmount", "vatAmount", "netOfVat", "atcAmount", "netPayableAmount"]);
 
 export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdvanceProcess, maintenanceTypes, taxCodes, partyOptions, responsibilityCenterOptions, onAddPartyName, onAddResponsibilityCenter, onAddDisbursementType, page }: { details: JournalVoucherSourceDetail[]; isCashAdvanceProcess: boolean; maintenanceTypes: JournalVoucherMaintenanceType[]; taxCodes: JournalVoucherLookupTax[]; partyOptions: AppAdvancedDropdownOption[]; responsibilityCenterOptions: AppAdvancedDropdownOption[]; onAddPartyName?: (detailId: string) => void; onAddResponsibilityCenter?: (detailId: string) => void; onAddDisbursementType?: (detailId: string) => void; page: ReturnType<typeof useJournalVoucherFormPage> }) {
   // Employee advance rows are shown in the Liquidation Summary; keep them in form state for accounting.
   const details = useMemo(() => getJournalVoucherVisibleDetails(allDetails, isCashAdvanceProcess), [allDetails, isCashAdvanceProcess]);
   const preferences = useDataEntryTablePreferences<DetailColumnId>({
-    storageKey: "journal-voucher-detail-columns-v6",
+    storageKey: "journal-voucher-detail-columns-v8",
     defaultColumnOrder: columnIds,
     defaultVisibleColumnIds: defaultVisibleColumns,
     defaultColumnWidths: widths,
@@ -49,20 +49,26 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
     protectedColumnIds: protectedColumns,
   });
   const columnLabel = (id: DetailColumnId) =>
-    id === "grossAmount" && (preferences.columnLabels[id] === "Gross Amount" || preferences.columnLabels[id] === "Amount")
-      ? page.isCashAdvanceExpenseFlow ? "Amount" : "Gross Amount"
+    id === "partyName" && isCashAdvanceProcess && preferences.columnLabels[id] === labels.partyName
+      ? JournalVoucherLiquidationVendorNameLabel
+      : id === "transactionDetail" && isCashAdvanceProcess && preferences.columnLabels[id] === labels.transactionDetail
+      ? JournalVoucherLiquidationDisbursementTypeLabel
       : preferences.columnLabels[id];
   const rows = useMemo<DetailRow[]>(() => details.map((detail, index) => ({
     ...detail,
+    amount: getJournalVoucherEnteredAmount(detail),
     id: detail.id ?? `${detail.source}:${detail.voucherNo}:${index}`,
     transactionDetail: maintenanceTypes.find((type) => type.id === detail.maintenanceTypeId && type.source === detail.maintenanceTypeSource)?.name || detail.maintenanceTypeName ||
-      (detail.source !== "JV" ? detail.accountTitle || resolveJournalVoucherCopiedDisbursementType({ accountCode: detail.accountCode }, maintenanceTypes)?.name || "" : ""),
-  })), [details, maintenanceTypes]);
-  const transactionDetailOptions = useMemo<AppAdvancedDropdownOption[]>(() => maintenanceTypes.map((type) => ({
-    label: type.source === "DISBURSEMENT" ? "Expenses" : type.source === "SERVICE" ? "Services" : "Collection",
-    name: type.name,
-    value: `${type.source}:${type.id}`,
-  })), [maintenanceTypes]);
+      (detail.source !== "JV" || page.isCountSheetFundDetail(detail) ? detail.accountTitle || resolveJournalVoucherCopiedDisbursementType({ accountCode: detail.accountCode }, maintenanceTypes)?.name || "" : ""),
+  })), [details, maintenanceTypes, page]);
+  // Cash Advance liquidation records expenses, so only Disbursement Types are offered there.
+  const transactionDetailOptions = useMemo<AppAdvancedDropdownOption[]>(() => maintenanceTypes
+    .filter((type) => !isCashAdvanceProcess || type.source === "DISBURSEMENT")
+    .map((type) => ({
+      label: type.source === "DISBURSEMENT" ? "Expenses" : type.source === "SERVICE" ? "Services" : "Collection",
+      name: type.name,
+      value: `${type.source}:${type.id}`,
+    })), [isCashAdvanceProcess, maintenanceTypes]);
   const vatOptions = useMemo<(AppAdvancedDropdownOption & { taxType: string })[]>(() => taxCodes
     .filter((code) => [JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType].includes(code.taxType.trim().toUpperCase()) && code.status?.trim().toUpperCase() !== "INACTIVE")
     .map((code) => ({
@@ -92,11 +98,15 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
       widthMode: "fixed" as const,
       isRemovable: !protectedColumns.has(id),
       renderCell: (row: DetailRow, _index, context) => {
-        const fieldError = !page.isReadonly ? page.errors.detailErrors?.[row.id]?.[id as "partyName" | "transactionDetail" | "grossAmount"] : undefined;
+        const errorKey = id === "amount" ? "grossAmount" : id;
+        const fieldError = !page.isReadonly ? page.errors.detailErrors?.[row.id]?.[errorKey as "partyName" | "transactionDetail" | "grossAmount"] : undefined;
         if (id === "particulars") return <ModuleDataEntryRemarksCell inputId={context.fieldId} inputName={context.fieldName} isReadonly={page.isReadonly} value={row.particulars}
           dialogTitle="Particulars" placeholder="" textareaId={`${context.fieldId}-dialog`} onChange={(value) => page.updateDetail(row.id, { particulars: value })} />;
-        if (id === "grossAmount") return <ModuleDataEntryMoneyCell readOnly={page.isReadonly} allowNegative id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={Number(row.grossAmount ?? 0)} onChange={(value) => page.updateDetail(row.id, { grossAmount: parseMoneyNumberInput(value) })} />;
-        if (!page.isReadonly && row.source === "JV") {
+        // Amount is what the user enters; Gross Amount is computed from it by the WHT treatment.
+        // updateDetail treats a grossAmount patch as the entered amount and recalculates the line.
+        if (id === "amount") return <ModuleDataEntryMoneyCell readOnly={page.isReadonly || page.isCountSheetFundDetail(row)} allowNegative id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={getJournalVoucherEnteredAmount(row)} onChange={(value) => page.updateDetail(row.id, { grossAmount: parseMoneyNumberInput(value) })} />;
+        if (id === "grossAmount") return <ModuleDataEntryReadonlyCell align="right" value={formatJournalVoucherAmount(Number(row.grossAmount ?? 0))} />;
+        if (!page.isReadonly && row.source === "JV" && !page.isCountSheetFundDetail(row)) {
           const inputClass = "h-8 w-full min-w-0 bg-transparent px-2 text-sm outline-none focus:bg-white focus:ring-1 focus:ring-[#09265b]";
           if (id === "partyName" || id === "responsibilityCenter") return (
             <ModuleDataEntryDropdownCell
@@ -106,13 +116,14 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
               isInvalid={Boolean(fieldError)}
               title={fieldError}
               options={id === "partyName" ? partyOptions : responsibilityCenterOptions}
-              searchPlaceholder={`Search ${labels[id]}`}
-              addAction={id === "partyName" && onAddPartyName ? { label: "Add Party", onClick: () => onAddPartyName(row.id) } : id === "responsibilityCenter" && onAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: () => onAddResponsibilityCenter(row.id) } : undefined}
+              searchPlaceholder={id === "partyName" && isCashAdvanceProcess ? "Search Vendor Name" : `Search ${labels[id]}`}
+              // Cash Advance liquidation details record the vendor paid by the employee.
+              addAction={id === "partyName" && onAddPartyName ? { label: isCashAdvanceProcess ? "Add Vendor" : "Add Party", onClick: () => onAddPartyName(row.id) } : id === "responsibilityCenter" && onAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: () => onAddResponsibilityCenter(row.id) } : undefined}
               onChange={(value) => page.updateDetail(row.id, { [id]: value })}
             />
           );
           if (id === "transactionDetail") return (
-            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={row.maintenanceTypeId ? `${row.maintenanceTypeSource}:${row.maintenanceTypeId}` : ""} options={transactionDetailOptions} searchPlaceholder="Search Account Name" addAction={onAddDisbursementType ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) } : undefined} onChange={(value) => {
+            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={row.maintenanceTypeId ? `${row.maintenanceTypeSource}:${row.maintenanceTypeId}` : ""} options={transactionDetailOptions} searchPlaceholder={isCashAdvanceProcess ? "Search Disbursement Type" : "Search Account Name"} addAction={onAddDisbursementType ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) } : undefined} onChange={(value) => {
               const selected = maintenanceTypes.find((type) => `${type.source}:${type.id}` === value);
               page.updateDetail(row.id, selected ? { maintenanceTypeId: selected.id, maintenanceTypeSource: selected.source, maintenanceTypeName: selected.name, accountCode: selected.accountCode, accountTitle: selected.accountTitle } : { maintenanceTypeId: "", maintenanceTypeSource: "", maintenanceTypeName: "", accountCode: "", accountTitle: "" });
             }} />
@@ -156,12 +167,13 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
     }));
   const totalDetails = page.isCashAdvanceLiquidation ? details.filter((detail) => detail.source === "JV") : details;
   const totals = totalDetails.reduce((sum, detail) => ({
+    amount: sum.amount + getJournalVoucherEnteredAmount(detail),
     grossAmount: sum.grossAmount + Number(detail.grossAmount ?? 0),
     netPayableAmount: sum.netPayableAmount + Number(detail.netPayableAmount ?? 0),
     vatAmount: sum.vatAmount + Number(detail.vatAmount ?? 0),
     netOfVat: sum.netOfVat + Number(detail.netOfVat ?? 0),
     atcAmount: sum.atcAmount + Number(detail.atcAmount ?? 0),
-  }), { grossAmount: 0, netPayableAmount: 0, vatAmount: 0, netOfVat: 0, atcAmount: 0 });
+  }), { amount: 0, grossAmount: 0, netPayableAmount: 0, vatAmount: 0, netOfVat: 0, atcAmount: 0 });
 
   return (
     <>
@@ -176,18 +188,19 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
       collapseOnHeaderClick
       sectionNumber={4}
       addButtonLabel="Add Entry"
-      title={isCashAdvanceProcess ? JournalVoucherExpensesToLiquidateTitle : "Transaction Details"}
+      title={isCashAdvanceProcess ? JournalVoucherLiquidationDetailsTitle : "Transaction Details"}
       emptyRowLabel="row"
       error={page.errors.sourceDetails ?? page.errors.lines ?? page.errors.balance}
       columns={columns}
       columnOptions={availableColumns.map((id) => ({ id, label: columnLabel(id), width: preferences.columnWidths[id], widthMode: "fixed", isHideable: !protectedColumns.has(id), isVisible: preferences.visibleColumnIds.includes(id) }))}
       rows={rows}
       isReadonly={page.isReadonly}
-      isRowReadonly={(row) => row.source !== "JV"}
+      isRowReadonly={(row) => row.source !== "JV" || page.isCountSheetFundDetail(row)}
       canConfigureColumnsWhenReadonly
       isDraggable={false}
       summaryRowHeader="Total"
       summaryCells={details.length ? {
+        amount: formatJournalVoucherAmount(totals.amount),
         grossAmount: formatJournalVoucherAmount(totals.grossAmount),
         netPayableAmount: formatJournalVoucherAmount(totals.netPayableAmount),
         vatAmount: formatJournalVoucherAmount(totals.vatAmount),
@@ -207,11 +220,6 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
       onFitColumnWidth={(id) => { if (columnIds.includes(id as DetailColumnId)) preferences.handleFitColumnWidth(id as DetailColumnId, rows, (row, columnId) => row[columnId]); }}
       onResetColumns={preferences.handleResetColumns}
     />
-    {!page.isReadonly && page.errors.detailErrors ? <ul role="alert" className="-mt-2 space-y-1 text-sm text-coralpink">
-      {rows.flatMap((row, index) => Object.entries(page.errors.detailErrors?.[row.id] ?? {}).map(([field, message]) =>
-        <li key={`${row.id}:${field}`}>Row {index + 1} — {labels[field as DetailColumnId]}: {message}</li>,
-      ))}
-    </ul> : null}
     </>
   );
 }

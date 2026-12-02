@@ -1,4 +1,5 @@
 import axios from "axios";
+import { ApiClientError } from "@gr8books/frontend/shared/services/api/ApiClient";
 
 export const CashAdvanceDuplicateReleaseErrorCode = "CA_DUPLICATE_RELEASE";
 
@@ -26,8 +27,11 @@ export type CashAdvanceDuplicateReleaseConflict = {
 
 /** Reads the backend 409 raised when an approved Cash Advance already has another active release CV/DV. */
 export function parseCashAdvanceDuplicateReleaseConflict(error: unknown): CashAdvanceDuplicateReleaseConflict | null {
-  if (!axios.isAxiosError(error) || error.response?.status !== 409) return null;
-  const data = error.response.data as Partial<CashAdvanceDuplicateReleaseConflict> & { code?: unknown };
+  // ApiClient wraps Axios errors in ApiClientError and keeps the response body in `data`.
+  const status = error instanceof ApiClientError ? error.status : axios.isAxiosError(error) ? error.response?.status : undefined;
+  const body = error instanceof ApiClientError ? error.data : axios.isAxiosError(error) ? error.response?.data : undefined;
+  if (status !== 409 || !body || typeof body !== "object") return null;
+  const data = body as Partial<CashAdvanceDuplicateReleaseConflict> & { code?: unknown };
   if (data?.code !== CashAdvanceDuplicateReleaseErrorCode || !Array.isArray(data.cashAdvances)) return null;
   return { message: typeof data.message === "string" ? data.message : "", cashAdvances: data.cashAdvances };
 }

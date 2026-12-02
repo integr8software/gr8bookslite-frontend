@@ -19,6 +19,9 @@ export type PartyLookupOption = AppAdvancedDropdownOption & {
   tin?: string;
   cashAdvanceLimit?: string;
   cashAdvanceBalance?: string;
+  /** Party payment terms; the lookup API already returns them. */
+  termId?: string;
+  termName?: string;
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
   defaultTaxTreatment?: "Gross Up" | "Inclusive" | "None";
@@ -36,6 +39,7 @@ export type PartyLookupOption = AppAdvancedDropdownOption & {
   defaultResponsibilityCenterName?: string;
   defaultPaymentTypeId?: string;
   defaultPaymentTypeName?: string;
+  defaultBankAccountId?: string;
   defaultBank?: string;
   defaultBankAccountNo?: string;
   accountingAccounts?: {

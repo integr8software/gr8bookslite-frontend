@@ -17,6 +17,7 @@ import type {
   PettyCashReplenishmentConfirmationAction,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import { PettyCashReplenishmentStatusActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentStatusActions";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
@@ -53,6 +54,9 @@ export function PettyCashReplenishmentActionHeader({
 }) {
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const isSaveAction = page.mode === "add";
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "PCR", amount: page.totals.totalAmount, enabled: confirmation === "save", documentLabel: "petty cash replenishment", completedVerb: "approve",
+  });
   const statusDialogCopy =
     confirmation && confirmation !== "save" && confirmation !== "draft"
       ? getPettyCashReplenishmentStatusDialogCopy(
@@ -156,7 +160,7 @@ export function PettyCashReplenishmentActionHeader({
                 onAction={() => {
                   const targetStatus = hasApprovalSetup
                     ? PettyCashReplenishmentStatuses.ForApproval
-                    : PettyCashReplenishmentStatuses.Saved;
+                    : PettyCashReplenishmentStatuses.Approved;
                   if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={
@@ -188,11 +192,11 @@ export function PettyCashReplenishmentActionHeader({
           description={confirmation === "approve" ? "Are you sure you want to approve this transaction?" :
             statusDialogCopy?.description ??
             (confirmation === "save"
-              ? isSaveAction
+              ? approvalMessage ?? (isSaveAction
                 ? hasApprovalSetup
                   ? `This will save and submit ${transactionNo}.`
                   : `This will save ${transactionNo}.`
-                : `This will update ${transactionNo}.`
+                : `This will update ${transactionNo}.`)
               : `This will save ${transactionNo} as draft.`)
           }
           confirmLabel={

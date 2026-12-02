@@ -1,6 +1,6 @@
 # Gr8Books Neo Frontend Map
 
-Last updated: 2026-10-21
+Last reviewed: 2026-11-30
 
 Use this file as the first stop before changing the frontend. It is a compact graph of how the app is organized, where code belongs, and which files usually matter for common changes.
 
@@ -8,12 +8,18 @@ Use this file as the first stop before changing the frontend. It is a compact gr
 
 - Framework: Next.js App Router, React, TypeScript.
 - Main app directory: `app/`.
-- Source packages: `packages/{books,crm,payroll,platform,shared,public-site}/src`.
-- Import aliases: `@/*` maps to the repo root; `@gr8books/*` maps to workspace packages.
+- Source package: `@gr8books/frontend` in `packages`, with source under `packages/src/{products,platform,shared,public-site}`. Products live under `products/{books,crm,payroll}`.
+- Import aliases: `@/*` maps to the repo root; `@gr8books/frontend/*` maps to `packages/src/*`.
 - Local dev server: `pnpm dev`, served on `http://localhost:3001`.
 - Backend API base URL: `NEXT_PUBLIC_API_BASE_URL`, usually `http://localhost:3000/api/v1`.
 - Main frontend libraries: TanStack Query, Zustand, Axios, Zod, Tailwind CSS, lucide-react, Recharts, pdfmake.
 - Route navigation cache: `next.config.ts` enables `experimental.staleTimes` with 30 seconds for dynamic segments and 5 minutes for static/prefetched segments.
+
+## Project Maintenance
+
+- Frontend route: `/books/financial-maintenance/project-maintenance`. Feature files live under `products/books/<concern>/financial-maintenance/project-maintenance/`.
+- Backend API: `/api/v1/maintenance/project-maintenance`; module code `PJM` and access key `maintenance.project` are unchanged.
+- Previous `/books/project-maintenance` and `/project-maintenance` URLs temporarily redirect to the new route.
 
 ## Runtime Graph
 
@@ -181,11 +187,26 @@ Main shell entry points:
 - `packages/src/platform/ui/app-shell/sidebar/*`
 - `packages/src/platform/ui/app-shell/notifications/*`
 
+Platform Add-Ons are available at `/master/add-ons` (list, add, edit, view). They are API-backed through
+`GET|POST|PATCH /master/add-ons` (`packages/src/platform/services/master/add-ons/`), with Zod validation in
+`validations/master/add-ons/`. The form lists real modules from `/master/module-systems/modules` grouped by
+system. The list's "Branch, Satellite & User Add-Ons" cards edit the per-unit monthly/yearly price
+(`usageMetric` records); when active, that price drives the prorated add-branch/satellite/user charge and
+the renewal extras, otherwise the plan's unit price applies. Granted module add-ons and extra units appear as
+lines in the company Billing page total.
+
 Platform BIR Reports are available at `/master/bir-reports`. The route renders
 `packages/src/platform/ui/master/bir-reports/MasterBirReportsPage.tsx`; mock records and report
 definitions live under `packages/src/platform/data/master/bir-reports/` and
 `packages/src/platform/constants/master/bir-reports/`, with view state and browser exports in
 `packages/src/platform/hooks/master/bir-reports/`.
+
+Master Announcements are available at `/master/announcements` (list, add, edit, view). They are API-backed through
+the generated `master-announcements` Orval client (`GET|POST|PATCH /master/announcements`, plus `/:id/publish`,
+`/:id/unpublish`, `/:id/archive`), wrapped in `packages/src/platform/services/master/announcements/`. Source lives in
+`packages/src/platform/{types,constants,data,services,hooks,validations,ui}/master/announcements/`; the form reuses
+`MasterDefaultRoleCompanySelector` with real companies from `fetchMasterDefaultRoleContext()`. Date inputs are
+Asia/Manila wall time and are converted to ISO UTC by `packages/src/shared/utils/manila-datetime.util.ts`.
 
 ## Feature Module Pattern
 

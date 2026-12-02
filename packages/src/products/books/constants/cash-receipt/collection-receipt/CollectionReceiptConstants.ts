@@ -1,3 +1,4 @@
+import type { ColumnOrderState, SortingState, VisibilityState } from "@tanstack/react-table";
 import type { CollectionReceiptStatus } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 
 export const CollectionReceiptHref = "/books/cash-receipt/collection-receipt";
@@ -46,3 +47,32 @@ export const CollectionReceiptLabel = "Collection Receipt";
 export const CollectionReceiptDescription =
   "Search collection receipt transactions, review linked parties, and create or update collection entries.";
 export const CollectionReceiptTableTitle = "Collection receipt entries";
+
+export const CollectionReceiptTablePreferencesStorageKey = "gr8booksneo:collection-receipt:table-preferences";
+export const CollectionReceiptTablePreferencesModuleKey = "cash-receipt:collection-receipt";
+export const CollectionReceiptDefaultColumnOrder: ColumnOrderState = [
+  "receiptNo",
+  "receiptDate",
+  "customerName",
+  "paymentMethod",
+  "currency",
+  "exchangeRate",
+  "amount",
+  "status",
+  "remarks",
+  "createdBy",
+  "createdAt",
+  "updatedBy",
+  "updatedAt",
+  "actions",
+];
+export const CollectionReceiptDefaultColumnVisibility: VisibilityState = {
+  currency: false,
+  exchangeRate: false,
+  remarks: false,
+  createdBy: false,
+  createdAt: false,
+  updatedBy: false,
+  updatedAt: false,
+};
+export const CollectionReceiptDefaultSorting: SortingState = [{ id: "receiptDate", desc: true }];

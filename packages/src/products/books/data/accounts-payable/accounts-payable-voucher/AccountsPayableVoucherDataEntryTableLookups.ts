@@ -3,6 +3,7 @@ import type {
   AccountsPayableVoucherExpenseLine,
   AccountsPayableVoucherLookupAccount,
 } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
+import type { DisbursementTypeLookupOption } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeLookupTypes";
 
 export function mergeLookupAccountOptions(...groups: Array<Array<AccountsPayableVoucherLookupAccount | null | undefined>>) {
   const mergedAccounts: AccountsPayableVoucherLookupAccount[] = [];
@@ -116,4 +117,55 @@ export function getLookupAccountEmptyMessage(query: { isError: boolean; isFetchi
   }
 
   return emptyMessage;
+}
+
+const DisbursementTypeLookupIdPrefix = "disbursement-type:";
+
+// Payable Details "Account / Allocation" choices come from Expense/Disbursement Type Maintenance.
+// Each option keeps its own id so several types linked to one GL account all stay selectable.
+export function createDisbursementTypeLookupAccounts(
+  options: DisbursementTypeLookupOption[],
+  lines: AccountsPayableVoucherExpenseLine[],
+): AccountsPayableVoucherLookupAccount[] {
+  const accounts: AccountsPayableVoucherLookupAccount[] = options
+    .filter((option) => Boolean(option.chartAccountId))
+    .map((option) => ({
+      id: `${DisbursementTypeLookupIdPrefix}${option.id}`,
+      accountCategory: option.accountType ?? "Detail",
+      accountName: option.defaultAccountName,
+      accountNumber: option.accountCode ?? "",
+      accountType: option.accountType ?? "",
+      description: option.accountTitle ?? "",
+      normalBalance: "Debit",
+      statementGroup: "Income Statement",
+      statementSection: option.accountType ?? "",
+      status: "Active",
+    }));
+  const seenNames = new Set(accounts.map((account) => account.accountName.trim().toLowerCase()));
+
+  lines.forEach((line) => {
+    const fallback = createExpenseLineLookupAccount(line);
+    const nameKey = fallback?.accountName.trim().toLowerCase();
+
+    if (fallback && nameKey && !seenNames.has(nameKey)) {
+      accounts.push(fallback);
+      seenNames.add(nameKey);
+    }
+  });
+
+  return accounts;
+}
+
+export function getDisbursementTypeLookupChartAccountId(
+  account: AccountsPayableVoucherLookupAccount | null,
+  options: DisbursementTypeLookupOption[],
+) {
+  const accountId = account?.id.trim() ?? "";
+
+  if (!accountId.startsWith(DisbursementTypeLookupIdPrefix)) {
+    return getSelectableLookupAccountId(account);
+  }
+
+  const optionId = accountId.slice(DisbursementTypeLookupIdPrefix.length);
+  return options.find((option) => option.id === optionId)?.chartAccountId ?? "";
 }

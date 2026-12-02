@@ -60,6 +60,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   isDraggable = false,
   isReadonly,
   isRowReadonly,
+  isRowInvalid,
   hideHeader = false,
   hideFooter = false,
   hideRowActionMenu = false,
@@ -249,6 +250,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         isReadonly={isReadonly}
         hideRowActionMenu={hideRowActionMenu}
         isRowReadonly={isRowReadonly}
+        isRowInvalid={isRowInvalid}
         isRowNumberColumnFixed={isRowNumberColumnFixed || integratedHeader}
         rowNumberColumnWidth={rowNumberColumnWidth}
         rows={rows}

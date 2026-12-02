@@ -287,7 +287,7 @@ export function MasterSubscriberBranchDrawer({
 							error={errors.tin}
 							inputMode="numeric"
 							label="TIN"
-							maxLength={18}
+							maxLength={17}
 							name="tin"
 							required
 							value={values.tin}

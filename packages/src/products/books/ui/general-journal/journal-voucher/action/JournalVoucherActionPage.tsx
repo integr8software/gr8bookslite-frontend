@@ -47,6 +47,10 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
+import { useProjectMaintenanceLookup, useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
+import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
@@ -119,6 +123,17 @@ function JournalVoucherActionInner() {
   const [responsibilityCenterAddTarget, setResponsibilityCenterAddTarget] = useState<{ kind: "detail" | "line"; id: string } | null>(null);
   const [disbursementTypeAddTarget, setDisbursementTypeAddTarget] = useState<string | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
+  const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
+  const projectStore = useProjectMaintenanceStore();
+  const projectQuery = useProjectMaintenanceLookup();
+  const projectOptions = useMemo(
+    () => createProjectNameLookupOptions({
+      currentProjectCode: page.values.projectCode ?? "",
+      currentProjectName: page.values.projectName ?? "",
+      options: projectQuery.data ?? [],
+    }),
+    [page.values.projectCode, page.values.projectName, projectQuery.data],
+  );
   const [currencyRateInput, setCurrencyRateInput] = useState(() => formatExchangeRateDisplay(page.values.currencyRate));
   const isCurrencyRateFocusedRef = useRef(false);
   const currencyOptions = useMemo(() => createJournalVoucherCurrencyDropdownOptions(), []);
@@ -198,6 +213,14 @@ function JournalVoucherActionInner() {
   // A posted liquidation offers its settlement documents from the tracker; notes show in the liquidation summary.
   const postedSettlement = isCashAdvanceProcess && isPostedLiquidation && cashAdvanceId ? getCashAdvanceSettlementActionState(refundSummary) : null;
   const cashAdvanceRecord = useJournalVoucherCashAdvanceRecord(isCashAdvanceProcess ? cashAdvanceId : undefined);
+  // A new liquidation JV starts with the Cash Advance's project; the user can still change it.
+  const prefilledProjectFromCaRef = useRef(false);
+  useEffect(() => {
+    const advance = cashAdvanceRecord.data;
+    if (page.mode !== "add" || page.isReadonly || prefilledProjectFromCaRef.current || !advance?.projectName) return;
+    prefilledProjectFromCaRef.current = true;
+    if (!page.values.projectName) page.updateProject(advance.projectCode ?? "", advance.projectName);
+  }, [cashAdvanceRecord.data, page]);
   const currentLiquidation = getJournalVoucherDetailTotals(page.values.sourceDetails.filter((detail) => detail.source === "JV"), taxCodes).netDisbursement;
   // Same copied-release comparison as the Continue buttons, so the tracker never contradicts them.
   const previewOutcome = liquidationPreview.reimbursement > 0 ? "For Reimbursement" : liquidationPreview.refund > 0 ? "For Refund" : null;
@@ -210,9 +233,15 @@ function JournalVoucherActionInner() {
     currentLiquidation,
     previewOutcome,
   }), [refundSummary, cashAdvanceRecord.data, page.existingRecord?.id, page.values.transactionNo, page.values.documentDate, currentLiquidation, previewOutcome]);
+  // Settlement refetches after save already include this unsaved-id JV, so keep the pre-save summary until navigation.
+  const [preSaveLiquidationSummary, setPreSaveLiquidationSummary] = useState(liquidationSummary);
+  useEffect(() => {
+    if (!page.isSaveSubmitted) setPreSaveLiquidationSummary(liquidationSummary);
+  }, [liquidationSummary, page.isSaveSubmitted]);
+  const shownLiquidationSummary = page.isSaveSubmitted ? preSaveLiquidationSummary : liquidationSummary;
   const showLiquidationSummary = isCashAdvanceProcess && page.values.status !== "Cancelled" && page.values.status !== "Disapproved";
   // A posted JV follows the backend settlement outcome; an unposted one previews its own.
-  const pendingLiquidationOutcome = showLiquidationSummary && page.values.status !== "Posted" ? liquidationSummary?.pendingOutcome ?? null : null;
+  const pendingLiquidationOutcome = showLiquidationSummary && page.values.status !== "Posted" ? shownLiquidationSummary?.pendingOutcome ?? null : null;
   let nextSectionNumber = 5;
   const liquidationSummarySectionNumber = showLiquidationSummary ? nextSectionNumber++ : 0;
   const totalsSectionNumber = !isCashAdvanceProcess ? nextSectionNumber++ : 0;
@@ -248,7 +277,9 @@ function JournalVoucherActionInner() {
     ] as const).filter((choice) => choice.allowed).map((choice) => ({
       code: choice.code,
       label: choice.label,
-      onSelect: () => page.requestSave("For Approval", `${choice.href}?${new URLSearchParams({ sourceCaNo: cashAdvanceNo, settlement: "reimbursement" })}`),
+      // The reimbursement voucher links back to this JV once it is saved.
+      onSelect: () => page.requestSave("For Approval", (recordId: string) =>
+        `${choice.href}?${new URLSearchParams({ sourceCaNo: cashAdvanceNo, sourceJvId: recordId, settlement: "reimbursement" })}`),
     })) : []),
     ...(previewRefund ? refundChoices.map(({ value, label }) => ({
       code: value,
@@ -376,6 +407,23 @@ function JournalVoucherActionInner() {
                 isRequired
                 onValueChange={(value) => page.updateHeaderField("documentDate", value)}
               />
+              <TransactionField compact controlId="journal-voucher-projectName" label="Project Name">
+                <AppLookupDropdown
+                  id="journal-voucher-projectName"
+                  value={page.values.projectName ?? ""}
+                  options={projectOptions}
+                  readOnly={page.isReadonly}
+                  placeholder={page.isReadonly ? "" : "Select Project Name"}
+                  searchPlaceholder="Search Project Name"
+                  emptyMessage={projectQuery.isLoading ? "Loading Project Name options..." : "No Project Name options found."}
+                  onOpen={() => void projectQuery.refetch()}
+                  addAction={!page.isReadonly && projectStore.permissions.canCreate ? { label: "Add Project Name", onClick: () => setIsProjectDrawerOpen(true) } : undefined}
+                  onChange={(projectName) => {
+                    const project = projectOptions.find((option) => option.value === projectName || option.name === projectName);
+                    page.updateProject(project?.label === projectName ? "" : (project?.label ?? ""), projectName);
+                  }}
+                />
+              </TransactionField>
               <TransactionField compact controlId="journal-voucher-status" label="Status" error={page.errors.status}>
                 <input id="journal-voucher-status" value={status} readOnly className={TransactionFieldClassName} />
               </TransactionField>
@@ -384,7 +432,6 @@ function JournalVoucherActionInner() {
         </div>
 
         <JournalVoucherLinkedReferenceTable
-          emptyState={referenceRows.length === 0 ? <p role="status">No linked references for this Journal Voucher.</p> : undefined}
           sourceDocument={page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined}
           referenceText={paymentSource.data?.referenceNo ?? ""}
           currentDocumentNo={page.values.transactionNo}
@@ -398,7 +445,7 @@ function JournalVoucherActionInner() {
         {showLiquidationSummary ? (
           <JournalVoucherLiquidationSummarySection
             number={liquidationSummarySectionNumber}
-            summary={liquidationSummary}
+            summary={shownLiquidationSummary}
             currency={page.values.currencyType}
             isLoading={cashAdvanceSource.isLoading || cashAdvanceSettlement.isLoading}
             isError={cashAdvanceSource.isError || cashAdvanceSettlement.isError}
@@ -437,8 +484,8 @@ function JournalVoucherActionInner() {
           rowOptions={JournalVoucherTotalsRowOptions}
           rows={[
             ...(page.detailTotals.grossAmount !== 0 ? [{ label: "Subtotal (Gross Amount)", amount: page.detailTotals.grossAmount }] : []),
-            ...(page.detailTotals.taxRows.some((row) => row.label === "Input VAT" || row.label === "Output VAT")
-              ? [{ label: "Net of VAT", amount: page.detailTotals.netOfVat }]
+            ...(page.detailTotals.taxRows.some((row) => row.label === "Input Value Added Tax" || row.label === "Output Value Added Tax")
+              ? [{ label: "Net of Value Added Tax", amount: page.detailTotals.netOfVat }]
               : []),
             ...page.detailTotals.taxRows,
           ].map((row) => ({
@@ -505,10 +552,20 @@ function JournalVoucherActionInner() {
         isOpen={!page.isReadonly && partyAddTarget !== null}
         isPending={partyStore.isMutating}
         records={partyStore.records}
-        title="Add Party"
+        // Cash Advance liquidation detail rows add the vendor paid by the employee.
+        {...(isCashAdvanceProcess && partyAddTarget?.kind === "detail" ? { suggestedPartyType: "Vendor" as const, title: "Add Vendor" } : { title: "Add Party" })}
         onAddRecord={partyStore.addRecord}
         onClose={() => setPartyAddTarget(null)}
         onCreateParty={handleCreateParty}
+      />
+      <ProjectMaintenanceDrawer
+        isOpen={!page.isReadonly && isProjectDrawerOpen}
+        mode="add"
+        onClose={() => setIsProjectDrawerOpen(false)}
+        onSaved={(project) => {
+          page.updateProject(project.projectCode ?? "", project.projectName);
+          void projectQuery.refetch();
+        }}
       />
       <ResponsibilityCenterDrawer
         isOpen={!page.isReadonly && responsibilityCenterAddTarget !== null}
@@ -552,11 +609,10 @@ function JournalVoucherLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage = "No linked Cash Advance references.",
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<JournalVoucherLinkedReferenceOptions, "rows">) {
-  const { mergedRows, isLoading, isError, hasLinkedRows, retry } = useJournalVoucherLinkedReferences({
+  const { mergedRows, isLoading, isError, hasLinkedRows, hasCashAdvanceSource, retry } = useJournalVoucherLinkedReferences({
     referenceText,
     sourceCashAdvanceNo,
     sourceDocument,
@@ -569,12 +625,12 @@ function JournalVoucherLinkedReferenceTable({
     <>
       {isLoading ? (
         <p role="status" className="text-sm">
-          Loading Cash Advance references...
+          Loading linked references...
         </p>
       ) : null}
       {isError ? (
         <p role="alert" className="text-sm">
-          Could not load Cash Advance references.{" "}
+          {hasCashAdvanceSource ? "Could not load Cash Advance references." : "Could not load linked references."}{" "}
           <button type="button" className="underline" onClick={retry}>
             Retry
           </button>
@@ -583,7 +639,7 @@ function JournalVoucherLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
           showAmount={hasLinkedRows || props.showAmount}
         />

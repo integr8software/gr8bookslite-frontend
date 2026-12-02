@@ -1,17 +1,15 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { BankMasterfileStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
-import {
-  RequestForPaymentPartyOptions,
-  RequestForPaymentProjectOptions,
-  RequestForPaymentResponsibilityCenterLookupOptions,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
-import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
+import { usePartyLookup } from "@gr8books/frontend/products/books/hooks/party-management/usePartyLookup";
+import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
 import type { RequestForPaymentActionPageState } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
+import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
@@ -19,6 +17,7 @@ import {
   TransactionField,
   TransactionFieldClassName,
   TransactionDateField,
+  TransactionDateTimeField,
   TransactionTextField,
 } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 import { formatExchangeRateInput } from "@gr8books/frontend/shared/utils/number.util";
@@ -41,6 +40,18 @@ export function RequestForPaymentDetailsFields({
   onOpenTermsDrawer: () => void;
   page: RequestForPaymentActionPageState;
 }) {
+  const [partySearch, setPartySearch] = useState("");
+  const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
+  const trimmedPartySearch = partySearch.trim();
+  const trimmedResponsibilityCenterSearch = responsibilityCenterSearch.trim();
+  const partyQuery = usePartyLookup(
+    { detail: "complete", ...(trimmedPartySearch ? { search: trimmedPartySearch } : {}) },
+    { staleTime: trimmedPartySearch ? 0 : undefined },
+  );
+  const responsibilityCenterQuery = useResponsibilityCenterLookup(
+    trimmedResponsibilityCenterSearch ? { search: trimmedResponsibilityCenterSearch } : {},
+    { staleTime: trimmedResponsibilityCenterSearch ? 0 : undefined },
+  );
   const projectQuery = useProjectMaintenanceLookup();
   const termsQuery = useTermDropdownOptions();
   const paymentTypeStore = usePaymentTypeStore();
@@ -67,13 +78,11 @@ export function RequestForPaymentDetailsFields({
     }
     return options;
   }, [bankStore.banks, page.values.bankId, page.values.bankAccountNo, page.values.bankName, selectedBank?.id]);
-  const partyOptions = useMemo(() => {
-    const options = RequestForPaymentPartyOptions.map((party) =>
-      party.value === page.values.partyCode && page.values.partyName
-        ? { ...party, name: page.values.partyName }
-        : party,
-    );
-    if (page.values.partyCode && !options.some((party) => party.value === page.values.partyCode)) {
+  // Requestor and Responsibility Center options come from the backend lookups. The saved
+  // value is kept selectable even when the lookup does not return it (inactive or filtered).
+  const partyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const options: AppAdvancedDropdownOption[] = [...(partyQuery.data ?? [])];
+    if (page.values.partyCode && !options.some((party) => party.value === page.values.partyCode || party.label === page.values.partyCode)) {
       options.unshift({
         label: page.values.partyCode,
         name: page.values.partyName || page.values.partyCode,
@@ -81,15 +90,24 @@ export function RequestForPaymentDetailsFields({
       });
     }
     return options;
-  }, [page.values.partyCode, page.values.partyName]);
-  const projectOptions = useMemo(() => {
-    const dynamicOptions = createProjectCodeLookupOptions({
-      currentProjectCode: page.values.projectCode,
-      currentProjectName: page.values.projectName,
-      options: projectQuery.data ?? [],
-    });
-    return dynamicOptions.length > 0 ? dynamicOptions : RequestForPaymentProjectOptions;
-  }, [page.values.projectCode, page.values.projectName, projectQuery.data]);
+  }, [page.values.partyCode, page.values.partyName, partyQuery.data]);
+  const responsibilityCenterOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const options: AppAdvancedDropdownOption[] = [...(responsibilityCenterQuery.data ?? [])];
+    const code = page.values.responsibilityCenterCode;
+    if (code && !options.some((center) => center.value === code || center.label === code)) {
+      options.unshift({ label: code, name: page.values.responsibilityCenter || code, value: code });
+    }
+    return options;
+  }, [page.values.responsibilityCenter, page.values.responsibilityCenterCode, responsibilityCenterQuery.data]);
+  const projectOptions = useMemo(
+    () =>
+      createProjectCodeLookupOptions({
+        currentProjectCode: page.values.projectCode,
+        currentProjectName: page.values.projectName,
+        options: projectQuery.data ?? [],
+      }),
+    [page.values.projectCode, page.values.projectName, projectQuery.data],
+  );
   const termOptions = useMemo(() => {
     const options = termsQuery.options.map((term) => ({ label: term.name, name: term.name, value: term.value }));
     if (page.values.termId && !options.some((term) => term.value === page.values.termId)) {
@@ -102,23 +120,20 @@ export function RequestForPaymentDetailsFields({
     return options.sort((first, second) => first.name.localeCompare(second.name, undefined, { numeric: true, sensitivity: "base" }));
   }, [page.values.termId, page.values.termName, termsQuery.options]);
   const paymentTypeOptions = useMemo(() => {
+    // Every active Payment Type, Cash included; cash is the Payment Type classified "Cash".
     const options: AppAdvancedDropdownOption[] = [
-      { label: "Cash", name: "Cash", value: "cash" },
       ...paymentTypeStore.paymentTypes
-        .filter((type) => type.status === "Active" && type.paymentType.trim() && type.paymentType.trim().toLowerCase() !== "cash")
+        .filter((type) => type.status === "Active" && type.paymentType.trim())
         .sort((left, right) => left.sortOrder === right.sortOrder
           ? left.paymentType.localeCompare(right.paymentType)
           : left.sortOrder - right.sortOrder)
         .map((type) => ({
-          description: type.description || type.type,
           label: type.type,
           name: type.paymentType,
           value: type.id,
         })),
     ];
-    const selectedValue = page.values.paymentTypeName?.trim().toLowerCase() === "cash"
-      ? "cash"
-      : page.values.paymentTypeId || page.values.paymentTypeName || "";
+    const selectedValue = page.values.paymentTypeId || page.values.paymentTypeName || "";
     if (selectedValue && !options.some((type) => type.value === selectedValue)) {
       options.unshift({
         label: page.values.paymentTypeName || selectedValue,
@@ -145,10 +160,17 @@ export function RequestForPaymentDetailsFields({
                 readOnly={page.isReadonly}
                 placeholder={page.isReadonly ? "" : "Select Requestor Name"}
                 searchPlaceholder="Search Requestor Name"
+                emptyMessage={partyQuery.isLoading ? "Loading Requestor Name options..." : "No Requestor Name options found."}
                 addAction={!page.isReadonly ? { label: "Add Requestor", onClick: onOpenPartyDrawer } : undefined}
+                onOpen={() => void partyQuery.refetch()}
+                onSearchChange={setPartySearch}
                 onChange={(code, name) => {
-                  page.updateField("partyCode", code);
-                  page.updateField("partyName", name);
+                  const party = partyQuery.data?.find((option) => option.partyCode === code || option.value === code);
+                  if (party) page.selectRequestor({ ...party, partyCode: party.partyCode, partyName: party.partyName || name });
+                  else {
+                    page.updateField("partyCode", code);
+                    page.updateField("partyName", name);
+                  }
                 }}
               />
             </TransactionField>
@@ -158,10 +180,15 @@ export function RequestForPaymentDetailsFields({
             <TransactionField compact label="Responsibility Center">
               <AppLookupDropdown
                 value={page.values.responsibilityCenterCode}
-                options={RequestForPaymentResponsibilityCenterLookupOptions}
+                options={responsibilityCenterOptions}
                 readOnly={page.isReadonly}
                 placeholder={page.isReadonly ? "" : "Select Responsibility Center"}
                 searchPlaceholder="Search Responsibility Center"
+                emptyMessage={
+                  responsibilityCenterQuery.isLoading ? "Loading Responsibility Center options..." : "No Responsibility Center options found."
+                }
+                onOpen={() => void responsibilityCenterQuery.refetch()}
+                onSearchChange={setResponsibilityCenterSearch}
                 addAction={
                   !page.isReadonly
                     ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer }
@@ -184,6 +211,7 @@ export function RequestForPaymentDetailsFields({
                 placeholder={page.isReadonly ? "" : "Select Project Name"}
                 searchPlaceholder="Search Project Name"
                 emptyMessage={projectQuery.isLoading ? "Loading Project Name options..." : "No Project Name options found."}
+                onOpen={() => void projectQuery.refetch()}
                 addAction={!page.isReadonly ? { label: "Add Project", onClick: onOpenProjectDrawer } : undefined}
                 onChange={(code, name) => {
                   page.updateField("projectCode", code);
@@ -194,11 +222,9 @@ export function RequestForPaymentDetailsFields({
           </div>
 
           <div className="min-w-0">
-            <TransactionField compact label="Payment Method" error={page.errors.paymentTypeName} isRequired>
+            <TransactionField compact label="Payment Method" error={page.errors.paymentTypeName}>
               <AppAdvancedDropdown
-                value={page.values.paymentTypeName?.trim().toLowerCase() === "cash"
-                  ? "cash"
-                  : page.values.paymentTypeId || page.values.paymentTypeName || ""}
+                value={page.values.paymentTypeId || page.values.paymentTypeName || ""}
                 options={paymentTypeOptions}
                 readOnly={page.isReadonly}
                 placeholder={page.isReadonly ? "" : "Select Payment Method"}
@@ -210,7 +236,7 @@ export function RequestForPaymentDetailsFields({
                   const paymentTypeId = String(value ?? "");
                   const type = paymentTypeOptions.find((option) => option.value === paymentTypeId);
                   const classification = paymentTypeStore.paymentTypes.find((record) => record.id === paymentTypeId)?.type;
-                  page.updateField("paymentTypeId", paymentTypeId === "cash" ? "" : paymentTypeId);
+                  page.updateField("paymentTypeId", paymentTypeId);
                   page.updateField("paymentTypeName", type?.name ?? "");
                   if (classification !== "Bank Transfer" && classification !== "Check" && classification !== "Debit Memo" && classification !== "Digital Wallet") {
                     page.updateField("bankId", "");
@@ -227,7 +253,7 @@ export function RequestForPaymentDetailsFields({
           </div>
 
           <div className="min-w-0">
-            <TransactionField compact label="Remarks">
+            <TransactionField compact label="Remarks" error={page.errors.remarks}>
               <AppLimitedTextarea
                 value={page.values.remarks}
                 readOnly={page.isReadonly}
@@ -244,7 +270,7 @@ export function RequestForPaymentDetailsFields({
         <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
           <TransactionTextField compact
             value={page.values.transactionNo}
-            isReadonly
+            isReadonly={page.isTransactionNumberReadonly}
             isRequired
             label="RFP No."
             error={page.errors.transactionNo}
@@ -278,11 +304,12 @@ export function RequestForPaymentDetailsFields({
               }}
             />
           </TransactionField>
-          <TransactionDateField compact
+          <TransactionDateTimeField compact
             value={page.values.dateNeeded}
             isReadonly={page.isReadonly}
             isRequired
             label="Date Needed"
+            minDate={page.values.documentDate}
             error={page.errors.dateNeeded}
             onValueChange={(value) => page.updateField("dateNeeded", value)}
           />
@@ -361,6 +388,25 @@ export function RequestForPaymentDetailsFields({
               </TransactionField>
             </>
           ) : null}
+          <TransactionField
+            compact
+            label="Partial Payment"
+            labelHelp={page.values.allowPartialPayments
+              ? "Several Cash and/or Disbursement Vouchers can pay this request until its balance is zero."
+              : "One voucher pays the full amount: Cash Voucher for a Cash Payment Method, Disbursement Voucher for any other, either when none is set."}
+          >
+            <AppSwitch
+              compact
+              variant="transactionField"
+              // Value text matches the other field values (AppSwitch's base weight is semibold).
+              className="!font-medium"
+              readOnly={page.isReadonly}
+              value={page.values.allowPartialPayments}
+              falseOption={{ label: "Not allowed", value: false }}
+              trueOption={{ label: "Allowed", value: true }}
+              onChange={(value) => page.updateField("allowPartialPayments", value)}
+            />
+          </TransactionField>
           <TransactionTextField compact value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
         </div>
       </TransactionSection>

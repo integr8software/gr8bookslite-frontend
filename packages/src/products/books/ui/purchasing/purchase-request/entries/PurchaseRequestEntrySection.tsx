@@ -20,7 +20,13 @@ import {
   type ModuleDataEntryColumnOption,
   type ModuleDataEntryExportOption,
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
-import { createPurchaseRequestLineColumns } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/entries/PurchaseRequestLineColumns";
+import toast from "react-hot-toast";
+import { ItemActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { ItemMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/item-management/items/form/ItemMaintenanceDrawer";
+import {
+  createPurchaseRequestLineColumns,
+  getPurchaseRequestItemUpdates,
+} from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/entries/PurchaseRequestLineColumns";
 import {
   createPurchasingAccountingEntryColumns,
   PurchasingAccountingDefaultVisibleColumnIds,
@@ -64,6 +70,7 @@ export function PurchaseRequestEntrySection({
     ...PurchasingAccountingDefaultVisibleColumnIds,
   ]);
   const [visibleLineColumnIds, setVisibleLineColumnIds] = useState<string[] | null>(null);
+  const [addItemRowId, setAddItemRowId] = useState<string | null>(null);
   const isServices = purchaseType?.toLowerCase() === "services";
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<PurchaseRequestItem>) => {
@@ -77,6 +84,8 @@ export function PurchaseRequestEntrySection({
     },
     [accountingRows, onAccountingRowsChange],
   );
+  const defaultCenterId = defaultResponsibilityCenter?.id ?? "";
+  const defaultCenterName = defaultResponsibilityCenter?.name ?? "";
   const columns = useMemo<ModuleDataEntryColumn<PurchaseRequestItem>[]>(
     () =>
       createPurchaseRequestLineColumns(
@@ -86,8 +95,10 @@ export function PurchaseRequestEntrySection({
         serviceDescriptionOptions,
         itemDescriptionOptions,
         responsibilityCenters,
+        { id: defaultCenterId, name: defaultCenterName },
+        setAddItemRowId,
       ),
-    [isReadonly, itemDescriptionOptions, purchaseType, responsibilityCenters, serviceDescriptionOptions, updateEntry],
+    [defaultCenterId, defaultCenterName, isReadonly, itemDescriptionOptions, purchaseType, responsibilityCenters, serviceDescriptionOptions, updateEntry],
   );
   const defaultVisibleLineColumnIds = useMemo(() => columns.filter((column) => column.id !== "lotNo").map((column) => column.id), [columns]);
   const visibleColumns = useMemo(
@@ -275,6 +286,26 @@ export function PurchaseRequestEntrySection({
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
       />
+      {addItemRowId && !isReadonly ? (
+        <ItemMaintenanceDrawer
+          onClose={() => setAddItemRowId(null)}
+          onCreated={(item) => {
+            if (item.status === ItemActiveStatus && item.purchasable && !item.service) {
+              const updates = getPurchaseRequestItemUpdates(item);
+              // Header Responsibility Center wins over the new item's default, same as picking an item.
+              updateEntry(
+                addItemRowId,
+                defaultCenterId || defaultCenterName
+                  ? { ...updates, responsibilityCenterId: defaultCenterId, responsibilityCenter: defaultCenterName }
+                  : updates,
+              );
+            } else {
+              toast("Only active, purchasable items can be selected here.");
+            }
+            setAddItemRowId(null);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

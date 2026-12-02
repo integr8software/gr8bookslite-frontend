@@ -1,3 +1,5 @@
+import axios from "axios";
+import type { CashAdvanceEmployeeLimitBalances } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceLimitTypes";
 import {
   cashAdvanceControllerCreateQuickEntryV1,
   cashAdvanceControllerCreateV1,
@@ -25,13 +27,14 @@ import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books
 import { fetchResponsibilityCenterLookupOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
 import { cleanCopyFromQueryParams } from "@gr8books/frontend/shared/utils/query.util";
-import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import { ApiClient, ApiClientError } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { withCashAdvanceRemarksFallback } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import type {
   CashAdvanceFormValues,
   CashAdvanceRecord,
   CashAdvanceStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
+import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 
 type ApiCashAdvanceStatus = UpdateCashAdvanceStatusDtoStatus | string;
 type FetchCashAdvanceListParams = CashAdvanceControllerFindAllV1Params;
@@ -50,18 +53,26 @@ export type CashAdvanceSettlementCandidate = {
   currency: string;
   exchangeRate: number;
   availableAmount: number;
+  accountId?: string | null;
   accountCode: string;
   accountTitle: string;
+  /** Set when the reimbursement cannot be copied yet, e.g. no Employee Payable account is configured. */
+  blockedReason?: string;
   journalVoucherNo?: string;
   journalVoucherId?: string;
   remarks?: string | null;
+  /** Project of the liquidation JV, else of the Cash Advance (reimbursements). */
+  projectId?: string | null;
+  projectCode?: string | null;
+  projectName?: string | null;
   employeePayableAmount?: number;
   disbursementTypeId?: string;
   disbursementTypeName?: string;
   purpose: "REFUND" | "REIMBURSEMENT";
 };
 
-export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementCandidate) {
+/** A refund returns cash: the receipt uses the company's Cash Payment Type (classification Cash). */
+export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementCandidate, cashPaymentType: PaymentTypeRecord | null) {
   return {
     id: `CARF:${candidate.id}`,
     source: "Cash Advance Refund",
@@ -73,12 +84,16 @@ export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementC
     partyCode: candidate.partyCode,
     currency: candidate.currency,
     exchangeRate: String(candidate.exchangeRate),
+    accountId: candidate.accountId ?? "",
     accountCode: candidate.accountCode,
     accountTitle: candidate.accountTitle,
-    collectionType: candidate.disbursementTypeName?.trim() || "Cash Advance Refund",
+    // Collection Type is optional: a refund without a Disbursement Type still carries its account.
+    collectionType: candidate.disbursementTypeName?.trim() || "",
     particulars: candidate.remarks?.trim() ? candidate.remarks : `Return of unused Cash Advance ${candidate.transactionNo}`,
     remarks: candidate.remarks?.trim() ? candidate.remarks : `Refund of Cash Advance ${candidate.transactionNo}`,
-    paymentType: "Cash",
+    paymentType: cashPaymentType?.paymentType ?? "",
+    paymentId: cashPaymentType?.id ?? "",
+    paymentClassification: "Cash",
     cashAdvanceRefundNo: candidate.transactionNo,
     cashAdvanceRefundId: candidate.id,
   };
@@ -98,6 +113,8 @@ export async function fetchCashAdvanceSettlementCandidates(
 
 type CashAdvanceApiOptions = {
   branchUnitId?: number;
+  /** Submitter confirmed the over-limit warning (allow-with-warning policy). */
+  overLimitAcknowledged?: boolean;
 };
 
 export async function fetchCashAdvanceList(params?: FetchCashAdvanceListParams): Promise<FetchCashAdvanceListResponse> {
@@ -138,9 +155,10 @@ export async function fetchCashAdvancePartyOptions() {
   });
 }
 
-export async function fetchCashAdvanceDisbursementTypeOptions() {
-  const { options } = (await ApiClient.get<{ options: { disbursementTypeId: string; disbursementTypeName: string; accountCode: string; accountTitle: string }[] }>("/maintenance/cash-advance-type/advance-accounts")).data;
-  return options.map((option) => ({ ...option, name: option.disbursementTypeName, label: option.disbursementTypeName, value: option.disbursementTypeId }));
+/** Active posting Chart of Accounts entries a Cash Advance Type can use as its Advance Account. */
+export async function fetchCashAdvanceAdvanceAccountOptions() {
+  const { options } = (await ApiClient.get<{ options: { accountId: string; accountCode: string; accountTitle: string }[] }>("/maintenance/cash-advance-type/advance-accounts")).data;
+  return options.map((option) => ({ ...option, name: option.accountTitle, label: option.accountCode, value: option.accountId }));
 }
 
 export async function fetchCashAdvanceResponsibilityCenters() {
@@ -187,18 +205,21 @@ export async function fetchCashAdvanceCopyFromCandidates(query: {
   search?: string;
   target: "cash-voucher" | "disbursement-voucher";
 }): Promise<CashAdvanceCopyFromCandidate[]> {
-  const params = cleanCopyFromQueryParams({
+  const fetchPage = (page: number) => cashAdvanceControllerFindCopyFromCandidatesV1(cleanCopyFromQueryParams({
     branchUnitId: query.branchUnitId ?? undefined,
     limit: 100,
-    page: 1,
+    page,
     partyCode: query.partyCode,
     partyName: query.partyName,
     search: query.search,
     target: query.target,
-  }) as CashAdvanceControllerFindCopyFromCandidatesV1Params;
-  const response = await cashAdvanceControllerFindCopyFromCandidatesV1(params);
-
-  return response.records;
+  }) as CashAdvanceControllerFindCopyFromCandidatesV1Params);
+  // Every advance with a releasable amount is a candidate, not only the first page.
+  const firstPage = await fetchPage(1);
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(0, firstPage.pagination.totalPages - 1) }, (_, index) => fetchPage(index + 2)),
+  );
+  return [...firstPage.records, ...remainingPages.flatMap((page) => page.records)];
 }
 
 export async function fetchCashAdvanceById(id: string): Promise<CashAdvanceRecord> {
@@ -253,10 +274,12 @@ export async function updateCashAdvanceStatusApi(
   id: string,
   status: CashAdvanceStatus,
   reason?: string,
+  overLimitAcknowledged?: boolean,
 ): Promise<CashAdvanceRecord> {
   const response = (await cashAdvanceControllerUpdateStatusV1(id, {
     status: mapCashAdvanceStatusToApi(status) as UpdateCashAdvanceStatusDtoStatus,
     reason,
+    ...(overLimitAcknowledged ? { overLimitAcknowledged } : {}),
   })) as unknown as CashAdvanceSingleResponseDto;
   return mapCashAdvanceResponseFromApi(response);
 }
@@ -307,6 +330,7 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     remarks: values.remarks.trim(),
     status: mapCashAdvanceStatusToApi(values.status),
     transNo: values.transNo,
+    ...(options?.overLimitAcknowledged ? { overLimitAcknowledged: true } : {}),
   };
 }
 
@@ -374,6 +398,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     status: mapCashAdvanceStatusFromApi(String(record.status ?? "")),
     displayStatus: record.displayStatus ? String(record.displayStatus) : undefined,
     hasActiveVoucherUsage: record.hasActiveVoucherUsage === true,
+    limitEvaluation: (record.limitEvaluation as CashAdvanceRecord["limitEvaluation"]) ?? null,
     liquidationProgress: record.liquidationProgress ? String(record.liquidationProgress) : undefined,
     settlementStatus: record.settlementStatus ? String(record.settlementStatus) : undefined,
     settlementOutstanding: record.settlementOutstanding == null ? null : String(record.settlementOutstanding),
@@ -414,21 +439,13 @@ function mapCashAdvanceStatusToApi(status: string): ApiCashAdvanceStatus {
   return statusMap[status] ?? (status as ApiCashAdvanceStatus);
 }
 
-export type CashAdvanceEmployeeBalance = {
-  partyCode: string;
-  limit: string | null;
-  outstanding: string;
-  // Cash Advance Balance: applicable limit less outstanding advances; null when no limit applies.
-  balance: string | null;
-};
-
-/** Backend source of truth for the Cash Advance Balance (same rules as the submit limit check). */
+/** Backend source of truth for both limit balances (same rules as the submission check). */
 export async function fetchCashAdvanceEmployeeBalances(query: {
   partyCodes: string[];
   cashAdvanceTypeId?: string;
   branchUnitId?: number | null;
   excludeId?: string;
-}): Promise<CashAdvanceEmployeeBalance[]> {
+}): Promise<CashAdvanceEmployeeLimitBalances[]> {
   if (!query.partyCodes.length) return [];
   const response = await cashAdvanceControllerEmployeeBalancesV1({
     partyCodes: query.partyCodes.join(","),
@@ -438,8 +455,27 @@ export async function fetchCashAdvanceEmployeeBalances(query: {
   });
   return response.records.map((record) => ({
     partyCode: record.partyCode,
-    limit: record.limit ?? null,
-    outstanding: record.outstanding,
-    balance: record.balance ?? null,
+    baseCurrencyCode: record.baseCurrencyCode,
+    employee: record.employee,
+    type: record.type,
+    maximumAvailable: record.maximumAvailable ?? null,
+    restrictingLimit: record.restrictingLimit ?? null,
+    overLimitSubmission: record.overLimitSubmission,
+    hasActiveAdvance: record.hasActiveAdvance,
   }));
+}
+
+export const CashAdvanceLimitErrorCodes = {
+  exceeded: "CASH_ADVANCE_LIMIT_EXCEEDED",
+  acknowledgementRequired: "CASH_ADVANCE_LIMIT_ACKNOWLEDGEMENT_REQUIRED",
+  approvalWorkflowRequired: "CASH_ADVANCE_LIMIT_APPROVAL_REQUIRED",
+} as const;
+
+/** Structured limit rejection from the submission endpoints; null for any other error. */
+export function getCashAdvanceLimitError(error: unknown): { code: string; message: string } | null {
+  // ApiClient wraps Axios errors in ApiClientError and keeps the response body in `data`.
+  const body = error instanceof ApiClientError ? error.data : axios.isAxiosError(error) ? error.response?.data : undefined;
+  const { code, message } = (body && typeof body === "object" ? body : {}) as { code?: unknown; message?: unknown };
+  if (typeof code !== "string" || !Object.values(CashAdvanceLimitErrorCodes).some((known) => known === code)) return null;
+  return { code, message: typeof message === "string" ? message : "" };
 }

@@ -48,6 +48,6 @@ These are current code facts. Expected business treatment of mixed parties and m
 | Missing tax posting account | Preview can show fallback labels; payment journal must use resolved accounts; test before posting |
 | Historical zero net | Several truthy net-payable-to-gross fallbacks treat zero as missing; test legitimate zero cash separately |
 | Two creators copy stale source | PostgreSQL lock behavior requires a real database concurrency test; current unit mocks are insufficient |
-| Count Sheet shows no source | Any replenishment relation excludes RF even if cancelled/disapproved/partial; not a remaining-balance query |
+| PCF/RF Count Sheet shows no source | Only Saved/Closed RFs of the selected custodian are listed, and an RF held by a For Approval/Saved/Closed RFR is excluded; Draft/Disapproved/Cancelled RFRs do not exclude it (resolved K8, 2026-11-22) |
 
 Preserve RF VAT/EWT DTO whitelist regression, source disbursement-type copying, separate approval versus posting semantics and active downstream usage guards. No historical recurring defect is claimed solely from a test name.

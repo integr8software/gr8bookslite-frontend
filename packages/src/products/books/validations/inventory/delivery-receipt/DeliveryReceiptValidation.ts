@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import type {
 	DeliveryReceiptFormValues,
@@ -44,6 +45,57 @@ export function validateDeliveryReceiptForm(
 	}
 
 	return { isValid: true };
+}
+
+export const DeliveryReceiptReversalReasonSchema = z
+	.string()
+	.trim()
+	.min(1, "Enter the reason for reversing this Delivery Receipt.")
+	.max(500, "Reason must be 500 characters or fewer.");
+
+/** Returns the error message, or null when the reversal reason is valid. */
+export function validateDeliveryReceiptReversalReason(reason: string): string | null {
+	const result = DeliveryReceiptReversalReasonSchema.safeParse(reason);
+	return result.success ? null : (result.error.issues[0]?.message ?? "Enter a reason.");
+}
+
+const SalesOrderBalanceTolerance = 0.000001;
+
+/**
+ * Partial delivery is allowed, but the DR qty per SO line may not exceed the remaining SO qty
+ * (SO line qty minus other non-cancelled DRs). Rows must already carry their sourceSalesOrderEntryId.
+ */
+export function validateDeliveryReceiptSalesOrderBalance(
+	rows: Pick<DeliveryReceiptLineEntry, "itemCode" | "name" | "quantity" | "sourceSalesOrderEntryId">[],
+	orderedQuantityByLineId: Record<string, number>,
+	previouslyDeliveredQuantityByLineId: Record<string, number>,
+): DeliveryReceiptValidationResult {
+	const deliveredByLineId = new Map<string, { quantity: number; label: string }>();
+	for (const row of rows) {
+		const lineId = row.sourceSalesOrderEntryId;
+		if (!lineId || orderedQuantityByLineId[lineId] === undefined) continue;
+		const current = deliveredByLineId.get(lineId);
+		deliveredByLineId.set(lineId, {
+			quantity: (current?.quantity ?? 0) + parseMoneyNumberInput(row.quantity),
+			label: current?.label || row.itemCode.trim() || row.name.trim() || "item",
+		});
+	}
+
+	for (const [lineId, { quantity, label }] of deliveredByLineId) {
+		const remaining = Math.max(Number(orderedQuantityByLineId[lineId]) - (previouslyDeliveredQuantityByLineId[lineId] ?? 0), 0);
+		if (quantity > remaining + SalesOrderBalanceTolerance) {
+			return {
+				isValid: false,
+				message: `DR qty for ${label} (${formatBalanceQuantity(quantity)}) exceeds the remaining Sales Order qty (${formatBalanceQuantity(remaining)}).`,
+			};
+		}
+	}
+
+	return { isValid: true };
+}
+
+function formatBalanceQuantity(value: number) {
+	return (Math.round(value * 1e6) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 });
 }
 
 function deliveryReceiptEntryHasQuantity(entry: DeliveryReceiptLineEntry) {

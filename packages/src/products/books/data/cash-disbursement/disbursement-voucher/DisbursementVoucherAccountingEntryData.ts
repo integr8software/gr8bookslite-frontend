@@ -1,5 +1,5 @@
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
-import { isCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import { isCashAdvanceReimbursementEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import {
   AccountingPartyFallbackValuePrefix,
@@ -97,8 +97,13 @@ export function normalizeDisbursementLineEntryFields(entry: DisbursementLineEntr
   };
 }
 
-export function syncDisbursementReimbursementParticulars(entries: DisbursementLineEntry[], remarks: string) {
-  return entries.map((entry) => isCashAdvanceReimbursementReference(entry.refId) ? { ...entry, particulars: remarks, remarks } : entry);
+/** Reimbursement Particulars follow the header Remarks until the user edits them on the row. */
+export function syncDisbursementReimbursementParticulars(entries: DisbursementLineEntry[], remarks: string, previousRemarks: string) {
+  return entries.map((entry) => {
+    if (!isCashAdvanceReimbursementEntry(entry)) return entry;
+    const current = (entry.particulars ?? entry.remarks ?? "").trim();
+    return !current || current === previousRemarks.trim() ? { ...entry, particulars: remarks, remarks } : entry;
+  });
 }
 
 export function syncDisbursementLineEntryTaxDetails(entry: DisbursementLineEntry): DisbursementLineEntry {
@@ -164,7 +169,12 @@ export function isGeneratedEwtEntry(entry: DisbursementLineEntry) {
 }
 
 export function isGeneratedAccountingEntry(entry: DisbursementLineEntry) {
-  return isPaymentCreditEntry(entry) || isGeneratedVatEntry(entry) || isGeneratedEwtEntry(entry);
+  return isPaymentCreditEntry(entry) || isGeneratedVatEntry(entry) || isGeneratedEwtEntry(entry) || isSavedCreditOnlyEntry(entry);
+}
+
+/** A saved voucher reloads its payment credit line with a database id; a credit-only line is never a disbursement detail. */
+function isSavedCreditOnlyEntry(entry: DisbursementLineEntry) {
+  return Number(entry.credit || 0) > 0 && Number(entry.debit || 0) <= 0;
 }
 
 export function shouldSyncDisbursementEntryParty(entry: DisbursementLineEntry, previousPartyCode: string, previousPartyName: string) {
@@ -212,7 +222,8 @@ export function createAutomaticAccountingEntries(
   },
 ) {
   const blankRemarksEntryIds = new Set(options.blankRemarksEntryIds ?? []);
-  const isCash = Boolean(options.isCashPayment || options.paymentMethod.trim().toLowerCase() === "cash");
+  // Callers pass isCashPayment from the Payment Type classification; the method name is never matched.
+  const isCash = Boolean(options.isCashPayment);
   const editableExpenseEntries = entries
     .filter((entry) => !isGeneratedAccountingEntry(entry))
     .map((entry) => {
@@ -222,7 +233,7 @@ export function createAutomaticAccountingEntries(
         ? { debit: 0, credit: Number(entry.credit || 0) }
         : getSignedAccountingEntryAmounts(normalizedEntry.taxDetails.netAmount, "debit");
       const hasIntentionalBlankRemarks = blankRemarksEntryIds.has(entry.id) && (normalizedEntry.particulars === "" || normalizedEntry.remarks === "");
-      const entryText = isCashAdvanceReimbursementReference(normalizedEntry.refId)
+      const entryText = isCashAdvanceReimbursementEntry(normalizedEntry)
         ? normalizedEntry.particulars ?? normalizedEntry.remarks ?? ""
         : hasIntentionalBlankRemarks ? "" : normalizedEntry.particulars || normalizedEntry.remarks || normalizedEntry.accountName;
 
@@ -351,7 +362,7 @@ export function createAutomaticAccountingEntries(
     const accountCode = creditAccount.accountCode || existingCreditEntry?.accountCode || "";
     const accountName = creditAccount.accountName || existingCreditEntry?.accountName || "";
     const paymentEntryAmounts = getSignedAccountingEntryAmounts(totalDisbursementAmount, "credit");
-    const reimbursementEntry = expenseEntriesWithAmount.find((entry) => isCashAdvanceReimbursementReference(entry.refId));
+    const reimbursementEntry = expenseEntriesWithAmount.find((entry) => isCashAdvanceReimbursementEntry(entry));
     const settlementText = reimbursementEntry ? reimbursementEntry.particulars :
       options.generatedRemarksOverrides?.["auto-payment-credit-current"] ??
         options.generatedRemarksOverrides?.["auto-credit-current"] ?? generatedRemarks.settlement;
@@ -470,11 +481,14 @@ export function roundAccountingAmount(value: number) {
 
 export function getExpenseEntryColumnTotal(
   entries: DisbursementLineEntry[],
-  columnId: "amount" | "atcAmount" | "netAmount" | "vatAmount" | "disburseAmount",
+  columnId: "amount" | "grossAmount" | "atcAmount" | "netAmount" | "vatAmount" | "disburseAmount",
 ) {
   return entries.reduce((sum, entry) => {
     switch (columnId) {
       case "amount":
+        // Entered Amount: the net payable under Gross Up, otherwise the gross amount.
+        return sum + Number((entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount) || 0);
+      case "grossAmount":
         return sum + Number(entry.taxDetails.grossAmount || 0);
       case "atcAmount":
         return sum + Number(entry.taxDetails.atcAmount || 0);
@@ -501,6 +515,8 @@ export function getDisbursementEntryExportCell(
     case "disbursementType":
       return entry.accountName ?? "";
     case "amount":
+      return formatAmount((entry.taxDetails?.atcTreatment === "Gross Up" ? entry.taxDetails?.amount : entry.taxDetails?.grossAmount) ?? 0);
+    case "grossAmount":
       return formatAmount(entry.taxDetails?.grossAmount ?? 0);
     case "netAmount":
       return formatAmount(entry.taxDetails?.netAmount ?? 0);

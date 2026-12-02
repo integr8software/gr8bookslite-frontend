@@ -272,6 +272,11 @@ function formatBankBranchName(bankAccount: DisbursementVoucherBankAccount) {
 }
 
 export function getPaymentTypeDetailKind(paymentType: string, paymentTypeRecord?: AppPaymentTypeRecord | null) {
+  // Only the Cash classification is cash; a Payment Type merely named "Cash" is not.
+  if (paymentTypeRecord?.type === "Cash") {
+    return "cash";
+  }
+
   if (paymentTypeRecord?.type === "Debit Memo") {
     return "with-bank";
   }
@@ -316,10 +321,6 @@ export function getPaymentTypeDetailKind(paymentType: string, paymentTypeRecord?
     normalizedPaymentType.includes("online")
   ) {
     return "bank-transfer";
-  }
-
-  if (normalizedPaymentType === "cash" || normalizedPaymentType.includes("g-cash")) {
-    return "cash";
   }
 
   return "";

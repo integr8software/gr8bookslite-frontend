@@ -43,6 +43,7 @@ import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { getItemTaxClassificationOptions } from "@gr8books/frontend/products/books/data/item-management/items/ItemTaxClassificationData";
 import { useTaxDefinitionOptions } from "@gr8books/frontend/shared/hooks/tax/useTaxDefinitionOptions";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) {
   const audit = useModuleImportAudit("items");
@@ -157,7 +158,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
       append(await readItemImportFile(file, columns));
       audit.setFileName(file.name);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not read the file.");
+      setError(getApiErrorMessage(cause, "Could not read the file."));
     } finally {
       busy.current = false;
       setIsParsing(false);

@@ -13,12 +13,15 @@ import { NotifyAuthSessionExpired } from "@gr8books/frontend/platform/services/a
 export class ApiClientError extends Error {
   code?: string;
   status?: number;
+  /** Raw response body, for structured errors callers must inspect (e.g. a 409 asking for confirmation). */
+  data?: unknown;
 
-  constructor(message: string, options: { code?: string; status?: number } = {}) {
+  constructor(message: string, options: { code?: string; status?: number; data?: unknown } = {}) {
     super(message);
     this.name = "ApiClientError";
     this.code = options.code;
     this.status = options.status;
+    this.data = options.data;
   }
 }
 
@@ -78,6 +81,7 @@ ApiClient.interceptors.response.use(
         new ApiClientError(message.join(" "), {
           code: error.code,
           status,
+          data: error.response?.data,
         }),
       );
     }
@@ -87,6 +91,7 @@ ApiClient.interceptors.response.use(
         new ApiClientError(message, {
           code: error.code,
           status,
+          data: error.response?.data,
         }),
       );
     }
@@ -96,6 +101,7 @@ ApiClient.interceptors.response.use(
         new ApiClientError("The request timed out.", {
           code: error.code,
           status,
+          data: error.response?.data,
         }),
       );
     }
@@ -104,6 +110,7 @@ ApiClient.interceptors.response.use(
       new ApiClientError(error.message || "Request failed.", {
         code: error.code,
         status,
+        data: error.response?.data,
       }),
     );
   },

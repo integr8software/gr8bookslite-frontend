@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ReverseDeliveryReceiptDto,
   SaveDeliveryReceiptDto,
   UpdateDeliveryReceiptStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -486,4 +487,68 @@ export const useDeliveryReceiptControllerUpdateStatusV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getDeliveryReceiptControllerUpdateStatusV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Reverse a posted delivery receipt (one time, audited); restores the deliverable Sales Order qty and stock
+ */
+export const deliveryReceiptControllerReverseV1 = (
+    id: string,
+    reverseDeliveryReceiptDto: ReverseDeliveryReceiptDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/inventory/delivery-receipt/${id}/reverse`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: reverseDeliveryReceiptDto, signal
+    },
+      options);
+    }
+
+
+
+export const getDeliveryReceiptControllerReverseV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deliveryReceiptControllerReverseV1>>, TError,{id: string;data: ReverseDeliveryReceiptDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof deliveryReceiptControllerReverseV1>>, TError,{id: string;data: ReverseDeliveryReceiptDto}, TContext> => {
+
+const mutationKey = ['deliveryReceiptControllerReverseV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deliveryReceiptControllerReverseV1>>, {id: string;data: ReverseDeliveryReceiptDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  deliveryReceiptControllerReverseV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeliveryReceiptControllerReverseV1MutationResult = NonNullable<Awaited<ReturnType<typeof deliveryReceiptControllerReverseV1>>>
+    export type DeliveryReceiptControllerReverseV1MutationBody = ReverseDeliveryReceiptDto
+    export type DeliveryReceiptControllerReverseV1MutationError = unknown
+
+    /**
+ * @summary Reverse a posted delivery receipt (one time, audited); restores the deliverable Sales Order qty and stock
+ */
+export const useDeliveryReceiptControllerReverseV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deliveryReceiptControllerReverseV1>>, TError,{id: string;data: ReverseDeliveryReceiptDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deliveryReceiptControllerReverseV1>>,
+        TError,
+        {id: string;data: ReverseDeliveryReceiptDto},
+        TContext
+      > => {
+      return useMutation(getDeliveryReceiptControllerReverseV1MutationOptions(options), queryClient);
     }

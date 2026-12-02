@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentService";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import {
   ApproveApprovalTransaction,
@@ -51,12 +53,25 @@ export function useApprovalDecision({
       (item.referenceId === referenceId || item.referenceNo === referenceNo),
   );
 
-  async function decide(action: "approve" | "disapprove", remarks: string, cashAdvanceRows?: CashAdvanceRowApproval[]) {
+  async function decide(
+    action: "approve" | "disapprove",
+    remarks: string,
+    cashAdvanceRows?: CashAdvanceRowApproval[],
+    options: { limitExceptionAcknowledged?: boolean } = {},
+  ) {
     if (!transaction?.canUpdateStatus) return false;
 
     setIsPending(true);
     try {
-      const payload = { transactionId: transaction.id, data: { remarks: remarks.trim() || null, ...(action === "approve" && cashAdvanceRows !== undefined ? { cashAdvanceRows } : {}) } };
+      const payload = {
+        transactionId: transaction.id,
+        data: {
+          remarks: remarks.trim() || null,
+          ...(action === "approve" && cashAdvanceRows !== undefined ? { cashAdvanceRows } : {}),
+          // A Cash Advance submitted above a limit needs the approver's explicit acknowledgement.
+          ...(action === "approve" && options.limitExceptionAcknowledged ? { limitExceptionAcknowledged: true } : {}),
+        },
+      };
       const updatedTransaction = action === "approve"
         ? await ApproveApprovalTransaction(payload)
         : await DisapproveApprovalTransaction(payload);
@@ -72,6 +87,8 @@ export function useApprovalDecision({
         ...(moduleScope === "DR" ? [queryClient.invalidateQueries({ queryKey: WarehouseInventoryStockQueryKeys.list() })] : []),
         ...(moduleScope === "CV" || moduleScope === "DV" ? [
           queryClient.invalidateQueries({ queryKey: JournalVoucherQueryKeys.all(companyId, branchId) }),
+          // Posting or disapproving a voucher closes or reopens the Requests for Payment it pays.
+          queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all }),
         ] : []),
         ...(CashAdvanceRelatedApprovalModules.includes(moduleScope) ? [
           queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
@@ -83,8 +100,8 @@ export function useApprovalDecision({
           : `Transaction ${action === "approve" ? "approved" : "disapproved"}.`,
       );
       return true;
-    } catch {
-      toast.error(action === "approve" ? "Could not approve this transaction." : "Could not disapprove this transaction.");
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, action === "approve" ? "Unable to approve this transaction." : "Unable to disapprove this transaction."));
       return false;
     } finally {
       setIsPending(false);

@@ -2,6 +2,8 @@ import type { CollectionReceiptEntryView } from "@gr8books/frontend/products/boo
 
 export const CollectionReceiptCollectionColumnIds = [
   "collectionType",
+  "accountCode",
+  "accountTitle",
   "grossReceipt",
   "vatType",
   "vatPercent",
@@ -27,6 +29,9 @@ export const CollectionReceiptCollectionProtectedColumnIds = new Set<CollectionR
   "partyName",
 ]);
 
+// Account Code / Title belong to the Accounting Entries view only, not the Collection Details.
+export const CollectionReceiptCollectionDetailsHiddenColumnIds: ReadonlySet<string> = new Set(["accountCode", "accountTitle"]);
+
 export const CollectionReceiptCollectionDefaultVisibleColumnIds = [
   "collectionType",
   "totalReceived",
@@ -37,8 +42,10 @@ export const CollectionReceiptCollectionDefaultVisibleColumnIds = [
 
 export const CollectionReceiptCollectionColumnLabels: Record<CollectionReceiptCollectionColumnId, string> = {
   collectionType: "Collection Type",
+  accountCode: "Account Code",
+  accountTitle: "Account Title",
   grossReceipt: "Gross Amount",
-  netOfVat: "Net of VAT",
+  netOfVat: "Net of Value Added Tax",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   vatAmount: "VAT Amount",
@@ -57,6 +64,8 @@ export const CollectionReceiptCollectionColumnLabels: Record<CollectionReceiptCo
 
 export const CollectionReceiptCollectionColumnWidths: Record<CollectionReceiptCollectionColumnId, number> = {
   collectionType: 190,
+  accountCode: 140,
+  accountTitle: 220,
   grossReceipt: 150,
   netOfVat: 150,
   vatType: 170,

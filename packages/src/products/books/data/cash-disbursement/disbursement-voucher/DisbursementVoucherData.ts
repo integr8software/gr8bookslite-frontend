@@ -23,7 +23,7 @@ import { DisbursementVoucherStatuses } from "@gr8books/frontend/products/books/c
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { calculateAtcTreatmentAmounts, findEwtTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@gr8books/frontend/shared/utils/currency.util";
-import { parseFlexibleDate } from "@gr8books/frontend/shared/utils/date.util";
+import { parseFlexibleDate, todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { parseTaxPercent } from "@gr8books/frontend/shared/utils/percentage.util";
 import { isGeneratedAccountingEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import { isPaymentVoucherCopiedApvEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
@@ -139,7 +139,10 @@ export function sanitizeDisbursementVoucherRecord(voucher: DisbursementVoucherRe
         : createInitialDisbursementVoucherHistory(voucher),
     lineEntries,
     paymentDetails: normalizePaymentDetails(voucher.paymentDetails ?? createEmptyPaymentDetails()),
-    referenceModule: voucher.referenceModule ?? "",
+    sourceModule: voucher.sourceModule ?? "",
+    cashAdvanceReimbursementId: voucher.cashAdvanceReimbursementId,
+    fundId: voucher.fundId,
+    fundSourcePurpose: voucher.fundSourcePurpose,
     status: getDisbursementVoucherDisplayStatus(voucher.status),
     updatedAt,
     updatedBy: voucher.updatedBy ?? voucher.preparedBy ?? "",
@@ -170,7 +173,10 @@ export function createDisbursementVoucherFormValues(
       taxRate: voucher.taxRate,
       taxDetails: syncTaxDetailsAmount(voucher.taxDetails, voucher.taxDetails?.atcTreatment === "Gross Up" ? voucher.taxDetails.amount : voucherGrossAmount, voucher.taxRate),
       remarks: voucher.remarks,
-      referenceModule: voucher.referenceModule ?? "",
+      sourceModule: voucher.sourceModule ?? "",
+    cashAdvanceReimbursementId: voucher.cashAdvanceReimbursementId,
+    fundId: voucher.fundId,
+    fundSourcePurpose: voucher.fundSourcePurpose,
       voucherReferenceNo: voucher.voucherReferenceNo,
       invoiceReferenceNo: voucher.invoiceReferenceNo,
       paymentDueDate: voucher.paymentDueDate,
@@ -201,7 +207,7 @@ export function createDisbursementVoucherFormValues(
     paymentMethod: transaction?.paymentMethod ?? "",
     preparedBy: "",
     projectName: transaction?.projectName ?? transaction?.department ?? "",
-    referenceModule: "Disbursement Voucher",
+    sourceModule: "",
     remarks: transaction?.purpose ?? "",
     status: DisbursementVoucherStatuses.Open,
     taxDetails: transaction ? createDefaultTransactionTaxDetails(transaction) : createTaxDetails(0, "0%"),
@@ -855,7 +861,7 @@ function createDisbursementVoucherStatusHistoryEntry(
 }
 
 function createDisbursementVoucherHistoryDate(voucherDate: string, hour: number) {
-  const date = voucherDate || new Date().toISOString().slice(0, 10);
+  const date = voucherDate || todayDateValue();
 
   return `${date}T${hour.toString().padStart(2, "0")}:00:00.000Z`;
 }
@@ -876,10 +882,6 @@ function getDisbursementVoucherHistoryDescription(status: DisbursementVoucherSta
   if (status === DisbursementVoucherStatuses.Draft) return `${voucherNo} was restored to Draft.`;
 
   return `${voucherNo} was returned for approval.`;
-}
-
-function todayDateValue() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function createAutoDisbursementGeneratedRemarks(headerRemarks: string, expenseName: string, paymentMethod: string) {
@@ -969,7 +971,8 @@ function getCreditAccountTemplate(
     };
   }
 
-  if (transaction.paymentMethod === "Cash") {
+  // No bank account: settle through the cash account when one is supplied (no "Cash" name match).
+  if (cashAccount) {
     return {
       accountCode: cashAccount?.accountCode ?? "",
       accountName: cashAccount?.accountName ?? "",
@@ -1075,4 +1078,23 @@ export function getCashAdvanceReference(referenceText: string) {
       .join(":")
       .trim() ?? ""
   );
+}
+
+/**
+ * Disbursement Voucher Totals from the detail lines' tax totals.
+ * Gross Amount = Net of VAT + VAT; Net Disbursement = Gross Amount - Expanded Withholding Tax.
+ */
+export function getDisbursementVoucherTotalsSummary(totals: { atcAmount: number; netAmount: number; vatAmount: number }) {
+  const netOfVat = roundCurrency(totals.netAmount);
+  const vatAmount = roundCurrency(totals.vatAmount);
+  const grossAmount = roundCurrency(netOfVat + vatAmount);
+  const withholdingAmount = roundCurrency(totals.atcAmount);
+
+  return {
+    netOfVat,
+    vatAmount,
+    grossAmount,
+    withholdingAmount,
+    netDisbursement: roundCurrency(grossAmount - withholdingAmount),
+  };
 }

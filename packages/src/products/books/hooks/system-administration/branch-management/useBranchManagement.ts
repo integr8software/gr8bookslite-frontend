@@ -11,6 +11,7 @@ import { BranchManagementQueryKeys } from "@gr8books/frontend/products/books/ser
 import {
   GetWorkspaceCompanies,
 } from "@gr8books/frontend/platform/services/workspace/companies/WorkspaceCompanyApi";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type BranchManagementStoreState = {
   branches: MainBranch[];
@@ -49,8 +50,8 @@ export function useBranchManagementStore<TSelected = BranchManagementStoreState>
       updateCachedBranches((branches) => [...branches, branch]);
       toast.success("Branch created.");
     },
-    onError: () => {
-      toast.error("Could not create branch. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not create branch. Please try again."));
     },
   });
 
@@ -64,8 +65,8 @@ export function useBranchManagementStore<TSelected = BranchManagementStoreState>
       );
       toast.success("Branch updated.");
     },
-    onError: () => {
-      toast.error("Could not update branch. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not update branch. Please try again."));
     },
   });
 
@@ -77,8 +78,8 @@ export function useBranchManagementStore<TSelected = BranchManagementStoreState>
       );
       toast.success("Branch deleted.");
     },
-    onError: () => {
-      toast.error("Could not delete branch. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not delete branch. Please try again."));
     },
   });
 

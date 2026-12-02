@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Building2,
@@ -12,6 +12,7 @@ import {
   UserCog,
   Users,
 } from "lucide-react";
+import { useUsageAddOnAvailabilityQuery } from "@gr8books/frontend/platform/hooks/billing/useUsageAddOnAvailabilityQuery";
 import { useWorkspaceCompanyManagementStore } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyManagementStore";
 import type { WorkspaceCompanyUserRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import {
@@ -49,10 +50,22 @@ export function WorkspaceUsersManagementMain() {
     resendInvitation: state.resendCompanyUserInvitation,
     users: state.users,
   }));
-  const openAddDrawer = useCallback(() => {
-    setDrawerState({ mode: "add" });
+  // Bumped on the next open after Cancel/X/save so the form starts empty; a backdrop dismiss keeps the draft.
+  const [formKey, setFormKey] = useState(0);
+  const resetOnOpenRef = useRef(false);
+  const openDrawer = useCallback((state: NonNullable<DrawerState>) => {
+    if (resetOnOpenRef.current) {
+      resetOnOpenRef.current = false;
+      setFormKey((key) => key + 1);
+    }
+    setDrawerState(state);
   }, []);
+  const openAddDrawer = useCallback(() => openDrawer({ mode: "add" }), [openDrawer]);
   const closeDrawer = useCallback(() => {
+    resetOnOpenRef.current = true;
+    setDrawerState(null);
+  }, []);
+  const dismissDrawer = useCallback(() => {
     setDrawerState(null);
   }, []);
   const userMetrics = useMemo(() => {
@@ -113,6 +126,8 @@ export function WorkspaceUsersManagementMain() {
     ];
   }, [users]);
 
+  const { canAddUser } = useUsageAddOnAvailabilityQuery();
+
   return (
     <section className="grid gap-5">
       <WorkspaceUsersSpotlightTutorial
@@ -136,7 +151,9 @@ export function WorkspaceUsersManagementMain() {
             type="button"
             data-spotlight-id="workspace-users-add"
             onClick={openAddDrawer}
-            className={moduleHeaderActionClassNames.primary}
+            disabled={!canAddUser}
+            title={canAddUser ? undefined : "Additional users are not available for purchase right now."}
+            className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-60`}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add User
@@ -162,14 +179,16 @@ export function WorkspaceUsersManagementMain() {
         lastSyncedAt={lastSyncedAt}
         isResendingInvitation={isMutating}
         onCancelInvitation={cancelInvitation}
-        onEdit={(user) => setDrawerState({ mode: "edit", user })}
+        onEdit={(user) => openDrawer({ mode: "edit", user })}
         onResendInvitation={resendInvitation}
         users={users}
       />
       <WorkspaceUserDrawer
+        key={formKey}
         isOpen={Boolean(drawerState)}
         mode={drawerState?.mode ?? "add"}
         onClose={closeDrawer}
+        onDismiss={dismissDrawer}
         showSpotlightTutorial={false}
         user={drawerState?.user}
       />

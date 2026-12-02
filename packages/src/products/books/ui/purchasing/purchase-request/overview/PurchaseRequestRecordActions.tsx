@@ -11,10 +11,11 @@ import { ModuleActionMenu } from "@gr8books/frontend/shared/ui/modules/action-co
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 
 type PurchaseRequestRecordActionsProps = {
+  canEdit?: boolean;
   request: PurchaseRequestRecord;
 };
 
-export function PurchaseRequestRecordActions({ request }: PurchaseRequestRecordActionsProps) {
+export function PurchaseRequestRecordActions({ canEdit = true, request }: PurchaseRequestRecordActionsProps) {
   return (
     <tr className="module-table-row border-b border-darknavy/8 text-xs last:border-b-0">
       <td className="px-2 py-2 font-semibold">
@@ -23,7 +24,7 @@ export function PurchaseRequestRecordActions({ request }: PurchaseRequestRecordA
         </Link>
       </td>
       <td className="px-2 py-2 whitespace-nowrap">{formatPurchaseRequestDate(request.prDate)}</td>
-      <td className="px-2 py-2">{request.preparedBy || "—"}</td>
+      <td className="px-2 py-2">{request.requestorName || "—"}</td>
       <td className="px-2 py-2">{request.responsibilityCenter || request.forDepartment || "—"}</td>
       <td className="px-2 py-2">
         <div className="font-medium">{request.vceName || "—"}</div>
@@ -48,7 +49,7 @@ export function PurchaseRequestRecordActions({ request }: PurchaseRequestRecordA
           <ModuleActionMenu
             label={`More actions for purchase request ${request.transNo}`}
             items={[
-              { type: "link", label: "Edit", href: `${PurchaseRequestHref}/edit/${request.id}`, icon: Edit3 },
+              ...(canEdit ? [{ type: "link" as const, label: "Edit", href: `${PurchaseRequestHref}/edit/${request.id}`, icon: Edit3 }] : []),
               { type: "link", label: "Preview request", href: `${PurchaseRequestHref}/view/${request.id}?preview=1`, icon: FileText },
             ]}
           />

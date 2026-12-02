@@ -4,11 +4,11 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { useServiceInvoiceReceiptCopy } from "@gr8books/frontend/products/books/hooks/cash-receipt/shared/useServiceInvoiceReceiptCopy";
-import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/shared/ReceiptWorkflowTracker";
+import { useServiceInvoiceReceiptCopy } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useServiceInvoiceReceiptCopy";
+import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/ReceiptWorkflowTracker";
 import { useProvisionalReceiptActionForm, useProvisionalReceiptCurrency } from "@gr8books/frontend/products/books/hooks/cash-receipt/provisional-receipt/useProvisionalReceipt";
 import type { ProvisionalReceiptModuleConfig } from "@gr8books/frontend/products/books/hooks/cash-receipt/provisional-receipt/useProvisionalReceipt";
-import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { ProvisionalReceiptHref, ProvisionalReceiptModuleCode } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
@@ -37,6 +37,7 @@ import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/finan
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
+import { isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 type ProvisionalReceiptActionPageProps<
   TReceipt = Parameters<typeof useProvisionalReceiptActionForm>[3] extends ProvisionalReceiptModuleConfig<infer TConfigReceipt>
@@ -61,7 +62,7 @@ function ProvisionalReceiptActionInner<TReceipt>({
   copyFromRecords,
   copyFromSources,
   notFoundFallback,
-  receiptCodeLabel = "PVR",
+  receiptCodeLabel = ProvisionalReceiptModuleCode,
   receiptLabel = "Provisional Receipt",
   storageKey,
 }: ProvisionalReceiptActionPageProps<TReceipt> = {}) {
@@ -86,23 +87,28 @@ function ProvisionalReceiptActionInner<TReceipt>({
     {
       api,
       copyFromRecords: availableCopyFromRecords,
-      receiptLabel: receiptLabel.toLowerCase(),
+      receiptLabel,
       storageKey,
     },
   );
   useEffect(() => {
     if (!sourceServiceInvoiceId || !serviceInvoiceSource.isFetched || appliedServiceInvoiceRef.current === sourceServiceInvoiceId) return;
     appliedServiceInvoiceRef.current = sourceServiceInvoiceId;
-    if (serviceInvoiceSource.copyRecord) receiptForm.applyCopyFrom([serviceInvoiceSource.copyRecord.id]);
+    if (serviceInvoiceSource.copyRecord) {
+      receiptForm.applyCopyFrom([serviceInvoiceSource.copyRecord.id]);
+      receiptForm.updateField("serviceInvoiceId", sourceServiceInvoiceId);
+    }
     else toast.error(serviceInvoiceSource.isUnposted ? "Post the Service Invoice before preparing a receipt." : "Could not load the Service Invoice.");
-  }, [sourceServiceInvoiceId, serviceInvoiceSource.copyRecord, serviceInvoiceSource.isFetched, serviceInvoiceSource.isUnposted, receiptForm.applyCopyFrom]);
+  }, [sourceServiceInvoiceId, serviceInvoiceSource.copyRecord, serviceInvoiceSource.isFetched, serviceInvoiceSource.isUnposted, receiptForm.applyCopyFrom, receiptForm.updateField]);
   const receiptCurrency = useProvisionalReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateProvisionalReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
   const bankStore = useBankMasterfileStore();
   const cashAccountsQuery = useCashVoucherDefaultAccounts();
   const selectedSettlementBank = bankStore.banks.find((bank) => bank.id === receiptForm.values.fromBank);
-  const isCashPayment = receiptForm.values.paymentType.trim().toLowerCase() === "cash";
+  const isCashPayment = isCashPaymentClassification(
+    paymentTypeStore.paymentTypes.find((record) => record.id === receiptForm.values.paymentId)?.type ?? receiptForm.values.paymentClassification,
+  );
   const resolvedSettlementAccount = isCashPayment ? cashAccountsQuery.data?.defaultCashAccount : selectedSettlementBank;
   const settlementAccount = useMemo(() => ({
     accountCode: resolvedSettlementAccount?.accountCode ?? receiptForm.values.settlementAccountCode ?? "",
@@ -143,11 +149,11 @@ function ProvisionalReceiptActionInner<TReceipt>({
           values={receiptForm.values}
           onCopyFrom={receiptForm.applyCopyFrom}
           onPreview={() => setIsReportPreviewOpen(true)}
-          onSubmit={receiptForm.submitReceipt}
+          onSubmit={() => receiptForm.submitReceipt(false)}
           isSubmitting={receiptForm.isSubmitting}
           onSaveDraft={() => receiptForm.submitReceipt(true)}
         />
-        <ReceiptWorkflowTracker code="PVR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />
+        <ReceiptWorkflowTracker code={ProvisionalReceiptModuleCode} label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <ProvisionalReceiptDetailsForm
@@ -217,15 +223,15 @@ function ProvisionalReceiptActionInner<TReceipt>({
           />
         </TransactionSection>
         <TransactionTotalsSummary
-          customizationKey="provisional-receipt:visible-totals"
+          customizationKey="provisional-receipt:visible-totals:v2"
           className="[&_dt]:text-black [&_dd]:text-black"
           number={5}
           title="Provisional Receipt Totals"
           rows={[
             { label: "Subtotal (Gross Amount)", value: formatProvisionalReceiptAmount(receiptTotals.grossReceipt) },
-            { label: "Net of VAT", value: formatProvisionalReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
-            { label: "Output VAT", value: formatProvisionalReceiptAmount(receiptTotals.vat) },
-            { label: "Less: Withholding Tax", value: `− ${formatProvisionalReceiptAmount(receiptTotals.ewt)}` },
+            { label: "Net of Value Added Tax", value: formatProvisionalReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat) },
+            { label: "Output Value Added Tax", value: formatProvisionalReceiptAmount(receiptTotals.vat) },
+            { label: "Less: Creditable Withholding Tax", value: `− ${formatProvisionalReceiptAmount(receiptTotals.ewt)}` },
           ]}
           totalLabel="Total Amount Received"
           totalValue={formatProvisionalReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}
@@ -241,6 +247,7 @@ function ProvisionalReceiptActionInner<TReceipt>({
           />
         </TransactionSection>
         <SalesDocumentSupportSections
+          moduleCode={ProvisionalReceiptModuleCode}
           number={7}
           moduleName={receiptLabel}
           apiPath="/cash-receipt/provisional-receipt"
@@ -254,7 +261,7 @@ function ProvisionalReceiptActionInner<TReceipt>({
               isReadonly={isReadonly}
               compact
               enableOcr
-              moduleCode="PVR"
+              moduleCode={ProvisionalReceiptModuleCode}
               uploadTitle={`Upload ${receiptLabel} Documents`}
               onAttachmentsChange={(attachments) => receiptForm.updateField("attachments", attachments)}
             />
@@ -328,9 +335,8 @@ function createPartyOptions(records: PartyInformationRecord[]): AppAdvancedDropd
 
 function createPaymentTypeOptions(records: PaymentTypeRecord[]): AppAdvancedDropdownOption[] {
   return [
-    { label: "Cash", name: "Cash", value: "cash" },
     ...records
-      .filter((record) => record.status === "Active" && record.paymentType.trim() && record.paymentType.trim().toLowerCase() !== "cash")
+      .filter((record) => record.status === "Active" && record.paymentType.trim())
       .sort((leftRecord, rightRecord) =>
         leftRecord.sortOrder === rightRecord.sortOrder
           ? leftRecord.paymentType.localeCompare(rightRecord.paymentType)

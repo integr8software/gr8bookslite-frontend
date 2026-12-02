@@ -1,5 +1,6 @@
 import {
   calculatePettyCashVoucherItemTaxFields,
+  formatPettyCashVoucherAmount,
   getPettyCashVoucherSupplierAutoFill,
   PettyCashVoucherCashAccountCode,
   PettyCashVoucherCashAccountTitle,
@@ -248,6 +249,8 @@ export function createPettyCashVoucherItemColumns({
         />
       ),
     },
+    // Gross Amount is computed from the entered Amount by the EWT treatment (equal under Inclusive, grossed up under Gross Up).
+    grossAmount: { ...calculatedMoney("grossAmount"), preserveWidth: true },
     vatPercent: calculatedMoney("vatPercent"),
     netAmount: { ...calculatedMoney("netAmount"), preserveWidth: true },
     vatAmount: { ...calculatedMoney("vatAmount"), preserveWidth: true },
@@ -368,7 +371,9 @@ export function createPettyCashVoucherAccountingColumns(
                   row.accountTitle.trim().toLowerCase() === PettyCashVoucherCashAccountTitle.toLowerCase() ||
                   row.accountTitle.trim().toLowerCase() === "cash on hand")
               ? ""
-            : (row[id] ?? "")
+            : id === "debit" || id === "credit"
+              ? formatPettyCashVoucherAmount(Number(row[id]))
+              : (row[id] ?? "")
         }
       />
     ),

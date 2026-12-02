@@ -39,6 +39,7 @@ import {
 } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const PageSize = ModuleImportDefaultPreviewPageSize;
 
@@ -127,7 +128,7 @@ export function useCashAdvanceTypeImportDialog({
         skippedCount > 0 && nextRows.length > 0 ? `${skippedCount} duplicate ${skippedCount === 1 ? "row was" : "rows were"} skipped.` : null,
       );
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported Cash Advance Types.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported Cash Advance Types."));
     }
   }
 
@@ -219,7 +220,7 @@ export function useCashAdvanceTypeImportDialog({
     try {
       appendImportText(await readCashAdvanceTypeImportFileText(file));
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported Cash Advance Types.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported Cash Advance Types."));
     } finally {
       setIsParsing(false);
     }
@@ -317,7 +318,7 @@ export function useCashAdvanceTypeImportDialog({
         try {
           await onImport(batch.flatMap((row) => (row.value ? [row.value] : [])));
         } catch (error) {
-          setImportError(error instanceof Error ? error.message : "Could not import Cash Advance Types.");
+          setImportError(getApiErrorMessage(error, "Could not import Cash Advance Types."));
           break;
         }
         batch.forEach((row) => importedRowIds.add(row.id));

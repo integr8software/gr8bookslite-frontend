@@ -14,6 +14,7 @@ import {
   toggleMasterDefaultRoleStatus,
 } from "@gr8books/frontend/platform/services/master/default-roles/MasterDefaultRoleService";
 import type { MasterDefaultRoleRecord } from "@gr8books/frontend/platform/types/master/default-roles/MasterDefaultRoleTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const InitialPagination: PaginationState = {
   pageIndex: 0,
@@ -170,8 +171,8 @@ export function useMasterDefaultRoleListPage() {
 
       setRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
       toast.success(`Default role "${updated.name}" marked as ${updated.status === "ACTIVE" ? "Active" : "Inactive"}.`);
-    } catch {
-      toast.error("Failed to update default role status.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Failed to update default role status."));
     }
   }, []);
 
@@ -183,7 +184,7 @@ export function useMasterDefaultRoleListPage() {
       toast.success(res.message || `Default role "${syncingRecord.name}" synced to ${res.propagatedCompanyCount} companies successfully.`);
       setSyncingRecord(null);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to sync default role to companies.";
+      const msg = getApiErrorMessage(err, "Failed to sync default role to companies.");
       toast.error(msg);
     } finally {
       setIsSyncPending(false);

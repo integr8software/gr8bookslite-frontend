@@ -55,7 +55,16 @@ export function renderCashAdvanceTableCell(
         record.settlementOutstanding && record.settlementStatus && record.settlementStatus !== "Settled" && record.settlementStatus !== "Not Ready"
           ? `${record.settlementStatus}: ${record.currency ?? "PHP"} ${formatCashAdvanceAmount(Number(record.settlementOutstanding))}` : null,
       ].filter(Boolean).join("\n");
-      return <div className="flex w-full justify-center">
+      // Persistent indicator for approvers: submitted above a limit under the allow-with-warning policy.
+      const overLimitBadge = record.limitEvaluation?.flagged ? (
+        <ModuleTooltip position="top" title="Over limit" description="Submitted above a Cash Advance limit. Open the record to review the exception before approving.">
+          <span tabIndex={0} className="inline-flex rounded-full border border-amber-500/50 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+            Over limit
+          </span>
+        </ModuleTooltip>
+      ) : null;
+      return <div className="flex w-full flex-wrap items-center justify-center gap-1">
+        {overLimitBadge}
         {details ? (
           <ModuleTooltip position="top" title={status} description={details} contentClassName="whitespace-pre-line">
             <span tabIndex={0} className="inline-flex rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue">

@@ -1,0 +1,140 @@
+name: Staging Promotion Quality
+
+# Required gate for every PR into `staging` (normally develop -> staging).
+# Unlike the per-PR gate on develop, it always runs the full analyzer suite,
+# including the production build, on the cumulative diff between the current
+# staging commit and the promotion candidate, so issues that only appear when
+# several merged branches meet are caught before deployment.
+
+on:
+  pull_request:
+    branches:
+      - staging
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  workflow_dispatch:
+    inputs:
+      base-ref:
+        description: Branch or commit treated as the current staging state.
+        required: false
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-promotion-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  promotion-analysis:
+    name: Staging Promotion Analysis
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - name: Checkout promotion candidate
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          # The analysis fetches the base for branch-freshness checks. The job
+          # token is read-only (contents: read).
+          persist-credentials: true
+
+      - name: Checkout QA automation
+        uses: actions/checkout@v5
+        with:
+          repository: qa-integr8/gr8booksneo-automation
+          ref: develop
+          path: qa-automation
+          fetch-depth: 1
+          token: ${{ secrets.QA_AUTOMATION_TOKEN }}
+          persist-credentials: false
+
+      - name: Record QA automation commit
+        shell: powershell
+        run: |
+          $automationSha = git -C qa-automation rev-parse HEAD
+          "QA automation commit: ``$automationSha``" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve promotion references
+        id: refs
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ("${{ github.event_name }}" -eq "pull_request") {
+            $baseReference = "${{ github.event.pull_request.base.sha }}"
+            $headReference = "${{ github.event.pull_request.head.sha }}"
+          }
+          else {
+            $baseInput = "${{ inputs.base-ref }}"
+            git fetch --no-tags origin $baseInput
+            if ($LASTEXITCODE -ne 0) { throw "Unable to fetch $baseInput." }
+            $baseReference = (git rev-parse FETCH_HEAD).Trim()
+            $headReference = (git rev-parse HEAD).Trim()
+          }
+          "base-reference=$baseReference" >> $env:GITHUB_OUTPUT
+          "head-reference=$headReference" >> $env:GITHUB_OUTPUT
+          "Promotion diff: ``$baseReference``...``$headReference``" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Run full frontend quality analysis on the promotion diff
+        uses: ./qa-automation/.github/actions/frontend-analysis
+        with:
+          repository-root: ${{ github.workspace }}
+          base-reference: ${{ steps.refs.outputs.base-reference }}
+          head-reference: ${{ steps.refs.outputs.head-reference }}
+          maximum-findings-per-rule: "50"
+          fail-on-blockers: "true"
+          fail-on-warnings: "false"
+          force-full-lane: "true"
+
+      - name: Upload promotion quality reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: staging-promotion-quality-${{ github.run_number }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 30
+
+  promotion-gate:
+    # This is the check the `staging` ruleset requires.
+    name: Staging Promotion Gate
+    needs:
+      - promotion-analysis
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every promotion check to pass
+        env:
+          ANALYSIS_RESULT: ${{ needs.promotion-analysis.result }}
+        run: |
+          echo "Staging Promotion Analysis: $ANALYSIS_RESULT"
+          if [[ "$ANALYSIS_RESULT" != "success" ]]; then
+            echo "::error::Staging promotion is blocked. A cancelled or skipped check is not a pass; rerun it."
+            exit 1
+          fi
+          echo "All staging promotion checks passed."

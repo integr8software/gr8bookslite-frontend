@@ -22,7 +22,7 @@ export function CashAdvanceEntrySection({
       {releaseSection}
       {historySection}
       {/* Saved records show the memorandum preview alongside linked voucher journals. */}
-      {recordId ? <CashAdvanceAccountingEntryTable recordId={recordId} transactionNo={transactionNo} number={isView ? 8 : 6} accountCode={accountCode} accountTitle={accountTitle} item={line} remarks={remarks} />
+      {recordId ? <CashAdvanceAccountingEntryTable recordId={recordId} transactionNo={transactionNo} number={isView ? 9 : 7} accountCode={accountCode} accountTitle={accountTitle} item={line} remarks={remarks} />
         : <CashAdvanceMemorandumEntryTable accountCode={accountCode} accountTitle={accountTitle} items={[line]} remarks={remarks} />}
     </div>
   );

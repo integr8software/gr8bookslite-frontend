@@ -950,6 +950,11 @@ select.app-select-control:not(:disabled) {
   grid-column: 1 / -1;
 }
 
+/* The drawer sizes its columns from its own width, not the viewport (overrides lg:grid-cols-2). */
+.item-maintenance-drawer :is(.item-basic-information-grid, .item-pricing-grid) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @container item-maintenance-drawer (min-width: 36rem) {
   .item-maintenance-drawer :is(.item-basic-information-grid, .item-pricing-grid) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1880,6 +1885,29 @@ button {
 
 .module-data-entry-compact [data-entry-cell][data-active] {
   background-color: color-mix(in srgb, var(--skyblue) 18%, var(--input-surface-focus));
+}
+
+/*
+ * Rows flagged by isRowInvalid (validation error): red-tinted cells and a red bar on the row number.
+ * Kept in @layer components because that layer's !important table rules (forced black text)
+ * beat unlayered and utility !important declarations.
+ */
+@layer components {
+  :root [data-module-data-entry-table] tr[data-invalid] > td,
+  :root [data-module-data-entry-table] tr[data-invalid] > td :is(input, select, textarea, .app-advanced-dropdown-control, .module-data-entry-readonly-cell) {
+    background-color: color-mix(in srgb, #ef4444 14%, #ffffff) !important;
+  }
+
+  :root [data-module-data-entry-table] tr[data-invalid] > td:first-child {
+    box-shadow: inset 4px 0 0 #dc2626 !important;
+  }
+
+  :root [data-module-data-entry-table] tr td .module-data-entry-error-text,
+  :root[data-app-theme] .books-ui table tr td .module-data-entry-error-text,
+  :root .books-ui table tr td .module-data-entry-error-text {
+    color: #dc2626 !important;
+    font-weight: 700;
+  }
 }
 
 [data-module-data-entry-table] {

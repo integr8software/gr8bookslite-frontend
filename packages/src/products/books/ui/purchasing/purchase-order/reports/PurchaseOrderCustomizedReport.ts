@@ -25,6 +25,7 @@ import {
   isSavedLayout,
 } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 import { createCustomizeReportCodeDataUrl } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const PurchaseOrderReportId = "purchasing-purchase-order";
 const PurchaseOrderModuleCode = "PO";
@@ -48,25 +49,10 @@ export async function openPurchaseOrderCustomizedReportPdf(
   branchUnitId?: number | null,
   context: PurchaseOrderReportContext = {},
 ) {
-  const report = CustomizeReportModuleOptions.find((option) => option.id === PurchaseOrderReportId);
   const previewWindow = window.open("", "_blank");
 
   try {
-    const layout = await loadPurchaseOrderCustomizeReportLayout(branchUnitId);
-    const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
-    const tableSetup = getPurchaseOrderCustomizeReportTableSetup(layout.tableSetup);
-    const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, tableSetup);
-    const pdfBlob = await RenderCustomizeReportPdf({
-      template,
-      data: createPurchaseOrderCustomizeReportData(record, context, layout),
-      fileName: `${report?.documentPrefix ?? PurchaseOrderModuleCode}-${record.transNo}-custom-report`,
-      page: {
-        format: pageSetup.format,
-        height: pageSetup.height,
-        landscape: pageSetup.orientation === "landscape",
-        width: pageSetup.width,
-      },
-    });
+    const pdfBlob = await createPurchaseOrderCustomizedReportPdfBlob(record, branchUnitId, context);
     const pdfUrl = URL.createObjectURL(pdfBlob);
 
     if (previewWindow) {
@@ -76,8 +62,31 @@ export async function openPurchaseOrderCustomizedReportPdf(
     }
   } catch (error) {
     previewWindow?.close();
-    toast.error(error instanceof Error ? error.message : "Unable to generate customized purchase order preview.");
+    toast.error(getApiErrorMessage(error, "Unable to generate customized purchase order preview."));
   }
+}
+
+export async function createPurchaseOrderCustomizedReportPdfBlob(
+  record: PurchaseOrderRecord,
+  branchUnitId?: number | null,
+  context: PurchaseOrderReportContext = {},
+) {
+  const report = CustomizeReportModuleOptions.find((option) => option.id === PurchaseOrderReportId);
+  const layout = await loadPurchaseOrderCustomizeReportLayout(branchUnitId);
+  const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
+  const tableSetup = getPurchaseOrderCustomizeReportTableSetup(layout.tableSetup);
+  const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, tableSetup);
+  return RenderCustomizeReportPdf({
+    template,
+    data: createPurchaseOrderCustomizeReportData(record, context, layout),
+    fileName: `${report?.documentPrefix ?? PurchaseOrderModuleCode}-${record.transNo}-custom-report`,
+    page: {
+      format: pageSetup.format,
+      height: pageSetup.height,
+      landscape: pageSetup.orientation === "landscape",
+      width: pageSetup.width,
+    },
+  });
 }
 
 export async function loadPurchaseOrderCustomizeReportLayout(branchUnitId?: number | null) {

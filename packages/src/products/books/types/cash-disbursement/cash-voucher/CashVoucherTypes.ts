@@ -1,3 +1,4 @@
+import type { PaymentVoucherLineSource, PaymentVoucherSourceModule } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { VoucherReportPreviewFormat } from "@gr8books/frontend/shared/types/reports/ReportTypes";
@@ -61,6 +62,7 @@ export type CashVoucherAccountingColumnId =
 export type CashVoucherDetailColumnId =
   | "disbursementType"
   | "amount"
+  | "grossAmount"
   | "netAmount"
   | "vatCode"
   | "vatPercent"
@@ -85,7 +87,8 @@ export type CashVoucherEntryColumnConfig<TId extends string> = {
   protected: boolean;
 };
 
-export type CashVoucherPaymentMethod = "Cash";
+/** Name of the Payment Type (classified Cash) the voucher is paid with. */
+export type CashVoucherPaymentMethod = string;
 
 export type CashVoucherPaymentClassification = "Cash";
 
@@ -218,7 +221,9 @@ export type CashVoucherTransactionRecord = {
 
 export type CashVoucherLineEntry = {
   id: string;
-  copiedFrom?: "Cash Advance";
+  copiedFrom?: "Cash Advance" | "Cash Advance Reimbursement";
+  /** Available Cash Advance amount when copied (release or reimbursement); the row Amount cannot exceed it. */
+  cashAdvanceAvailableAmount?: number;
   sourceDocumentId?: string;
   sourceDocumentName?: string;
   isOcrGenerated?: boolean;
@@ -234,7 +239,8 @@ export type CashVoucherLineEntry = {
   responsibilityCenter?: string;
   responsibilityCenterId?: string;
   refId?: string;
-  cashAdvanceDetailId?: string;
+  /** Typed Copy From link of this line (refId is display text only). */
+  source?: PaymentVoucherLineSource;
   vatType?: string;
   vatTypeId?: string;
   atcId?: string;
@@ -298,7 +304,13 @@ export type CashVoucherRecord = {
   taxRate: string;
   taxDetails: CashVoucherTaxDetails;
   remarks: string;
-  referenceModule: string;
+  /** Copy From module, derived by the backend from the line links (not stored). */
+  sourceModule: PaymentVoucherSourceModule | "";
+  /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
+  cashAdvanceReimbursementId?: string;
+  /** Fund this voucher establishes or increases (Copy From Fund). */
+  fundId?: string;
+  fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
   voucherReferenceNo: string;
   invoiceReferenceNo: string;
   paymentDueDate: string;
@@ -358,7 +370,13 @@ export type CashVoucherFormValues = {
   taxRate: string;
   taxDetails: CashVoucherTaxDetails;
   remarks: string;
-  referenceModule: string;
+  /** Copy From module, derived by the backend from the line links (not stored). */
+  sourceModule: PaymentVoucherSourceModule | "";
+  /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
+  cashAdvanceReimbursementId?: string;
+  /** Fund this voucher establishes or increases (Copy From Fund). */
+  fundId?: string;
+  fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
   voucherReferenceNo: string;
   invoiceReferenceNo: string;
   paymentDueDate: string;
@@ -412,6 +430,8 @@ export type CashVoucherCopyFromRecord = {
 export type CashVoucherFieldUpdater<TValues> = <TKey extends keyof TValues>(field: TKey, value: TValues[TKey]) => void;
 
 export type CashVoucherActionHeaderProps = {
+  /** Amount the approval rule is matched against for the save confirmation. */
+  approvalAmount?: number;
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
   isCopyFromLoading?: boolean;
@@ -444,6 +464,7 @@ export type CashVoucherDetailsFormProps = {
   currencyOptions: AppAdvancedDropdownOption[];
   isExchangeRateLoading: boolean;
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   values: CashVoucherFormValues;
   onOpenPartyNameDrawer: () => void;
   onOpenProjectNameDrawer: () => void;

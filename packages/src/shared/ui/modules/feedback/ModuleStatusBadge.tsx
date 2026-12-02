@@ -44,6 +44,7 @@ export function getModuleStatusBadgeClassName(status: string) {
       return "module-status-badge-warning border-amber-200 bg-amber-50 text-amber-700";
     case "disapproved":
     case "rejected":
+    case "returned for revision":
     case "overdue":
     case "failed":
       return "module-status-badge-danger border-red-200 bg-red-50 text-red-700";

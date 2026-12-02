@@ -184,7 +184,6 @@ function toBillingInvoicePayload(values: BillingInvoiceFormValues): CreateBillin
 		(entry) => parseMoneyNumberInput(entry.debit) > 0 || parseMoneyNumberInput(entry.credit) > 0,
 	);
 	const calculatedAccountEntries = createServiceInvoiceAccountingEntries({
-		defaultAccount: "",
 		lineEntries: values.lineEntries as unknown as ServiceInvoiceLineEntry[],
 	}).map((entry) => ({
 		...entry,

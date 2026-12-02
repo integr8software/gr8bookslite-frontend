@@ -1,5 +1,5 @@
-import { isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
-import { isCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import { isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
+import { isCashAdvanceReimbursementEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 import { AccountingPartyFallbackValuePrefix } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { syncTaxDetailsAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -59,7 +59,6 @@ export function createDisbursementAccountingEntryColumns({
   onUpdateEntryFields,
   partyOptions,
   reimbursementJournalNo,
-  reimbursementRemarks,
   taxCodes,
   vatOptions,
   responsibilityCenterOptions,
@@ -207,8 +206,8 @@ export function createDisbursementAccountingEntryColumns({
         <ModuleDataEntryRemarksCell
           inputId={context.fieldId}
           inputName={context.fieldName}
-          value={(isCashAdvanceReimbursementReference(entry.refId) ? reimbursementRemarks : undefined) ?? entry.particulars ?? entry.remarks ?? ""}
-          isReadonly={isReadonly || isCashAdvanceReimbursementReference(entry.refId)}
+          value={entry.particulars ?? entry.remarks ?? ""}
+          isReadonly={isReadonly || isCashAdvanceReimbursementEntry(entry)}
           dialogTitle="Particulars"
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}
@@ -317,17 +316,11 @@ export function createDisbursementAccountingEntryColumns({
       id: "refId",
       width: columnWidths.refId,
       widthClassName: "w-[10rem]",
-      renderCell: (entry, _rowIndex, context) => isCashAdvanceReimbursementReference(entry.refId) ? (
+      renderCell: (entry, _rowIndex, context) => isCashAdvanceReimbursementEntry(entry) ? (
         <ModuleDataEntryReadonlyCell value={reimbursementJournalNo ? `JV:${reimbursementJournalNo}` : ""} />
       ) : (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={entry.refId ?? ""}
-          placeholder=""
-          onChange={(value) => onUpdateEntry(entry.id, "refId", value)}
-          readOnly={isReadonly || isPaymentVoucherSourceLockedEntry(entry)}
-        />
+        // Ref ID is the linked source number (derived from the line link); lines keep no typed reference text.
+        <ModuleDataEntryReadonlyCell value={entry.refId ?? ""} />
       ),
     },
     responsibilityCenterCode: {
@@ -410,6 +403,7 @@ export function createDisbursementExpenseEntryColumns({
   disbursementAccounts,
   expenseColumnLabels,
   expenseColumnWidths,
+  isCashAdvanceFlow = false,
   isReadonly,
   lineErrors = {},
   onAddDisbursementType,
@@ -442,6 +436,10 @@ export function createDisbursementExpenseEntryColumns({
       width: expenseColumnWidths.disbursementType,
       widthClassName: "w-[18rem]",
       renderCell: (entry) => {
+        // Copied Cash Advance rows: read-only, showing the row's Account Title.
+        if (isCashAdvanceFlow && isCashAdvanceSettlementEntry(entry)) {
+          return <ModuleDataEntryReadonlyCell value={entry.accountName || entry.disbursementType || ""} />;
+        }
         const isInvalid = Boolean(
           lineErrors[entry.id]?.expenseType ||
           lineErrors[entry.id]?.accountName ||
@@ -503,7 +501,7 @@ export function createDisbursementExpenseEntryColumns({
             value={entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount}
             placeholder=""
             isInvalid={isInvalid}
-            readOnly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isCashAdvanceReleaseEntry(entry))}
+            readOnly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isCashAdvanceSettlementEntry(entry))}
             onChange={(value) => {
               const numValue = parseMoneyNumberInput(value);
               const taxDetails = syncTaxDetailsAmount(entry.taxDetails, numValue, entry.taxRate);
@@ -534,6 +532,15 @@ export function createDisbursementExpenseEntryColumns({
       header: expenseColumnLabels.checkDate,
       id: "checkDate",
       width: expenseColumnWidths.checkDate,
+    },
+    // Gross Amount is computed from the entered Amount by the EWT treatment (equal under Inclusive, grossed up under Gross Up).
+    grossAmount: {
+      header: expenseColumnLabels.grossAmount,
+      id: "grossAmount",
+      preserveWidth: true,
+      width: expenseColumnWidths.grossAmount,
+      widthClassName: "w-[9rem]",
+      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.grossAmount)} />,
     },
     netAmount: {
       header: expenseColumnLabels.netAmount,
@@ -718,6 +725,19 @@ export function createDisbursementExpenseEntryColumns({
       header: expenseColumnLabels.particulars,
       id: "particulars",
       width: expenseColumnWidths.particulars,
+      // Copied Cash Advance release/reimbursement rows keep Particulars editable.
+      renderCell: (entry, _rowIndex, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          value={entry.particulars ?? entry.remarks ?? ""}
+          isReadonly={isReadonly}
+          dialogTitle="Particulars"
+          placeholder=""
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => updateExpenseEntryFields(entry.id, { particulars: value })}
+        />
+      ),
     },
     responsibilityCenterCode: {
       header: expenseColumnLabels.responsibilityCenterCode,

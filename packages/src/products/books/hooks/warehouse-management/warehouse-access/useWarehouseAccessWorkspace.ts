@@ -19,6 +19,7 @@ import type {
   WarehouseAccessPermission,
   WarehouseAccessRecord,
 } from "@gr8books/frontend/products/books/types/warehouse-management/warehouse-access/WarehouseAccessTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useWarehouseAccessWorkspace() {
   const searchParams = useSearchParams();
@@ -87,7 +88,7 @@ export function useWarehouseAccessWorkspace() {
       toast.success("Warehouse access updated.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update warehouse access. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update warehouse access. Please try again."));
     },
   });
   const revokeAccessMutation = useMutation({
@@ -101,7 +102,7 @@ export function useWarehouseAccessWorkspace() {
       toast.success("Warehouse access revoked.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not revoke warehouse access. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not revoke warehouse access. Please try again."));
     },
   });
 

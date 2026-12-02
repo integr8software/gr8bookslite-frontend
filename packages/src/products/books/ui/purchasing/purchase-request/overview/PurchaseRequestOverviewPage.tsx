@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ban, CheckCircle2, ClipboardList, FileClock, Plus, Search, Timer, XCircle } from "lucide-react";
+import { Ban, CheckCircle2, ClipboardList, FileClock, Plus, Search, Timer, Undo2, XCircle } from "lucide-react";
 import {
   PurchaseRequestHref,
   PurchaseRequestStatusFilterOptions,
@@ -17,6 +17,8 @@ import {
   ModuleTableSearch,
   ModuleTableToolbar,
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
+import { getPurchaseRequestEditLockReason } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";
+import { usePurchaseOrderStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-order/usePurchaseOrder";
 import { PurchaseRequestRecordActions } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/overview/PurchaseRequestRecordActions";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { AmountRangePicker } from "@gr8books/frontend/shared/ui/amount-range-picker/AmountRangePicker";
@@ -36,11 +38,15 @@ export function PurchaseRequestOverviewPage() {
     requests,
     setAmountRange,
     setDateRange,
+    requestorFilter,
+    requestorFilterOptions,
+    setRequestorFilter,
     setStatusFilter,
     statusFilter,
     table,
   } = usePurchaseRequestListPage();
   const rows = filteredRequests;
+  const purchaseOrders = usePurchaseOrderStore().orders;
   const count = (status: string) => requests.filter((request) => request.status === status).length;
 
   return (
@@ -65,6 +71,7 @@ export function PurchaseRequestOverviewPage() {
       />
 
       <ModuleStatisticCards
+        className="xl:grid-cols-7"
         compact
         columns="six"
         items={[
@@ -94,6 +101,15 @@ export function PurchaseRequestOverviewPage() {
             tone: "amber",
             isActive: statusFilter === "For Approval",
             onClick: () => setStatusFilter("For Approval"),
+          },
+          {
+            label: "Returned for Revision",
+            value: count("Returned for Revision"),
+            summary: "Needs requester corrections",
+            icon: Undo2,
+            tone: "violet",
+            isActive: statusFilter === "Returned for Revision",
+            onClick: () => setStatusFilter("Returned for Revision"),
           },
           {
             label: "Closed",
@@ -141,12 +157,12 @@ export function PurchaseRequestOverviewPage() {
           tableTitle="Purchase Requests"
           toolbar={
             <ModuleTableToolbar className="!grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!gap-2 sm:!p-3 xl:!grid-cols-[minmax(0,1fr)_auto]">
-              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)_minmax(12rem,1fr)]">
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(16rem,2fr)_minmax(13rem,1fr)_minmax(13rem,1fr)_minmax(11rem,1fr)_minmax(11rem,1fr)]">
                 <ModuleTableSearch
                   label="Search purchase requests"
                   value={query}
                   onChange={handleQueryChange}
-                  placeholder="Search by PR no. or remarks"
+                  placeholder="Search by PR no., requestor, or remarks"
                 />
                 <DateRangePicker label="Date Range" value={dateRange} onChange={setDateRange} />
                 <AmountRangePicker label="Amount Range" value={amountRange} onChange={setAmountRange} />
@@ -155,6 +171,12 @@ export function PurchaseRequestOverviewPage() {
                   value={statusFilter}
                   options={PurchaseRequestStatusFilterOptions}
                   onChange={setStatusFilter}
+                />
+                <ModuleTableFilterSelect
+                  label="Requestor"
+                  value={requestorFilter}
+                  options={requestorFilterOptions}
+                  onChange={setRequestorFilter}
                 />
               </div>
               <div className="grid grid-cols-2 gap-2 xl:w-[7rem]">
@@ -168,6 +190,7 @@ export function PurchaseRequestOverviewPage() {
           renderRow={({ id, original }) => (
             <PurchaseRequestRecordActions
               key={id}
+              canEdit={!getPurchaseRequestEditLockReason(original, purchaseOrders)}
               request={original}
             />
           )}

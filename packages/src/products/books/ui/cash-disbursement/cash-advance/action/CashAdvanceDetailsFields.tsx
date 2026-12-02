@@ -7,7 +7,10 @@ import {
   toArrivalInputValue,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { fetchModuleSettings, type CashAdvanceSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import { fetchCashAdvanceTypes, type CashAdvanceType } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-type/CashAdvanceTypeApi";
 import { useCashAdvanceMaintenanceAccess } from "@gr8books/frontend/products/books/hooks/financial-maintenance/useCashAdvanceMaintenanceAccess";
 import { useCashAdvanceDetailsLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceDetailsLookups";
@@ -36,6 +39,7 @@ import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-
 import { CashAdvanceTypeResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
 const DefaultTermUnit = "DAY";
+const EmptyCashAdvanceTypes: CashAdvanceType[] = [];
 const HourTermUnit = "HOUR";
 
 export function CashAdvanceDetailsFields({
@@ -43,11 +47,13 @@ export function CashAdvanceDetailsFields({
   errors = {},
   isExchangeRateLoading,
   isReadonly,
+  isTransactionNumberReadonly,
   statusLabel,
   onOpenPartyDrawer,
   onOpenBankDrawer,
   onOpenPaymentTypeDrawer,
   onOpenProjectDrawer,
+  canAddProjectName = false,
   onUpdateCurrency,
   onSyncAccountFromDisbursementType,
   onUpdateField,
@@ -61,11 +67,14 @@ export function CashAdvanceDetailsFields({
   errors?: CashAdvanceFormErrors;
   isExchangeRateLoading: boolean;
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   statusLabel?: string;
   onOpenPartyDrawer: () => void;
   onOpenBankDrawer: () => void;
   onOpenPaymentTypeDrawer: () => void;
   onOpenProjectDrawer: () => void;
+  /** Project Maintenance create permission; gates the dropdown's Add action like DV/CV. */
+  canAddProjectName?: boolean;
   onUpdateCurrency: (currencyCode: string) => void;
   onSyncAccountFromDisbursementType: (disbursementTypeId: string, accountCode: string, accountTitle: string) => void;
   projectOptions: AppAdvancedDropdownOption[];
@@ -83,8 +92,7 @@ export function CashAdvanceDetailsFields({
   onUpdateAutomaticDueDate: (dueDate: string) => void;
   onUpdateActualEventDate?: (date: string) => Promise<void>;
 }) {
-  const [dueSettings, setDueSettings] = useState<CashAdvanceSettings | null>(null);
-  const [cashAdvanceTypes, setCashAdvanceTypes] = useState<CashAdvanceType[]>([]);
+  const queryClient = useQueryClient();
   const [isTypeDialogOpen, setIsTypeDialogOpen] = useState(false);
   const dateNeededPickerRef = useRef<HTMLInputElement>(null);
   const typeMaintenanceAccess = useCashAdvanceMaintenanceAccess();
@@ -92,29 +100,21 @@ export function CashAdvanceDetailsFields({
   useEffect(() => setActualEventDateDraft(toArrivalInputValue(values.actualEventAt)), [values.actualEventAt]);
   const lastAutomaticDueDate = useRef("");
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
-  useEffect(() => {
-    let mounted = true;
-    fetchModuleSettings(activeBranchId)
-      .then((data) => {
-        if (mounted) setDueSettings(data.cashAdvance);
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, [activeBranchId]);
-  useEffect(() => {
-    let mounted = true;
-    fetchCashAdvanceTypes()
-      .then((rows) => {
-        if (mounted) setCashAdvanceTypes(rows);
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  // Cached under the Module Settings key so saving Cash Advance settings refreshes these effective values.
+  const settingsQuery = useQuery({
+    queryKey: ModuleSettingsQueryKeys.settings(activeCompanyId, activeBranchId),
+    queryFn: () => fetchModuleSettings(activeBranchId),
+  });
+  const dueSettings = settingsQuery.data?.cashAdvance ?? null;
+  const cashAdvanceTypesQuery = useQuery({ queryKey: CashAdvanceQueryKeys.types(), queryFn: fetchCashAdvanceTypes });
+  const cashAdvanceTypes = cashAdvanceTypesQuery.data ?? EmptyCashAdvanceTypes;
+  const cashAdvanceTypeEmptyMessage = cashAdvanceTypesQuery.isPending
+    ? "Loading Cash Advance Types..."
+    : cashAdvanceTypesQuery.error
+      ? "Could not load Cash Advance Types."
+      : "No active Cash Advance Types found.";
   const latestDateNeededAt =
     values.documentDate && dueSettings
       ? new Date(
@@ -128,6 +128,7 @@ export function CashAdvanceDetailsFields({
     dateNeeded && !Number.isNaN(dateNeeded.getTime())
       ? formatCashAdvanceDueAt(dateNeeded)
       : "";
+  const dateNeededPlaceholder = settingsQuery.isPending ? "Loading settings..." : undefined;
   const dateNeededLocalValue = dateNeeded && !Number.isNaN(dateNeeded.getTime()) ? toLocalDateTimeInputValue(dateNeeded) : "";
   const latestDateNeeded = latestDateNeededAt ? new Date(latestDateNeededAt) : null;
   function updateDateNeeded(value: string) {
@@ -162,7 +163,8 @@ export function CashAdvanceDetailsFields({
   const selectedCashAdvanceType = cashAdvanceTypes.find((item) => item.id === values.cashAdvanceTypeId);
   const cashAdvanceTypeOptions = cashAdvanceTypes
     .filter((item) => item.status === CashAdvanceTypeResponseDtoStatus.ACTIVE || item.id === values.cashAdvanceTypeId)
-    .map((item) => ({ value: item.id, name: item.name, label: item.status === CashAdvanceTypeResponseDtoStatus.INACTIVE ? "Inactive" : !item.advanceDisbursementTypeId ? "Advance Account required" : undefined }));
+    .map((item) => ({ value: item.id, name: item.name, label: item.status === CashAdvanceTypeResponseDtoStatus.INACTIVE ? "Inactive" : !item.advanceAccountId ? "Advance Account required" : undefined }));
+  const hasNoActiveCashAdvanceTypes = cashAdvanceTypesQuery.isSuccess && cashAdvanceTypeOptions.length === 0;
   // Saved records keep their snapshotted basis; new ones follow the selected type, then Module Settings.
   const effectiveDueDateBasis =
     (isReadonly ? values.dueDateBasis : "") || selectedCashAdvanceType?.dueDateBasis || dueSettings?.defaultDueDateBasis || "CASH_RELEASE";
@@ -238,7 +240,8 @@ export function CashAdvanceDetailsFields({
 
   useEffect(() => {
     if (isReadonly || (values.cashAdvanceTypeId && !selectedCashAdvanceType)) return;
-    const id = selectedCashAdvanceType?.advanceDisbursementTypeId ?? "";
+    // The Cash Advance Type maps straight to its account; Cash Advances carry no Disbursement Type.
+    const id = "";
     const code = selectedCashAdvanceType?.advanceAccountCode ?? "";
     const title = selectedCashAdvanceType?.advanceAccountTitle ?? "";
     if (values.disbursementTypeId !== id || values.accountCode !== code || values.accountTitle !== title) onSyncAccountFromDisbursementType(id, code, title);
@@ -268,13 +271,15 @@ export function CashAdvanceDetailsFields({
                 }}
                 onSelectOption={(option) => {
                   const party = partyOptions.find((item) => item.partyName === option.value);
+                  // CA Type default first, then the employee default. Take id and name from the same source:
+                  // a Cash type default has no Payment Type id and must not pick up the employee's id.
+                  const typeDefault = selectedCashAdvanceType?.defaultPaymentTypeName ? selectedCashAdvanceType : undefined;
                   if (party)
                     onSelectRequestor({
                       partyName: String(party.partyName),
                       partyCode: String(party.partyCode ?? ""),
-                      // CA Type default first, then the employee default.
-                      defaultPaymentTypeId: String(selectedCashAdvanceType?.defaultPaymentTypeId ?? party.defaultPaymentTypeId ?? ""),
-                      defaultPaymentTypeName: String(selectedCashAdvanceType?.defaultPaymentTypeName ?? party.defaultPaymentTypeName ?? ""),
+                      defaultPaymentTypeId: String(typeDefault ? (typeDefault.defaultPaymentTypeId ?? "") : (party.defaultPaymentTypeId ?? "")),
+                      defaultPaymentTypeName: String(typeDefault ? typeDefault.defaultPaymentTypeName : (party.defaultPaymentTypeName ?? "")),
                       defaultBankAccountId: String(party.defaultBankAccountId ?? ""),
                       defaultBank: String(party.defaultBank ?? ""),
                       defaultBankAccountNo: String(party.defaultBankAccountNo ?? ""),
@@ -283,23 +288,40 @@ export function CashAdvanceDetailsFields({
                 }}
               />
             </TransactionField>
-            <TransactionField compact label="Cash Advance Type" isRequired error={errors.cashAdvanceTypeId}>
-              <AppAdvancedDropdown
-                value={values.cashAdvanceTypeId ?? ""}
-                options={cashAdvanceTypeOptions}
-                readOnly={isReadonly}
-                className="w-full min-w-0"
-                placeholder="Select Cash Advance Type"
-                searchPlaceholder="Search Cash Advance Type"
-                addAction={!isReadonly && typeMaintenanceAccess.canEdit ? { label: "Add Cash Advance Type", onClick: () => setIsTypeDialogOpen(true) } : undefined}
-                onChange={(value) => {
-                  const typeId = String(value ?? "");
-                  onUpdateField("cashAdvanceTypeId", typeId);
-                  // Default Payment Method: the Cash Advance Type default wins; otherwise keep the employee default already applied.
-                  const nextType = cashAdvanceTypes.find((item) => item.id === typeId);
-                  if (nextType?.defaultPaymentTypeName) onUpdateField("paymentMethod", nextType.defaultPaymentTypeName);
-                }}
-              />
+            <TransactionField compact controlId="ca-cash-advance-type" label="Cash Advance Type" isRequired error={errors.cashAdvanceTypeId}>
+              <div className="grid min-w-0 gap-1">
+                <AppAdvancedDropdown
+                  id="ca-cash-advance-type"
+                  value={values.cashAdvanceTypeId ?? ""}
+                  options={cashAdvanceTypeOptions}
+                  readOnly={isReadonly}
+                  className="w-full min-w-0"
+                  placeholder="Select Cash Advance Type"
+                  searchPlaceholder="Search Cash Advance Type"
+                  emptyMessage={cashAdvanceTypeEmptyMessage}
+                  addAction={!isReadonly && typeMaintenanceAccess.canEdit ? { label: "Add Cash Advance Type", onClick: () => setIsTypeDialogOpen(true) } : undefined}
+                  onChange={(value) => {
+                    const typeId = String(value ?? "");
+                    onUpdateField("cashAdvanceTypeId", typeId);
+                    // Default Payment Method: the Cash Advance Type default wins; otherwise keep the employee default already applied.
+                    const nextType = cashAdvanceTypes.find((item) => item.id === typeId);
+                    if (nextType?.defaultPaymentTypeName && nextType.defaultPaymentTypeName !== values.paymentMethod) {
+                      // Same as a manual Payment Method change: bank details belong to the previous method.
+                      onUpdateField("paymentMethod", nextType.defaultPaymentTypeName);
+                      onUpdateField("fromBankId", "");
+                      onUpdateField("fromAccountNo", "");
+                      onUpdateField("toBank", "");
+                      onUpdateField("toAccountNo", "");
+                    }
+                  }}
+                />
+                {hasNoActiveCashAdvanceTypes && !isReadonly && (
+                  <p className="text-xs text-darknavy/60">
+                    No active Cash Advance Types yet.{" "}
+                    {typeMaintenanceAccess.canEdit ? "Use Add Cash Advance Type to create one." : "Ask an administrator to add one."}
+                  </p>
+                )}
+              </div>
             </TransactionField>
             {effectiveDueDateBasis !== "CASH_RELEASE" && (
               effectiveDueDateBasis === "ACTUAL_ARRIVAL" ? (
@@ -320,7 +342,7 @@ export function CashAdvanceDetailsFields({
                 readOnly={isReadonly}
                 placeholder={isReadonly ? "" : "Select Project Name"}
                 searchPlaceholder="Search Project Name"
-                addAction={!isReadonly ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+                addAction={!isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
                 onChange={(projectName) => {
                   const project = projectOptions.find((option) => option.value === projectName);
                   onUpdateField("projectName", projectName);
@@ -383,7 +405,7 @@ export function CashAdvanceDetailsFields({
           <TransactionTextField
             compact
             value={values.transNo}
-            isReadonly
+            isReadonly={isTransactionNumberReadonly}
             isRequired
             label="CA No."
             error={errors.transNo}
@@ -556,12 +578,13 @@ export function CashAdvanceDetailsFields({
           </TransactionField>
           <TransactionField compact controlId="ca-date-needed" label="Date Needed">
             {isReadonly ? (
-              <input id="ca-date-needed" value={dateNeededDisplay} readOnly className={TransactionReadOnlyFieldClassName} />
+              <input id="ca-date-needed" value={dateNeededDisplay} placeholder={dateNeededPlaceholder} readOnly className={TransactionReadOnlyFieldClassName} />
             ) : (
               <div className="relative min-w-0">
                 <input
                   id="ca-date-needed"
                   value={dateNeededDisplay}
+                  placeholder={dateNeededPlaceholder}
                   readOnly
                   aria-label="Date Needed"
                   onClick={() => dateNeededPickerRef.current?.showPicker?.()}
@@ -604,7 +627,10 @@ export function CashAdvanceDetailsFields({
           mode="add"
           onClose={() => setIsTypeDialogOpen(false)}
           onSaved={(type) => {
-            setCashAdvanceTypes((current) => [...current.filter((item) => item.id !== type.id), type]);
+            queryClient.setQueryData<CashAdvanceType[]>(CashAdvanceQueryKeys.types(), (current = []) => [
+              ...current.filter((item) => item.id !== type.id),
+              type,
+            ]);
             if (type.status === CashAdvanceTypeResponseDtoStatus.ACTIVE) onUpdateField("cashAdvanceTypeId", type.id);
             setIsTypeDialogOpen(false);
           }}

@@ -247,6 +247,7 @@ export function RevolvingFundDetailEntryTable({
       summaryRowHeader="Totals"
       summaryCells={{
         amount: formatRevolvingFundAmount(totals.amount),
+        grossAmount: formatRevolvingFundAmount(totals.grossAmount),
         netAmount: formatRevolvingFundAmount(totals.netAmount),
         vatAmount: formatRevolvingFundAmount(totals.vatAmount),
         ewtAmount: formatRevolvingFundAmount(totals.ewtAmount),

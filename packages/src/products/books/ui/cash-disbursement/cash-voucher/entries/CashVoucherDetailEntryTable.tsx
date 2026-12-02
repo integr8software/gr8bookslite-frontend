@@ -6,6 +6,7 @@ import {
   CashVoucherCashAdvanceDetailColumnIds,
   CashVoucherDefaultDetailColumnIds,
   CashVoucherDetailColumnWidths,
+  CashVoucherCashAdvanceDetailColumnWidths,
   CashVoucherDefaultVisibleDetailColumnIds,
   CashVoucherDetailColumnLabels,
   CashVoucherFrozenDetailColumnIds,
@@ -71,7 +72,7 @@ export function CashVoucherDetailEntryTable({
     storageKey: isCashAdvanceFlow ? CashVoucherCashAdvanceDetailTablePreferencesStorageKey : CashVoucherDetailTablePreferencesStorageKey,
     defaultColumnOrder: CashVoucherDefaultDetailColumnIds,
     defaultVisibleColumnIds: isCashAdvanceFlow ? CashVoucherCashAdvanceDetailColumnIds : CashVoucherDefaultVisibleDetailColumnIds,
-    defaultColumnWidths: CashVoucherDetailColumnWidths,
+    defaultColumnWidths: isCashAdvanceFlow ? CashVoucherCashAdvanceDetailColumnWidths : CashVoucherDetailColumnWidths,
     defaultColumnLabels: defaultColumnLabels,
     protectedColumnIds: CashVoucherProtectedDetailColumnIds,
   });
@@ -111,6 +112,7 @@ export function CashVoucherDetailEntryTable({
         disbursementAccounts,
         expenseColumnLabels: displayColumnLabels,
         expenseColumnWidths,
+        isCashAdvanceFlow,
         isReadonly,
         lineErrors: visibleLineErrors,
         onAddDisbursementType,
@@ -131,6 +133,7 @@ export function CashVoucherDetailEntryTable({
       disbursementAccounts,
       displayColumnLabels,
       expenseColumnWidths,
+      isCashAdvanceFlow,
       isReadonly,
       visibleLineErrors,
       onAddDisbursementType,
@@ -219,6 +222,8 @@ export function CashVoucherDetailEntryTable({
       autoGrow
       fitColumnsToContainer
       addButtonLabel="Add Entry"
+      // Copied Cash Advance references cannot gain or lose rows; use Discard to start over.
+      hideAddButton={isCashAdvanceFlow}
       title={title}
       emptyRowLabel="row"
       error={errors.lineEntries}
@@ -230,7 +235,7 @@ export function CashVoucherDetailEntryTable({
       isReadonly={isReadonly}
       onAddRows={onAddEntries}
       onClearRow={(rowId) => updateExpenseEntryFields(rowId, createBlankCashVoucherLineEntry({ id: rowId }))}
-      onClearRows={onClearEntries}
+      onClearRows={isCashAdvanceFlow ? undefined : onClearEntries}
       onDuplicateRow={onDuplicateEntry}
       onInsertRow={onInsertEntry}
       onMoveRow={onMoveEntry}
@@ -245,6 +250,7 @@ export function CashVoucherDetailEntryTable({
       summaryRowHeader="Totals"
       summaryCells={{
         amount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "amount")),
+        grossAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "grossAmount")),
         atcAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "atcAmount")),
         netAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "netAmount")),
         disburseAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "disburseAmount")),

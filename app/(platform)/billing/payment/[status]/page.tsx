@@ -10,8 +10,12 @@ import {
   ClearPendingAdditionalCompanyManualCheckoutDraft,
   ReadPendingAdditionalCompanyManualCheckoutDraft,
 } from "@gr8books/frontend/platform/data/workspace/companies/WorkspaceCompanyPendingManualCheckoutData";
+import { useAddOnCheckoutCompletion } from "@gr8books/frontend/platform/hooks/billing/useAddOnCheckoutCompletion";
 import { GetManualPaymentAttemptStatus } from "@gr8books/frontend/platform/services/billing/ManualBillingApi";
 import { CreateWorkspaceCompany } from "@gr8books/frontend/platform/services/workspace/companies/WorkspaceCompanyApi";
+
+// Provider and invoice status reported by GetManualPaymentAttemptStatus once payment settles.
+const PaidStatus = "PAID";
 
 const ManualPaymentStatus = {
   cancelled: "cancelled",
@@ -111,10 +115,21 @@ export default function ManualPaymentResultPage() {
   const hasStartedAdditionalCompanyCreationRef = useRef(false);
   const isOnboardingReturn = IsOnboardingReturnUrl(returnTo);
   const isAdditionalCompanyReturn = purpose === "ADDITIONAL_COMPANY";
+  const isAddOnReturn = purpose === "ADDITIONAL_USER" || purpose === "ADDITIONAL_BRANCH" || purpose === "ADDITIONAL_SATELLITE";
   const isApplied = applicationStatus === "APPLIED";
   const continueUrl = isAdditionalCompanyReturn ? WorkspaceCompaniesHref : GetAppliedReturnUrl(returnTo);
   const isPayMongoTerminal =
     providerStatus === "FAILED" || providerStatus === "EXPIRED" || providerStatus === "CANCELED" || providerStatus === "CANCELLED";
+  const addOnCompletion = useAddOnCheckoutCompletion({
+    isAddOn: isAddOnReturn,
+    isPaid: (status === ManualPaymentStatus.success || status === ManualPaymentStatus.pending) && providerStatus === PaidStatus && invoiceStatus === PaidStatus,
+    isTerminal:
+      status === ManualPaymentStatus.failed ||
+      status === ManualPaymentStatus.cancelled ||
+      status === ManualPaymentStatus.expired ||
+      isPayMongoTerminal,
+    paymentAttemptId,
+  });
   const shouldWaitForOnboardingApplication =
     isOnboardingReturn &&
     (status === ManualPaymentStatus.success || status === ManualPaymentStatus.pending) &&
@@ -183,7 +198,7 @@ export default function ManualPaymentResultPage() {
       return;
     }
 
-    if (providerStatus !== "PAID" || invoiceStatus !== "PAID" || !paymentAttemptId || hasStartedAdditionalCompanyCreationRef.current) {
+    if (providerStatus !== PaidStatus || invoiceStatus !== PaidStatus || !paymentAttemptId || hasStartedAdditionalCompanyCreationRef.current) {
       return;
     }
 
@@ -244,6 +259,20 @@ export default function ManualPaymentResultPage() {
           </p>
         ) : null}
 
+        {isAddOnReturn && (status === ManualPaymentStatus.success || status === ManualPaymentStatus.pending) ? (
+          <p className="mx-auto mt-3 max-w-2xl rounded-2xl border border-skyblue/30 bg-skyblue/10 px-4 py-3 text-sm leading-6 text-darknavy/70">
+            {addOnCompletion.status === "created"
+              ? "Payment is confirmed and the item has been created."
+              : addOnCompletion.status === "redirecting"
+                ? "Payment is confirmed. Taking you to the next company's payment..."
+                : addOnCompletion.status === "creating"
+                  ? "Payment is confirmed. Saving now..."
+                  : addOnCompletion.status === "failed"
+                    ? addOnCompletion.error
+                    : "Waiting for PayMongo confirmation. It will be saved only after payment is confirmed."}
+          </p>
+        ) : null}
+
         <dl className="mx-auto mt-8 max-w-xl divide-y divide-darknavy/10 rounded-2xl border border-darknavy/10 bg-offwhite/65 px-4 text-left">
           <ResultDetail label="Company" value={companyName} />
           <ResultDetail label="Plan" value={planName} />
@@ -272,6 +301,15 @@ export default function ManualPaymentResultPage() {
                 className="inline-flex min-h-12 cursor-not-allowed items-center justify-center gap-2 rounded-2xl bg-darknavy/45 px-5 text-sm font-semibold text-offwhite"
               >
                 {companyCreationStatus === "failed" ? "Company not created" : "Waiting for company creation"}
+                <Clock3 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : isAddOnReturn && addOnCompletion.status !== "created" ? (
+              <button
+                type="button"
+                disabled
+                className="inline-flex min-h-12 cursor-not-allowed items-center justify-center gap-2 rounded-2xl bg-darknavy/45 px-5 text-sm font-semibold text-offwhite"
+              >
+                {addOnCompletion.status === "failed" ? "Not saved" : "Waiting for confirmation"}
                 <Clock3 className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : (

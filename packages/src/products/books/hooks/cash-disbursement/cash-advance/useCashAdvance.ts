@@ -1,11 +1,16 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { applyCashAdvanceTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 
 import { applyCashAdvanceTypeAccount } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAccountData";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchJournalVouchers } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
-import { createCashAdvanceJournalReferenceRow, findCashAdvanceReimbursementJournal } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import {
+  createCashAdvanceJournalReferenceRow,
+  findCashAdvanceReimbursementJournal,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
 import type { SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 import {
   getCoreRowModel,
@@ -13,10 +18,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
-  type ColumnOrderState,
   type PaginationState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -30,7 +32,10 @@ import {
   syncCashAdvanceRemarks,
   withCashAdvanceRemarksFallback,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
+import {
+  getModuleStatusMetricIcon,
+  getModuleStatusMetricIconClassName,
+} from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import type { ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@gr8books/frontend/shared/utils/percentage.util";
 import {
@@ -38,10 +43,14 @@ import {
   CashAdvanceAllStatusFilter,
   CashAdvanceDefaultColumnOrder,
   CashAdvanceDefaultColumnVisibility,
+  CashAdvanceDefaultSorting,
   CashAdvanceOverviewColumnWidths,
   CashAdvanceStatusFilters,
   CashAdvanceStatuses,
+  CashAdvanceTablePreferencesModuleKey,
+  CashAdvanceTablePreferencesStorageKey,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 
 import type { CashAdvanceStatus } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type {
@@ -54,7 +63,9 @@ import type {
   CashAdvanceStoreState,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import {
-  getCashAdvanceAvailabilityWarning,
+  getCashAdvanceLimitFieldError,
+  getCashAdvanceLimitSubmissionError,
+  getCashAdvanceLimitWarning,
   validateCashAdvanceForm,
 } from "@gr8books/frontend/products/books/validations/cash-disbursement/cash-advance/CashAdvanceValidation";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
@@ -68,6 +79,8 @@ import {
   deleteCashAdvanceApi,
   fetchCashAdvanceById,
   fetchCashAdvanceEmployeeBalances,
+  CashAdvanceLimitErrorCodes,
+  getCashAdvanceLimitError,
   fetchCashAdvanceList,
   fetchCashAdvancePartyOptions,
   fetchNextCashAdvanceTransactionNo,
@@ -83,13 +96,26 @@ import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
+import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
+import { buildCashAdvanceLimitSummary } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceLimitData";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 const EmptyCashAdvances: CashAdvanceRecord[] = [];
 
-export function useCashAdvanceReimbursementReference(referenceText: string, summary: SettlementSummary | null | undefined, enabled: boolean) {
+export function useCashAdvanceReimbursementReference(
+  referenceText: string,
+  summary: SettlementSummary | null | undefined,
+  enabled: boolean,
+) {
   const companyId = useAppStore((state) => state.activeCompanyId);
   const branchUnitId = useAppStore((state) => state.activeBranchId);
-  const journalNo = referenceText.split(/[;,]/).map((reference) => reference.trim()).find((reference) => /^JV:/i.test(reference))?.slice(3).trim() ?? "";
+  const journalNo =
+    referenceText
+      .split(/[;,]/)
+      .map((reference) => reference.trim())
+      .find((reference) => /^JV:/i.test(reference))
+      ?.slice(3)
+      .trim() ?? "";
   const linkedJournal = enabled ? findCashAdvanceReimbursementJournal(summary, journalNo) : undefined;
   const journalQuery = useQuery({
     queryKey: [...JournalVoucherQueryKeys.lists(companyId, branchUnitId), "reimbursement-reference", journalNo],
@@ -103,9 +129,17 @@ export function useCashAdvanceReimbursementReference(referenceText: string, summ
     },
   });
   const journal = linkedJournal ?? journalQuery.data;
-  const row = journal ? createCashAdvanceJournalReferenceRow(journal)
-    : journalNo ? { moduleRefNo: journalNo, sourceModule: "Journal Voucher" } : undefined;
-  return { row: enabled ? row : undefined, isLoading: journalQuery.isLoading, isError: journalQuery.isError, refetch: journalQuery.refetch };
+  const row = journal
+    ? createCashAdvanceJournalReferenceRow(journal)
+    : journalNo
+      ? { moduleRefNo: journalNo, sourceModule: "Journal Voucher" }
+      : undefined;
+  return {
+    row: enabled ? row : undefined,
+    isLoading: journalQuery.isLoading,
+    isError: journalQuery.isError,
+    refetch: journalQuery.refetch,
+  };
 }
 
 export function useCashAdvanceClosure(recordId: string | undefined, onClosed?: () => Promise<void>) {
@@ -133,14 +167,16 @@ export function useCashAdvanceClosure(recordId: string | undefined, onClosed?: (
     isConfirmOpen,
     isPending: closeMutation.isPending,
     requestClose: () => setIsConfirmOpen(true),
-    cancelClose: () => { if (!closeMutation.isPending) setIsConfirmOpen(false); },
-    confirmClose: () => { if (recordId && !closeMutation.isPending) closeMutation.mutate(recordId); },
+    cancelClose: () => {
+      if (!closeMutation.isPending) setIsConfirmOpen(false);
+    },
+    confirmClose: () => {
+      if (recordId && !closeMutation.isPending) closeMutation.mutate(recordId);
+    },
   };
 }
 
-export function useCashAdvanceStore<TSelected = CashAdvanceStoreState>(
-  selector?: (state: CashAdvanceStoreState) => TSelected,
-) {
+export function useCashAdvanceStore<TSelected = CashAdvanceStoreState>(selector?: (state: CashAdvanceStoreState) => TSelected) {
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const queryKey = CashAdvanceQueryKeys.records(activeCompanyId);
@@ -150,8 +186,8 @@ export function useCashAdvanceStore<TSelected = CashAdvanceStoreState>(
       try {
         const response = await fetchCashAdvanceList();
         return response.data ?? [];
-      } catch {
-        toast.error("Could not load Cash Advance records.");
+      } catch (caughtError) {
+        toast.error(getApiErrorMessage(caughtError, "Could not load Cash Advance records."));
         return [];
       }
     },
@@ -181,9 +217,7 @@ export function useCashAdvanceStore<TSelected = CashAdvanceStoreState>(
   const deleteEntryMutation = useMutation({
     mutationFn: (record: CashAdvanceRecord) => deleteCashAdvanceApi(record.id),
     onSuccess: (_, record) => {
-      queryClient.setQueryData<CashAdvanceRecord[]>(queryKey, (current = []) =>
-        current.filter((item) => item.id !== record.id),
-      );
+      queryClient.setQueryData<CashAdvanceRecord[]>(queryKey, (current = []) => current.filter((item) => item.id !== record.id));
       refreshRecords();
       toast.success("Cash Advance Draft Deleted.");
     },
@@ -193,15 +227,11 @@ export function useCashAdvanceStore<TSelected = CashAdvanceStoreState>(
   });
 
   const updateEntryStatus = useCallback(
-    (record: CashAdvanceRecord, status: CashAdvanceStatus, reason?: string) =>
-      updateStatusMutation.mutate({ record, status, reason }),
+    (record: CashAdvanceRecord, status: CashAdvanceStatus, reason?: string) => updateStatusMutation.mutate({ record, status, reason }),
     [updateStatusMutation],
   );
 
-  const deleteEntry = useCallback(
-    (record: CashAdvanceRecord) => deleteEntryMutation.mutate(record),
-    [deleteEntryMutation],
-  );
+  const deleteEntry = useCallback((record: CashAdvanceRecord) => deleteEntryMutation.mutate(record), [deleteEntryMutation]);
 
   const state = useMemo<CashAdvanceStoreState>(
     () => ({
@@ -218,14 +248,11 @@ export function useCashAdvanceStore<TSelected = CashAdvanceStoreState>(
   return selector ? selector(state) : (state as TSelected);
 }
 
-export function useCashAdvanceActionForm(
-  mode: CashAdvanceActionMode,
-  recordId?: string,
-  onSaved?: (record: CashAdvanceRecord) => void,
-) {
+export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?: string, onSaved?: (record: CashAdvanceRecord) => void) {
   const queryClient = useQueryClient();
   const transactionCurrency = useTransactionCurrency();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("CA", activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const hasApprovalSetup = useHasActiveApprovalWorkflow("CA");
   const accessToken = useAppStore((state) => state.accessToken);
@@ -238,9 +265,7 @@ export function useCashAdvanceActionForm(
     enabled: mode !== CashAdvanceActionModes.View,
   });
   const [loadedRecord, setLoadedRecord] = useState<CashAdvanceRecord | null>(null);
-  const [values, setValues] = useState<CashAdvanceFormValues>(() =>
-    createCashAdvanceFormValues(transactionCurrency.baseCurrencyCode),
-  );
+  const [values, setValues] = useState<CashAdvanceFormValues>(() => createCashAdvanceFormValues(transactionCurrency.baseCurrencyCode));
   const hasEditedCurrencyRef = useRef(false);
   const isSubmittingRef = useRef(false);
   const [isLoading, setIsLoading] = useState(mode !== CashAdvanceActionModes.Add && Boolean(recordId));
@@ -250,12 +275,18 @@ export function useCashAdvanceActionForm(
   const defaultPartyAppliedRef = useRef(false);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty = mode === CashAdvanceActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["transNo"]) : rawIsDirty;
-  // Cash Advance Balance comes from the backend: the applicable limit (type/employee/company per Module Settings)
-  // less outstanding advances (pending requests, plus unreleased and unliquidated posted advances).
+  // Employee and Cash Advance Type balances come from the backend (same rules as the submission check):
+  // pending requests count in full; posted ones count unreleased commitment plus unsettled released balance.
   const recipientCode = values.partyCode.trim();
   const balancePartyCodes = useMemo(() => (recipientCode ? [recipientCode] : []), [recipientCode]);
   const employeeBalancesQuery = useQuery({
-    queryKey: CashAdvanceQueryKeys.employeeBalances(activeCompanyId, activeBranchId, values.cashAdvanceTypeId ?? "", balancePartyCodes, recordId),
+    queryKey: CashAdvanceQueryKeys.employeeBalances(
+      activeCompanyId,
+      activeBranchId,
+      values.cashAdvanceTypeId ?? "",
+      balancePartyCodes,
+      recordId,
+    ),
     queryFn: () =>
       fetchCashAdvanceEmployeeBalances({
         partyCodes: balancePartyCodes,
@@ -265,21 +296,19 @@ export function useCashAdvanceActionForm(
       }),
     enabled: mode !== CashAdvanceActionModes.View && balancePartyCodes.length > 0,
   });
-  useEffect(() => {
-    if (!employeeBalancesQuery.data) return;
-    const balances = new Map(employeeBalancesQuery.data.map((row) => [row.partyCode, row]));
-    const applyBalances = (current: CashAdvanceFormValues) => {
-      const balance = balances.get(current.partyCode.trim());
-      if (!balance) return current;
-      const next = { cashAdvanceBalance: balance.balance ?? "", cashAdvanceLimit: balance.limit ?? "" };
-      return current.cashAdvanceBalance === next.cashAdvanceBalance && current.cashAdvanceLimit === next.cashAdvanceLimit
-        ? current
-        : { ...current, ...next };
-    };
-    setValues(applyBalances);
-    setInitialValues(applyBalances);
-  }, [employeeBalancesQuery.data]);
-  const availabilityWarning = useMemo(() => getCashAdvanceAvailabilityWarning(values), [values]);
+  const limitBalances = employeeBalancesQuery.data?.find((row) => row.partyCode === recipientCode) ?? null;
+  const limitSummary = useMemo(
+    () => (limitBalances ? buildCashAdvanceLimitSummary(limitBalances, values.amount, values.exchangeRate) : null),
+    [limitBalances, values.amount, values.exchangeRate],
+  );
+  const formatLimitMoney = useCallback(
+    (value: number) => formatCurrency(value, limitSummary?.currencyCode ?? "PHP"),
+    [limitSummary?.currencyCode],
+  );
+  const limitWarning = getCashAdvanceLimitWarning(limitSummary, formatLimitMoney);
+  // Set when the submitter confirms the over-limit warning; consumed by the next save attempt.
+  const overLimitAcknowledgedRef = useRef(false);
+  const [limitAcknowledgement, setLimitAcknowledgement] = useState<{ message: string; confirm: () => Promise<unknown> } | null>(null);
   const draft = useModuleDraft({
     enabled: mode !== CashAdvanceActionModes.View,
     initialValues,
@@ -297,29 +326,45 @@ export function useCashAdvanceActionForm(
       if (matchedParty?.partyName.trim().toLowerCase() === profileQuery.data?.user.name.trim().toLowerCase()) return matchedParty;
     }
     if (!profileQuery.data?.user.name) return null;
-    const emailMatches = employees.filter((party) => party.email?.trim().toLowerCase() === profileQuery.data.user.email.trim().toLowerCase());
-    const matchingParties = emailMatches.length ? emailMatches : employees.filter((party) => party.partyName.trim().toLowerCase() === profileQuery.data.user.name.trim().toLowerCase());
-    return matchingParties.length === 1 && matchingParties[0].partyName.trim().toLowerCase() === profileQuery.data.user.name.trim().toLowerCase()
-      ? matchingParties[0] : null;
+    const emailMatches = employees.filter(
+      (party) => party.email?.trim().toLowerCase() === profileQuery.data.user.email.trim().toLowerCase(),
+    );
+    const matchingParties = emailMatches.length
+      ? emailMatches
+      : employees.filter((party) => party.partyName.trim().toLowerCase() === profileQuery.data.user.name.trim().toLowerCase());
+    return matchingParties.length === 1 &&
+      matchingParties[0].partyName.trim().toLowerCase() === profileQuery.data.user.name.trim().toLowerCase()
+      ? matchingParties[0]
+      : null;
   }, [activeCompanyId, profileQuery.data, partyOptionsQuery.data]);
 
   const currentUserName = profileQuery.data?.user.name.trim() ?? "";
   useEffect(() => {
     if (mode !== CashAdvanceActionModes.Add || !currentUserName) return;
-    const applyRequestor = (current: CashAdvanceFormValues) => current.requestorName.trim()
-      ? current
-      : { ...current, requestorName: currentUserName };
+    const applyRequestor = (current: CashAdvanceFormValues) =>
+      current.requestorName.trim() ? current : { ...current, requestorName: currentUserName };
     setValues(applyRequestor);
     setInitialValues(applyRequestor);
   }, [currentUserName, mode]);
 
   // The signed-in employee is the default Requestor and, until changed, the Advance Recipient.
   function applyDefaultParty(current: CashAdvanceFormValues) {
-    if (!defaultParty || current.requestorName.trim().toLowerCase() !== defaultParty.partyName.trim().toLowerCase() ||
-      current.requestorCode || current.partyCode) return current;
-    return { ...current, requestorCode: defaultParty.partyCode, partyCode: defaultParty.partyCode, partyName: defaultParty.partyName,
-      cashAdvanceBalance: defaultParty.availableCashAdvance, cashAdvanceLimit: defaultParty.cashAdvanceLimit,
-      responsibilityCenter: current.responsibilityCenter || defaultParty.defaultResponsibilityCenterName };
+    if (
+      !defaultParty ||
+      current.requestorName.trim().toLowerCase() !== defaultParty.partyName.trim().toLowerCase() ||
+      current.requestorCode ||
+      current.partyCode
+    )
+      return current;
+    return {
+      ...current,
+      requestorCode: defaultParty.partyCode,
+      partyCode: defaultParty.partyCode,
+      partyName: defaultParty.partyName,
+      cashAdvanceBalance: defaultParty.availableCashAdvance,
+      cashAdvanceLimit: defaultParty.cashAdvanceLimit,
+      responsibilityCenter: current.responsibilityCenter || defaultParty.defaultResponsibilityCenterName,
+    };
   }
 
   useEffect(() => {
@@ -412,9 +457,7 @@ export function useCashAdvanceActionForm(
   }, [mode, transactionCurrency.baseCurrencyCode, transactionCurrency.isBaseCurrencyResolved]);
 
   function updateField<Key extends keyof CashAdvanceFormValues>(key: Key, value: CashAdvanceFormValues[Key]) {
-    setValues((current) => key === "remarks"
-      ? syncCashAdvanceRemarks(current, String(value))
-      : { ...current, [key]: value });
+    setValues((current) => (key === "remarks" ? syncCashAdvanceRemarks(current, String(value)) : { ...current, [key]: value }));
     if (key in errors) {
       setErrors((current) => ({ ...current, [key]: undefined }));
     }
@@ -433,31 +476,45 @@ export function useCashAdvanceActionForm(
     defaultBank?: string;
     defaultBankAccountNo?: string;
   }) {
-    const paymentType = paymentTypes.find((record) =>
-      record.id === party.defaultPaymentTypeId || record.paymentType === party.defaultPaymentTypeName);
+    const paymentType = paymentTypes.find(
+      (record) => record.id === party.defaultPaymentTypeId || record.paymentType === party.defaultPaymentTypeName,
+    );
     const paymentMethod = paymentType?.paymentType ?? party.defaultPaymentTypeName ?? "";
     const usesBank = paymentType?.type === "Check" || paymentType?.type === "Debit Memo" || paymentType?.type === "Bank Transfer";
     const bank = usesBank ? banks.find((record) => record.id === party.defaultBankAccountId) : undefined;
     const isBankTransfer = paymentType?.type === "Bank Transfer";
     setValues((current) => {
-      const findEmployee = (code?: string) => partyOptionsQuery.data?.find((option) =>
-        option.partyCode === code && option.partyTypes?.some((type) => type.toLowerCase() === "employee"));
-      const nextEmployee = findEmployee(party.partyCode)
-        ?? (party.partyCode && party.partyTypes?.some((type) => type.toLowerCase() === "employee")
-          ? { ...party, partyCode: party.partyCode, availableCashAdvance: party.availableCashAdvance ?? "",
-              cashAdvanceLimit: party.cashAdvanceLimit ?? "", defaultResponsibilityCenterName: party.defaultResponsibilityCenterName ?? "" }
+      const findEmployee = (code?: string) =>
+        partyOptionsQuery.data?.find(
+          (option) => option.partyCode === code && option.partyTypes?.some((type) => type.toLowerCase() === "employee"),
+        );
+      const nextEmployee =
+        findEmployee(party.partyCode) ??
+        (party.partyCode && party.partyTypes?.some((type) => type.toLowerCase() === "employee")
+          ? {
+              ...party,
+              partyCode: party.partyCode,
+              availableCashAdvance: party.availableCashAdvance ?? "",
+              cashAdvanceLimit: party.cashAdvanceLimit ?? "",
+              defaultResponsibilityCenterName: party.defaultResponsibilityCenterName ?? "",
+            }
           : undefined);
       // The recipient follows the requestor until someone else is picked as the Advance Recipient.
       const recipientFollowsRequestor = !current.partyCode || current.partyCode === current.requestorCode;
       const previousEmployee = findEmployee(current.partyCode);
-      const recipient = recipientFollowsRequestor && nextEmployee
-        ? {
-            partyCode: nextEmployee.partyCode, partyName: nextEmployee.partyName,
-            cashAdvanceBalance: nextEmployee.availableCashAdvance, cashAdvanceLimit: nextEmployee.cashAdvanceLimit,
-            responsibilityCenter: !current.responsibilityCenter || current.responsibilityCenter === previousEmployee?.defaultResponsibilityCenterName
-              ? nextEmployee.defaultResponsibilityCenterName : current.responsibilityCenter,
-          }
-        : {};
+      const recipient =
+        recipientFollowsRequestor && nextEmployee
+          ? {
+              partyCode: nextEmployee.partyCode,
+              partyName: nextEmployee.partyName,
+              cashAdvanceBalance: nextEmployee.availableCashAdvance,
+              cashAdvanceLimit: nextEmployee.cashAdvanceLimit,
+              responsibilityCenter:
+                !current.responsibilityCenter || current.responsibilityCenter === previousEmployee?.defaultResponsibilityCenterName
+                  ? nextEmployee.defaultResponsibilityCenterName
+                  : current.responsibilityCenter,
+            }
+          : {};
       return {
         ...current,
         ...recipient,
@@ -466,8 +523,8 @@ export function useCashAdvanceActionForm(
         paymentMethod,
         fromBankId: bank?.id ?? "",
         fromAccountNo: bank?.accountNumber ?? "",
-        toBank: isBankTransfer ? party.defaultBank ?? "" : "",
-        toAccountNo: isBankTransfer ? party.defaultBankAccountNo ?? "" : "",
+        toBank: isBankTransfer ? (party.defaultBank ?? "") : "",
+        toAccountNo: isBankTransfer ? (party.defaultBankAccountNo ?? "") : "",
       };
     });
     setErrors((current) => ({ ...current, requestorName: undefined }));
@@ -483,28 +540,34 @@ export function useCashAdvanceActionForm(
         // Replaced by the backend balance once it loads.
         cashAdvanceBalance: employee?.cashAdvanceBalance ?? "",
         cashAdvanceLimit: employee?.cashAdvanceLimit ?? "",
-        responsibilityCenter: keepCenter ? current.responsibilityCenter : employee?.defaultResponsibilityCenterName ?? "",
+        responsibilityCenter: keepCenter ? current.responsibilityCenter : (employee?.defaultResponsibilityCenterName ?? ""),
       };
     });
     setErrors((current) => ({ ...current, partyCode: undefined, partyName: undefined }));
   }
 
   /** A party created from the Advance Recipient drawer. */
-  function setRecipient(recipient: Pick<CashAdvanceFormValues, "partyCode" | "partyName" | "cashAdvanceBalance" | "cashAdvanceLimit" | "responsibilityCenter">) {
-    setValues((current) => ({ ...current, ...recipient, responsibilityCenter: current.responsibilityCenter || recipient.responsibilityCenter }));
+  function setRecipient(
+    recipient: Pick<CashAdvanceFormValues, "partyCode" | "partyName" | "cashAdvanceBalance" | "cashAdvanceLimit" | "responsibilityCenter">,
+  ) {
+    setValues((current) => ({
+      ...current,
+      ...recipient,
+      responsibilityCenter: current.responsibilityCenter || recipient.responsibilityCenter,
+    }));
     setErrors((current) => ({ ...current, partyCode: undefined, partyName: undefined }));
   }
 
   function updateAutomaticDueDate(dueDate: string) {
-    const applyDueDate = (current: CashAdvanceFormValues) => current.liquidationDueDate === dueDate
-      ? current
-      : { ...current, liquidationDueDate: dueDate };
+    const applyDueDate = (current: CashAdvanceFormValues) =>
+      current.liquidationDueDate === dueDate ? current : { ...current, liquidationDueDate: dueDate };
     setValues(applyDueDate);
     if (mode === CashAdvanceActionModes.Add && !isDirty) setInitialValues(applyDueDate);
   }
 
   function syncAccountFromDisbursementType(disbursementTypeId: string, accountCode: string, accountTitle: string) {
-    const applyAccount = (current: CashAdvanceFormValues) => applyCashAdvanceTypeAccount(current, { disbursementTypeId, accountCode, accountTitle });
+    const applyAccount = (current: CashAdvanceFormValues) =>
+      applyCashAdvanceTypeAccount(current, { disbursementTypeId, accountCode, accountTitle });
     setValues(applyAccount);
     if (mode === CashAdvanceActionModes.Add && !isDirty) setInitialValues(applyAccount);
   }
@@ -512,16 +575,14 @@ export function useCashAdvanceActionForm(
   function updateAccountingEntries(accountingEntries: CashAdvanceAccountingEntry[]) {
     setValues((current) => ({
       ...current,
-      accountingEntries: (accountingEntries.length ? accountingEntries : [createBlankCashAdvanceAccountingEntry()])
-        .map((entry) => entry.particulars?.trim() ? entry : withCashAdvanceRemarksFallback(entry, current.remarks)),
+      accountingEntries: (accountingEntries.length ? accountingEntries : [createBlankCashAdvanceAccountingEntry()]).map((entry) =>
+        entry.particulars?.trim() ? entry : withCashAdvanceRemarksFallback(entry, current.remarks),
+      ),
     }));
   }
 
   function addAccountingEntries(count = 1) {
-    updateAccountingEntries([
-      ...values.accountingEntries,
-      ...Array.from({ length: count }, () => createBlankCashAdvanceAccountingEntry()),
-    ]);
+    updateAccountingEntries([...values.accountingEntries, ...Array.from({ length: count }, () => createBlankCashAdvanceAccountingEntry())]);
   }
 
   async function updateCurrency(currencyCode: string) {
@@ -534,8 +595,8 @@ export function useCashAdvanceActionForm(
       if (exchangeRate != null) {
         updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
       }
-    } catch {
-      toast.error("Could not load the exchange rate for the selected currency.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
     }
   }
 
@@ -547,16 +608,14 @@ export function useCashAdvanceActionForm(
     return saveEntry(status, false);
   }
 
-  async function saveEntry(status: CashAdvanceStatus, notifySaved = true) {
+  async function saveEntry(status: CashAdvanceStatus, notifySaved = true, acknowledged = false) {
     if (mode === CashAdvanceActionModes.View || isSubmittingRef.current) return false;
     if (mode === CashAdvanceActionModes.Edit && !isDirty && status === loadedRecord?.status) {
       if (!notifySaved) return loadedRecord;
       toast.error("No changes to save.");
       return false;
     }
-    const releaseSubmitLock = acquireModuleActionLock(
-      `cash-disbursement:cash-advance:submit:${mode}:${recordId ?? values.transNo}`,
-    );
+    const releaseSubmitLock = acquireModuleActionLock(`cash-disbursement:cash-advance:submit:${mode}:${recordId ?? values.transNo}`);
     if (!releaseSubmitLock) return false;
     isSubmittingRef.current = true;
     setIsSubmitting(true);
@@ -572,33 +631,55 @@ export function useCashAdvanceActionForm(
       releaseSubmitLock();
       return false;
     }
+    const limitError = shouldValidate ? getCashAdvanceLimitSubmissionError(limitSummary, formatLimitMoney) : null;
+    if (limitError) {
+      setErrors({ amount: getCashAdvanceLimitFieldError(limitSummary) ?? limitError });
+      toast.error(limitError);
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      releaseSubmitLock();
+      return false;
+    }
 
     setErrors({});
+    const overLimitAcknowledged = acknowledged || overLimitAcknowledgedRef.current;
+    overLimitAcknowledgedRef.current = false;
 
     try {
-      const nextRecord =
+      const apiOptions = { branchUnitId: activeBranchId ?? undefined, overLimitAcknowledged };
+      // The saving user who is the current approver records that approval now.
+      const nextRecord = await recordOwnApprovalAfterSave(
         loadedRecord && (mode === CashAdvanceActionModes.Edit || !notifySaved)
-          ? await updateCashAdvanceApi(loadedRecord.id, nextValues, { branchUnitId: activeBranchId ?? undefined })
-          : await createCashAdvanceApi(nextValues, { branchUnitId: activeBranchId ?? undefined });
+          ? await updateCashAdvanceApi(loadedRecord.id, nextValues, apiOptions)
+          : await createCashAdvanceApi(nextValues, apiOptions),
+        "CA", fetchCashAdvanceById, activeBranchId,
+      );
       const refreshedValues = createCashAdvanceFormValuesFromRecord(nextRecord);
       setLoadedRecord(nextRecord);
       setValues(refreshedValues);
       setInitialValues(refreshedValues);
-      draft.clearDraft();
-      queryClient.setQueryData<CashAdvanceRecord[]>(CashAdvanceQueryKeys.records(activeCompanyId), (current = []) =>
-        [nextRecord, ...current.filter((record) => record.id !== nextRecord.id)],
-      );
+      // A workflow save keeps an Add page open on the saved record; stop autosaving so later
+      // edits are not stored under the shared Add key.
+      if (mode === CashAdvanceActionModes.Add) draft.suspend();
+      else draft.clearDraft();
+      queryClient.setQueryData<CashAdvanceRecord[]>(CashAdvanceQueryKeys.records(activeCompanyId), (current = []) => [
+        nextRecord,
+        ...current.filter((record) => record.id !== nextRecord.id),
+      ]);
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       toast.success(
         status === CashAdvanceStatuses.Draft
           ? "Cash Advance Saved as Draft."
-          : mode === CashAdvanceActionModes.Edit
-            ? "Cash Advance Updated."
-            : "Cash Advance Saved.",
+          : nextRecord.limitEvaluation?.flagged
+            ? "Cash Advance submitted with a limit exception and flagged for approval."
+            : mode === CashAdvanceActionModes.Edit
+              ? "Cash Advance Updated."
+              : "Cash Advance Saved.",
       );
       if (notifySaved) onSaved?.(nextRecord);
       return nextRecord;
     } catch (error: unknown) {
+      if (handleLimitError(error, () => saveEntry(status, notifySaved, true))) return false;
       toast.error(getApiErrorMessage(error, "Could not save the Cash Advance. Please try again."));
       return false;
     } finally {
@@ -608,7 +689,31 @@ export function useCashAdvanceActionForm(
     }
   }
 
-  async function updateEntryStatus(status: CashAdvanceStatus, reason?: string) {
+  /** Limit rejections from the backend: blocking ones mark the amount; a warning asks the submitter to confirm and retry. */
+  function handleLimitError(error: unknown, retryAcknowledged: () => Promise<unknown>) {
+    const limitError = getCashAdvanceLimitError(error);
+    if (!limitError) return false;
+    void employeeBalancesQuery.refetch();
+    if (limitError.code === CashAdvanceLimitErrorCodes.acknowledgementRequired) {
+      setLimitAcknowledgement({ message: limitError.message, confirm: retryAcknowledged });
+      return true;
+    }
+    setErrors({ amount: limitError.message });
+    toast.error(limitError.message);
+    return true;
+  }
+
+  function acknowledgeOverLimit() {
+    overLimitAcknowledgedRef.current = true;
+  }
+
+  async function confirmLimitAcknowledgement() {
+    const pending = limitAcknowledgement;
+    setLimitAcknowledgement(null);
+    await pending?.confirm();
+  }
+
+  async function updateEntryStatus(status: CashAdvanceStatus, reason?: string, acknowledged = false) {
     if (!loadedRecord) {
       return;
     }
@@ -616,13 +721,18 @@ export function useCashAdvanceActionForm(
     if (!releaseActionLock) return;
 
     try {
-      const nextRecord = await updateCashAdvanceStatusApi(loadedRecord.id, status, reason);
+      const nextRecord = await updateCashAdvanceStatusApi(loadedRecord.id, status, reason, acknowledged);
       const nextValues = createCashAdvanceFormValuesFromRecord(nextRecord);
       setLoadedRecord(nextRecord);
       setValues(nextValues);
       setInitialValues(nextValues);
-      toast.success(`Cash Advance Marked as ${nextRecord.status ?? status}.`);
+      toast.success(
+        nextRecord.limitEvaluation?.flagged
+          ? "Cash Advance submitted with a limit exception and flagged for approval."
+          : `Cash Advance Marked as ${nextRecord.status ?? status}.`,
+      );
     } catch (error: unknown) {
+      if (handleLimitError(error, () => updateEntryStatus(status, reason, true))) return;
       toast.error(getApiErrorMessage(error, "Could not update the Cash Advance. Please try again."));
     } finally {
       releaseActionLock();
@@ -653,6 +763,12 @@ export function useCashAdvanceActionForm(
       toast.error("Please Fill Up the Required Fields!");
       return false;
     }
+    const limitError = shouldValidate ? getCashAdvanceLimitSubmissionError(limitSummary, formatLimitMoney) : null;
+    if (limitError) {
+      setErrors({ amount: getCashAdvanceLimitFieldError(limitSummary) ?? limitError });
+      toast.error(limitError);
+      return false;
+    }
     return true;
   }
 
@@ -678,9 +794,18 @@ export function useCashAdvanceActionForm(
     draft.discardDraft();
   }
 
-  useCashProcessAssistantPrefill("CA", mode === CashAdvanceActionModes.Add, setValues);
+  useCashProcessAssistantPrefill("CA", mode === CashAdvanceActionModes.Add, setValues, applyCashAdvanceTransactionPrefill);
   return {
-    availabilityWarning,
+    isTransactionNumberManual,
+    limitSummary,
+    limitWarning,
+    // A new employee/type key has no data yet, so stale values are never shown as current.
+    isLimitSummaryLoading: employeeBalancesQuery.isLoading,
+    isLimitSummaryError: employeeBalancesQuery.isError,
+    acknowledgeOverLimit,
+    limitAcknowledgement: limitAcknowledgement?.message ?? null,
+    confirmLimitAcknowledgement,
+    dismissLimitAcknowledgement: () => setLimitAcknowledgement(null),
     reloadRecord,
     discardDraft,
     errors,
@@ -724,12 +849,14 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
     from: "",
     to: "",
   });
-  const [columnOrder, setColumnOrder] = useState<ColumnOrderState>(CashAdvanceDefaultColumnOrder);
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(CashAdvanceDefaultColumnVisibility);
-  const [statusFilter, setStatusFilterState] = useState<(typeof CashAdvanceStatusFilters)[number]>(
-    CashAdvanceAllStatusFilter,
-  );
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+    defaultColumnOrder: CashAdvanceDefaultColumnOrder,
+    defaultColumnVisibility: CashAdvanceDefaultColumnVisibility,
+    defaultSorting: CashAdvanceDefaultSorting,
+    moduleKey: CashAdvanceTablePreferencesModuleKey,
+    storageKey: CashAdvanceTablePreferencesStorageKey,
+  });
+  const [statusFilter, setStatusFilterState] = useState<(typeof CashAdvanceStatusFilters)[number]>(CashAdvanceAllStatusFilter);
   const filteredRows = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
@@ -873,6 +1000,7 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
     initialState: {
       columnOrder: CashAdvanceDefaultColumnOrder,
       columnVisibility: CashAdvanceDefaultColumnVisibility,
+      sorting: CashAdvanceDefaultSorting,
     },
     onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,

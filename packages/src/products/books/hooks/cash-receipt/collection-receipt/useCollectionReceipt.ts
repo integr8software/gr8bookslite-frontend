@@ -1,9 +1,11 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { applyReceiptTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-receipt/official-receipt/OfficialReceiptData";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
-
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -13,8 +15,6 @@ import {
   useReactTable,
   type ColumnDef,
   type PaginationState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
@@ -30,7 +30,15 @@ import {
   CollectionReceiptCopyFromRecords,
   syncCollectionReceiptCheckDetails,
 } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
-import { CollectionReceiptStatusFilters } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import {
+  CollectionReceiptDefaultColumnOrder,
+  CollectionReceiptDefaultColumnVisibility,
+  CollectionReceiptDefaultSorting,
+  CollectionReceiptStatusFilters,
+  CollectionReceiptTablePreferencesModuleKey,
+  CollectionReceiptTablePreferencesStorageKey,
+} from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import type {
@@ -74,7 +82,7 @@ export function useCollectionReceiptStore<
   TReceipt = Parameters<typeof mapApiCollectionReceipt>[0],
 >(selector?: (state: CollectionReceiptStoreState) => TSelected, config: CollectionReceiptModuleConfig<TReceipt> = {}) {
   const queryClient = useQueryClient();
-  const receiptLabel = config.receiptLabel ?? "Collection receipt";
+  const receiptLabel = config.receiptLabel ?? "Collection Receipt";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<CollectionReceiptRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -99,7 +107,7 @@ export function useCollectionReceiptStore<
       })
       .catch(() => {
         if (isMounted) {
-          toast.error(`Could not load ${receiptLabel.toLowerCase()} records from the backend.`);
+          toast.error(`Could not load ${receiptLabel} records from the backend.`);
         }
       })
       .finally(() => {
@@ -120,14 +128,17 @@ export function useCollectionReceiptStore<
         .updateReceiptStatus({ recordId: receipt.id, status })
         .then((updatedReceipt) => {
           void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
           setReceipts((currentReceipts) =>
             currentReceipts.map((currentReceipt) => (currentReceipt.id === receipt.id ? updatedReceipt : currentReceipt)),
           );
           setLastSyncedAt(Date.now());
           toast.success(`${receiptLabel} marked as ${status}.`);
         })
-        .catch(() => {
-          toast.error(`Could not update ${receiptLabel.toLowerCase()} status.`);
+        .catch((error) => {
+          // Shows why the backend refused, for example an Uncancel whose checks or sources are no longer available.
+          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel} status.`));
         });
     },
     [api, receiptLabel, queryClient],
@@ -154,9 +165,15 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   onSaved?: (record: CollectionReceiptRecord) => void,
   config: CollectionReceiptModuleConfig<TReceipt> = {},
 ) {
-  const assistantDraft = useSearchParams().get("assistant") === "1";
+  const searchParams = useSearchParams();
+  const assistantDraft = searchParams.get("assistant") === "1";
+  // Source-driven Add pages (Cash Advance refund, Service Invoice, AI assistant prefill) never persist
+  // a draft: copied data must not be restored later on a plain "Add" after the source was settled.
+  const isSourceDrivenAdd =
+    mode === CollectionReceiptAddMode &&
+    (assistantDraft || Boolean(searchParams.get("sourceCaNo") || searchParams.get("assistantSourceCode") || searchParams.get("source")));
   const queryClient = useQueryClient();
-  const receiptLabel = config.receiptLabel ?? "Collection receipt";
+  const receiptLabel = config.receiptLabel ?? "Collection Receipt";
   const transactionNumberCode = config.transactionNumberCode ?? "CR";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -177,16 +194,18 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     restoredLocalDraftRef.current = true;
     return draftValues;
   }, []);
-  const isDirty = mode === CollectionReceiptAddMode
-    ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
-    : JSON.stringify(values) !== JSON.stringify(initialValues);
+  const isDirty =
+    mode === CollectionReceiptAddMode
+      ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
+      : JSON.stringify(values) !== JSON.stringify(initialValues);
   const draft = useModuleDraft({
-    enabled: mode === CollectionReceiptAddMode || (mode === "edit" && loadedRecord?.id === recordId),
-    restoreOnMount: !assistantDraft,
+    enabled: !isSourceDrivenAdd && (mode === CollectionReceiptAddMode || (mode === "edit" && loadedRecord?.id === recordId)),
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-receipt:collection-receipt", recordId }),
     restoreValues: restoreDraftValues,
+    // Legacy Add drafts holding a copied Cash Advance refund are dropped instead of restored.
+    shouldDiscard: mode === CollectionReceiptAddMode ? (draftValues) => Boolean(draftValues.cashAdvanceRefundNo) : undefined,
     setValues,
     values,
   });
@@ -216,7 +235,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
         }
       })
       .catch(() => {
-        if (isMounted) toast.error("Could not load the collection receipt number.");
+        if (isMounted) toast.error("Could not load the Collection Receipt number.");
       });
     return () => {
       isMounted = false;
@@ -301,15 +320,24 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     if (recordIds.length === 0) {
       return;
     }
+    // Copied source data is never kept as a draft.
+    if (mode === CollectionReceiptAddMode) draft.suspend();
 
     const availableCopyRecords = config.copyFromRecords ?? CollectionReceiptCopyFromRecords;
     const selectedRecords = availableCopyRecords.filter((record) => recordIds.includes(record.id));
+    if (selectedRecords.length > 1 && selectedRecords.some((record) => record.fundId || record.pcfRfCountSheetId)) {
+      toast.error("Select one fund or Count Sheet per receipt.");
+      return;
+    }
 
     if (selectedRecords.length > 0) {
       setValues((current) => applyCopyFromRecordsToCollectionReceiptForm(current, selectedRecords));
     } else {
       setValues((current) => ({
         ...current,
+        fundId: null,
+        fundReturnPurpose: null,
+        pcfRfCountSheetId: null,
         referenceNo: recordIds.join(", "),
         cashAdvanceRefundNo: "",
         cashAdvanceRefundId: "",
@@ -338,13 +366,13 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
     if (mode === "edit" && !loadedRecord) {
-      toast.error(`Wait for the ${receiptLabel.toLowerCase()} to load before saving.`);
+      toast.error(`Wait for the ${receiptLabel} to load before saving.`);
       return;
     }
     const syncedValues = syncCollectionReceiptCheckDetails(values);
     const validation = validateCollectionReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the collection receipt details.");
+      toast.error(validation.message ?? "Review the Collection Receipt details.");
       return;
     }
 
@@ -360,13 +388,16 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       if (!saveAsDraft && nextRecord.status === "Draft") {
         try {
           nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
-        } catch {
+        } catch (caughtError) {
           setLoadedRecord(nextRecord);
           const nextValues = createCollectionReceiptFormValuesFromRecord(nextRecord);
           setValues(nextValues);
           setInitialValues(nextValues);
-          draft.clearDraft();
-          toast.error(`${receiptLabel} was saved as a draft, but could not be sent for approval.`);
+          if (mode === CollectionReceiptAddMode) draft.suspend();
+          else draft.clearDraft();
+          toast.error(getApiErrorMessage(caughtError, `${receiptLabel} was saved as a draft, but could not be sent for approval.`));
+          // Leave the Add page: the draft exists, so staying there invites a second save of the same receipt.
+          onSaved?.(nextRecord);
           return;
         }
       }
@@ -377,10 +408,14 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       setInitialValues(nextValues);
       draft.clearDraft();
 
-      toast.success(saveAsDraft
-        ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : `${receiptLabel} ${nextRecord.status === "For Approval" ? "submitted for approval" : "saved"}.`);
+      toast.success(
+        nextRecord.status === "For Approval"
+          ? `${receiptLabel} submitted for approval.`
+          : `${receiptLabel} ${mode === "edit" ? "updated" : "created"} successfully.`,
+      );
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
       onSaved?.(nextRecord);
       return nextRecord;
     } catch (error) {
@@ -390,7 +425,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     }
   }
 
-  useCashProcessAssistantPrefill("CR", mode === "add", setValues);
+  useCashProcessAssistantPrefill("CR", mode === "add", setValues, applyReceiptTransactionPrefill);
   return {
     applyCopyFrom,
     isTransactionNumberReadonly,
@@ -429,14 +464,12 @@ function syncCollectionReceiptPartyDetails(values: CollectionReceiptFormValues):
 }
 
 export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
-    currency: false,
-    exchangeRate: false,
-    remarks: false,
-    createdBy: false,
-    createdAt: false,
-    updatedBy: false,
-    updatedAt: false,
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+    defaultColumnOrder: CollectionReceiptDefaultColumnOrder,
+    defaultColumnVisibility: CollectionReceiptDefaultColumnVisibility,
+    defaultSorting: CollectionReceiptDefaultSorting,
+    moduleKey: CollectionReceiptTablePreferencesModuleKey,
+    storageKey: CollectionReceiptTablePreferencesStorageKey,
   });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -451,7 +484,6 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
     from: "",
     to: "",
   });
-  const [sorting, setSorting] = useState<SortingState>([{ id: "receiptDate", desc: true }]);
   const [statusFilter, setStatusFilterState] = useState<(typeof CollectionReceiptStatusFilters)[number]>("all");
   const deferredQuery = useDeferredValue(query);
   const filteredRows = useMemo(
@@ -584,12 +616,18 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
   const table = useReactTable({
     data: filteredRows,
     columns,
-    initialState: { columnVisibility },
+    initialState: {
+      columnOrder: CollectionReceiptDefaultColumnOrder,
+      columnVisibility: CollectionReceiptDefaultColumnVisibility,
+      sorting: CollectionReceiptDefaultSorting,
+    },
     state: {
+      columnOrder,
       columnVisibility,
       pagination,
       sorting,
     },
+    onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
@@ -682,8 +720,8 @@ export function useCollectionReceiptCurrency(
     try {
       const exchangeRate = await transactionCurrency.loadExchangeRate(currencyCode);
       if (exchangeRate != null) onUpdateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
-    } catch {
-      toast.error("Could not load the exchange rate for the selected currency.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
     }
   }
 

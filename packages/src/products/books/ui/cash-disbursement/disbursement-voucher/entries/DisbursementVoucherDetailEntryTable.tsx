@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import {
   DefaultExpenseEntryColumnOrder,
   DefaultExpenseEntryColumnWidths,
+  DisbursementVoucherCashAdvanceDetailColumnWidths,
   DefaultVisibleExpenseEntryColumnOrder,
   DisbursementVoucherDetailTablePreferencesStorageKey,
   DisbursementVoucherCashAdvanceAmountColumnWidth,
@@ -87,7 +88,7 @@ export function DisbursementVoucherDetailEntryTable({
     storageKey: isCashAdvanceFlow ? DisbursementVoucherCashAdvanceDetailTablePreferencesStorageKey : DisbursementVoucherDetailTablePreferencesStorageKey,
     defaultColumnOrder: DefaultExpenseEntryColumnOrder,
     defaultVisibleColumnIds: isCashAdvanceFlow ? DisbursementVoucherCashAdvanceDetailColumnIds : DefaultVisibleExpenseEntryColumnOrder,
-    defaultColumnWidths: DefaultExpenseEntryColumnWidths,
+    defaultColumnWidths: isCashAdvanceFlow ? DisbursementVoucherCashAdvanceDetailColumnWidths : DefaultExpenseEntryColumnWidths,
     defaultColumnLabels: defaultExpenseColumnLabels,
     protectedColumnIds: ProtectedExpenseEntryColumnIds,
   });
@@ -130,6 +131,7 @@ export function DisbursementVoucherDetailEntryTable({
         disbursementAccounts,
         expenseColumnLabels: displayColumnLabels,
         expenseColumnWidths,
+        isCashAdvanceFlow,
         isReadonly,
         lineErrors: visibleLineErrors,
         onAddDisbursementType,
@@ -150,6 +152,7 @@ export function DisbursementVoucherDetailEntryTable({
       disbursementAccounts,
       displayColumnLabels,
       expenseColumnWidths,
+      isCashAdvanceFlow,
       isReadonly,
       visibleLineErrors,
       onAddDisbursementType,
@@ -245,6 +248,8 @@ export function DisbursementVoucherDetailEntryTable({
       fitColumnsToContainer
       rowNumberColumnWidth={48}
       addButtonLabel="Add Entry"
+      // Copied Cash Advance references cannot gain or lose rows; use Discard to start over.
+      hideAddButton={isCashAdvanceFlow}
       isRowNumberColumnFixed
       title={title}
       emptyRowLabel="row"
@@ -257,7 +262,7 @@ export function DisbursementVoucherDetailEntryTable({
       isReadonly={isReadonly}
       onAddRows={onAddEntries}
       onClearRow={(rowId) => updateExpenseEntryFields(rowId, createBlankDisbursementLineEntry({ id: rowId }))}
-      onClearRows={onClearEntries}
+      onClearRows={isCashAdvanceFlow ? undefined : onClearEntries}
       onDuplicateRow={onDuplicateEntry}
       onInsertRow={onInsertEntry}
       onMoveRow={onMoveEntry}
@@ -272,6 +277,7 @@ export function DisbursementVoucherDetailEntryTable({
       summaryRowHeader="Totals"
       summaryCells={{
         amount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "amount")),
+        grossAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "grossAmount")),
         atcAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "atcAmount")),
         netAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "netAmount")),
         disburseAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "disburseAmount")),

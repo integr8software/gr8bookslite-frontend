@@ -7,6 +7,7 @@ import type { RevolvingFundReplenishmentActionPageState } from "@gr8books/fronte
 import type { FormSignatoryRow } from "@gr8books/frontend/products/books/types/system-administration/form-signatory/FormSignatoryTypes";
 import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function RevolvingFundReplenishmentReportPreview({
   isOpen,
@@ -35,8 +36,8 @@ export function RevolvingFundReplenishmentReportPreview({
       description="Preview the report using its saved Customized Reports layout."
       onClose={onClose}
       onGeneratePdf={isSaved ? () => {
-        void openCustomizedReportPdf(currentLayout.layout, data, `RFR-${page.values.transactionNo || "draft"}`)
-          .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Unable to generate the customized replenishment PDF."));
+        void openCustomizedReportPdf(currentLayout.layout, data, page.values.transactionNo || "RFR-draft")
+          .catch((error: unknown) => toast.error(getApiErrorMessage(error, "Unable to generate the customized replenishment PDF.")));
       } : undefined}
     >
       {isSaved ? (

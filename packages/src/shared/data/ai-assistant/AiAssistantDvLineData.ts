@@ -15,11 +15,12 @@ export function createAssistantDvLineDraft(): AiAssistantDvLineDraft {
  * column sets: the type name, plus the account code and title it posts to.
  */
 export function applyAssistantDvDisbursementType(draft: AiAssistantDvLineDraft, option: ModuleChartAccount | null): AiAssistantDvLineDraft {
-  if (!option) return { ...draft, disbursementType: "", accountCode: "", accountName: "" };
+  if (!option) return { ...draft, disbursementType: "", disbursementTypeId: undefined, accountCode: "", accountName: "" };
 
   return {
     ...draft,
     disbursementType: option.accountName,
+    disbursementTypeId: option.maintenanceTypeId,
     accountCode: option.accountNumber,
     accountName: option.accountTitle || option.description || option.accountName,
   };

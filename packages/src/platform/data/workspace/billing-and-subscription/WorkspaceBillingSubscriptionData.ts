@@ -115,10 +115,12 @@ export function mapWorkspaceBillingCompanyAccount(
 		billingAmount: centsToCurrencyAmount(addOn.billingAmountInCents),
 		name: addOn.name,
 	}));
+	// Tolerate an older backend that does not send add-on lists yet, so the billing list never blanks.
+	const sourceAddOns = record.cancellableAddOns ?? { users: [], units: [], modules: [] };
 	const cancellableAddOns = {
-		users: record.cancellableAddOns.users,
-		units: record.cancellableAddOns.units,
-		modules: record.cancellableAddOns.modules.map(({ billingAmountInCents, ...grant }) => ({
+		users: sourceAddOns.users,
+		units: sourceAddOns.units,
+		modules: sourceAddOns.modules.map(({ billingAmountInCents, ...grant }) => ({
 			...grant,
 			billingAmount: billingAmountInCents / 100,
 		})),
@@ -136,7 +138,7 @@ export function mapWorkspaceBillingCompanyAccount(
 	const payments = (record.payments ?? []).map((pay) => mapWorkspaceBillingPaymentRecord(pay, companyIdStr));
 
 	return {
-		addOnsEndAt: record.addOnsEndAt,
+		addOnsEndAt: record.addOnsEndAt ?? null,
 		addOnTotal,
 		addOns,
 		baseAmount,

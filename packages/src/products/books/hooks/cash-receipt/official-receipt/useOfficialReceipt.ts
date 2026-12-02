@@ -5,6 +5,8 @@ import { applyReceiptTransactionPrefill } from "@gr8books/frontend/products/book
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -124,8 +126,8 @@ export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, T
         .updateReceiptStatus({ recordId: receipt.id, status })
         .then((updatedReceipt) => {
           void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] });
-      void queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] });
+      void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
           setReceipts((currentReceipts) =>
             currentReceipts.map((currentReceipt) => (currentReceipt.id === receipt.id ? updatedReceipt : currentReceipt)),
           );
@@ -409,8 +411,8 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
           : `${receiptLabel} ${mode === "edit" ? "updated" : "created"} successfully.`,
       );
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] });
-      void queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] });
+      void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
       onSaved?.(nextRecord);
       return nextRecord;
     } catch (caughtError) {

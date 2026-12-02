@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PcfRfCountSheetMaxQuantity } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import { PcfRfCountSheetResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
   PcfRfCountSheetFormErrors,
   PcfRfCountSheetFormValues,
@@ -46,11 +47,11 @@ const ManualSheetNoSchema = z
  */
 export function validatePcfRfCountSheetForm(
   values: PcfRfCountSheetFormValues,
-  status: PcfRfCountSheetSaveStatus = "DRAFT",
+  status: PcfRfCountSheetSaveStatus = PcfRfCountSheetResponseDtoStatus.DRAFT,
   options: { isManualNumbering?: boolean } = {},
 ): { success: true } | { success: false; errors: PcfRfCountSheetFormErrors; message: string } {
   const schema =
-    status === "DRAFT"
+    status === PcfRfCountSheetResponseDtoStatus.DRAFT
       ? PcfRfCountSheetFormSchema
       : PcfRfCountSheetFormSchema.extend(options.isManualNumbering ? { sheetNo: ManualSheetNoSchema } : {});
   const result = schema.safeParse(values);
@@ -60,7 +61,7 @@ export function validatePcfRfCountSheetForm(
     return { success: false, errors: { incomingCustodianPartyId: message }, message };
   }
   // Decision 2026-12-02: a check counts only when the counter confirms it is physically held (the server checks too).
-  if (result.success && status !== "DRAFT" && values.onHandCheckKeys.length > 0 && !values.onHandChecksConfirmed) {
+  if (result.success && status !== PcfRfCountSheetResponseDtoStatus.DRAFT && values.onHandCheckKeys.length > 0 && !values.onHandChecksConfirmed) {
     return { success: false, errors: {}, message: "Confirm that the checks marked on hand are physically held." };
   }
   if (result.success) return { success: true };

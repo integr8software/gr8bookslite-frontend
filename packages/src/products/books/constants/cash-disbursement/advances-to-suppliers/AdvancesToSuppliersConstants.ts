@@ -245,3 +245,5 @@ export const AdvancesToSuppliersTablePreferencesStorageKey = "gr8booksneo:advanc
 export const AdvancesToSuppliersTablePreferencesModuleKey = "cash-disbursement:advances-to-suppliers";
 export const AdvancesToSuppliersDefaultColumnOrder: ColumnOrderState = Object.keys(AdvancesToSuppliersColumnLabels);
 export const AdvancesToSuppliersDefaultSorting: SortingState = [];
+
+export const AdvancesToSuppliersModuleCode = "ATS";

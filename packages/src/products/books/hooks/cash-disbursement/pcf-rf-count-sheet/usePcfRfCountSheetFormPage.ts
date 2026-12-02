@@ -1,6 +1,7 @@
 "use client";
 import { ApproveOwnApprovalStep } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import { PcfRfCountSheetModuleCode } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import { PcfRfCountSheetResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { useEmployeeLookup } from "@gr8books/frontend/products/books/hooks/party-management/usePartyLookup";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -241,7 +242,7 @@ export function usePcfRfCountSheetFormPage() {
       setIsSubmitting(true);
       try {
         let saved = await savePcfRfCountSheet(values, status, activeBranchId);
-        if (saved.status === "FOR_APPROVAL") {
+        if (saved.status === PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL) {
           // The saving user who is the current approver records that approval now.
           const ownApproval = await ApproveOwnApprovalStep({
             moduleCode: PcfRfCountSheetModuleCode, referenceId: saved.id, amount: authorizedFundAmount, branchUnitId: activeBranchId,
@@ -257,11 +258,11 @@ export function usePcfRfCountSheetFormPage() {
         // Same wording as the other cash disbursement documents.
         const label = `${PcfRfCountSheetFundTypeLabels[saved.fundType]} Count Sheet`;
         toast.success(
-          saved.status === "FOR_APPROVAL"
+          saved.status === PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL
             ? `${label} submitted for approval.`
             : `${label} ${isEdit ? "updated" : "created"} successfully.`,
         );
-        router.push(saved.status === "DRAFT" ? PcfRfCountSheetHref : `${PcfRfCountSheetHref}/view/${saved.id}`);
+        router.push(saved.status === PcfRfCountSheetResponseDtoStatus.DRAFT ? PcfRfCountSheetHref : `${PcfRfCountSheetHref}/view/${saved.id}`);
       } catch (cause) {
         toast.error(getApiErrorMessage(cause, "Could not save the PCF/RF Count Sheet."));
       } finally {
@@ -281,12 +282,12 @@ export function usePcfRfCountSheetFormPage() {
         return;
       }
       // Submitting a second count for the same fund and date is allowed, after a confirmation.
-      if (status === "FOR_APPROVAL" && duplicates.length) {
+      if (status === PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL && duplicates.length) {
         setIsDuplicateConfirmOpen(true);
         return;
       }
       // Submitting asks for confirmation with the approval outcome first.
-      if (status === "FOR_APPROVAL") {
+      if (status === PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL) {
         setIsSubmitConfirmOpen(true);
         return;
       }
@@ -297,7 +298,7 @@ export function usePcfRfCountSheetFormPage() {
 
   const confirmDuplicateSubmit = useCallback(async () => {
     setIsDuplicateConfirmOpen(false);
-    await persist("FOR_APPROVAL");
+    await persist(PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL);
   }, [persist]);
 
   const printData = useMemo<PcfRfCountSheetPrintData>(
@@ -356,7 +357,7 @@ export function usePcfRfCountSheetFormPage() {
     cancelSubmit: () => setIsSubmitConfirmOpen(false),
     confirmSubmit: async () => {
       setIsSubmitConfirmOpen(false);
-      await persist("FOR_APPROVAL");
+      await persist(PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL);
     },
     openPreview: () => setIsPreviewOpen(true),
     closePreview: () => setIsPreviewOpen(false),

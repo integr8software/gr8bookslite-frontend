@@ -15,6 +15,8 @@ import {
 } from "@tanstack/react-table";
 import { useQueryClient } from "@tanstack/react-query";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
 import toast from "react-hot-toast";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
@@ -128,8 +130,8 @@ export function useAcknowledgementReceiptStore<
           );
           setLastSyncedAt(Date.now());
           void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] });
-      void queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] });
+      void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
           toast.success(`${receiptLabel} marked as ${status}.`);
         })
         .catch((error) => {
@@ -408,8 +410,8 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
       setInitialValues(nextValues);
       draft.clearDraft();
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ["fund-maintenance"] });
-      void queryClient.invalidateQueries({ queryKey: ["pcf-rf-count-sheet"] });
+      void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
       toast.success(
         nextRecord.status === "For Approval"
           ? `${receiptLabel} submitted for approval.`

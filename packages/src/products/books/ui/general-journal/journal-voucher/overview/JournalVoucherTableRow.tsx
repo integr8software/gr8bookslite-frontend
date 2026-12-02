@@ -14,6 +14,7 @@ import type {
   JournalVoucherStatus,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import type { JournalVoucherPermissions } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import { ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
 import { getColumnMetaClassName } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
@@ -42,7 +43,7 @@ export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: Jou
   const approval = useApprovalDecision({
     enabled: record.status === "For Approval",
     moduleScope: "JV",
-    queryKey: ["general-journal", "journal-voucher"],
+    queryKey: JournalVoucherQueryKeys.root,
     referenceId: record.id,
     referenceNo: record.transactionNo,
   });

@@ -1,4 +1,5 @@
-import type { FundOpening, FundOpeningCandidate, FundOpeningSavePayload } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import type { FundOpening, FundOpeningCandidate } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import type { SaveFundOpeningDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { FundOpeningDraft, FundOpeningItemDraft } from "@gr8books/frontend/products/books/types/financial-maintenance/fund-maintenance/FundMaintenanceTypes";
 import type { ModuleFileAttachment } from "@gr8books/frontend/shared/types/module/ModuleFileAttachmentTypes";
 
@@ -73,13 +74,13 @@ export function createFundOpeningDraft(opening?: FundOpening | null): FundOpenin
   };
 }
 
-export function toFundOpeningPayload(draft: FundOpeningDraft, submit: boolean): FundOpeningSavePayload {
+export function toFundOpeningPayload(draft: FundOpeningDraft, submit: boolean): SaveFundOpeningDto {
   return {
     openingCutoffAt: draft.openingCutoffAt,
     authorizedAmount: amountValue(draft.authorizedAmount),
     cashAmount: amountValue(draft.cashAmount),
     remarks: draft.remarks.trim() || undefined,
-    attachments: draft.attachments as unknown as FundOpeningSavePayload["attachments"],
+    attachments: draft.attachments as unknown as SaveFundOpeningDto["attachments"],
     submit,
     items: draft.items.map((item) =>
       item.sourceType === "APP_VOUCHER"

@@ -6,6 +6,7 @@ import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/t
 import { useRouter } from "next/navigation";
 import {
   RequestForPaymentLink,
+  RequestForPaymentModuleCode,
   RequestForPaymentTotalsCustomizationKey,
   RequestForPaymentTotalsNetPayableLabel,
   RequestForPaymentTotalsRowLabels,
@@ -49,7 +50,7 @@ import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentActionMode }) {
   const router = useRouter();
-  const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
+  const hasApprovalSetup = useHasActiveApprovalWorkflow(RequestForPaymentModuleCode);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const [isPaymentTypeDrawerOpen, setIsPaymentTypeDrawerOpen] = useState(false);
   const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
@@ -65,14 +66,14 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
-  const { signatories } = useFormSignatories("RFP");
+  const { signatories } = useFormSignatories(RequestForPaymentModuleCode);
   const { approvalTransactionsQuery, approvalHistoryQuery } = useRequestForPaymentSupportQueries({
     activeCompanyId,
     recordId: page.record?.id,
     enabled: mode !== "add",
   });
   const approvalTransaction = approvalTransactionsQuery.data?.find((transaction) =>
-    transaction.moduleScope === "RFP" &&
+    transaction.moduleScope === RequestForPaymentModuleCode &&
     (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
   );
   const currentApprover = approvalTransaction?.approvers.find((approver) => approver.userId === approvalTransaction.currentApproverId);

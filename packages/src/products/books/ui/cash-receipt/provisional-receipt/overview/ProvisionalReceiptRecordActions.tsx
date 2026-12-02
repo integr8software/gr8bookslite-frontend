@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Ban, Clock3, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import { useApprovalDecision } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalDecision";
+import { ProvisionalReceiptQueryKeys } from "@gr8books/frontend/products/books/services/cash-receipt/provisional-receipt/ProvisionalReceiptQueryKeys";
 import type {
   ProvisionalReceiptRecord,
   ProvisionalReceiptStatus,
@@ -39,18 +40,19 @@ export function ProvisionalReceiptRecordActions({
   const [remarks, setRemarks] = useState("");
   const recordLabel = `${receiptLabel} ${record.receiptNo}`;
   const isForApproval = record.status === "For Approval";
+  const isDraft = record.status === "Draft";
   const approval = useApprovalDecision({
     enabled: isForApproval,
     moduleScope: "PVR",
-    queryKey: ["cash-receipt", "PVR"],
+    queryKey: ProvisionalReceiptQueryKeys.all,
     referenceId: record.id,
     referenceNo: record.transactionNo ?? record.receiptNo,
   });
   // The backend only accepts edits to Draft receipts.
-  const canEdit = record.status === "Draft";
+  const canEdit = isDraft;
 
   const overflowItems: ModuleActionMenuItem[] = [];
-  if (record.status === "Draft") {
+  if (isDraft) {
     overflowItems.push({ icon: Clock3, label: "Submit for Approval", onSelect: () => setDialogAction("submit"), type: "button" });
   }
   if (isForApproval && approval.canDecide) {
@@ -62,7 +64,7 @@ export function ProvisionalReceiptRecordActions({
   if (record.status === "Disapproved") {
     overflowItems.push({ icon: Undo2, label: "Undo Disapproval", onSelect: () => setDialogAction("undoDisapproval"), type: "button" });
   }
-  if (record.status === "Draft" || isForApproval) {
+  if (isDraft || isForApproval) {
     overflowItems.push({ icon: Ban, label: "Cancel", onSelect: () => setDialogAction("cancel"), tone: "danger", type: "button" });
   }
   if (record.status === "Cancelled") {

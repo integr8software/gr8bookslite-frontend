@@ -284,3 +284,5 @@ export function getRequestForPaymentStatusDialogCopy(
     tone: "warning" as const,
   };
 }
+
+export const RequestForPaymentModuleCode = "RFP";

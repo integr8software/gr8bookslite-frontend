@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { PcfRfCountSheetResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import {
   PcfRfCountSheetFundTypeLabels,
   PcfRfCountSheetModuleCode,
@@ -34,16 +35,16 @@ export type PcfRfCountSheetStatusAction = "recall" | "reopen" | "cancel" | "unca
 export type PcfRfCountSheetPendingAction = PcfRfCountSheetStatusAction | "approve" | "disapprove";
 
 const StatusActionTargets: Record<PcfRfCountSheetStatusAction, "DRAFT" | "CANCELLED"> = {
-  recall: "DRAFT",
-  reopen: "DRAFT",
+  recall: PcfRfCountSheetResponseDtoStatus.DRAFT,
+  reopen: PcfRfCountSheetResponseDtoStatus.DRAFT,
   cancel: "CANCELLED",
-  uncancel: "DRAFT",
+  uncancel: PcfRfCountSheetResponseDtoStatus.DRAFT,
 };
 
 /** An approved sheet is final (cancel only); uncancel returns to Draft for re-approval. */
 export function getPcfRfCountSheetStatusActions(status: PcfRfCountSheetStatus, _approvalEnabled: boolean): PcfRfCountSheetStatusAction[] {
   switch (status) {
-    case "FOR_APPROVAL":
+    case PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL:
       return ["recall", "cancel"];
     case "DISAPPROVED":
       return ["recall", "cancel"];
@@ -71,7 +72,7 @@ export function usePcfRfCountSheetViewPage() {
     retry: false,
   });
   const record = recordQuery.data;
-  const approvalTransactionsQuery = useApprovalTransactionsForRecord(activeCompanyId, record?.status === "FOR_APPROVAL");
+  const approvalTransactionsQuery = useApprovalTransactionsForRecord(activeCompanyId, record?.status === PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL);
   const approvalTransaction = record
     ? approvalTransactionsQuery.data?.find(
         (transaction) =>
@@ -138,7 +139,7 @@ export function usePcfRfCountSheetViewPage() {
       : [],
     hasApprovalSetup,
     approvalTransaction,
-    canDecideApproval: Boolean(record?.status === "FOR_APPROVAL" && approvalTransaction?.canUpdateStatus),
+    canDecideApproval: Boolean(record?.status === PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL && approvalTransaction?.canUpdateStatus),
     approvalHistory: approvalHistoryQuery.data ?? [],
     isApprovalHistoryLoading: approvalHistoryQuery.isFetching && !approvalHistoryQuery.data,
     approvalRemarks,

@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import {
   AdvancesToSuppliersActionModes,
+  AdvancesToSuppliersModuleCode,
   AdvancesToSuppliersStatuses,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
 import {
@@ -54,9 +55,9 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   const { mode } = options;
   const recordId = params.recordId;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("ATS", activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode(AdvancesToSuppliersModuleCode, activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const hasApprovalSetup = useHasActiveApprovalWorkflow("ATS");
+  const hasApprovalSetup = useHasActiveApprovalWorkflow(AdvancesToSuppliersModuleCode);
   const [record, setRecord] = useState<AdvancesToSuppliersRecord | null>(null);
   const [values, setValues] = useState<AdvancesToSuppliersFormValues>(() =>
     createAdvancesToSuppliersFormValues(undefined, "", transactionCurrency.baseCurrencyCode),
@@ -337,7 +338,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
       // The saving user who is the current approver records that approval now.
       const nextRecord = await recordOwnApprovalAfterSave(
         status === AdvancesToSuppliersStatuses.ForApproval && savedRecord.id ? await updateAdvancesToSuppliersStatusApi(savedRecord.id, status) : savedRecord,
-        "ATS",
+        AdvancesToSuppliersModuleCode,
         fetchAdvancesToSuppliersById,
         activeBranchId,
       );

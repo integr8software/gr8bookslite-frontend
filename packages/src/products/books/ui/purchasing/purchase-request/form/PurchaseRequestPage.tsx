@@ -73,6 +73,8 @@ const PurchaseRequestApprovalStatus = {
   ReturnedForRevision: "RETURNED FOR REVISION",
 } as const;
 
+const ActiveRecordStatus = "Active";
+
 export function PurchaseRequestActionPage() {
   return (
     <Suspense fallback={<PurchaseRequestFormSkeleton />}>
@@ -878,7 +880,7 @@ function createPartyOptions(
   const options: AppAdvancedDropdownOption[] = records
     .filter(
       (record) =>
-        record.status === "Active" &&
+        record.status === ActiveRecordStatus &&
         record.partyCodeNo.trim() &&
         record.partyTypes.some((partyType) => partyType.trim().toUpperCase() === "VENDOR"),
     )
@@ -925,7 +927,7 @@ function createRequestorOptions(
   const options: AppAdvancedDropdownOption[] = records
     .filter(
       (record) =>
-        record.status === "Active" &&
+        record.status === ActiveRecordStatus &&
         record.id.trim() &&
         record.partyTypes.some((partyType) => partyType.trim().toUpperCase() === "EMPLOYEE"),
     )
@@ -972,7 +974,7 @@ function createHeaderResponsibilityCenterOptions({
   records: ResponsibilityCenter[];
 }): AppAdvancedDropdownOption[] {
   const options: AppAdvancedDropdownOption[] = records
-    .filter((record) => record.status === "Active" && record.code.trim())
+    .filter((record) => record.status === ActiveRecordStatus && record.code.trim())
     .map((record) => ({
       description: `${record.category} · ${record.financialType}`,
       label: record.code,

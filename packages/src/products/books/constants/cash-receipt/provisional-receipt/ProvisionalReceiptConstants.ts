@@ -2,6 +2,7 @@ import type { ColumnOrderState, SortingState, VisibilityState } from "@tanstack/
 import type { ProvisionalReceiptStatus } from "@gr8books/frontend/products/books/types/cash-receipt/provisional-receipt/ProvisionalReceiptTypes";
 
 export const ProvisionalReceiptHref = "/books/cash-receipt/provisional-receipt";
+export const ProvisionalReceiptModuleCode = "PVR";
 
 export const ProvisionalReceiptStatuses = {
   Cancelled: "Cancelled",

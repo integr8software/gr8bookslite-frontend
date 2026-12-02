@@ -34,7 +34,6 @@ import type {
 
 export type Fund = FundMaintenanceResponseDto;
 export type FundReference = FundMaintenanceReferenceResponseDto;
-export type FundSavePayload = CreateFundMaintenanceDto;
 export type FundBalance = FundBalanceResponseDto;
 export type FundOptionsQuery = {
   classification?: FundMaintenanceControllerFindOptionsV1Classification;
@@ -72,7 +71,7 @@ export async function fetchFund(id: string): Promise<Fund> {
   return (await fundMaintenanceControllerFindOneV1(id)).fund as Fund;
 }
 
-export async function saveFund(payload: FundSavePayload, id?: string): Promise<Fund> {
+export async function saveFund(payload: CreateFundMaintenanceDto, id?: string): Promise<Fund> {
   return (id ? await fundMaintenanceControllerUpdateV1(id, payload) : await fundMaintenanceControllerCreateV1(payload)).fund;
 }
 
@@ -103,7 +102,6 @@ export async function reassignFundResponsibilityCenter(id: string, responsibilit
 export type FundOpening = FundOpeningResponseDto;
 export type FundOpeningContainer = FundOpeningContainerResponseDto;
 export type FundOpeningCandidate = FundOpeningCandidateResponseDto;
-export type FundOpeningSavePayload = SaveFundOpeningDto;
 export type FundOpeningStatusAction = UpdateFundOpeningStatusDtoAction;
 
 /** The fund's Existing Fund opening (live or latest) and every earlier one (decision 2026-12-01). */
@@ -116,7 +114,7 @@ export async function fetchFundOpeningCandidates(id: string): Promise<FundOpenin
   return (await fundMaintenanceControllerFindOpeningCandidatesV1(id)).candidates;
 }
 
-export async function saveFundOpening(id: string, payload: FundOpeningSavePayload) {
+export async function saveFundOpening(id: string, payload: SaveFundOpeningDto) {
   return fundMaintenanceControllerSaveOpeningV1(id, payload);
 }
 

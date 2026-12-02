@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
-import { getRequestForPaymentViewLink, RequestForPaymentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import { getRequestForPaymentViewLink, RequestForPaymentModuleCode, RequestForPaymentStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import {
   calculateRequestForPaymentTotals,
   clearRequestForPaymentItems,
@@ -69,13 +69,13 @@ import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books
 export function useRequestForPaymentActionPage(options: { mode: RequestForPaymentActionMode; onSaved?: () => void }) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("RFP", activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode(RequestForPaymentModuleCode, activeBranchId);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const transactionCurrency = useTransactionCurrency();
   const paymentTypeStore = usePaymentTypeStore();
   const queryClient = useQueryClient();
-  const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
+  const hasApprovalSetup = useHasActiveApprovalWorkflow(RequestForPaymentModuleCode);
   const params = useParams<{ recordId?: string }>();
   const { mode } = options;
   const recordQuery = useQuery({
@@ -359,7 +359,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       // The saving user who is the current approver records that approval now.
       const savedRecord = await recordOwnApprovalAfterSave(
         record ? await updateRequestForPaymentApi(record.id, values, status) : await createRequestForPaymentApi(values, status),
-        "RFP", fetchRequestForPaymentById, activeBranchId,
+        RequestForPaymentModuleCode, fetchRequestForPaymentById, activeBranchId,
       );
       setRecord(savedRecord);
       setValues(savedRecord.formValues ?? values);
@@ -434,7 +434,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   });
 
   const workflowSaveConfirmation = useWorkflowSaveConfirmation({
-    moduleCode: "RFP", amount: totals.totalAmount, documentLabel: "request for payment", completedVerb: "approve",
+    moduleCode: RequestForPaymentModuleCode, amount: totals.totalAmount, documentLabel: "request for payment", completedVerb: "approve",
   });
   const isWorkflowSaveNeeded = () => !(isReadonly || (record && !isDirty && record.status !== RequestForPaymentStatuses.draft));
 
@@ -485,7 +485,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       return;
     }
     showApprovalRequiredToast({
-      moduleCode: "RFP",
+      moduleCode: RequestForPaymentModuleCode,
       moduleLabel: "Request for Payment",
       documentNo: saved.transactionNo,
       referenceId: saved.id,

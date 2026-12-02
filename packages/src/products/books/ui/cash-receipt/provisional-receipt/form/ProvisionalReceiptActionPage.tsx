@@ -8,7 +8,7 @@ import { useServiceInvoiceReceiptCopy } from "@gr8books/frontend/products/books/
 import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/ReceiptWorkflowTracker";
 import { useProvisionalReceiptActionForm, useProvisionalReceiptCurrency } from "@gr8books/frontend/products/books/hooks/cash-receipt/provisional-receipt/useProvisionalReceipt";
 import type { ProvisionalReceiptModuleConfig } from "@gr8books/frontend/products/books/hooks/cash-receipt/provisional-receipt/useProvisionalReceipt";
-import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { ProvisionalReceiptHref, ProvisionalReceiptModuleCode } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
@@ -62,7 +62,7 @@ function ProvisionalReceiptActionInner<TReceipt>({
   copyFromRecords,
   copyFromSources,
   notFoundFallback,
-  receiptCodeLabel = "PVR",
+  receiptCodeLabel = ProvisionalReceiptModuleCode,
   receiptLabel = "Provisional Receipt",
   storageKey,
 }: ProvisionalReceiptActionPageProps<TReceipt> = {}) {
@@ -153,7 +153,7 @@ function ProvisionalReceiptActionInner<TReceipt>({
           isSubmitting={receiptForm.isSubmitting}
           onSaveDraft={() => receiptForm.submitReceipt(true)}
         />
-        <ReceiptWorkflowTracker code="PVR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />
+        <ReceiptWorkflowTracker code={ProvisionalReceiptModuleCode} label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title="Customer Information" collapsible>
             <ProvisionalReceiptDetailsForm
@@ -245,7 +245,7 @@ function ProvisionalReceiptActionInner<TReceipt>({
           />
         </TransactionSection>
         <SalesDocumentSupportSections
-          moduleCode="PVR"
+          moduleCode={ProvisionalReceiptModuleCode}
           number={7}
           moduleName={receiptLabel}
           apiPath="/cash-receipt/provisional-receipt"
@@ -259,7 +259,7 @@ function ProvisionalReceiptActionInner<TReceipt>({
               isReadonly={isReadonly}
               compact
               enableOcr
-              moduleCode="PVR"
+              moduleCode={ProvisionalReceiptModuleCode}
               uploadTitle={`Upload ${receiptLabel} Documents`}
               onAttachmentsChange={(attachments) => receiptForm.updateField("attachments", attachments)}
             />

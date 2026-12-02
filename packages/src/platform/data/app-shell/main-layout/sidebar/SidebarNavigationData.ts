@@ -40,6 +40,14 @@ export const MainWorkspaceNavigationSections: MainNavigationSection[] = [
     "workspace-billing-and-subscription",
   ),
   directSection(
+    "workspace-return-and-refund-section",
+    "Return & Refund",
+    "/workspace/return-and-refund",
+    "billing",
+    "workspace.billing.subscriptions",
+    "workspace-return-and-refund",
+  ),
+  directSection(
     "workspace-vouchers-and-coupons-section",
     "Vouchers and Coupons",
     "/workspace/vouchers-and-coupons",

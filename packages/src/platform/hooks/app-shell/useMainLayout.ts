@@ -84,6 +84,7 @@ const DefaultExpandedKeys = [
   "workspace-company-management-section",
   "workspace-user-management-section",
   "workspace-billing-and-subscription-section",
+  "workspace-return-and-refund-section",
   "workspace-vouchers-and-coupons-section",
   "workspace-audit-logs-section",
   "workspace-system-settings-section",

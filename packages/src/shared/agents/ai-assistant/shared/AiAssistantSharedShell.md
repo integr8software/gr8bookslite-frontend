@@ -194,7 +194,7 @@ Each row has a Disbursement Type, Particulars and Gross Amount. Rows can be adde
 
 ## Purchase Journal and Cash Voucher
 
-The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR".
+The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA Settlement".
 
 **Purchase Journal (PJ)**
 
@@ -255,9 +255,9 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR".
 - The CA picker lists the same Copy From candidates as the form (`fetchCashAdvanceCopyFromCandidates` with the DV or CV target). It shows one choice per CA, using the summed available amount.
 - Choosing a CA opens the form with `?sourceCaNo=`. The form's existing workflow auto-copy then copies it.
 
-**Journal Voucher: blank or copied from a CV**
+**Journal Voucher: blank or copied from a CV or DV**
 
-- The menu item is a normal "Journal Voucher". It asks "Copy from Cash Voucher" (`__choose_cv__`) or "Start blank JV" (`__blank_jv__`).
+- The menu item is a normal "Journal Voucher". It asks "Copy from Cash Voucher" (`__choose_cv__`), "Copy from Disbursement Voucher" (`__choose_dv__`) or "Start blank JV" (`__blank_jv__`). A Cash Advance released by a DV is liquidated from that DV.
 - Blank opens `/add` with no source.
 - The CV picker lists any posted CV still available per `isJournalVoucherPaymentSourceAvailable` and the JV payment-source usage. An Employee Advance CV already liquidated drops out.
 - Choosing one opens the JV with `sourceVoucherKind=CV`, `sourceVoucherId` and `sourceVoucherNo`. These are the same params as the CA page's "Create JV". The JV's existing workflow copy fills it.
@@ -294,3 +294,17 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR".
 - The DV and CV source steps offer "Copy from Request for Payment" (`__choose_rfp__`).
 - The picker lists `fetchRequestForPaymentVoucherCandidates` with the CV or DV voucher type: approved requests with an available amount, as the form's Copy From. The backend applies the voucher-type rule (Payment Method classification and Allow Partial Payments).
 - Choosing one opens the voucher with `?sourceRfpId=&sourceRfpNo=` (`createRequestForPaymentVoucherQuery`), the same hand-off as the RFP's process tracker. The voucher form's existing auto-copy fills it.
+
+## Cash Advance Settlement: Exact, Return Fund, Reimbursement
+
+- The menu item is "Cash Advance Settlement (Exact / Return Fund / Reimbursement)". It lists posted (open) Cash Advances (`fetchCashAdvanceList` with `status: "POSTED"`).
+- Choosing one reads the server settlement summary (`fetchCashAdvanceSettlement`, always fresh) and `describeCashAdvanceSettlement` (`CashAdvanceAssistantSettlementData.ts`) explains where it stands and offers the next step. It uses `getCashAdvanceSettlementActionState`, the same rules and links as the Cash Advance page:
+  - Not released: release through a CV or DV (`?sourceCaNo=`), per the CV/DV create permissions.
+  - Release pending, or a posted DV with checks not released: says what to finish first.
+  - Released, not liquidated: "Liquidate CV/DV <no>" for each posted release, opening the JV with `sourceVoucherKind`, `sourceVoucherId` and `sourceVoucherNo`. A pending liquidation JV is named instead, with a link.
+  - **Exact**: nothing to return or reimburse. It says whether the CA is ready to close (Auto Close, or Close on the Cash Advance page). The chat does not close it.
+  - **For Refund (Return Fund)**: the amount to return and one choice per allowed receipt (OR/CR/AR per Cash Advance Settings and permissions), opening it with `sourceCaNo` and `settlement=refund`.
+  - **For Reimbursement**: the amount owed and CV/DV choices (per the reimbursement permissions), opening it with `sourceCaNo`, `sourceJvId` (the summary's `reimbursementJournalId`) and `settlement=reimbursement`.
+  - A return or reimbursement already in progress, and the summary's warnings, are shown instead of a duplicate action.
+  - Every answer also offers "Open <CA no>" and "Choose another Cash Advance".
+- The DV/CV "Copy from JV (CA reimbursement)" and the receipts' "Copy from JV (CA return)" source steps remain for starting from the voucher or receipt side.

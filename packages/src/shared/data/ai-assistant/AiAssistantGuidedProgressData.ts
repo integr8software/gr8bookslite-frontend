@@ -262,13 +262,30 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
       { key: "review", label: "Review", hint: "Check the details and open the CA form.", steps: ["cash_advance_confirm"] },
     ],
   },
+  cash_advance_settlement: {
+    title: "Cash Advance Settlement",
+    stages: [
+      {
+        key: "cash_advance",
+        label: "Cash Advance",
+        hint: "Choose the posted Cash Advance to settle.",
+        steps: ["select_ca_to_settle"],
+      },
+      {
+        key: "settlement",
+        label: "Settlement",
+        hint: "Exact, Return Fund or Reimbursement: open the next step.",
+        steps: ["ca_settlement_action"],
+      },
+    ],
+  },
   journal_voucher: {
     title: "Journal Voucher (JV)",
     stages: [
       {
         key: "source",
         label: "Source",
-        hint: "Copy a posted Cash Voucher or start blank.",
+        hint: "Copy a posted Cash or Disbursement Voucher, or start blank.",
         steps: ["jv_source_choice", "select_jv_source_voucher"],
       },
     ],
@@ -297,7 +314,7 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
 export const AiAssistantGuidedSkippedValue = "Skipped";
 
 /**
- * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA, RFP or JV).
+ * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA, CA Settlement, RFP or JV).
  * Stages before the current one are done, the stage holding the current step is current,
  * and the rest are still to do. Returns null for a flow the tracker doesn't cover.
  */

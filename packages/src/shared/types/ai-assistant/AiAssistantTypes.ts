@@ -85,6 +85,7 @@ export type AiAssistantSuggestedChoice = {
     | "purchase_journal"
     | "cash_voucher"
     | "cash_advance"
+    | "cash_advance_settlement"
     | "request_for_payment"
     | "journal_voucher"
     | "cash_receipt";

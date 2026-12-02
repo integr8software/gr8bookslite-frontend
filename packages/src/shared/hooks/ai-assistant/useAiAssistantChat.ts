@@ -3,6 +3,15 @@
 import { PurchaseJournalHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-journal/PurchaseJournalConstants";
 import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { CashAdvanceAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { RequestForPaymentAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import {
+  fetchRequestForPaymentVoucherCandidates,
+  RequestForPaymentVoucherSourceQueryKeys,
+  type RequestForPaymentVoucherCandidate,
+} from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentVoucherSourceService";
+import { createRequestForPaymentVoucherQuery } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentProcessData";
+import { createRequestForPaymentAssistantDisbursementTypeOptions } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentAssistantPrefillData";
+import { fetchDisbursementTypeLookupOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeLookupApi";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
@@ -45,6 +54,7 @@ import {
   SaveAiAssistantTransactionPrefill,
   SaveAiAssistantCashVoucherPrefill,
   SaveAiAssistantCashAdvancePrefill,
+  SaveAiAssistantRequestForPaymentPrefill,
   SaveAiAssistantPurchaseJournalPrefill,
   SaveAiAssistantPurchaseRequestPrefill,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
@@ -200,7 +210,7 @@ import type {
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const QuickStartChoices: AiAssistantSuggestedChoice[] = [
-  { label: "Prepare PR / PO / APV / DV / PJ / CV / CA / JV / CR", value: "prepare_purchase_documents", document: "choose_purchase_document" },
+  { label: "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR", value: "prepare_purchase_documents", document: "choose_purchase_document" },
   { label: "Open Purchase Request", value: "Open Purchase Request" },
   { label: "Open Disbursement Voucher", value: "Open Disbursement Voucher" },
 ];
@@ -213,6 +223,7 @@ const GuidedDocuments = {
   PurchaseJournal: "purchase_journal",
   CashVoucher: "cash_voucher",
   CashAdvance: "cash_advance",
+  RequestForPayment: "request_for_payment",
   JournalVoucher: "journal_voucher",
   CashReceipt: "cash_receipt",
 } as const;
@@ -225,6 +236,7 @@ const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
   { label: "Purchase Journal", value: "prepare_purchase_journal", document: GuidedDocuments.PurchaseJournal },
   { label: "Cash Voucher", value: "prepare_cash_voucher", document: GuidedDocuments.CashVoucher },
   { label: "Cash Advance", value: "prepare_cash_advance", document: GuidedDocuments.CashAdvance },
+  { label: "Request for Payment", value: "prepare_request_for_payment", document: GuidedDocuments.RequestForPayment },
   { label: "Journal Voucher", value: "prepare_journal_voucher", document: GuidedDocuments.JournalVoucher },
   { label: "Cash Receipt (AR / CR / OR)", value: "prepare_cash_receipt", document: GuidedDocuments.CashReceipt },
 ];
@@ -260,6 +272,7 @@ const GuidedSteps = {
   PjInvoice: "pj_invoice",
   PjLines: "pj_lines",
   SelectCashAdvance: "select_cash_advance",
+  SelectRequestForPayment: "select_request_for_payment",
   CaType: "ca_type",
   CaAmount: "ca_amount",
   CaPurpose: "ca_purpose",
@@ -426,7 +439,11 @@ export function useAiAssistantChat() {
   const isJvSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectJvSourceVoucher;
   const cashAdvanceSourceTarget = guidedFlow?.document === GuidedDocuments.CashVoucher ? "cash-voucher" : DisbursementVoucherCopyFromTarget;
   const isPaymentMethodPickerActive =
-    guidedFlow?.document === GuidedDocuments.DisbursementVoucher && guidedFlow.step === GuidedSteps.DvPaymentMethod;
+    (guidedFlow?.document === GuidedDocuments.DisbursementVoucher || guidedFlow?.document === GuidedDocuments.RequestForPayment) &&
+    guidedFlow.step === GuidedSteps.DvPaymentMethod;
+  // Process assist: approved Requests for Payment that the CV or DV being prepared can still pay.
+  const isRequestForPaymentSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectRequestForPayment;
+  const requestForPaymentVoucherType = guidedFlow?.document === GuidedDocuments.CashVoucher ? "CV" : "DV";
   const isPjLinesFormActive = guidedFlow?.document === GuidedDocuments.PurchaseJournal && guidedFlow.step === GuidedSteps.PjLines;
   // The PJ reuses the APV lines form (account, particulars, amount) and adds the payable (credit) account.
   const isApvLinesFormActive =
@@ -509,6 +526,23 @@ export function useAiAssistantChat() {
         target: cashAdvanceSourceTarget,
       }),
     enabled: isCashAdvanceSourcePickerActive && activeCompanyId !== null,
+    staleTime: 30_000,
+    retry: false,
+  });
+  // Same list as the CV/DV form's "Request for Payment" Copy From (the backend applies the voucher-type rule).
+  const sourceRequestForPaymentCandidatesQuery = useQuery({
+    queryKey: [
+      ...RequestForPaymentVoucherSourceQueryKeys.candidates(requestForPaymentVoucherType, activeCompanyId, activeBranchId, {}),
+      "ai-assistant",
+      sourceSearchText.trim(),
+    ],
+    queryFn: () =>
+      fetchRequestForPaymentVoucherCandidates({
+        voucherType: requestForPaymentVoucherType,
+        branchUnitId: activeBranchId,
+        search: sourceSearchText.trim() || undefined,
+      }),
+    enabled: isRequestForPaymentSourcePickerActive && activeCompanyId !== null,
     staleTime: 30_000,
     retry: false,
   });
@@ -649,18 +683,32 @@ export function useAiAssistantChat() {
     () => (responsibilityCenterQuery.data?.centers ?? []).filter((center) => center.status === ResponsibilityCenterStatuses.Active && center.code.trim()),
     [responsibilityCenterQuery.data],
   );
+  const isRfpLinesFormActive = isDvLinesFormActive && guidedFlow?.document === GuidedDocuments.RequestForPayment;
   // Same Disbursement Type options as the DV detail table.
   const dvMaintenanceTypesQuery = useQuery({
     queryKey: DisbursementVoucherQueryKeys.voucherMaintenanceTypes(activeCompanyId),
     queryFn: fetchJournalVoucherMaintenanceTypes,
-    enabled: isDvLinesFormActive && activeCompanyId !== null,
+    enabled: isDvLinesFormActive && !isRfpLinesFormActive && activeCompanyId !== null,
     staleTime: 60_000,
     retry: false,
     refetchOnWindowFocus: true,
   });
+  // The RFP saves a line's Disbursement Type by id from its own lookup, so its lines use that list.
+  const rfpDisbursementTypesQuery = useQuery({
+    queryKey: [...DisbursementTypeQueryKeys.lookups({}, "disbursement"), activeCompanyId],
+    queryFn: () => fetchDisbursementTypeLookupOptions({}, "disbursement"),
+    enabled: isRfpLinesFormActive && activeCompanyId !== null,
+    staleTime: 60_000,
+    retry: false,
+    refetchOnWindowFocus: true,
+  });
+  const activeDisbursementTypesQuery = isRfpLinesFormActive ? rfpDisbursementTypesQuery : dvMaintenanceTypesQuery;
   const dvDisbursementTypeOptions = useMemo(
-    () => createPaymentVoucherMaintenanceTypeAccountOptions(dvMaintenanceTypesQuery.data ?? []),
-    [dvMaintenanceTypesQuery.data],
+    () =>
+      isRfpLinesFormActive
+        ? createRequestForPaymentAssistantDisbursementTypeOptions(rfpDisbursementTypesQuery.data ?? [])
+        : createPaymentVoucherMaintenanceTypeAccountOptions(dvMaintenanceTypesQuery.data ?? []),
+    [isRfpLinesFormActive, rfpDisbursementTypesQuery.data, dvMaintenanceTypesQuery.data],
   );
   // Same options as the APV Account / Allocation column.
   const apvAccountLookupQuery = useQuery({
@@ -791,6 +839,13 @@ export function useAiAssistantChat() {
       return (jvSourceVouchersQuery.data ?? []).slice(0, 3).map(createJvSourceVoucherChoice);
     }
 
+    if (isRequestForPaymentSourcePickerActive) {
+      return (sourceRequestForPaymentCandidatesQuery.data ?? [])
+        .filter((candidate) => Number(candidate.availableAmount) > 0)
+        .slice(0, 3)
+        .map(createRequestForPaymentSourceChoice);
+    }
+
     if (isJvSettlementPickerActive) {
       const search = sourceSearchText.trim().toLocaleLowerCase();
       return (jvSettlementCandidatesQuery.data ?? [])
@@ -811,6 +866,8 @@ export function useAiAssistantChat() {
     isApvSourcePickerActive,
     isCashAdvanceSourcePickerActive,
     isJvSourcePickerActive,
+    isRequestForPaymentSourcePickerActive,
+    sourceRequestForPaymentCandidatesQuery.data,
     sourceCashAdvanceCandidatesQuery.data,
     jvSourceVouchersQuery.data,
     isPurchaseOrderSourcePickerActive,
@@ -850,7 +907,7 @@ export function useAiAssistantChat() {
       const defaultTypeId = guidedFlow?.defaultPaymentTypeId?.trim().toLocaleLowerCase();
       const defaultTypeName = guidedFlow?.defaultPaymentTypeName?.trim().toLocaleLowerCase();
       return (paymentTypesQuery.data ?? [])
-        .filter(isDisbursementVoucherPaymentType)
+        .filter((paymentType) => isGuidedPaymentType(guidedFlow?.document, paymentType))
         .filter(
           (paymentType) =>
             !search || [paymentType.paymentType, paymentType.type].some((value) => value.toLocaleLowerCase().includes(search)),
@@ -1247,15 +1304,25 @@ export function useAiAssistantChat() {
     const lineKey = dvTypeDrawerLineKey;
     setDvTypeDrawerLineKey(null);
     const chatSession = chatSessionRef.current;
-    const refreshed = await queryClient.fetchQuery({
-      queryKey: DisbursementVoucherQueryKeys.voucherMaintenanceTypes(activeCompanyId),
-      queryFn: fetchJournalVoucherMaintenanceTypes,
-      staleTime: 0,
-    });
+    const refreshedOptions = isRfpLinesFormActive
+      ? createRequestForPaymentAssistantDisbursementTypeOptions(
+          await queryClient.fetchQuery({
+            queryKey: [...DisbursementTypeQueryKeys.lookups({}, "disbursement"), activeCompanyId],
+            queryFn: () => fetchDisbursementTypeLookupOptions({}, "disbursement"),
+            staleTime: 0,
+          }),
+        )
+      : createPaymentVoucherMaintenanceTypeAccountOptions(
+          await queryClient.fetchQuery({
+            queryKey: DisbursementVoucherQueryKeys.voucherMaintenanceTypes(activeCompanyId),
+            queryFn: fetchJournalVoucherMaintenanceTypes,
+            staleTime: 0,
+          }),
+        );
     if (chatSession !== chatSessionRef.current || !lineKey || !savedRecord) return;
     // Select the new type on the line that asked for it, matched by name in the refreshed options.
     const savedName = savedRecord.disbursementTypeName.trim().toLocaleLowerCase();
-    const option = createPaymentVoucherMaintenanceTypeAccountOptions(refreshed).find(
+    const option = refreshedOptions.find(
       (candidate) => candidate.accountName.trim().toLocaleLowerCase() === savedName,
     );
     if (option) setDvLineDisbursementType(lineKey, option);
@@ -1273,6 +1340,34 @@ export function useAiAssistantChat() {
     setGuidedFlow(null);
     setDvLinesError("");
     setSuggestedChoices([]);
+    if (flow.document === GuidedDocuments.RequestForPayment) {
+      if (!flow.partyCode || !flow.partyName) {
+        setMessages((current) => [...current, { role: "assistant", content: "Choose the Requestor first." }]);
+        return;
+      }
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: `RFP detail lines:\n${formatAssistantDvLines(lines)}` },
+        {
+          role: "assistant",
+          content: `I opened a new Request for Payment for ${flow.partyName} with ${lines.length} detail line${lines.length === 1 ? "" : "s"}. Check the dates, review VAT and EWT, then save and submit it. Once it is approved, I can prepare the Cash Voucher or Disbursement Voucher that pays it.`,
+        },
+      ]);
+      SaveAiAssistantRequestForPaymentPrefill({
+        partyCode: flow.partyCode,
+        partyName: flow.partyName,
+        paymentMethod: flow.paymentMethod,
+        projectCode: flow.projectCode,
+        projectName: flow.projectName,
+        responsibilityCenterId: flow.responsibilityCenterId,
+        responsibilityCenterCode: flow.responsibilityCenterCode,
+        responsibilityCenterName: flow.responsibilityCenterName,
+        expenseLines: lines,
+      });
+      window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+      router.push(`${RequestForPaymentAddLink}?assistant=1&assistantRequest=${Date.now()}`);
+      return;
+    }
     if (flow.document === GuidedDocuments.CashVoucher) {
       setMessages((current) => [
         ...current,
@@ -1488,6 +1583,7 @@ export function useAiAssistantChat() {
       previousFlow.step === GuidedSteps.SelectPurchaseOrder ||
       previousFlow.step === GuidedSteps.SelectApv ||
       previousFlow.step === GuidedSteps.SelectCashAdvance ||
+      previousFlow.step === GuidedSteps.SelectRequestForPayment ||
       previousFlow.step === GuidedSteps.SelectJvSettlement
     ) {
       setSourceSearchText("");
@@ -1509,7 +1605,7 @@ export function useAiAssistantChat() {
           ? { document, step: GuidedSteps.ApvSourceChoice }
           : document === GuidedDocuments.PurchaseJournal
             ? { document, step: GuidedSteps.PurchaseOrderSupplier }
-            : document === GuidedDocuments.CashAdvance
+            : document === GuidedDocuments.CashAdvance || document === GuidedDocuments.RequestForPayment
               ? { document, step: GuidedSteps.DvPayee }
               : document === GuidedDocuments.JournalVoucher
                 ? { document, step: GuidedSteps.JvSourceChoice }
@@ -2606,6 +2702,11 @@ export function useAiAssistantChat() {
           setSourceSearchText("");
           break;
         }
+        if (normalized === "__choose_rfp__") {
+          nextFlow = { ...flow, step: GuidedSteps.SelectRequestForPayment };
+          setSourceSearchText("");
+          break;
+        }
         if (normalized === "__blank_dv__") {
           setGuidedLookupSearchText("");
           nextFlow = { ...flow, step: GuidedSteps.DvPayee };
@@ -2613,6 +2714,28 @@ export function useAiAssistantChat() {
         }
         appendAssistant("Choose a source document to copy from, or start a blank voucher.", getGuidedQuestion(flow).choices);
         return;
+      case GuidedSteps.SelectRequestForPayment: {
+        if (normalized === "__blank_dv__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, step: GuidedSteps.DvPayee };
+          break;
+        }
+        const documentLabel = getGuidedDocumentLabel(flow.document);
+        if (source?.kind !== GuidedDocuments.RequestForPayment) {
+          appendAssistant(`Choose a Request for Payment from the results, or start a blank ${documentLabel}.`, getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedFlow(null);
+        appendAssistant(
+          `I’ll prepare a ${documentLabel} that pays ${source.transactionNo}. Review the copied payee, lines and amount in the form before saving.`,
+        );
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        // Same hand-off as the RFP's process tracker: the voucher form copies the request's remaining balance.
+        router.push(
+          `${flow.document === GuidedDocuments.CashVoucher ? CashVoucherAddLink : DisbursementVoucherAddLink}?${createRequestForPaymentVoucherQuery({ id: source.id, transactionNo: source.transactionNo })}`,
+        );
+        return;
+      }
       case GuidedSteps.SelectCashAdvance: {
         if (normalized === "__blank_dv__") {
           setGuidedLookupSearchText("");
@@ -2694,7 +2817,7 @@ export function useAiAssistantChat() {
         }
         const selectedPaymentType = (paymentTypesQuery.data ?? []).find(
           (paymentType) =>
-            isDisbursementVoucherPaymentType(paymentType) && paymentType.paymentType.trim().toLocaleLowerCase() === normalized,
+            isGuidedPaymentType(flow.document, paymentType) && paymentType.paymentType.trim().toLocaleLowerCase() === normalized,
         );
         if (!selectedPaymentType) {
           appendAssistant(
@@ -3398,8 +3521,8 @@ export function useAiAssistantChat() {
     dvLinesDocumentLabel: getGuidedDocumentShortLabel(guidedFlow?.document),
     dvLineDrafts,
     dvDisbursementTypeOptions,
-    dvDisbursementTypesLoading: isDvLinesFormActive && activeCompanyId !== null && dvMaintenanceTypesQuery.isLoading,
-    dvDisbursementTypesError: Boolean(dvMaintenanceTypesQuery.error),
+    dvDisbursementTypesLoading: isDvLinesFormActive && activeCompanyId !== null && activeDisbursementTypesQuery.isLoading,
+    dvDisbursementTypesError: Boolean(activeDisbursementTypesQuery.error),
     dvLinesError,
     dvSummary: isDvLinesFormActive
       ? {
@@ -3555,6 +3678,7 @@ export function useAiAssistantChat() {
       isPurchaseOrderSourcePickerActive ||
       isApvSourcePickerActive ||
       isCashAdvanceSourcePickerActive ||
+      isRequestForPaymentSourcePickerActive ||
       isJvSourcePickerActive ||
       isJvSettlementPickerActive,
     sourcePickerChoices,
@@ -3565,6 +3689,8 @@ export function useAiAssistantChat() {
       ? "Search closed POs by number or supplier"
       : isCashAdvanceSourcePickerActive
       ? "Search Cash Advances by CA number or employee"
+      : isRequestForPaymentSourcePickerActive
+      ? "Search approved RFPs by number or payee"
       : isJvSourcePickerActive
       ? "Search posted CVs by voucher number or payee"
       : isJvSettlementPickerActive
@@ -3576,6 +3702,8 @@ export function useAiAssistantChat() {
       ? sourcePurchaseOrdersQuery.isLoading
       : isCashAdvanceSourcePickerActive
       ? sourceCashAdvanceCandidatesQuery.isLoading
+      : isRequestForPaymentSourcePickerActive
+      ? sourceRequestForPaymentCandidatesQuery.isLoading
       : isJvSourcePickerActive
       ? jvSourceVouchersQuery.isLoading
       : isJvSettlementPickerActive
@@ -3587,6 +3715,8 @@ export function useAiAssistantChat() {
       ? Boolean(sourcePurchaseOrdersQuery.error)
       : isCashAdvanceSourcePickerActive
       ? Boolean(sourceCashAdvanceCandidatesQuery.error)
+      : isRequestForPaymentSourcePickerActive
+      ? Boolean(sourceRequestForPaymentCandidatesQuery.error)
       : isJvSourcePickerActive
       ? Boolean(jvSourceVouchersQuery.error)
       : isJvSettlementPickerActive
@@ -3781,8 +3911,9 @@ function getGuidedQuestion(flow: GuidedFlow) {
       return flow.document === GuidedDocuments.CashVoucher
         ? {
             message:
-              "Would you like to release an approved Cash Advance, reimburse an employee from a liquidation JV, or start a blank Cash Voucher?",
+              "Would you like to pay an approved Request for Payment, release an approved Cash Advance, reimburse an employee from a liquidation JV, or start a blank Cash Voucher?",
             choices: [
+              { label: "Copy from Request for Payment", value: "__choose_rfp__" },
               { label: "Copy from Cash Advance", value: "__choose_ca__" },
               { label: "Copy from JV (CA reimbursement)", value: "__choose_jv__" },
               { label: "Start blank CV", value: "__blank_dv__" },
@@ -3790,14 +3921,20 @@ function getGuidedQuestion(flow: GuidedFlow) {
           }
         : {
             message:
-              "Would you like to prepare the DV from an Accounts Payable Voucher, release an approved Cash Advance, reimburse an employee from a liquidation JV, or start a blank Disbursement Voucher?",
+              "Would you like to prepare the DV from an Accounts Payable Voucher, pay an approved Request for Payment, release an approved Cash Advance, reimburse an employee from a liquidation JV, or start a blank Disbursement Voucher?",
             choices: [
               { label: "Copy from APV", value: "__choose_apv__" },
+              { label: "Copy from Request for Payment", value: "__choose_rfp__" },
               { label: "Copy from Cash Advance", value: "__choose_ca__" },
               { label: "Copy from JV (CA reimbursement)", value: "__choose_jv__" },
               { label: "Start blank DV", value: "__blank_dv__" },
             ],
           };
+    case GuidedSteps.SelectRequestForPayment:
+      return {
+        message: `Choose an approved Request for Payment that still has a balance to pay. I’ll copy its payee, lines and remaining amount into the ${getGuidedDocumentShortLabel(flow.document)}. Search by RFP number or payee.`,
+        choices: [{ label: `Start blank ${getGuidedDocumentShortLabel(flow.document)}`, value: "__blank_dv__" }],
+      };
     case GuidedSteps.SelectCashAdvance:
       return {
         message: `Choose an approved Cash Advance that still has an amount to release. I’ll copy its employee, advance account and amount into the ${getGuidedDocumentShortLabel(flow.document)}. Search by CA number or employee.`,
@@ -3882,12 +4019,20 @@ function getGuidedQuestion(flow: GuidedFlow) {
         message:
           flow.document === GuidedDocuments.CashAdvance
             ? "Who is the Advance Recipient? Choose the active employee who will receive the funds. Search by name or code."
+            : flow.document === GuidedDocuments.RequestForPayment
+            ? "Who is the Requestor? Choose the active Party to be paid. I’ll use it as the payee and fill its saved Payment Method, Terms and Responsibility Center in the form. Search by name or code."
             : flow.document === GuidedDocuments.CashVoucher
             ? "Choose an active Party for this Cash Voucher. I’ll use the selected Party as the payee; a Cash Voucher is always paid in cash. Search by name or code."
             : "Choose an active Party for this Disbursement Voucher. I’ll use the selected Party as the payee and suggest its saved Payment Method when available. Search by name or code.",
         choices: [],
       };
     case GuidedSteps.DvPaymentMethod:
+      if (flow.document === GuidedDocuments.RequestForPayment) {
+        return {
+          message: `Choose a Payment Method for this Request for Payment. It is optional: Cash leads to a Cash Voucher, any other method to a Disbursement Voucher, and no method lets you choose when paying.${flow.defaultPaymentTypeName ? ` ${flow.partyName}’s saved default, ${flow.defaultPaymentTypeName}, is suggested first.` : ""}`,
+          choices: [{ label: "Skip – no Payment Method", value: "__skip_payment_method__" }],
+        };
+      }
       return {
         message: flow.defaultPaymentTypeName
           ? `Choose a Payment Method for ${flow.partyName}. The Party’s saved default, ${flow.defaultPaymentTypeName}, will be suggested first when it is active for DVs.`
@@ -3962,14 +4107,26 @@ function getStepAfterPayee(document: GuidedDocument): GuidedStep {
   return document === GuidedDocuments.CashVoucher ? GuidedSteps.Project : GuidedSteps.DvPaymentMethod;
 }
 
-/** The DV and CV share the payee, project, Responsibility Center and detail-lines steps. */
+/** The DV, CV and RFP share the payee, project, Responsibility Center and detail-lines steps. */
 function isDvLikeDocument(document: GuidedDocument | undefined) {
-  return document === GuidedDocuments.DisbursementVoucher || document === GuidedDocuments.CashVoucher;
+  return (
+    document === GuidedDocuments.DisbursementVoucher ||
+    document === GuidedDocuments.CashVoucher ||
+    document === GuidedDocuments.RequestForPayment
+  );
+}
+
+/** A DV pays by bank, check or debit memo; an RFP may name any active Payment Method, Cash included. */
+function isGuidedPaymentType(document: GuidedDocument | undefined, paymentType: PaymentTypeRecord) {
+  return document === GuidedDocuments.RequestForPayment
+    ? paymentType.status === PaymentTypeStatuses.Active
+    : isDisbursementVoucherPaymentType(paymentType);
 }
 
 function getGuidedDocumentShortLabel(document: GuidedDocument | undefined) {
   if (document === GuidedDocuments.CashVoucher) return "CV";
   if (document === GuidedDocuments.CashAdvance) return "CA";
+  if (document === GuidedDocuments.RequestForPayment) return "RFP";
   if (document === GuidedDocuments.JournalVoucher) return "JV";
   if (document === GuidedDocuments.CashReceipt) return "Receipt";
   if (document === GuidedDocuments.PurchaseJournal) return "PJ";
@@ -3989,6 +4146,7 @@ function createPjPayableAccount(account: { id: string; accountNumber: string; ac
 function getGuidedDocumentLabel(document: GuidedDocument) {
   if (document === GuidedDocuments.PurchaseJournal) return "Purchase Journal";
   if (document === GuidedDocuments.CashAdvance) return "Cash Advance";
+  if (document === GuidedDocuments.RequestForPayment) return "Request for Payment";
   if (document === GuidedDocuments.JournalVoucher) return "Journal Voucher";
   if (document === GuidedDocuments.CashReceipt) return "Cash Receipt";
   if (document === GuidedDocuments.CashVoucher) return "Cash Voucher";
@@ -4058,7 +4216,9 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
         : { ...flow, items: flow.items?.slice(0, -1), step: GuidedSteps.ItemReview };
     case GuidedSteps.Project:
       if (flow.document === GuidedDocuments.CashAdvance) return { ...flow, step: GuidedSteps.CaPurpose };
-      if (flow.document === GuidedDocuments.DisbursementVoucher) return { ...flow, step: GuidedSteps.DvPaymentMethod };
+      if (flow.document === GuidedDocuments.DisbursementVoucher || flow.document === GuidedDocuments.RequestForPayment) {
+        return { ...flow, step: GuidedSteps.DvPaymentMethod };
+      }
       if (flow.document === GuidedDocuments.CashVoucher) return { ...flow, step: GuidedSteps.DvPayee };
       return {
         ...flow,
@@ -4088,7 +4248,11 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.SelectApv:
       return { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.DvPayee:
-      return flow.document === GuidedDocuments.CashAdvance ? null : { ...flow, step: GuidedSteps.DvSourceChoice };
+      return flow.document === GuidedDocuments.CashAdvance || flow.document === GuidedDocuments.RequestForPayment
+        ? null
+        : { ...flow, step: GuidedSteps.DvSourceChoice };
+    case GuidedSteps.SelectRequestForPayment:
+      return { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.SelectCashAdvance:
       return { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.JvSourceChoice:
@@ -4350,6 +4514,14 @@ function createCashAdvanceSourceChoice(advance: ReturnType<typeof groupCashAdvan
     label: `${advance.transactionNo} · ${advance.partyName} · ${advance.currency} ${formatSourceAmount(advance.availableAmount)}`,
     value: advance.transactionNo,
     record: { id: advance.transactionNo, transactionNo: advance.transactionNo, kind: GuidedDocuments.CashAdvance },
+  };
+}
+
+function createRequestForPaymentSourceChoice(candidate: RequestForPaymentVoucherCandidate): AiAssistantSuggestedChoice {
+  return {
+    label: `${candidate.transactionNo} · ${candidate.partyName} · ${candidate.currency || "PHP"} ${formatSourceAmount(Number(candidate.availableAmount) || 0)}`,
+    value: candidate.transactionNo,
+    record: { id: candidate.id, transactionNo: candidate.transactionNo, kind: GuidedDocuments.RequestForPayment },
   };
 }
 

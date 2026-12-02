@@ -12,6 +12,7 @@ import {
   AiAssistantPurchaseJournalPrefillStorageKey,
   AiAssistantPurchaseOrderPrefillStorageKey,
   AiAssistantPurchaseRequestPrefillStorageKey,
+  AiAssistantRequestForPaymentPrefillStorageKey,
   AiAssistantTransactionPrefillStorageKey,
   AiAssistantTermsMaintenancePendingActionStorageKey,
   AiAssistantWelcomeMessage,
@@ -25,6 +26,7 @@ import type {
   AiAssistantPurchaseJournalPrefill,
   AiAssistantPurchaseOrderPrefill,
   AiAssistantPurchaseRequestPrefill,
+  AiAssistantRequestForPaymentPrefill,
   AiAssistantTransactionPrefill,
   AiAssistantTermsMaintenanceAction,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
@@ -186,6 +188,17 @@ export function TakeAiAssistantCashAdvancePrefill(): AiAssistantCashAdvancePrefi
   return prefill && prefill.partyCode ? prefill : null;
 }
 
+export function SaveAiAssistantRequestForPaymentPrefill(prefill: AiAssistantRequestForPaymentPrefill) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AiAssistantRequestForPaymentPrefillStorageKey, JSON.stringify(prefill));
+}
+
+/** Reads and clears the Request for Payment prefill the chat saved, so it applies once. */
+export function TakeAiAssistantRequestForPaymentPrefill(): AiAssistantRequestForPaymentPrefill | null {
+  const prefill = takeStoredPrefill<AiAssistantRequestForPaymentPrefill>(AiAssistantRequestForPaymentPrefillStorageKey);
+  return prefill && prefill.partyCode ? prefill : null;
+}
+
 function takeStoredPrefill<T>(storageKey: string): T | null {
   if (typeof window === "undefined") return null;
   try {
@@ -249,6 +262,7 @@ export function ClearAiAssistantStorage() {
   window.localStorage.removeItem(AiAssistantCashVoucherPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantPurchaseJournalPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantCashAdvancePrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantRequestForPaymentPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantTermsMaintenancePendingActionStorageKey);
 }
 

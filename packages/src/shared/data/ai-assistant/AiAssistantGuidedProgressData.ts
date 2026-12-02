@@ -123,8 +123,8 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
       {
         key: "source",
         label: "Source",
-        hint: "Copy an APV, a Cash Advance or a JV reimbursement, or start blank.",
-        steps: ["dv_source_choice", "select_apv", "select_cash_advance", "select_jv_settlement"],
+        hint: "Copy an APV, a Request for Payment, a Cash Advance or a JV reimbursement, or start blank.",
+        steps: ["dv_source_choice", "select_apv", "select_request_for_payment", "select_cash_advance", "select_jv_settlement"],
         getValue: () => "Blank DV",
       },
       {
@@ -178,8 +178,8 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
       {
         key: "source",
         label: "Source",
-        hint: "Copy a Cash Advance or a JV reimbursement, or start blank.",
-        steps: ["dv_source_choice", "select_cash_advance", "select_jv_settlement"],
+        hint: "Copy a Request for Payment, a Cash Advance or a JV reimbursement, or start blank.",
+        steps: ["dv_source_choice", "select_request_for_payment", "select_cash_advance", "select_jv_settlement"],
         getValue: () => "Blank CV",
       },
       {
@@ -188,6 +188,33 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
         hint: "Choose the Party to pay.",
         steps: ["dv_payee"],
         getValue: (flow) => flow.partyName ?? "",
+      },
+      ProjectStage,
+      ResponsibilityCenterStage,
+      {
+        key: "lines",
+        label: "Detail lines",
+        hint: "Enter disbursement types, particulars and amounts.",
+        steps: ["dv_lines"],
+      },
+    ],
+  },
+  request_for_payment: {
+    title: "Request for Payment (RFP)",
+    stages: [
+      {
+        key: "requestor",
+        label: "Requestor",
+        hint: "Choose the Party to be paid.",
+        steps: ["dv_payee"],
+        getValue: (flow) => flow.partyName ?? "",
+      },
+      {
+        key: "payment_method",
+        label: "Payment Method",
+        hint: "Choose how it will be paid, or skip.",
+        steps: ["dv_payment_method"],
+        getValue: (flow) => flow.paymentMethod ?? "",
       },
       ProjectStage,
       ResponsibilityCenterStage,
@@ -270,7 +297,7 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
 export const AiAssistantGuidedSkippedValue = "Skipped";
 
 /**
- * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA or JV).
+ * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA, RFP or JV).
  * Stages before the current one are done, the stage holding the current step is current,
  * and the rest are still to do. Returns null for a flow the tracker doesn't cover.
  */

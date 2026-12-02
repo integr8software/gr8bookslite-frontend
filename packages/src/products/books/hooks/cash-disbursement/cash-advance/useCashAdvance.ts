@@ -312,8 +312,12 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
   // Set when the submitter confirms the over-limit warning; consumed by the next save attempt.
   const overLimitAcknowledgedRef = useRef(false);
   const [limitAcknowledgement, setLimitAcknowledgement] = useState<{ message: string; confirm: () => Promise<unknown> } | null>(null);
+  const searchParams = useSearchParams();
+  const isAssistantHandoff = searchParams.get("assistant") === "1";
   const draft = useModuleDraft({
-    enabled: mode !== CashAdvanceActionModes.View,
+    // An assistant handoff is source-driven like Copy From: the user's own Add draft is neither restored over
+    // the chat's values nor overwritten by them.
+    enabled: mode !== CashAdvanceActionModes.View && !(mode === CashAdvanceActionModes.Add && isAssistantHandoff),
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:cash-advance", recordId }),
@@ -799,8 +803,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
 
   useCashProcessAssistantPrefill("CA", mode === CashAdvanceActionModes.Add, setValues, applyCashAdvanceTransactionPrefill);
   // Guided chat handoff (`?assistant=1`): recipient, type, amount, purpose, Project and Responsibility Center.
-  const searchParams = useSearchParams();
-  const isAssistantHandoff = searchParams.get("assistant") === "1";
   const assistantRequestId = searchParams.get("assistantRequest");
   useEffect(() => {
     if (mode !== CashAdvanceActionModes.Add || !isAssistantHandoff) return;

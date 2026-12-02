@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { applyRequestForPaymentAssistantPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentAssistantPrefillData";
+import { TakeAiAssistantRequestForPaymentPrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -96,9 +98,14 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   const isReadonly = mode === "view" || (mode === "edit" && Boolean(record) && record?.status !== RequestForPaymentStatuses.draft);
   const [initialValues, setInitialValues] = useState(values);
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
+  const searchParams = useSearchParams();
+  const isAssistantHandoff = searchParams.get("assistant") === "1";
+  const assistantRequestId = searchParams.get("assistantRequest");
 
   const draft = useModuleDraft({
-    enabled: !isReadonly,
+    // An assistant handoff is source-driven like Copy From: the user's own Add draft is neither restored over
+    // the chat's values nor overwritten by them.
+    enabled: !isReadonly && !(mode === "add" && isAssistantHandoff),
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:request-for-payment", recordId: params.recordId }),
@@ -181,6 +188,35 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setValues(applyDefault);
     setInitialValues(applyDefault);
   }, [mode, activeParty?.partyCode, activeParty?.partyName]);
+
+  // Guided chat handoff (`?assistant=1`): Requestor (with its header defaults), Payment Method, Project,
+  // Responsibility Center and lines. Taken once the party and Responsibility Center lookups have loaded.
+  const appliedAssistantRequestRef = useRef<string | null>(null);
+  const isAssistantLookupReady = Boolean(partyLookupQuery.data) && !responsibilityCenterQuery.isLoading;
+  useEffect(() => {
+    if (mode !== "add" || !isAssistantHandoff || !isAssistantLookupReady) return;
+    if (appliedAssistantRequestRef.current === (assistantRequestId ?? "")) return;
+    appliedAssistantRequestRef.current = assistantRequestId ?? "";
+    const prefill = TakeAiAssistantRequestForPaymentPrefill();
+    if (!prefill) return;
+    hasAppliedDefaultRequestorRef.current = true;
+    const party = partyLookupQuery.data?.find((option) => option.partyCode === prefill.partyCode);
+    selectRequestor(party ?? { partyCode: prefill.partyCode, partyName: prefill.partyName });
+    const paymentMethod = prefill.paymentMethod?.trim().toLocaleLowerCase();
+    const paymentType = paymentMethod ? paymentTypes.find((type) => type.paymentType.trim().toLocaleLowerCase() === paymentMethod) : undefined;
+    setValues((current) =>
+      applyRequestForPaymentAssistantPrefill(current, prefill, {
+        paymentType,
+        disbursementTypeOptions: lineLookups.disbursementTypeOptions,
+        responsibilityCenters: (responsibilityCenterQuery.data ?? []).map((center) => ({
+          value: String(center.value),
+          name: center.name,
+          id: center.centerId,
+        })),
+      }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applied once per assistant request
+  }, [mode, isAssistantHandoff, assistantRequestId, isAssistantLookupReady]);
 
   const totals = useMemo(() => calculateRequestForPaymentTotals(values.items), [values.items]);
 

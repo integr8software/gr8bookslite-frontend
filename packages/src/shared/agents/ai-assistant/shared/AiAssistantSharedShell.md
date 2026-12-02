@@ -194,7 +194,7 @@ Each row has a Disbursement Type, Particulars and Gross Amount. Rows can be adde
 
 ## Purchase Journal and Cash Voucher
 
-The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / JV".
+The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR".
 
 **Purchase Journal (PJ)**
 
@@ -216,7 +216,7 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / JV".
 
 **Cash Voucher (CV)**
 
-- Source step: "Copy from Cash Advance" or "Start blank CV" (see Cash Advance chain below). Other Copy From sources stay in the CV form.
+- Source step: "Copy from Request for Payment", "Copy from Cash Advance", "Copy from JV (CA reimbursement)" or "Start blank CV" (see the Request for Payment and Cash Advance chains below). Other Copy From sources stay in the CV form.
 - Steps: Payee → Project → Responsibility Center → detail lines.
   - These reuse the DV steps and the DV lines form, with "Open CV".
   - There is no Payment Method step, because a CV is always Cash.
@@ -271,3 +271,26 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / JV".
   - The picker lists `fetchCashAdvanceSettlementCandidates("REFUND", branch, type)`.
   - Choosing one opens the receipt with `sourceCaNo` and `settlement=refund`, the same as the JV's "Return Fund". The receipt's own auto-copy fills it.
 - A candidate with `blockedReason` stays in the list but the chat explains the reason instead of opening the form.
+
+## Request for Payment chain: RFP → CV/DV
+
+**Request for Payment (RFP)**
+
+- The menu item is "Request for Payment". It starts at the Requestor; there is no source step.
+- Steps:
+  1. Requestor: the DV payee picker, all active parties, including the Add Party form.
+  2. Payment Method: optional. Any active Payment Method is listed, Cash included, because the method decides the voucher (Cash → CV, any other → DV). "Skip – no Payment Method" leaves it blank.
+  3. Project and Responsibility Center: the shared steps.
+  4. Detail lines: the DV lines form (Disbursement Type, Particulars, Gross Amount), with "Open RFP". For an RFP its Disbursement Type list is the RFP detail table's lookup (`fetchDisbursementTypeLookupOptions`), not the DV list, and each line keeps the picked type's id.
+- Open RFP saves `AiAssistantRequestForPaymentPrefill`. `useRequestForPaymentActionPage` applies it once in add mode (`?assistant=1`), after the party and Responsibility Center lookups load.
+  - It selects the Requestor through `selectRequestor`, so the party's header defaults (Payment Method, Bank, Terms, Responsibility Center) apply as on a manual pick. The signed-in user's default Requestor is not applied.
+  - `applyRequestForPaymentAssistantPrefill` then sets the chosen Payment Method (bank fields cleared), the Project, the Responsibility Center and the lines.
+  - Each line saves the Disbursement Type id picked in the chat, so the backend never has to match a DV-only type by name. The backend calculates VAT and EWT on save.
+  - The Add-page draft is off for the handoff (`useModuleDraft` `enabled: false`, as for Copy From): a stored draft is not restored over the chat's values, and the user's own draft is kept for a later plain Add. The CA form does the same on `?assistant=1`.
+- The chat tells the user to save and submit the request; once it is approved, the CV or DV source step can pay it.
+
+**Payment: CV or DV from a Request for Payment (process assist)**
+
+- The DV and CV source steps offer "Copy from Request for Payment" (`__choose_rfp__`).
+- The picker lists `fetchRequestForPaymentVoucherCandidates` with the CV or DV voucher type: approved requests with an available amount, as the form's Copy From. The backend applies the voucher-type rule (Payment Method classification and Allow Partial Payments).
+- Choosing one opens the voucher with `?sourceRfpId=&sourceRfpNo=` (`createRequestForPaymentVoucherQuery`), the same hand-off as the RFP's process tracker. The voucher form's existing auto-copy fills it.

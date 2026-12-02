@@ -5,6 +5,7 @@ import { formatWorkspaceReturnAmount } from "@gr8books/frontend/platform/data/wo
 import { useMasterRefundRequestListPage } from "@gr8books/frontend/platform/hooks/master/refund-requests/useMasterRefundRequestListPage";
 import { MasterRefundRequestReviewDialog } from "@gr8books/frontend/platform/ui/master/refund-requests/MasterRefundRequestReviewDialog";
 import { MasterRefundRequestTable } from "@gr8books/frontend/platform/ui/master/refund-requests/MasterRefundRequestTable";
+import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -37,6 +38,19 @@ export function MasterRefundRequestListPage() {
         <MasterRefundRequestTable {...page} />
       )}
       <MasterRefundRequestReviewDialog {...page} />
+      <AppDialog
+        isOpen={page.retryTarget !== null}
+        isPending={page.isRetrying}
+        title="Retry refund?"
+        description={
+          page.retryTarget
+            ? `The refund of ${formatWorkspaceReturnAmount(page.retryTarget.approvedAmount ?? 0)} to ${page.retryTarget.companyName} failed. Send it through PayMongo again? The returned item was already removed.`
+            : ""
+        }
+        confirmLabel="Retry refund"
+        onCancel={page.closeRetry}
+        onConfirm={page.confirmRetry}
+      />
     </section>
   );
 }

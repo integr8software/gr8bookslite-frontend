@@ -1,5 +1,6 @@
 import { Undo2 } from "lucide-react";
 import {
+  WorkspaceReturnRefundFailedMessage,
   WorkspaceReturnRefundStatusLabels,
   WorkspaceReturnReasonOptions,
   WorkspaceReturnRequestStatusOptions,
@@ -38,6 +39,9 @@ export function WorkspaceReturnRequestTableRow({ record, onCancel }: WorkspaceRe
         >
           {status?.label ?? record.status}
         </span>
+        {record.refundStatus === "FAILED" ? (
+          <p className="mt-1 text-xs font-medium text-coralpink">{WorkspaceReturnRefundFailedMessage}</p>
+        ) : null}
       </td>
       <td className="px-4 py-4 text-sm font-medium text-darknavy">
         {record.refundStatus ? WorkspaceReturnRefundStatusLabels[record.refundStatus] : "-"}

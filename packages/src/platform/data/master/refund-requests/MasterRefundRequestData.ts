@@ -1,5 +1,6 @@
 import type {
   ApproveBillingReturnRequestDto,
+  MasterRefundRequestsControllerListV1Params,
   RejectBillingReturnRequestDto,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
@@ -7,10 +8,6 @@ import type {
   MasterRefundRequestStatusFilter,
   MasterRefundRequestSummary,
 } from "@gr8books/frontend/platform/types/master/refund-requests/MasterRefundRequestTypes";
-
-export function filterMasterRefundRequests(records: MasterRefundRequestRecord[], status: MasterRefundRequestStatusFilter) {
-  return status === "ALL" ? records : records.filter((record) => record.status === status);
-}
 
 export function getMasterRefundRequestSummary(records: MasterRefundRequestRecord[]): MasterRefundRequestSummary {
   return {
@@ -29,4 +26,14 @@ export function createMasterRefundApprovePayload(pesos: number, notes: string | 
 
 export function createMasterRefundRejectPayload(notes: string): RejectBillingReturnRequestDto {
   return { reviewNotes: notes };
+}
+
+/** An approved request whose refund FAILED (e.g. settled by webhook after an unknown outcome) can be re-sent. */
+export function isMasterRefundRetryable(record: MasterRefundRequestRecord) {
+  return record.status === "APPROVED" && record.refundStatus === "FAILED";
+}
+
+/** The API caps the list at 500 rows, so the status filter is applied server-side. */
+export function toMasterRefundListParams(status: MasterRefundRequestStatusFilter): MasterRefundRequestsControllerListV1Params | undefined {
+  return status === "ALL" ? undefined : { status };
 }

@@ -1,9 +1,10 @@
-import { CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import {
   WorkspaceReturnRefundStatusLabels,
   WorkspaceReturnReasonOptions,
   WorkspaceReturnRequestStatusOptions,
 } from "@gr8books/frontend/platform/constants/workspace/return-and-refund/WorkspaceReturnAndRefundConstants";
+import { isMasterRefundRetryable } from "@gr8books/frontend/platform/data/master/refund-requests/MasterRefundRequestData";
 import { formatWorkspaceReturnAmount } from "@gr8books/frontend/platform/data/workspace/return-and-refund/WorkspaceReturnAndRefundData";
 import type {
   MasterRefundRequestDecision,
@@ -15,10 +16,11 @@ import { formatDate } from "@gr8books/frontend/shared/utils/date.util";
 
 type MasterRefundRequestTableRowProps = {
   record: MasterRefundRequestRecord;
+  onRetry: (record: MasterRefundRequestRecord) => void;
   onReview: (record: MasterRefundRequestRecord, decision: MasterRefundRequestDecision) => void;
 };
 
-export function MasterRefundRequestTableRow({ record, onReview }: MasterRefundRequestTableRowProps) {
+export function MasterRefundRequestTableRow({ record, onRetry, onReview }: MasterRefundRequestTableRowProps) {
   const status = WorkspaceReturnRequestStatusOptions.find((option) => option.value === record.status);
   const reason = WorkspaceReturnReasonOptions.find((option) => option.value === record.reason);
 
@@ -49,6 +51,11 @@ export function MasterRefundRequestTableRow({ record, onReview }: MasterRefundRe
               { icon: CheckCircle2, label: "Approve", onSelect: () => onReview(record, "approve"), type: "button" },
               { icon: XCircle, label: "Reject", onSelect: () => onReview(record, "reject"), tone: "danger", type: "button" },
             ]}
+          />
+        ) : isMasterRefundRetryable(record) ? (
+          <ModuleActionMenu
+            label={`Open actions for refund request ${record.invoiceNo}`}
+            items={[{ icon: RotateCcw, label: "Retry refund", onSelect: () => onRetry(record), type: "button" }]}
           />
         ) : null}
       </td>

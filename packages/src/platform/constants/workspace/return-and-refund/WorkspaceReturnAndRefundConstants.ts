@@ -11,6 +11,7 @@ export const WorkspaceReturnAndRefundPolicyHref = "/return-and-refund-policy";
 export const WorkspaceReturnAndRefundPaginationStorageKey = "workspace-return-and-refund";
 
 export const WorkspaceReturnRequestNotesMaxLength = 255;
+export const WorkspaceReturnRefundFailedMessage = "Refund failed — INTEGR8 will retry";
 
 export const WorkspaceReturnReasonOptions = [
   { value: "REQUESTED_BY_CUSTOMER", label: "Requested by customer" },

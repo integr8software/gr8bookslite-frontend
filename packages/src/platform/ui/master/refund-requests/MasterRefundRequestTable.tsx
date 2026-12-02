@@ -16,10 +16,10 @@ import { ModuleTableFilterSelect, ModuleTableToolbar } from "@gr8books/frontend/
 
 type MasterRefundRequestTableProps = Pick<
   ReturnType<typeof useMasterRefundRequestListPage>,
-  "isLoading" | "openReview" | "setStatusFilter" | "statusFilter" | "table"
+  "isLoading" | "openRetry" | "openReview" | "setStatusFilter" | "statusFilter" | "table"
 >;
 
-export function MasterRefundRequestTable({ isLoading, openReview, setStatusFilter, statusFilter, table }: MasterRefundRequestTableProps) {
+export function MasterRefundRequestTable({ isLoading, openRetry, openReview, setStatusFilter, statusFilter, table }: MasterRefundRequestTableProps) {
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
       <ModuleTable<MasterRefundRequestRecord>
@@ -41,7 +41,7 @@ export function MasterRefundRequestTable({ isLoading, openReview, setStatusFilte
             />
           </ModuleTableToolbar>
         }
-        renderRow={(row) => <MasterRefundRequestTableRow key={row.id} record={row.original} onReview={openReview} />}
+        renderRow={(row) => <MasterRefundRequestTableRow key={row.id} record={row.original} onRetry={openRetry} onReview={openReview} />}
       />
     </div>
   );

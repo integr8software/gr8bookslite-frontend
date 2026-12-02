@@ -211,6 +211,67 @@ export const useMasterRefundRequestsControllerApproveV1 = <TError = unknown,
       return useMutation(getMasterRefundRequestsControllerApproveV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Retry the refund of an approved request whose refund failed
+ */
+export const masterRefundRequestsControllerRetryRefundV1 = (
+    requestId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceReturnRequestItemResponseDto>(
+      {url: `/api/v1/master/refund-requests/${requestId}/retry-refund`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getMasterRefundRequestsControllerRetryRefundV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof masterRefundRequestsControllerRetryRefundV1>>, TError,{requestId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof masterRefundRequestsControllerRetryRefundV1>>, TError,{requestId: number}, TContext> => {
+
+const mutationKey = ['masterRefundRequestsControllerRetryRefundV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof masterRefundRequestsControllerRetryRefundV1>>, {requestId: number}> = (props) => {
+          const {requestId} = props ?? {};
+
+          return  masterRefundRequestsControllerRetryRefundV1(requestId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MasterRefundRequestsControllerRetryRefundV1MutationResult = NonNullable<Awaited<ReturnType<typeof masterRefundRequestsControllerRetryRefundV1>>>
+
+    export type MasterRefundRequestsControllerRetryRefundV1MutationError = unknown
+
+    /**
+ * @summary Retry the refund of an approved request whose refund failed
+ */
+export const useMasterRefundRequestsControllerRetryRefundV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof masterRefundRequestsControllerRetryRefundV1>>, TError,{requestId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof masterRefundRequestsControllerRetryRefundV1>>,
+        TError,
+        {requestId: number},
+        TContext
+      > => {
+      return useMutation(getMasterRefundRequestsControllerRetryRefundV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Reject a return request
  */
 export const masterRefundRequestsControllerRejectV1 = (

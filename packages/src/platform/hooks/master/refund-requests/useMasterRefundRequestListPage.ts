@@ -17,13 +17,15 @@ import {
 import {
   createMasterRefundApprovePayload,
   createMasterRefundRejectPayload,
-  filterMasterRefundRequests,
   getMasterRefundRequestSummary,
+  isMasterRefundRetryable,
+  toMasterRefundListParams,
 } from "@gr8books/frontend/platform/data/master/refund-requests/MasterRefundRequestData";
 import {
   ApproveMasterRefundRequest,
   GetMasterRefundRequests,
   RejectMasterRefundRequest,
+  RetryMasterRefundRequest,
 } from "@gr8books/frontend/platform/services/master/refund-requests/MasterRefundRequestApi";
 import { MasterRefundRequestQueryKeys } from "@gr8books/frontend/platform/services/master/refund-requests/MasterRefundRequestQueryKeys";
 import type {
@@ -45,12 +47,17 @@ export function useMasterRefundRequestListPage() {
   const [statusFilter, setStatusFilterState] = useState<MasterRefundRequestStatusFilter>("PENDING_REVIEW");
   const [review, setReview] = useState<{ requestId: number; form: MasterRefundRequestReviewFormValues } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const recordsQuery = useQuery({ queryKey: MasterRefundRequestQueryKeys.records(), queryFn: GetMasterRefundRequests });
+  const [retryRequestId, setRetryRequestId] = useState<number | null>(null);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const recordsQuery = useQuery({
+    queryKey: MasterRefundRequestQueryKeys.records(statusFilter),
+    queryFn: () => GetMasterRefundRequests(toMasterRefundListParams(statusFilter)),
+  });
   const records = recordsQuery.data ?? EmptyRecords;
-  const filteredRecords = useMemo(() => filterMasterRefundRequests(records, statusFilter), [records, statusFilter]);
   const summary = useMemo(() => getMasterRefundRequestSummary(records), [records]);
   // Derived from the list so the dialog closes itself once a refetch shows the request is no longer pending.
   const reviewTarget = review ? (records.find((record) => record.id === review.requestId && record.status === "PENDING_REVIEW") ?? null) : null;
+  const retryTarget = retryRequestId === null ? null : (records.find((record) => record.id === retryRequestId && isMasterRefundRetryable(record)) ?? null);
   const form = review?.form ?? null;
   const validation = useMemo(
     () => (form ? MasterRefundRequestReviewSchema().safeParse({ ...form, amount: form.amount.trim() === "" ? undefined : Number(form.amount) }) : null),
@@ -70,7 +77,7 @@ export function useMasterRefundRequestListPage() {
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   const table = useReactTable({
     columns,
-    data: filteredRecords,
+    data: records,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     onPaginationChange: setPagination,
@@ -124,16 +131,38 @@ export function useMasterRefundRequestListPage() {
     }
   }
 
+  async function confirmRetry() {
+    if (!retryTarget) return;
+    setIsRetrying(true);
+    try {
+      const result = await RetryMasterRefundRequest(retryTarget.id);
+      if (result.refundStatus === "PENDING") toast.success(MasterRefundRequestPendingRefundMessage);
+      else toast.success("Refund retried.");
+      setRetryRequestId(null);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Refund retry failed. Try again."), isUnknownApiOutcome(error) ? { duration: Infinity } : undefined);
+      setRetryRequestId(null);
+    } finally {
+      setIsRetrying(false);
+      await queryClient.invalidateQueries({ queryKey: MasterRefundRequestQueryKeys.all });
+    }
+  }
+
   return {
     amountError: fieldError("amount"),
+    closeRetry: () => setRetryRequestId(null),
     closeReview: () => setReview(null),
+    confirmRetry,
     error: recordsQuery.error,
     form,
     isLoading: recordsQuery.isLoading,
+    isRetrying,
     isSubmitting,
     isValid: Boolean(validation?.success),
     notesError: fieldError("notes"),
+    openRetry: (record: MasterRefundRequestRecord) => setRetryRequestId(record.id),
     openReview,
+    retryTarget,
     reviewTarget,
     setStatusFilter,
     statusFilter,

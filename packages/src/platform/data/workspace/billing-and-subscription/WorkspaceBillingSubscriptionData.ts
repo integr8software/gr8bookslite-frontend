@@ -115,6 +115,14 @@ export function mapWorkspaceBillingCompanyAccount(
 		billingAmount: centsToCurrencyAmount(addOn.billingAmountInCents),
 		name: addOn.name,
 	}));
+	const cancellableAddOns = {
+		users: record.cancellableAddOns.users,
+		units: record.cancellableAddOns.units,
+		modules: record.cancellableAddOns.modules.map(({ billingAmountInCents, ...grant }) => ({
+			...grant,
+			billingAmount: billingAmountInCents / 100,
+		})),
+	};
 	const addOnTotal = centsToCurrencyAmount(record.pricing.addOnTotalInCents);
 	const subtotal = centsToCurrencyAmount(record.pricing.subtotalInCents);
 	const totalDue = centsToCurrencyAmount(record.pricing.totalDueInCents);
@@ -128,11 +136,13 @@ export function mapWorkspaceBillingCompanyAccount(
 	const payments = (record.payments ?? []).map((pay) => mapWorkspaceBillingPaymentRecord(pay, companyIdStr));
 
 	return {
+		addOnsEndAt: record.addOnsEndAt,
 		addOnTotal,
 		addOns,
 		baseAmount,
 		billingCycle,
 		billingMode: record.billingMode,
+		cancellableAddOns,
 		moduleAddOns,
 		openAddOnDue: centsToCurrencyAmount(record.openAddOnDueInCents ?? 0),
 		branchCount: record.branchCount,

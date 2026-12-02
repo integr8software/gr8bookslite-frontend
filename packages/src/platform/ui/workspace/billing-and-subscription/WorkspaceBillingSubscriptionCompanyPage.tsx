@@ -29,6 +29,7 @@ import {
 } from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingSubscriptionData";
 import { useWorkspaceBillingSubscriptionPage } from "@gr8books/frontend/platform/hooks/workspace/billing-and-subscription/useWorkspaceBillingSubscriptionPage";
 import type {
+  WorkspaceBillingAddOnCancellationTarget,
   WorkspaceBillingCompanyAccount,
   WorkspaceBillingCompanyTab,
   WorkspaceBillingInvoiceRecord,
@@ -37,6 +38,7 @@ import type {
   WorkspaceBillingRecordStatus,
 } from "@gr8books/frontend/platform/types/workspace/billing-and-subscription/WorkspaceBillingSubscriptionTypes";
 import { BillingMethodSelector } from "@gr8books/frontend/platform/ui/billing/BillingMethodSelector";
+import { WorkspaceBillingAddOnCancellationCard } from "@gr8books/frontend/platform/ui/workspace/billing-and-subscription/WorkspaceBillingAddOnCancellationCard";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -126,7 +128,10 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
         selectedBillingMode={page.getSelectedBillingMode(account.id)}
         selectedPaymentMethod={selectedPaymentMethod}
         payments={page.getFilteredPayments(account.id)}
+        addOnPendingKeys={page.pendingAddOnKeys}
+        onCancelAddOn={(target, name) => page.cancelAddOn(account.id, target, name)}
         onCancelSubscription={() => page.cancelSubscription(account.id)}
+        onUndoAddOn={(target, name) => page.undoAddOnCancellation(account.id, target, name)}
         onPayNow={(options) => page.payCompany(account.id, options)}
         onPayAddOns={() => page.payCompanyAddOns(account.id)}
         onReactivateSubscription={() => page.reactivateSubscription(account.id)}
@@ -153,7 +158,13 @@ type PaymentExecutionOptions = {
 };
 
 
-type ExpandedCompanyBillingProps = {
+type AddOnCancellationHandlers = {
+  addOnPendingKeys: ReadonlySet<string>;
+  onCancelAddOn: (target: WorkspaceBillingAddOnCancellationTarget, name: string) => Promise<void>;
+  onUndoAddOn: (target: WorkspaceBillingAddOnCancellationTarget, name: string) => Promise<void>;
+};
+
+type ExpandedCompanyBillingProps = AddOnCancellationHandlers & {
   activeTab: WorkspaceBillingCompanyTab;
   account: WorkspaceBillingCompanyAccount;
   invoices: WorkspaceBillingInvoiceRecord[];
@@ -184,6 +195,9 @@ type ExpandedCompanyBillingProps = {
 };
 
 export function ExpandedCompanyBilling({
+  addOnPendingKeys,
+  onCancelAddOn,
+  onUndoAddOn,
   activeTab,
   account,
   invoices,
@@ -267,6 +281,9 @@ export function ExpandedCompanyBilling({
       {activeTab === "subscription" ? (
         <CompanySubscriptionTab
           account={account}
+          addOnPendingKeys={addOnPendingKeys}
+          onCancelAddOn={onCancelAddOn}
+          onUndoAddOn={onUndoAddOn}
           isCancelled={isCancelled}
           paymentMethods={paymentMethods}
           selectedBillingMode={selectedBillingMode}
@@ -659,6 +676,9 @@ export function CompanyPaymentsTab({
 
 export function CompanySubscriptionTab({
   account,
+  addOnPendingKeys,
+  onCancelAddOn,
+  onUndoAddOn,
   isCancelled,
   paymentMethods,
   selectedBillingMode,
@@ -669,7 +689,7 @@ export function CompanySubscriptionTab({
   onRenewSubscription,
   onSaveBillingMethod,
   onUnlinkPaymentMethod,
-}: {
+}: AddOnCancellationHandlers & {
   account: WorkspaceBillingCompanyAccount;
   isCancelled: boolean;
   paymentMethods: WorkspaceBillingPaymentMethodRecord[];
@@ -995,6 +1015,14 @@ export function CompanySubscriptionTab({
               </div>
             </section>
           ) : null}
+
+          <WorkspaceBillingAddOnCancellationCard
+            account={account}
+            isReadOnly={isCancelled}
+            pendingKeys={addOnPendingKeys}
+            onCancel={onCancelAddOn}
+            onUndo={onUndoAddOn}
+          />
 
           {/* 3. Cancel Subscription Section */}
           {!isExpired ? (

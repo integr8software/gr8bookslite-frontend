@@ -641,6 +641,55 @@ export interface WorkspaceBillingModuleAddOnResponseDto {
   billingAmountInCents: number;
 }
 
+export type WorkspaceBillingCancellableUserResponseDtoRole = typeof WorkspaceBillingCancellableUserResponseDtoRole[keyof typeof WorkspaceBillingCancellableUserResponseDtoRole];
+
+
+export const WorkspaceBillingCancellableUserResponseDtoRole = {
+  ADMIN: 'ADMIN',
+  USER: 'USER',
+} as const;
+
+export interface WorkspaceBillingCancellableUserResponseDto {
+  userId: number;
+  name: string;
+  email: string;
+  role: WorkspaceBillingCancellableUserResponseDtoRole;
+  /** Ends when the current billing cycle ends; not billed at renewal. */
+  cancelAtPeriodEnd: boolean;
+}
+
+export type WorkspaceBillingCancellableUnitResponseDtoType = typeof WorkspaceBillingCancellableUnitResponseDtoType[keyof typeof WorkspaceBillingCancellableUnitResponseDtoType];
+
+
+export const WorkspaceBillingCancellableUnitResponseDtoType = {
+  HEAD_OFFICE: 'HEAD_OFFICE',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+} as const;
+
+export interface WorkspaceBillingCancellableUnitResponseDto {
+  unitId: number;
+  name: string;
+  type: WorkspaceBillingCancellableUnitResponseDtoType;
+  /** Ends when the current billing cycle ends; not billed at renewal. */
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface WorkspaceBillingCancellableModuleResponseDto {
+  /** CompanySubscriptionAddOn id. */
+  grantId: number;
+  name: string;
+  billingAmountInCents: number;
+  /** Ends when the current billing cycle ends; not billed at renewal. */
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface WorkspaceBillingCancellableAddOnsResponseDto {
+  users: WorkspaceBillingCancellableUserResponseDto[];
+  units: WorkspaceBillingCancellableUnitResponseDto[];
+  modules: WorkspaceBillingCancellableModuleResponseDto[];
+}
+
 export type WorkspaceBillingCompanyRenewalResponseDtoState = typeof WorkspaceBillingCompanyRenewalResponseDtoState[keyof typeof WorkspaceBillingCompanyRenewalResponseDtoState];
 
 
@@ -797,7 +846,14 @@ export interface WorkspaceBillingCompanySubscriptionItemResponseDto {
   plan: WorkspaceBillingCompanyPlanResponseDto;
   pricing: WorkspaceBillingCompanyPricingResponseDto;
   addOns: WorkspaceBillingAddOnQuoteResponseDto[];
+  /** Module add-ons billed at the next renewal (scheduled cancellations excluded). */
   moduleAddOns: WorkspaceBillingModuleAddOnResponseDto[];
+  cancellableAddOns: WorkspaceBillingCancellableAddOnsResponseDto;
+  /**
+     * Date scheduled add-on cancellations take effect (the subscription next billing date).
+     * @nullable
+     */
+  addOnsEndAt: string | null;
   renewal: WorkspaceBillingCompanyRenewalResponseDto;
   /** @nullable */
   paymentMethod: WorkspaceBillingPaymentMethodItemResponseDto | null;

@@ -17,7 +17,7 @@ import type {
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { CashVoucherStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@gr8books/frontend/shared/utils/currency.util";
-import { parseFlexibleDate } from "@gr8books/frontend/shared/utils/date.util";
+import { parseFlexibleDate, todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { parseTaxPercent } from "@gr8books/frontend/shared/utils/percentage.util";
 import { calculateAtcTreatmentAmounts } from "@gr8books/frontend/shared/data/tax/TaxData";
 
@@ -649,7 +649,7 @@ function normalizeCashVoucherHistoryEntry(entry: CashVoucherHistoryEntry): CashV
 }
 
 function createCashVoucherHistoryDate(voucherDate: string, hour: number) {
-  const date = voucherDate || new Date().toISOString().slice(0, 10);
+  const date = voucherDate || todayDateValue();
 
   return `${date}T${hour.toString().padStart(2, "0")}:00:00.000Z`;
 }
@@ -692,10 +692,6 @@ function getCashVoucherHistoryDescription(status: CashVoucherStatus, voucherNo: 
   }
 
   return `${voucherNo} was returned for approval.`;
-}
-
-function todayDateValue() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function getDebitAccountTemplate(transaction: CashVoucherTransactionRecord) {

@@ -4,6 +4,7 @@ import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/consta
 import { getPettyCashReplenishmentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { parseCashDisbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherReferenceData";
 import { createDisbursementVoucherReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherReferenceData";
+import { useFundReferenceRow } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundReferenceRow";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
@@ -49,8 +50,10 @@ export function useDisbursementVoucherReferenceRows(values: DisbursementVoucherF
   });
   const requestForPayment = useRequestForPaymentVoucherSource({ sourceModule: values.sourceModule, voucherReferenceNo: values.voucherReferenceNo }).data;
 
+  const fundRow = useFundReferenceRow(values.fundId, rows);
+
   const currentVoucherNo = values.voucherNo.trim().toUpperCase();
-  return rows.flatMap((row, index) => {
+  const linkedRows = rows.flatMap((row, index) => {
     const reference = references[index];
     const replenishment = reference.replenishmentNumber
       ? replenishmentsQuery.data?.find((item) => item.transactionNo.trim().toUpperCase() === reference.replenishmentNumber?.toUpperCase())
@@ -84,4 +87,5 @@ export function useDisbursementVoucherReferenceRows(values: DisbursementVoucherF
         : replenishment ? getPettyCashReplenishmentViewLink(replenishment.id) : undefined,
     };
   });
+  return fundRow ? [...linkedRows, fundRow] : linkedRows;
 }

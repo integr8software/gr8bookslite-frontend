@@ -8,7 +8,7 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { fetchFundBalance, fetchFundOptions, FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import { fetchPcfRfCountSheetList } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetApi";
 import {
-  buildFundReturnCopyRecord, buildFundSettlementReceiptCopyRecord, FundReturnCopySource, FundSettlementCopySource,
+  buildFundReturnCopyRecord, buildFundSettlementReceiptCopyRecords, FundReturnCopySource, FundSettlementCopySource,
 } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
 
 /** Load only the selected source, scoped to the active company and branch. */
@@ -45,7 +45,7 @@ export function useFundDocumentCopyFrom() {
     },
   });
   return {
-    records: [...(funds.data ?? []), ...(settlements.data ?? []).map(({ sheet, fund }) => buildFundSettlementReceiptCopyRecord(sheet, fund))],
+    records: [...(funds.data ?? []), ...(settlements.data ?? []).flatMap(({ sheet, fund }) => buildFundSettlementReceiptCopyRecords(sheet, fund))],
     settlements: settlements.data ?? [],
     isLoading: funds.isFetching || settlements.isFetching,
     async open(next: string) {

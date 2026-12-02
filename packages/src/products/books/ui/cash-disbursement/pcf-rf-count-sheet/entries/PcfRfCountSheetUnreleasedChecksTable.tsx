@@ -6,6 +6,7 @@ import { PcfRfCountSheetUnreleasedChecksEmptyText } from "@gr8books/frontend/pro
 import type { PcfRfCountSheetCheckItem } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { getPcfRfCheckOnHandWarning } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 
 /**
  * Checks of DVs that fund this fund or pay its replenishments, at the count cutoff (decision 2026-11-28).
@@ -18,6 +19,7 @@ export function PcfRfCountSheetUnreleasedChecksTable({
   isLoading = false,
   emptyText = PcfRfCountSheetUnreleasedChecksEmptyText,
   currency = "PHP",
+  countDate,
   onToggleOnHand,
 }: {
   checks: PcfRfCountSheetCheckItem[];
@@ -26,6 +28,8 @@ export function PcfRfCountSheetUnreleasedChecksTable({
   isLoading?: boolean;
   emptyText?: string;
   currency?: string;
+  /** Count date, to flag old released checks. */
+  countDate?: string;
   /** Editable sheets mark released checks on hand; without it the column is read-only. */
   onToggleOnHand?: (key: string) => void;
 }) {
@@ -78,10 +82,17 @@ export function PcfRfCountSheetUnreleasedChecksTable({
                   {check.status !== "RELEASED" ? (
                     <span className="text-xs text-darknavy/55">Unreleased</span>
                   ) : onToggleOnHand && check.key ? (
-                    <label className="inline-flex items-center gap-1.5 text-xs">
-                      <input type="checkbox" checked={check.isOnHand} onChange={() => onToggleOnHand(check.key!)} aria-label={`Check ${check.checkNo} is on hand`} />
-                      Released
-                    </label>
+                    <span className="inline-grid justify-items-center gap-0.5">
+                      <label className="inline-flex items-center gap-1.5 text-xs">
+                        <input type="checkbox" checked={check.isOnHand} onChange={() => onToggleOnHand(check.key!)} aria-label={`Check ${check.checkNo} is on hand`} />
+                        Released
+                      </label>
+                      {getPcfRfCheckOnHandWarning(check, countDate) ? (
+                        <span role="note" className="text-[11px] leading-tight text-coralpink" title={getPcfRfCheckOnHandWarning(check, countDate) ?? undefined}>
+                          {getPcfRfCheckOnHandWarning(check, countDate)}
+                        </span>
+                      ) : null}
+                    </span>
                   ) : (
                     <span className="text-xs">{check.isOnHand ? "On hand" : "Released"}</span>
                   )}

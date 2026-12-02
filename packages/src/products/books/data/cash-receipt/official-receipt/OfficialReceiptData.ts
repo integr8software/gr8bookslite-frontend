@@ -362,7 +362,7 @@ export function createBlankOfficialReceiptLineEntry(overrides: Partial<OfficialR
 export function createOfficialReceiptFormValues(): OfficialReceiptFormValues {
   return {
     receiptNo: "",
-    receiptDate: "2026-07-08",
+    receiptDate: new Date().toLocaleDateString("en-CA"),
     referenceNo: "",
     cashAdvanceRefundNo: "",
     customerName: "",

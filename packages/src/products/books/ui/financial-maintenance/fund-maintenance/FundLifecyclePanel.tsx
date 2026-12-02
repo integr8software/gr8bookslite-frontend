@@ -174,6 +174,8 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
             ["Expected Cash Balance", balance?.expectedCashAmount],
             ["Reserved Amount", balance?.reservedAmount],
             ["Available for Disbursement", balance?.availableAmount],
+            ["Excess Pending Disposition (not spendable)", balance?.excessCashAmount],
+            ["Checks Not Yet Encashed (not spendable)", balance?.unencashedCheckAmount],
             ["Outstanding Paid Vouchers", balance?.outstandingPaidAmount],
             ["Pending Replenishment (part of outstanding)", balance?.pendingReplenishmentAmount],
             ["Pending Funding", balance?.pendingFundingAmount],

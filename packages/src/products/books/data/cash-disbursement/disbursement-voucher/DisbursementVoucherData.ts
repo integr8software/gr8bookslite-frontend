@@ -23,7 +23,7 @@ import { DisbursementVoucherStatuses } from "@gr8books/frontend/products/books/c
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { calculateAtcTreatmentAmounts, findEwtTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@gr8books/frontend/shared/utils/currency.util";
-import { parseFlexibleDate } from "@gr8books/frontend/shared/utils/date.util";
+import { parseFlexibleDate, todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { parseTaxPercent } from "@gr8books/frontend/shared/utils/percentage.util";
 import { isGeneratedAccountingEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import { isPaymentVoucherCopiedApvEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
@@ -861,7 +861,7 @@ function createDisbursementVoucherStatusHistoryEntry(
 }
 
 function createDisbursementVoucherHistoryDate(voucherDate: string, hour: number) {
-  const date = voucherDate || new Date().toISOString().slice(0, 10);
+  const date = voucherDate || todayDateValue();
 
   return `${date}T${hour.toString().padStart(2, "0")}:00:00.000Z`;
 }
@@ -882,10 +882,6 @@ function getDisbursementVoucherHistoryDescription(status: DisbursementVoucherSta
   if (status === DisbursementVoucherStatuses.Draft) return `${voucherNo} was restored to Draft.`;
 
   return `${voucherNo} was returned for approval.`;
-}
-
-function todayDateValue() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function createAutoDisbursementGeneratedRemarks(headerRemarks: string, expenseName: string, paymentMethod: string) {

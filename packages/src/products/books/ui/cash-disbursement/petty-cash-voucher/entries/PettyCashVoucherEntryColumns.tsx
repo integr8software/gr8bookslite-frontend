@@ -1,5 +1,6 @@
 import {
   calculatePettyCashVoucherItemTaxFields,
+  formatPettyCashVoucherAmount,
   getPettyCashVoucherSupplierAutoFill,
   PettyCashVoucherCashAccountCode,
   PettyCashVoucherCashAccountTitle,
@@ -370,7 +371,9 @@ export function createPettyCashVoucherAccountingColumns(
                   row.accountTitle.trim().toLowerCase() === PettyCashVoucherCashAccountTitle.toLowerCase() ||
                   row.accountTitle.trim().toLowerCase() === "cash on hand")
               ? ""
-            : (row[id] ?? "")
+            : id === "debit" || id === "credit"
+              ? formatPettyCashVoucherAmount(Number(row[id]))
+              : (row[id] ?? "")
         }
       />
     ),

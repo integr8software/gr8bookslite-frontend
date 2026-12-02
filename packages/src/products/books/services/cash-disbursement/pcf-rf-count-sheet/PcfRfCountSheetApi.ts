@@ -6,6 +6,7 @@ import {
   pcfRfCountSheetControllerDeleteV1,
   pcfRfCountSheetControllerFindAllV1,
   pcfRfCountSheetControllerFindDuplicatesV1,
+  pcfRfCountSheetControllerRetainExcessV1,
   pcfRfCountSheetControllerFindOneV1,
   pcfRfCountSheetControllerFindSourcesV1,
   pcfRfCountSheetControllerSuggestSheetNumberV1,
@@ -66,14 +67,19 @@ export async function updatePcfRfCountSheetStatus(id: string, status: UpdatePcfR
   return mapPcfRfCountSheetRecord(await pcfRfCountSheetControllerUpdateStatusV1(id, { status }));
 }
 
+/** Keeps recognized overage in the fund (authorized funding adjustment); 0 reverses it. Needs Fund Maintenance update permission. */
+export async function retainPcfRfCountSheetExcess(id: string, amount: number, remarks: string): Promise<PcfRfCountSheetRecord> {
+  return mapPcfRfCountSheetRecord(await pcfRfCountSheetControllerRetainExcessV1(id, { amount, ...(remarks.trim() ? { remarks: remarks.trim() } : {}) }));
+}
+
 /** Submitted sheets of the same fund type, custodian and date, for a warning. Saving is never blocked by them. */
 export async function fetchPcfRfCountSheetDuplicates(
   fundType: PcfRfCountSheetFundType,
-  custodianPartyId: string,
+  fundId: string,
   countDate: string,
   excludeId?: string,
 ): Promise<PcfRfCountSheetDuplicate[]> {
-  const response = await pcfRfCountSheetControllerFindDuplicatesV1({ fundType, custodianPartyId, countDate, ...(excludeId ? { excludeId } : {}) });
+  const response = await pcfRfCountSheetControllerFindDuplicatesV1({ fundType, fundId, countDate, ...(excludeId ? { excludeId } : {}) });
   return response.records;
 }
 
@@ -116,6 +122,8 @@ export async function fetchPcfRfCountSheetSources(
       amount: check.amount,
       status: check.status,
       isOnHand: false,
+      releasedAt: check.releasedAt ?? null,
+      priorOnHandCount: check.priorOnHandCount,
     })),
     vouchers: response.vouchers.map((voucher) => ({
       sourceModule: voucher.sourceModule,

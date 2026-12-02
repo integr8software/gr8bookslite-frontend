@@ -14,6 +14,8 @@ export function createFundDraft(record: Fund | undefined, baseCurrencyCode: stri
     fundAccountId: record?.fundAccount.id ?? "",
     fundAccountCode: record?.fundAccount.code ?? "",
     fundAccountTitle: record?.fundAccount.title ?? "",
+    cashOverShortAccountId: record?.cashOverShortAccount?.id ?? "",
+    cashOverShortAccountTitle: record?.cashOverShortAccount ? `${record.cashOverShortAccount.code} - ${record.cashOverShortAccount.title}` : "",
     projectId: record?.project?.id ?? "",
     projectName: record?.project?.name ?? "",
     currencyCode: record?.currencyCode ?? baseCurrencyCode,
@@ -47,4 +49,20 @@ export function isFundFundingLocked(record: Fund | undefined) {
 export function getFundVoucherAccountingTitle(accountingMethod: string | null | undefined, releaseJournal: { jeno: string; status: string } | null | undefined) {
   if (accountingMethod !== "FLUCTUATING") return "Accounting Entries (Memo Only)";
   return releaseJournal?.status === "Posted" ? `Accounting Entries · Posted (JE ${releaseJournal.jeno})` : "Accounting Entries (Preview · posts on Release Cash)";
+}
+
+/**
+ * Replenishment preview for a Fluctuating fund: expenses were posted at release, so paying the replenishment
+ * only restores the fund (Dr fund account / Cr cash), matching the payment journal. Imprest rows pass through.
+ */
+export function toFundReplenishmentAccountingRows<T extends { id: string; accountCode: string; accountTitle: string; debit: string; credit: string }>(
+  rows: T[],
+  fund: { accountingMethod?: string | null; fundAccount?: { code: string; title: string } | null } | undefined,
+): T[] {
+  const cashRow = rows.at(-1);
+  if (fund?.accountingMethod !== "FLUCTUATING" || !fund.fundAccount || !cashRow?.id.endsWith("-accounting-cash")) return rows;
+  return [
+    { ...cashRow, id: cashRow.id.replace(/-cash$/, "-fund"), accountCode: fund.fundAccount.code, accountTitle: fund.fundAccount.title, debit: cashRow.credit, credit: "0.00" },
+    cashRow,
+  ];
 }

@@ -21,3 +21,16 @@ export function useFundVoucherAccountingTitle({
   const selectedMethod = isEditable ? funds.find((fund) => fund.id === fundId)?.accountingMethod : undefined;
   return getFundVoucherAccountingTitle(selectedMethod ?? record?.fundAccountingMethod, record?.releaseJournal);
 }
+
+const AnyFundStatus = ["PENDING", "ACTIVE", "SUSPENDED", "FOR_CLOSURE", "CLOSED"] as const;
+
+/** A voucher's fund in any status, so a saved voucher still finds it. */
+export function useVoucherFund(classification: FundClassification, fundId: string) {
+  const { funds } = useFundOptions({ classification, statuses: [...AnyFundStatus] }, Boolean(fundId));
+  return funds.find((fund) => fund.id === fundId);
+}
+
+/** The fund account a PCV/RF credits (the backend posts the release to it). */
+export function useFundCreditAccount(classification: FundClassification, fundId: string) {
+  return useVoucherFund(classification, fundId)?.fundAccount;
+}

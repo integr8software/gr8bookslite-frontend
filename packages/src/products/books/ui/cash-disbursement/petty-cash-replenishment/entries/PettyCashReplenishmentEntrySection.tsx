@@ -6,6 +6,8 @@ import {
   createPettyCashReplenishmentAccountingRows,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { toFundReplenishmentAccountingRows } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundMaintenanceData";
+import { useVoucherFund } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundVoucherAccountingTitle";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { createEwtOptionsFromDefaultAccounts, createVatOptionsFromDefaultAccounts } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
@@ -190,9 +192,10 @@ export function PettyCashReplenishmentEntrySection({
     return Array.from(options.values());
   }, [page.values.entries, responsibilityCenterQuery.data]);
 
+  const fund = useVoucherFund("PETTY_CASH", page.values.fundId);
   const baseAccountingRows = useMemo(
     () =>
-      createPettyCashReplenishmentAccountingRows(
+      toFundReplenishmentAccountingRows(createPettyCashReplenishmentAccountingRows(
         page.values.entries,
         PettyCashReplenishmentCashAccountCode,
         PettyCashReplenishmentCashAccountTitle,
@@ -201,9 +204,10 @@ export function PettyCashReplenishmentEntrySection({
         ewtDefaultAccountOptions,
         page.values.partyCode,
         page.values.partyName,
-      ),
+      ), fund),
     [
       disbursementTypeOptions,
+      fund,
       ewtDefaultAccountOptions,
       page.values.entries,
       page.values.partyCode,

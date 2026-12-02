@@ -68,6 +68,7 @@ export function FundMaintenanceDrawer({
           classification: values.classification,
           fundName: values.fundName,
           fundAccountId: values.fundAccountId,
+          cashOverShortAccountId: values.cashOverShortAccountId || null,
           // Optional and editable after funding; an empty string clears it.
           projectId: values.projectId,
           remarks: values.remarks,

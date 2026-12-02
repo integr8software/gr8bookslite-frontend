@@ -12,6 +12,7 @@ import type {
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import { calculateAtcTreatmentAmounts } from "@gr8books/frontend/shared/data/tax/TaxData";
+import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
 import type { ApprovalTransactionHistoryEvent } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
@@ -246,7 +247,7 @@ export function createJournalVoucherInitialFormValues(): JournalVoucherFormValue
   return {
     transactionNo: "",
     attachments: [],
-    documentDate: new Date().toISOString().slice(0, 10),
+    documentDate: todayDateValue(),
     remarks: "",
     projectCode: "",
     projectName: "",

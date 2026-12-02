@@ -1042,12 +1042,19 @@ export function useJournalVoucherFormPage() {
     const submitValues = { ...displayValues, status };
     setIsSaveSubmitted(true);
 
+    let savedRecord: Awaited<ReturnType<typeof addRecord>>;
     try {
-      let savedRecord = mode === "edit" && existingRecord
+      savedRecord = mode === "edit" && existingRecord
         ? await updateRecord(updateJournalVoucherFromForm(existingRecord, submitValues))
         : await addRecord(createJournalVoucherFromForm(submitValues));
-      draft.clearDraft();
-      setSaveConfirmation(null);
+    } catch {
+      // The mutation displays the API error and keeps the form available.
+      setIsSaveSubmitted(false);
+      return;
+    }
+    draft.clearDraft();
+    setSaveConfirmation(null);
+    try {
       if (savedRecord.status === "For Approval") {
         // The saving user who is the current approver records that approval now.
         const ownApproval = await ApproveOwnApprovalStep({ moduleCode: "JV", referenceId: savedRecord.id, amount: totals.totalDebit, branchUnitId: activeBranchId });
@@ -1072,9 +1079,10 @@ export function useJournalVoucherFormPage() {
           router.push(viewHref);
         }
       }
-    } catch {
-      // The mutation displays the API error and keeps the form available.
-      setIsSaveSubmitted(false);
+    } catch (error) {
+      // The voucher is already saved: never re-enable Save on the Add page (a second click would create a duplicate).
+      toast.error(getApiErrorMessage(error, "Journal Voucher saved, but the next step failed."));
+      router.push(`${JournalVoucherHref}/view/${savedRecord.id}`);
     }
   }
 
@@ -1147,15 +1155,29 @@ export function useJournalVoucherFormPage() {
     fundCopyFrom,
     countSheetCopyRecords: fundCopyFrom.settlements.map(({ sheet, fund }) => {
       const amount = getCountSettlementAmounts(sheet).unresolved;
+      // An overage is recognized against the fund's Cash Over and Short account (decision 2026-12-02).
+      const missingOverShort = sheet.countResult === "OVERAGE" && !fund.cashOverShortAccount;
       return { id: sheet.id, source: FundSettlementCopySource, sourceNo: sheet.sheetNo, partyName: fund.custodian.name,
-        currency: fund.currencyCode, amount: amount.toFixed(2), disabled: amount <= 0, disabledReason: "The variance is already allocated to settlement documents." };
+        currency: fund.currencyCode, amount: amount.toFixed(2), disabled: amount <= 0 || missingOverShort,
+        disabledReason: missingOverShort ? `Set the Cash Over and Short account of fund ${fund.fundCode} first.` : "The variance is already allocated to settlement documents." };
     }),
+    // The fund line of a count sheet settlement is system-made: editing its account would drop the fund side of the entry.
+    isCountSheetFundDetail: (detail: { accountCode?: string | null }) => {
+      if (!values.pcfRfCountSheetId) return false;
+      const fundAccountCode = fundCopyFrom.settlements.find(({ sheet }) => sheet.id === values.pcfRfCountSheetId)?.fund.fundAccount.code;
+      return Boolean(fundAccountCode) && detail.accountCode === fundAccountCode;
+    },
     copyFromCountSheet: (ids: string[]) => {
       const candidate = fundCopyFrom.settlements.find(({ sheet }) => sheet.id === ids[0]);
       if (!candidate || ids.length !== 1) return;
       const { sheet, fund } = candidate;
       const amount = getCountSettlementAmounts(sheet).unresolved;
       if (amount <= 0) return;
+      const overShort = sheet.countResult === "OVERAGE" ? fund.cashOverShortAccount : null;
+      if (sheet.countResult === "OVERAGE" && !overShort) {
+        toast.error(`Set the Cash Over and Short account of fund ${fund.fundCode} first.`);
+        return;
+      }
       if (mode === "add") draft.suspend();
       setValues((current) => syncJournalVoucherWithGeneratedTaxLines({ ...current,
         pcfRfCountSheetId: sheet.id, cvId: null, dvId: null, currencyType: fund.currencyCode,
@@ -1165,7 +1187,14 @@ export function useJournalVoucherFormPage() {
           particulars: `Settlement of ${sheet.sheetNo}`, referenceNo: sheet.sheetNo,
           partyCode: fund.custodian.code, partyName: fund.custodian.name, responsibilityCenter: fund.responsibilityCenter.name,
           debit: sheet.countResult === "OVERAGE" ? amount : 0, credit: sheet.countResult === "SHORTAGE" ? amount : 0,
-          grossAmount: amount, netPayableAmount: amount, vatType: "", atc: "", vatPercent: 0, atcPercent: 0 }), createJournalVoucherDetail()],
+          grossAmount: amount, netPayableAmount: amount, vatType: "", atc: "", vatPercent: 0, atcPercent: 0 }),
+          // Overage: Cr Cash Over and Short is prefilled; a shortage write-off account is the user's choice.
+          overShort
+            ? createJournalVoucherDetail({ accountCode: overShort.code, accountTitle: overShort.title, maintenanceTypeSource: "COLLECTION", atcTreatment: "None",
+                particulars: `Overage of ${sheet.sheetNo}`, referenceNo: sheet.sheetNo, partyCode: fund.custodian.code, partyName: fund.custodian.name,
+                responsibilityCenter: fund.responsibilityCenter.name, debit: 0, credit: amount, grossAmount: amount, netPayableAmount: amount,
+                vatType: "", atc: "", vatPercent: 0, atcPercent: 0 })
+            : createJournalVoucherDetail()],
         lines: [],
       }, taxAccountingContext, true));
     },

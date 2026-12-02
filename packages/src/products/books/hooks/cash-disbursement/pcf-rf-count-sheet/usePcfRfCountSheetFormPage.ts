@@ -123,7 +123,6 @@ export function usePcfRfCountSheetFormPage() {
   }, [isEdit, sheetNumberQuery.data, suggestedSheetNo]);
 
   // An editable sheet always shows the live pull at the Date and Time of Count; the server pulls again on save.
-  const custodianPartyId = values.custodianPartyId;
   const isLive = !isReadOnlyRecord && Boolean(values.fundId && values.countDate && values.countTime);
   const sourcesQuery = useQuery({
     queryKey: PcfRfCountSheetQueryKeys.sources(values.fundId, values.countDate, values.countTime),
@@ -143,11 +142,11 @@ export function usePcfRfCountSheetFormPage() {
   const settlementAdjustmentAmount = isLive ? (sourcesQuery.data?.settlementAdjustmentAmount ?? 0) : (values.settlementAdjustmentAmount ?? 0);
   const authorizedFundAmount = isLive ? (sourcesQuery.data?.authorizedAmount ?? 0) : values.authorizedFundAmount;
 
-  // Warning only: another submitted count of the same fund type and custodian on the same date.
+  // Warning only: another submitted count of the same fund on the same date (a custodian can hold several funds).
   const duplicatesQuery = useQuery({
-    queryKey: PcfRfCountSheetQueryKeys.duplicates(values.fundType, custodianPartyId, values.countDate, values.id),
-    queryFn: () => fetchPcfRfCountSheetDuplicates(values.fundType, custodianPartyId, values.countDate, values.id),
-    enabled: Boolean(custodianPartyId && values.countDate) && !isReadOnlyRecord,
+    queryKey: PcfRfCountSheetQueryKeys.duplicates(values.fundType, values.fundId, values.countDate, values.id),
+    queryFn: () => fetchPcfRfCountSheetDuplicates(values.fundType, values.fundId, values.countDate, values.id),
+    enabled: Boolean(values.fundId && values.countDate) && !isReadOnlyRecord,
   });
   const duplicates = useMemo(() => duplicatesQuery.data ?? [], [duplicatesQuery.data]);
 
@@ -219,7 +218,12 @@ export function usePcfRfCountSheetFormPage() {
   const toggleCheckOnHand = useCallback((key: string) => {
     setValues((current) => {
       const has = current.onHandCheckKeys.some((item) => item.toUpperCase() === key.toUpperCase());
-      return { ...current, onHandCheckKeys: has ? current.onHandCheckKeys.filter((item) => item.toUpperCase() !== key.toUpperCase()) : [...current.onHandCheckKeys, key] };
+      // A changed selection needs a fresh confirmation that the checks are physically held.
+      return {
+        ...current,
+        onHandChecksConfirmed: false,
+        onHandCheckKeys: has ? current.onHandCheckKeys.filter((item) => item.toUpperCase() !== key.toUpperCase()) : [...current.onHandCheckKeys, key],
+      };
     });
   }, []);
 

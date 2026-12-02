@@ -58,8 +58,8 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
     amount: getJournalVoucherEnteredAmount(detail),
     id: detail.id ?? `${detail.source}:${detail.voucherNo}:${index}`,
     transactionDetail: maintenanceTypes.find((type) => type.id === detail.maintenanceTypeId && type.source === detail.maintenanceTypeSource)?.name || detail.maintenanceTypeName ||
-      (detail.source !== "JV" ? detail.accountTitle || resolveJournalVoucherCopiedDisbursementType({ accountCode: detail.accountCode }, maintenanceTypes)?.name || "" : ""),
-  })), [details, maintenanceTypes]);
+      (detail.source !== "JV" || page.isCountSheetFundDetail(detail) ? detail.accountTitle || resolveJournalVoucherCopiedDisbursementType({ accountCode: detail.accountCode }, maintenanceTypes)?.name || "" : ""),
+  })), [details, maintenanceTypes, page]);
   // Cash Advance liquidation records expenses, so only Disbursement Types are offered there.
   const transactionDetailOptions = useMemo<AppAdvancedDropdownOption[]>(() => maintenanceTypes
     .filter((type) => !isCashAdvanceProcess || type.source === "DISBURSEMENT")
@@ -103,9 +103,9 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
           dialogTitle="Particulars" placeholder="" textareaId={`${context.fieldId}-dialog`} onChange={(value) => page.updateDetail(row.id, { particulars: value })} />;
         // Amount is what the user enters; Gross Amount is computed from it by the WHT treatment.
         // updateDetail treats a grossAmount patch as the entered amount and recalculates the line.
-        if (id === "amount") return <ModuleDataEntryMoneyCell readOnly={page.isReadonly} allowNegative id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={getJournalVoucherEnteredAmount(row)} onChange={(value) => page.updateDetail(row.id, { grossAmount: parseMoneyNumberInput(value) })} />;
+        if (id === "amount") return <ModuleDataEntryMoneyCell readOnly={page.isReadonly || page.isCountSheetFundDetail(row)} allowNegative id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={getJournalVoucherEnteredAmount(row)} onChange={(value) => page.updateDetail(row.id, { grossAmount: parseMoneyNumberInput(value) })} />;
         if (id === "grossAmount") return <ModuleDataEntryReadonlyCell align="right" value={formatJournalVoucherAmount(Number(row.grossAmount ?? 0))} />;
-        if (!page.isReadonly && row.source === "JV") {
+        if (!page.isReadonly && row.source === "JV" && !page.isCountSheetFundDetail(row)) {
           const inputClass = "h-8 w-full min-w-0 bg-transparent px-2 text-sm outline-none focus:bg-white focus:ring-1 focus:ring-[#09265b]";
           if (id === "partyName" || id === "responsibilityCenter") return (
             <ModuleDataEntryDropdownCell
@@ -193,7 +193,7 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
       columnOptions={availableColumns.map((id) => ({ id, label: columnLabel(id), width: preferences.columnWidths[id], widthMode: "fixed", isHideable: !protectedColumns.has(id), isVisible: preferences.visibleColumnIds.includes(id) }))}
       rows={rows}
       isReadonly={page.isReadonly}
-      isRowReadonly={(row) => row.source !== "JV"}
+      isRowReadonly={(row) => row.source !== "JV" || page.isCountSheetFundDetail(row)}
       canConfigureColumnsWhenReadonly
       isDraggable={false}
       summaryRowHeader="Total"

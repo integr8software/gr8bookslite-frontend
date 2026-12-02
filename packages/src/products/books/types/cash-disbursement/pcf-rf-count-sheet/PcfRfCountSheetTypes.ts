@@ -36,6 +36,10 @@ export type PcfRfCountSheetCheckItem = {
   /** At the count cutoff: an unreleased check is shown only; a released one counts when it is on hand. */
   status: PcfRfCheckStatus | null;
   isOnHand: boolean;
+  /** Live pull only: when the check was released to the custodian. */
+  releasedAt?: string | null;
+  /** Live pull only: earlier approved counts that already reported this check on hand. */
+  priorOnHandCount?: number;
 };
 
 export type PcfRfCheckStatus = "UNRELEASED" | "RELEASED";
@@ -81,6 +85,15 @@ export type PcfRfCountSheetRecord = {
   settlementStatus: PcfRfSettlementStatus;
   settledAmount: number;
   settlementDocuments: PcfRfSettlementDocument[];
+  /** Posted documents in the opposite direction: shortage recovered or overage excess returned. */
+  restoredAmount: number;
+  /** Recognized overage kept in the fund by an authorized funding adjustment. */
+  retainedAmount: number;
+  /** Recognized overage neither returned nor retained (excess pending disposition). */
+  remainingExcessAmount: number;
+  retainedAt: string | null;
+  retainedBy: string | null;
+  retentionRemarks: string | null;
   custodianPartyId: string | null;
   /** Custodian code and name as saved on the sheet. */
   custodianCodeSnapshot: string | null;
@@ -135,6 +148,8 @@ export type PcfRfCountSheetFormValues = {
   incomingCustodianName: string;
   /** Released checks the counter found on hand (`dvId:checkNo`). */
   onHandCheckKeys: string[];
+  /** The counter confirms the checks marked on hand are physically held (needed to submit with checks on hand). */
+  onHandChecksConfirmed?: boolean;
   custodianPartyId: string;
   custodianCodeSnapshot: string;
   custodianNameSnapshot: string;
@@ -216,7 +231,7 @@ export type PcfRfCountSheetReportData = {
   remarks: string;
   /** Section A rows (the Customized Reports table). */
   items: Array<{ denomination: string; denominationType: string; quantity: string; amount: string }>;
-  checks: Array<{ checkDate: string; dvNo: string; bankName: string; checkNo: string; payee: string; amount: string }>;
+  checks: Array<{ checkDate: string; dvNo: string; bankName: string; checkNo: string; payee: string; status: string; amount: string }>;
   vouchers: Array<{ voucherNo: string; date: string; payee: string; particulars: string; amount: string }>;
   outstandingSectionTitle: string;
   voucherNumberLabel: string;

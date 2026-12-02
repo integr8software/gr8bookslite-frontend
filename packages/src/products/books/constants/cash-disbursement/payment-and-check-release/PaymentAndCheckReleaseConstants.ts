@@ -13,7 +13,7 @@ export const PaymentAndCheckReleaseStatusOptions = [
   { label: "All statuses", value: "all" },
   { label: "Unreleased", value: "UNRELEASED" },
   { label: "Released", value: "RELEASED" },
-  { label: "Cleared", value: "CLEARED" },
+  { label: "Cleared / Encashed", value: "CLEARED" },
   { label: "Cancelled", value: "CANCELLED" },
 ];
 

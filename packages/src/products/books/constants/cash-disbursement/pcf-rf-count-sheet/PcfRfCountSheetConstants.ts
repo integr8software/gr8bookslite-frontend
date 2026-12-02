@@ -70,8 +70,6 @@ export const PcfRfCountSheetActionCopy: Record<
   disapprove: { label: "Disapprove", title: "Disapprove this count sheet?", description: "The preparer can correct and resubmit a disapproved sheet.", tone: "danger" },
 };
 
-/** Time of Count on a new sheet (24-hour HH:mm, shown as 8:00 AM); matches the database default. */
-export const PcfRfCountSheetDefaultCountTime = "08:00";
 
 export const PcfRfCountSheetVoucherLabels: Record<PcfRfCountSheetFundType, { section: string; number: string; total: string; less: string; actual: string; empty: string }> = {
   PETTY_CASH: {
@@ -121,6 +119,8 @@ export const PcfRfCountSheetTableColumns: ColumnDef<PcfRfCountSheetRecord>[] = [
   // Sorts by date, then time (countDate is YYYY-MM-DD and countTime HH:mm, so the text sorts chronologically).
   { id: "countDate", accessorFn: (record) => `${record.countDate} ${record.countTime}`, header: "Date and Time", size: 170, meta: { label: "Date and Time" } },
   { accessorKey: "fundType", header: "Fund Type", size: 125, meta: { label: "Fund Type" } },
+  // One custodian can hold several funds, so the list shows which fund was counted.
+  { id: "fund", accessorFn: (record) => [record.fundCode, record.fundName].filter(Boolean).join(" - "), header: "Fund", size: 200, meta: { label: "Fund" } },
   { accessorKey: "custodianNameSnapshot", header: "Custodian Name", size: 160, meta: { label: "Custodian Name" } },
   { accessorKey: "responsibilityCenterName", header: "Responsibility Center", size: 180, meta: { label: "Responsibility Center" } },
   { accessorKey: "totalCashOnHand", header: "Cash", size: 115, meta: { label: "Cash", className: "text-right" } },
@@ -152,12 +152,13 @@ export const PcfRfCountSheetColumnWidths: Record<string, string> = Object.fromEn
 export const PcfRfCountSheetDefaultColumnOrder = PcfRfCountSheetTableColumns.map((column) =>
   column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""),
 );
-/** Default list columns: Sheet No., Date and Time, Fund Type, Custodian, Actual Fund, Status and Actions. */
+/** Default list columns: Sheet No., Date and Time, Fund Type, Fund, Custodian, Actual Fund, Status and Actions. */
 export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
   settlementStatus: true,
   sheetNo: true,
   countDate: true,
   fundType: true,
+  fund: true,
   custodianNameSnapshot: true,
   responsibilityCenterName: false,
   totalCashOnHand: false,

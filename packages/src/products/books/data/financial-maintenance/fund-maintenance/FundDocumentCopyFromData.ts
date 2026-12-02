@@ -27,24 +27,57 @@ export function getCountSettlementAmounts(sheet: PcfRfCountSheetRecord) {
   const resolving = sheet.settlementDocuments.reduce((sum, doc) => sum + Math.max(0, direction * doc.amount), 0);
   const restored = sheet.settlementDocuments.reduce((sum, doc) => sum + Math.max(0, -direction * doc.amount), 0);
   const postedResolved = sheet.settlementDocuments.filter((doc) => doc.status === "POSTED").reduce((sum, doc) => sum + Math.max(0, direction * doc.amount), 0);
+  // Retained excess joined the allocation, so it can no longer be returned (decision 2026-12-02).
+  const retained = sheet.countResult === "OVERAGE" ? sheet.retainedAmount ?? 0 : 0;
   return {
     unresolved: roundCurrency(Math.max(0, Math.abs(sheet.overShortAmount) - resolving)),
-    restorable: roundCurrency(Math.max(0, postedResolved - restored)),
+    restorable: roundCurrency(Math.max(0, postedResolved - restored - retained)),
   };
 }
 
-export function buildFundSettlementReceiptCopyRecord(sheet: PcfRfCountSheetRecord, fund: FundReference): OfficialReceiptCopyFromRecord {
+/**
+ * Receipts copied from a count sheet (decision 2026-12-02):
+ * - Overage recognition: Dr Fund / Cr the fund's Cash Over and Short account.
+ * - Shortage recovery (after a posted write-off): Dr Fund / Cr the write-off account, picked by the user.
+ * - Excess return (after a posted recognition): Dr the receiving cash or bank / Cr Fund.
+ */
+export function buildFundSettlementReceiptCopyRecords(sheet: PcfRfCountSheetRecord, fund: FundReference): OfficialReceiptCopyFromRecord[] {
   const amounts = getCountSettlementAmounts(sheet);
-  // A receipt debits the fund: recognize an overage or restore a previously written-off shortage.
-  const amount = sheet.countResult === "SHORTAGE" ? amounts.restorable : amounts.unresolved;
-  return {
-    id: `fund-settlement:${sheet.id}`, source: FundSettlementCopySource, sourceNo: sheet.sheetNo,
-    fundId: null, fundReturnPurpose: null, pcfRfCountSheetId: sheet.id,
-    partyName: fund.custodian.name, partyCode: fund.custodian.code, currency: fund.currencyCode,
-    settlementAccountCode: fund.fundAccount.code, settlementAccountTitle: fund.fundAccount.title,
-    accountId: "", accountCode: "", accountTitle: "", amount: amount.toFixed(2),
-    responsibilityCenter: fund.responsibilityCenter.name,
-    remarks: `Settlement of ${sheet.sheetNo}; select the balancing collection account.`,
-    disabled: amount <= 0, disabledReason: amount <= 0 ? "No receipt amount remains; use a JV to record a shortage write-off first." : undefined,
+  const common = {
+    source: FundSettlementCopySource, sourceNo: sheet.sheetNo, fundId: null, fundReturnPurpose: null, pcfRfCountSheetId: sheet.id,
+    partyName: fund.custodian.name, partyCode: fund.custodian.code, currency: fund.currencyCode, responsibilityCenter: fund.responsibilityCenter.name,
   };
+  if (sheet.countResult === "SHORTAGE") {
+    const amount = amounts.restorable;
+    return [{
+      ...common, id: `fund-settlement:${sheet.id}`,
+      settlementAccountCode: fund.fundAccount.code, settlementAccountTitle: fund.fundAccount.title,
+      accountId: "", accountCode: "", accountTitle: "", amount: amount.toFixed(2),
+      remarks: `Shortage recovery of ${sheet.sheetNo}; select the account the shortage was written off to.`,
+      disabled: amount <= 0,
+      disabledReason: amount <= 0 ? "Nothing to recover: post the shortage write-off (JV) first, or the written-off amount is already recovered." : undefined,
+    }];
+  }
+  const overShort = fund.cashOverShortAccount;
+  const recognize = amounts.unresolved;
+  const returnable = amounts.restorable;
+  return [
+    {
+      ...common, id: `fund-settlement:${sheet.id}`,
+      settlementAccountCode: fund.fundAccount.code, settlementAccountTitle: fund.fundAccount.title,
+      accountId: overShort?.id ?? "", accountCode: overShort?.code ?? "", accountTitle: overShort?.title ?? "", amount: recognize.toFixed(2),
+      remarks: `Overage recognition of ${sheet.sheetNo}.`,
+      disabled: recognize <= 0 || !overShort,
+      disabledReason: !overShort
+        ? `Set the Cash Over and Short account of fund ${fund.fundCode} first.`
+        : recognize <= 0 ? "The overage is already recognized." : undefined,
+    },
+    {
+      ...common, id: `fund-excess-return:${sheet.id}`, sourceNo: `${sheet.sheetNo} (Return)`,
+      accountId: fund.fundAccount.id, accountCode: fund.fundAccount.code, accountTitle: fund.fundAccount.title, amount: returnable.toFixed(2),
+      remarks: `Return of excess cash of ${sheet.sheetNo} to the company.`,
+      disabled: returnable <= 0,
+      disabledReason: returnable <= 0 ? "No recognized excess remains to return: post the recognition first, or it is already returned or retained." : undefined,
+    },
+  ];
 }

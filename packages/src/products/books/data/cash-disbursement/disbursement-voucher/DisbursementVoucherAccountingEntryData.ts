@@ -169,7 +169,12 @@ export function isGeneratedEwtEntry(entry: DisbursementLineEntry) {
 }
 
 export function isGeneratedAccountingEntry(entry: DisbursementLineEntry) {
-  return isPaymentCreditEntry(entry) || isGeneratedVatEntry(entry) || isGeneratedEwtEntry(entry);
+  return isPaymentCreditEntry(entry) || isGeneratedVatEntry(entry) || isGeneratedEwtEntry(entry) || isSavedCreditOnlyEntry(entry);
+}
+
+/** A saved voucher reloads its payment credit line with a database id; a credit-only line is never a disbursement detail. */
+function isSavedCreditOnlyEntry(entry: DisbursementLineEntry) {
+  return Number(entry.credit || 0) > 0 && Number(entry.debit || 0) <= 0;
 }
 
 export function shouldSyncDisbursementEntryParty(entry: DisbursementLineEntry, previousPartyCode: string, previousPartyName: string) {

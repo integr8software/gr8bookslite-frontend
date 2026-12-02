@@ -12,6 +12,7 @@ import {
 import { applyFundCustodian } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundMaintenanceData";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { useFundAccountTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundAccountTitle";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import { useProjectMaintenanceLookup, useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
@@ -52,6 +53,14 @@ export function FundMaintenanceFields({
   const centers = useResponsibilityCenterLookup({ status: "ACTIVE" }, { enabled: !isLocked });
   const fundAccount = useFundAccountTitle({ draft, setDraft, isReadonly });
   const projects = useProjectMaintenanceLookup();
+  // Over and short is income or loss: only revenue and expense posting accounts qualify (the backend checks too).
+  const revenueAccounts = usePostingAccountLookup({ accountType: "REVENUE" }, { enabled: !isReadonly });
+  const expenseAccounts = usePostingAccountLookup({ accountType: "EXPENSE" }, { enabled: !isReadonly });
+  const cashOverShortOptions = withSavedOption(
+    [...(revenueAccounts.data ?? []), ...(expenseAccounts.data ?? [])].map((account) => ({ value: account.accountId, name: account.accountTitle, label: account.accountCode })),
+    draft.cashOverShortAccountId ?? "",
+    draft.cashOverShortAccountTitle ?? "",
+  );
   const currency = useTransactionCurrency();
   const partyStore = usePartyManagementStore();
   const canAddCenter = useResponsibilityCenterStore((state) => state.permissions.canCreate);
@@ -180,6 +189,21 @@ export function FundMaintenanceFields({
       </FormField>
       <FormField label="Fund Account Code">
         <input value={draft.fundAccountCode ?? ""} placeholder="Auto-filled from Fund Account Title" readOnly />
+      </FormField>
+      <FormField label="Cash Over and Short Account">
+        <AppAdvancedDropdown
+          readOnly={isReadonly}
+          value={draft.cashOverShortAccountId ?? ""}
+          options={cashOverShortOptions}
+          placeholder="Select the account credited by a recognized overage"
+          searchPlaceholder="Search account title or code"
+          emptyMessage={revenueAccounts.isError || expenseAccounts.isError ? "Unable to load accounts." : "No revenue or expense posting accounts found."}
+          onChange={(value) => {
+            const id = String(value || "");
+            const option = cashOverShortOptions.find((item) => item.value === id);
+            setDraft((current) => ({ ...current, cashOverShortAccountId: id, cashOverShortAccountTitle: option ? `${option.label ?? ""} - ${option.name}` : "" }));
+          }}
+        />
       </FormField>
       <FormField label="Project Name">
         <AppAdvancedDropdown

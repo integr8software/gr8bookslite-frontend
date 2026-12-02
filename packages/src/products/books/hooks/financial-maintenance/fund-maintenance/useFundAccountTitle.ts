@@ -32,7 +32,8 @@ export function useFundAccountTitle({ draft, setDraft, isReadonly }: {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const accounts = usePostingAccountLookup({}, { enabled: !isReadonly });
+  // A fund holds cash, so only asset accounts qualify (the backend rejects any other type).
+  const accounts = usePostingAccountLookup({ accountType: "ASSET" }, { enabled: !isReadonly });
   // The full tree is only needed to pick a parent in the Add Account Title drawer.
   const accountTree = useQuery({
     queryKey: ChartsOfAccountsQueryKeys.tree(companyId),
@@ -68,7 +69,7 @@ export function useFundAccountTitle({ draft, setDraft, isReadonly }: {
       const refreshed = await accounts.refetch();
       const account = refreshed.data?.find((item) => item.accountId === saved.id);
       if (!account) {
-        toast.error("Account saved, but only active posting accounts can be used as the Fund Account Title.");
+        toast.error("Account saved, but only active posting asset accounts can be used as the Fund Account Title.");
         return;
       }
       setDraft((current) => ({

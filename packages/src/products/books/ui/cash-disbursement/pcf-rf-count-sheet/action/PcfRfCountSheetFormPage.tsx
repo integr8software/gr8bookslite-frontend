@@ -122,7 +122,7 @@ export function PcfRfCountSheetFormPage() {
         <div role="status" className="flex items-start gap-2 rounded-lg border border-citron/60 bg-citron/15 px-4 py-3 text-sm text-darknavy">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
-            This fund&apos;s custodian already has a submitted {fundLabel.toLowerCase()} count on this date:{" "}
+            This fund already has a submitted {fundLabel.toLowerCase()} count on this date:{" "}
             {page.duplicates.map((duplicate, index) => (
               <span key={duplicate.id}>
                 {index > 0 ? ", " : ""}
@@ -248,8 +248,20 @@ export function PcfRfCountSheetFormPage() {
             error={page.sources.checksError}
             isLoading={page.sources.isFetching}
             emptyText={values.fundId ? undefined : "Select the fund to pull its checks."}
+            countDate={values.countDate}
             onToggleOnHand={page.toggleCheckOnHand}
           />
+          {values.onHandCheckKeys.length > 0 ? (
+            <label className="flex items-start gap-2 border-t border-darknavy/10 bg-citron/10 px-3 py-2 text-sm text-darknavy">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={Boolean(values.onHandChecksConfirmed)}
+                onChange={(event) => page.setField("onHandChecksConfirmed", event.target.checked)}
+              />
+              <span>I confirm each check marked on hand is physically held by the custodian and has not been encashed. *</span>
+            </label>
+          ) : null}
         </TransactionSection>
       </div>
 
@@ -305,8 +317,8 @@ export function PcfRfCountSheetFormPage() {
 
       <AppDialog
         isOpen={page.isDuplicateConfirmOpen}
-        title="Save another count for this custodian?"
-        description={`${values.custodianNameSnapshot || "This custodian"} already has ${page.duplicates.length === 1 ? "a submitted count" : `${page.duplicates.length} submitted counts`} on this date (${page.duplicates
+        title="Save another count for this fund?"
+        description={`${[values.fundCode, values.fundName].filter(Boolean).join(" ") || "This fund"} already has ${page.duplicates.length === 1 ? "a submitted count" : `${page.duplicates.length} submitted counts`} on this date (${page.duplicates
           .map((duplicate) => duplicate.sheetNo)
           .join(", ")}). Save this count as well?`}
         confirmLabel="Save"

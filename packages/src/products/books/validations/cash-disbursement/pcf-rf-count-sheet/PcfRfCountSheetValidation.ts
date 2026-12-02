@@ -59,6 +59,10 @@ export function validatePcfRfCountSheetForm(
     const message = "Select the incoming custodian for the turnover count.";
     return { success: false, errors: { incomingCustodianPartyId: message }, message };
   }
+  // Decision 2026-12-02: a check counts only when the counter confirms it is physically held (the server checks too).
+  if (result.success && status !== "DRAFT" && values.onHandCheckKeys.length > 0 && !values.onHandChecksConfirmed) {
+    return { success: false, errors: {}, message: "Confirm that the checks marked on hand are physically held." };
+  }
   if (result.success) return { success: true };
   const errors: PcfRfCountSheetFormErrors = {};
   for (const issue of result.error.issues) {
@@ -66,4 +70,14 @@ export function validatePcfRfCountSheetForm(
     if (ValidatedFields.has(field) && !errors[field]) errors[field] = issue.message;
   }
   return { success: false, errors, message: result.error.issues[0]?.message ?? "Check the count sheet details." };
+}
+
+/** Excess kept in the fund: a total from 0 (reverses the retention) up to the recognized excess not returned. */
+export function validatePcfRfExcessRetention(amount: string, maxAmount: number): { success: true; amount: number } | { success: false; message: string } {
+  const result = z.coerce
+    .number({ message: "Enter the amount to keep in the fund." })
+    .min(0, "The amount cannot be negative.")
+    .max(maxAmount, `Only ${maxAmount.toFixed(2)} of the recognized excess can be kept.`)
+    .safeParse(amount.trim() === "" ? Number.NaN : amount);
+  return result.success ? { success: true, amount: Math.round(result.data * 100) / 100 } : { success: false, message: result.error.issues[0]?.message ?? "Check the amount." };
 }

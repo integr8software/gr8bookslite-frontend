@@ -9,7 +9,7 @@ import {
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { useRevolvingFundEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundEntryLookups";
 import type { RevolvingFundEntrySectionProps } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
-import { useFundVoucherAccountingTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundVoucherAccountingTitle";
+import { useFundCreditAccount, useFundVoucherAccountingTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundVoucherAccountingTitle";
 import { RevolvingFundAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundAccountingEntryTable";
 import { RevolvingFundDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundDetailEntryTable";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
@@ -27,6 +27,7 @@ export function RevolvingFundEntrySection({
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
+  const fundAccount = useFundCreditAccount("REVOLVING_FUND", page.values.fundId);
   const accountingTitle = useFundVoucherAccountingTitle({
     classification: "REVOLVING_FUND",
     fundId: page.values.fundId,
@@ -57,8 +58,8 @@ export function RevolvingFundEntrySection({
     () =>
       createRevolvingFundAccountingRows(
         page.values.items,
-        page.values.accountCode || RevolvingFundCashAccountCode,
-        page.values.accountTitle || RevolvingFundCashAccountTitle,
+        fundAccount?.code || page.values.accountCode || RevolvingFundCashAccountCode,
+        fundAccount?.title || page.values.accountTitle || RevolvingFundCashAccountTitle,
         disbursementTypeOptions,
         vatDefaultAccountOptions,
         ewtDefaultAccountOptions,
@@ -67,6 +68,7 @@ export function RevolvingFundEntrySection({
         page.values.partyName,
       ),
     [
+      fundAccount,
       page.values.accountCode,
       page.values.accountTitle,
       page.values.items,

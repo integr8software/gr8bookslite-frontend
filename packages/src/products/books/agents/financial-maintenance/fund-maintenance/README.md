@@ -37,10 +37,10 @@ The view drawer includes Balance, History, Custodian History and Count Sheets. H
 
 - A Pending fund opens on the **Fund Setup** tab (`FundOpeningPanel`, `useFundOpening`). **New Fund** is unchanged: an establishment CV/DV through Copy From → Fund. **Existing Fund** records an opening: cutoff (Asia/Manila), authorized allocation, actual cash, adopted app vouchers (picker from `GET :id/opening/candidates`) and historical vouchers. Historical vouchers need a number, date, supplier, remaining amount and evidence; gross/VAT/EWT/net are evidence only.
 - Save Draft validates fields (`FundOpeningValidation`). Submit also requires cash + outstanding = allocation exactly, compared in centavos. The server re-checks everything. The panel shows the totals and a Balanced/difference indicator, plus the no-checks-on-hand limitation.
-- Approval follows Approval Management (`FOPN`). Approve/Disapprove buttons appear only when the current approval transaction allows the user (`canUpdateStatus`); there is no direct activation. Recall (FOR_APPROVAL) and Cancel Opening (reason required once approved) call `PATCH :id/opening/status`. Errors show the backend message.
+- Approval follows the Fund Maintenance (`FUND`) rules in Approval Management; the separate `FOPN` module was removed (2026-12-02). Approve/Disapprove buttons appear only when the current approval transaction allows the user (`canUpdateStatus`); there is no direct activation. Recall (FOR_APPROVAL) and Cancel Opening (reason required once approved) call `PATCH :id/opening/status`. Errors show the backend message.
 - PCV/RF opening vouchers show an "Opening" badge instead of Release Cash / Undo Release.
 - CV/DV Copy From PCR/RFR: a line without a disbursement type that carries a stored account (a historical opening line, charged to the fund account by the server) debits that account with no tax (`getHistoricalReplenishmentAccount`).
-- The approval inbox lists `FOPN` openings without a source link; there is no `/view` route for a fund.
+- The approval inbox lists fund openings (module `FUND`) without a source link; there is no `/view` route for a fund.
 - No frontend test files; verified with `npx tsc --noEmit` and ESLint on the changed files.
 
 ## Accounting method (decision 2026-12-01)

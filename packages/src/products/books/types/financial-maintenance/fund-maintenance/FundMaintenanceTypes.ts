@@ -23,6 +23,9 @@ export type FundDraft = {
   fundAccountId: string;
   fundAccountCode: string;
   fundAccountTitle: string;
+  /** Credited when a count sheet overage is recognized (Dr Fund / Cr Cash Over and Short). */
+  cashOverShortAccountId?: string;
+  cashOverShortAccountTitle?: string;
   projectId: string;
   projectName: string;
   currencyCode: string;

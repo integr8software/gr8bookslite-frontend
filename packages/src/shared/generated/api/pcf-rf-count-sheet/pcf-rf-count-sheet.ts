@@ -37,6 +37,7 @@ import type {
   PcfRfCountSheetResponseDto,
   PcfRfCountSheetSourcesResponseDto,
   PcfRfCountSheetSuggestionResponseDto,
+  RetainPcfRfCountSheetExcessDto,
   UpdatePcfRfCountSheetDto,
   UpdatePcfRfCountSheetStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -870,4 +871,68 @@ export const usePcfRfCountSheetControllerUpdateStatusV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getPcfRfCountSheetControllerUpdateStatusV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Keep recognized overage in the fund by an authorized funding adjustment (needs Fund Maintenance update permission)
+ */
+export const pcfRfCountSheetControllerRetainExcessV1 = (
+    id: string,
+    retainPcfRfCountSheetExcessDto: RetainPcfRfCountSheetExcessDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<PcfRfCountSheetResponseDto>(
+      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/${id}/retain-excess`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: retainPcfRfCountSheetExcessDto, signal
+    },
+      options);
+    }
+
+
+
+export const getPcfRfCountSheetControllerRetainExcessV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>, TError,{id: string;data: RetainPcfRfCountSheetExcessDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>, TError,{id: string;data: RetainPcfRfCountSheetExcessDto}, TContext> => {
+
+const mutationKey = ['pcfRfCountSheetControllerRetainExcessV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>, {id: string;data: RetainPcfRfCountSheetExcessDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  pcfRfCountSheetControllerRetainExcessV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PcfRfCountSheetControllerRetainExcessV1MutationResult = NonNullable<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>>
+    export type PcfRfCountSheetControllerRetainExcessV1MutationBody = RetainPcfRfCountSheetExcessDto
+    export type PcfRfCountSheetControllerRetainExcessV1MutationError = unknown
+
+    /**
+ * @summary Keep recognized overage in the fund by an authorized funding adjustment (needs Fund Maintenance update permission)
+ */
+export const usePcfRfCountSheetControllerRetainExcessV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>, TError,{id: string;data: RetainPcfRfCountSheetExcessDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>,
+        TError,
+        {id: string;data: RetainPcfRfCountSheetExcessDto},
+        TContext
+      > => {
+      return useMutation(getPcfRfCountSheetControllerRetainExcessV1MutationOptions(options), queryClient);
     }

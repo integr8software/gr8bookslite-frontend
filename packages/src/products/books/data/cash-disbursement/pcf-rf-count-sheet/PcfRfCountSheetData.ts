@@ -2,7 +2,6 @@ import type { CreatePcfRfCountSheetDto, PcfRfCountSheetResponseDto } from "@gr8b
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import {
-  PcfRfCountSheetDefaultCountTime,
   PcfRfCountSheetEditableStatuses,
   PcfRfCountSheetFallbackDenominations,
   PcfRfCountSheetMaxQuantity,
@@ -25,6 +24,8 @@ type DenominationReference = { value: number; kind: PcfRfDenominationKind; label
 
 const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const todayInManila = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+// The count is taken now; an earlier default cutoff would leave out today's vouchers and checks.
+const nowInManila = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
 
 export function isPcfRfFundType(value: unknown): value is PcfRfCountSheetFundType {
   return value === "PETTY_CASH" || value === "REVOLVING_FUND";
@@ -58,8 +59,11 @@ export function formatPcfRfCountSheetTotal(value: number) {
 }
 
 /** Digits only, no leading zeros, capped. Empty input means zero. */
-export function parsePcfRfQuantity(input: string): number {
-  const digits = input.replace(/\D/g, "").slice(0, String(PcfRfCountSheetMaxQuantity).length);
+/** Whole number of pieces, or null when the input has anything but digits (e.g. "-1", "1.5"): it is rejected, never reinterpreted. */
+export function parsePcfRfQuantity(input: string): number | null {
+  const trimmed = input.trim();
+  if (!/^\d*$/.test(trimmed)) return null;
+  const digits = trimmed.slice(0, String(PcfRfCountSheetMaxQuantity).length);
   const quantity = digits ? Number.parseInt(digits, 10) : 0;
   return Math.min(quantity, PcfRfCountSheetMaxQuantity);
 }
@@ -142,7 +146,7 @@ export function createDefaultPcfRfCountSheetValues(fundType: PcfRfCountSheetFund
   return {
     sheetNo: "",
     countDate: todayInManila(),
-    countTime: PcfRfCountSheetDefaultCountTime,
+    countTime: nowInManila(),
     fundType,
     fundId: "",
     fundCode: "",
@@ -256,6 +260,7 @@ export function createPcfRfCountSheetPayload(
     countPurpose: values.countPurpose,
     incomingCustodianPartyId: values.countPurpose === "TURNOVER" ? values.incomingCustodianPartyId || null : null,
     onHandCheckKeys: values.onHandCheckKeys,
+    onHandChecksConfirmed: Boolean(values.onHandChecksConfirmed),
     remarks: values.remarks,
     attachments: toSavedAttachments(values.attachments),
     status,
@@ -310,6 +315,12 @@ export function mapPcfRfCountSheetRecord(dto: PcfRfCountSheetResponseDto): PcfRf
     settlementStatus: dto.settlementStatus,
     settledAmount: dto.settledAmount,
     settlementDocuments: dto.settlementDocuments,
+    restoredAmount: dto.restoredAmount,
+    retainedAmount: dto.retainedAmount,
+    remainingExcessAmount: dto.remainingExcessAmount,
+    retainedAt: dto.retainedAt ?? null,
+    retainedBy: dto.retainedBy ?? null,
+    retentionRemarks: dto.retentionRemarks ?? null,
     custodianPartyId: dto.custodianPartyId ?? null,
     custodianCodeSnapshot: dto.custodianCodeSnapshot ?? null,
     custodianNameSnapshot: dto.custodianNameSnapshot,
@@ -349,4 +360,18 @@ export function mapPcfRfCountSheetRecord(dto: PcfRfCountSheetResponseDto): PcfRf
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt ?? null,
   };
+}
+
+const OldReleasedCheckDays = 30;
+
+/**
+ * Warning for a released check about to be counted on hand (decision 2026-12-02): an old release or one already
+ * reported on hand by an earlier count was likely encashed without being marked Cleared. Warning only.
+ */
+export function getPcfRfCheckOnHandWarning(check: PcfRfCountSheetCheckItem, countDate?: string): string | null {
+  if (check.status !== "RELEASED") return null;
+  if (check.priorOnHandCount) return `Already reported on hand in ${check.priorOnHandCount} earlier count${check.priorOnHandCount > 1 ? "s" : ""}: was it encashed?`;
+  if (!check.releasedAt || !countDate) return null;
+  const days = Math.floor((new Date(`${countDate}T23:59:59+08:00`).getTime() - new Date(check.releasedAt).getTime()) / 86_400_000);
+  return days > OldReleasedCheckDays ? `Released ${days} days ago: confirm it is not encashed.` : null;
 }

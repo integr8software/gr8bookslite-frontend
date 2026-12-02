@@ -9,7 +9,7 @@ import {
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { usePettyCashVoucherEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-voucher/usePettyCashVoucherEntryLookups";
 import type { PettyCashVoucherEntrySectionProps } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
-import { useFundVoucherAccountingTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundVoucherAccountingTitle";
+import { useFundCreditAccount, useFundVoucherAccountingTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundVoucherAccountingTitle";
 import { PettyCashVoucherAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherAccountingEntryTable";
 import { PettyCashVoucherDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherDetailEntryTable";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
@@ -27,6 +27,7 @@ export function PettyCashVoucherEntrySection({
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
+  const fundAccount = useFundCreditAccount("PETTY_CASH", page.values.fundId);
   const accountingTitle = useFundVoucherAccountingTitle({
     classification: "PETTY_CASH",
     fundId: page.values.fundId,
@@ -57,8 +58,8 @@ export function PettyCashVoucherEntrySection({
     () =>
       createPettyCashVoucherAccountingRows(
         page.values.items,
-        page.values.accountCode || PettyCashVoucherCashAccountCode,
-        page.values.accountTitle || PettyCashVoucherCashAccountTitle,
+        fundAccount?.code || page.values.accountCode || PettyCashVoucherCashAccountCode,
+        fundAccount?.title || page.values.accountTitle || PettyCashVoucherCashAccountTitle,
         disbursementTypeOptions,
         vatDefaultAccountOptions,
         ewtDefaultAccountOptions,
@@ -67,6 +68,7 @@ export function PettyCashVoucherEntrySection({
         page.values.partyName,
       ),
     [
+      fundAccount,
       page.values.accountCode,
       page.values.accountTitle,
       page.values.items,

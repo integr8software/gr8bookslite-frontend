@@ -26,7 +26,8 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { useApprovalTransactionsForRecord } from "@gr8books/frontend/shared/hooks/approval-management/useTransactionApprovalHistory";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
-export const FundOpeningModuleCode = "FOPN";
+/** Approval scope of a fund opening: the Fund Maintenance module's Approval Management rules. */
+export const FundOpeningModuleCode = "FUND";
 export type FundOpeningPendingAction = "submit" | "recall" | "cancel" | "approve" | "disapprove";
 
 /**

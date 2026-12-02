@@ -1,5 +1,6 @@
 "use client";
 import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDocumentCopyFrom";
+import { useFundDebitSettlement } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDebitSettlement";
 import { FundReturnCopySource, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
 
 
@@ -198,7 +199,8 @@ function CollectionReceiptActionInner<TReceipt>({
     /^cash (on|in) hand$/i.test(account.accountTitle.trim()),
   ) ?? cashPostingAccountsQuery.data?.find((account) => /cash (on|in) hand/i.test(account.accountTitle));
   const defaultCashAccount = cashAccountsQuery.data?.defaultCashAccount;
-  const resolvedSettlementAccount = receiptForm.values.pcfRfCountSheetId
+  const isFundDebitSettlement = useFundDebitSettlement(receiptForm.values.pcfRfCountSheetId, receiptForm.values.settlementAccountCode);
+  const resolvedSettlementAccount = isFundDebitSettlement
     ? { accountCode: receiptForm.values.settlementAccountCode ?? "", accountTitle: receiptForm.values.settlementAccountTitle ?? "" }
     : isCashPayment
     ? defaultCashAccount?.accountCode ? defaultCashAccount : cashPostingAccount
@@ -329,6 +331,7 @@ function CollectionReceiptActionInner<TReceipt>({
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title={receiptForm.values.fundId || receiptForm.values.pcfRfCountSheetId ? "Payer Information" : "Customer Information"} collapsible>
             <CollectionReceiptDetailsForm
+              isSettlementAccountLocked={isFundDebitSettlement}
               section="customer"
               currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
@@ -347,6 +350,7 @@ function CollectionReceiptActionInner<TReceipt>({
           </TransactionSection>
           <TransactionSection number={2} title="Receipt Information" collapsible>
             <CollectionReceiptDetailsForm
+              isSettlementAccountLocked={isFundDebitSettlement}
               section="receipt"
               currencyOptions={receiptCurrency.currencyOptions}
               isReadonly={isReadonly}
@@ -484,7 +488,7 @@ function CollectionReceiptActionInner<TReceipt>({
           receiptForm.updateField("fromBank", bank.id);
           receiptForm.updateField("fromAccountNo", bank.accountNumber);
           receiptForm.updateField("bankName", bank.bankName);
-          if (!receiptForm.values.pcfRfCountSheetId) {
+          if (!isFundDebitSettlement) {
             receiptForm.updateField("settlementAccountCode", bank.accountCode);
             receiptForm.updateField("settlementAccountTitle", bank.accountTitle);
           }

@@ -116,7 +116,7 @@ const fields: CustomizeReportField[] = [
   field("company-tin", "Company TIN", 219, 54, 378, 14, { binding: "companyTinLine", fontSize: 10, align: "center", color: slate600 }),
   field("company-contact", "Company Contact", 219, 68, 378, 14, { binding: "companyContactLine", fontSize: 10, align: "center", color: slate600 }),
   field("title", "Report Title", left, 104, width, 26, { binding: "reportTitle", fontSize: 18, bold: true, align: "center", color: blue950 }),
-  ...metaField("fund-type", "Fund Type", "fundTypeLabel", 0, "left"),
+  ...metaField("fund-type", "Fund", "fundTypeLabel", 0, "left"),
   ...metaField("custodian", "Custodian Name", "custodianName", 1, "left"),
   ...metaField("responsibility-center", "Responsibility Center", "responsibilityCenter", 2, "left"),
   ...metaField("count-date", "Date of Count", "countDate", 0, "right"),
@@ -228,7 +228,8 @@ export function createPcfRfCountSheetReportData(
     companyContactLine: [company?.contactNumber, company?.website].filter(Boolean).join(" | "),
     logoImageUrl: company?.logoUrl || logoFallbackUrl,
     reportTitle: `${isRevolving ? "REVOLVING FUND" : "PETTY CASH"} COUNT SHEET`,
-    fundTypeLabel: PcfRfCountSheetFundTypeLabels[data.fundType],
+    // One custodian can hold several funds, so the fund itself is printed with its type.
+    fundTypeLabel: [PcfRfCountSheetFundTypeLabels[data.fundType], [data.fundCode, data.fundName].filter(Boolean).join(" ")].filter(Boolean).join(": "),
     custodianName: orDash(data.custodianNameSnapshot),
     custodianCode: orDash(data.custodianCodeSnapshot),
     responsibilityCenter: orDash(
@@ -253,6 +254,7 @@ export function createPcfRfCountSheetReportData(
       bankName: check.bankName || check.bankPayee || "-",
       checkNo: check.checkNo,
       payee: check.payee || "-",
+      status: check.status === "RELEASED" ? (check.isOnHand ? "Released, on hand" : "Released") : "Unreleased",
       amount: formatAmount(check.amount),
     })),
     vouchers: data.vouchers.map((voucher) => ({
@@ -390,11 +392,11 @@ export function createPcfRfCountSheetAfterItemsHtml(data: PcfRfCountSheetReportD
   </style>
   <div class="prcs-after">
     <div class="prcs-section">
-      <div class="prcs-title">B. CHECKS (UNRELEASED CHECKS ARE SHOWN ONLY)</div>
+      <div class="prcs-title">B. CHECKS (UNRELEASED: SHOWN ONLY; RELEASED: COUNTED WHEN ON HAND)</div>
       <table class="prcs-table">
-        <thead><tr><th style="width:96px">Date</th><th style="width:96px">DV No.</th><th>Bank</th><th style="width:80px">Check No.</th><th>Payee</th><th class="right" style="width:96px">Amt. (₱)</th></tr></thead>
-        <tbody>${rows(data.checks, [{ key: "checkDate" }, { key: "dvNo" }, { key: "bankName" }, { key: "checkNo" }, { key: "payee" }, { key: "amount", align: "right" }], "None")}</tbody>
-        ${totalRow("Total Unreleased Checks (not counted)", 5, data.totalUnreleasedChecks)}
+        <thead><tr><th style="width:96px">Date</th><th style="width:96px">DV No.</th><th>Bank</th><th style="width:80px">Check No.</th><th>Payee</th><th style="width:110px">Status</th><th class="right" style="width:96px">Amt. (₱)</th></tr></thead>
+        <tbody>${rows(data.checks, [{ key: "checkDate" }, { key: "dvNo" }, { key: "bankName" }, { key: "checkNo" }, { key: "payee" }, { key: "status" }, { key: "amount", align: "right" }], "None")}</tbody>
+        ${totalRow("Total Unreleased Checks (not counted)", 6, data.totalUnreleasedChecks)}
       </table>
     </div>
     <div class="prcs-section">

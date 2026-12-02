@@ -8,7 +8,7 @@ export type DisbursementVoucherCheckAction = DisbursementVoucherCheckReleaseForm
 export const DisbursementVoucherCheckStatusLabels: Record<DisbursementVoucherCheckStatus, string> = {
   UNRELEASED: "Unreleased",
   RELEASED: "Released",
-  CLEARED: "Cleared",
+  CLEARED: "Cleared / Encashed",
   CANCELLED: "Cancelled",
 };
 

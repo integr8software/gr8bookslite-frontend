@@ -6,8 +6,9 @@ type FormatDateTimeOptions = {
 	locale?: string;
 };
 
+/** Today as YYYY-MM-DD in Manila time (UTC would give yesterday before 08:00). */
 export function todayDateValue() {
-	return new Date().toISOString().slice(0, 10);
+	return readManilaParts(new Date()).date;
 }
 
 export function parseIsoDate(value: string) {
@@ -290,6 +291,8 @@ export function formatTransactionDisplayDate(value?: Date | string | null) {
 	}).format(date);
 }
 
+const IsoDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
 export function formatDateTime(
 	value?: Date | string,
 	{
@@ -304,7 +307,8 @@ export function formatDateTime(
 		return emptyValue;
 	}
 
-	const date = value instanceof Date ? value : parseFlexibleDate(value) ?? new Date(value);
+	// An ISO timestamp ("2026-12-01T13:17:53Z") parses natively; parseFlexibleDate keeps only its date (midnight).
+	const date = value instanceof Date ? value : IsoDateTimePattern.test(value) ? new Date(value) : parseFlexibleDate(value) ?? new Date(value);
 	if (Number.isNaN(date.getTime())) {
 		return invalidValue ?? (typeof value === "string" ? value : emptyValue);
 	}

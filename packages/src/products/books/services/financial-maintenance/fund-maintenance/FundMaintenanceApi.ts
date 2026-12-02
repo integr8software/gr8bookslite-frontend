@@ -45,6 +45,7 @@ export type FundOptionsQuery = {
 export const FundMaintenanceQueryKeys = {
   all: ["fund-maintenance"] as const,
   options: (companyId: number | null, query: FundOptionsQuery) => [...FundMaintenanceQueryKeys.all, "options", companyId, query] as const,
+  detail: (companyId: number | null, fundId: string) => [...FundMaintenanceQueryKeys.all, "detail", companyId, fundId] as const,
   balance: (companyId: number | null, fundId: string, asOf?: string) => [...FundMaintenanceQueryKeys.all, "balance", companyId, fundId, asOf ?? null] as const,
   history: (companyId: number | null, fundId: string) => [...FundMaintenanceQueryKeys.all, "history", companyId, fundId] as const,
   opening: (companyId: number | null, fundId: string) => [...FundMaintenanceQueryKeys.all, "opening", companyId, fundId] as const,

@@ -7157,6 +7157,11 @@ export interface FundMaintenanceResponseDto {
   responsibilityCenter: FundMaintenanceCodeNameResponseDto;
   /** Posting account debited by fund establishment and increase payments */
   fundAccount: FundMaintenanceAccountResponseDto;
+  /**
+     * Credited when a count sheet overage is recognized
+     * @nullable
+     */
+  cashOverShortAccount: FundMaintenanceAccountResponseDto | null;
   /** @nullable */
   project: FundMaintenanceCodeNameResponseDto | null;
   remarks: string;
@@ -7271,6 +7276,11 @@ export interface FundMaintenanceReferenceResponseDto {
   responsibilityCenter: FundMaintenanceCodeNameResponseDto;
   /** Posting account debited by fund establishment and increase payments */
   fundAccount: FundMaintenanceAccountResponseDto;
+  /**
+     * Credited when a count sheet overage is recognized
+     * @nullable
+     */
+  cashOverShortAccount: FundMaintenanceAccountResponseDto | null;
 }
 
 export interface FundMaintenanceOptionsResponseDto {
@@ -7289,8 +7299,12 @@ export interface FundBalanceResponseDto {
   expectedCashAmount: number;
   /** Approved vouchers whose cash is not released yet */
   reservedAmount: number;
-  /** Expected cash less reservations */
+  /** Expected cash less reservations, excess pending disposition and unencashed checks */
   availableAmount: number;
+  /** Recognized count sheet overage neither returned nor retained (not spendable) */
+  excessCashAmount: number;
+  /** Released funding or replenishment checks not yet encashed (held, not spendable) */
+  unencashedCheckAmount: number;
   /** Released vouchers not yet covered by received replenishment */
   outstandingPaidAmount: number;
   /** Open replenishments not yet received (part of the outstanding paid amount) */
@@ -7651,6 +7665,11 @@ export interface CreateFundMaintenanceDto {
   currencyCode?: string;
   /** Posting chart account debited when the fund is established */
   fundAccountId: string;
+  /**
+     * Revenue or expense posting account credited when a count sheet overage is recognized; empty clears it
+     * @nullable
+     */
+  cashOverShortAccountId?: string | null;
   /** @maxLength 500 */
   remarks?: string;
   branchUnitId?: number;
@@ -7697,6 +7716,11 @@ export interface UpdateFundMaintenanceDto {
   currencyCode?: string;
   /** Posting chart account debited when the fund is established */
   fundAccountId?: string;
+  /**
+     * Revenue or expense posting account credited when a count sheet overage is recognized; empty clears it
+     * @nullable
+     */
+  cashOverShortAccountId?: string | null;
   /** @maxLength 500 */
   remarks?: string;
   branchUnitId?: number;
@@ -23279,6 +23303,13 @@ export interface PcfRfFundCheckDto {
   amount: number;
   /** UNRELEASED is shown only; a RELEASED check counts when it is on hand */
   status: PcfRfFundCheckDtoStatus;
+  /**
+     * When the check was released to the custodian
+     * @nullable
+     */
+  releasedAt?: string | null;
+  /** Earlier approved counts of this fund that reported this check on hand */
+  priorOnHandCount: number;
 }
 
 export type PcfRfOutstandingVoucherDtoSourceModule = typeof PcfRfOutstandingVoucherDtoSourceModule[keyof typeof PcfRfOutstandingVoucherDtoSourceModule];
@@ -23570,6 +23601,18 @@ export interface PcfRfCountSheetResponseDto {
   /** Posted write-off (shortage) or recognition (overage) on the fund account */
   settledAmount: number;
   settlementDocuments: PcfRfCountSheetSettlementDocumentDto[];
+  /** Posted documents in the opposite direction: shortage recovered into the fund or overage excess returned */
+  restoredAmount: number;
+  /** Recognized overage kept in the fund by an authorized funding adjustment */
+  retainedAmount: number;
+  /** Recognized overage neither returned nor retained (excess pending disposition) */
+  remainingExcessAmount: number;
+  /** @nullable */
+  retainedAt?: string | null;
+  /** @nullable */
+  retainedBy?: string | null;
+  /** @nullable */
+  retentionRemarks?: string | null;
   status: PcfRfCountSheetResponseDtoStatus;
   /** @nullable */
   createdByUserId?: number | null;
@@ -23704,6 +23747,8 @@ export interface CreatePcfRfCountSheetDto {
      * @maxItems 200
      */
   onHandCheckKeys?: string[];
+  /** The preparer confirms the checks marked on hand are physically held. Required to submit with checks on hand. */
+  onHandChecksConfirmed?: boolean;
   /**
      * Ignored: the responsibility center comes from the fund.
      * @maxLength 40
@@ -23786,6 +23831,8 @@ export interface UpdatePcfRfCountSheetDto {
      * @maxItems 200
      */
   onHandCheckKeys?: string[];
+  /** The preparer confirms the checks marked on hand are physically held. Required to submit with checks on hand. */
+  onHandChecksConfirmed?: boolean;
   /**
      * Ignored: the responsibility center comes from the fund.
      * @maxLength 40
@@ -23827,6 +23874,19 @@ export const UpdatePcfRfCountSheetStatusDtoStatus = {
 export interface UpdatePcfRfCountSheetStatusDto {
   /** DRAFT recalls a For Approval or Disapproved sheet, or uncancels a Cancelled one (back to Draft for re-approval). CANCELLED cancels. */
   status: UpdatePcfRfCountSheetStatusDtoStatus;
+}
+
+export interface RetainPcfRfCountSheetExcessDto {
+  /**
+     * Total recognized excess kept in the fund (0 reverses the retention)
+     * @minimum 0
+     */
+  amount: number;
+  /**
+     * Authorization reference or reason
+     * @maxLength 500
+     */
+  remarks?: string;
 }
 
 export interface PcfRfCountSheetDeleteResponseDto {
@@ -32330,9 +32390,9 @@ countTime: string;
 export type PcfRfCountSheetControllerFindDuplicatesV1Params = {
 fundType: PcfRfCountSheetControllerFindDuplicatesV1FundType;
 /**
- * Custodian employee party ID
+ * Fund ID
  */
-custodianPartyId: string;
+fundId: string;
 countDate: string;
 /**
  * The sheet being edited, left out of the result

@@ -148,6 +148,7 @@ const SidebarItemIcons: Record<string, LucideIcon> = {
   "master-add-ons": Puzzle,
   "master-subscriptions": WalletCards,
   "master-invoices": FileText,
+  "master-refund-requests": Undo2,
   "master-promotions": BadgePercent,
   "master-subscriber-promotions": BadgePercent,
   "master-audit-logs": Activity,

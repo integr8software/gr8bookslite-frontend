@@ -56,7 +56,6 @@ export function mapWorkspaceBillingSubscriptionsResponse(
 	response: WorkspaceBillingSubscriptionsResponseDto,
 ): {
 	accounts: WorkspaceBillingCompanyAccount[];
-	canRefund: boolean;
 	paymentMethods: WorkspaceBillingPaymentMethodRecord[];
 	summary: WorkspaceBillingSummary;
 } {
@@ -65,7 +64,6 @@ export function mapWorkspaceBillingSubscriptionsResponse(
 
 	return {
 		accounts,
-		canRefund: response.canRefund,
 		paymentMethods,
 		summary: {
 			companyCount: response.summary.companyCount,
@@ -137,11 +135,6 @@ export function mapWorkspaceBillingCompanyAccount(
 		billingMode: record.billingMode,
 		moduleAddOns,
 		openAddOnDue: centsToCurrencyAmount(record.openAddOnDueInCents ?? 0),
-		billableUnits: (record.billableUnits ?? []).map((unit) => ({
-			id: String(unit.id),
-			name: unit.name,
-			type: unit.type,
-		})),
 		branchCount: record.branchCount,
 		cancelAtPeriodEnd: record.renewal.cancelAtPeriodEnd,
 		discountAmount: 0,
@@ -149,12 +142,6 @@ export function mapWorkspaceBillingCompanyAccount(
 		invoices,
 		issuedDate: record.issuedDate,
 		lastPaymentMethodDisplay: record.lastPaymentMethodDisplay ?? null,
-		members: (record.members ?? []).map((member) => ({
-			email: member.email,
-			name: member.name,
-			role: member.role,
-			userId: String(member.userId),
-		})),
 		name: record.companyName,
 		outstandingAmount: centsToCurrencyAmount(record.outstandingInCents),
 		paymentActionLabel:

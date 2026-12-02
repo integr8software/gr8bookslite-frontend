@@ -109,19 +109,6 @@ export type WorkspaceBillingModuleAddOn = {
 	name: string;
 };
 
-export type WorkspaceBillingBillableUnit = {
-	id: string;
-	name: string;
-	type: "BRANCH" | "SATELLITE";
-};
-
-export type WorkspaceBillingMember = {
-	email: string;
-	name: string;
-	role: string;
-	userId: string;
-};
-
 export type WorkspaceBillingRenewalState = "Overdue" | "Due today" | "Due soon" | "Scheduled";
 
 export type WorkspaceBillingSummary = {
@@ -137,8 +124,6 @@ export type WorkspaceBillingCompanyAccount = {
 	addOnTotal: number;
 	addOns: WorkspaceBillingAddOnQuote[];
 	baseAmount: number;
-	billableUnits: WorkspaceBillingBillableUnit[];
-	members: WorkspaceBillingMember[];
 	moduleAddOns: WorkspaceBillingModuleAddOn[];
 	/** Unpaid renewal add-on charges (AUTO renewals bill extras separately); paid with "Pay add-ons". */
 	openAddOnDue: number;

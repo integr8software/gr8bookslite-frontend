@@ -194,6 +194,12 @@ Workspace Return & Refund is available at `/workspace/return-and-refund` (compan
 (`packages/src/platform/services/workspace/return-and-refund/`), with Zod validation in
 `validations/workspace/return-and-refund/`. Amounts arrive in centavos and are mapped to pesos in the module's `data/`.
 
+Master Refund Requests are available at `/master/refund-requests` (INTEGR8 super admins; sidebar entry after Revenue & Transactions). They are API-backed through
+`GET /master/refund-requests` and `POST /master/refund-requests/:requestId/approve|reject`
+(`packages/src/platform/services/master/refund-requests/`), with Zod validation in
+`validations/master/refund-requests/`. Approving sends the refund through PayMongo and removes the returned item; refunds and add-on cancellation
+are no longer available from Workspace Billing & Subscription.
+
 Platform BIR Reports are available at `/master/bir-reports`. The route renders
 `packages/src/platform/ui/master/bir-reports/MasterBirReportsPage.tsx`; mock records and report
 definitions live under `packages/src/platform/data/master/bir-reports/` and

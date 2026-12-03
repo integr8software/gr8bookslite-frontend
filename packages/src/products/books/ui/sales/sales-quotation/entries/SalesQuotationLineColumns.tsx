@@ -43,6 +43,8 @@ type SalesQuotationEntryColumnConfig = {
 type SalesLineControls = {
   isItemLocked?: boolean;
   isDiscountLocked?: boolean;
+  /** Sales flow (SQ to CV): VAT Inc. is always True and cannot be changed on the line. */
+  isVatInclusiveLocked?: boolean;
   addItemLabel?: string;
   itemPlaceholder?: string;
   itemSearchPlaceholder?: string;
@@ -272,7 +274,7 @@ function SalesQuotationEntryCell({
         id={fieldId}
         name={fieldName}
         value={value}
-        disabled={isReadonly || (column.id === "uom" && controls.isItemLocked)}
+        disabled={isReadonly || (column.id === "uom" && controls.isItemLocked) || (column.id === "vatInclusive" && controls.isVatInclusiveLocked)}
         onChange={(event) => onUpdateEntry(row.id, { [column.id]: event.target.value })}
         className={entryCellControlClassName()}
       >
@@ -407,7 +409,7 @@ function getSalesQuotationEntryConfigs(showQuotationLayout: boolean): SalesQuota
       case "itemPrice":
         return [{ ...entry, header: "Unit Price" }];
       case "grossAmount":
-        return [{ ...entry, header: "Line Subtotal" }];
+        return [{ ...entry, header: "Amount" }];
       case "vatAmount":
         return [{ ...entry, header: "VAT" }, column("After Discount + VAT", "grossWithVatAmount", AmountColumnKind, 135, "w-[8.5rem]")];
       case "discountMaintenanceId":
@@ -445,11 +447,11 @@ const SalesQuotationSummaryColumnOrder = [
 ];
 
 const SalesQuotationSummaryColumnHeaders: Record<string, string> = {
-  grossAmount: "DISCT AMT",
-  discountAmount: "LESS DISCR",
-  netOfVatAmount: "NET AMT",
+  grossAmount: "Line Subtotal",
+  discountAmount: "Less Discr",
+  netOfVatAmount: "Net Amt",
   vatAmount: "VAT",
-  grossWithVatAmount: "TOTAL AMT",
+  grossWithVatAmount: "Total Amt",
   netAmount: "Net of CWT",
 };
 

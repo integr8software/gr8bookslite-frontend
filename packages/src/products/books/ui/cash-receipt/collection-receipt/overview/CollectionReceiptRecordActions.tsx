@@ -48,8 +48,8 @@ export function CollectionReceiptRecordActions({
     referenceId: record.id,
     referenceNo: record.transactionNo ?? record.receiptNo,
   });
-  // The backend only accepts edits to Draft receipts.
-  const canEdit = isDraft;
+  // The backend accepts edits to Draft receipts; editing a posted receipt sends it back to approval.
+  const canEdit = isDraft || record.status === "Posted";
 
   const overflowItems: ModuleActionMenuItem[] = [];
   if (isDraft) {

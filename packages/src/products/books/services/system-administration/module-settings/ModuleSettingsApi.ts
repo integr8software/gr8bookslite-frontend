@@ -13,7 +13,6 @@ export type SalesInvoiceSettings = SalesInvoiceSettingsResponseDto;
 export const DefaultSalesInvoiceSettings: SalesInvoiceSettings = {
   allowTermsOverride: false,
   vatRegistered: true,
-  pricesVatInclusive: false,
   allowManualDiscounts: false,
   maxLineDiscountPercent: 0,
 };

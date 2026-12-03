@@ -15,7 +15,7 @@ import toast from "react-hot-toast";
 import { useQuery } from "@tanstack/react-query";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { createDeliveryReceiptFormValuesFromRecord } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
-import { earlierOpenSource, hasReceiptBalance } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
+import { compareNumberedSalesFlowSources, earlierOpenSource, hasReceiptBalance } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
 import { useDeliveryReceiptStore } from "@gr8books/frontend/products/books/hooks/inventory/delivery-receipt/useDeliveryReceipt";
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
 import { getSalesQuotationItemDiscountAmount } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
@@ -240,7 +240,6 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
         : undefined;
       return {
         vatRegistered: salesInvoiceSettings.vatRegistered,
-        pricesVatInclusive: salesInvoiceSettings.pricesVatInclusive,
         customerTreatment: party?.defaultTaxTreatment,
         customerOutputVat: outputVat ? { taxRate: outputVat.taxRate, taxExempt: outputVat.taxExempt } : null,
         cwtRate: party?.defaultSalesCwtTaxSourceKey
@@ -249,7 +248,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
         taxDefinitions,
       };
     },
-    [cwtAccountGroups.data, outputVatAccountGroups.data, partyRecords, salesInvoiceSettings.pricesVatInclusive, salesInvoiceSettings.vatRegistered, taxDefinitions],
+    [cwtAccountGroups.data, outputVatAccountGroups.data, partyRecords, salesInvoiceSettings.vatRegistered, taxDefinitions],
   );
   // Re-resolves VAT on lines not copied from a Delivery Receipt (those keep the Sales Order VAT).
   const applyLineVat = useCallback(
@@ -422,7 +421,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
 
     for (const receipt of selectedReceipts) {
       const olderReceipt = earlierOpenSource(deliveryReceiptStore.receipts.filter((candidate) => candidate.status === "Posted"), receipt,
-        (candidate) => hasReceiptBalance(candidate, invoiceStore.invoices));
+        (candidate) => hasReceiptBalance(candidate, invoiceStore.invoices), compareNumberedSalesFlowSources);
       if (olderReceipt && !selectedReceipts.some((selected) => selected.id === olderReceipt.id)) {
         toast.error(`Complete older Delivery Receipt ${olderReceipt.transactionNo} first (FIFO).`);
         return;

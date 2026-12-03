@@ -10532,8 +10532,6 @@ export interface SalesInvoiceSettingsResponseDto {
   allowTermsOverride: boolean;
   /** Company is VAT-registered. When false, Sales Invoices carry no output VAT. */
   vatRegistered: boolean;
-  /** Selling prices are VAT inclusive unless the customer tax treatment says otherwise. */
-  pricesVatInclusive: boolean;
   /** Allow typing line discounts; when off, discounts come from Discount Maintenance only. */
   allowManualDiscounts: boolean;
   /** Highest line discount as a percent of the line gross; 0 means no limit. */
@@ -16795,8 +16793,6 @@ export interface SaveSalesInvoiceSettingsDto {
   allowTermsOverride?: boolean;
   /** Company is VAT-registered. When false, Sales Invoices carry no output VAT. */
   vatRegistered?: boolean;
-  /** Selling prices are VAT inclusive unless the customer tax treatment says otherwise. */
-  pricesVatInclusive?: boolean;
   /** Allow typing line discounts; when off, discounts come from Discount Maintenance only. */
   allowManualDiscounts?: boolean;
   /**

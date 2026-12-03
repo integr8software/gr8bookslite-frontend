@@ -49,7 +49,7 @@ Regression: none automated for the factories. `SalesInvoiceFactories.test.ts` wa
   2. Customer Output VAT (`defaultSalesOutputVatTaxSourceKey`) VAT Exempt / Zero Rated overrides the item.
   3. Item VAT Type (Tax Maintenance id or name, via `resolveSalesInvoiceItemVatClass`) gives Exempt, Zero Rated or VATable at its percentage (fallback 12%).
   4. Lines copied from a DR keep the Sales Order line VAT type and inclusive flag.
-- Inclusive: SO line flag, else customer Default Tax Treatment "Inclusive", else a legacy "… Inclusive" item VAT type, else the SI setting "Selling prices are VAT inclusive".
+- Inclusive: SO line flag, else customer Default Tax Treatment "Inclusive", else a legacy "… Inclusive" item VAT type, else VAT exclusive (the SI setting "Selling prices are VAT inclusive" was removed 2026-11-27; set the customer to Inclusive instead).
 - `getSalesInvoiceItemAmounts` uses the line `vatRate` (older lines without one use 12%). The grid shows a read-only VAT Rate column. Changing the customer re-resolves VAT on lines not copied from a DR.
 - The backend rejects VAT lines when the company is Non-VAT.
 - Test: none automated (frontend factory test removed 2026-11-23).

@@ -57,7 +57,15 @@ export function TransactionCopyFromDropdown({
   targetLabel?: string;
   sources: string[];
   /** Per-source dialog layout when one menu offers sources that display differently. */
-  sourceDisplay?: Record<string, { columnLabels?: AppCopyFromColumnLabels; displayMode?: "default" | "petty-cash-voucher" | "cash-advance-disbursement" }>;
+  sourceDisplay?: Record<
+    string,
+    {
+      columnLabels?: AppCopyFromColumnLabels;
+      displayMode?: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
+      /** A source whose records are copied one at a time (radio buttons), e.g. Fund. */
+      selectionMode?: "multiple" | "single";
+    }
+  >;
   onApply: (recordIds: string[], source: string) => Promise<unknown> | void;
   onOpen?: () => Promise<unknown> | void;
   onSourceOpen?: (source: string) => Promise<unknown> | void;
@@ -85,6 +93,7 @@ export function TransactionCopyFromDropdown({
       : availableSources;
   }, [availableSources, enableSourceSearch, sourceQuery]);
   const isDialogOpen = activeSource !== "";
+  const activeSelectionMode = sourceDisplay?.[activeSource]?.selectionMode ?? selectionMode;
   const sourceRecords = useMemo(
     () => records.filter((record) => availableSourceSet.has(record.source) && record.source === activeSource),
     [activeSource, availableSourceSet, records],
@@ -204,7 +213,7 @@ export function TransactionCopyFromDropdown({
     }
 
     setSelectedIds((currentIds) => {
-      if (selectionMode === "single") {
+      if (activeSelectionMode === "single") {
         return currentIds.includes(recordId) ? [] : [recordId];
       }
 
@@ -337,7 +346,7 @@ export function TransactionCopyFromDropdown({
         isLoading={isLoading}
         lockedPartyName={lockedPartyName}
         pagination={pagination}
-        selectionMode={selectionMode}
+        selectionMode={activeSelectionMode}
         showClearSelection={showClearSelection}
         selectedIds={selectedIds}
         displayMode={sourceDisplay?.[activeSource]?.displayMode ?? displayMode}

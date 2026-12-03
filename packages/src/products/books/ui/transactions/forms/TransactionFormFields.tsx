@@ -59,7 +59,8 @@ export function TransactionField({
   const labelClassName = "text-sm font-semibold text-darknavy lg:pt-2";
   const labelNode = labelHelp ? (
     // The help icon sits beside the label, not inside it, so clicking it never activates the control.
-    <span className={`block ${labelClassName}`}>
+    // nowrap keeps the icon on the label's line in narrow label columns.
+    <span className={`block whitespace-nowrap ${labelClassName}`}>
       {controlId ? <label htmlFor={controlId}>{labelContent}</label> : labelContent}
       <ModuleTooltip title={label} description={labelHelp} align="start" className="ml-1 inline-flex align-[-0.125rem]">
         <button

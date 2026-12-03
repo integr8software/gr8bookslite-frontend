@@ -341,6 +341,7 @@ function CashVoucherDetailsSection({ voucherAction, isCashAdvanceFlow, cashAdvan
         sectionOffset={cashAdvanceProcess.sources.length ? 1 : 0}
         reimbursementReference={values.sourceModule === "CASH_ADVANCE_REIMBURSEMENT" && values.voucherReferenceNo.startsWith("JV:") ? values.voucherReferenceNo : undefined}
         isCashAdvanceFlow={isCashAdvanceFlow}
+        fundId={values.fundId}
         currency={voucherAction.values.currency}
         canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}

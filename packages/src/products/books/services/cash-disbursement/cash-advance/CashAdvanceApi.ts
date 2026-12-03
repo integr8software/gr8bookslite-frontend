@@ -68,6 +68,8 @@ export type CashAdvanceSettlementCandidate = {
   employeePayableAmount?: number;
   disbursementTypeId?: string;
   disbursementTypeName?: string;
+  /** Refund candidates: the Cash Advance Type whose Advance Account the refund credits. */
+  cashAdvanceTypeName?: string;
   purpose: "REFUND" | "REIMBURSEMENT";
 };
 
@@ -87,8 +89,8 @@ export function mapCashAdvanceRefundCopyRecord(candidate: CashAdvanceSettlementC
     accountId: candidate.accountId ?? "",
     accountCode: candidate.accountCode,
     accountTitle: candidate.accountTitle,
-    // Collection Type is optional: a refund without a Disbursement Type still carries its account.
-    collectionType: candidate.disbursementTypeName?.trim() || "",
+    // Collection Type is the Cash Advance Type; the account is that Type's Advance Account.
+    collectionType: candidate.cashAdvanceTypeName?.trim() || "",
     particulars: candidate.remarks?.trim() ? candidate.remarks : `Return of unused Cash Advance ${candidate.transactionNo}`,
     remarks: candidate.remarks?.trim() ? candidate.remarks : `Refund of Cash Advance ${candidate.transactionNo}`,
     paymentType: cashPaymentType?.paymentType ?? "",

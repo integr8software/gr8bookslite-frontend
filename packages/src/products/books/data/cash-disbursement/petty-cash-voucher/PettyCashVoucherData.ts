@@ -677,3 +677,13 @@ export function applyPettyCashVoucherTransactionPrefill<T extends { items?: Arra
   return { ...withFund, items: [{ ...item, ...(purpose ? { particulars: purpose } : {}),
     ...(amount ? { amount, ...calculateDisbursementLineTaxFields(amount) } : {}) }, ...withFund.items.slice(1)] } as T;
 }
+
+/** Release Cash needs Petty Cash Voucher update access (`PCV:update`), the permission the backend checks. */
+export function hasPettyCashVoucherReleaseAccess(permissions: unknown[] | undefined) {
+  return (permissions ?? []).some((permission) => {
+    if (typeof permission === "string") return permission === "PCV:update";
+    if (!permission || typeof permission !== "object") return false;
+    const record = permission as { action?: unknown; code?: unknown; permissionCode?: unknown };
+    return (record.code ?? record.permissionCode) === "PCV" && record.action === "update";
+  });
+}

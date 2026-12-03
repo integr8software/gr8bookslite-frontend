@@ -46,6 +46,9 @@ import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/fin
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
+import { FundMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundMaintenanceDrawer";
+import { useFundMaintenancePermissions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundMaintenancePermissions";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import { RevolvingFundActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundActionHeader";
 import { RevolvingFundDetailsFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundDetailsFields";
 import { RevolvingFundFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundFileAttachmentFields";
@@ -102,6 +105,8 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const page = useRevolvingFundActionPage({ mode, onSaved: () => router.push(RevolvingFundLink) });
+  const [isFundDrawerOpen, setIsFundDrawerOpen] = useState(false);
+  const fundPermissions = useFundMaintenancePermissions(!page.isReadonly);
   const copyFrom = useRevolvingFundCopyFrom(page);
   const relatedRfrQuery = useRelatedRevolvingFundReplenishment(page.record?.id, activeCompanyId, activeBranchId);
   const relatedRfr = relatedRfrQuery.data?.data.find((record) => record.status !== RevolvingFundReplenishmentStatuses.Cancelled);
@@ -252,6 +257,8 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           onStepClick={handleTrackerStepClick}
         />
         <RevolvingFundDetailsFields
+          canAddFund={fundPermissions.canCreate}
+          onOpenFundDrawer={() => setIsFundDrawerOpen(true)}
           canAddPartyName={partyStore.permissions.canCreate}
           canAddProjectName={projectStore.permissions.canCreate}
           canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
@@ -396,6 +403,19 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         }}
         onSaved={handleCreateDisbursementType}
       />
+      {!page.isReadonly && isFundDrawerOpen ? (
+        <FundMaintenanceDrawer
+          mode="add"
+          defaultClassification="REVOLVING_FUND"
+          branchUnitId={activeBranchId}
+          onClose={() => setIsFundDrawerOpen(false)}
+          onSaved={() => {
+            // A new fund stays Pending until its establishment is paid, so it is not selected here (decision 2026-12-01).
+            setIsFundDrawerOpen(false);
+            void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+          }}
+        />
+      ) : null}
       <RevolvingFundReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}

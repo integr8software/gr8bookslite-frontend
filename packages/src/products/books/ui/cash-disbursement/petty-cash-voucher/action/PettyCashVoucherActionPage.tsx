@@ -167,12 +167,22 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
       });
       return;
     }
+    // A voucher saved from the Add/Edit page leaves the form, so another click cannot save it again.
+    const leaveSavedForm = () => {
+      if (!page.isReadonly) router.replace(getPettyCashVoucherViewLink(savedPcv.id));
+    };
     if (savedPcv.status !== PettyCashVoucherStatuses.Approved) {
       toast.error("Save this Petty Cash Voucher before creating a replenishment.");
+      leaveSavedForm();
       return;
     }
     if (!savedPcv.releasedAt) {
-      toast.error("Release Cash on this Petty Cash Voucher before creating a Petty Cash Replenishment.");
+      toast.error(
+        page.canReleaseCash
+          ? `${savedPcv.transactionNo} is saved. Use Release Cash on it before creating a Petty Cash Replenishment.`
+          : "Release Cash on this Petty Cash Voucher before creating a Petty Cash Replenishment.",
+      );
+      leaveSavedForm();
       return;
     }
     const existingPcrId = relatedPcr?.id ?? new URLSearchParams(window.location.search).get("workflowPcrId");

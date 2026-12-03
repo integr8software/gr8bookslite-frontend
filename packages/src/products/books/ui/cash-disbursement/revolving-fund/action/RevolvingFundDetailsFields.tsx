@@ -20,6 +20,8 @@ import { formatExchangeRateDisplay, formatExchangeRateInput } from "@gr8books/fr
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 
 export function RevolvingFundDetailsFields({
+  canAddFund = false,
+  onOpenFundDrawer,
   canAddPartyName,
   canAddProjectName,
   canAddResponsibilityCenter,
@@ -56,6 +58,7 @@ export function RevolvingFundDetailsFields({
             currency={page.values.currency}
             isReadonly={page.isReadonly}
             error={page.errors.fundId}
+            addFundAction={canAddFund && onOpenFundDrawer ? { label: "Add Fund", onClick: onOpenFundDrawer } : undefined}
             onSelect={(fund) => {
               page.updateField("fundId", fund?.id ?? "");
               page.updateField("fundCode", fund?.fundCode ?? "");

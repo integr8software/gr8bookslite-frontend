@@ -5,11 +5,19 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 import type { ComponentProps } from "react";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import { FundMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundMaintenanceDrawer";
 import { useCashVoucherLinkedReferences } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherWorkflowSources";
 
 export function CashVoucherReferenceSection({ values, recordId, number = 3 }: { values: CashVoucherFormValues; recordId?: string; number?: number }) {
-  const rows = useCashVoucherReferenceRows(values);
-  return <CashVoucherLinkedReferenceTable sourceDocument={{ type: "CV", id: recordId }} referenceText={values.voucherReferenceNo} currentDocumentNo={values.voucherNo} isReimbursement={values.sourceModule === "CASH_ADVANCE_REIMBURSEMENT"} rowNumberColumnWidth={48} collapsible rows={rows} number={number} matchDataEntrySizing />;
+  const { rows, fund, isFundDrawerOpen, closeFundDrawer } = useCashVoucherReferenceRows(values);
+  return (
+    <>
+      <CashVoucherLinkedReferenceTable sourceDocument={{ type: "CV", id: recordId }} referenceText={values.voucherReferenceNo} currentDocumentNo={values.voucherNo} isReimbursement={values.sourceModule === "CASH_ADVANCE_REIMBURSEMENT"} rowNumberColumnWidth={48} collapsible rows={rows} number={number} matchDataEntrySizing />
+      {fund && isFundDrawerOpen ? (
+        <FundMaintenanceDrawer mode="view" record={fund} branchUnitId={fund.branchUnitId} onClose={closeFundDrawer} onSaved={() => undefined} />
+      ) : null}
+    </>
+  );
 }
 
 function CashVoucherLinkedReferenceTable({

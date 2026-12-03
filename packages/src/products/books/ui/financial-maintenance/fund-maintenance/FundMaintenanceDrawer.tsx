@@ -20,6 +20,7 @@ export function FundMaintenanceDrawer({
   record,
   branchUnitId,
   canUpdate = false,
+  defaultClassification,
   onClose,
   onSaved,
 }: {
@@ -27,11 +28,13 @@ export function FundMaintenanceDrawer({
   record?: Fund;
   branchUnitId: number | null;
   canUpdate?: boolean;
+  /** Fund Type preset for a new fund (the screen it is added from). */
+  defaultClassification?: FundDraft["classification"];
   onClose: () => void;
   onSaved: (fund: Fund) => void;
 }) {
   const { baseCurrencyCode } = useTransactionCurrency();
-  const [initialDraft] = useState<FundDraft>(() => createFundDraft(record, baseCurrencyCode));
+  const [initialDraft] = useState<FundDraft>(() => createFundDraft(record, baseCurrencyCode, defaultClassification));
   const [draft, setDraft] = useState<FundDraft>(initialDraft);
   const [saving, setSaving] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -43,7 +46,12 @@ export function FundMaintenanceDrawer({
     enabled: !isReadonly,
     initialValues: initialDraft,
     restoreValues: restoreFundDraft,
-    key: createModuleDraftKey({ mode, moduleId: "financial-maintenance:fund-maintenance", recordId: record?.id }),
+    // A preset Fund Type keeps its own draft, so a draft from another screen does not restore another type.
+    key: createModuleDraftKey({
+      mode,
+      moduleId: `financial-maintenance:fund-maintenance${defaultClassification ? `:${defaultClassification}` : ""}`,
+      recordId: record?.id,
+    }),
     setValues: setDraft,
     values: draft,
   });

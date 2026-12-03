@@ -21,6 +21,7 @@ import { useDisbursementVoucherActionPage } from "@gr8books/frontend/products/bo
 import { useDisbursementVoucherApprovalAudit } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherApprovalAudit";
 import { useDisbursementVoucherReferenceRows } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherReferenceRows";
 import { useFundReferenceRow } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundReferenceRow";
+import { FundMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundMaintenanceDrawer";
 import type {
   DisbursementVoucherActionMode,
   DisbursementVoucherActionPageState,
@@ -304,15 +305,15 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       onView: () => router.push(`${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`),
     });
   }
-  // A fund establishment/increase links by fundId only (no reference text), so add its row here.
-  const fundReferenceRow = useFundReferenceRow(voucherAction.values.fundId, referenceRows);
-  if (fundReferenceRow) addLinkedReference(fundReferenceRow);
+  // A fund establishment/increase links by fundId only (no reference text): add its row with the
+  // fund's creation date and a View that opens the fund.
+  const fundReference = useFundReferenceRow(voucherAction.values.fundId, referenceRows);
   const linkedReferences = useDisbursementVoucherLinkedReferences({
     sourceDocument: { type: "DV", id: voucherAction.existingVoucher?.id },
     referenceText: voucherAction.values.voucherReferenceNo,
     currentDocumentNo: voucherAction.values.voucherNo,
     isReimbursement,
-    rows: referenceRows,
+    rows: fundReference.rows,
   });
   async function handleCreateJournal() {
     if (voucherAction.isSubmitting) return;
@@ -546,9 +547,19 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         collapsible
         matchDataEntrySizing
       />
+      {fundReference.fund && fundReference.isDrawerOpen ? (
+        <FundMaintenanceDrawer
+          mode="view"
+          record={fundReference.fund}
+          branchUnitId={fundReference.fund.branchUnitId}
+          onClose={fundReference.closeDrawer}
+          onSaved={() => undefined}
+        />
+      ) : null}
       <DisbursementVoucherEntrySection
         sectionOffset={hasCashAdvanceSummary ? 1 : 0}
         isCashAdvanceFlow={isCashAdvanceFlow}
+        fundId={voucherAction.values.fundId}
         reimbursementJournalNo={linkedReferences.reimbursementJournalNo}
         reimbursementRemarks={isReimbursement && !voucherAction.isReadonly ? voucherAction.values.remarks : undefined}
         currency={voucherAction.values.currency}

@@ -11,6 +11,7 @@ import {
 
 import { useCashVoucherEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherEntryLookups";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useFundDetail } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundReferenceRow";
 import type { VoucherDataEntryProps } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
 import type { CashVoucherLineEntry } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { CashVoucherAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/entries/CashVoucherAccountingEntryTable";
@@ -32,6 +33,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
     errors,
     isReadonly,
     isCashAdvanceFlow,
+    fundId,
     onAddEntries,
     onAddDisbursementType,
     onAddPartyName,
@@ -52,6 +54,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   } = props;
   const variance = Math.abs(totalDebit - totalCredit);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const fundName = useFundDetail(fundId)?.fundName;
 
   const {
     chartAccounts,
@@ -162,6 +165,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         sectionNumber={4 + sectionOffset}
         key={isCashAdvanceFlow ? "cash-advance" : "standard"}
         isCashAdvanceFlow={isCashAdvanceFlow}
+        fundName={fundName}
         accountingColumns={detailColumns}
         canAddDisbursementType={canAddDisbursementType}
         canAddResponsibilityCenter={canAddResponsibilityCenter}

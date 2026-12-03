@@ -65,9 +65,10 @@ export function FundVoucherFields({
 
   const options = useMemo(() => {
     const visibleFunds = isCustodianPickable && custodianValue ? funds.filter((fund) => fund.custodian.id === custodianValue) : funds;
-    const list = visibleFunds.map((fund) => ({ value: fund.id, name: `${fund.fundCode} – ${fund.fundName}` }));
+    // Fund Name on the option, Fund Code below it (both searchable).
+    const list = visibleFunds.map((fund) => ({ value: fund.id, name: fund.fundName, description: fund.fundCode }));
     // Keep a saved fund visible even if it is no longer active.
-    if (fundId && !list.some((option) => option.value === fundId)) list.unshift({ value: fundId, name: `${fundCode} – ${fundName}` });
+    if (fundId && !list.some((option) => option.value === fundId)) list.unshift({ value: fundId, name: fundName || fundCode, description: fundCode });
     return list;
   }, [funds, fundId, fundCode, fundName, isCustodianPickable, custodianValue]);
 
@@ -127,6 +128,13 @@ export function FundVoucherFields({
         <p className="text-xs text-darknavy/70">
           Available for Disbursement <span className="font-semibold tabular-nums text-darknavy">{formatCurrency(balance.availableAmount, currency)}</span>
           {" · "}Authorized Fund <span className="tabular-nums">{formatCurrency(balance.authorizedAmount, currency)}</span>
+          {/* Decision 2026-12-02: a released fund check is not spendable until it is Cleared in Cash and Check Release. */}
+          {balance.unencashedCheckAmount > 0 ? (
+            <span className="block text-coralpink">
+              <span className="font-semibold tabular-nums">{formatCurrency(balance.unencashedCheckAmount, currency)}</span> is in checks not yet
+              cleared. Mark them Cleared in Cash and Check Release to make it available.
+            </span>
+          ) : null}
         </p>
       ) : null}
     </>

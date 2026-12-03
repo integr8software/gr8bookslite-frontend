@@ -403,6 +403,7 @@ export function createDisbursementExpenseEntryColumns({
   disbursementAccounts,
   expenseColumnLabels,
   expenseColumnWidths,
+  fundName,
   isCashAdvanceFlow = false,
   isReadonly,
   lineErrors = {},
@@ -440,6 +441,8 @@ export function createDisbursementExpenseEntryColumns({
         if (isCashAdvanceFlow && isCashAdvanceSettlementEntry(entry)) {
           return <ModuleDataEntryReadonlyCell value={entry.accountName || entry.disbursementType || ""} />;
         }
+        // Fund establishment/increase: the line pays the Fund Account, so it shows the Fund Name (display only).
+        if (fundName) return <ModuleDataEntryReadonlyCell value={fundName} />;
         const isInvalid = Boolean(
           lineErrors[entry.id]?.expenseType ||
           lineErrors[entry.id]?.accountName ||

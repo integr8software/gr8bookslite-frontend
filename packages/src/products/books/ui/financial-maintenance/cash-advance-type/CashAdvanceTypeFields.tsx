@@ -41,9 +41,10 @@ export function CashAdvanceTypeFields({
   const isReadonly = mode === "view";
   const advanceAccount = useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly });
   const isCashDisbursement = draft.defaultDisbursementMethod === CashAdvanceTypeCashDisbursementMethod;
-  // Cash (Cash Voucher) first, then Payment Types (Disbursement Voucher). A Payment Type literally named "Cash" is hidden to avoid a duplicate.
+  // Cash (Cash Voucher, the company's Cash Payment Type) first, then other Payment Types (Disbursement Voucher).
+  // Payment Types classified Cash are covered by the Cash option, so they are not listed again.
   const paymentTypeDisbursementOptions = paymentTypeOptions
-    .filter((option) => option.name.trim().toLowerCase() !== "cash")
+    .filter((option) => option.classification !== "Cash")
     .map((option) => ({ ...option, label: option.classification || undefined }));
   const disbursementMethodOptions = [
     { value: CashAdvanceTypeCashDisbursementMethod, name: CashAdvanceTypeCashDisbursementMethodName, label: CashAdvanceTypeCashDisbursementMethodName },

@@ -9,6 +9,7 @@ import {
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { useRevolvingFundEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundEntryLookups";
 import type { RevolvingFundEntrySectionProps } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
+import { useFundCreditAccount, useFundVoucherAccountingTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundVoucherAccountingTitle";
 import { RevolvingFundAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundAccountingEntryTable";
 import { RevolvingFundDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundDetailEntryTable";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
@@ -26,6 +27,13 @@ export function RevolvingFundEntrySection({
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
+  const fundAccount = useFundCreditAccount("REVOLVING_FUND", page.values.fundId);
+  const accountingTitle = useFundVoucherAccountingTitle({
+    classification: "REVOLVING_FUND",
+    fundId: page.values.fundId,
+    isEditable: !page.isReadonly,
+    record: page.record,
+  });
   const {
     disbursementTypeOptions,
     ewtDefaultAccountOptions,
@@ -50,8 +58,8 @@ export function RevolvingFundEntrySection({
     () =>
       createRevolvingFundAccountingRows(
         page.values.items,
-        page.values.accountCode || RevolvingFundCashAccountCode,
-        page.values.accountTitle || RevolvingFundCashAccountTitle,
+        fundAccount?.code || page.values.accountCode || RevolvingFundCashAccountCode,
+        fundAccount?.title || page.values.accountTitle || RevolvingFundCashAccountTitle,
         disbursementTypeOptions,
         vatDefaultAccountOptions,
         ewtDefaultAccountOptions,
@@ -60,6 +68,7 @@ export function RevolvingFundEntrySection({
         page.values.partyName,
       ),
     [
+      fundAccount,
       page.values.accountCode,
       page.values.accountTitle,
       page.values.items,
@@ -126,9 +135,9 @@ export function RevolvingFundEntrySection({
         title="Revolving Fund Totals"
         rows={[
           { label: "Subtotal (Gross Amount)", value: formatRevolvingFundSummaryMoney(page.totals.grossAmount, page.values.currency) },
-          { label: "Net of VAT", value: formatRevolvingFundSummaryMoney(page.totals.netAmount, page.values.currency) },
-          { label: "Input VAT", value: formatRevolvingFundSummaryMoney(page.totals.vatAmount, page.values.currency) },
-          { label: "Less: Withholding Tax", value: formatRevolvingFundSummaryMoney(page.totals.ewtAmount, page.values.currency, true) },
+          { label: "Net of Value Added Tax", value: formatRevolvingFundSummaryMoney(page.totals.netAmount, page.values.currency) },
+          { label: "Input Value Added Tax", value: formatRevolvingFundSummaryMoney(page.totals.vatAmount, page.values.currency) },
+          { label: "Less: Expanded Withholding Tax", value: formatRevolvingFundSummaryMoney(page.totals.ewtAmount, page.values.currency, true) },
         ]}
         totalLabel="Amount for Disbursement"
         totalValue={formatRevolvingFundSummaryMoney(page.totals.disburseAmount, page.values.currency)}
@@ -136,7 +145,7 @@ export function RevolvingFundEntrySection({
       />
       <RevolvingFundAccountingEntryTable
         rows={accountingRows}
-        title="Accounting Entries"
+        title={accountingTitle}
         totalCredit={accountingTotals.credit}
         totalDebit={accountingTotals.debit}
         variance={variance}

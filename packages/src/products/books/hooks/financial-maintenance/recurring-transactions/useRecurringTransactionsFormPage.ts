@@ -24,6 +24,7 @@ import type {
   RecurringTransactionType,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/recurring-transactions/RecurringTransactionsTypes";
 import { recurringTransactionTemplateSchema } from "@gr8books/frontend/products/books/validations/financial-maintenance/recurring-transactions/RecurringTransactionsValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useRecurringTransactionsFormPage() {
   const router = useRouter();
@@ -268,7 +269,7 @@ export function useRecurringTransactionsFormPage() {
         );
         router.push(RecurringTransactionsHref);
       } catch (err) {
-        toast.error("Failed to save template");
+        toast.error(getApiErrorMessage(err, "Failed to save template"));
       } finally {
         setIsSubmitting(false);
       }

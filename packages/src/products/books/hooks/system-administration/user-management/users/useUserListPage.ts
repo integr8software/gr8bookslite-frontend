@@ -11,6 +11,7 @@ import {
 import { AuthQueryKeys } from "@gr8books/frontend/platform/services/auth/AuthQueryKeys";
 import { UserListQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/user-management/users/UserListQueryKeys";
 import type { UserManagementRecord } from "@gr8books/frontend/products/books/types/user-management/UserManagementTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useUserListPage() {
   const queryClient = useQueryClient();
@@ -47,7 +48,7 @@ export function useUserListPage() {
       toast.success("User role updated.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update user role. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update user role. Please try again."));
     },
   });
 

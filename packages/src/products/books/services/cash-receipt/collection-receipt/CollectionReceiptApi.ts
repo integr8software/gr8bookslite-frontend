@@ -1,4 +1,4 @@
-import { fetchReceiptTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
+import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   collectionReceiptControllerCreateV1,
   collectionReceiptControllerFindAllV1,
@@ -32,6 +32,7 @@ import type {
   CollectionReceiptStatus,
   CollectionReceiptCopyFromRecord,
 } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
+import { isCashPaymentClassification, toPaymentTypeClassificationLabel } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 type CollectionReceiptCopyFromSource = "billing" | "billing-invoice" | "billing-statement" | "sales-invoice" | "service-invoice";
 
@@ -76,6 +77,7 @@ export async function fetchCollectionReceiptCopyFromCandidates(
   return response.data.records.map((record) => ({
     id: `${source}-${record.id}`,
     sourceRecordId: record.id,
+    sourceKind: source,
     source: record.source,
     sourceNo: record.sourceNo,
     sourceReferences: record.sourceReferences ?? [],
@@ -157,7 +159,7 @@ export async function fetchCollectionReceipt(
 }
 
 export async function fetchCollectionReceiptNumberSuggestion(branchUnitId?: number | null): Promise<CollectionReceiptNumberSuggestion> {
-  return { transactionNo: await fetchReceiptTransactionNumberPreview("CR", branchUnitId) };
+  return { transactionNo: await fetchTransactionNumberPreview("CR", branchUnitId) };
 }
 
 export async function createCollectionReceipt(
@@ -222,6 +224,9 @@ export function mapApiCollectionReceipt(receipt: CollectionReceiptResponseDto): 
 
 function createFormValuesFromApi(receipt: CollectionReceiptResponseDto): CollectionReceiptFormValues {
   return {
+    fundId: receipt.fundId,
+    fundReturnPurpose: receipt.fundReturnPurpose,
+    pcfRfCountSheetId: receipt.pcfRfCountSheetId,
     discountAmount: receipt.discountAmount,
     currency: receipt.currency,
     customerName: receipt.customerName,
@@ -230,6 +235,7 @@ function createFormValuesFromApi(receipt: CollectionReceiptResponseDto): Collect
     partyCode: receipt.customerCode,
     paymentType: receipt.paymentType ?? "",
     paymentId: receipt.paymentId ?? "",
+    paymentClassification: toPaymentTypeClassificationLabel(receipt.paymentClassification),
     settlementAccountCode: receipt.journalEntries[0]?.accountCode ?? "",
     settlementAccountTitle: receipt.journalEntries[0]?.accountTitle ?? "",
     fromBank: receipt.fromBank ?? "",
@@ -277,6 +283,7 @@ function createLineEntriesFromApi(receipt: CollectionReceiptResponseDto): Collec
       partyCode: detail.partyCode ?? receipt.customerCode,
       partyName: detail.partyName ?? receipt.customerName,
       referenceNo: detail.referenceNo ?? receipt.referenceNo ?? "",
+      ...pickCollectionReceiptSourceLinks(detail),
       invoiceCwtRecorded: invoiceCwtReferences.has(detail.referenceNo ?? receipt.referenceNo ?? ""),
       responsibilityCenter: detail.responsibilityCenter ?? "",
       vat: detail.vatAmount.toFixed(4),
@@ -295,6 +302,9 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
   const referenceNo = cleanOptional(syncedValues.referenceNo);
 
   return {
+    fundId: syncedValues.fundId ?? null,
+    fundReturnPurpose: syncedValues.fundReturnPurpose ?? null,
+    pcfRfCountSheetId: syncedValues.pcfRfCountSheetId ?? null,
     billToName: cleanOptional(syncedValues.customerName),
     branchUnitId: branchUnitId ?? undefined,
     currency: currencyCode,
@@ -323,6 +333,11 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
         partyCode: cleanOptional(line.partyCode),
         partyName: cleanOptional(line.partyName) ?? cleanOptional(line.customerName),
         referenceNo: cleanOptional(line.referenceNo),
+        billingId: cleanOptional(line.billingId),
+        billingInvoiceId: cleanOptional(line.billingInvoiceId),
+        billingStatementId: cleanOptional(line.billingStatementId),
+        salesInvoiceId: cleanOptional(line.salesInvoiceId),
+        serviceInvoiceId: cleanOptional(line.serviceInvoiceId),
         responsibilityCenter: cleanOptional(line.responsibilityCenter),
         totalReceived: calculateCollectionReceiptTotalReceived(line),
         vatAmount,
@@ -344,7 +359,7 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
     toBank: cleanOptional(syncedValues.toBank),
     toAccountNo: cleanOptional(syncedValues.toAccountNo),
     receivableAccountCode: syncedValues.settlementAccountCode?.trim() || "",
-    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (syncedValues.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
+    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (isCashPaymentClassification(syncedValues.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
     cashAdvanceRefundNo: syncedValues.cashAdvanceRefundNo || undefined,
@@ -363,7 +378,7 @@ function createCollectionReceiptJournalEntries(
 ): CollectionReceiptJournalEntryDto[] {
   return createCollectionReceiptAccountingRows(values.lineEntries, {
     accountCode: values.settlementAccountCode?.trim() || "",
-    accountTitle: values.settlementAccountTitle?.trim() || (values.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
+    accountTitle: values.settlementAccountTitle?.trim() || (isCashPaymentClassification(values.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
   }).map((entry, index) => ({
     accountCode: entry.accountCode,
     accountTitle: entry.accountTitle,
@@ -392,6 +407,7 @@ function createFormValuesFromRecord(record: CollectionReceiptRecord): Collection
     partyCode: record.partyCode,
     paymentType: record.formValues?.paymentType ?? "",
     paymentId: record.formValues?.paymentId ?? "",
+    paymentClassification: record.formValues?.paymentClassification ?? "",
     bankName: record.formValues?.bankName ?? record.formValues?.lineEntries[0]?.bankName ?? "",
     checkNo: record.formValues?.checkNo ?? record.formValues?.lineEntries[0]?.checkNo ?? "",
     checkDate: record.formValues?.checkDate ?? record.formValues?.lineEntries[0]?.checkDate ?? "",
@@ -438,4 +454,16 @@ function toNumber(value: number | string | null | undefined, fallback = 0) {
   const numberValue = typeof value === "string" ? parseMoneyNumberInput(value) : Number(value);
 
   return Number.isFinite(numberValue) ? numberValue : fallback;
+}
+
+/** Copy From source ids returned on each Collection Receipt line. */
+function pickCollectionReceiptSourceLinks(detail: object) {
+  const links = detail as Partial<Record<"billingId" | "billingInvoiceId" | "billingStatementId" | "salesInvoiceId" | "serviceInvoiceId", string | null>>;
+  return {
+    billingId: links.billingId ?? undefined,
+    billingInvoiceId: links.billingInvoiceId ?? undefined,
+    billingStatementId: links.billingStatementId ?? undefined,
+    salesInvoiceId: links.salesInvoiceId ?? undefined,
+    serviceInvoiceId: links.serviceInvoiceId ?? undefined,
+  };
 }

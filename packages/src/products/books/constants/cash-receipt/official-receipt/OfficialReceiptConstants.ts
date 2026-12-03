@@ -1,3 +1,4 @@
+import type { ColumnOrderState, SortingState, VisibilityState } from "@tanstack/react-table";
 import type { OfficialReceiptStatus } from "@gr8books/frontend/products/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
 
 export const OfficialReceiptHref = "/books/cash-receipt/official-receipt";
@@ -33,11 +34,38 @@ export const OfficialReceiptStatusFilters = [
   OfficialReceiptStatuses.Cancelled,
 ] as const;
 
-export const OfficialReceiptTablePaginationStorageKey =
-  "cash-receipt-official-receipt";
+export const OfficialReceiptTablePaginationStorageKey = "cash-receipt-official-receipt";
 
 export const OfficialReceiptActionTabs = [
   { id: "details", label: "Details" },
   { id: "attachments", label: "Attachments" },
 ] as const;
 
+export const OfficialReceiptTablePreferencesStorageKey = "gr8booksneo:official-receipt:table-preferences";
+export const OfficialReceiptTablePreferencesModuleKey = "cash-receipt:official-receipt";
+export const OfficialReceiptDefaultColumnOrder: ColumnOrderState = [
+  "receiptNo",
+  "receiptDate",
+  "customerName",
+  "paymentMethod",
+  "currency",
+  "exchangeRate",
+  "amount",
+  "status",
+  "remarks",
+  "createdBy",
+  "createdAt",
+  "updatedBy",
+  "updatedAt",
+  "actions",
+];
+export const OfficialReceiptDefaultColumnVisibility: VisibilityState = {
+  currency: false,
+  exchangeRate: false,
+  remarks: false,
+  createdBy: false,
+  createdAt: false,
+  updatedBy: false,
+  updatedAt: false,
+};
+export const OfficialReceiptDefaultSorting: SortingState = [{ id: "receiptDate", desc: true }];

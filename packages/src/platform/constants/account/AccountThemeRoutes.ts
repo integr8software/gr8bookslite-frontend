@@ -16,7 +16,6 @@ export const AccountThemeRoutePrefixes = [
   "/maintenance",
   "/books/others",
   "/books/party-management",
-  "/books/project-maintenance",
   "/payroll",
   "/profile",
   "/books/purchasing",

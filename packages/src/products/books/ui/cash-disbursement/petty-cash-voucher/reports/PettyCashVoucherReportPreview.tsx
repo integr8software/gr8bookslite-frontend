@@ -10,6 +10,7 @@ import {
   loadPettyCashVoucherLayout,
   openPettyCashVoucherCustomizedPdf,
 } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherCustomizedReport";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function PettyCashVoucherReportPreview({
   isOpen,
@@ -40,7 +41,7 @@ export function PettyCashVoucherReportPreview({
         if (!cancelled) setLoadedReport({ branchId: branchUnitId, layout: nextLayout });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setLayoutError(error instanceof Error ? error.message : "Unable to load the PCV report layout.");
+        if (!cancelled) setLayoutError(getApiErrorMessage(error, "Unable to load the PCV report layout."));
       });
     return () => {
       cancelled = true;
@@ -57,7 +58,7 @@ export function PettyCashVoucherReportPreview({
     try {
       await openPettyCashVoucherCustomizedPdf(page.values, layout, company, page.record, signatories);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to generate the PCV report PDF.");
+      toast.error(getApiErrorMessage(error, "Unable to generate the PCV report PDF."));
     }
   }
 

@@ -34,6 +34,7 @@ export type DisbursementEntryColumnId =
 export type ExpenseEntryColumnId =
   | "disbursementType"
   | "amount"
+  | "grossAmount"
   | "checkDate"
   | "checkNo"
   | "checkStatus"

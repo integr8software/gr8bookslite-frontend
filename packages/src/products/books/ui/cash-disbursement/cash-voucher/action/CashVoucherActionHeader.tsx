@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import {
@@ -21,12 +22,14 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/s
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { VoucherReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
+import { useCashVoucherOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherOverviewApproval";
 import { CashVoucherStatusActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherStatusActions";
 import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionViewActions";
 
 export function CashVoucherActionHeader({
   mode,
   hasApprovalSetup,
+  approvalAmount = 0,
   hasDiscardableChanges,
   isSubmitting,
   pendingSubmitStatus,
@@ -54,6 +57,12 @@ export function CashVoucherActionHeader({
   const transactionLabel = transaction?.transactionNo ?? "Cash Voucher";
   const recordLabel = voucher?.voucherNo ?? transaction?.transactionNo ?? "this cash voucher";
   const editableRecordId = voucher?.id ?? transaction?.id;
+  const currentStatus = voucher?.status ?? transaction?.status;
+  const approval = useCashVoucherOverviewApproval({
+    enabled: Boolean(hasApprovalSetup) && currentStatus === CashVoucherStatuses.ForApproval,
+    referenceId: editableRecordId,
+    referenceNo: recordLabel,
+  });
   const isDraftEdit = mode === "edit" && (voucher?.status ?? transaction?.status) === CashVoucherStatuses.Draft;
   const isSaveAction = mode === "add" || isDraftEdit;
   const title =
@@ -71,6 +80,13 @@ export function CashVoucherActionHeader({
   const submitDialogCopy = pendingSubmitStatus
     ? getCashVoucherSubmitDialogCopy(isDraftEdit ? "add" : mode, pendingSubmitStatus, recordLabel)
     : null;
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "CV",
+    amount: approvalAmount,
+    enabled: Boolean(pendingSubmitStatus) && pendingSubmitStatus !== CashVoucherStatuses.Draft,
+    documentLabel: "cash voucher",
+    completedVerb: "post",
+  });
   const statusDialogCopy = statusToConfirm
     ? getCashVoucherStatusDialogCopy(statusToConfirm, recordLabel, voucher?.status ?? transaction?.status)
     : null;
@@ -95,6 +111,7 @@ export function CashVoucherActionHeader({
                   : undefined}
               >
                 <CashVoucherStatusActions
+                  canDecideApproval={approval.canDecide}
                   hasApprovalSetup={hasApprovalSetup}
                   transaction={transaction}
                   voucher={voucher}
@@ -158,7 +175,7 @@ export function CashVoucherActionHeader({
         <AppDialog
           isOpen
           title={submitDialogCopy.title}
-          description={submitDialogCopy.description}
+          description={pendingSubmitStatus !== CashVoucherStatuses.Draft ? (approvalMessage ?? submitDialogCopy.description) : submitDialogCopy.description}
           confirmLabel={submitDialogCopy.confirmLabel}
           cancelLabel="Cancel"
           iconTone={submitDialogCopy.iconTone}
@@ -180,6 +197,7 @@ export function CashVoucherActionHeader({
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
           isConfirmDisabled={statusToConfirm === CashVoucherStatuses.Disapproved && !reason.trim()}
+          isPending={approval.isPending}
           content={
             statusToConfirm === CashVoucherStatuses.Disapproved ? (
               <label className="block text-left">
@@ -200,8 +218,11 @@ export function CashVoucherActionHeader({
             setStatusToConfirm(null);
             setReason("");
           }}
-          onConfirm={() => {
-            if (statusToConfirm) {
+          onConfirm={async () => {
+            // Approve and Disapprove must go through the approval transaction so only the current approver can decide.
+            if (statusToConfirm === CashVoucherStatuses.Posted || statusToConfirm === CashVoucherStatuses.Disapproved) {
+              if (!(await approval.decide(statusToConfirm === CashVoucherStatuses.Posted ? "approve" : "disapprove", reason))) return;
+            } else if (statusToConfirm) {
               onUpdateStatus?.(statusToConfirm, reason.trim() || undefined);
             }
             setStatusToConfirm(null);

@@ -60,6 +60,7 @@ import { createSalesQuotationServices as createPersistedServiceQuotation, fetchS
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { getModuleTransactionNumberSetup, getNextModuleTransactionNumberPreview } from "@gr8books/frontend/products/books/data/system-administration/transaction-number-setup/TransactionNumberSetupData";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function SalesQuotationServicesPage() {
 	const pathname = usePathname();
@@ -214,7 +215,7 @@ function SalesQuotationServicesActionPage() {
 			if (navigateToView) router.push(`${SalesQuotationServicesHref}/view/${next.id}`);
 			return next;
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "Unable to save the Service Quotation.");
+			toast.error(getApiErrorMessage(error, "Unable to save the Service Quotation."));
 			return null;
 		}
 	}

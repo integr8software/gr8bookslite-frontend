@@ -5,7 +5,7 @@
 - The tracker shows the source chain before the receipt step:
   - Sales: `Sales Quotation → Sales Order → Delivery Receipt → Sales Invoice → Receipts`
   - Services: `Service Quotation → Service Invoice → Receipts`
-- `ReceiptWorkflowTracker` (`packages/src/products/books/ui/cash-receipt/shared/ReceiptWorkflowTracker.tsx`) builds the chain from a reference number.
+- `ReceiptWorkflowTracker` (`packages/src/products/books/ui/cash-receipt/official-receipt/ReceiptWorkflowTracker.tsx`) builds the chain from a reference number.
 - The reference comes from `resolveReceiptWorkflowReferenceNo` (`packages/src/products/books/data/cash-receipt/collection-receipt/CollectionReceiptData.ts`). It uses, in order:
   1. the saved `referenceNo`
   2. the source record opened from the URL (`source`, `sourceId`)
@@ -39,3 +39,7 @@ Regression: none automated. `CollectionReceiptData.test.ts` was removed with the
 - Billing Invoice lines are always VAT inclusive (2026-11-27): new lines default `vatInclusive: "True"`, every line edit forces it, and the VAT Inc cell is read-only (`BillingInvoiceServiceDetailColumns.tsx`). Saved lines keep their stored flag until edited.
 - Billing Invoice party autofill (2026-11-27): choosing a Party Name (or creating one in the drawer) fills Address (party Billing address, else Default/primary, via `resolveDeliveryReceiptPartyAddresses`), Contact Person and Contact No. from Party Management (`createBillingInvoicePartyDetails` in `BillingInvoiceData.ts`). Changing or clearing the party replaces these fields; they stay editable.
 - Billing Invoice approval (2026-11-27): Save sends `submitForApproval: true` (BI becomes Pending / For Approval and appears in Approval Management); Save as Draft keeps Draft. See `gr8bookslite-backend` `docs/modules/sales/billing-invoice-collection.md`.
+
+## Fund and Count Sheet links (2026-11-28)
+
+Fund Return (OR/AR/CR) and Count Sheet Settlement (OR/AR/CR/JV) reuse the existing Copy From dialogs. Preserve fund/Count Sheet IDs through draft, save, reload and edit; do not infer them from reference text. Fund and Count Sheet sources cannot be mixed with other transaction sources. Copy amounts account for live linked documents and are revalidated by the backend under the fund lock. Posting and cancellation refresh the fund and Count Sheet caches. See `packages/src/products/books/agents/financial-maintenance/fund-maintenance/README.md`.

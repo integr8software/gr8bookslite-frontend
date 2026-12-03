@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import {
   AdvancesToSuppliersActionModes,
+  AdvancesToSuppliersModuleCode,
   AdvancesToSuppliersStatuses,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
 import {
@@ -45,6 +47,7 @@ import type {
   AdvancesToSuppliersStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import { validateAdvancesToSuppliersForm } from "@gr8books/frontend/products/books/validations/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersValidation";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSuppliersActionMode; onSaved?: () => void }) {
   const transactionCurrency = useTransactionCurrency();
@@ -52,8 +55,9 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   const { mode } = options;
   const recordId = params.recordId;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode(AdvancesToSuppliersModuleCode, activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const hasApprovalSetup = useHasActiveApprovalWorkflow("ATS");
+  const hasApprovalSetup = useHasActiveApprovalWorkflow(AdvancesToSuppliersModuleCode);
   const [record, setRecord] = useState<AdvancesToSuppliersRecord | null>(null);
   const [values, setValues] = useState<AdvancesToSuppliersFormValues>(() =>
     createAdvancesToSuppliersFormValues(undefined, "", transactionCurrency.baseCurrencyCode),
@@ -239,9 +243,9 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     try {
       const exchangeRate = await transactionCurrency.loadExchangeRate(currencyCode);
       if (exchangeRate != null) updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
-    } catch {
+    } catch (caughtError) {
       setErrors((current) => ({ ...current, exchangeRate: "Could not load the exchange rate." }));
-      toast.error("Could not load the exchange rate for the selected currency.");
+      toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
     }
   }
 
@@ -282,6 +286,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         currency: order.currency || current.currency,
         exchangeRate: formatLoadedExchangeRate(order.exchangeRate || 1),
         poReference: reference,
+        purchaseOrderId: order.id,
         totalPoAmount,
         advancePaymentAmount,
         advancePaymentPercentage,
@@ -330,10 +335,13 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         mode === AdvancesToSuppliersActionModes.Edit && record?.id
           ? await updateAdvancesToSuppliersApi(record.id, { ...values, status })
           : await createAdvancesToSuppliersApi({ ...values, status });
-      const nextRecord =
-        status === AdvancesToSuppliersStatuses.ForApproval && savedRecord.id
-          ? await updateAdvancesToSuppliersStatusApi(savedRecord.id, status)
-          : savedRecord;
+      // The saving user who is the current approver records that approval now.
+      const nextRecord = await recordOwnApprovalAfterSave(
+        status === AdvancesToSuppliersStatuses.ForApproval && savedRecord.id ? await updateAdvancesToSuppliersStatusApi(savedRecord.id, status) : savedRecord,
+        AdvancesToSuppliersModuleCode,
+        fetchAdvancesToSuppliersById,
+        activeBranchId,
+      );
       const nextValues = createAdvancesToSuppliersFormValues(nextRecord, "", transactionCurrency.baseCurrencyCode);
       setRecord(nextRecord);
       setValues(nextValues);
@@ -348,8 +356,8 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
       );
       options.onSaved?.();
       return true;
-    } catch {
-      toast.error("Could not save Advances to Suppliers. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not save Advances to Suppliers. Please try again."));
       return false;
     } finally {
       isSubmittingRef.current = false;
@@ -448,6 +456,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     isPreviewOpen,
     isSubmitting,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isRecordMissing: mode !== AdvancesToSuppliersActionModes.Add && !isLoading && !record,
     mode,
     partyOptions,

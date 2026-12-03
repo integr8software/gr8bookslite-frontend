@@ -22,6 +22,7 @@ import type { EmployeeLimitImport } from "@gr8books/frontend/products/books/type
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 /** `embedded` renders inside the Module Settings "Limits" tab: compact header, no page title or statistic cards. */
 export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedded?: boolean } = {}) {
@@ -47,7 +48,7 @@ export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedde
       setFetchedAt(Date.now());
       setError("");
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Could not load employee Cash Advance limits.";
+      const message = getApiErrorMessage(cause, "Could not load employee Cash Advance limits.");
       setError(message);
       toast.error(message);
     } finally {
@@ -94,7 +95,7 @@ export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedde
       toast.success(`${rows.length} employee limits imported.`);
     } catch (cause) {
       throw new Error(
-        `${imported} of ${rows.length} employee limits imported. ${cause instanceof Error ? cause.message : "Import stopped."}`,
+        `${imported} of ${rows.length} employee limits imported. ${getApiErrorMessage(cause, "Import stopped.")}`,
       );
     } finally {
       await refresh();
@@ -110,7 +111,7 @@ export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedde
     try {
       setEditEmployee(await fetchPartyManagementRecord(employee.id));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not load this employee.");
+      toast.error(getApiErrorMessage(cause, "Could not load this employee."));
     }
   }
 

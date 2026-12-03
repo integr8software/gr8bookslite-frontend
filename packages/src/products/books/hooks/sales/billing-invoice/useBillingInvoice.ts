@@ -48,6 +48,7 @@ import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/pa
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type BillingInvoiceStoreState = {
   isLoading: boolean;
@@ -224,7 +225,7 @@ export function useBillingInvoiceActionForm(
       toast.success(asDraft ? "Billing invoice draft saved." : `Billing invoice ${nextRecord.transactionNo} submitted for approval.`);
       onSaved?.(nextRecord);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to save billing invoice.");
+      toast.error(getApiErrorMessage(error, "Unable to save billing invoice."));
     }
   }
 

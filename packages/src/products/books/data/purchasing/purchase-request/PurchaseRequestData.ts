@@ -338,3 +338,31 @@ function normalizePurchaseRequestStatus(status: unknown): PurchaseRequestStatus 
 export function createPurchaseRequestId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
+
+/**
+ * Why a Purchase Request can no longer be edited, or undefined when it can.
+ * A request stays editable (even when Closed) until a Purchase Order copied from it is Closed; the backend enforces the same rule.
+ */
+export function getPurchaseRequestEditLockReason(
+  request: { id: string; status: string; transNo: string },
+  purchaseOrders: Array<{ prNo: string; purchaseRequestId?: string; status: string; transNo: string }>,
+) {
+  // A request stays editable (even when Closed) until a Purchase Order copied from it is Closed.
+  const transNo = request.transNo.trim().toLowerCase();
+  const linkedOrder = purchaseOrders.find(
+    (order) =>
+      order.status === "Closed" &&
+      (order.purchaseRequestId === request.id || (Boolean(transNo) && order.prNo.trim().toLowerCase() === transNo)),
+  );
+  return linkedOrder ? `${request.transNo} is already copied to Closed Purchase Order ${linkedOrder.transNo} and cannot be edited.` : undefined;
+}
+
+/**
+ * Purchase Order numbers named in the backend error raised when a removed PR line is still referenced by a PO,
+ * e.g. "Cannot remove Purchase Request line 3 because it is referenced by Purchase Order POTMP-000001, PO-000002."
+ */
+export function parseLinkedPurchaseOrderNumbers(message: string): string[] {
+  const match = /referenced by Purchase Order (.+?)\.?$/.exec(message.trim());
+  if (!match?.[1]) return [];
+  return match[1].split(",").map((orderNo) => orderNo.trim()).filter(Boolean);
+}

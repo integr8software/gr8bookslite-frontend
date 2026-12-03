@@ -47,6 +47,7 @@ export function CashAdvanceDetailsFields({
   errors = {},
   isExchangeRateLoading,
   isReadonly,
+  isTransactionNumberReadonly,
   statusLabel,
   onOpenPartyDrawer,
   onOpenBankDrawer,
@@ -66,6 +67,7 @@ export function CashAdvanceDetailsFields({
   errors?: CashAdvanceFormErrors;
   isExchangeRateLoading: boolean;
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   statusLabel?: string;
   onOpenPartyDrawer: () => void;
   onOpenBankDrawer: () => void;
@@ -403,7 +405,7 @@ export function CashAdvanceDetailsFields({
           <TransactionTextField
             compact
             value={values.transNo}
-            isReadonly
+            isReadonly={isTransactionNumberReadonly}
             isRequired
             label="CA No."
             error={errors.transNo}

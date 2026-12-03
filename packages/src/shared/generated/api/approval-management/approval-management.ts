@@ -25,12 +25,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ApprovalManagementControllerGetSubmissionPreviewV1Params,
   ApprovalManagementModulesResponseDto,
   ApprovalTransactionActionDto,
+  ApprovalTransactionAuditTrailResponseDto,
   ApprovalTransactionResponseDto,
   ApprovalTransactionsResponseDto,
   ApprovalWorkflowResponseDto,
   ApprovalWorkflowsResponseDto,
+  ReturnApprovalTransactionDto,
   UpsertApprovalWorkflowDto,
   UpsertApprovalWorkflowResponseDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -459,6 +462,191 @@ export function useApprovalManagementControllerFindTransactionsV1<TData = Awaite
 
 
 /**
+ * @summary Preview the approval outcome of saving a document: next approver, final approver and self-approval
+ */
+export const approvalManagementControllerGetSubmissionPreviewV1 = (
+    params: ApprovalManagementControllerGetSubmissionPreviewV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/system-administration/approval-management/submission-preview`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getApprovalManagementControllerGetSubmissionPreviewV1QueryKey = (params?: ApprovalManagementControllerGetSubmissionPreviewV1Params,) => {
+    return [
+    `/api/v1/system-administration/approval-management/submission-preview`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getApprovalManagementControllerGetSubmissionPreviewV1QueryOptions = <TData = Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError = unknown>(params: ApprovalManagementControllerGetSubmissionPreviewV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getApprovalManagementControllerGetSubmissionPreviewV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>> = ({ signal }) => approvalManagementControllerGetSubmissionPreviewV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ApprovalManagementControllerGetSubmissionPreviewV1QueryResult = NonNullable<Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>>
+export type ApprovalManagementControllerGetSubmissionPreviewV1QueryError = unknown
+
+
+export function useApprovalManagementControllerGetSubmissionPreviewV1<TData = Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError = unknown>(
+ params: ApprovalManagementControllerGetSubmissionPreviewV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>,
+          TError,
+          Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalManagementControllerGetSubmissionPreviewV1<TData = Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError = unknown>(
+ params: ApprovalManagementControllerGetSubmissionPreviewV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>,
+          TError,
+          Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalManagementControllerGetSubmissionPreviewV1<TData = Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError = unknown>(
+ params: ApprovalManagementControllerGetSubmissionPreviewV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Preview the approval outcome of saving a document: next approver, final approver and self-approval
+ */
+
+export function useApprovalManagementControllerGetSubmissionPreviewV1<TData = Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError = unknown>(
+ params: ApprovalManagementControllerGetSubmissionPreviewV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerGetSubmissionPreviewV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getApprovalManagementControllerGetSubmissionPreviewV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary List pending and completed approval transactions for the mobile inbox
+ */
+export const approvalManagementControllerFindTransactionInboxV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<ApprovalTransactionsResponseDto>(
+      {url: `/api/v1/system-administration/approval-management/transactions/inbox`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getApprovalManagementControllerFindTransactionInboxV1QueryKey = () => {
+    return [
+    `/api/v1/system-administration/approval-management/transactions/inbox`
+    ] as const;
+    }
+
+
+export const getApprovalManagementControllerFindTransactionInboxV1QueryOptions = <TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getApprovalManagementControllerFindTransactionInboxV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>> = ({ signal }) => approvalManagementControllerFindTransactionInboxV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ApprovalManagementControllerFindTransactionInboxV1QueryResult = NonNullable<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>>
+export type ApprovalManagementControllerFindTransactionInboxV1QueryError = unknown
+
+
+export function useApprovalManagementControllerFindTransactionInboxV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>,
+          TError,
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalManagementControllerFindTransactionInboxV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>,
+          TError,
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalManagementControllerFindTransactionInboxV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List pending and completed approval transactions for the mobile inbox
+ */
+
+export function useApprovalManagementControllerFindTransactionInboxV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionInboxV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getApprovalManagementControllerFindTransactionInboxV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Get approval action history for a transaction module record
  */
 export const approvalManagementControllerFindTransactionHistoryV1 = (
@@ -558,6 +746,319 @@ export function useApprovalManagementControllerFindTransactionHistoryV1<TData = 
 
 
 /**
+ * @summary Get audit trail events for an approval transaction
+ */
+export const approvalManagementControllerFindTransactionAuditTrailV1 = (
+    moduleId: string,
+    referenceId: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<ApprovalTransactionAuditTrailResponseDto>(
+      {url: `/api/v1/system-administration/approval-management/transactions/${moduleId}/${referenceId}/audit-trail`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getApprovalManagementControllerFindTransactionAuditTrailV1QueryKey = (moduleId: string,
+    referenceId: string,) => {
+    return [
+    `/api/v1/system-administration/approval-management/transactions/${moduleId}/${referenceId}/audit-trail`
+    ] as const;
+    }
+
+
+export const getApprovalManagementControllerFindTransactionAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError = unknown>(moduleId: string,
+    referenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getApprovalManagementControllerFindTransactionAuditTrailV1QueryKey(moduleId,referenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>> = ({ signal }) => approvalManagementControllerFindTransactionAuditTrailV1(moduleId,referenceId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: moduleId !== null && moduleId !== undefined && referenceId !== null && referenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ApprovalManagementControllerFindTransactionAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>>
+export type ApprovalManagementControllerFindTransactionAuditTrailV1QueryError = unknown
+
+
+export function useApprovalManagementControllerFindTransactionAuditTrailV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError = unknown>(
+ moduleId: string,
+    referenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalManagementControllerFindTransactionAuditTrailV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError = unknown>(
+ moduleId: string,
+    referenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalManagementControllerFindTransactionAuditTrailV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError = unknown>(
+ moduleId: string,
+    referenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get audit trail events for an approval transaction
+ */
+
+export function useApprovalManagementControllerFindTransactionAuditTrailV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError = unknown>(
+ moduleId: string,
+    referenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getApprovalManagementControllerFindTransactionAuditTrailV1QueryOptions(moduleId,referenceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary List the current user’s approval outcome notifications
+ */
+export const approvalManagementControllerFindUserNotificationsV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/system-administration/approval-management/notifications`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getApprovalManagementControllerFindUserNotificationsV1QueryKey = () => {
+    return [
+    `/api/v1/system-administration/approval-management/notifications`
+    ] as const;
+    }
+
+
+export const getApprovalManagementControllerFindUserNotificationsV1QueryOptions = <TData = Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getApprovalManagementControllerFindUserNotificationsV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>> = ({ signal }) => approvalManagementControllerFindUserNotificationsV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ApprovalManagementControllerFindUserNotificationsV1QueryResult = NonNullable<Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>>
+export type ApprovalManagementControllerFindUserNotificationsV1QueryError = unknown
+
+
+export function useApprovalManagementControllerFindUserNotificationsV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>,
+          TError,
+          Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalManagementControllerFindUserNotificationsV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>,
+          TError,
+          Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalManagementControllerFindUserNotificationsV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List the current user’s approval outcome notifications
+ */
+
+export function useApprovalManagementControllerFindUserNotificationsV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindUserNotificationsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getApprovalManagementControllerFindUserNotificationsV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Mark all approval outcome notifications as read
+ */
+export const approvalManagementControllerMarkAllUserNotificationsReadV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/system-administration/approval-management/notifications/read-all`, method: 'PATCH', signal
+    },
+      options);
+    }
+
+
+
+export const getApprovalManagementControllerMarkAllUserNotificationsReadV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvalManagementControllerMarkAllUserNotificationsReadV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof approvalManagementControllerMarkAllUserNotificationsReadV1>>, TError,void, TContext> => {
+
+const mutationKey = ['approvalManagementControllerMarkAllUserNotificationsReadV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approvalManagementControllerMarkAllUserNotificationsReadV1>>, void> = () => {
+
+
+          return  approvalManagementControllerMarkAllUserNotificationsReadV1(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApprovalManagementControllerMarkAllUserNotificationsReadV1MutationResult = NonNullable<Awaited<ReturnType<typeof approvalManagementControllerMarkAllUserNotificationsReadV1>>>
+
+    export type ApprovalManagementControllerMarkAllUserNotificationsReadV1MutationError = unknown
+
+    /**
+ * @summary Mark all approval outcome notifications as read
+ */
+export const useApprovalManagementControllerMarkAllUserNotificationsReadV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvalManagementControllerMarkAllUserNotificationsReadV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approvalManagementControllerMarkAllUserNotificationsReadV1>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getApprovalManagementControllerMarkAllUserNotificationsReadV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Mark one approval outcome notification as read
+ */
+export const approvalManagementControllerMarkUserNotificationReadV1 = (
+    notificationId: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/system-administration/approval-management/notifications/${notificationId}/read`, method: 'PATCH', signal
+    },
+      options);
+    }
+
+
+
+export const getApprovalManagementControllerMarkUserNotificationReadV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvalManagementControllerMarkUserNotificationReadV1>>, TError,{notificationId: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof approvalManagementControllerMarkUserNotificationReadV1>>, TError,{notificationId: string}, TContext> => {
+
+const mutationKey = ['approvalManagementControllerMarkUserNotificationReadV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approvalManagementControllerMarkUserNotificationReadV1>>, {notificationId: string}> = (props) => {
+          const {notificationId} = props ?? {};
+
+          return  approvalManagementControllerMarkUserNotificationReadV1(notificationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApprovalManagementControllerMarkUserNotificationReadV1MutationResult = NonNullable<Awaited<ReturnType<typeof approvalManagementControllerMarkUserNotificationReadV1>>>
+
+    export type ApprovalManagementControllerMarkUserNotificationReadV1MutationError = unknown
+
+    /**
+ * @summary Mark one approval outcome notification as read
+ */
+export const useApprovalManagementControllerMarkUserNotificationReadV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvalManagementControllerMarkUserNotificationReadV1>>, TError,{notificationId: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approvalManagementControllerMarkUserNotificationReadV1>>,
+        TError,
+        {notificationId: string},
+        TContext
+      > => {
+      return useMutation(getApprovalManagementControllerMarkUserNotificationReadV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Approve an approval transaction
  */
 export const approvalManagementControllerApproveTransactionV1 = (
@@ -684,4 +1185,69 @@ export const useApprovalManagementControllerDisapproveTransactionV1 = <TError = 
         TContext
       > => {
       return useMutation(getApprovalManagementControllerDisapproveTransactionV1MutationOptions(options), queryClient);
+    }
+    /**
+ * Requires a non-empty reason of up to 500 characters.
+ * @summary Return an approval transaction for revision
+ */
+export const approvalManagementControllerReturnForRevisionV1 = (
+    transactionId: string,
+    returnApprovalTransactionDto: ReturnApprovalTransactionDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<ApprovalTransactionResponseDto>(
+      {url: `/api/v1/system-administration/approval-management/transactions/${transactionId}/return-for-revision`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: returnApprovalTransactionDto, signal
+    },
+      options);
+    }
+
+
+
+export const getApprovalManagementControllerReturnForRevisionV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvalManagementControllerReturnForRevisionV1>>, TError,{transactionId: string;data: ReturnApprovalTransactionDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof approvalManagementControllerReturnForRevisionV1>>, TError,{transactionId: string;data: ReturnApprovalTransactionDto}, TContext> => {
+
+const mutationKey = ['approvalManagementControllerReturnForRevisionV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approvalManagementControllerReturnForRevisionV1>>, {transactionId: string;data: ReturnApprovalTransactionDto}> = (props) => {
+          const {transactionId,data} = props ?? {};
+
+          return  approvalManagementControllerReturnForRevisionV1(transactionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApprovalManagementControllerReturnForRevisionV1MutationResult = NonNullable<Awaited<ReturnType<typeof approvalManagementControllerReturnForRevisionV1>>>
+    export type ApprovalManagementControllerReturnForRevisionV1MutationBody = ReturnApprovalTransactionDto
+    export type ApprovalManagementControllerReturnForRevisionV1MutationError = unknown
+
+    /**
+ * @summary Return an approval transaction for revision
+ */
+export const useApprovalManagementControllerReturnForRevisionV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvalManagementControllerReturnForRevisionV1>>, TError,{transactionId: string;data: ReturnApprovalTransactionDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approvalManagementControllerReturnForRevisionV1>>,
+        TError,
+        {transactionId: string;data: ReturnApprovalTransactionDto},
+        TContext
+      > => {
+      return useMutation(getApprovalManagementControllerReturnForRevisionV1MutationOptions(options), queryClient);
     }

@@ -21,6 +21,7 @@ import type {
   OcrMaintenanceFormValues,
   OcrModuleConfigRecord,
 } from "@gr8books/frontend/products/books/types/system-administration/ocr-maintenance/OcrMaintenanceTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useOcrMaintenanceFormPage({
   mode,
@@ -216,7 +217,7 @@ export function useOcrMaintenanceFormPage({
       } catch (err) {
         setErrors((prev) => ({
           ...prev,
-          general: err instanceof Error ? err.message : "Failed to save configuration.",
+          general: getApiErrorMessage(err, "Failed to save configuration."),
         }));
       } finally {
         setIsSubmitting(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   getCoreRowModel,
@@ -8,8 +9,6 @@ import {
   useReactTable,
   type ColumnDef,
   type PaginationState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -24,7 +23,15 @@ import {
   ProvisionalReceiptCopyFromRecords,
   syncProvisionalReceiptCheckDetails,
 } from "@gr8books/frontend/products/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptData";
-import { ProvisionalReceiptStatusFilters } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import {
+  ProvisionalReceiptDefaultColumnOrder,
+  ProvisionalReceiptDefaultColumnVisibility,
+  ProvisionalReceiptDefaultSorting,
+  ProvisionalReceiptStatusFilters,
+  ProvisionalReceiptTablePreferencesModuleKey,
+  ProvisionalReceiptTablePreferencesStorageKey,
+} from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import type {
   ProvisionalReceiptActionMode,
@@ -92,7 +99,7 @@ export function useProvisionalReceiptStore<
   TSelected = ProvisionalReceiptStoreState,
   TReceipt = Parameters<typeof mapApiProvisionalReceipt>[0],
 >(selector?: (state: ProvisionalReceiptStoreState) => TSelected, config: ProvisionalReceiptModuleConfig<TReceipt> = {}) {
-  const receiptLabel = config.receiptLabel ?? "Provisional receipt";
+  const receiptLabel = config.receiptLabel ?? "Provisional Receipt";
   const api = (config.api ?? DefaultProvisionalReceiptApi) as ProvisionalReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<ProvisionalReceiptRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -117,7 +124,7 @@ export function useProvisionalReceiptStore<
       })
       .catch(() => {
         if (isMounted) {
-          toast.error(`Could not load ${receiptLabel.toLowerCase()} records from the backend.`);
+          toast.error(`Could not load ${receiptLabel} records from the backend.`);
         }
       })
       .finally(() => {
@@ -143,8 +150,9 @@ export function useProvisionalReceiptStore<
           setLastSyncedAt(Date.now());
           toast.success(`${receiptLabel} marked as ${status}.`);
         })
-        .catch(() => {
-          toast.error(`Could not update ${receiptLabel.toLowerCase()} status.`);
+        .catch((error) => {
+          // Shows why the backend refused, for example an Uncancel whose checks or sources are no longer available.
+          toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel} status.`));
         });
     },
     [api, receiptLabel],
@@ -171,11 +179,14 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
   onSaved?: (record: ProvisionalReceiptRecord) => void,
   config: ProvisionalReceiptModuleConfig<TReceipt> = {},
 ) {
-  const receiptLabel = config.receiptLabel ?? "Provisional receipt";
+  const receiptLabel = config.receiptLabel ?? "Provisional Receipt";
   const api = (config.api ?? DefaultProvisionalReceiptApi) as ProvisionalReceiptApi<TReceipt>;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const transactionNumberSetup = useTransactionNumberSetupStore();
-  const receiptNumberSetup = useMemo(() => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "PVR", activeBranchId), [activeBranchId, transactionNumberSetup.setups]);
+  const receiptNumberSetup = useMemo(
+    () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "PVR", activeBranchId),
+    [activeBranchId, transactionNumberSetup.setups],
+  );
   const isTransactionNumberReadonly = receiptNumberSetup?.inputMode !== "Manual";
   const [isNotFound, setIsNotFound] = useState(mode !== "add" && !recordId);
   const [entryView, setEntryView] = useState<ProvisionalReceiptEntryView>("collection");
@@ -207,7 +218,7 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
         }
       })
       .catch(() => {
-        if (isMounted) toast.error("Could not load the provisional receipt number.");
+        if (isMounted) toast.error("Could not load the Provisional Receipt number.");
       });
     return () => {
       isMounted = false;
@@ -308,38 +319,47 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
 
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
+    if (mode === "edit" && !loadedRecord) {
+      toast.error("Wait for the receipt to load before saving.");
+      return;
+    }
     const syncedValues = syncProvisionalReceiptCheckDetails(values);
     const validation = validateProvisionalReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the provisional receipt details.");
+      toast.error(validation.message ?? "Review the Provisional Receipt details.");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      let nextRecord = mode === "edit" && loadedRecord
-        ? await api.updateReceipt({ ...loadedRecord, formValues: syncedValues })
-        : await api.createReceipt(syncedValues);
+      let nextRecord =
+        mode === "edit" && loadedRecord
+          ? await api.updateReceipt({ ...loadedRecord, formValues: syncedValues })
+          : await api.createReceipt(syncedValues);
 
       if (!saveAsDraft && nextRecord.status === "Draft") {
         try {
           nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
-        } catch {
+        } catch (caughtError) {
           setLoadedRecord(nextRecord);
           setValues(createProvisionalReceiptFormValuesFromRecord(nextRecord));
-          toast.error(`${receiptLabel} was saved as a draft, but could not be sent for approval.`);
+          toast.error(getApiErrorMessage(caughtError, `${receiptLabel} was saved as a draft, but could not be sent for approval.`));
+          // Leave the Add page: the draft exists, so staying there invites a second save of the same receipt.
+          onSaved?.(nextRecord);
           return;
         }
       }
 
       setLoadedRecord(nextRecord);
       setValues(createProvisionalReceiptFormValuesFromRecord(nextRecord));
-      toast.success(saveAsDraft
-        ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
-        : `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`);
+      toast.success(
+        saveAsDraft
+          ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
+          : `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`,
+      );
       onSaved?.(nextRecord);
-    } catch {
-      toast.error(`Could not save ${receiptLabel}.`);
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, `Could not save ${receiptLabel}.`));
     } finally {
       setIsSubmitting(false);
     }
@@ -377,14 +397,12 @@ function syncProvisionalReceiptPartyDetails(values: ProvisionalReceiptFormValues
 }
 
 export function useProvisionalReceiptTable(receipts: ProvisionalReceiptRecord[]) {
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
-    currency: false,
-    exchangeRate: false,
-    remarks: false,
-    createdBy: false,
-    createdAt: false,
-    updatedBy: false,
-    updatedAt: false,
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+    defaultColumnOrder: ProvisionalReceiptDefaultColumnOrder,
+    defaultColumnVisibility: ProvisionalReceiptDefaultColumnVisibility,
+    defaultSorting: ProvisionalReceiptDefaultSorting,
+    moduleKey: ProvisionalReceiptTablePreferencesModuleKey,
+    storageKey: ProvisionalReceiptTablePreferencesStorageKey,
   });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -399,7 +417,6 @@ export function useProvisionalReceiptTable(receipts: ProvisionalReceiptRecord[])
     from: "",
     to: "",
   });
-  const [sorting, setSorting] = useState<SortingState>([{ id: "receiptDate", desc: true }]);
   const [statusFilter, setStatusFilterState] = useState<(typeof ProvisionalReceiptStatusFilters)[number]>("all");
   const deferredQuery = useDeferredValue(query);
   const filteredRows = useMemo(
@@ -532,12 +549,18 @@ export function useProvisionalReceiptTable(receipts: ProvisionalReceiptRecord[])
   const table = useReactTable({
     data: filteredRows,
     columns,
-    initialState: { columnVisibility },
+    initialState: {
+      columnOrder: ProvisionalReceiptDefaultColumnOrder,
+      columnVisibility: ProvisionalReceiptDefaultColumnVisibility,
+      sorting: ProvisionalReceiptDefaultSorting,
+    },
     state: {
+      columnOrder,
       columnVisibility,
       pagination,
       sorting,
     },
+    onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
@@ -630,8 +653,8 @@ export function useProvisionalReceiptCurrency(
     try {
       const exchangeRate = await transactionCurrency.loadExchangeRate(currencyCode);
       if (exchangeRate != null) onUpdateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
-    } catch {
-      toast.error("Could not load the exchange rate for the selected currency.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load the exchange rate for the selected currency."));
     }
   }
 

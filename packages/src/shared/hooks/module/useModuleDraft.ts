@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export type ModuleDraftEnvelope<TValues> = {
 	createdAt?: number;
@@ -333,8 +334,8 @@ export function useModuleDraft<TValues>({
 				restoreValues ? restoreValues(draft.values, current) : draft.values,
 			);
 			toast.success("Your unsaved changes have been restored.");
-		} catch {
-			toast.error("Could not recover the saved draft.");
+		} catch (caughtError) {
+			toast.error(getApiErrorMessage(caughtError, "Could not recover the saved draft."));
 		}
 	}, [
 		cancelPendingSave,
@@ -376,10 +377,10 @@ export function useModuleDraft<TValues>({
 
 			try {
 				persistDraft();
-			} catch {
+			} catch (caughtError) {
 				if (!hasShownSaveErrorRef.current) {
 					hasShownSaveErrorRef.current = true;
-					toast.error("Could not autosave this draft.");
+					toast.error(getApiErrorMessage(caughtError, "Could not autosave this draft."));
 				}
 			}
 		}, debounceMs);
@@ -413,8 +414,8 @@ export function useModuleDraft<TValues>({
 				}
 			}
 			skipNextSaveRef.current = true;
-		} catch {
-			toast.error("Could not clear the saved draft.");
+		} catch (caughtError) {
+			toast.error(getApiErrorMessage(caughtError, "Could not clear the saved draft."));
 		}
 	}
 
@@ -444,8 +445,8 @@ export function useModuleDraft<TValues>({
 		try {
 			cancelPendingSave();
 			persistDraft();
-		} catch {
-			toast.error("Could not autosave this draft.");
+		} catch (caughtError) {
+			toast.error(getApiErrorMessage(caughtError, "Could not autosave this draft."));
 		}
 	}
 

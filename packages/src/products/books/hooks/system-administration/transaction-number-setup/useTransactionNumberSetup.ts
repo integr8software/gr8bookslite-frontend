@@ -9,8 +9,12 @@ import {
 	UpdateTransactionNumberSetup,
 } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberSetupApi";
 import { TransactionNumberSetupQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberSetupQueryKeys";
-import type { TransactionNumberSetupBranchOption } from "@gr8books/frontend/products/books/data/system-administration/transaction-number-setup/TransactionNumberSetupData";
+import {
+  getModuleTransactionNumberSetup,
+  type TransactionNumberSetupBranchOption,
+} from "@gr8books/frontend/products/books/data/system-administration/transaction-number-setup/TransactionNumberSetupData";
 import type { TransactionNumberSetupRecord } from "@gr8books/frontend/products/books/types/system-administration/transaction-number-setup/TransactionNumberSetupTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type TransactionNumberSetupState = {
   branchOptions: TransactionNumberSetupBranchOption[];
@@ -68,7 +72,7 @@ export function useTransactionNumberSetupStore<
       toast.success("Module Transaction Number Setup updated.");
     },
 		onError: (error: unknown) => {
-			toast.error(error instanceof Error ? error.message : "Could not update the module transaction number setup.");
+			toast.error(getApiErrorMessage(error, "Could not update the module transaction number setup."));
 		},
 	});
 	const resetSetupMutation = useMutation({
@@ -81,7 +85,7 @@ export function useTransactionNumberSetupStore<
 			toast.success("Transaction number sequence reset.");
 		},
 		onError: (error: unknown) => {
-			toast.error(error instanceof Error ? error.message : "Could not reset the transaction number sequence.");
+			toast.error(getApiErrorMessage(error, "Could not reset the transaction number sequence."));
 		},
 	});
   const state = useMemo<TransactionNumberSetupState>(
@@ -105,4 +109,12 @@ export function useTransactionNumberSetupStore<
   );
 
   return selector ? selector(state) : (state as TSelected);
+}
+
+/** MANUAL numbering lets the user type the number; AUTO (or no setup yet) shows a read-only backend preview. */
+export function useTransactionNumberInputMode(moduleCode: string, branchUnitId?: number | null) {
+  const { isLoading, setups } = useTransactionNumberSetupStore();
+  const isManual = getModuleTransactionNumberSetup(setups, moduleCode, branchUnitId)?.inputMode === "Manual";
+
+  return { isLoading, isManual };
 }

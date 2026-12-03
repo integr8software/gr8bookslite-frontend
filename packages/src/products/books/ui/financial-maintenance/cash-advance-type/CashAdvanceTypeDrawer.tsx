@@ -16,6 +16,7 @@ import { GetTransactionNumberSetupBootstrap } from "@gr8books/frontend/products/
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { formatMoneyNumberDisplayValue } from "@gr8books/frontend/shared/utils/money.util";
 import { validateCashAdvanceTypeForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/cash-advance-type/CashAdvanceTypeValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function CashAdvanceTypeDrawer({
   mode,
@@ -123,7 +124,7 @@ export function CashAdvanceTypeDrawer({
       toast.success(isEdit ? "Cash Advance Type updated." : "Cash Advance Type saved.");
     } catch (cause) {
       setIsConfirmOpen(false);
-      toast.error(cause instanceof Error ? cause.message : `Could not ${isEdit ? "update" : "save"} Cash Advance Type.`);
+      toast.error(getApiErrorMessage(cause, `Could not ${isEdit ? "update" : "save"} Cash Advance Type.`));
     } finally {
       setSaving(false);
     }

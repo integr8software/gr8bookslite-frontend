@@ -3,6 +3,10 @@ import { Bell, CheckCheck, History } from "lucide-react";
 import type { MainNotification } from "@gr8books/frontend/platform/types/app-shell/MainLayoutDomainTypes";
 import type { MainNotificationTab } from "@gr8books/frontend/platform/types/app-shell/MainLayoutTypes";
 import { getEmptyNotificationContent } from "@gr8books/frontend/platform/data/app-shell/main-layout/NotificationData";
+import {
+	AnnouncementSeverityBadgeClassNames,
+	AnnouncementSeverityLabels,
+} from "@gr8books/frontend/platform/constants/app-shell/AnnouncementConstants";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 
 type NotificationListProps = {
@@ -29,20 +33,20 @@ export function NotificationList({
 		<div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
 			{notifications.length ? (
 				<div className="grid gap-1">
-					{notifications.map((notification) => (
-						<Link
-							key={notification.id}
-							href={notification.href}
-							onClick={() => {
+					{notifications.map((notification) => {
+						const itemProps = {
+							onClick: () => {
 								onMarkAsRead(notification.id);
-								onClose?.();
-							}}
-							className={joinClasses(
-								"block rounded-md border border-transparent px-2.5 py-2 transition hover:bg-skyblue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
+								// Announcements have no destination, so keep the panel open.
+								if (notification.href) onClose?.();
+							},
+							className: joinClasses(
+								"block w-full rounded-md border border-transparent px-2.5 py-2 text-left transition hover:bg-skyblue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
 								!notification.isRead &&
 									"border-skyblue/10 bg-skyblue/10",
-							)}
-						>
+							),
+						};
+						const content = (
 							<div className="flex items-start gap-2">
 								<span
 									className={joinClasses(
@@ -53,6 +57,16 @@ export function NotificationList({
 									)}
 								/>
 								<span className="min-w-0 flex-1">
+									{notification.tag ? (
+										<span className="mb-0.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-darknavy/60">
+											{notification.tag}
+											{notification.severity ? (
+												<span className={joinClasses("rounded px-1.5 py-px", AnnouncementSeverityBadgeClassNames[notification.severity])}>
+													{AnnouncementSeverityLabels[notification.severity]}
+												</span>
+											) : null}
+										</span>
+									) : null}
 									<span className="block text-[13px] font-semibold leading-[1.2rem] text-darknavy">
 										{notification.title}
 									</span>
@@ -64,8 +78,17 @@ export function NotificationList({
 									</span>
 								</span>
 							</div>
-						</Link>
-					))}
+						);
+						return notification.href ? (
+							<Link key={notification.id} href={notification.href} {...itemProps}>
+								{content}
+							</Link>
+						) : (
+							<button key={notification.id} type="button" {...itemProps}>
+								{content}
+							</button>
+						);
+					})}
 					{hasMoreNotifications ? (
 						<div
 							ref={setNotificationSentinel}

@@ -115,6 +115,16 @@ export function mapWorkspaceBillingCompanyAccount(
 		billingAmount: centsToCurrencyAmount(addOn.billingAmountInCents),
 		name: addOn.name,
 	}));
+	// Tolerate an older backend that does not send add-on lists yet, so the billing list never blanks.
+	const sourceAddOns = record.cancellableAddOns ?? { users: [], units: [], modules: [] };
+	const cancellableAddOns = {
+		users: sourceAddOns.users,
+		units: sourceAddOns.units,
+		modules: sourceAddOns.modules.map(({ billingAmountInCents, ...grant }) => ({
+			...grant,
+			billingAmount: billingAmountInCents / 100,
+		})),
+	};
 	const addOnTotal = centsToCurrencyAmount(record.pricing.addOnTotalInCents);
 	const subtotal = centsToCurrencyAmount(record.pricing.subtotalInCents);
 	const totalDue = centsToCurrencyAmount(record.pricing.totalDueInCents);
@@ -128,11 +138,13 @@ export function mapWorkspaceBillingCompanyAccount(
 	const payments = (record.payments ?? []).map((pay) => mapWorkspaceBillingPaymentRecord(pay, companyIdStr));
 
 	return {
+		addOnsEndAt: record.addOnsEndAt ?? null,
 		addOnTotal,
 		addOns,
 		baseAmount,
 		billingCycle,
 		billingMode: record.billingMode,
+		cancellableAddOns,
 		moduleAddOns,
 		openAddOnDue: centsToCurrencyAmount(record.openAddOnDueInCents ?? 0),
 		branchCount: record.branchCount,
@@ -227,6 +239,9 @@ function mapWorkspaceBillingPaymentRecord(
 		paymentReference: payment.paymentReference,
 		provider: payment.provider,
 		providerReference: payment.providerReference,
+		// Exact centavos (not whole pesos) so a full refund round-trips to refundableInCents.
+		refundableAmount: (payment.refundableInCents ?? 0) / 100,
+		refundedAmount: (payment.refundedInCents ?? 0) / 100,
 		status: normalizeRecordStatus(payment.status),
 	};
 }
@@ -385,4 +400,9 @@ function formatCardBrand(rawBrand: string) {
 	if (normalized === "card") return "Card";
 
 	return rawBrand.charAt(0).toUpperCase() + rawBrand.slice(1);
+}
+
+// Exact pesos with centavos; formatWorkspaceBillingCurrency rounds to whole pesos, which misstates refund balances.
+export function formatWorkspaceBillingExactAmount(value: number) {
+	return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

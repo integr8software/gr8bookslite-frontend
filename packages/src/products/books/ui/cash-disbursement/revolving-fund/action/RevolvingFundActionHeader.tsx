@@ -1,5 +1,6 @@
 "use client";
 
+import { FundVoucherReleaseButtons } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundVoucherReleaseButtons";
 import Link from "next/link";
 import { ArrowLeft, Ban, FileText, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
@@ -20,6 +21,7 @@ import {
   getRevolvingFundStatusDialogCopy,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import type { RevolvingFundActionHeaderProps } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
@@ -32,6 +34,7 @@ import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/
 
 export function RevolvingFundActionHeader({
   canDecideApproval = false,
+  replenishmentNo = null,
   copyFromRecords = [],
   isCopyFromApplying = false,
   isCopyFromLoading = false,
@@ -50,6 +53,9 @@ export function RevolvingFundActionHeader({
 }: RevolvingFundActionHeaderProps) {
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const isSaveAction = page.mode === "add";
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "RF", amount: page.totals.disburseAmount, enabled: confirmation === "save", documentLabel: "revolving fund voucher", completedVerb: "approve",
+  });
   const statusDialogCopy =
     confirmation && confirmation !== "save" && confirmation !== "draft"
       ? getRevolvingFundStatusDialogCopy(
@@ -84,11 +90,11 @@ export function RevolvingFundActionHeader({
   const dialogDescription =
     statusDialogCopy?.description ??
     (confirmation === "save"
-      ? isSaveAction
+      ? approvalMessage ?? (isSaveAction
         ? hasApprovalSetup
           ? `This will save and submit ${transactionNo}.`
           : `This will save ${transactionNo}.`
-        : `This will update ${transactionNo}.`
+        : `This will update ${transactionNo}.`)
       : `This will save ${transactionNo} as draft.`);
   const dialogConfirmLabel =
     statusDialogCopy?.confirmLabel ??
@@ -164,7 +170,18 @@ export function RevolvingFundActionHeader({
             {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canDisapproveRevolvingFund(page.record.status) ? (
               <ModuleActionButton variant="secondary" icon={ThumbsDown} label="Disapprove" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("disapprove")} />
             ) : null}
-            {page.mode === "view" && page.record && canCancelRevolvingFund(page.record.status) ? (
+            {page.mode === "view" && page.record ? (
+              <FundVoucherReleaseButtons
+                voucherNo={page.record.transactionNo}
+                isApproved={page.record.status === RevolvingFundStatuses.Approved}
+                releasedAt={page.record.releasedAt}
+                openingSource={page.record.openingSource}
+                replenishmentNo={replenishmentNo}
+                disabled={page.isSubmitting || page.isCashReleasePending}
+                onAction={page.cashRelease}
+              />
+            ) : null}
+            {page.mode === "view" && page.record && canCancelRevolvingFund(page.record.status) && !page.record.releasedAt ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Ban}
@@ -210,7 +227,7 @@ export function RevolvingFundActionHeader({
                 onAction={() => {
                   const targetStatus = hasApprovalSetup
                     ? RevolvingFundStatuses.ForApproval
-                    : RevolvingFundStatuses.Saved;
+                    : RevolvingFundStatuses.Approved;
                   if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={

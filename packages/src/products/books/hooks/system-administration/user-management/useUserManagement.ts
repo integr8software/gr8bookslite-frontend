@@ -10,6 +10,7 @@ import {
   type UserRoleRecord,
 } from "@gr8books/frontend/products/books/data/system-administration/user-management/UserManagementData";
 import { UserManagementQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/user-management/UserManagementQueryKeys";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type UserManagementState = {
   users: UserManagementRecord[];
@@ -64,8 +65,8 @@ export function useUserManagementStore<TSelected = UserManagementState>(
       setUsers((users) => [...users, user]);
       toast.success("User created.");
     },
-    onError: () => {
-      toast.error("Could not create user. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not create user. Please try again."));
     },
   });
   const updateUserMutation = useMutation({
@@ -76,8 +77,8 @@ export function useUserManagementStore<TSelected = UserManagementState>(
       );
       toast.success("User updated.");
     },
-    onError: () => {
-      toast.error("Could not update user. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not update user. Please try again."));
     },
   });
   const deleteUserMutation = useMutation({
@@ -90,8 +91,8 @@ export function useUserManagementStore<TSelected = UserManagementState>(
       );
       toast.success("User set as inactive.");
     },
-    onError: () => {
-      toast.error("Could not update user status. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not update user status. Please try again."));
     },
   });
   const addUserRoleMutation = useMutation({
@@ -100,8 +101,8 @@ export function useUserManagementStore<TSelected = UserManagementState>(
       setUserRoles((userRoles) => [...userRoles, userRole]);
       toast.success("User role created.");
     },
-    onError: () => {
-      toast.error("Could not create user role. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not create user role. Please try again."));
     },
   });
   const updateUserRoleMutation = useMutation({
@@ -114,8 +115,8 @@ export function useUserManagementStore<TSelected = UserManagementState>(
       );
       toast.success("User role updated.");
     },
-    onError: () => {
-      toast.error("Could not update user role. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not update user role. Please try again."));
     },
   });
   const deleteUserRoleMutation = useMutation({
@@ -130,8 +131,8 @@ export function useUserManagementStore<TSelected = UserManagementState>(
       );
       toast.success("User role set as inactive.");
     },
-    onError: () => {
-      toast.error("Could not update user role status. Please try again.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not update user role status. Please try again."));
     },
   });
   const state = useMemo<UserManagementState>(

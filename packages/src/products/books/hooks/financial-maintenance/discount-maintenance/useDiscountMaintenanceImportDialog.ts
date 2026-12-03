@@ -38,6 +38,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useDiscountMaintenanceImportDialog({
   existingDiscounts,
@@ -132,7 +133,7 @@ export function useDiscountMaintenanceImportDialog({
         skippedCount > 0 && nextRowCount > 0 ? `${skippedCount} duplicate ${skippedCount === 1 ? "row was" : "rows were"} skipped.` : null,
       );
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported discounts.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported discounts."));
     }
   }
 
@@ -247,7 +248,7 @@ export function useDiscountMaintenanceImportDialog({
 
       previewImportText(text, true);
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported discounts.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported discounts."));
     } finally {
       setIsParsing(false);
     }

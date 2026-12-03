@@ -26,6 +26,7 @@ import type {
 
 import type {
   CreateRevolvingFundDto,
+  ReleaseFundVoucherDto,
   RevolvingFundControllerFindAllV1Params,
   RevolvingFundControllerFindCopyFromCandidatesV1Params,
   RevolvingFundControllerGetAuditTrailV1Params,
@@ -33,6 +34,7 @@ import type {
   RevolvingFundCopyFromCandidatesResponseDto,
   RevolvingFundListResponseDto,
   RevolvingFundResponseDto,
+  UndoFundVoucherReleaseDto,
   UpdateRevolvingFundDto,
   UpdateRevolvingFundStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -843,6 +845,134 @@ export const useRevolvingFundControllerRemoveV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getRevolvingFundControllerRemoveV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Release Cash: the custodian hands out the cash of an approved Revolving Fund
+ */
+export const revolvingFundControllerReleaseV1 = (
+    id: string,
+    releaseFundVoucherDto: ReleaseFundVoucherDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<RevolvingFundResponseDto>(
+      {url: `/api/v1/cash-disbursement/revolving-fund/${id}/release`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: releaseFundVoucherDto, signal
+    },
+      options);
+    }
+
+
+
+export const getRevolvingFundControllerReleaseV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerReleaseV1>>, TError,{id: string;data: ReleaseFundVoucherDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerReleaseV1>>, TError,{id: string;data: ReleaseFundVoucherDto}, TContext> => {
+
+const mutationKey = ['revolvingFundControllerReleaseV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revolvingFundControllerReleaseV1>>, {id: string;data: ReleaseFundVoucherDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  revolvingFundControllerReleaseV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevolvingFundControllerReleaseV1MutationResult = NonNullable<Awaited<ReturnType<typeof revolvingFundControllerReleaseV1>>>
+    export type RevolvingFundControllerReleaseV1MutationBody = ReleaseFundVoucherDto
+    export type RevolvingFundControllerReleaseV1MutationError = unknown
+
+    /**
+ * @summary Release Cash: the custodian hands out the cash of an approved Revolving Fund
+ */
+export const useRevolvingFundControllerReleaseV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerReleaseV1>>, TError,{id: string;data: ReleaseFundVoucherDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revolvingFundControllerReleaseV1>>,
+        TError,
+        {id: string;data: ReleaseFundVoucherDto},
+        TContext
+      > => {
+      return useMutation(getRevolvingFundControllerReleaseV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Undo a Release Cash entered by mistake (blocked once replenished)
+ */
+export const revolvingFundControllerUndoReleaseV1 = (
+    id: string,
+    undoFundVoucherReleaseDto: UndoFundVoucherReleaseDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<RevolvingFundResponseDto>(
+      {url: `/api/v1/cash-disbursement/revolving-fund/${id}/release/undo`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: undoFundVoucherReleaseDto, signal
+    },
+      options);
+    }
+
+
+
+export const getRevolvingFundControllerUndoReleaseV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerUndoReleaseV1>>, TError,{id: string;data: UndoFundVoucherReleaseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerUndoReleaseV1>>, TError,{id: string;data: UndoFundVoucherReleaseDto}, TContext> => {
+
+const mutationKey = ['revolvingFundControllerUndoReleaseV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revolvingFundControllerUndoReleaseV1>>, {id: string;data: UndoFundVoucherReleaseDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  revolvingFundControllerUndoReleaseV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevolvingFundControllerUndoReleaseV1MutationResult = NonNullable<Awaited<ReturnType<typeof revolvingFundControllerUndoReleaseV1>>>
+    export type RevolvingFundControllerUndoReleaseV1MutationBody = UndoFundVoucherReleaseDto
+    export type RevolvingFundControllerUndoReleaseV1MutationError = unknown
+
+    /**
+ * @summary Undo a Release Cash entered by mistake (blocked once replenished)
+ */
+export const useRevolvingFundControllerUndoReleaseV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerUndoReleaseV1>>, TError,{id: string;data: UndoFundVoucherReleaseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revolvingFundControllerUndoReleaseV1>>,
+        TError,
+        {id: string;data: UndoFundVoucherReleaseDto},
+        TContext
+      > => {
+      return useMutation(getRevolvingFundControllerUndoReleaseV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Update status of a Revolving Fund

@@ -13,6 +13,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 import { QuickAddDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/QuickAddDialog";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type ChartAccountQuickAddDialogProps = {
   accountGroup?: string | string[];
@@ -51,7 +52,7 @@ export function ChartAccountQuickAddDialog({
           if (isCurrent) setAccountCode(nextCode);
         })
         .catch((error: unknown) => {
-          if (isCurrent) setError(error instanceof Error ? error.message : "Could not generate code.");
+          if (isCurrent) setError(getApiErrorMessage(error, "Could not generate code."));
         })
         .finally(() => {
           if (isCurrent) setIsCodeLoading(false);
@@ -94,7 +95,7 @@ export function ChartAccountQuickAddDialog({
           : "Account title saved.",
       );
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not save account title.");
+      setError(getApiErrorMessage(error, "Could not save account title."));
     } finally {
       setIsSaving(false);
     }

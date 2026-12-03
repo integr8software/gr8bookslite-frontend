@@ -110,7 +110,7 @@ export function createPettyCashReplenishmentCustomizedPdfBlob(
   return RenderCustomizeReportPdf({
     template: getTemplate(layout),
     data: createPettyCashReplenishmentReportData(values, company, signatories),
-    fileName: `PCR-${values.transactionNo || "preview"}`,
+    fileName: values.transactionNo || "PCR-preview",
     page: { format: page.format, height: page.height, landscape: page.orientation === "landscape", width: page.width },
   });
 }

@@ -54,6 +54,20 @@ export function createCheckNumberFromBank(
   return "";
 }
 
+// Same padding rule as createCheckNumberFromBank, so the preview matches issued check numbers.
+export function buildBankCheckNumberPreview(bank: { seriesStart: string; seriesEnd: string; seriesDigits: string }): string {
+  const digits = Number.parseInt(bank.seriesDigits, 10);
+  const minimumDigits = Number.isFinite(digits) && digits > 0 ? digits : bank.seriesStart.length || 1;
+  const formatCheckNo = (value: string) => {
+    const checkNo = Number.parseInt(value, 10);
+    return Number.isFinite(checkNo) ? String(checkNo).padStart(minimumDigits, "0") : "";
+  };
+  const seriesStart = formatCheckNo(bank.seriesStart);
+  const seriesEnd = formatCheckNo(bank.seriesEnd);
+  if (!seriesStart) return "";
+  return seriesEnd ? `${seriesStart} – ${seriesEnd}` : seriesStart;
+}
+
 export function createBankMasterfileFormValues(bank: BankMasterfile): BankMasterfileFormValues {
   return {
     bankName: bank.bankName,

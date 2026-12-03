@@ -25,7 +25,7 @@ export const CashVoucherPaginationStorageKey = "cash-disbursement-cash-voucher";
 export const CashVoucherTablePreferencesStorageKey = "gr8booksneo:cash-voucher:table-preferences";
 export const CashVoucherTablePreferencesModuleKey = "cash-disbursement:cash-voucher";
 
-export const CashVoucherDetailTablePreferencesStorageKey = "gr8books:cash-voucher:detail-table-preferences";
+export const CashVoucherDetailTablePreferencesStorageKey = "gr8books:cash-voucher:detail-table-preferences-v2";
 // v4: copied Cash Advance rows show Party, Disbursement Type (read-only Account Title), Amount, Particulars and Reference;
 // Account Code/Title columns belong to Accounting Entries.
 export const CashVoucherCashAdvanceDetailTablePreferencesStorageKey = `${CashVoucherDetailTablePreferencesStorageKey}:cash-advance:v4`;
@@ -95,8 +95,10 @@ export const CashVoucherCopySources: CashVoucherCopySource[] = [
   "Advances to Suppliers",
   "Cash Advance",
   "Cash Advance Reimbursement",
+  "Fund",
   "Petty Cash Replenishment",
   "Revolving Fund Replenishment",
+  "Request for Payment",
   "Purchase Order",
   "Purchase Journal",
   "Receiving Report",
@@ -163,11 +165,12 @@ export const CashVoucherDetailColumns = [
   { id: "partyCode", label: "Party Code", width: 100, defaultVisible: false, protected: false },
   { id: "partyName", label: "Party Name", width: 180, defaultVisible: true, protected: false },
   { id: "disbursementType", label: "Disbursement Type", width: 190, defaultVisible: true, protected: true },
-  { id: "amount", label: "Gross Amount", width: 120, defaultVisible: true, protected: true },
+  { id: "amount", label: "Amount", width: 120, defaultVisible: true, protected: true },
+  { id: "grossAmount", label: "Gross Amount", width: 120, defaultVisible: true, protected: false },
   { id: "vatCode", label: "VAT Type", width: 160, defaultVisible: true, protected: false },
   { id: "vatPercent", label: "VAT %", width: 70, defaultVisible: false, protected: false },
   { id: "vatAmount", label: "VAT Amount", width: 100, defaultVisible: true, protected: false },
-  { id: "netAmount", label: "Net of VAT", width: 90, defaultVisible: true, protected: false },
+  { id: "netAmount", label: "Net of Value Added Tax", width: 90, defaultVisible: true, protected: false },
   { id: "atcTreatment", label: "EWT Treatment", width: 120, defaultVisible: true, protected: false },
   { id: "atcCode", label: "EWT Code", width: 125, defaultVisible: true, protected: false },
   { id: "atcPercent", label: "EWT %", width: 70, defaultVisible: false, protected: false },

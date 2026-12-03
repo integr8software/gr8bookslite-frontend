@@ -15,6 +15,7 @@ import {
   TransactionCopyFromFilters,
   type TransactionCopyFromFiltersValue,
 } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromFilters";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const CopyFromPageSizeOptions = [5, 10, 15, 20, 25, 50];
 
@@ -211,8 +212,8 @@ export function TransactionCopyFromDialog({
       }
       setLastRefreshedAt(new Date());
       onPaginationChange((current) => ({ ...current, pageIndex: 0 }));
-    } catch {
-      toast.error("Could not refresh the source records. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not refresh the source records. Please try again."));
     } finally {
       setIsRefreshing(false);
     }

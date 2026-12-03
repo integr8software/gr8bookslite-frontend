@@ -3,6 +3,7 @@ import {
   PcfRfCountSheetFundTypeLabels,
   PcfRfCountSheetMoneyColumns,
   PcfRfCountSheetStatusLabels,
+  PcfRfSettlementStatusLabels,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import type { PcfRfCountSheetRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
@@ -42,6 +43,8 @@ export function PcfRfCountSheetTableRow({ row, onPreview, onDeleted }: {
               <span>{value ? formatTransactionDisplayDate(String(value)) : "—"}</span>
             ) : id === "fundType" ? (
               <span>{PcfRfCountSheetFundTypeLabels[value === "REVOLVING_FUND" ? "REVOLVING_FUND" : "PETTY_CASH"]}</span>
+            ) : id === "settlementStatus" ? (
+              <span>{PcfRfSettlementStatusLabels[row.original.settlementStatus]}</span>
             ) : id === "status" ? (
               <ModuleStatusBadge status={PcfRfCountSheetStatusLabels[row.original.status]} />
             ) : id === "sheetNo" ? (

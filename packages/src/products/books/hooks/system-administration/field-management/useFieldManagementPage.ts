@@ -16,6 +16,7 @@ import {
   type FieldManagementField,
   type FieldManagementModule,
 } from "@gr8books/frontend/products/books/services/system-administration/field-management/FieldManagementApi";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export const FieldManagementQueryKey = ["system-administration", "field-management"] as const;
 export const FieldManagementTablePaginationStorageKey = "system-administration-field-management";
@@ -98,7 +99,7 @@ export function useFieldManagementPage() {
       setDirty(false);
       toast.success("Field settings saved");
     },
-    onError: () => toast.error("Could not save field settings."),
+    onError: (error: unknown) => toast.error(getApiErrorMessage(error, "Could not save field settings.")),
   });
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.

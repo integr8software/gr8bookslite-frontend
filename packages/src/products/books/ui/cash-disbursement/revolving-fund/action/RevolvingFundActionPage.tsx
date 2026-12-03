@@ -1,4 +1,6 @@
 "use client";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import { useRevolvingFundAuditTrail } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundAuditTrail";
 import { useRelatedRevolvingFundReplenishment } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRelatedRevolvingFundReplenishment";
 import {
@@ -27,7 +29,7 @@ import { useRevolvingFundConfirmation } from "@gr8books/frontend/products/books/
 import { useRevolvingFundApprovalActions } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundApprovalActions";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
-import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
@@ -43,7 +45,7 @@ import type { PartyInformationRecord } from "@gr8books/frontend/products/books/t
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
 import { RevolvingFundActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundActionHeader";
 import { RevolvingFundDetailsFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundDetailsFields";
 import { RevolvingFundFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundFileAttachmentFields";
@@ -122,8 +124,10 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const auditTrailQuery = useRevolvingFundAuditTrail(page.record?.id, activeCompanyId);
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories("RF");
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "RF", amount: page.totals.disburseAmount, documentLabel: "revolving fund voucher", completedVerb: "approve" });
   async function handleTrackerStepClick(step: { code: string }) {
     if (step.code !== ModuleScopeRfr || page.isSubmitting) return;
+    if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
     if (!savedRf) return;
     const query = new URLSearchParams({ sourceRfId: savedRf.id, sourceRfNo: savedRf.transactionNo });
@@ -133,7 +137,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       showApprovalRequiredToast({ moduleCode: "RF", moduleLabel: "Revolving Fund", documentNo: savedRf.transactionNo, referenceId: savedRf.id, returnTo: nextHref, navigate: router.push });
       return;
     }
-    if (savedRf.status !== RevolvingFundStatuses.Saved) {
+    if (savedRf.status !== RevolvingFundStatuses.Approved) {
       toast.error("Save this Revolving Fund before creating a replenishment.");
       return;
     }
@@ -218,9 +222,11 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   }
   return (
     <>
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
       <section className="grid gap-5">
         <RevolvingFundActionHeader
           canDecideApproval={Boolean(approvalTransaction?.canUpdateStatus)}
+          replenishmentNo={relatedRfr?.transactionNo ?? null}
           copyFromRecords={copyFrom.records}
           isCopyFromApplying={copyFrom.isApplying}
           isCopyFromLoading={copyFrom.isLoading}

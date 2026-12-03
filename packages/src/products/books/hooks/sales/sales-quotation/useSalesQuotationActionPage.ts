@@ -29,6 +29,7 @@ import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/
 import { getPurchaseTransactionNumberSetup } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const SalesQuotationAddMode = "add";
 
@@ -278,8 +279,8 @@ export function useSalesQuotationActionPage() {
         router.push(`${SalesQuotationHref}/view/${nextRequest.id}`);
       }
       return nextRequest;
-    } catch {
-      toast.error("Could not save the sales quotation. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not save the sales quotation. Please try again."));
       return undefined;
     } finally {
       isSubmittingRef.current = false;

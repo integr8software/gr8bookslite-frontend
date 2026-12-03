@@ -12,6 +12,7 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import type { FormSignatoryRow } from "@gr8books/frontend/products/books/types/system-administration/form-signatory/FormSignatoryTypes";
 import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function RevolvingFundReportPreview({
   isOpen,
@@ -51,10 +52,10 @@ export function RevolvingFundReportPreview({
       onGeneratePdf={
         isSaved
           ? () => {
-              void openCustomizedReportPdf(currentLayout.layout, data, `RF-${values.transactionNo || "draft"}`).catch(
+              void openCustomizedReportPdf(currentLayout.layout, data, values.transactionNo || "RF-draft").catch(
                 (error: unknown) =>
                   toast.error(
-                    error instanceof Error ? error.message : "Unable to generate the customized revolving fund PDF.",
+                    getApiErrorMessage(error, "Unable to generate the customized revolving fund PDF."),
                   ),
               );
             }

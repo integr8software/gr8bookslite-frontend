@@ -45,6 +45,7 @@ import { CashAdvanceRelatedApprovalModules } from "@gr8books/frontend/products/b
 import { CashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherQueryKeys";
 import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type ApprovalTransactionAction = "approve" | "disapprove" | "return";
 type ApprovalTransactionActionVariables = Parameters<typeof ApproveApprovalTransaction>[0];
@@ -296,7 +297,7 @@ export function useApprovalTransactions() {
         );
         onDone(updatedTransaction);
       },
-      onError: () => toast.error(`Could not ${action} this transaction.`),
+      onError: (error: unknown) => toast.error(getApiErrorMessage(error, `Could not ${action} this transaction.`)),
     });
   }
 

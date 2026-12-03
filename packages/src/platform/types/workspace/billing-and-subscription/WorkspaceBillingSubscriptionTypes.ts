@@ -64,6 +64,8 @@ export type WorkspaceBillingPaymentRecord = {
 	paymentReference: string;
 	provider: string | null;
 	providerReference: string | null;
+	refundableAmount: number;
+	refundedAmount: number;
 	status: WorkspaceBillingRecordStatus;
 };
 
@@ -107,6 +109,41 @@ export type WorkspaceBillingModuleAddOn = {
 	name: string;
 };
 
+export type WorkspaceBillingAddOnCancellationKind = "user" | "unit" | "module";
+
+export type WorkspaceBillingAddOnCancellationTarget = {
+	id: number;
+	kind: WorkspaceBillingAddOnCancellationKind;
+};
+
+export type WorkspaceBillingCancellableUser = {
+	cancelAtPeriodEnd: boolean;
+	email: string;
+	name: string;
+	role: string;
+	userId: number;
+};
+
+export type WorkspaceBillingCancellableUnit = {
+	cancelAtPeriodEnd: boolean;
+	name: string;
+	type: "HEAD_OFFICE" | "BRANCH" | "SATELLITE";
+	unitId: number;
+};
+
+export type WorkspaceBillingCancellableModule = {
+	billingAmount: number;
+	cancelAtPeriodEnd: boolean;
+	grantId: number;
+	name: string;
+};
+
+export type WorkspaceBillingCancellableAddOns = {
+	modules: WorkspaceBillingCancellableModule[];
+	units: WorkspaceBillingCancellableUnit[];
+	users: WorkspaceBillingCancellableUser[];
+};
+
 export type WorkspaceBillingRenewalState = "Overdue" | "Due today" | "Due soon" | "Scheduled";
 
 export type WorkspaceBillingSummary = {
@@ -119,6 +156,8 @@ export type WorkspaceBillingSummary = {
 };
 
 export type WorkspaceBillingCompanyAccount = {
+	/** Date scheduled add-on cancellations take effect (next billing date); null when unknown. */
+	addOnsEndAt: string | null;
 	addOnTotal: number;
 	addOns: WorkspaceBillingAddOnQuote[];
 	baseAmount: number;
@@ -128,6 +167,7 @@ export type WorkspaceBillingCompanyAccount = {
 	billingCycle: WorkspaceBillingCycleLabel;
 	billingMode: BillingMode;
 	branchCount: number;
+	cancellableAddOns: WorkspaceBillingCancellableAddOns;
 	cancelAtPeriodEnd: boolean;
 	discountAmount: number;
 	id: string;

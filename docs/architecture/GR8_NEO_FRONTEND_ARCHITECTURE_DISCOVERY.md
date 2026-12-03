@@ -1,5 +1,7 @@
 # Gr8 Neo Frontend Architecture Discovery
 
+> Historical implementation/discovery report. Paths, migration status, and test results below describe that review, not the current checkout. Consult `AGENTS.md`, the repository README, and current source before using these instructions.
+
 **Repository inspected:** `gr8bookslite-frontend`  
 **Purpose:** Record the frontend architecture and integration boundaries present in this repository as inspected. This is a discovery document; it does not prescribe or implement a future Gr8 Neo architecture.
 
@@ -68,7 +70,7 @@ The primary `(modules)` route families found are:
 - `item-management`
 - `others`
 - `party-management`
-- `project-maintenance`
+- `financial-maintenance/project-maintenance` (nested under Financial Maintenance)
 - `purchasing`
 - `sales`
 - `system-administration`

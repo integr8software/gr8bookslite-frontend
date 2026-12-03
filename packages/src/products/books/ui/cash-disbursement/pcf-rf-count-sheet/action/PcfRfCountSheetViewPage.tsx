@@ -9,8 +9,10 @@ import {
   PcfRfCountSheetHref,
   PcfRfCountSheetModuleTitle,
   PcfRfCountSheetStatusLabels,
+  PcfRfSettlementStatusLabels,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { createPcfRfCountSheetPrintData } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
+import { usePcfRfCountSheetExcessRetention } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetExcessRetention";
 import { usePcfRfCountSheetCustomizedReport } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetCustomizedReport";
 import {
   usePcfRfCountSheetViewPage,
@@ -26,6 +28,8 @@ import { PcfRfCountSheetReportFrame } from "@gr8books/frontend/products/books/ui
 import { PcfRfCountSheetFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/pcf-rf-count-sheet/action/PcfRfCountSheetFileAttachmentFields";
 import { ModuleApprovalAuditPanel, type ModuleApprovalTimelineItem } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
+import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 
 const StatusActionIcons: Record<PcfRfCountSheetStatusAction, typeof Undo2> = {
   recall: Undo2,
@@ -39,6 +43,8 @@ export function PcfRfCountSheetViewPage() {
   const { record } = page;
   const printData = useMemo(() => (record ? createPcfRfCountSheetPrintData(record) : null), [record]);
   const report = usePcfRfCountSheetCustomizedReport(printData);
+  const retention = usePcfRfCountSheetExcessRetention(record);
+  const money = (value: number) => formatCurrency(value, record?.currencyCode ?? "PHP");
   const pendingCopy = page.pendingAction ? PcfRfCountSheetActionCopy[page.pendingAction] : null;
   const currentApprover = page.approvalTransaction?.approvers.find((approver) => approver.userId === page.approvalTransaction?.currentApproverId);
   const approvalHistory = useMemo<ModuleApprovalTimelineItem[]>(
@@ -138,8 +144,46 @@ export function PcfRfCountSheetViewPage() {
 
       {record ? <PcfRfCountSheetReportFrame html={report.html} isReady={report.isReady} title={`${report.reportLabel} ${record.sheetNo}`} /> : null}
 
+      {record && (
+        <TransactionSection number={1} title="Discrepancy Settlement" collapsible>
+          <div className="grid gap-3 text-sm text-darknavy">
+            <p>{PcfRfSettlementStatusLabels[record.settlementStatus]} · {record.countResult === "OVERAGE" ? "Recognized" : "Written off"}: {money(record.settledAmount)}</p>
+            {record.countResult === "SHORTAGE" && record.restoredAmount > 0 ? <p>Recovered into the fund: {money(record.restoredAmount)}</p> : null}
+            {record.countResult === "OVERAGE" ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p>
+                  Returned: {money(record.restoredAmount)} · Kept in fund: {money(record.retainedAmount)} · Excess pending:{" "}
+                  <span className={record.remainingExcessAmount > 0 ? "font-semibold text-coralpink" : undefined}>{money(record.remainingExcessAmount)}</span>
+                </p>
+                {retention.canRetain ? (
+                  <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={retention.open}>
+                    Keep Excess in Fund
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {record.retainedAmount > 0 ? (
+              <p className="text-darknavy/60">
+                Kept by {record.retainedBy ?? "-"}{record.retainedAt ? ` · ${formatDateTime(record.retainedAt)}` : ""}{record.retentionRemarks ? ` · ${record.retentionRemarks}` : ""}
+              </p>
+            ) : null}
+            <p className="text-darknavy/60">
+              The original count and variance remain unchanged. Only posted documents settle the discrepancy.
+              {record.countResult === "OVERAGE" ? " Excess pending is not spendable: return it on a receipt copied from this sheet, or keep it in the fund." : ""}
+            </p>
+            {record.settlementDocuments.map((document) => {
+              const href = MODULE_ROUTE_MAP[document.type as keyof typeof MODULE_ROUTE_MAP];
+              return <div key={`${document.type}:${document.id}`} className="flex flex-wrap justify-between gap-2 border-b border-darknavy/10 py-2">
+                {href ? <Link className="text-skyblue hover:underline" href={`${href}/view/${document.id}`}>{document.type} {document.documentNo}</Link> : <span>{document.documentNo}</span>}
+                <span>{document.status} · {formatCurrency(document.amount, record.currencyCode ?? "PHP")}</span>
+              </div>;
+            })}
+          </div>
+        </TransactionSection>
+      )}
+
       {record ? (
-        <TransactionSection number={1} title="Attachments, Approval & Audit" collapsible flush className="print:hidden">
+        <TransactionSection number={2} title="Attachments, Approval & Audit" collapsible flush className="print:hidden">
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
@@ -172,6 +216,40 @@ export function PcfRfCountSheetViewPage() {
           />
         </TransactionSection>
       ) : null}
+
+      <AppDialog
+        isOpen={retention.isOpen}
+        title="Keep excess in the fund?"
+        description="This raises the fund's allocation by the kept amount. No cash or journal entry moves. Enter 0 to reverse it."
+        confirmLabel="Save"
+        isPending={retention.isPending}
+        onCancel={retention.close}
+        onConfirm={retention.submit}
+        content={
+          <div className="grid gap-3 text-left text-sm text-darknavy">
+            <label htmlFor="pcf-rf-retained-amount" className="grid gap-1">
+              <span className="font-semibold">Amount kept in fund * (up to {money(retention.maxAmount)})</span>
+              <input
+                id="pcf-rf-retained-amount"
+                inputMode="decimal"
+                value={retention.amount}
+                onChange={(event) => retention.setAmount(event.target.value)}
+                className="h-9 rounded-md border border-darknavy/10 px-3 text-right"
+              />
+            </label>
+            <label htmlFor="pcf-rf-retention-remarks" className="grid gap-1">
+              <span className="font-semibold">Authorization / remarks</span>
+              <AppLimitedTextarea
+                id="pcf-rf-retention-remarks"
+                value={retention.remarks}
+                onChange={(event) => retention.setRemarks(event.target.value)}
+                maxLength={500}
+                className="min-h-16 resize-y rounded-md border-darknavy/10 px-3 py-2"
+              />
+            </label>
+          </div>
+        }
+      />
 
       <AppDialog
         isOpen={Boolean(pendingCopy)}

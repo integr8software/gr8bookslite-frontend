@@ -16,6 +16,7 @@ import { PostAuthJson } from "@gr8books/frontend/platform/services/auth/AuthApi"
 import { GetFormValue, InvalidState } from "@gr8books/frontend/platform/services/auth/AuthActionUtils";
 import { GetFallbackPostAuthRedirectPath } from "@gr8books/frontend/platform/services/auth/AuthRedirects";
 import { SetAuthAccessTokenCookie } from "@gr8books/frontend/platform/services/auth/AuthCookieServer";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export async function SignUpAction(_previousState: AuthActionState, formData: FormData): Promise<AuthActionState> {
   const formValues = {
@@ -49,7 +50,7 @@ export async function SignUpAction(_previousState: AuthActionState, formData: Fo
       pendingVerificationEmail: response.email,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "We could not create your account right now.";
+    const message = getApiErrorMessage(error, "We could not create your account right now.");
 
     return {
       status: AuthActionStatuses.Error,
@@ -101,7 +102,7 @@ export async function OtpAction(_previousState: AuthActionState, formData: FormD
   } catch (error) {
     return {
       status: AuthActionStatuses.Error,
-      message: error instanceof Error ? error.message : "We could not verify your email right now.",
+      message: getApiErrorMessage(error, "We could not verify your email right now."),
       errors: {
         otp: ["The code you entered is invalid."],
       },
@@ -130,7 +131,7 @@ export async function ResendVerificationAction(_previousState: AuthActionState, 
   } catch (error) {
     return {
       status: AuthActionStatuses.Error,
-      message: error instanceof Error ? error.message : "We could not resend the verification code right now.",
+      message: getApiErrorMessage(error, "We could not resend the verification code right now."),
     };
   }
 }
@@ -167,7 +168,7 @@ export async function ChangeVerificationEmailAction(_previousState: AuthActionSt
   } catch (error) {
     return {
       status: AuthActionStatuses.Error,
-      message: error instanceof Error ? error.message : "We could not update your verification email right now.",
+      message: getApiErrorMessage(error, "We could not update your verification email right now."),
     };
   }
 }

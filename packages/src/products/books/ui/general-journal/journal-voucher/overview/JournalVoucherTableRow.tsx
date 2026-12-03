@@ -1,4 +1,4 @@
-import { Ban, Clock3, Edit3, Eye, PackageCheck, ThumbsDown, Undo2 } from "lucide-react";
+import { Ban, Edit3, Eye, PackageCheck, ThumbsDown, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Row } from "@tanstack/react-table";
 import {
@@ -14,12 +14,14 @@ import type {
   JournalVoucherStatus,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import type { JournalVoucherPermissions } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import { ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
 import { getColumnMetaClassName } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { ModuleTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleTooltip";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+import { useApprovalDecision } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalDecision";
 import { useState } from "react";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import Link from "next/link";
@@ -33,11 +35,29 @@ type JournalVoucherTableRowProps = {
 export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: JournalVoucherTableRowProps) {
   const [pendingStatus, setPendingStatus] = useState<JournalVoucherStatus | null>(null);
   const record = row.original;
-  const isPosted = record.status === "Posted";
   const isDisapproved = record.status === "Disapproved";
   const isCancelled = record.status === "Cancelled";
   const approvalUndoStatus: JournalVoucherStatus = "For Approval";
-  const cancelStatus: JournalVoucherStatus = isCancelled ? "For Approval" : "Cancelled";
+  // Uncancel returns the voucher to Draft; the backend refuses it when its sources or fund link are no longer available.
+  const cancelStatus: JournalVoucherStatus = isCancelled ? "Draft" : "Cancelled";
+  const approval = useApprovalDecision({
+    enabled: record.status === "For Approval",
+    moduleScope: "JV",
+    queryKey: JournalVoucherQueryKeys.root,
+    referenceId: record.id,
+    referenceNo: record.transactionNo,
+  });
+  // A voucher with an approval transaction is decided by its approver; without one the status is changed directly.
+  const usesApproval = Boolean(approval.transaction);
+  const canDecide = usesApproval ? approval.canDecide : permissions.canPost;
+
+  async function confirmStatus(status: JournalVoucherStatus, remarks: string) {
+    if (usesApproval && (status === "Posted" || status === "Disapproved")) {
+      return approval.decide(status === "Posted" ? "approve" : "disapprove", remarks);
+    }
+    onUpdateStatus(record, status);
+    return true;
+  }
   const actionItems: ModuleActionMenuItem[] = [
     {
       href: `${JournalVoucherHref}/view/${record.id}`,
@@ -55,25 +75,17 @@ export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: Jou
           } satisfies ModuleActionMenuItem,
         ]
       : []),
-    ...(record.status === "Draft" && permissions.canUpdate
-      ? [
-          {
-            icon: Clock3,
-            label: "Complete & Submit",
-            href: `${JournalVoucherHref}/edit/${record.id}`,
-            type: "link",
-          } satisfies ModuleActionMenuItem,
-        ]
-      : []),
     {
-      disabled: !permissions.canPost || !canApproveJournalVoucherStatus(record.status),
-      icon: isPosted ? Undo2 : PackageCheck,
-      label: isPosted ? "Undo Posted" : "Approve",
-      onSelect: () => setPendingStatus(isPosted ? approvalUndoStatus : "Posted"),
+      disabled: !canDecide || !canApproveJournalVoucherStatus(record.status),
+      icon: PackageCheck,
+      label: "Approve",
+      onSelect: () => setPendingStatus("Posted"),
       type: "button",
     },
     {
-      disabled: !permissions.canDisapprove || !canDisapproveJournalVoucherStatus(record.status),
+      disabled: record.status === "Disapproved"
+        ? !permissions.canDisapprove
+        : (usesApproval ? !approval.canDecide : !permissions.canDisapprove) || !canDisapproveJournalVoucherStatus(record.status),
       icon: isDisapproved ? Undo2 : ThumbsDown,
       label: isDisapproved ? "Undo Disapproved" : "Disapprove",
       onSelect: () => setPendingStatus(isDisapproved ? approvalUndoStatus : "Disapproved"),
@@ -84,7 +96,7 @@ export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: Jou
       disabled:
         record.status === "Cancelled" ? !permissions.canUncancel : !permissions.canCancel || !canCancelJournalVoucherStatus(record.status),
       icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Uncancelled" : "Cancel",
+      label: isCancelled ? "Uncancel" : "Cancel",
       onSelect: () => setPendingStatus(cancelStatus),
       tone: isCancelled ? "default" : "danger",
       type: "button",
@@ -100,8 +112,9 @@ export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: Jou
             columnId={cell.column.id}
             pendingStatus={pendingStatus}
             record={record}
+            isPending={approval.isPending}
             onPendingStatusChange={setPendingStatus}
-            onUpdateStatus={onUpdateStatus}
+            onConfirmStatus={confirmStatus}
           />
         </JournalVoucherTableCell>
       ))}
@@ -114,16 +127,19 @@ function JournalVoucherCellContent({
   columnId,
   pendingStatus,
   record,
+  isPending,
   onPendingStatusChange,
-  onUpdateStatus,
+  onConfirmStatus,
 }: {
   actionItems: ModuleActionMenuItem[];
   columnId: string;
   pendingStatus: JournalVoucherStatus | null;
   record: JournalVoucherRecord;
+  isPending: boolean;
   onPendingStatusChange: (status: JournalVoucherStatus | null) => void;
-  onUpdateStatus: (record: JournalVoucherRecord, status: JournalVoucherStatus) => void;
+  onConfirmStatus: (status: JournalVoucherStatus, remarks: string) => Promise<boolean>;
 }) {
+  const [remarks, setRemarks] = useState("");
   switch (columnId) {
     case "transactionNo":
       return <span className="font-semibold">{record.transactionNo}</span>;
@@ -156,15 +172,37 @@ function JournalVoucherCellContent({
           </ModuleTableActions>
           <AppDialog
             isOpen={pendingStatus !== null}
-            title={`${pendingStatus === "Posted" ? "Approve" : pendingStatus === "Disapproved" ? "Disapprove" : pendingStatus === "Cancelled" ? "Cancel" : "Update"} journal voucher?`}
+            title={`${pendingStatus === "Posted" ? "Approve" : pendingStatus === "Disapproved" ? "Disapprove" : pendingStatus === "Cancelled" ? "Cancel" : record.status === "Cancelled" ? "Uncancel" : "Update"} journal voucher?`}
             description={`This will change ${record.transactionNo} status to ${pendingStatus ?? ""}.`}
             confirmLabel={pendingStatus ?? "Confirm"}
             iconTone={pendingStatus === "Posted" ? "approve" : pendingStatus === "For Approval" ? "undo" : "cancel"}
             tone={pendingStatus === "Cancelled" || pendingStatus === "Disapproved" ? "danger" : undefined}
-            onCancel={() => onPendingStatusChange(null)}
-            onConfirm={() => {
-              if (pendingStatus) onUpdateStatus(record, pendingStatus);
+            isConfirmDisabled={pendingStatus === "Disapproved" && !remarks.trim()}
+            isPending={isPending}
+            content={
+              pendingStatus === "Disapproved" ? (
+                <label className="block text-left">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                    Reason for Disapproval <span className="text-rose-500">*</span>
+                  </span>
+                  <textarea
+                    value={remarks}
+                    onChange={(event) => setRemarks(event.target.value)}
+                    placeholder="Enter reason for disapproval..."
+                    rows={3}
+                    className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                  />
+                </label>
+              ) : undefined
+            }
+            onCancel={() => {
               onPendingStatusChange(null);
+              setRemarks("");
+            }}
+            onConfirm={async () => {
+              if (pendingStatus && !(await onConfirmStatus(pendingStatus, remarks))) return;
+              onPendingStatusChange(null);
+              setRemarks("");
             }}
           />
         </>

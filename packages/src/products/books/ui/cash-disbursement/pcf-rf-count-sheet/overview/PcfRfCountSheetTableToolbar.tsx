@@ -1,4 +1,5 @@
 import type { usePcfRfCountSheetListPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/pcf-rf-count-sheet/usePcfRfCountSheetListPage";
+import { PcfRfSettlementStatusLabels } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { AmountRangePicker } from "@gr8books/frontend/shared/ui/amount-range-picker/AmountRangePicker";
 import { DateRangePicker } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 import { ModuleTableColumnVisibilityButton, ModuleTableFilterSelect, ModuleTableResetButton, ModuleTableSearch, ModuleTableToolbar } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
@@ -14,6 +15,7 @@ export function PcfRfCountSheetTableToolbar({ page }: { page: PcfRfCountSheetTab
         </div>
         <DateRangePicker label="Date Range" value={page.dateRange} onChange={page.setCountDateRange} />
         <AmountRangePicker label="Actual Fund Amount" value={page.amountRange} onChange={page.setActualAmountRange} />
+        <ModuleTableFilterSelect label="Settlement" value={page.settlementFilter} options={[{ value: "all", label: "All settlements" }, ...Object.entries(PcfRfSettlementStatusLabels).map(([value, label]) => ({ value, label }))]} onChange={page.setSettlementFilter} />
       </div>
       <div className="grid grid-cols-[2fr_1fr_1fr] gap-2 md:grid-cols-[minmax(0,1fr)_3.25rem_3.25rem] 2xl:w-[21.5rem]">
         <ModuleTableFilterSelect label="Status" value={page.statusFilter} options={page.statusOptions} onChange={page.setStatus} />

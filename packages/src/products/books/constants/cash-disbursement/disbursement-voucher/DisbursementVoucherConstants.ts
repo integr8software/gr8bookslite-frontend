@@ -66,8 +66,10 @@ export const DisbursementVoucherCopySources: DisbursementVoucherCopySource[] = [
   "Advances to Suppliers",
   "Cash Advance",
   "Cash Advance Reimbursement",
+  "Fund",
   "Petty Cash Replenishment",
   "Revolving Fund Replenishment",
+  "Request for Payment",
   "Purchase Order",
   "Purchase Journal",
   "Receiving Report",
@@ -262,19 +264,16 @@ export function canEditDisbursementVoucherStatus(status: DisbursementVoucherStat
 }
 
 export function canApproveDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
-  return status === DisbursementVoucherStatuses.ForApproval || status === DisbursementVoucherStatuses.Posted;
+  return status === DisbursementVoucherStatuses.ForApproval;
 }
 
 export function canDisapproveDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
-  return status === DisbursementVoucherStatuses.ForApproval || status === DisbursementVoucherStatuses.Disapproved;
+  return status === DisbursementVoucherStatuses.ForApproval;
 }
 
+// Cancel applies before posting only; a Draft is deleted instead, and a Posted voucher needs Void (not built yet).
 export function canCancelDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
-  return (
-    status === DisbursementVoucherStatuses.Draft ||
-    status === DisbursementVoucherStatuses.ForApproval ||
-    status === DisbursementVoucherStatuses.Cancelled
-  );
+  return status === DisbursementVoucherStatuses.ForApproval || status === DisbursementVoucherStatuses.Disapproved;
 }
 
 export function canDeleteDraftDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
@@ -361,13 +360,13 @@ export function getDisbursementVoucherStatusDialogCopy(
 
 // Disbursement Voucher Totals rows. Labels double as keys in saved column settings.
 export const DisbursementVoucherTotalsRowLabels = {
-  netOfVat: "Net of VAT",
-  vat: "VAT",
+  netOfVat: "Net of Value Added Tax",
+  vat: "Value Added Tax",
   grossAmount: "Gross Amount",
-  withholding: "Expanded Withholding Tax",
+  withholding: "Less: Expanded Withholding Tax",
 } as const;
 
 export const DisbursementVoucherTotalsNetDisbursementLabel = "Net Disbursement";
 
 // Bumped when the totals rows changed; old saved settings list labels that no longer exist.
-export const DisbursementVoucherTotalsCustomizationKey = "disbursement-voucher:visible-totals:v2";
+export const DisbursementVoucherTotalsCustomizationKey = "disbursement-voucher:visible-totals:v3";

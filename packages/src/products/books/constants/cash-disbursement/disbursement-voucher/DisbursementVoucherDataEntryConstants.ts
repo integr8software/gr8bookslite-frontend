@@ -20,6 +20,7 @@ export const DefaultExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   "partyName",
   "disbursementType",
   "amount",
+  "grossAmount",
   "vatCode",
   "vatPercent",
   "vatAmount",
@@ -92,11 +93,12 @@ export const DefaultDisbursementAccountingGridColumnWidths: Record<DisbursementA
 
 export const ExpenseEntryColumnLabels: Record<ExpenseEntryColumnId, string> = {
   disbursementType: "Disbursement Type",
-  amount: "Gross Amount",
+  amount: "Amount",
+  grossAmount: "Gross Amount",
   checkDate: "Check Date",
   checkNo: "Check No.",
   checkStatus: "Check Status",
-  netAmount: "Net of VAT",
+  netAmount: "Net of Value Added Tax",
   vatCode: "VAT Type",
   vatPercent: "VAT %",
   vatAmount: "VAT Amount",
@@ -118,6 +120,7 @@ export const DefaultExpenseEntryColumnWidths: Record<ExpenseEntryColumnId, numbe
   partyName: 170,
   disbursementType: 180,
   amount: 100,
+  grossAmount: 110,
   checkDate: 155,
   checkNo: 150,
   checkStatus: 170,
@@ -206,7 +209,7 @@ export const DefaultDisbursementEntryColumnWidths: Record<DisbursementEntryColum
 export const AccountingPartyFallbackValuePrefix = "entry-party:";
 export const MultiCheckColumnIds = new Set<string>(["checkNo", "checkStatus", "checkDate"]);
 
-export const DisbursementVoucherDetailTablePreferencesStorageKey = "gr8books:disbursement-voucher:detail-table-preferences-v2";
+export const DisbursementVoucherDetailTablePreferencesStorageKey = "gr8books:disbursement-voucher:detail-table-preferences-v3";
 // v4: copied Cash Advance rows show Party, Disbursement Type (read-only Account Title), Amount, Particulars and Reference;
 // Account Code/Title columns belong to Accounting Entries.
 export const DisbursementVoucherCashAdvanceDetailTablePreferencesStorageKey = `${DisbursementVoucherDetailTablePreferencesStorageKey}:cash-advance:v4`;

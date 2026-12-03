@@ -3,22 +3,30 @@ import {
   AiAssistantChatOpenStorageKey,
   AiAssistantChatStorageVersion,
   AiAssistantChatStorageVersionKey,
+  AiAssistantCashAdvancePrefillStorageKey,
+  AiAssistantCashVoucherPrefillStorageKey,
   AiAssistantDisbursementVoucherPrefillStorageKey,
   AiAssistantLauncherCorner,
   AiAssistantLauncherPositionStorageKey,
   AiAssistantMaxStoredMessages,
+  AiAssistantPurchaseJournalPrefillStorageKey,
   AiAssistantPurchaseOrderPrefillStorageKey,
   AiAssistantPurchaseRequestPrefillStorageKey,
+  AiAssistantRequestForPaymentPrefillStorageKey,
   AiAssistantTransactionPrefillStorageKey,
   AiAssistantTermsMaintenancePendingActionStorageKey,
   AiAssistantWelcomeMessage,
 } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import type {
   AiAssistantChatMessage,
+  AiAssistantCashAdvancePrefill,
+  AiAssistantCashVoucherPrefill,
   AiAssistantDisbursementVoucherPrefill,
   AiAssistantLauncherCorner as AiAssistantLauncherCornerType,
+  AiAssistantPurchaseJournalPrefill,
   AiAssistantPurchaseOrderPrefill,
   AiAssistantPurchaseRequestPrefill,
+  AiAssistantRequestForPaymentPrefill,
   AiAssistantTransactionPrefill,
   AiAssistantTermsMaintenanceAction,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
@@ -148,6 +156,61 @@ export function SaveAiAssistantDisbursementVoucherPrefill(prefill: AiAssistantDi
   window.localStorage.setItem(AiAssistantDisbursementVoucherPrefillStorageKey, JSON.stringify(prefill ?? {}));
 }
 
+export function SaveAiAssistantCashVoucherPrefill(prefill: AiAssistantCashVoucherPrefill) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AiAssistantCashVoucherPrefillStorageKey, JSON.stringify(prefill));
+}
+
+/** Reads and clears the Cash Voucher prefill the chat saved, so it applies once. */
+export function TakeAiAssistantCashVoucherPrefill(): AiAssistantCashVoucherPrefill | null {
+  return takeStoredPrefill<AiAssistantCashVoucherPrefill>(AiAssistantCashVoucherPrefillStorageKey);
+}
+
+export function SaveAiAssistantPurchaseJournalPrefill(prefill: AiAssistantPurchaseJournalPrefill) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AiAssistantPurchaseJournalPrefillStorageKey, JSON.stringify(prefill));
+}
+
+/** Reads and clears the Purchase Journal prefill the chat saved, so it applies once. */
+export function TakeAiAssistantPurchaseJournalPrefill(): AiAssistantPurchaseJournalPrefill | null {
+  const prefill = takeStoredPrefill<AiAssistantPurchaseJournalPrefill>(AiAssistantPurchaseJournalPrefillStorageKey);
+  return prefill && Array.isArray(prefill.lines) && prefill.payableAccount ? prefill : null;
+}
+
+export function SaveAiAssistantCashAdvancePrefill(prefill: AiAssistantCashAdvancePrefill) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AiAssistantCashAdvancePrefillStorageKey, JSON.stringify(prefill));
+}
+
+/** Reads and clears the Cash Advance prefill the chat saved, so it applies once. */
+export function TakeAiAssistantCashAdvancePrefill(): AiAssistantCashAdvancePrefill | null {
+  const prefill = takeStoredPrefill<AiAssistantCashAdvancePrefill>(AiAssistantCashAdvancePrefillStorageKey);
+  return prefill && prefill.partyCode ? prefill : null;
+}
+
+export function SaveAiAssistantRequestForPaymentPrefill(prefill: AiAssistantRequestForPaymentPrefill) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AiAssistantRequestForPaymentPrefillStorageKey, JSON.stringify(prefill));
+}
+
+/** Reads and clears the Request for Payment prefill the chat saved, so it applies once. */
+export function TakeAiAssistantRequestForPaymentPrefill(): AiAssistantRequestForPaymentPrefill | null {
+  const prefill = takeStoredPrefill<AiAssistantRequestForPaymentPrefill>(AiAssistantRequestForPaymentPrefillStorageKey);
+  return prefill && prefill.partyCode ? prefill : null;
+}
+
+function takeStoredPrefill<T>(storageKey: string): T | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(storageKey);
+    return stored ? (JSON.parse(stored) as T) : null;
+  } catch {
+    return null;
+  } finally {
+    window.localStorage.removeItem(storageKey);
+  }
+}
+
 export function SaveAiAssistantTermsMaintenancePendingAction(action: AiAssistantTermsMaintenanceAction) {
   if (typeof window === "undefined") {
     return;
@@ -196,6 +259,10 @@ export function ClearAiAssistantStorage() {
   window.sessionStorage.removeItem(AiAssistantTransactionPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantPurchaseOrderPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantDisbursementVoucherPrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantCashVoucherPrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantPurchaseJournalPrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantCashAdvancePrefillStorageKey);
+  window.localStorage.removeItem(AiAssistantRequestForPaymentPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantTermsMaintenancePendingActionStorageKey);
 }
 

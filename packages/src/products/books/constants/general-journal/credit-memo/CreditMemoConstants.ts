@@ -83,8 +83,9 @@ export function canEditCreditMemoStatus(status: CreditMemoStatus) {
   return status === "Draft" || status === "For Approval";
 }
 
+// Posted is final; undoing it needs Void or Reverse (not built yet).
 export function canApproveCreditMemoStatus(status: CreditMemoStatus) {
-  return status === "For Approval" || status === "Posted";
+  return status === "For Approval";
 }
 
 export function canDisapproveCreditMemoStatus(status: CreditMemoStatus) {

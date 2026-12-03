@@ -7,8 +7,12 @@ export const ApprovalManagementQueryKeys = {
 		[...ApprovalManagementQueryKeys.all(companyId), "transactions"] as const,
 	inboxTransactions: (companyId?: number | null) =>
 		[...ApprovalManagementQueryKeys.all(companyId), "transactions", "inbox"] as const,
+	previewSource: (companyId?: number | null, moduleScope?: string, referenceId?: string) =>
+		[...ApprovalManagementQueryKeys.all(companyId), "preview-source", moduleScope ?? null, referenceId ?? null] as const,
 	notifications: (companyId?: number | null) =>
 		[...ApprovalManagementQueryKeys.all(companyId), "notifications"] as const,
+	submissionPreview: (companyId?: number | null, branchId?: number | null, moduleCode?: string, amount?: number) =>
+		[...ApprovalManagementQueryKeys.all(companyId), "submission-preview", branchId ?? null, moduleCode ?? null, amount ?? 0] as const,
 	workflows: (companyId?: number | null) =>
 		[...ApprovalManagementQueryKeys.all(companyId), "workflows"] as const,
 	transactionHistory: (moduleScope?: string, referenceId?: string | number | null) =>

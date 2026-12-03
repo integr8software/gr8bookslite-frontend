@@ -13,6 +13,7 @@ import { GetFallbackPostAuthRedirectPath, IsOnboardingRedirectPath, IsSystemRedi
 import { AuthQueryKeys } from "@gr8books/frontend/platform/services/auth/AuthQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { LoginSchema } from "@gr8books/frontend/platform/validations/auth/AuthValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type LoginFormValues = {
   email: string;
@@ -126,7 +127,7 @@ export function useLoginForm() {
       }
       router.push(GetFallbackPostAuthRedirectPath(null));
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Email or Password is incorrect.";
+      const message = getApiErrorMessage(error, "Email or Password is incorrect.");
       const passwordMessage = message.startsWith("This account does not have a password yet.")
         ? message
         : "Email or Password is incorrect.";

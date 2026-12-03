@@ -1,5 +1,6 @@
 "use client";
 
+import { FundVoucherReleaseButtons } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundVoucherReleaseButtons";
 import Link from "next/link";
 import { ArrowLeft, Ban, FileText, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
@@ -21,6 +22,7 @@ import {
   getPettyCashVoucherStatusDialogCopy,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type { PettyCashVoucherActionHeaderProps } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
@@ -33,6 +35,7 @@ import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/
 
 export function PettyCashVoucherActionHeader({
   canDecideApproval = false,
+  replenishmentNo = null,
   copyFromRecords = [],
   isCopyFromApplying = false,
   isCopyFromLoading = false,
@@ -51,6 +54,9 @@ export function PettyCashVoucherActionHeader({
 }: PettyCashVoucherActionHeaderProps) {
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const isSaveAction = page.mode === "add";
+  const approvalMessage = useApprovalSubmissionMessage({
+    moduleCode: "PCV", amount: page.totals.disburseAmount, enabled: confirmation === "save", documentLabel: "petty cash voucher", completedVerb: "approve",
+  });
   const statusDialogCopy =
     confirmation && confirmation !== "save" && confirmation !== "draft"
       ? getPettyCashVoucherStatusDialogCopy(
@@ -81,11 +87,11 @@ export function PettyCashVoucherActionHeader({
   const dialogDescription =
     statusDialogCopy?.description ??
     (confirmation === "save"
-      ? isSaveAction
+      ? approvalMessage ?? (isSaveAction
         ? hasApprovalSetup
           ? `This will save and submit ${transactionNo}.`
           : `This will save ${transactionNo}.`
-        : `This will update ${transactionNo}.`
+        : `This will update ${transactionNo}.`)
       : `This will save ${transactionNo} as draft.`);
   const dialogConfirmLabel =
     statusDialogCopy?.confirmLabel ??
@@ -161,7 +167,18 @@ export function PettyCashVoucherActionHeader({
                 onRefresh={onCopyFromRefresh}
               />
             ) : null}
-            {page.mode === "view" && page.record && canCancelPettyCashVoucher(page.record.status) ? (
+            {page.mode === "view" && page.record ? (
+              <FundVoucherReleaseButtons
+                voucherNo={page.record.transactionNo}
+                isApproved={page.record.status === PettyCashVoucherStatuses.Approved}
+                releasedAt={page.record.releasedAt}
+                openingSource={page.record.openingSource}
+                replenishmentNo={replenishmentNo}
+                disabled={page.isSubmitting || page.isCashReleasePending}
+                onAction={page.cashRelease}
+              />
+            ) : null}
+            {page.mode === "view" && page.record && canCancelPettyCashVoucher(page.record.status) && !page.record.releasedAt ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Ban}
@@ -207,7 +224,7 @@ export function PettyCashVoucherActionHeader({
                 onAction={() => {
                   const targetStatus = hasApprovalSetup
                     ? PettyCashVoucherStatuses.ForApproval
-                    : PettyCashVoucherStatuses.Saved;
+                    : PettyCashVoucherStatuses.Approved;
                   if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={

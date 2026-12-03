@@ -1,3 +1,5 @@
+> **Superseded (25 November 2026).** See `packages/src/products/books/agents/cash-disbursement/request-for-payment/README.md`.
+
 # Request for Payment Module Architecture & Implementation Specification
 
 > **Module**: Request for Payment (`RFP`)  

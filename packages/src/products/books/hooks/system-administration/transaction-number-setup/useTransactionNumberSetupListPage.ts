@@ -27,6 +27,7 @@ import type {
 import { validateTransactionNumberSetupForm } from "@gr8books/frontend/products/books/validations/system-administration/transaction-number-setup/TransactionNumberSetupValidation";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { ValidateTransactionNumberStartingNumber } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberSetupApi";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const NumberFields = new Set<keyof TransactionNumberSetupFormValues>(["padding", "startingNumber", "currentNumber"]);
 
@@ -274,7 +275,7 @@ export function useTransactionNumberSetupListPage() {
     } catch (error: unknown) {
       setErrors((current) => ({
         ...current,
-        startingNumber: error instanceof Error ? error.message : "Could not validate the starting number.",
+        startingNumber: getApiErrorMessage(error, "Could not validate the starting number."),
       }));
     }
   }

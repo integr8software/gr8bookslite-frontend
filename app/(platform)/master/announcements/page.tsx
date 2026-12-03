@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
-import { MasterPreviewPage } from "@gr8books/frontend/platform/ui/master/MasterPreviewPage";
+import { MasterAnnouncementListPage } from "@gr8books/frontend/platform/ui/master/announcements/MasterAnnouncementListPage";
 
 export const metadata: Metadata = {
 	title: `Announcements | ${AppName}`,
-	description: `Master announcements for ${AppName}.`,
+	description: `Manage master announcements, audiences, and schedules for ${AppName}.`,
 };
 
-export default function MasterAnnouncementsPage() {
-	return <MasterPreviewPage pageKey="announcements" />;
+export default function Page() {
+	return <MasterAnnouncementListPage />;
 }

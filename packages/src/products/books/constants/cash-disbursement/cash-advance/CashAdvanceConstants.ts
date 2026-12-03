@@ -1,7 +1,7 @@
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import { TransactionOverviewColumnWidths } from "@gr8books/frontend/shared/constants/module/TransactionOverviewConstants";
 import type { CashAdvanceRefundDocumentType } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
-import type { ColumnOrderState, VisibilityState } from "@tanstack/react-table";
+import type { ColumnOrderState, SortingState, VisibilityState } from "@tanstack/react-table";
 import type {
   CashAdvanceActionMode,
   CashAdvanceAccountingColumnId,
@@ -47,9 +47,7 @@ export const CashAdvanceStatuses = {
   Saved: "Saved",
 } as const satisfies Record<string, CashAdvanceStatus>;
 
-export const EditableCashAdvanceStatuses: readonly CashAdvanceStatus[] = [
-  CashAdvanceStatuses.Draft,
-];
+export const EditableCashAdvanceStatuses: readonly CashAdvanceStatus[] = [CashAdvanceStatuses.Draft];
 
 export function canEditCashAdvanceStatus(status: CashAdvanceStatus) {
   return EditableCashAdvanceStatuses.includes(status);
@@ -84,11 +82,7 @@ export function canUndoDisapprovalCashAdvanceStatus(status: CashAdvanceStatus) {
 }
 
 export function canCancelCashAdvanceStatus(status: CashAdvanceStatus) {
-  return (
-    status === CashAdvanceStatuses.ForApproval ||
-    status === CashAdvanceStatuses.Saved ||
-    status === CashAdvanceStatuses.Disapproved
-  );
+  return status === CashAdvanceStatuses.ForApproval || status === CashAdvanceStatuses.Saved || status === CashAdvanceStatuses.Disapproved;
 }
 
 export function canDeleteDraftCashAdvanceStatus(status: CashAdvanceStatus) {
@@ -100,10 +94,7 @@ export const CashAdvanceSubmitConfirmationDialogTitles: Record<CashAdvanceSubmit
   draft: "Save Cash Advance as Draft?",
 };
 
-export const CashAdvanceSubmitConfirmationDialogConfirmLabels: Record<
-  CashAdvanceSubmitConfirmationAction,
-  string
-> = {
+export const CashAdvanceSubmitConfirmationDialogConfirmLabels: Record<CashAdvanceSubmitConfirmationAction, string> = {
   save: "Save and Submit",
   draft: "Save as Draft",
 };
@@ -135,14 +126,18 @@ export function getCashAdvanceStatusDialogCopy(
   }
 
   if (actionOrStatus === "uncancel" || (actionOrStatus === CashAdvanceStatuses.Saved && currentStatus === CashAdvanceStatuses.Cancelled)) {
-    return { confirmLabel: "Uncancel", cancelLabel: "Keep Cancelled", description: `Restore ${recordLabel} to Saved?`,
-      iconTone: "undo" as const, pendingLabel: "Restoring...", title: "Uncancel Cash Advance?", tone: "question" as const };
+    return {
+      confirmLabel: "Uncancel",
+      cancelLabel: "Keep Cancelled",
+      description: `Restore ${recordLabel} to Saved?`,
+      iconTone: "undo" as const,
+      pendingLabel: "Restoring...",
+      title: "Uncancel Cash Advance?",
+      tone: "question" as const,
+    };
   }
 
-  if (
-    actionOrStatus === "returnDraft" ||
-    (actionOrStatus === CashAdvanceStatuses.Draft && currentStatus !== CashAdvanceStatuses.Draft)
-  ) {
+  if (actionOrStatus === "returnDraft" || (actionOrStatus === CashAdvanceStatuses.Draft && currentStatus !== CashAdvanceStatuses.Draft)) {
     const cancelLabel = currentStatus ? `Keep ${currentStatus}` : "Keep Current Status";
     return {
       confirmLabel: "Return to Draft",
@@ -277,10 +272,7 @@ export const CashAdvanceRecordStatuses = [
   CashAdvanceStatuses.Cancelled,
 ] as const satisfies readonly CashAdvanceStatus[];
 
-export const CashAdvanceStatusFilters = [
-  CashAdvanceAllStatusFilter,
-  ...CashAdvanceRecordStatuses,
-] as const;
+export const CashAdvanceStatusFilters = [CashAdvanceAllStatusFilter, ...CashAdvanceRecordStatuses] as const;
 
 export const CashAdvanceDetailsTabs: {
   id: CashAdvanceDetailsTab;
@@ -327,8 +319,8 @@ export const CashAdvanceAccountingColumnWidths: Record<CashAdvanceAccountingColu
   particulars: 260,
 };
 
-export const CashAdvanceProtectedAccountingColumnIds = new Set<CashAdvanceAccountingColumnId>([
-  "accountTitle",
-  "debit",
-  "credit",
-]);
+export const CashAdvanceProtectedAccountingColumnIds = new Set<CashAdvanceAccountingColumnId>(["accountTitle", "debit", "credit"]);
+
+export const CashAdvanceTablePreferencesStorageKey = "gr8booksneo:cash-advance:table-preferences";
+export const CashAdvanceTablePreferencesModuleKey = "cash-disbursement:cash-advance";
+export const CashAdvanceDefaultSorting: SortingState = [];

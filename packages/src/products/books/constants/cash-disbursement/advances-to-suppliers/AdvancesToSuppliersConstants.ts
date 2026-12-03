@@ -1,3 +1,4 @@
+import type { ColumnOrderState, SortingState } from "@tanstack/react-table";
 import { TransactionOverviewColumnWidths } from "@gr8books/frontend/shared/constants/module/TransactionOverviewConstants";
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
@@ -90,9 +91,7 @@ export const AdvancesToSuppliersRecordStatuses = [
   AdvancesToSuppliersStatuses.Cancelled,
 ] as const satisfies readonly AdvancesToSuppliersStatus[];
 
-export const EditableAdvancesToSuppliersStatuses: readonly AdvancesToSuppliersStatus[] = [
-  AdvancesToSuppliersStatuses.Draft,
-];
+export const EditableAdvancesToSuppliersStatuses: readonly AdvancesToSuppliersStatus[] = [AdvancesToSuppliersStatuses.Draft];
 
 export const AdvancesToSuppliersAllStatusFilter = "all";
 
@@ -241,3 +240,10 @@ export function getAdvancesToSuppliersStatusDialogCopy(
     title: "Cancel Advances to Suppliers?",
   };
 }
+
+export const AdvancesToSuppliersTablePreferencesStorageKey = "gr8booksneo:advances-to-suppliers:table-preferences";
+export const AdvancesToSuppliersTablePreferencesModuleKey = "cash-disbursement:advances-to-suppliers";
+export const AdvancesToSuppliersDefaultColumnOrder: ColumnOrderState = Object.keys(AdvancesToSuppliersColumnLabels);
+export const AdvancesToSuppliersDefaultSorting: SortingState = [];
+
+export const AdvancesToSuppliersModuleCode = "ATS";

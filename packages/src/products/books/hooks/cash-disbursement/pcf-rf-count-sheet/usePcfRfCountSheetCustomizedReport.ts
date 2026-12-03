@@ -13,6 +13,7 @@ import {
   openCustomizedReportPdf,
 } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportRuntime";
 import type { PcfRfCountSheetPrintData } from "@gr8books/frontend/products/books/types/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const LogoFallbackPath = "/img/icons/gr8booksneo-logo-wide.png";
 
@@ -51,7 +52,7 @@ export function usePcfRfCountSheetCustomizedReport(data: PcfRfCountSheetPrintDat
         rendered.afterItemsHtml,
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to generate the count sheet PDF.");
+      toast.error(getApiErrorMessage(error, "Unable to generate the count sheet PDF."));
     }
   }
 

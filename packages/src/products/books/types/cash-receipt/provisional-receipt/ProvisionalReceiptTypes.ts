@@ -60,10 +60,14 @@ export type ProvisionalReceiptFormValues = {
   transactionNo?: string;
   receiptDate: string;
   referenceNo: string;
+  /** Service Invoice this receipt was copied from (Copy From). */
+  serviceInvoiceId?: string;
   customerName: string;
   partyCode: string;
   paymentType: string;
   paymentId: string;
+  /** Payment Type classification label ("Cash", "Check", ...). Cash is decided by classification, never by name. */
+  paymentClassification: string;
   settlementAccountCode?: string;
   settlementAccountTitle?: string;
   bankName: string;

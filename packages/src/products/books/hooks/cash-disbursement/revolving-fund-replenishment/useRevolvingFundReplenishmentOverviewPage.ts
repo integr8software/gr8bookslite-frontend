@@ -9,8 +9,6 @@ import {
   getSortedRowModel,
   useReactTable,
   type PaginationState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
@@ -19,11 +17,16 @@ import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/ap
 import {
   RevolvingFundReplenishmentAllStatusFilter,
   RevolvingFundReplenishmentColumnLabels,
+  RevolvingFundReplenishmentDefaultColumnOrder,
   RevolvingFundReplenishmentDefaultColumnVisibility,
+  RevolvingFundReplenishmentDefaultSorting,
+  RevolvingFundReplenishmentTablePreferencesModuleKey,
+  RevolvingFundReplenishmentTablePreferencesStorageKey,
   RevolvingFundReplenishmentOverviewColumnWidths,
   RevolvingFundReplenishmentRecordStatuses,
   RevolvingFundReplenishmentStatuses,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import { RevolvingFundReplenishmentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentQueryKeys";
 import type {
   RevolvingFundReplenishmentRecord,
@@ -31,7 +34,10 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
+import {
+  getModuleStatusMetricIcon,
+  getModuleStatusMetricIconClassName,
+} from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import type { ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@gr8books/frontend/shared/utils/percentage.util";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
@@ -41,6 +47,7 @@ import {
   fetchRevolvingFundReplenishmentList,
   updateRevolvingFundReplenishmentStatusApi,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const columnHelper = createColumnHelper<RevolvingFundReplenishmentRecord>();
 
@@ -56,8 +63,13 @@ export function useRevolvingFundReplenishmentOverviewPage() {
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => RevolvingFundReplenishmentDefaultColumnVisibility);
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+    defaultColumnOrder: RevolvingFundReplenishmentDefaultColumnOrder,
+    defaultColumnVisibility: RevolvingFundReplenishmentDefaultColumnVisibility,
+    defaultSorting: RevolvingFundReplenishmentDefaultSorting,
+    moduleKey: RevolvingFundReplenishmentTablePreferencesModuleKey,
+    storageKey: RevolvingFundReplenishmentTablePreferencesStorageKey,
+  });
 
   const listQuery = useQuery({
     queryKey: RevolvingFundReplenishmentQueryKeys.records(activeCompanyId, activeBranchId),
@@ -97,7 +109,7 @@ export function useRevolvingFundReplenishmentOverviewPage() {
         typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
           ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
           : undefined;
-      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Could not update the Revolving Fund Replenishment status."));
+      toast.error(serverMessage ?? (getApiErrorMessage(error, "Could not update the Revolving Fund Replenishment status.")));
     },
   });
 
@@ -109,8 +121,8 @@ export function useRevolvingFundReplenishmentOverviewPage() {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
       toast.success("Revolving Fund Replenishment deleted successfully.");
     },
-    onError: () => {
-      toast.error("Could not delete Revolving Fund Replenishment.");
+    onError: (caughtError: unknown) => {
+      toast.error(getApiErrorMessage(caughtError, "Could not delete Revolving Fund Replenishment."));
     },
   });
 
@@ -227,8 +239,13 @@ export function useRevolvingFundReplenishmentOverviewPage() {
   const table = useReactTable({
     data: filteredRecords,
     columns,
-    initialState: { columnVisibility: RevolvingFundReplenishmentDefaultColumnVisibility },
-    state: { columnVisibility, pagination, sorting },
+    initialState: {
+      columnOrder: RevolvingFundReplenishmentDefaultColumnOrder,
+      columnVisibility: RevolvingFundReplenishmentDefaultColumnVisibility,
+      sorting: RevolvingFundReplenishmentDefaultSorting,
+    },
+    state: { columnOrder, columnVisibility, pagination, sorting },
+    onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
@@ -252,7 +269,7 @@ export function useRevolvingFundReplenishmentOverviewPage() {
       ...RevolvingFundReplenishmentRecordStatuses.map((status) => {
         const count = records.filter((item) => item.status === status).length;
         const tone =
-          status === RevolvingFundReplenishmentStatuses.Saved
+          status === RevolvingFundReplenishmentStatuses.Approved
             ? ("emerald" as const)
             : status === RevolvingFundReplenishmentStatuses.ForApproval
               ? ("amber" as const)

@@ -21,6 +21,7 @@ export function validateAssistantDvLineDrafts(drafts: readonly AiAssistantDvLine
     if (amount === null) return { lines: [], error: `${lineLabel}: enter a Gross Amount greater than zero.` };
     lines.push({
       disbursementType: draft.disbursementType.trim(),
+      disbursementTypeId: draft.disbursementTypeId || undefined,
       accountCode: draft.accountCode.trim(),
       accountName: draft.accountName.trim(),
       particulars: draft.particulars.trim(),

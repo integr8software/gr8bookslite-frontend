@@ -28,17 +28,16 @@ import type {
   CreatePcfRfCountSheetDto,
   PcfRfCountSheetControllerFindAllV1Params,
   PcfRfCountSheetControllerFindDuplicatesV1Params,
-  PcfRfCountSheetControllerFindOutstandingVouchersV1Params,
-  PcfRfCountSheetControllerFindUnreleasedChecksV1Params,
+  PcfRfCountSheetControllerFindSourcesV1Params,
   PcfRfCountSheetControllerSuggestSheetNumberV1Params,
   PcfRfCountSheetCustodianDefaultResponseDto,
   PcfRfCountSheetDeleteResponseDto,
   PcfRfCountSheetDuplicatesResponseDto,
   PcfRfCountSheetListResponseDto,
   PcfRfCountSheetResponseDto,
+  PcfRfCountSheetSourcesResponseDto,
   PcfRfCountSheetSuggestionResponseDto,
-  PcfRfOutstandingVouchersResponseDto,
-  PcfRfUnreleasedChecksResponseDto,
+  RetainPcfRfCountSheetExcessDto,
   UpdatePcfRfCountSheetDto,
   UpdatePcfRfCountSheetStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -251,16 +250,16 @@ export function usePcfRfCountSheetControllerGetCustodianDefaultV1<TData = Awaite
 
 
 /**
- * @summary Unreleased checks on Posted/Closed Disbursement Vouchers payable to the custodian
+ * @summary Authorized amount, outstanding vouchers and checks of one fund at the Date and Time of Count
  */
-export const pcfRfCountSheetControllerFindUnreleasedChecksV1 = (
-    params: PcfRfCountSheetControllerFindUnreleasedChecksV1Params,
+export const pcfRfCountSheetControllerFindSourcesV1 = (
+    params: PcfRfCountSheetControllerFindSourcesV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<PcfRfUnreleasedChecksResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/unreleased-checks`, method: 'GET',
+      return OrvalApiClient<PcfRfCountSheetSourcesResponseDto>(
+      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/sources`, method: 'GET',
         params, signal
     },
       options);
@@ -269,162 +268,69 @@ export const pcfRfCountSheetControllerFindUnreleasedChecksV1 = (
 
 
 
-export const getPcfRfCountSheetControllerFindUnreleasedChecksV1QueryKey = (params?: PcfRfCountSheetControllerFindUnreleasedChecksV1Params,) => {
+export const getPcfRfCountSheetControllerFindSourcesV1QueryKey = (params?: PcfRfCountSheetControllerFindSourcesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/pcf-rf-count-sheet/unreleased-checks`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursement/pcf-rf-count-sheet/sources`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getPcfRfCountSheetControllerFindUnreleasedChecksV1QueryOptions = <TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError = unknown>(params: PcfRfCountSheetControllerFindUnreleasedChecksV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export const getPcfRfCountSheetControllerFindSourcesV1QueryOptions = <TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError = unknown>(params: PcfRfCountSheetControllerFindSourcesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getPcfRfCountSheetControllerFindUnreleasedChecksV1QueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getPcfRfCountSheetControllerFindSourcesV1QueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>> = ({ signal }) => pcfRfCountSheetControllerFindUnreleasedChecksV1(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>> = ({ signal }) => pcfRfCountSheetControllerFindSourcesV1(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type PcfRfCountSheetControllerFindUnreleasedChecksV1QueryResult = NonNullable<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>>
-export type PcfRfCountSheetControllerFindUnreleasedChecksV1QueryError = unknown
+export type PcfRfCountSheetControllerFindSourcesV1QueryResult = NonNullable<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>>
+export type PcfRfCountSheetControllerFindSourcesV1QueryError = unknown
 
 
-export function usePcfRfCountSheetControllerFindUnreleasedChecksV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError = unknown>(
- params: PcfRfCountSheetControllerFindUnreleasedChecksV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError, TData>> & Pick<
+export function usePcfRfCountSheetControllerFindSourcesV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError = unknown>(
+ params: PcfRfCountSheetControllerFindSourcesV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>,
+          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>,
           TError,
-          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>
+          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePcfRfCountSheetControllerFindUnreleasedChecksV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError = unknown>(
- params: PcfRfCountSheetControllerFindUnreleasedChecksV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError, TData>> & Pick<
+export function usePcfRfCountSheetControllerFindSourcesV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError = unknown>(
+ params: PcfRfCountSheetControllerFindSourcesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>,
+          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>,
           TError,
-          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>
+          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePcfRfCountSheetControllerFindUnreleasedChecksV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError = unknown>(
- params: PcfRfCountSheetControllerFindUnreleasedChecksV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function usePcfRfCountSheetControllerFindSourcesV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError = unknown>(
+ params: PcfRfCountSheetControllerFindSourcesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Unreleased checks on Posted/Closed Disbursement Vouchers payable to the custodian
+ * @summary Authorized amount, outstanding vouchers and checks of one fund at the Date and Time of Count
  */
 
-export function usePcfRfCountSheetControllerFindUnreleasedChecksV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError = unknown>(
- params: PcfRfCountSheetControllerFindUnreleasedChecksV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindUnreleasedChecksV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function usePcfRfCountSheetControllerFindSourcesV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError = unknown>(
+ params: PcfRfCountSheetControllerFindSourcesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindSourcesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getPcfRfCountSheetControllerFindUnreleasedChecksV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * @summary Approved PCVs (petty cash) or RFs (revolving fund) of the custodian not held by a valid replenishment
- */
-export const pcfRfCountSheetControllerFindOutstandingVouchersV1 = (
-    params: PcfRfCountSheetControllerFindOutstandingVouchersV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<PcfRfOutstandingVouchersResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/outstanding-vouchers`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getPcfRfCountSheetControllerFindOutstandingVouchersV1QueryKey = (params?: PcfRfCountSheetControllerFindOutstandingVouchersV1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/pcf-rf-count-sheet/outstanding-vouchers`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getPcfRfCountSheetControllerFindOutstandingVouchersV1QueryOptions = <TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError = unknown>(params: PcfRfCountSheetControllerFindOutstandingVouchersV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getPcfRfCountSheetControllerFindOutstandingVouchersV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>> = ({ signal }) => pcfRfCountSheetControllerFindOutstandingVouchersV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type PcfRfCountSheetControllerFindOutstandingVouchersV1QueryResult = NonNullable<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>>
-export type PcfRfCountSheetControllerFindOutstandingVouchersV1QueryError = unknown
-
-
-export function usePcfRfCountSheetControllerFindOutstandingVouchersV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError = unknown>(
- params: PcfRfCountSheetControllerFindOutstandingVouchersV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>,
-          TError,
-          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePcfRfCountSheetControllerFindOutstandingVouchersV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError = unknown>(
- params: PcfRfCountSheetControllerFindOutstandingVouchersV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>,
-          TError,
-          Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePcfRfCountSheetControllerFindOutstandingVouchersV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError = unknown>(
- params: PcfRfCountSheetControllerFindOutstandingVouchersV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Approved PCVs (petty cash) or RFs (revolving fund) of the custodian not held by a valid replenishment
- */
-
-export function usePcfRfCountSheetControllerFindOutstandingVouchersV1<TData = Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError = unknown>(
- params: PcfRfCountSheetControllerFindOutstandingVouchersV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerFindOutstandingVouchersV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getPcfRfCountSheetControllerFindOutstandingVouchersV1QueryOptions(params,options)
+  const queryOptions = getPcfRfCountSheetControllerFindSourcesV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -965,4 +871,68 @@ export const usePcfRfCountSheetControllerUpdateStatusV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getPcfRfCountSheetControllerUpdateStatusV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Keep recognized overage in the fund by an authorized funding adjustment (needs Fund Maintenance update permission)
+ */
+export const pcfRfCountSheetControllerRetainExcessV1 = (
+    id: string,
+    retainPcfRfCountSheetExcessDto: RetainPcfRfCountSheetExcessDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<PcfRfCountSheetResponseDto>(
+      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/${id}/retain-excess`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: retainPcfRfCountSheetExcessDto, signal
+    },
+      options);
+    }
+
+
+
+export const getPcfRfCountSheetControllerRetainExcessV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>, TError,{id: string;data: RetainPcfRfCountSheetExcessDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>, TError,{id: string;data: RetainPcfRfCountSheetExcessDto}, TContext> => {
+
+const mutationKey = ['pcfRfCountSheetControllerRetainExcessV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>, {id: string;data: RetainPcfRfCountSheetExcessDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  pcfRfCountSheetControllerRetainExcessV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PcfRfCountSheetControllerRetainExcessV1MutationResult = NonNullable<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>>
+    export type PcfRfCountSheetControllerRetainExcessV1MutationBody = RetainPcfRfCountSheetExcessDto
+    export type PcfRfCountSheetControllerRetainExcessV1MutationError = unknown
+
+    /**
+ * @summary Keep recognized overage in the fund by an authorized funding adjustment (needs Fund Maintenance update permission)
+ */
+export const usePcfRfCountSheetControllerRetainExcessV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>, TError,{id: string;data: RetainPcfRfCountSheetExcessDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>,
+        TError,
+        {id: string;data: RetainPcfRfCountSheetExcessDto},
+        TContext
+      > => {
+      return useMutation(getPcfRfCountSheetControllerRetainExcessV1MutationOptions(options), queryClient);
     }

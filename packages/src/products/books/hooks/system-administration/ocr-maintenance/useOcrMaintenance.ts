@@ -17,6 +17,7 @@ import {
   UpdateOcrMaintenanceRecord,
   UpdateOcrMaintenanceStatus,
 } from "@gr8books/frontend/products/books/services/system-administration/ocr-maintenance/OcrMaintenanceApi";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useOcrMaintenance() {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId) ?? 1;
@@ -63,7 +64,7 @@ export function useOcrMaintenance() {
       toast.success("OCR configurations refreshed.");
     } catch (error: unknown) {
       console.error("Failed to refresh OCR configurations:", error);
-      toast.error("Failed to refresh OCR configurations.");
+      toast.error(getApiErrorMessage(error, "Failed to refresh OCR configurations."));
     } finally {
       setIsRefreshing(false);
     }

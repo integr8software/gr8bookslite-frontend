@@ -1,3 +1,4 @@
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import toast from "react-hot-toast";
 import { isAxiosError } from "axios";
 import { formatCurrency } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -18,6 +19,7 @@ import type { CustomizeReportLayout } from "@gr8books/frontend/products/books/ty
 import { buildReportTemplate, getPageSetupWithDefaults, getReportStorageKey, isSavedLayout } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 import { createCustomizeReportCodeDataUrl } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 import { parseFlexibleDate } from "@gr8books/frontend/shared/utils/date.util";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const reportId = "cash-disbursement-disbursement-voucher";
 
@@ -102,7 +104,7 @@ export function createDisbursementVoucherCustomizeReportData(values: Disbursemen
     checkDmDetails: [checkNo, reportDate(values.paymentDetails.checkDate)].filter(Boolean).join(" / "),
     status: values.status || "",
     partyName: values.partyName || "",
-    referenceModule: values.referenceModule || "",
+    referenceModule: getPaymentVoucherSourceModuleLabel(values.sourceModule),
     refNo: values.voucherReferenceNo || "",
     purchaseRequestReferenceNo: context.purchaseRequestReferenceNo || getPurchaseRequestReference(values.voucherReferenceNo),
     invoiceReferenceNo: values.invoiceReferenceNo || "",
@@ -188,18 +190,22 @@ export function createDisbursementVoucherPreviewHtml(values: DisbursementVoucher
 export async function openDisbursementVoucherCustomizedPdf(values: DisbursementVoucherFormValues, layout: CustomizeReportLayout, context: DisbursementVoucherReportContext) {
   const previewWindow = window.open("", "_blank");
   try {
-    const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
-    const pdf = await RenderCustomizeReportPdf({
-      template: createTemplate(layout),
-      data: createDisbursementVoucherCustomizeReportData(values, layout, context),
-      fileName: `${values.voucherNo || "DV-draft"}-custom-report`,
-      page: { format: pageSetup.format, height: pageSetup.height, landscape: pageSetup.orientation === "landscape", width: pageSetup.width },
-    });
+    const pdf = await createDisbursementVoucherCustomizedPdfBlob(values, layout, context);
     const url = URL.createObjectURL(pdf);
     if (previewWindow) previewWindow.location.href = url;
     else window.location.href = url;
   } catch (error) {
     previewWindow?.close();
-    toast.error(error instanceof Error ? error.message : "Unable to generate disbursement voucher PDF.");
+    toast.error(getApiErrorMessage(error, "Unable to generate disbursement voucher PDF."));
   }
+}
+
+export function createDisbursementVoucherCustomizedPdfBlob(values: DisbursementVoucherFormValues, layout: CustomizeReportLayout, context: DisbursementVoucherReportContext) {
+  const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
+  return RenderCustomizeReportPdf({
+    template: createTemplate(layout),
+    data: createDisbursementVoucherCustomizeReportData(values, layout, context),
+    fileName: `${values.voucherNo || "DV-draft"}-custom-report`,
+    page: { format: pageSetup.format, height: pageSetup.height, landscape: pageSetup.orientation === "landscape", width: pageSetup.width },
+  });
 }

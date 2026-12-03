@@ -27,7 +27,7 @@ export function CashAdvanceReferenceSection({
     return <TransactionSection number={3} title="Reference Information" collapsible>
       {isLoading ? <p role="status" className="text-sm">Loading references…</p>
         : isError ? <p role="alert" className="text-sm">Could not load references. <button type="button" className="underline" onClick={onRetry}>Retry</button></p>
-        : emptyState ?? <p role="status" className="text-sm">No reference information available.</p>}
+        : emptyState ?? <p role="status" className="text-sm">No linked references</p>}
     </TransactionSection>;
   }
 

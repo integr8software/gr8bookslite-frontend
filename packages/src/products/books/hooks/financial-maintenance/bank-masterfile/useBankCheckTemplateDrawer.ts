@@ -12,6 +12,7 @@ import type {
   BankCheckTemplateFormValues,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/bank-masterfile/BankMasterfileTypes";
 import { validateBankCheckTemplate } from "@gr8books/frontend/products/books/validations/financial-maintenance/bank-masterfile/BankCheckTemplateValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useBankCheckTemplateDrawer(bankId?: string) {
   const [templates, setTemplates] = useState<BankCheckTemplate[]>(() => loadBankCheckTemplates(bankId));
@@ -69,8 +70,8 @@ export function useBankCheckTemplateDrawer(bankId?: string) {
     const nextAllTemplates = [...allTemplates, template];
     try {
       window.localStorage.setItem(BankCheckTemplateStorageKey, JSON.stringify(nextAllTemplates));
-    } catch {
-      toast.error("The template draft could not be saved in this browser.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "The template draft could not be saved in this browser."));
       return;
     }
     setTemplates(nextAllTemplates.filter((item) => item.bankId === bankId));

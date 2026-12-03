@@ -156,8 +156,8 @@ export function PurchaseRequestSupplierFields({
       </TransactionSection>
 
       <TransactionSection number={2} title="Request Information" collapsible className="flex flex-col [&>div:last-child]:flex-1">
-      <div className="transaction-compact-fields purchase-request-compact-fields grid h-full min-w-0 gap-2.5 md:grid-cols-2">
-      <div className="flex min-w-0 flex-col gap-2.5">
+      <div className="transaction-compact-fields purchase-request-compact-fields grid h-full min-w-0 grid-rows-[auto_auto_1fr] gap-2.5 md:grid-cols-2 md:grid-rows-[auto_1fr]">
+      <div className="grid min-w-0 content-start gap-2.5">
         <PurchaseRequestFieldShell controlId="purchase-request-purchase-type" label="Purchase Type" isRequired>
           <AppAdvancedDropdown
             id="purchase-request-purchase-type"
@@ -220,22 +220,14 @@ export function PurchaseRequestSupplierFields({
             onChange={onSelectResponsibilityCenter}
           />
         </PurchaseRequestFieldShell>
-        {/* Same layout as PurchaseRequestFieldShell, but it grows to fill the column height. */}
-        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-stretch">
-          <label htmlFor="purchase-request-delivery-address" className="pt-2 text-sm font-semibold text-darknavy">
-            Delivery Address
-          </label>
-          <textarea
-            id="purchase-request-delivery-address"
-            value={values.deliveryAddress}
-            readOnly={isReadonly}
-            maxLength={500}
-            rows={3}
-            placeholder="Defaults to the supplier's delivery address"
-            onChange={(event) => onUpdateField("deliveryAddress", event.target.value)}
-            className={`${PurchaseRequestTextareaClassName} h-full resize-none`}
-          />
-        </div>
+        <PurchaseRequestSelectField
+          id="purchase-request-partial-delivery"
+          label="Partial Delivery"
+          readOnly={isReadonly}
+          value={values.partialDelivery ? "Yes" : "No"}
+          options={YesNoOptions}
+          onChange={(value) => onUpdateField("partialDelivery", value === "Yes")}
+        />
       </div>
 
       <div className="grid min-w-0 content-start gap-2.5">
@@ -262,21 +254,21 @@ export function PurchaseRequestSupplierFields({
           options={PurchaseRequestStatusOptions}
           onChange={(value) => onUpdateField("status", value as PurchaseRequestStatus)}
         />
-        <PurchaseRequestSelectField
-          id="purchase-request-partial-delivery"
-          label="Partial Delivery"
+      </div>
+      {/* Full width under both columns; grows to fill the rest of the card. */}
+      <div className="grid min-w-0 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-stretch md:col-span-2">
+        <label htmlFor="purchase-request-delivery-address" className="pt-2 text-sm font-semibold text-darknavy">
+          Delivery Address
+        </label>
+        <textarea
+          id="purchase-request-delivery-address"
+          value={values.deliveryAddress}
           readOnly={isReadonly}
-          value={values.partialDelivery ? "Yes" : "No"}
-          options={YesNoOptions}
-          onChange={(value) => onUpdateField("partialDelivery", value === "Yes")}
-        />
-        <PurchaseRequestSelectField
-          id="purchase-request-vat-inclusive"
-          label="VAT Inc"
-          readOnly={isReadonly}
-          value={values.vatInclusive ? "Yes" : "No"}
-          options={YesNoOptions}
-          onChange={(value) => onUpdateField("vatInclusive", value === "Yes")}
+          maxLength={500}
+          rows={3}
+          placeholder="Defaults to the supplier's delivery address"
+          onChange={(event) => onUpdateField("deliveryAddress", event.target.value)}
+          className={`${PurchaseRequestTextareaClassName} h-full resize-none`}
         />
       </div>
       </div>

@@ -11,7 +11,7 @@ import type { SalesQuotationRecord } from "@gr8books/frontend/products/books/typ
 import { ReportGeneratePdfAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { openSalesQuotationPdf } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/reports/SalesQuotationPdf";
 
-export function SalesQuotationPrintPreview({ record, showControls = true }: { record: SalesQuotationRecord; showControls?: boolean }) {
+export function SalesQuotationPrintPreview({ record, showControls = true, documentKind = "quotation" }: { record: SalesQuotationRecord; showControls?: boolean; documentKind?: "quotation" | "order" }) {
   const total = getSalesQuotationTotal(record);
   const totalItemPrice = getSalesQuotationItemPriceTotal(record);
   const totalQuantity = getSalesQuotationQuantityTotal(record);
@@ -50,8 +50,8 @@ export function SalesQuotationPrintPreview({ record, showControls = true }: { re
             </div>
 
             <div className="grid grid-cols-[1fr_260px] items-end border-t border-black">
-              <div className="px-3 py-2 text-2xl font-black tracking-tight">SALES QUOTATION</div>
-              <div className="px-3 py-2 text-right font-bold">Sales Quotation Date: {formatSalesQuotationDate(record.prDate)}</div>
+              <div className="px-3 py-2 text-2xl font-black tracking-tight">{documentKind === "order" ? "SALES ORDER" : "SALES QUOTATION"}</div>
+              <div className="px-3 py-2 text-right font-bold">{documentKind === "order" ? "Sales Order Date" : "Sales Quotation Date"}: {formatSalesQuotationDate(record.prDate)}</div>
             </div>
             <div className="border-t border-black px-1 py-1">
               <div>

@@ -2,6 +2,7 @@
 
 import {
   Ban,
+  Clock3,
   Edit3,
   Eye,
   PackageCheck,
@@ -50,11 +51,11 @@ export function createCreditMemoActionItems(
   record: CreditMemoRecord,
   onUpdateStatus: (record: CreditMemoRecord, status: CreditMemoStatus) => void,
 ): ModuleActionMenuItem[] {
-  const isPosted = record.status === "Posted";
   const isDisapproved = record.status === "Disapproved";
   const isCancelled = record.status === "Cancelled";
   const approvalUndoStatus: CreditMemoStatus = "For Approval";
-  const cancelStatus: CreditMemoStatus = isCancelled ? "For Approval" : "Cancelled";
+  // Uncancel returns the memo to Draft; it is submitted for approval again from there.
+  const cancelStatus: CreditMemoStatus = isCancelled ? "Draft" : "Cancelled";
 
   return [
     {
@@ -74,10 +75,17 @@ export function createCreditMemoActionItems(
         ]
       : []),
     {
+      disabled: record.status !== "Draft",
+      icon: Clock3,
+      label: "Submit for Approval",
+      onSelect: () => onUpdateStatus(record, "For Approval"),
+      type: "button",
+    },
+    {
       disabled: !canApproveCreditMemoStatus(record.status),
-      icon: isPosted ? Undo2 : PackageCheck,
-      label: isPosted ? "Undo Posted" : "Approve",
-      onSelect: () => onUpdateStatus(record, isPosted ? approvalUndoStatus : "Posted"),
+      icon: PackageCheck,
+      label: "Approve",
+      onSelect: () => onUpdateStatus(record, "Posted"),
       type: "button",
     },
     {
@@ -91,7 +99,7 @@ export function createCreditMemoActionItems(
     {
       disabled: !canCancelCreditMemoStatus(record.status),
       icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Uncancelled" : "Cancel",
+      label: isCancelled ? "Uncancel" : "Cancel",
       onSelect: () => onUpdateStatus(record, cancelStatus),
       tone: isCancelled ? "default" : "danger",
       type: "button",

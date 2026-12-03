@@ -20,6 +20,7 @@ import type {
   CollectionTypeStatistics,
   CollectionTypeStoreOptions,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/collection-type/CollectionTypeTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type CollectionTypeStoreState = {
   collectionTypes: CollectionType[];
@@ -86,7 +87,7 @@ export function useCollectionTypeStore<TSelected = CollectionTypeStoreState>(
       );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create collection type. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create collection type. Please try again."));
     },
   });
   const updateCollectionTypeMutation = useMutation({
@@ -96,7 +97,7 @@ export function useCollectionTypeStore<TSelected = CollectionTypeStoreState>(
       toast.success("Collection type updated successfully.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update collection type. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update collection type. Please try again."));
     },
   });
   const updateCollectionTypeStatusMutation = useMutation({
@@ -106,7 +107,7 @@ export function useCollectionTypeStore<TSelected = CollectionTypeStoreState>(
       toast.success(`Collection type ${account.status === CollectionTypeStatuses.Active ? "activated" : "inactivated"} successfully.`);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update collection type status. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update collection type status. Please try again."));
     },
   });
   const state = useMemo<CollectionTypeStoreState>(() => {

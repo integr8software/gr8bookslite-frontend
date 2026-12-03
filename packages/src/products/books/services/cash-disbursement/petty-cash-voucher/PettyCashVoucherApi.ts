@@ -8,6 +8,8 @@ import {
   pettyCashVoucherControllerFindOneV1,
   pettyCashVoucherControllerRemoveV1,
   pettyCashVoucherControllerUpdateStatusV1,
+  pettyCashVoucherControllerReleaseV1,
+  pettyCashVoucherControllerUndoReleaseV1,
   pettyCashVoucherControllerUpdatePutV1,
 } from "@gr8books/frontend/shared/generated/api/petty-cash-voucher/petty-cash-voucher";
 import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
@@ -53,6 +55,10 @@ type PettyCashVoucherResponseExtras = {
 
 type PettyCashVoucherDetailExtras = {
   type?: string | null;
+  requestForPaymentId?: string | null;
+  requestForPaymentDetailId?: string | null;
+  accountsPayableVoucherId?: string | null;
+  accountsPayableVoucherDetailId?: string | null;
 };
 
 type PettyCashVoucherQueryParams = NonNullable<Parameters<typeof pettyCashVoucherControllerFindAllV1>[0]>;
@@ -93,6 +99,7 @@ export type PettyCashVoucherCopyFromCandidate = {
   }>;
   documentDate: string;
   exchangeRate: number;
+  fundId?: string | null;
   id: string;
   partyCode: string;
   partyId?: string | null;
@@ -154,9 +161,9 @@ type MappedPettyCashVoucherListResponse = Omit<PettyCashVoucherListResponseDto, 
 export const StatusFromApi: Record<string, PettyCashVoucherStatus> = {
   DRAFT: PettyCashVoucherStatuses.Draft,
   FOR_APPROVAL: "For Approval",
-  APPROVED: PettyCashVoucherStatuses.Saved,
-  SAVED: PettyCashVoucherStatuses.Saved,
-  POSTED: PettyCashVoucherStatuses.Saved,
+  APPROVED: PettyCashVoucherStatuses.Approved,
+  SAVED: PettyCashVoucherStatuses.Approved,
+  POSTED: PettyCashVoucherStatuses.Approved,
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
   CLOSED: "Closed",
@@ -165,7 +172,7 @@ export const StatusFromApi: Record<string, PettyCashVoucherStatus> = {
 export const StatusToApi: Record<PettyCashVoucherStatus, string> = {
   Draft: "DRAFT",
   "For Approval": "FOR_APPROVAL",
-  Saved: "SAVED",
+  Approved: "APPROVED",
   Disapproved: "DISAPPROVED",
   Cancelled: "CANCELLED",
   Closed: "CLOSED",
@@ -178,6 +185,10 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     const disbursementType = d.disbursementType ?? d.disbursementTypeSnapshot ?? d.type ?? "";
     return {
       id: d.id ? String(d.id) : `item-${index + 1}`,
+      requestForPaymentId: d.requestForPaymentId ?? undefined,
+      requestForPaymentDetailId: d.requestForPaymentDetailId ?? undefined,
+      accountsPayableVoucherId: d.accountsPayableVoucherId ?? undefined,
+      accountsPayableVoucherDetailId: d.accountsPayableVoucherDetailId ?? undefined,
       partyId: d.partyId ?? "",
       disbursementType,
       disbursementTypeId: d.disbursementTypeId ?? "",
@@ -208,6 +219,10 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
   });
 
   const formValues: PettyCashVoucherFormValues = {
+    fundId: dto.fundId ?? "",
+    fundCode: dto.fundCode ?? "",
+    fundName: dto.fundName ?? "",
+    custodianName: dto.custodianName ?? "",
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     status: StatusFromApi[dto.status] ?? PettyCashVoucherStatuses.Draft,
@@ -233,6 +248,17 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
 
   return {
     id: dto.id,
+    fundId: dto.fundId ?? "",
+    fundCode: dto.fundCode ?? "",
+    fundName: dto.fundName ?? "",
+    custodianName: dto.custodianName ?? "",
+    releasedAt: dto.releasedAt ?? null,
+    openingSource: dto.openingSource ?? null,
+    fundAccountingMethod: dto.fundAccountingMethod ?? null,
+    releaseJournal: dto.releaseJournal ?? null,
+    externalReferenceNo: dto.externalReferenceNo ?? null,
+    closedAt: dto.closedAt ?? null,
+    branchUnitId: dto.branchUnitId,
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     partyCode: dto.partyCodeSnapshot ?? "",
@@ -268,6 +294,10 @@ export function mapPettyCashVoucherFormValuesToCreateDto(
   const details = items.map((item, index) => ({
     lineNumber: index + 1,
     partyId: item.partyId || undefined,
+    requestForPaymentId: item.requestForPaymentId || undefined,
+    requestForPaymentDetailId: item.requestForPaymentDetailId || undefined,
+    accountsPayableVoucherId: item.accountsPayableVoucherId || undefined,
+    accountsPayableVoucherDetailId: item.accountsPayableVoucherDetailId || undefined,
     itemDate: item.date || undefined,
     supplierCode: item.supplierCode,
     supplierName: item.supplierName,
@@ -303,6 +333,7 @@ export function mapPettyCashVoucherFormValuesToCreateDto(
     projectCode: values.projectCode,
     projectName: values.projectName,
     projectId: values.projectId || undefined,
+    fundId: values.fundId || undefined,
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
     amount: cashReleased,
@@ -364,6 +395,7 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
   limit?: number;
   page?: number;
   partyCode?: string | null;
+  fundId?: string;
   search?: string;
   sourceId?: string;
 }) {
@@ -378,6 +410,7 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
         limit: params?.limit ?? 100,
         page: params?.page ?? 1,
         partyCode: params?.partyCode,
+        fundId: params?.fundId,
         search: params?.search,
         sourceId: params?.sourceId,
       }),
@@ -467,6 +500,18 @@ export async function updatePettyCashVoucherStatusApi(
 ): Promise<PettyCashVoucherRecord> {
   const apiStatus = StatusToApi[status] as UpdatePettyCashVoucherStatusDtoStatus;
   const response = (await pettyCashVoucherControllerUpdateStatusV1(id, { status: apiStatus, reason })) as PettyCashVoucherResponseDto;
+  return mapPettyCashVoucherRecordFromDto(response);
+}
+
+/** Release Cash: the custodian hands out the cash of an approved voucher. `releasedAt` is an ISO date-time (default now). */
+export async function releasePettyCashVoucherCashApi(id: string, releasedAt?: string): Promise<PettyCashVoucherRecord> {
+  const response = (await pettyCashVoucherControllerReleaseV1(id, releasedAt ? { releasedAt } : {})) as PettyCashVoucherResponseDto;
+  return mapPettyCashVoucherRecordFromDto(response);
+}
+
+/** Undoes a Release Cash entered by mistake (blocked once the voucher is in a replenishment). */
+export async function undoPettyCashVoucherCashReleaseApi(id: string, reason: string): Promise<PettyCashVoucherRecord> {
+  const response = (await pettyCashVoucherControllerUndoReleaseV1(id, { reason })) as PettyCashVoucherResponseDto;
   return mapPettyCashVoucherRecordFromDto(response);
 }
 

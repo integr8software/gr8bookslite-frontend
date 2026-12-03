@@ -43,7 +43,7 @@ export const PcfRfCountSheetNewOptions: { fundType: PcfRfCountSheetFundType; lab
 export const PcfRfCountSheetStatusLabels: Record<PcfRfCountSheetStatus, string> = {
   DRAFT: "Draft",
   FOR_APPROVAL: "For Approval",
-  SAVED: "Saved",
+  APPROVED: "Approved",
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
 };
@@ -65,30 +65,28 @@ export const PcfRfCountSheetActionCopy: Record<
   recall: { label: "Recall to Draft", title: "Recall to Draft?", description: "The sheet returns to Draft so it can be edited and submitted again.", tone: "default" },
   reopen: { label: "Reopen as Draft", title: "Reopen as Draft?", description: "The saved sheet returns to Draft so it can be corrected.", tone: "default" },
   cancel: { label: "Cancel Count Sheet", title: "Cancel this count sheet?", description: "A cancelled count sheet stays in history and cannot be edited.", tone: "danger" },
-  uncancel: { label: "Uncancel", title: "Uncancel this count sheet?", description: "The sheet returns to Saved.", tone: "default" },
+  uncancel: { label: "Uncancel", title: "Uncancel this count sheet?", description: "The sheet returns to Draft so it can be submitted for approval again.", tone: "default" },
   approve: { label: "Approve", title: "Approve this count sheet?", description: "Your approval is recorded with the remarks below.", tone: "default" },
   disapprove: { label: "Disapprove", title: "Disapprove this count sheet?", description: "The preparer can correct and resubmit a disapproved sheet.", tone: "danger" },
 };
 
-/** Time of Count on a new sheet (24-hour HH:mm, shown as 8:00 AM); matches the database default. */
-export const PcfRfCountSheetDefaultCountTime = "08:00";
 
 export const PcfRfCountSheetVoucherLabels: Record<PcfRfCountSheetFundType, { section: string; number: string; total: string; less: string; actual: string; empty: string }> = {
   PETTY_CASH: {
     section: "Outstanding Petty Cash Vouchers",
     number: "PCV No.",
     total: "Total Outstanding PCVs",
-    less: "Less: Outstanding PCVs",
-    actual: "Actual Petty Cash on Hand",
-    empty: "No approved PCVs of this custodian are waiting for a valid replenishment.",
+    less: "Add: Outstanding PCVs",
+    actual: "Total Fund Accounted For",
+    empty: "No released PCVs of this fund are waiting for replenishment at the count time.",
   },
   REVOLVING_FUND: {
     section: "Outstanding Revolving Funds",
     number: "RF No.",
     total: "Total Outstanding RFs",
-    less: "Less: Outstanding RFs",
-    actual: "Actual Revolving Fund on Hand",
-    empty: "No approved RFs of this custodian are waiting for a valid replenishment.",
+    less: "Add: Outstanding RFs",
+    actual: "Total Fund Accounted For",
+    empty: "No released RFs of this fund are waiting for replenishment at the count time.",
   },
 };
 
@@ -116,10 +114,13 @@ export const PcfRfCountSheetFallbackDenominations: { value: number; kind: "BILL"
 export const PcfRfCountSheetMaxQuantity = 1_000_000;
 
 export const PcfRfCountSheetTableColumns: ColumnDef<PcfRfCountSheetRecord>[] = [
+  { accessorKey: "settlementStatus", header: "Settlement", size: 145, meta: { label: "Settlement" } },
   { accessorKey: "sheetNo", header: "Sheet No.", size: 145, meta: { label: "Sheet No." } },
   // Sorts by date, then time (countDate is YYYY-MM-DD and countTime HH:mm, so the text sorts chronologically).
   { id: "countDate", accessorFn: (record) => `${record.countDate} ${record.countTime}`, header: "Date and Time", size: 170, meta: { label: "Date and Time" } },
   { accessorKey: "fundType", header: "Fund Type", size: 125, meta: { label: "Fund Type" } },
+  // One custodian can hold several funds, so the list shows which fund was counted.
+  { id: "fund", accessorFn: (record) => [record.fundCode, record.fundName].filter(Boolean).join(" - "), header: "Fund", size: 200, meta: { label: "Fund" } },
   { accessorKey: "custodianNameSnapshot", header: "Custodian Name", size: 160, meta: { label: "Custodian Name" } },
   { accessorKey: "responsibilityCenterName", header: "Responsibility Center", size: 180, meta: { label: "Responsibility Center" } },
   { accessorKey: "totalCashOnHand", header: "Cash", size: 115, meta: { label: "Cash", className: "text-right" } },
@@ -151,11 +152,13 @@ export const PcfRfCountSheetColumnWidths: Record<string, string> = Object.fromEn
 export const PcfRfCountSheetDefaultColumnOrder = PcfRfCountSheetTableColumns.map((column) =>
   column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""),
 );
-/** Default list columns: Sheet No., Date and Time, Fund Type, Custodian, Actual Fund, Status and Actions. */
+/** Default list columns: Sheet No., Date and Time, Fund Type, Fund, Custodian, Actual Fund, Status and Actions. */
 export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
+  settlementStatus: true,
   sheetNo: true,
   countDate: true,
   fundType: true,
+  fund: true,
   custodianNameSnapshot: true,
   responsibilityCenterName: false,
   totalCashOnHand: false,
@@ -178,4 +181,18 @@ export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
 export const PcfRfCountSheetInitialTableState = {
   columnOrder: PcfRfCountSheetDefaultColumnOrder,
   columnVisibility: PcfRfCountSheetDefaultColumnVisibility,
+};
+
+/** Why a count is made (decision 2026-11-28, round 2). TURNOVER names the incoming custodian; CLOSURE is the final count. */
+export const PcfRfCountPurposeOptions = [
+  { value: "REGULAR", name: "Regular" },
+  { value: "SURPRISE", name: "Surprise Audit" },
+  { value: "TURNOVER", name: "Custodian Turnover" },
+  { value: "CLOSURE", name: "Fund Closure" },
+] as const;
+export const PcfRfSettlementStatusLabels: Record<string, string> = {
+  NOT_REQUIRED: "Not Required",
+  UNSETTLED: "Unsettled",
+  PARTIAL: "Partially Settled",
+  SETTLED: "Settled",
 };

@@ -16,6 +16,7 @@ import {
   type ModuleSettingsData,
   type PurchaseRequestSettings,
 } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const field =
   "w-full min-w-0 rounded-md border border-darknavy/25 bg-white px-3 py-2 text-sm text-darknavy focus:border-darknavy focus:outline-none";
@@ -43,7 +44,7 @@ export function PurchaseRequestSettingsPanel({ branches }: PurchaseRequestSettin
         setError("");
       })
       .catch((cause) => {
-        if (active) setError(cause instanceof Error ? cause.message : "Could not load Purchase Request settings.");
+        if (active) setError(getApiErrorMessage(cause, "Could not load Purchase Request settings."));
       });
     return () => {
       active = false;
@@ -63,7 +64,7 @@ export function PurchaseRequestSettingsPanel({ branches }: PurchaseRequestSettin
       ]);
       toast.success("Purchase Request settings saved.");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not save settings.");
+      toast.error(getApiErrorMessage(cause, "Could not save settings."));
     } finally {
       setSaving(false);
     }

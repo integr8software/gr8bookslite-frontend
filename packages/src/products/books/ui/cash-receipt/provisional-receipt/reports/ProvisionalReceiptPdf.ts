@@ -6,11 +6,16 @@ import {
   formatProvisionalReceiptAmount,
 } from "@gr8books/frontend/products/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptData";
 import type { ProvisionalReceiptFormValues } from "@gr8books/frontend/products/books/types/cash-receipt/provisional-receipt/ProvisionalReceiptTypes";
+import { isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 pdfMake.addVirtualFileSystem(pdfFonts);
 
 export function openProvisionalReceiptPdf(values: ProvisionalReceiptFormValues) {
   pdfMake.createPdf(createProvisionalReceiptPdfDefinition(values)).open();
+}
+
+export function createProvisionalReceiptPdfBlob(values: ProvisionalReceiptFormValues): Promise<Blob> {
+  return pdfMake.createPdf(createProvisionalReceiptPdfDefinition(values)).getBlob();
 }
 
 function createProvisionalReceiptPdfDefinition(values: ProvisionalReceiptFormValues): TDocumentDefinitions {
@@ -39,7 +44,7 @@ function createPaymentTable(values: ProvisionalReceiptFormValues): TableCell {
   const totals = calculateProvisionalReceiptTotals(values.lineEntries);
   const receiptAmount = Math.max(totals.credit, totals.debit);
   const paymentType = values.paymentType.toLowerCase();
-  const cashAmount = paymentType.includes("cash") ? receiptAmount : 0;
+  const cashAmount = isCashPaymentClassification(values.paymentClassification) ? receiptAmount : 0;
   const checkAmount = paymentType.includes("check") ? receiptAmount : 0;
   const rows = createPaymentRows(values, receiptAmount);
 
@@ -99,7 +104,7 @@ function createReceiptBody(values: ProvisionalReceiptFormValues): TableCell {
             margin: [0, 24, 0, 0],
           },
           {
-            text: `No. ${formatReceiptNo(values.receiptNo)}`,
+            text: `No. ${values.receiptNo || "-"}`,
             bold: true,
             fontSize: 13,
             alignment: "right",
@@ -280,12 +285,6 @@ function leftBodyCell(text: string, alignment: "left" | "right" = "left"): Table
     alignment,
     margin: [2, 3, 2, 8],
   };
-}
-
-function formatReceiptNo(value: string) {
-  const numeric = value.replace(/\D/g, "");
-
-  return numeric ? numeric.slice(-6).padStart(6, "0") : value || "-";
 }
 
 function formatAutoReceiptDate() {

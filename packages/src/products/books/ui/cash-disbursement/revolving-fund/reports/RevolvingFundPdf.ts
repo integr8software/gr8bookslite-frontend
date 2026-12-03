@@ -15,6 +15,10 @@ export function openRevolvingFundPdf(values: RevolvingFundFormValues) {
   pdfMake.createPdf(createRevolvingFundPdfDefinition(values)).open();
 }
 
+export function createRevolvingFundPdfBlob(values: RevolvingFundFormValues): Promise<Blob> {
+  return pdfMake.createPdf(createRevolvingFundPdfDefinition(values)).getBlob();
+}
+
 function createRevolvingFundPdfDefinition(values: RevolvingFundFormValues): TDocumentDefinitions {
   const totals = calculateRevolvingFundTotals(values.items);
   const itemRows: TableCell[][] = values.items.map((item) => [

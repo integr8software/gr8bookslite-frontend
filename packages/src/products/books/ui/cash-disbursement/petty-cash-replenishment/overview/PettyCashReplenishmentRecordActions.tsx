@@ -200,7 +200,7 @@ export function PettyCashReplenishmentRecordActions({
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, PettyCashReplenishmentStatuses.Draft);
             } else if (dialogAction === "uncancel") {
-              onUpdateStatus(record, PettyCashReplenishmentStatuses.Saved);
+              onUpdateStatus(record, PettyCashReplenishmentStatuses.Draft);
             } else if (dialogAction === "undoApproval") {
               onUpdateStatus(record, PettyCashReplenishmentStatuses.ForApproval);
             } else if (dialogAction === "undoDisapproval") {

@@ -27,6 +27,7 @@ const paymentTypeCollator = new Intl.Collator(undefined, {
   sensitivity: "base",
 });
 const paymentTypeClassificationMappings = [
+  { api: "CASH", classification: "Cash" },
   { api: "BANK_TRANSFER", classification: "Bank Transfer" },
   { api: "CHECK", classification: "Check" },
   { api: "DIGITAL_WALLET", classification: "Digital Wallet" },

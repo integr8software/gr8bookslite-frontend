@@ -54,6 +54,8 @@ export type AiAssistantDisbursementVoucherPrefill = {
 /** A DV detail line captured in the chat: Disbursement Type, Particulars and Gross Amount. */
 export type AiAssistantDvLine = {
   disbursementType: string;
+  /** Id of the chosen Disbursement Type option (the RFP form saves it; DV and CV use the name). */
+  disbursementTypeId?: string;
   accountCode: string;
   accountName: string;
   particulars: string;
@@ -64,6 +66,7 @@ export type AiAssistantDvLine = {
 export type AiAssistantDvLineDraft = {
   key: string;
   disbursementType: string;
+  disbursementTypeId?: string;
   accountCode: string;
   accountName: string;
   particulars: string;
@@ -78,7 +81,14 @@ export type AiAssistantSuggestedChoice = {
     | "purchase_request"
     | "purchase_order"
     | "accounts_payable_voucher"
-    | "disbursement_voucher";
+    | "disbursement_voucher"
+    | "purchase_journal"
+    | "cash_voucher"
+    | "cash_advance"
+    | "cash_advance_settlement"
+    | "request_for_payment"
+    | "journal_voucher"
+    | "cash_receipt";
   item?: AiAssistantPurchaseRequestItemPrefill;
   party?: {
     id: string;
@@ -95,7 +105,15 @@ export type AiAssistantSuggestedChoice = {
   record?: {
     id: string;
     transactionNo: string;
-    kind: "purchase_request" | "purchase_order" | "accounts_payable_voucher";
+    kind:
+      | "purchase_request"
+      | "purchase_order"
+      | "accounts_payable_voucher"
+      | "cash_advance"
+      | "request_for_payment"
+      | "cash_voucher"
+      | "disbursement_voucher"
+      | "journal_voucher";
   };
 };
 
@@ -188,6 +206,11 @@ export type AiAssistantGuidedProgressFlow = {
   responsibilityCenterName?: string;
   partyName?: string;
   paymentMethod?: string;
+  invoiceNo?: string;
+  cashAdvanceTypeName?: string;
+  amount?: number;
+  purpose?: string;
+  receiptType?: string;
 };
 
 export type AiAssistantGuidedStageStatus = "done" | "current" | "todo";
@@ -205,4 +228,54 @@ export type AiAssistantGuidedProgress = {
   title: string;
   currentIndex: number;
   stages: AiAssistantGuidedStage[];
+};
+
+/** Cash Voucher prefill from the chat: same header choices and detail lines as the DV, minus the Payment Method (a CV is always Cash). */
+export type AiAssistantCashVoucherPrefill = Omit<AiAssistantDisbursementVoucherPrefill, "paymentMethod">;
+
+/** Account chosen in the chat's PJ form as the balancing credit (payable) line. */
+export type AiAssistantPurchaseJournalPayableAccount = {
+  accountId?: string;
+  accountCode: string;
+  accountName: string;
+};
+
+/** Purchase Journal prefill from the chat: Vendor, invoice, Responsibility Center, debit lines and the payable account. */
+export type AiAssistantPurchaseJournalPrefill = {
+  vendorCode?: string;
+  vendorName?: string;
+  invoiceNo?: string;
+  invoiceDate?: string;
+  responsibilityCenterId?: string;
+  responsibilityCenterName?: string;
+  lines: AiAssistantApvLine[];
+  payableAccount: AiAssistantPurchaseJournalPayableAccount;
+};
+
+/** Cash Advance prefill from the chat: Advance Recipient, type, amount, purpose, Project and Responsibility Center. */
+export type AiAssistantCashAdvancePrefill = {
+  partyCode: string;
+  partyName: string;
+  cashAdvanceTypeId?: string;
+  /** The type's default Payment Method, applied the same way as choosing the type in the form. */
+  paymentMethod?: string;
+  amount?: number;
+  purpose?: string;
+  projectCode?: string;
+  projectName?: string;
+  responsibilityCenterName?: string;
+};
+
+/** Request for Payment prefill from the chat: Requestor, optional Payment Method, Project, Responsibility Center and lines. */
+export type AiAssistantRequestForPaymentPrefill = {
+  partyCode: string;
+  partyName: string;
+  paymentMethod?: string;
+  projectCode?: string;
+  projectName?: string;
+  responsibilityCenterId?: string;
+  responsibilityCenterCode?: string;
+  responsibilityCenterName?: string;
+  /** Detail lines from the chat's DV lines form. */
+  expenseLines?: AiAssistantDvLine[];
 };

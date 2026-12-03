@@ -7,6 +7,7 @@ import {
   BankReconciliationActionCopy,
   BankReconciliationHref,
   BankTemplateOptions,
+  canEditBankReconciliationStatus,
 } from "@gr8books/frontend/products/books/constants/cash-receipt/bank-reconciliation/BankReconciliationConstants";
 import { formatBankReconciliationAmount } from "@gr8books/frontend/products/books/data/cash-receipt/bank-reconciliation/BankReconciliationData";
 import { useBankMasterfileStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
@@ -96,7 +97,7 @@ export function BankReconciliationFormPage() {
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
               </Link>
-              {page.mode === "view" && page.existingRecord ? (
+              {page.mode === "view" && page.existingRecord && canEditBankReconciliationStatus(page.existingRecord.status) ? (
                 <Link
                   href={`${BankReconciliationHref}/edit/${page.existingRecord.id}`}
                   className={moduleHeaderActionClassNames.primary}

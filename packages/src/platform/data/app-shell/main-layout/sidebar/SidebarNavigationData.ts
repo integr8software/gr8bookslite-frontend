@@ -40,6 +40,14 @@ export const MainWorkspaceNavigationSections: MainNavigationSection[] = [
     "workspace-billing-and-subscription",
   ),
   directSection(
+    "workspace-return-and-refund-section",
+    "Return & Refund",
+    "/workspace/return-and-refund",
+    "billing",
+    "workspace.billing.subscriptions",
+    "workspace-return-and-refund",
+  ),
+  directSection(
     "workspace-vouchers-and-coupons-section",
     "Vouchers and Coupons",
     "/workspace/vouchers-and-coupons",
@@ -117,6 +125,7 @@ export const MainMasterNavigationSections: MainNavigationSection[] = [
     "master-subscriptions",
   ),
   directSection("master-invoices-section", "Revenue & Transactions", "/master/invoices", "invoice", "workspace.billing.invoices", "master-invoices"),
+  directSection("master-refund-requests-section", "Refund Requests", "/master/refund-requests", "billing", "workspace.billing.subscriptions", "master-refund-requests"),
   directSection("master-bir-reports-section", "BIR Reports", "/master/bir-reports", "invoice", "workspace.billing.invoices", "master-bir-reports"),
   directSection(
     "master-promotions-section",

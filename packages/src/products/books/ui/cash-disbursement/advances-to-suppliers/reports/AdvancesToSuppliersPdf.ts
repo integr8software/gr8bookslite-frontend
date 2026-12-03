@@ -11,6 +11,10 @@ export function openAdvancesToSuppliersPdf(values: AdvancesToSuppliersFormValues
   pdfMake.createPdf(createPdfDefinition(values)).open();
 }
 
+export function createAdvancesToSuppliersPdfBlob(values: AdvancesToSuppliersFormValues): Promise<Blob> {
+  return pdfMake.createPdf(createPdfDefinition(values)).getBlob();
+}
+
 function createPdfDefinition(values: AdvancesToSuppliersFormValues): TDocumentDefinitions {
   const totalPoAmount = Number(values.totalPoAmount.replace(/,/g, "")) || 0;
   const advancePaymentAmount = Number(values.advancePaymentAmount.replace(/,/g, "")) || 0;

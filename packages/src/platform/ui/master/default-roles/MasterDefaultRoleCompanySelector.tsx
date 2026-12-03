@@ -3,9 +3,12 @@
 import { useMemo, useState } from "react";
 import { Building2, Check, Search, X } from "lucide-react";
 import { MockMasterCompanies } from "@gr8books/frontend/platform/data/master/default-roles/MasterDefaultRoleMockData";
+import type { MasterCompanyOption } from "@gr8books/frontend/platform/types/master/default-roles/MasterDefaultRoleTypes";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 
 type MasterDefaultRoleCompanySelectorProps = {
+	/** Real company options; defaults to the mock list used by default-roles. */
+	companies?: readonly MasterCompanyOption[];
 	disabled?: boolean;
 	error?: string;
 	onChange: (selectedIds: string[]) => void;
@@ -13,6 +16,7 @@ type MasterDefaultRoleCompanySelectorProps = {
 };
 
 export function MasterDefaultRoleCompanySelector({
+	companies = MockMasterCompanies,
 	disabled = false,
 	error,
 	onChange,
@@ -23,20 +27,20 @@ export function MasterDefaultRoleCompanySelector({
 	const filteredCompanies = useMemo(() => {
 		const query = searchQuery.trim().toLowerCase();
 		if (!query) {
-			return MockMasterCompanies;
+			return companies;
 		}
-		return MockMasterCompanies.filter(
+		return companies.filter(
 			(company) =>
 				company.name.toLowerCase().includes(query) ||
 				company.code.toLowerCase().includes(query) ||
 				(company.industry && company.industry.toLowerCase().includes(query)),
 		);
-	}, [searchQuery]);
+	}, [companies, searchQuery]);
 
 	const selectedCompanies = useMemo(() => {
 		const idSet = new Set(selectedCompanyIds);
-		return MockMasterCompanies.filter((company) => idSet.has(company.id));
-	}, [selectedCompanyIds]);
+		return companies.filter((company) => idSet.has(company.id));
+	}, [companies, selectedCompanyIds]);
 
 	function toggleCompany(id: string) {
 		if (disabled) return;

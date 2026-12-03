@@ -38,6 +38,7 @@ export function ApprovalTransactions() {
         summaryRows={transactions.allRows}
         pendingCount={transactions.mobilePendingCount}
         allTransactionsCount={transactions.mobileAllTransactionCount}
+        canMonitorAll={transactions.canMonitorAll}
         tab={transactions.mobileTab}
         visibleCount={transactions.mobileVisibleCount}
         filtersOpen={transactions.mobileFiltersOpen}

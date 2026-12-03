@@ -6,8 +6,9 @@ type FormatDateTimeOptions = {
 	locale?: string;
 };
 
+/** Today as YYYY-MM-DD in Manila time (UTC would give yesterday before 08:00). */
 export function todayDateValue() {
-	return new Date().toISOString().slice(0, 10);
+	return readManilaParts(new Date()).date;
 }
 
 export function parseIsoDate(value: string) {
@@ -290,6 +291,8 @@ export function formatTransactionDisplayDate(value?: Date | string | null) {
 	}).format(date);
 }
 
+const IsoDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
 export function formatDateTime(
 	value?: Date | string,
 	{
@@ -304,7 +307,8 @@ export function formatDateTime(
 		return emptyValue;
 	}
 
-	const date = value instanceof Date ? value : parseFlexibleDate(value) ?? new Date(value);
+	// An ISO timestamp ("2026-12-01T13:17:53Z") parses natively; parseFlexibleDate keeps only its date (midnight).
+	const date = value instanceof Date ? value : IsoDateTimePattern.test(value) ? new Date(value) : parseFlexibleDate(value) ?? new Date(value);
 	if (Number.isNaN(date.getTime())) {
 		return invalidValue ?? (typeof value === "string" ? value : emptyValue);
 	}
@@ -314,4 +318,74 @@ export function formatDateTime(
 		timeZone,
 		timeStyle: "short",
 	}).format(date);
+}
+
+const ManilaTimeZone = "Asia/Manila";
+const DateOnlyValuePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+function readManilaParts(date: Date) {
+	const parts = new Intl.DateTimeFormat("en-CA", {
+		timeZone: ManilaTimeZone,
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+		hour: "2-digit",
+		minute: "2-digit",
+		hourCycle: "h23",
+	}).formatToParts(date);
+	const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+	return { date: `${part("year")}-${part("month")}-${part("day")}`, time: `${part("hour")}:${part("minute")}` };
+}
+
+/** Instant from an ISO date-time; a date-only value (YYYY-MM-DD) means 00:00 Manila time on that day. */
+export function parseManilaDateTime(value?: string | null): Date | null {
+	if (!value) return null;
+	const date = DateOnlyValuePattern.test(value) ? new Date(`${value}T00:00:00+08:00`) : new Date(value);
+	return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** ISO date-time for 00:00 Manila time on a date-only value (YYYY-MM-DD). */
+export function toManilaStartOfDayIso(dateValue: string) {
+	return parseManilaDateTime(dateValue)?.toISOString() ?? "";
+}
+
+/** Manila calendar date (YYYY-MM-DD) of an ISO date-time or date-only value. */
+export function toManilaDateValue(value?: string | null) {
+	const date = parseManilaDateTime(value);
+	return date ? readManilaParts(date).date : "";
+}
+
+/** Value for a datetime-local input (YYYY-MM-DDTHH:mm) in Manila time. */
+export function toManilaDateTimeInputValue(value?: string | null) {
+	const date = parseManilaDateTime(value);
+	if (!date) return "";
+	const parts = readManilaParts(date);
+	return `${parts.date}T${parts.time}`;
+}
+
+/** ISO date-time from a datetime-local input value read as Manila time. */
+export function fromManilaDateTimeInputValue(value: string) {
+	if (!value) return "";
+	const date = new Date(`${value}+08:00`);
+	return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+}
+
+/**
+ * Manila date and time: 24-hour by default ("25 Nov 2026, 17:00"),
+ * or 12-hour with AM/PM when `hour12` is set ("25 Nov 2026, 05:00 PM").
+ */
+export function formatTransactionDisplayDateTime(value?: string | null, { hour12 = false }: { hour12?: boolean } = {}) {
+	const date = parseManilaDateTime(value);
+	if (!date) return value ?? "";
+	const formatted = new Intl.DateTimeFormat("en-GB", {
+		timeZone: ManilaTimeZone,
+		day: "2-digit",
+		month: "short",
+		year: "numeric",
+		hour: "2-digit",
+		minute: "2-digit",
+		hourCycle: hour12 ? "h12" : "h23",
+	}).format(date);
+	// en-GB writes the day period in lowercase ("pm"); show it as AM/PM.
+	return hour12 ? formatted.replace(/ (am|pm)$/i, (period) => period.toUpperCase()) : formatted;
 }

@@ -20,9 +20,9 @@ export function SalesOrderReportPreview({ isOpen, onClose, record }: SalesOrderR
       title="Print Preview"
       description="Review the printable sales order layout."
       onClose={onClose}
-      onGeneratePdf={() => openSalesQuotationPdf(record)}
+      onGeneratePdf={() => openSalesQuotationPdf(record, "order")}
     >
-      <SalesQuotationPrintPreview record={record} showControls={false} />
+      <SalesQuotationPrintPreview record={record} showControls={false} documentKind="order" />
     </ReportPreviewDrawer>
   );
 }

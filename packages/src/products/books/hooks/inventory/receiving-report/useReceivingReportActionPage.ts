@@ -35,6 +35,7 @@ import type {
   ReceivingReportLineField,
   ReceivingReportRecord,
 } from "@gr8books/frontend/products/books/types/inventory/receiving-report/ReceivingReportTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useReceivingReportActionPage() {
   const router = useRouter();
@@ -222,8 +223,8 @@ export function useReceivingReportActionPage() {
       setLoadedRecord(nextRecord);
       toast.success(mode === "edit" ? "Receiving report updated." : "Receiving report saved.");
       router.push(ReceivingReportHref);
-    } catch {
-      toast.error("Unable to save receiving report.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Unable to save receiving report."));
     }
   }
 
@@ -266,8 +267,8 @@ export function useReceivingReportActionPage() {
     try {
       openReceivingReportPdf(values);
       toast.success("Receiving report PDF opened.");
-    } catch {
-      toast.error("Unable to open receiving report PDF.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Unable to open receiving report PDF."));
     }
   }
 

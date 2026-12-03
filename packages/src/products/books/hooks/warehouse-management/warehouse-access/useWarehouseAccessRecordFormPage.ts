@@ -20,6 +20,7 @@ import type {
   WarehouseModuleFormValues,
   WarehouseModuleRecord,
 } from "@gr8books/frontend/products/books/types/warehouse-management/warehouses/WarehouseModuleTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useWarehouseAccessRecordFormPage() {
   const router = useRouter();
@@ -81,7 +82,7 @@ export function useWarehouseAccessRecordFormPage() {
       router.push(WarehouseAccessHref);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create warehouse access. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create warehouse access. Please try again."));
     },
   });
   const updateMutation = useMutation({
@@ -94,7 +95,7 @@ export function useWarehouseAccessRecordFormPage() {
       router.push(WarehouseAccessHref);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update warehouse access. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update warehouse access. Please try again."));
     },
   });
 

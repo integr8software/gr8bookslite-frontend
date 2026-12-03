@@ -44,6 +44,9 @@ import {
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
+import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
+import { fetchApprovalPreviewSource, hasConnectedApprovalAttachments, hasConnectedApprovalPreview, type ApprovalPreviewAttachment, type ApprovalPreviewSource } from "@gr8books/frontend/products/books/services/approval-management/ApprovalPreviewSource";
+import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 
 type Props = {
   isApproving: boolean;
@@ -79,6 +82,15 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
     enabled: (activeTab === "document" || activeTab === "details" || activeTab === "attachments") && record?.moduleScope === "PR" && Boolean(record.referenceId),
     retry: false,
   });
+  const connectedPreviewQuery = useQuery({
+    queryKey: ApprovalManagementQueryKeys.previewSource(companyId, record?.moduleScope, record?.referenceId),
+    queryFn: () => fetchApprovalPreviewSource(record!.moduleScope, record!.referenceId!),
+    enabled: Boolean(record?.referenceId && hasConnectedApprovalPreview(record.moduleScope) && (activeTab === "document" || (activeTab === "attachments" && hasConnectedApprovalAttachments(record.moduleScope)))),
+    retry: false,
+  });
+  const previewAttachments = record?.moduleScope === "PR"
+    ? purchaseRequestQuery.data?.attachments
+    : record && hasConnectedApprovalAttachments(record.moduleScope) ? connectedPreviewQuery.data?.attachments : undefined;
   const purchaseRequestPrintRecord = useMemo(
     () => purchaseRequestQuery.data
       ? enrichPurchaseRequestPrintRecord(purchaseRequestQuery.data, workspaceCompanyQuery.data, companyLogoUrl)
@@ -103,14 +115,14 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
       title="Review Approval"
       description={record ? `${record.moduleName} · ${record.referenceNo}` : "Review transaction"}
       eyebrow={
-        <span className="inline-flex items-center gap-2">
+        <span className="inline-flex items-center gap-2 text-sm">
           <Route className="h-3.5 w-3.5" aria-hidden="true" /> Approval transaction
         </span>
       }
       footer={
         <div className="grid gap-2 pb-[env(safe-area-inset-bottom)]">
           {record && !record.canAct ? (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-center text-xs font-medium text-amber-900" role="status">
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-center text-sm font-medium text-amber-900" role="status">
               {[ApprovedStatus, DisapprovedStatus, ReturnedForRevisionStatus].includes(record.transaction.status) || record.statusLabel === DoneStatus
                 ? record.transaction.status === ReturnedForRevisionStatus
                   ? "This transaction was returned to the requester for revision."
@@ -124,7 +136,7 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
               disabled={!canAct}
               onClick={() => record && onApprove(record)}
               className={joinClasses(
-                "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm",
+                "inline-flex min-h-12 items-center justify-center gap-1 rounded-lg px-2 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-45",
                 moduleAccentClassNames.button,
               )}
             >
@@ -135,7 +147,7 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
               type="button"
               disabled={!canAct}
               onClick={() => record && onDisapprove(record)}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg bg-rose-600 px-2 text-xs font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
+              className="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg bg-rose-600 px-2 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-45"
             >
               {isDisapproving ? <XCircle className="h-4 w-4 shrink-0 animate-pulse" aria-hidden="true" /> : <ThumbsDown className="h-4 w-4 shrink-0" aria-hidden="true" />}
               Reject
@@ -144,7 +156,7 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
               type="button"
               disabled={!canAct}
               onClick={() => record && onReturn(record)}
-              className="inline-flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg bg-amber-500 px-2 text-xs font-bold text-white transition hover:bg-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/35 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-11 sm:flex-row sm:gap-1 sm:text-sm"
+              className="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg bg-amber-500 px-2 text-sm font-bold text-white transition hover:bg-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/35 disabled:cursor-not-allowed disabled:opacity-45"
             >
               <CornerUpLeft className={joinClasses("h-4 w-4 shrink-0", isReturning && "animate-pulse")} aria-hidden="true" />
               <span className="leading-tight">Return for Revision</span>
@@ -165,15 +177,15 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-extrabold text-darknavy">{record.moduleName}</h3>
-                <span className="max-w-full break-all rounded-full bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-darknavy">{record.referenceNo}</span>
+                <span className="max-w-full break-all rounded-full bg-amber-100 px-2.5 py-1 text-sm font-extrabold text-darknavy">{record.referenceNo}</span>
               </div>
-              <p className="mt-0.5 text-xs text-darknavy/60">{record.canAct ? "Ready for your decision." : record.statusLabel}</p>
+              <p className="mt-0.5 text-sm text-darknavy/60">{record.canAct ? "Ready for your decision." : record.statusLabel}</p>
             </div>
           </div>
 
           {record.moduleScope === "PR" ? (
-            <div className="grid grid-cols-3 gap-1.5">
-              <SummaryTile label="Amount" value={record.amount} />
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="col-span-2 sm:col-span-1"><SummaryTile label="Amount" value={record.amount} /></div>
               <SummaryTile label="Requester" value={purchaseRequestQuery.data?.preparedBy || (purchaseRequestQuery.isLoading ? "Loading…" : "—")} />
               <SummaryTile label="Date Requested" value={purchaseRequestQuery.data ? formatPurchaseRequestDate(purchaseRequestQuery.data.prDate) : record.requestedAt} />
             </div>
@@ -195,10 +207,10 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
                   role="tab"
                   aria-selected={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-10 min-w-0 border-b-2 px-1 text-center text-xs font-semibold leading-tight transition sm:min-h-11 sm:px-2 ${activeTab === tab.id ? "border-skyblue text-skyblue" : "border-transparent text-darknavy/60 hover:text-darknavy"}`}
+                  className={`min-h-11 min-w-0 border-b-2 px-1 text-center text-sm font-semibold leading-tight transition sm:px-2 ${activeTab === tab.id ? "border-skyblue text-skyblue" : "border-transparent text-darknavy/70 hover:text-darknavy"}`}
                 >
-                  <span className="hidden sm:inline">{tab.id === "attachments" ? `Attachments (${purchaseRequestQuery.data?.attachments?.length ?? "—"})` : tab.label}</span>
-                  <span className="sm:hidden">{tab.id === "attachments" ? `Attach. (${purchaseRequestQuery.data?.attachments?.length ?? "—"})` : tab.mobileLabel}</span>
+                  <span className="hidden sm:inline">{tab.id === "attachments" ? `Attachments (${previewAttachments?.length ?? "—"})` : tab.label}</span>
+                  <span className="sm:hidden">{tab.id === "attachments" ? `Attach. (${previewAttachments?.length ?? "—"})` : tab.mobileLabel}</span>
                 </button>
               ))}
             </div>
@@ -218,7 +230,7 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
                   <div className="grid min-h-56 content-center justify-items-center rounded-lg border border-dashed border-darknavy/15 bg-offwhite/40 px-5 text-center" role={purchaseRequestQuery.isError ? "alert" : "status"}>
                     <AlertCircle className="h-8 w-8 text-darknavy/35" aria-hidden="true" />
                     <p className="mt-3 text-sm font-semibold text-darknavy">Transaction details unavailable</p>
-                    <p className="mt-1 max-w-sm text-xs text-darknavy/55">
+                    <p className="mt-1 max-w-sm text-sm text-darknavy/55">
                       {purchaseRequestQuery.isError
                         ? "Could not load this Purchase Request's details."
                         : "No Purchase Request details were returned."}
@@ -245,13 +257,23 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
             ) : null}
 
             {activeTab === "document" ? (
-              <DocumentPreviewPanel
-                sourceHref={sourceHref}
-                isLoading={purchaseRequestQuery.isLoading || isPurchaseRequestPrintContextLoading}
-                error={purchaseRequestQuery.isError ? "Could not load the Purchase Request document." : null}
-                record={record}
-                purchaseRequest={purchaseRequestPrintRecord}
-              />
+              hasConnectedApprovalPreview(record.moduleScope) ? (
+                connectedPreviewQuery.isLoading || isPurchaseRequestPrintContextLoading ? <PreviewLoading /> : connectedPreviewQuery.data ? (
+                  <ConnectedDocumentPreview
+                    record={record}
+                    source={connectedPreviewQuery.data}
+                    context={{ companyName: workspaceCompanyQuery.data?.name, companyAddress: workspaceCompanyQuery.data?.address, companyLogoUrl, workspaceCompany: workspaceCompanyQuery.data }}
+                  />
+                ) : <PreviewUnavailable message="Could not load this transaction's document." sourceHref={sourceHref} />
+              ) : (
+                <DocumentPreviewPanel
+                  sourceHref={sourceHref}
+                  isLoading={purchaseRequestQuery.isLoading || isPurchaseRequestPrintContextLoading}
+                  error={purchaseRequestQuery.isError ? "Could not load the Purchase Request document." : null}
+                  record={record}
+                  purchaseRequest={purchaseRequestPrintRecord}
+                />
+              )
             ) : null}
 
             {activeTab === "attachments" ? (
@@ -262,10 +284,14 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, isRetu
                     <p className="mt-3 text-sm font-semibold text-darknavy">Loading attachments…</p>
                   </div>
                 ) : purchaseRequestQuery.data ? (
-                  <PurchaseRequestAttachmentsPanel attachments={purchaseRequestQuery.data.attachments ?? []} />
+                  <ApprovalAttachmentsPanel attachments={purchaseRequestQuery.data.attachments ?? []} />
                 ) : (
                   <ComingSoonPanel title="Attachments unavailable" description="Could not load this Purchase Request's attachments." />
                 )
+              ) : hasConnectedApprovalAttachments(record.moduleScope) ? (
+                connectedPreviewQuery.isLoading ? <PreviewLoading /> : connectedPreviewQuery.data ? (
+                  <ApprovalAttachmentsPanel attachments={connectedPreviewQuery.data.attachments} />
+                ) : <PreviewUnavailable message="Could not load this transaction's attachments." sourceHref={sourceHref} />
               ) : (
                 <ComingSoonPanel title="Attachments" description={`Attachment preview is not connected for ${record.moduleName} yet.`} />
               )
@@ -293,8 +319,8 @@ function SummaryTile({ icon, label, value }: { icon?: ReactNode; label: string; 
     <div className="flex min-w-0 items-center gap-2 rounded-lg border border-darknavy/10 bg-white p-2.5 shadow-sm">
       {icon ? <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-skyblue/10 text-skyblue" aria-hidden="true">{icon}</span> : null}
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-darknavy/55">{label}</p>
-        <p className="break-words text-xs font-bold text-darknavy">{value}</p>
+        <p className="text-sm font-semibold text-darknavy/70">{label}</p>
+        <p className="break-words text-sm font-bold text-darknavy">{value}</p>
       </div>
     </div>
   );
@@ -328,18 +354,18 @@ function PurchaseRequestTransactionDetails({
                 <article key={item.id} className="min-w-0 rounded-md border border-darknavy/10 bg-white p-2">
                   <div className="flex min-w-0 items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-darknavy/50">{index + 1}. {item.itemCode || "Item"}</p>
+                      <p className="text-sm font-semibold text-darknavy/70">{index + 1}. {item.itemCode || "Item"}</p>
                       <p className="break-words text-sm font-bold leading-tight text-darknavy">{item.description || "—"}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="text-xs text-darknavy/55">Item Amount</p>
-                      <p className="text-xs font-bold text-darknavy">{formatPurchaseRequestCurrency(getPurchaseRequestItemAmount(item))}</p>
+                      <p className="text-sm text-darknavy/70">Item Amount</p>
+                      <p className="text-sm font-bold text-darknavy">{formatPurchaseRequestCurrency(getPurchaseRequestItemAmount(item))}</p>
                     </div>
                   </div>
-                  <div className="mt-1.5 grid grid-cols-3 gap-1 border-t border-darknavy/10 pt-1.5 text-xs">
-                    <div><p className="text-darknavy/45">UOM</p><p className="font-semibold text-darknavy">{item.uom || "—"}</p></div>
-                    <div><p className="text-darknavy/45">Qty</p><p className="font-semibold text-darknavy">{item.quantity}</p></div>
-                    <div><p className="text-darknavy/45">Unit Cost</p><p className="font-semibold text-darknavy">{formatPurchaseRequestCurrency(item.cost)}</p></div>
+                  <div className="mt-1.5 grid grid-cols-3 gap-1 border-t border-darknavy/10 pt-1.5 text-sm">
+                    <div><p className="text-darknavy/70">UOM</p><p className="font-semibold text-darknavy">{item.uom || "—"}</p></div>
+                    <div className="text-center"><p className="text-darknavy/70">Qty</p><p className="font-semibold text-darknavy">{item.quantity}</p></div>
+                    <div className="text-right"><p className="text-darknavy/70">Unit Cost</p><p className="font-semibold text-darknavy">{formatPurchaseRequestCurrency(item.cost)}</p></div>
                   </div>
                 </article>
               ))}
@@ -378,12 +404,12 @@ function PurchaseRequestTransactionDetails({
                 </tfoot>
               </table>
             </div>
-            <div className="mt-1.5 flex items-center justify-between rounded-md bg-skyblue/5 px-2 py-1.5 text-xs font-bold text-darknavy md:hidden">
+            <div className="mt-1.5 flex items-center justify-between rounded-md bg-skyblue/5 px-2 py-1.5 text-sm font-bold text-darknavy md:hidden">
               <span>Total Amount</span><span>{formatPurchaseRequestCurrency(getPurchaseRequestTotal(purchaseRequest))}</span>
             </div>
             </>
           ) : (
-            <p className="mt-2 rounded-md bg-offwhite/60 p-3 text-xs text-darknavy/55">No items on this transaction.</p>
+            <p className="mt-2 rounded-md bg-offwhite/60 p-3 text-sm text-darknavy/55">No items on this transaction.</p>
           )}
         </ReviewAccordion>
       </section>
@@ -396,7 +422,7 @@ function PurchaseRequestTransactionDetails({
 function ReviewAccordion({ title, children }: { title: string; children: ReactNode }) {
   return (
     <details open className="group">
-      <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-darknavy [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-darknavy [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-1.5"><FileText className="h-3.5 w-3.5 text-skyblue" aria-hidden="true" />{title}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-darknavy/50 transition group-open:rotate-180" aria-hidden="true" />
       </summary>
@@ -407,7 +433,7 @@ function ReviewAccordion({ title, children }: { title: string; children: ReactNo
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-1.5 text-xs leading-tight">
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-2 text-sm leading-snug">
       <dt className="font-semibold text-darknavy/75">{label}</dt>
       <dd className="min-w-0 break-words text-darknavy">{value}</dd>
     </div>
@@ -455,7 +481,7 @@ function DocumentPreviewPanel({
       <div className="grid min-h-56 content-center justify-items-center text-center">
         <AlertCircle className="h-8 w-8 text-rose-500" aria-hidden="true" />
         <h3 className="mt-3 text-sm font-bold text-darknavy">PDF preview unavailable</h3>
-        <p className="mt-1 max-w-sm text-xs text-darknavy/55">{error ?? "This approval does not include a Purchase Request record."}</p>
+        <p className="mt-1 max-w-sm text-sm text-darknavy/55">{error ?? "This approval does not include a Purchase Request record."}</p>
         {sourceHref ? <Link href={sourceHref} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-skyblue px-4 text-sm font-semibold text-white">Open source record <ExternalLink className="h-4 w-4" aria-hidden="true" /></Link> : null}
       </div>
     );
@@ -508,8 +534,8 @@ function InlinePurchaseRequestPdfViewer({ record }: { record: PurchaseRequestRec
             <FileText className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-darknavy">{record.transNo}.pdf</p>
-            <p className="text-xs text-darknavy/50">Purchase Request document</p>
+            <p className="truncate text-sm font-bold text-darknavy">{record.transNo}.pdf</p>
+            <p className="text-sm text-darknavy/50">Purchase Request document</p>
           </div>
         </div>
         {pdfUrl ? (
@@ -519,14 +545,14 @@ function InlinePurchaseRequestPdfViewer({ record }: { record: PurchaseRequestRec
               target="_blank"
               rel="noreferrer"
               aria-label="Open PDF in a new tab"
-              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-darknavy/15 bg-white px-2 text-xs font-semibold text-darknavy hover:bg-offwhite"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md border border-darknavy/15 bg-white px-2 text-sm font-semibold text-darknavy hover:bg-offwhite"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> <span className="hidden min-[380px]:inline">Open</span>
             </a>
             <a
               href={pdfUrl}
               download={`Purchase-Request-${record.transNo}.pdf`}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md bg-darknavy px-2.5 text-xs font-semibold text-white hover:bg-darknavy/90"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md bg-darknavy px-2.5 text-sm font-semibold text-white hover:bg-darknavy/90"
             >
               <FileText className="h-3.5 w-3.5" aria-hidden="true" /> Download
             </a>
@@ -538,16 +564,62 @@ function InlinePurchaseRequestPdfViewer({ record }: { record: PurchaseRequestRec
         {!pdfUrl && !error ? (
           <div className="grid justify-items-center gap-2 px-5 text-center text-darknavy/65" role="status">
             <LoaderCircle className="h-7 w-7 animate-spin text-skyblue" aria-hidden="true" />
-            <span className="text-xs font-semibold">Preparing {record.transNo}.pdf…</span>
+            <span className="text-sm font-semibold">Preparing {record.transNo}.pdf…</span>
           </div>
         ) : null}
-        {error ? <p className="px-5 text-center text-xs font-semibold text-rose-700" role="alert">{error}</p> : null}
+        {error ? <p className="px-5 text-center text-sm font-semibold text-rose-700" role="alert">{error}</p> : null}
       </div>
     </section>
   );
 }
 
-function PurchaseRequestAttachmentsPanel({ attachments }: { attachments: PurchaseRequestRecord["attachments"] }) {
+function PreviewLoading() {
+  return <div className="grid min-h-56 content-center justify-items-center text-center" role="status"><LoaderCircle className="h-8 w-8 animate-spin text-skyblue" aria-hidden="true" /><p className="mt-3 text-sm font-semibold text-darknavy">Loading transaction document…</p></div>;
+}
+
+function PreviewUnavailable({ message, sourceHref }: { message: string; sourceHref: string | null }) {
+  return <div className="grid min-h-56 content-center justify-items-center text-center" role="alert"><AlertCircle className="h-8 w-8 text-rose-500" aria-hidden="true" /><p className="mt-3 text-sm font-bold text-darknavy">Preview unavailable</p><p className="mt-1 text-sm text-darknavy/55">{message}</p>{sourceHref ? <Link href={sourceHref} className="mt-4 text-sm font-semibold text-skyblue">Open source record</Link> : null}</div>;
+}
+
+function ConnectedDocumentPreview({ record, source, context }: {
+  record: ApprovalTransactionRow;
+  source: ApprovalPreviewSource;
+  context: { companyName?: string; companyAddress?: string; companyLogoUrl?: string; workspaceCompany?: WorkspaceCompanyRecord };
+}) {
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const { companyName, companyAddress, companyLogoUrl, workspaceCompany } = context;
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl: string | null = null;
+    setPdfUrl(null);
+    setError(false);
+    void source.createPdfBlob({ companyName, companyAddress, companyLogoUrl, workspaceCompany })
+      .then((blob) => {
+        if (!active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setPdfUrl(objectUrl);
+      })
+      .catch(() => { if (active) setError(true); });
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [source, companyName, companyAddress, companyLogoUrl, workspaceCompany]);
+
+  return <div className="grid gap-3">
+    <section className="overflow-hidden rounded-xl border border-darknavy/10 bg-slate-100" aria-label={`${record.moduleName} PDF ${source.documentNo}`}>
+      <div className="flex min-h-12 items-center justify-between gap-3 border-b border-darknavy/10 bg-white px-3 py-2">
+        <p className="min-w-0 truncate text-sm font-bold text-darknavy">{source.documentNo}.pdf</p>
+        {pdfUrl ? <div className="flex gap-2"><a href={pdfUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-skyblue">Open</a><a href={pdfUrl} download={`${record.moduleScope}-${source.documentNo}.pdf`} className="text-sm font-semibold text-skyblue">Download</a></div> : null}
+      </div>
+      <div className="flex h-[52dvh] min-h-72 max-h-[42rem] items-center justify-center p-2 sm:h-[58dvh]">
+        {pdfUrl ? <iframe title={`${record.moduleName} PDF ${source.documentNo}`} src={`${pdfUrl}#toolbar=0&navpanes=0&view=FitH`} className="h-full w-full rounded-md border border-darknavy/10 bg-white" /> : error ? <p role="alert" className="text-sm font-semibold text-rose-700">Could not generate this document PDF.</p> : <PreviewLoading />}
+      </div>
+    </section>
+    <section className="rounded-lg border border-darknavy/10 bg-white p-3"><h3 className="text-sm font-bold text-darknavy">Approval Path</h3><ApprovalPathSection record={record} /></section>
+  </div>;
+}
+
+function ApprovalAttachmentsPanel({ attachments }: { attachments: ApprovalPreviewAttachment[] }) {
   const [selectedAttachmentId, setSelectedAttachmentId] = useState<string | null>(null);
   const files = attachments ?? [];
   const selectedAttachment = files.find((attachment) => attachment.id === selectedAttachmentId) ?? files[0] ?? null;
@@ -563,9 +635,9 @@ function PurchaseRequestAttachmentsPanel({ attachments }: { attachments: Purchas
       <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold text-darknavy">Attachments</h3>
-          <p className="mt-0.5 text-xs text-darknavy/55">Preview the files added to this Purchase Request.</p>
+          <p className="mt-0.5 text-sm text-darknavy/55">Preview the files saved with this transaction.</p>
         </div>
-        <span className="rounded-full bg-skyblue/10 px-2.5 py-1 text-xs font-bold text-skyblue">{files.length} {files.length === 1 ? "file" : "files"}</span>
+        <span className="rounded-full bg-skyblue/10 px-2.5 py-1 text-sm font-bold text-skyblue">{files.length} {files.length === 1 ? "file" : "files"}</span>
       </div>
 
       {files.length ? (
@@ -586,8 +658,8 @@ function PurchaseRequestAttachmentsPanel({ attachments }: { attachments: Purchas
                     <Paperclip className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-darknavy" title={attachment.name}>{attachment.name}</p>
-                    <p className="mt-0.5 text-xs text-darknavy/50">
+                    <p className="truncate text-sm font-bold text-darknavy" title={attachment.name}>{attachment.name}</p>
+                    <p className="mt-0.5 text-sm text-darknavy/50">
                       {attachment.purpose === "ocr" ? "OCR document" : "Supporting file"}
                       {attachment.sizeLabel ? ` · ${attachment.sizeLabel}` : attachment.size ? ` · ${formatAttachmentSize(attachment.size)}` : ""}
                     </p>
@@ -597,12 +669,12 @@ function PurchaseRequestAttachmentsPanel({ attachments }: { attachments: Purchas
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => setSelectedAttachmentId(attachment.id)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-darknavy/15 bg-white px-2.5 text-xs font-semibold text-darknavy hover:bg-offwhite"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-darknavy/15 bg-white px-2.5 text-sm font-semibold text-darknavy hover:bg-offwhite"
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {isSelected ? "Previewing" : "Preview"}
                     </button>
                     {attachment.dataUrl ? (
-                      <a href={attachment.dataUrl} download={attachment.name} aria-label={`Download ${attachment.name}`} className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-darknavy text-white hover:bg-darknavy/90">
+                      <a href={attachment.dataUrl} download={attachment.name} aria-label={`Download ${attachment.name}`} className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-darknavy text-white hover:bg-darknavy/90">
                         <Download className="h-4 w-4" aria-hidden="true" />
                       </a>
                     ) : null}
@@ -616,7 +688,7 @@ function PurchaseRequestAttachmentsPanel({ attachments }: { attachments: Purchas
         <div className="grid min-h-52 content-center justify-items-center rounded-xl border border-dashed border-darknavy/20 bg-offwhite/50 px-5 text-center">
           <Paperclip className="h-8 w-8 text-darknavy/30" aria-hidden="true" />
           <p className="mt-2 text-sm font-semibold text-darknavy">No attachments found</p>
-          <p className="mt-1 text-xs text-darknavy/55">This request has no saved supporting files.</p>
+          <p className="mt-1 text-sm text-darknavy/55">This transaction has no saved supporting files.</p>
         </div>
       )}
 
@@ -640,12 +712,12 @@ function ApprovalPathSection({ record }: { record: ApprovalTransactionRow }) {
           <li key={`${record.id}-${approver.userId}`} className="relative flex gap-2.5 pb-2.5 last:pb-0">
             {index < approvers.length - 1 ? <span className="absolute left-[13px] top-7 h-[calc(100%-1rem)] w-px bg-darknavy/15" aria-hidden="true" /> : null}
             <span className={joinClasses("z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", isApproved ? "bg-emerald-100 text-emerald-700" : isCurrent ? "bg-skyblue/15 text-skyblue" : "bg-darknavy/5 text-darknavy/45")}>
-              {isApproved ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : <span className="text-[10px] font-bold">{approver.sequence}</span>}
+              {isApproved ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : <span className="text-sm font-bold">{approver.sequence}</span>}
             </span>
             <div className="min-w-0 flex-1 pt-0.5">
-              <p className={`text-xs font-bold leading-tight ${isCurrent ? "text-skyblue" : "text-darknavy"}`}>{approver.name}{isCurrent ? " (You)" : ""}</p>
-              <p className="text-xs leading-tight text-darknavy/55">{formatApproverStatus(approver)}</p>
-              {approver.remarks ? <p className="mt-1 text-xs text-darknavy/65">{approver.remarks}</p> : null}
+              <p className={`text-sm font-bold leading-tight ${isCurrent ? "text-skyblue" : "text-darknavy"}`}>{approver.name}{isCurrent ? " (You)" : ""}</p>
+              <p className="text-sm leading-tight text-darknavy/55">{formatApproverStatus(approver)}</p>
+              {approver.remarks ? <p className="mt-1 text-sm text-darknavy/65">{approver.remarks}</p> : null}
             </div>
           </li>
         );
@@ -659,7 +731,7 @@ function ComingSoonPanel({ title, description }: { title: string; description: s
     <div className="grid min-h-56 content-center justify-items-center text-center">
       <AlertCircle className="h-8 w-8 text-darknavy/30" aria-hidden="true" />
       <h3 className="mt-3 text-sm font-bold text-darknavy">{title} is not connected yet</h3>
-      <p className="mt-1 max-w-sm text-xs text-darknavy/55">{description}</p>
+      <p className="mt-1 max-w-sm text-sm text-darknavy/55">{description}</p>
     </div>
   );
 }

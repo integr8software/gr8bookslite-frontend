@@ -29,6 +29,7 @@ import {
   isSavedLayout,
 } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 import { createCustomizeReportCodeDataUrl } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
 const AccountsPayableVoucherModuleCode = "APV";
@@ -99,33 +100,41 @@ export async function openAccountsPayableVoucherCustomizedReportPdf(
   branchUnitId?: number | null,
   context: AccountsPayableVoucherReportContext = {},
 ) {
-  const report = CustomizeReportModuleOptions.find((option) => option.id === AccountsPayableVoucherReportId);
   const previewWindow = window.open("", "_blank");
   try {
-    const layout = await loadAccountsPayableVoucherCustomizeReportLayout(branchUnitId);
-    const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
-    const tableSetup = getAccountsPayableVoucherTableSetup(layout.tableSetup);
-    const template = buildReportTemplate(
-      layout.fields,
-      layout.lines,
-      pageSetup,
-      tableSetup,
-      layout.fields.some((field) => field.id.startsWith("apv-standard-")) ? getAccountsPayableVoucherPostTableTemplate(tableSetup) : "",
-    );
-    const data = createAccountsPayableVoucherCustomizeReportData(values, context, layout);
-    const pdf = await RenderCustomizeReportPdf({
-      template,
-      data,
-      fileName: `${report?.documentPrefix ?? AccountsPayableVoucherModuleCode}-${values.transactionNo || "draft"}-custom-report`,
-      page: { format: pageSetup.format, height: pageSetup.height, landscape: pageSetup.orientation === "landscape", width: pageSetup.width },
-    });
+    const pdf = await createAccountsPayableVoucherCustomizedReportPdfBlob(values, branchUnitId, context);
     const url = URL.createObjectURL(pdf);
     if (previewWindow) previewWindow.location.href = url;
     else window.location.href = url;
   } catch (error) {
     previewWindow?.close();
-    toast.error(error instanceof Error ? error.message : "Unable to generate customized APV preview.");
+    toast.error(getApiErrorMessage(error, "Unable to generate customized APV preview."));
   }
+}
+
+export async function createAccountsPayableVoucherCustomizedReportPdfBlob(
+  values: AccountsPayableVoucherFormValues,
+  branchUnitId?: number | null,
+  context: AccountsPayableVoucherReportContext = {},
+) {
+  const report = CustomizeReportModuleOptions.find((option) => option.id === AccountsPayableVoucherReportId);
+  const layout = await loadAccountsPayableVoucherCustomizeReportLayout(branchUnitId);
+  const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
+  const tableSetup = getAccountsPayableVoucherTableSetup(layout.tableSetup);
+  const template = buildReportTemplate(
+    layout.fields,
+    layout.lines,
+    pageSetup,
+    tableSetup,
+    layout.fields.some((field) => field.id.startsWith("apv-standard-")) ? getAccountsPayableVoucherPostTableTemplate(tableSetup) : "",
+  );
+  const data = createAccountsPayableVoucherCustomizeReportData(values, context, layout);
+  return RenderCustomizeReportPdf({
+    template,
+    data,
+    fileName: `${report?.documentPrefix ?? AccountsPayableVoucherModuleCode}-${values.transactionNo || "draft"}-custom-report`,
+    page: { format: pageSetup.format, height: pageSetup.height, landscape: pageSetup.orientation === "landscape", width: pageSetup.width },
+  });
 }
 
 function createAccountsPayableVoucherCustomizeReportData(

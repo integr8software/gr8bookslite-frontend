@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { ArrowLeft, ClipboardList, Edit3, FileText, Plus, ReceiptText, Save, Search } from "lucide-react";
 import { SalesQuotationServicesApprovedStatus, SalesQuotationServicesHref, SalesQuotationServicesStatusFilterOptions, SalesQuotationServicesTablePaginationStorageKey } from "@gr8books/frontend/products/books/constants/sales/sales-quotation-services/SalesQuotationServicesConstants";
@@ -58,6 +58,9 @@ import { getSalesQuotationItemEwtAmount, getSalesQuotationItemGrossAmount, recal
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { createSalesQuotationServices as createPersistedServiceQuotation, fetchSalesQuotationServices, fetchSalesQuotationServicesById, updateSalesQuotationServices as updatePersistedServiceQuotation } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesApi";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
+import { getModuleTransactionNumberSetup, getNextModuleTransactionNumberPreview } from "@gr8books/frontend/products/books/data/system-administration/transaction-number-setup/TransactionNumberSetupData";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function SalesQuotationServicesPage() {
 	const pathname = usePathname();
@@ -135,13 +138,15 @@ function SalesQuotationServicesActionPage() {
 			return { ...record, formValues: { ...record.formValues, transNo } };
 		});
 		if (didNormalizeRecords) writeSalesQuotationServices(normalizedRecords);
-		const nextNumber = getNextSalesQuotationServicesNumber(normalizedRecords);
 		setRecords(normalizedRecords);
-		if (mode === "add") setValues((current) => ({ ...current, transNo: current.transNo || nextNumber }));
 		void fetchSalesQuotationServices().then((remoteRecords) => {
 			if (!isActive) return;
 			const selected = recordId ? remoteRecords.find((record) => record.id === recordId) ?? normalizedRecords.find((record) => record.id === recordId) ?? null : null;
-			setRecords([...remoteRecords, ...normalizedRecords.filter((record) => !remoteRecords.some((remote) => remote.id === record.id))]);
+			// Saved records (numeric ids) come from the backend only; a cached copy the backend no longer has is dropped.
+			const localDrafts = normalizedRecords.filter((record) => !/^\d+$/.test(record.id) && !remoteRecords.some((remote) => remote.id === record.id));
+			const nextRecords = [...remoteRecords, ...localDrafts];
+			writeSalesQuotationServices(nextRecords);
+			setRecords(nextRecords);
 			setLoadedRecord(selected);
 			if (selected) { setValues(selected.formValues); setLineEntries(selected.lineEntries); }
 		}).catch(() => {
@@ -152,6 +157,17 @@ function SalesQuotationServicesActionPage() {
 		});
 		return () => { isActive = false; };
 	}, [mode, recordId]);
+
+	// Add-mode number preview comes from Transaction Number Setup (module SQS), like Sales Invoice; never from browser cache.
+	const numberSetups = useTransactionNumberSetupStore().setups;
+	const transactionNumberPreview = getNextModuleTransactionNumberPreview(getModuleTransactionNumberSetup(numberSetups, "SQS", activeBranchId));
+	const lastAppliedPreviewRef = useRef("");
+	useEffect(() => {
+		if (mode !== "add" || !transactionNumberPreview) return;
+		const previousPreview = lastAppliedPreviewRef.current;
+		lastAppliedPreviewRef.current = transactionNumberPreview;
+		setValues((current) => (!current.transNo || current.transNo === previousPreview ? { ...current, transNo: transactionNumberPreview } : current));
+	}, [mode, transactionNumberPreview]);
 
 	useEffect(() => {
 		if (mode === "edit" && isApproved && recordId) router.replace(`${SalesQuotationServicesHref}/view/${recordId}`);
@@ -184,7 +200,7 @@ function SalesQuotationServicesActionPage() {
 		if (loadedRecord?.formValues.status === SalesQuotationServicesApprovedStatus) { toast.error("Approved Service Quotations are read-only."); return null; }
 		if (!values.partyName.trim() || !lineEntries.some((entry) => entry.itemName.trim() || entry.itemNo.trim())) { toast.error("Enter a customer and at least one service before saving."); return null; }
 		if (activeBranchId == null) { toast.error("Select an active branch before saving the Service Quotation."); return null; }
-		const savedValues = { ...values, transNo: values.transNo.trim() || getNextSalesQuotationServicesNumber(records) };
+		const savedValues = { ...values, transNo: values.transNo.trim() || transactionNumberPreview };
 		setValues(savedValues);
 		const draft = createSalesQuotationServicesRecord(savedValues, lineEntries, loadedRecord?.id);
 		try {
@@ -199,22 +215,23 @@ function SalesQuotationServicesActionPage() {
 			if (navigateToView) router.push(`${SalesQuotationServicesHref}/view/${next.id}`);
 			return next;
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "Unable to save the Service Quotation.");
+			toast.error(getApiErrorMessage(error, "Unable to save the Service Quotation."));
 			return null;
 		}
 	}
 
 	async function continueToServiceInvoice() {
 		if (linkedServiceInvoice) { router.push(`${ServiceInvoiceHref}/view/${linkedServiceInvoice.id}`); return; }
-		const quotation = isReadonly ? loadedRecord : await save(false);
+		const quotation = isReadonly || values.status === "For Approval" ? loadedRecord : await save(false);
 		if (!quotation) return;
 		const nextStepHref = `${ServiceInvoiceHref}/add?sourceServiceQuotationId=${encodeURIComponent(quotation.id)}&sourceServiceQuotationNo=${encodeURIComponent(quotation.formValues.transNo)}`;
 		if (quotation.formValues.status === SalesQuotationServicesApprovedStatus) { router.push(nextStepHref); return; }
-		if (quotation.formValues.status === "For Approval") {
-			showApprovalRequiredToast({ moduleCode: "SQS", moduleLabel: "Service Quotation", documentNo: quotation.formValues.transNo, referenceId: quotation.id, returnTo: nextStepHref, navigate: router.push });
+		if (quotation.formValues.status === "Disapproved") {
+			toast.error("This Service Quotation was disapproved. Update and resubmit it for approval before creating the Service Invoice.");
 			return;
 		}
-		toast.error(quotation.formValues.status === "Disapproved" ? "This Service Quotation was disapproved. Update and resubmit it for approval before creating the Service Invoice." : "This Service Quotation is not approved yet. Configure its approval route in Approval Management, then resubmit it before creating the Service Invoice.");
+		// Draft and For Approval both go to Approval Management, matching the Sales Quotation → Sales Order flow.
+		showApprovalRequiredToast({ moduleCode: "SQS", moduleLabel: "Service Quotation", documentNo: quotation.formValues.transNo, referenceId: quotation.id, returnTo: nextStepHref, navigate: router.push });
 	}
 
 	if (isMissing) return <section className="grid gap-5"><ModuleHeader variant="panel" titleAs="h1" title="Service Quotation Not Found" description="The selected service quotation could not be found." actions={<Link href={SalesQuotationServicesHref} className={moduleHeaderActionClassNames.secondary}><ArrowLeft className="h-4 w-4" aria-hidden="true" />List</Link>} /></section>;

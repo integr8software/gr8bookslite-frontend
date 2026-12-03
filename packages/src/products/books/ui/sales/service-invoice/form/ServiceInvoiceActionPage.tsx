@@ -9,8 +9,8 @@ import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/pa
 import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
 import { useBillingMaintenanceOptions } from "@gr8books/frontend/products/books/hooks/sales/shared/useBillingMaintenanceOptions";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
@@ -34,6 +34,7 @@ import { openServiceInvoicePdf } from "@gr8books/frontend/products/books/ui/sale
 import { ServiceInvoiceReportPreview } from "@gr8books/frontend/products/books/ui/sales/service-invoice/reports/ServiceInvoiceReportPreview";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { ModuleFileAttachmentFields } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleFileAttachmentFields";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
@@ -65,6 +66,17 @@ function ServiceInvoiceActionContent() {
   });
   const invoiceForm = useServiceInvoiceActionForm(mode, recordId, (saved) => {
     router.push(mode === "add" ? `${ServiceInvoiceHref}/view/${saved.id}` : ServiceInvoiceHref);
+    // Saved and routed to Approval Management: approving it returns the user to the Collection Receipt step.
+    if (saved.status === "For Approval") {
+      showApprovalRequiredToast({
+        moduleCode: "SVI",
+        moduleLabel: "Service Invoice",
+        documentNo: saved.transactionNo,
+        referenceId: saved.id,
+        returnTo: getServiceReceiptHref("CR", saved.id, saved.transactionNo),
+        navigate: router.push,
+      });
+    }
   });
   const sourceQuotationQuery = useQuery({
     queryKey: SalesQuotationServicesQueryKeys.byId(sourceQuotationId),
@@ -90,7 +102,7 @@ function ServiceInvoiceActionContent() {
   const linkedQuotationQuery = useQuery({
     queryKey: SalesQuotationServicesQueryKeys.byTransactionNo(invoiceForm.values.referenceNo),
     queryFn: fetchSalesQuotationServices,
-    enabled: mode !== "add" && Boolean(invoiceForm.values.referenceNo),
+    enabled: Boolean(invoiceForm.values.referenceNo),
     retry: false,
   });
   const linkedQuotation = sourceQuotationQuery.data ?? linkedQuotationQuery.data?.find((quotation) => quotation.formValues.transNo === invoiceForm.values.referenceNo);
@@ -118,7 +130,19 @@ function ServiceInvoiceActionContent() {
       return;
     }
     if (invoiceForm.values.status !== "Posted") {
-      toast.error("Submit and post the Service Invoice before creating a receipt.");
+      if (invoiceForm.values.status === "Disapproved" || invoiceForm.values.status === "Cancelled") {
+        toast.error(`This Service Invoice is ${invoiceForm.values.status.toLowerCase()}. Update and resubmit it before creating a receipt.`);
+        return;
+      }
+      // Draft / For Approval: approve it in Approval Management, then continue to the receipt (like SQ → SO).
+      showApprovalRequiredToast({
+        moduleCode: "SVI",
+        moduleLabel: "Service Invoice",
+        documentNo: invoiceForm.values.transactionNo,
+        referenceId: recordId,
+        returnTo: getServiceReceiptHref(code, recordId, invoiceForm.values.transactionNo),
+        navigate: router.push,
+      });
       return;
     }
     router.push(getServiceReceiptHref(code, recordId, invoiceForm.values.transactionNo));
@@ -208,6 +232,15 @@ function ServiceInvoiceActionContent() {
           number={3}
           collapsible
           rows={[
+            // Source Service Quotation (Copy From / SVI step); referenceNo holds its transaction number.
+            ...(invoiceForm.values.referenceNo.trim()
+              ? [{
+                  moduleRefNo: invoiceForm.values.referenceNo,
+                  sourceModule: "Service Quotation",
+                  referenceDate: linkedQuotation?.formValues.prDate,
+                  href: linkedQuotation ? `${SalesQuotationServicesHref}/view/${linkedQuotation.id}` : undefined,
+                }]
+              : []),
             ...(invoiceForm.values.soNo.trim() ? [{ moduleRefNo: invoiceForm.values.soNo, sourceModule: "Sales Order" }] : []),
             ...(invoiceForm.values.poNo.trim() ? [{ moduleRefNo: invoiceForm.values.poNo, sourceModule: "Purchase Order" }] : []),
           ]}

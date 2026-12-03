@@ -13,6 +13,7 @@ import { ApproverSetupQueryKeys } from "@gr8books/frontend/products/books/servic
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type { ApprovalManagementRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalManagementTypes";
 import type { ApproverSetupRecord } from "@gr8books/frontend/products/books/types/system-administration/user-management/approver-setup/ApproverSetupTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 	type ApprovalManagementState = {
 	addWorkflow: (workflow: ApprovalManagementRecord) => void;
@@ -89,8 +90,8 @@ export function useApprovalManagementStore<TSelected = ApprovalManagementState>(
 			setSavedWorkflow(workflow);
 			toast.success("Approval workflow saved.");
 		},
-		onError: () => {
-			toast.error("Could not create the approval workflow.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not create the approval workflow."));
 		},
 	});
 	const updateWorkflowMutation = useMutation({
@@ -100,8 +101,8 @@ export function useApprovalManagementStore<TSelected = ApprovalManagementState>(
 			setSavedWorkflow(workflow);
 			toast.success("Approval workflow updated.");
 		},
-		onError: () => {
-			toast.error("Could not update the approval workflow.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not update the approval workflow."));
 		},
 	});
 	const inactivateWorkflowMutation = useMutation({
@@ -110,8 +111,8 @@ export function useApprovalManagementStore<TSelected = ApprovalManagementState>(
 			setSavedWorkflow(workflow);
 			toast.success("Approval workflow set as inactive.");
 		},
-		onError: () => {
-			toast.error("Could not update the workflow status.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not update the workflow status."));
 		},
 	});
 	const state = useMemo<ApprovalManagementState>(

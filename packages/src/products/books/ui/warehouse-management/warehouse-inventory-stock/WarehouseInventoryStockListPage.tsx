@@ -16,6 +16,7 @@ import {
 } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { WarehouseInventoryStockTable } from "@gr8books/frontend/products/books/ui/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockTable";
 import { WarehouseInventoryStockScopeSwitcher } from "@gr8books/frontend/products/books/ui/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockScopeSwitcher";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function WarehouseInventoryStockListPage() {
   const page = useWarehouseInventoryStockListPage();
@@ -33,7 +34,7 @@ export function WarehouseInventoryStockListPage() {
       await page.saveOpening({ warehouseId: openingWarehouseId, itemId: openingItemId, quantity: openingQuantity });
       toast.success("Opening stock saved.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save opening stock.");
+      toast.error(getApiErrorMessage(error, "Could not save opening stock."));
     }
   }
   const hasActiveFilters =

@@ -22,6 +22,7 @@ import type {
   DiscountMaintenanceStatistics,
   DiscountStoreOptions,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type DiscountStoreState = {
   discounts: Discount[];
@@ -104,7 +105,7 @@ export function useDiscountMaintenanceStore<TSelected = DiscountStoreState>(
       }
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create discount. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create discount. Please try again."));
     },
   });
   const addDiscountsMutation = useMutation({
@@ -115,7 +116,7 @@ export function useDiscountMaintenanceStore<TSelected = DiscountStoreState>(
       });
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not import discounts. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not import discounts. Please try again."));
     },
   });
 
@@ -138,7 +139,7 @@ export function useDiscountMaintenanceStore<TSelected = DiscountStoreState>(
       );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update discount. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update discount. Please try again."));
     },
   });
 

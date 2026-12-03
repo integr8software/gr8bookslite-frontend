@@ -1,3 +1,4 @@
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 import type { ContentTable, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
@@ -14,6 +15,10 @@ const pale = "#e2effb";
 
 export function openCashVoucherPdf(values: CashVoucherFormValues) {
   pdfMake.createPdf(createCashVoucherPdfDefinition(values)).open();
+}
+
+export function createCashVoucherPdfBlob(values: CashVoucherFormValues): Promise<Blob> {
+  return pdfMake.createPdf(createCashVoucherPdfDefinition(values)).getBlob();
 }
 
 function createCashVoucherPdfDefinition(values: CashVoucherFormValues): TDocumentDefinitions {
@@ -102,7 +107,7 @@ function createDetailsPanels(values: CashVoucherFormValues): ContentTable {
       body: [[
         detailsPanel("PAYEE INFORMATION", [
           ["Payee", values.partyName],
-          ["Reference Module", values.referenceModule],
+          ["Reference Module", getPaymentVoucherSourceModuleLabel(values.sourceModule)],
           ["Invoice Ref.", values.invoiceReferenceNo],
           ["Cost Center", values.costCenter || values.projectName],
         ]),

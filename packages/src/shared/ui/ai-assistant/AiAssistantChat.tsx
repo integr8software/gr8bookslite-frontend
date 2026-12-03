@@ -7,6 +7,7 @@ import { ArrowLeft, Check, CircleCheck, Loader2, Menu, RotateCcw, SendHorizontal
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
+import { CashAdvanceTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-type/CashAdvanceTypeDrawer";
 import {
   AiAssistantInputPlaceholder,
   AiAssistantLauncherDragClickThresholdPx,
@@ -109,6 +110,10 @@ export function AiAssistantChat() {
     missingPartyClassification,
     setMissingPartyClassification,
     missingPartyType,
+    missingPartyEmployeePayableAccount,
+    setMissingPartyEmployeePayableAccount,
+    partyEmployeePayableAccountOptions,
+    partyEmployeePayableAccountsLoading,
     setMissingPartyType,
     missingPartyFirstName,
     setMissingPartyFirstName,
@@ -123,10 +128,21 @@ export function AiAssistantChat() {
     partyRegistrationCodeRequired,
     partyRegistrationCodePreview,
     partyCreateOptionVisible,
+    cashAdvanceTypeCreateOptionVisible,
+    isCashAdvanceTypeDrawerOpen,
+    openCashAdvanceTypeDrawer,
+    closeCashAdvanceTypeDrawer,
+    handleCashAdvanceTypeSaved,
     projectCreateOptionVisible,
     accountCreateOptionVisible,
     chartOfAccountsHref,
     isApvLinesFormActive,
+    apvLinesDocumentLabel,
+    isPjLinesFormActive,
+    pjPayableAccount,
+    pjPayableAccountOptions,
+    pjPayableAccountsLoading,
+    setPjPayableAccount,
     apvLineDrafts,
     apvAccountOptions,
     apvAccountsLoading,
@@ -140,6 +156,7 @@ export function AiAssistantChat() {
     removeApvLineDraft,
     openApvWithLines,
     isDvLinesFormActive,
+    dvLinesDocumentLabel,
     dvLineDrafts,
     dvDisbursementTypeOptions,
     dvDisbursementTypesLoading,
@@ -215,6 +232,8 @@ export function AiAssistantChat() {
   );
   const guidedLookupLabels = {
     party: { singular: "Party", plural: "Parties", group: "Party choices", search: "name or code" },
+    employee: { singular: "Employee", plural: "employees", group: "Employee choices", search: "name or code" },
+    cash_advance_type: { singular: "Cash Advance Type", plural: "Cash Advance Types", group: "Cash Advance Type choices", search: "type name" },
     vendor: { singular: "Vendor", plural: "Vendors", group: "Vendor choices", search: "name or code" },
     project: { singular: "Project", plural: "Projects", group: "Project choices", search: "name or code" },
     responsibility_center: {
@@ -261,6 +280,10 @@ export function AiAssistantChat() {
           onClose={closeDisbursementTypeDrawer}
           onSaved={(savedRecord) => void handleDisbursementTypeSaved(savedRecord)}
         />
+      ) : null}
+      {/* Same drawer as the CA form's "Add Cash Advance Type"; mounted only while open. */}
+      {isCashAdvanceTypeDrawerOpen ? (
+        <CashAdvanceTypeDrawer mode="add" onClose={closeCashAdvanceTypeDrawer} onSaved={handleCashAdvanceTypeSaved} />
       ) : null}
       <section aria-label="AI assistant" className={GetAiAssistantPanelClassName(launcher.launcherCorner)}>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg">
@@ -422,6 +445,16 @@ export function AiAssistantChat() {
                     </button>
                   ))}
                 </div>
+                {cashAdvanceTypeCreateOptionVisible ? (
+                  <button
+                    type="button"
+                    onClick={openCashAdvanceTypeDrawer}
+                    disabled={isSending}
+                    className="rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Add Cash Advance Type
+                  </button>
+                ) : null}
                 {partyCreateOptionVisible && !isMissingPartyFormActive ? (
                   <button
                     type="button"
@@ -516,7 +549,7 @@ export function AiAssistantChat() {
               </div>
             ) : suggestedChoices.length > 0 ? (
               <div className="flex flex-wrap gap-2 pl-1" role="group" aria-label="Suggested replies">
-                {suggestedChoices.slice(0, 4).map((choice) => (
+                {suggestedChoices.slice(0, 8).map((choice) => (
                   <button
                     key={`${choice.value}-${choice.label}`}
                     type="button"
@@ -536,10 +569,10 @@ export function AiAssistantChat() {
                   openApvWithLines();
                 }}
                 className="space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_28%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_7%,var(--background))] p-3"
-                aria-label="APV expense lines"
+                aria-label={`${apvLinesDocumentLabel} expense lines`}
               >
                 <div>
-                  <h3 className="text-xs font-semibold">APV expense lines</h3>
+                  <h3 className="text-xs font-semibold">{isPjLinesFormActive ? "PJ debit lines" : "APV expense lines"}</h3>
                   <p className="mt-1 text-[11px] text-[color-mix(in_srgb,var(--foreground)_62%,transparent)]" aria-live="polite">
                     {apvAccountsLoading
                       ? "Loading accounts…"
@@ -550,7 +583,7 @@ export function AiAssistantChat() {
                 </div>
                 {apvSupplierName ? (
                   <p className="text-[11px] text-[color-mix(in_srgb,var(--foreground)_70%,transparent)]">
-                    Party Name: <span className="font-semibold">{apvSupplierName}</span>
+                    {isPjLinesFormActive ? "Vendor" : "Party Name"}: <span className="font-semibold">{apvSupplierName}</span>
                     {apvProjectName ? (
                       <>
                         {" · "}Project: <span className="font-semibold">{apvProjectName}</span>
@@ -620,6 +653,26 @@ export function AiAssistantChat() {
                     , then come back. The list refreshes automatically.
                   </p>
                 ) : null}
+                {isPjLinesFormActive ? (
+                  <div className="space-y-1 rounded-md border border-[color-mix(in_srgb,var(--skyblue)_22%,transparent)] bg-[var(--background)] p-2 text-xs font-medium">
+                    <span id="pj-payable-account">Payable account (credit) *</span>
+                    <ChartAccountDropdown
+                      accounts={pjPayableAccountOptions}
+                      ariaLabelledBy="pj-payable-account"
+                      emptyMessage={pjPayableAccountsLoading ? "Loading payable accounts..." : "No payable accounts found."}
+                      value={pjPayableAccount?.accountCode ?? ""}
+                      valueField="accountNumber"
+                      isClearable
+                      placeholder="Select payable account"
+                      searchPlaceholder="Search account code or title"
+                      onChange={() => undefined}
+                      onSelectAccount={(account) => setPjPayableAccount(account)}
+                    />
+                    <p className="text-[11px] font-normal text-[color-mix(in_srgb,var(--foreground)_62%,transparent)]">
+                      One credit line for the total is added here, charged to the Vendor, so the entries balance.
+                    </p>
+                  </div>
+                ) : null}
                 {apvLinesError ? (
                   <p className="text-[11px] font-medium text-coralpink" role="alert">
                     {apvLinesError}
@@ -637,7 +690,7 @@ export function AiAssistantChat() {
                     type="submit"
                     className="theme-accent-contrast-text rounded-md bg-skyblue px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
                   >
-                    Open APV
+                    Open {apvLinesDocumentLabel}
                   </button>
                 </div>
               </form>
@@ -649,10 +702,10 @@ export function AiAssistantChat() {
                   openDvWithLines();
                 }}
                 className="space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_28%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_7%,var(--background))] p-3"
-                aria-label="DV detail lines"
+                aria-label={`${dvLinesDocumentLabel} detail lines`}
               >
                 <div>
-                  <h3 className="text-xs font-semibold">DV detail lines</h3>
+                  <h3 className="text-xs font-semibold">{dvLinesDocumentLabel} detail lines</h3>
                   <p className="mt-1 text-[11px] text-[color-mix(in_srgb,var(--foreground)_62%,transparent)]" aria-live="polite">
                     {dvDisbursementTypesLoading
                       ? "Loading Disbursement Types…"
@@ -753,7 +806,7 @@ export function AiAssistantChat() {
                     type="submit"
                     className="theme-accent-contrast-text rounded-md bg-skyblue px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
                   >
-                    Open DV
+                    Open {dvLinesDocumentLabel}
                   </button>
                 </div>
               </form>
@@ -1110,8 +1163,27 @@ export function AiAssistantChat() {
                       onChange={(event) => setMissingPartyType(event.target.value as typeof missingPartyType)}
                       className="app-theme-field min-h-9 w-full rounded-md border px-2 text-xs outline-none focus:border-skyblue"
                     >
+                      {missingPartyClassification === "Individual" ? <option value="Employee">Employee</option> : null}
                       <option value="Vendor">Vendor</option>
                       <option value="Customer">Customer</option>
+                    </select>
+                  </label>
+                ) : null}
+                {missingPartyType === "Employee" ? (
+                  <label className="block space-y-1 text-xs font-medium">
+                    <span>Default Employee Payable Account *</span>
+                    <select
+                      value={missingPartyEmployeePayableAccount}
+                      onChange={(event) => setMissingPartyEmployeePayableAccount(event.target.value)}
+                      disabled={partyEmployeePayableAccountsLoading}
+                      className="app-theme-field min-h-9 w-full rounded-md border px-2 text-xs outline-none focus:border-skyblue"
+                    >
+                      <option value="">{partyEmployeePayableAccountsLoading ? "Loading accounts…" : "Select an account"}</option>
+                      {partyEmployeePayableAccountOptions.map((account) => (
+                        <option key={account.id} value={account.id}>
+                          {account.accountNumber} – {account.accountName}
+                        </option>
+                      ))}
                     </select>
                   </label>
                 ) : null}

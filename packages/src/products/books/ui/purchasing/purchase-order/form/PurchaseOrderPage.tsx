@@ -52,8 +52,8 @@ import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/t
 import type { ModuleApprovalTimelineItem } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { PurchaseOrderFileAttachmentFields } from "@gr8books/frontend/products/books/ui/purchasing/purchase-order/action/PurchaseOrderFileAttachmentFields";
 import { applyPurchaseOrderOcr } from "@gr8books/frontend/products/books/services/ocr/mappers/PurchaseOrderOcrMapper";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
-import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
+import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
 import { useTransactionAuditTrail } from "@gr8books/frontend/shared/hooks/audit-logs/useTransactionAuditTrail";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useAccountsPayableVoucherStore } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
@@ -94,7 +94,7 @@ function PurchaseOrderActionPageInner() {
     (voucher) =>
       voucher.id === workflowDvId ||
       (Boolean(linkedApvNo) &&
-        voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+        voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
         (referenceMatches(voucher.voucherReferenceNo, linkedApvNo) ||
           referenceMatches(voucher.invoiceReferenceNo, linkedApvNo))),
   );
@@ -104,7 +104,7 @@ function PurchaseOrderActionPageInner() {
     ? undefined
     : cashVouchers.find(
       (voucher) =>
-        voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+        voucher.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" &&
         (referenceMatches(voucher.voucherReferenceNo, linkedApvNo) ||
           referenceMatches(voucher.invoiceReferenceNo, linkedApvNo)),
     );

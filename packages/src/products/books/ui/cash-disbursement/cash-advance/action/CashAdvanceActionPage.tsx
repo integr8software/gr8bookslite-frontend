@@ -26,11 +26,13 @@ import {
   getCashAdvanceRecipientLine,
   replaceCashAdvanceRow,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { useCashAdvanceActionForm, useCashAdvanceClosure } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvance";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
+import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
+import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import type {
@@ -55,7 +57,7 @@ import { useFormSignatories } from "@gr8books/frontend/shared/hooks/form-signato
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { CashAdvanceFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceFileAttachmentFields";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/project-maintenance/ProjectMaintenanceDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
 import { BankMasterfileDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { PaymentTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
@@ -73,7 +75,10 @@ import {
 
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { ModuleTransactionTracker, type ModuleTransactionTrackerStep } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
-import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
+import { isCashAdvanceCashPaymentMethod } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceData";
+import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/payment-type/usePaymentType";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
@@ -163,19 +168,22 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     () => createCashAdvanceResponsibilityCenterInitialValues(responsibilityCenterStore.classifications, responsibilityCenterStore.types),
     [responsibilityCenterStore.classifications, responsibilityCenterStore.types],
   );
+  const paymentTypeRecords = usePaymentTypeStore((state) => state.paymentTypes);
   const canStartPayment = mode !== "view" || canCreateRelease || (!latestRelease && form.record?.status === CashAdvanceStatuses.ForApproval);
-  const paymentMethod = form.values.paymentMethod.trim().toLowerCase();
-  const allowsCvRelease = !paymentMethod || paymentMethod === "cash";
-  const allowsDvRelease = paymentMethod !== "cash";
+  // Cash is decided by the Payment Type classification: a Cash Payment Type releases through a Cash Voucher.
+  const isCashMethod = isCashAdvanceCashPaymentMethod(form.values.paymentMethod, paymentTypeRecords);
+  const allowsCvRelease = !form.values.paymentMethod.trim() || isCashMethod;
+  const allowsDvRelease = !isCashMethod;
+  const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "CA", amount: Number(form.values.amount) || 0, documentLabel: "cash advance" });
   async function handleCreatePayment(kind: "CV" | "DV") {
     if (form.isSubmitting) return;
     if ((kind === "CV" && !allowsCvRelease) || (kind === "DV" && !allowsDvRelease)) return;
-    const saved = mode === "view" ? form.record : await form.saveForWorkflow(
-      form.hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved,
-    );
+    if (mode !== "view" && !(await saveConfirmation.confirm())) return;
+    // The backend decides For Approval or Saved from the approval rule matching the amount.
+    const saved = mode === "view" ? form.record : await form.saveForWorkflow(CashAdvanceStatuses.ForApproval);
     if (!saved) return;
-    const savedMethod = (saved.paymentMethod ?? "").trim().toLowerCase();
-    if ((kind === "CV" && savedMethod && savedMethod !== "cash") || (kind === "DV" && savedMethod === "cash")) {
+    const savedIsCash = isCashAdvanceCashPaymentMethod(saved.paymentMethod, paymentTypeRecords);
+    if ((kind === "CV" && (saved.paymentMethod ?? "").trim() && !savedIsCash) || (kind === "DV" && savedIsCash)) {
       toast.error("Payment Method changed. Choose the matching release voucher.");
       return;
     }
@@ -209,6 +217,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             onDismissLimitAcknowledgement={form.dismissLimitAcknowledgement}
             mode={mode}
             hasApprovalSetup={form.hasApprovalSetup}
+            amount={Number(form.values.amount) || 0}
             hasDiscardableChanges={form.hasDiscardableChanges}
             isSubmitting={form.isSubmitting}
             onBack={form.saveDraft}
@@ -219,9 +228,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
               void form.submitEntry(CashAdvanceStatuses.Draft);
             }}
             onSubmit={() => {
-              void form.submitEntry(
-                form.hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved,
-              );
+              void form.submitEntry(CashAdvanceStatuses.ForApproval);
             }}
             onUpdateStatus={form.updateEntryStatus}
             onApprovalDecided={form.reloadRecord}
@@ -248,6 +255,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           errors={form.errors}
           isExchangeRateLoading={form.isExchangeRateLoading}
           isReadonly={isReadonly}
+          isTransactionNumberReadonly={isReadonly || !form.isTransactionNumberManual}
           statusLabel={releaseSummary.data?.displayStatus ?? form.record?.displayStatus}
           projectOptions={projectOptions}
           values={form.values}
@@ -271,7 +279,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
               await form.reloadRecord();
               await queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
               toast.success("Actual event date saved.");
-            } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Could not save event date."); }
+            } catch (cause) { toast.error(getApiErrorMessage(cause, "Could not save event date.")); }
           } : undefined}
         />
         <CashAdvanceEntrySection
@@ -469,6 +477,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
         signatories={signatories}
         onClose={() => setIsReportPreviewOpen(false)}
       />
+      <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
     </>
   );
 }
@@ -519,7 +528,7 @@ function CashAdvanceWorkflowTracker({
       ? new URLSearchParams({ sourceVoucherKind: payment.kind, sourceVoucherId: payment.id, sourceVoucherNo: payment.no })
       : null;
 
-  if (currentStep === "CA" && summary && (summary.documents.length > 0 || (summary.pendingReleaseDocuments?.length ?? 0) > 0 || (summary.journalVouchers?.length ?? 0) > 0)) {
+  if (currentStep === "CA" && summary && (summary.documents.length > 0 || (summary.pendingReleaseDocuments?.length ?? 0) > 0 || (summary.awaitingCheckReleaseDocuments?.length ?? 0) > 0 || (summary.journalVouchers?.length ?? 0) > 0)) {
     const releaseHref = (kind: "CV" | "DV") => `${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}`;
     const [releaseStage, ...remainingStages] = createCashAdvanceWorkflowStages(summary);
     const hasSettlement = summary.documents.some((document) => document.purpose !== "ADVANCE_RELEASE") ||

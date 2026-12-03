@@ -56,6 +56,7 @@ import type {
   FlattenedChartAccount,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useChartsOfAccounts() {
   const queryClient = useQueryClient();
@@ -139,7 +140,7 @@ export function useChartsOfAccounts() {
       );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not save chart account.");
+      toast.error(getApiErrorMessage(error, "Could not save chart account."));
     },
   });
 
@@ -158,7 +159,7 @@ export function useChartsOfAccounts() {
       toast.success("Chart account status updated.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update chart account status.");
+      toast.error(getApiErrorMessage(error, "Could not update chart account status."));
     },
   });
 

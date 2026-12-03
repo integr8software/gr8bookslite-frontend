@@ -12,9 +12,12 @@ import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/A
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 import { TransactionDateInput } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
+import { isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-maintenance/payment-type/PaymentTypeData";
 
 type OfficialReceiptDetailsFormProps = {
   section: "customer" | "receipt";
+  /** The debit account is fixed to the fund (count sheet recognition or recovery); defaults to any count sheet link. */
+  isSettlementAccountLocked?: boolean;
   currencyOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
   isAddMode: boolean;
@@ -32,6 +35,7 @@ type OfficialReceiptDetailsFormProps = {
 
 export function OfficialReceiptDetailsForm({
   section,
+  isSettlementAccountLocked,
   currencyOptions,
   isReadonly,
   isAddMode,
@@ -46,10 +50,7 @@ export function OfficialReceiptDetailsForm({
   receiptCodeLabel = "OR",
   values,
 }: OfficialReceiptDetailsFormProps) {
-  const selectedPaymentTypeId =
-    values.paymentType.toLowerCase() === "cash"
-      ? "cash"
-      : values.paymentId || paymentTypeOptions.find((option) => option.name === values.paymentType)?.value || "";
+  const selectedPaymentTypeId = values.paymentId || paymentTypeOptions.find((option) => option.name === values.paymentType)?.value || "";
   const isBankTransfer =
     paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Bank Transfer" ||
     /transfer|instapay|pesonet|wire/i.test(values.paymentType);
@@ -57,7 +58,7 @@ export function OfficialReceiptDetailsForm({
   const isCheck = isCheckPaymentType(values.paymentType) ||
     isCheckPaymentType(selectedPaymentType?.name ?? "") ||
     isCheckPaymentType(selectedPaymentType?.label ?? "") ||
-    (Boolean(values.checkNo.trim()) && values.paymentType.trim().toLowerCase() !== "cash" && !isBankTransfer);
+    (Boolean(values.checkNo.trim()) && !isCashPaymentClassification(selectedPaymentType?.label ?? values.paymentClassification) && !isBankTransfer);
   const hasPaymentFields = isCheck || isBankTransfer;
   const { banks, permissions } = useBankMasterfileStore();
   const matchingBanks = banks.filter((bank) => bank.bankName.toLowerCase() === values.bankName.trim().toLowerCase());
@@ -117,10 +118,13 @@ export function OfficialReceiptDetailsForm({
               const paymentId = String(value);
               const selectedOption = paymentTypeOptions.find((option) => option.value === paymentId);
 
-              onUpdateField("paymentId", paymentId === "cash" ? "" : paymentId);
+              onUpdateField("paymentId", paymentId);
+              onUpdateField("paymentClassification", selectedOption?.label ?? "");
               onUpdateField("paymentType", selectedOption?.name ?? paymentId);
-              onUpdateField("settlementAccountCode", "");
-              onUpdateField("settlementAccountTitle", "");
+              if (!(isSettlementAccountLocked ?? Boolean(values.pcfRfCountSheetId))) {
+                onUpdateField("settlementAccountCode", "");
+                onUpdateField("settlementAccountTitle", "");
+              }
               if (selectedOption?.label !== "Bank Transfer" && !isCheckPaymentType(selectedOption?.label ?? "") && !isCheckPaymentType(selectedOption?.name ?? "")) {
                 onUpdateField("fromBank", "");
                 onUpdateField("fromAccountNo", "");
@@ -194,8 +198,8 @@ export function OfficialReceiptDetailsForm({
                       onUpdateField("fromBank", selected?.id ?? "");
                       onUpdateField("fromAccountNo", selected?.accountNumber ?? "");
                       onUpdateField("bankName", selected?.bankName ?? "");
-                      onUpdateField("settlementAccountCode", selected?.accountCode ?? "");
-                      onUpdateField("settlementAccountTitle", selected?.accountTitle ?? "");
+                      if (!(isSettlementAccountLocked ?? Boolean(values.pcfRfCountSheetId))) onUpdateField("settlementAccountCode", selected?.accountCode ?? "");
+                      if (!(isSettlementAccountLocked ?? Boolean(values.pcfRfCountSheetId))) onUpdateField("settlementAccountTitle", selected?.accountTitle ?? "");
                     }}
                   />
                 </FieldShell>
@@ -249,8 +253,8 @@ export function OfficialReceiptDetailsForm({
                       const selected = banks.find((bank) => bank.id === bankId);
                       onUpdateField("fromBank", bankId);
                       onUpdateField("fromAccountNo", selected?.accountNumber ?? "");
-                      onUpdateField("settlementAccountCode", selected?.accountCode ?? "");
-                      onUpdateField("settlementAccountTitle", selected?.accountTitle ?? "");
+                      if (!(isSettlementAccountLocked ?? Boolean(values.pcfRfCountSheetId))) onUpdateField("settlementAccountCode", selected?.accountCode ?? "");
+                      if (!(isSettlementAccountLocked ?? Boolean(values.pcfRfCountSheetId))) onUpdateField("settlementAccountTitle", selected?.accountTitle ?? "");
                     }}
                   />
                 </FieldShell>

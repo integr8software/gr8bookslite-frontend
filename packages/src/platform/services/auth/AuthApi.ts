@@ -12,12 +12,13 @@ import type {
 } from "@gr8books/frontend/platform/types/auth/AuthTypes";
 import { AuthenticatedSessionMarker, IsClientAuthSessionMarker } from "@gr8books/frontend/platform/data/auth/AuthSessionStorage";
 import { BuildApiUrl, GetApiBaseUrl } from "@gr8books/frontend/shared/services/api/ApiUrl";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function BuildAuthApiUrl(path: string) {
   try {
     return BuildApiUrl(path);
   } catch (error) {
-    throw new AuthApiError(error instanceof Error ? error.message : "Missing API base URL.");
+    throw new AuthApiError(getApiErrorMessage(error, "Missing API base URL."));
   }
 }
 
@@ -78,7 +79,7 @@ export async function PostAuthJson<TRequest, TResponse>(path: string, body: TReq
       throw new AuthApiError(error.message);
     }
 
-    throw new AuthApiError(error instanceof Error ? error.message : "Request failed.");
+    throw new AuthApiError(getApiErrorMessage(error, "Request failed."));
   }
 }
 

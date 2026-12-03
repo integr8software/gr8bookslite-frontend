@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -21,6 +21,8 @@ import {
   updatePurchaseJournalStatus,
 } from "@gr8books/frontend/products/books/services/purchasing/purchase-journal/PurchaseJournalApi";
 import { PurchaseJournalQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-journal/PurchaseJournalQueryKeys";
+import { applyPurchaseJournalAssistantPrefill } from "@gr8books/frontend/products/books/data/purchasing/purchase-journal/PurchaseJournalAssistantPrefillData";
+import { TakeAiAssistantPurchaseJournalPrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type {
   PurchaseJournalAccountingEntry,
@@ -37,6 +39,8 @@ export function usePurchaseJournalFormPage() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams<{ recordId?: string }>();
+  const searchParams = useSearchParams();
+  const isAssistantRequest = searchParams.get("assistant") === "1";
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const mode = getPurchaseJournalFormMode(pathname);
@@ -70,7 +74,11 @@ export function usePurchaseJournalFormPage() {
     if (mode === "add") {
       if (!numberQuery.data || loadedKeyRef.current === "add") return;
       loadedKeyRef.current = "add";
-      setValues((current) => ({ ...current, transNo: numberQuery.data.transactionNumber ?? "" }));
+      // A PJ opened from the AI chat starts with the Vendor, invoice, RC and balanced entries it collected.
+      const assistantPrefill = isAssistantRequest ? TakeAiAssistantPurchaseJournalPrefill() : null;
+      setValues((current) =>
+        applyPurchaseJournalAssistantPrefill({ ...current, transNo: numberQuery.data.transactionNumber ?? "" }, assistantPrefill),
+      );
       return;
     }
     if (!existingRecord) return;
@@ -78,7 +86,7 @@ export function usePurchaseJournalFormPage() {
     if (loadedKeyRef.current === loadKey) return;
     loadedKeyRef.current = loadKey;
     setValues(createPurchaseJournalFormValues(existingRecord));
-  }, [existingRecord, mode, numberQuery.data]);
+  }, [existingRecord, isAssistantRequest, mode, numberQuery.data]);
 
   const totals = useMemo(() => getPurchaseJournalTotals(values.accountingEntries), [values.accountingEntries]);
 

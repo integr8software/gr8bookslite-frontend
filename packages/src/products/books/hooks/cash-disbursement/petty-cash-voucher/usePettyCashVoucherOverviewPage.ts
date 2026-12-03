@@ -9,8 +9,6 @@ import {
   getSortedRowModel,
   useReactTable,
   type PaginationState,
-  type SortingState,
-  type VisibilityState,
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
@@ -18,11 +16,16 @@ import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import {
   PettyCashVoucherAllStatusFilter,
+  PettyCashVoucherDefaultColumnOrder,
   PettyCashVoucherDefaultColumnVisibility,
+  PettyCashVoucherDefaultSorting,
+  PettyCashVoucherTablePreferencesModuleKey,
+  PettyCashVoucherTablePreferencesStorageKey,
   PettyCashVoucherListColumns,
   PettyCashVoucherRecordStatuses,
   PettyCashVoucherStatuses,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
 import type {
   PettyCashVoucherRecord,
@@ -30,7 +33,10 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
+import {
+  getModuleStatusMetricIcon,
+  getModuleStatusMetricIconClassName,
+} from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import type { ModuleStatisticCardItem } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@gr8books/frontend/shared/utils/percentage.util";
 import { isAmountInRange, isDateInRange } from "@gr8books/frontend/shared/utils/range.util";
@@ -57,8 +63,13 @@ export function usePettyCashVoucherOverviewPage() {
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => PettyCashVoucherDefaultColumnVisibility);
+  const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
+    defaultColumnOrder: PettyCashVoucherDefaultColumnOrder,
+    defaultColumnVisibility: PettyCashVoucherDefaultColumnVisibility,
+    defaultSorting: PettyCashVoucherDefaultSorting,
+    moduleKey: PettyCashVoucherTablePreferencesModuleKey,
+    storageKey: PettyCashVoucherTablePreferencesStorageKey,
+  });
 
   const fundQuery = useQuery({
     queryKey: PettyCashVoucherQueryKeys.records(activeCompanyId, activeBranchId),
@@ -166,8 +177,13 @@ export function usePettyCashVoucherOverviewPage() {
   const table = useReactTable({
     data: filteredRecords,
     columns,
-    initialState: { columnVisibility: PettyCashVoucherDefaultColumnVisibility },
-    state: { columnVisibility, pagination, sorting },
+    initialState: {
+      columnOrder: PettyCashVoucherDefaultColumnOrder,
+      columnVisibility: PettyCashVoucherDefaultColumnVisibility,
+      sorting: PettyCashVoucherDefaultSorting,
+    },
+    state: { columnOrder, columnVisibility, pagination, sorting },
+    onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
@@ -191,7 +207,7 @@ export function usePettyCashVoucherOverviewPage() {
       ...PettyCashVoucherRecordStatuses.map((status) => {
         const count = records.filter((item) => item.status === status).length;
         const tone =
-          status === PettyCashVoucherStatuses.Saved
+          status === PettyCashVoucherStatuses.Approved
             ? ("emerald" as const)
             : status === PettyCashVoucherStatuses.ForApproval
               ? ("amber" as const)

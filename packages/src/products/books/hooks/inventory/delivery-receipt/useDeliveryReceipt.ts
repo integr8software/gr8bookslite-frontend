@@ -64,6 +64,7 @@ import {
 } from "@gr8books/frontend/products/books/validations/inventory/delivery-receipt/DeliveryReceiptValidation";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type DeliveryReceiptStoreState = {
 	isLoading: boolean;
@@ -462,7 +463,7 @@ export function useDeliveryReceiptActionForm(
 			toast.success(mode === "edit" ? "Delivery receipt updated." : "Delivery receipt saved.");
 			onSaved?.(savedRecord);
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "Could not save the delivery receipt.");
+			toast.error(getApiErrorMessage(error, "Could not save the delivery receipt."));
 		} finally {
 			isSubmittingRef.current = false;
 		}

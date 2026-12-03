@@ -158,7 +158,7 @@ export const AccountsPayableVoucherExpenseProtectedColumnIds = new Set<AccountsP
 ]);
 
 export const AccountsPayableVoucherExpenseDefaultVisibleColumnIds = AccountsPayableVoucherExpenseColumnIds.filter(
-  (columnId) => !["vat", "vatPercent", "partyCode", "partyName", "referenceNo"].includes(columnId),
+  (columnId) => !["vat", "vatPercent", "atc", "partyCode", "partyName", "referenceNo"].includes(columnId),
 );
 
 export const AccountsPayableVoucherExpenseReadonlyVisibleColumnIds = AccountsPayableVoucherExpenseDefaultVisibleColumnIds.filter(
@@ -170,7 +170,7 @@ export const AccountsPayableVoucherExpenseColumnLabels: Record<AccountsPayableVo
   particulars: "Particulars",
   amount: "Gross Amount",
   vatAmount: "VAT",
-  netAmount: "Net of VAT",
+  netAmount: "Net of Value Added Tax",
   atcAmount: "EWT Amount",
   totalAmountDue: "Total Payable",
   partyCode: "Party Code",
@@ -261,12 +261,12 @@ export const AccountsPayableVoucherrefetchOnMount = ["always"] as const;
 // AP Voucher Totals rows. Ids double as labels and as keys in saved column settings.
 export const AccountsPayableVoucherTotalsRowLabels = {
   invoiceAmount: "Invoice Total",
-  vat: "VAT",
+  vat: "Value Added Tax",
   total: "Total",
-  withholding: "Expanded Withholding Tax",
+  withholding: "Less: Expanded Withholding Tax",
 } as const;
 
 export const AccountsPayableVoucherTotalsNetAmountLabel = "Total Payable";
 
 // Bumped when the totals rows changed; old saved settings list ids that no longer exist.
-export const AccountsPayableVoucherTotalsCustomizationKey = "accounts-payable-voucher:visible-totals:v3";
+export const AccountsPayableVoucherTotalsCustomizationKey = "accounts-payable-voucher:visible-totals:v4";

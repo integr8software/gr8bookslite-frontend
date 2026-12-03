@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import type { MultiCurrencySetupRecord } from "@gr8books/frontend/products/books/types/system-administration/multi-currency-setup/MultiCurrencySetupTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export const MultiCurrencySetupQueryKeys = {
 	records: () => ["multi-currency-setup", "records"] as const,
@@ -49,8 +50,8 @@ export function useMultiCurrencySetupStore<
 			updateCachedRecords((records) => [...records, record]);
 			toast.success("Currency setup created.");
 		},
-		onError: () => {
-			toast.error("Could not create the currency setup.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not create the currency setup."));
 		},
 	});
 
@@ -64,8 +65,8 @@ export function useMultiCurrencySetupStore<
 			);
 			toast.success("Currency setup updated.");
 		},
-		onError: () => {
-			toast.error("Could not update the currency setup.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not update the currency setup."));
 		},
 	});
 
@@ -77,8 +78,8 @@ export function useMultiCurrencySetupStore<
 			);
 			toast.success("Currency setup deleted.");
 		},
-		onError: () => {
-			toast.error("Could not delete the currency setup.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not delete the currency setup."));
 		},
 	});
 
@@ -91,8 +92,8 @@ export function useMultiCurrencySetupStore<
 			);
 			toast.success("Exchange rates updated.");
 		},
-		onError: () => {
-			toast.error("Could not update exchange rates.");
+		onError: (caughtError: unknown) => {
+			toast.error(getApiErrorMessage(caughtError, "Could not update exchange rates."));
 		},
 	});
 

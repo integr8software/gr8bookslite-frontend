@@ -2,6 +2,7 @@
 
 import {
   Ban,
+  Clock3,
   Edit3,
   Eye,
   PackageCheck,
@@ -59,13 +60,10 @@ export function createBankReconciliationActionItems(
     status: BankReconciliationStatus,
   ) => void,
 ): ModuleActionMenuItem[] {
-  const isPosted = record.status === "Posted";
   const isDisapproved = record.status === "Disapproved";
   const isCancelled = record.status === "Cancelled";
   const approvalUndoStatus: BankReconciliationStatus = "For Approval";
-  const cancelStatus: BankReconciliationStatus = isCancelled
-    ? "For Approval"
-    : "Cancelled";
+  const cancelStatus: BankReconciliationStatus = isCancelled ? "Draft" : "Cancelled";
 
   return [
     {
@@ -85,11 +83,17 @@ export function createBankReconciliationActionItems(
         ]
       : []),
     {
+      disabled: record.status !== "Draft",
+      icon: Clock3,
+      label: "Submit for Approval",
+      onSelect: () => onUpdateStatus(record, "For Approval"),
+      type: "button",
+    },
+    {
       disabled: !canApproveBankReconciliationStatus(record.status),
-      icon: isPosted ? Undo2 : PackageCheck,
-      label: isPosted ? "Undo Posted" : "Approve",
-      onSelect: () =>
-        onUpdateStatus(record, isPosted ? approvalUndoStatus : "Posted"),
+      icon: PackageCheck,
+      label: "Approve",
+      onSelect: () => onUpdateStatus(record, "Posted"),
       type: "button",
     },
     {
@@ -107,7 +111,7 @@ export function createBankReconciliationActionItems(
     {
       disabled: !canCancelBankReconciliationStatus(record.status),
       icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Uncancelled" : "Cancel",
+      label: isCancelled ? "Uncancel" : "Cancel",
       onSelect: () => onUpdateStatus(record, cancelStatus),
       tone: isCancelled ? "default" : "danger",
       type: "button",

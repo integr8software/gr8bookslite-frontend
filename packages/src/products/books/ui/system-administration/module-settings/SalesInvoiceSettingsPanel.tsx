@@ -72,7 +72,7 @@ export function SalesInvoiceSettingsPanel({
       await queryClient.invalidateQueries({ queryKey: ModuleSettingsQueryKeys.all });
       toast.success("Sales Invoice settings saved.");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not save settings.");
+      toast.error(getApiErrorMessage(cause, "Could not save settings."));
     } finally {
       setSaving(false);
     }

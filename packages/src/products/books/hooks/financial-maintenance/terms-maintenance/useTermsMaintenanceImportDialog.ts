@@ -38,6 +38,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useTermsMaintenanceImportDialog({
   existingTerms,
@@ -140,7 +141,7 @@ export function useTermsMaintenanceImportDialog({
         skippedCount > 0 && nextRowCount > 0 ? `${skippedCount} duplicate ${skippedCount === 1 ? "row was" : "rows were"} skipped.` : null,
       );
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported terms.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported terms."));
     }
   }
 
@@ -271,7 +272,7 @@ export function useTermsMaintenanceImportDialog({
 
       previewImportText(text, true);
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported terms.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported terms."));
     } finally {
       setIsParsing(false);
     }

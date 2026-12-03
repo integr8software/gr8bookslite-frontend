@@ -1,3 +1,9 @@
+import {
+  type PaymentVoucherLineSource,
+  isPaymentVoucherSourceModule,
+  readPaymentVoucherLineSource,
+  toPaymentVoucherLineSourcePayload,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import type { CashAdvanceReleaseConfirmationDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
@@ -29,7 +35,8 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 
 type ApiDisbursementVoucherStatus = CreateDisbursementVoucherDtoStatus | UpdateDisbursementVoucherDtoStatus | string;
-type ApiDisbursementVoucherLineAmountSource = Partial<DisbursementLineEntry> & {
+type ApiDisbursementVoucherLineAmountSource = Partial<DisbursementLineEntry> &
+  Partial<Record<keyof PaymentVoucherLineSource, string | null>> & {
   accountTitle?: string;
   disburseAmount?: number;
   grossAmount?: number;
@@ -43,7 +50,7 @@ type ApiDisbursementVoucherLineAmountSource = Partial<DisbursementLineEntry> & {
   atcPercent?: number;
   atcAmount?: number;
   atcRate?: number;
-  referenceId?: string;
+  sourceReferenceNo?: string | null;
   netPayableAmount?: number;
 };
 
@@ -95,12 +102,14 @@ export async function createDisbursementVoucherApi(payload: {
   partyCode: string;
   partyName: string;
   creditAccountId?: string;
-  referenceId?: string;
   voucherNo?: string;
   voucherDate: string;
   paymentDueDate?: string;
   referenceNo?: string;
-  referenceModule?: string;
+  cashAdvanceReimbursementId?: string;
+  /** Fund this voucher establishes or increases (Copy From Fund). */
+  fundId?: string;
+  fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
   voucherReferenceNo?: string;
   invoiceReferenceNo?: string;
   paymentMethod?: string;
@@ -156,8 +165,7 @@ export async function createDisbursementVoucherApi(payload: {
       partyName: detail.partyName || payload.partyName,
       responsibilityCenter: detail.responsibilityCenter || "",
       responsibilityCenterId: detail.responsibilityCenterId,
-      referenceId: detail.refId || "",
-      cashAdvanceDetailId: detail.cashAdvanceDetailId,
+      ...toPaymentVoucherLineSourcePayload(detail.source),
       checkDate: cleanOptional(detail.checkDate),
       checkNo: detail.checkNo,
       checkStatus: detail.checkStatus,
@@ -179,11 +187,13 @@ export async function updateDisbursementVoucherApi(
     partyCode: string;
     partyName: string;
     creditAccountId?: string;
-    referenceId?: string;
     voucherDate: string;
     paymentDueDate?: string;
     referenceNo?: string;
-    referenceModule?: string;
+    cashAdvanceReimbursementId?: string;
+    /** Fund this voucher establishes or increases (Copy From Fund). */
+    fundId?: string;
+    fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
     voucherReferenceNo?: string;
     invoiceReferenceNo?: string;
     paymentMethod?: string;
@@ -242,8 +252,7 @@ export async function updateDisbursementVoucherApi(
             partyName: detail.partyName || payload.partyName,
             responsibilityCenter: detail.responsibilityCenter || "",
             responsibilityCenterId: detail.responsibilityCenterId,
-            referenceId: detail.refId || "",
-            cashAdvanceDetailId: detail.cashAdvanceDetailId,
+            ...toPaymentVoucherLineSourcePayload(detail.source),
             checkDate: cleanOptional(detail.checkDate),
             checkNo: detail.checkNo,
             checkStatus: detail.checkStatus,
@@ -313,8 +322,8 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
       partyName: detail.partyName ?? undefined,
       responsibilityCenter: detail.responsibilityCenter ?? undefined,
       responsibilityCenterId: detail.responsibilityCenterId ?? undefined,
-      refId: detail.referenceId ?? undefined,
-      cashAdvanceDetailId: detail.cashAdvanceDetailId ?? undefined,
+      refId: detail.sourceReferenceNo ?? undefined,
+      source: readPaymentVoucherLineSource(detail),
       vatType: detail.vatType ?? undefined,
       vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
       atcCode: detail.atcCode ?? undefined,
@@ -328,7 +337,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
         code: detail.vatCode ?? detail.taxDetails?.code ?? "",
         name: detail.vatType ?? detail.taxDetails?.name ?? "",
         responsibilityCenter: detail.responsibilityCenter ?? detail.taxDetails?.responsibilityCenter ?? "",
-        refId: detail.referenceId ?? detail.taxDetails?.refId ?? "",
+        refId: detail.sourceReferenceNo ?? detail.taxDetails?.refId ?? "",
         vatType: detail.vatType ?? detail.taxDetails?.vatType ?? "",
         grossAmount: detail.grossAmount ?? detail.taxDetails?.grossAmount ?? Number(detail.debit || 0),
         netAmount: detail.netOfVatAmount ?? detail.netAmount ?? detail.taxDetails?.netAmount ?? Number(detail.debit || 0),
@@ -359,8 +368,10 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
     history: [],
     status: mapDisbursementVoucherStatusFromApi(record.status),
     journalEntryNo: record.journalEntryNo ?? null,
-    referenceModule: record.referenceModule ?? "",
-    referenceId: record.referenceId ?? null,
+    sourceModule: isPaymentVoucherSourceModule(record.sourceModule) ? record.sourceModule : "",
+    cashAdvanceReimbursementId: record.cashAdvanceReimbursementId ?? undefined,
+    fundId: record.fundId ?? undefined,
+    fundSourcePurpose: record.fundSourcePurpose ?? undefined,
     voucherReferenceNo: record.voucherReferenceNo ?? "",
     invoiceReferenceNo: record.invoiceReferenceNo ?? "",
     voucherDate: record.documentDate,

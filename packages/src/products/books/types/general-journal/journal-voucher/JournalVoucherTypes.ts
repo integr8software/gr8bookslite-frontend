@@ -31,6 +31,8 @@ export type JournalVoucherPaymentSourceUsage = {
   cashAdvanceId?: string;
   cashAdvanceNo?: string;
   cashAdvanceStatus?: string;
+  /** Posted release DV whose checks are not all released yet. */
+  awaitingCheckRelease?: boolean;
   cvId: string | null;
   dvId: string | null;
   sources: Array<{ source: "CV" | "DV"; voucherNo: string }>;
@@ -41,6 +43,8 @@ export type JournalVoucherCashAdvanceCopyFromRecord = AppCopyFromRecord & {
   unliquidatedBalance: string;
   status: string;
   releaseSources: Array<{ source: "CV" | "DV"; voucherId: string; voucherNo: string; releasedAmount: number; availableAmount: number; releaseDate: string }>;
+  /** Release vouchers posted but not yet released (checks pending in Check Releasing). */
+  unreleasedVoucherNos: string[];
 };
 
 export type JournalVoucherAuditEvent = {
@@ -111,6 +115,7 @@ export type JournalVoucherSourceDetail = {
 };
 
 export type JournalVoucherRecord = {
+  pcfRfCountSheetId?: string | null;
   cvId?: string | null;
   dvId?: string | null;
   branchUnitId?: number;

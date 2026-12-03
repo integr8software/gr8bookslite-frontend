@@ -11,6 +11,7 @@ import {
 } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherCopyFromService";
 import type { PettyCashVoucherActionPageState } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function usePettyCashVoucherCopyFrom(page: PettyCashVoucherActionPageState) {
   const companyId = useAppStore((state) => state.activeCompanyId);
@@ -61,8 +62,8 @@ export function usePettyCashVoucherCopyFrom(page: PettyCashVoucherActionPageStat
       const documents = await Promise.all(selected.map((document) => fetchPettyCashVoucherCopyDocument(document, branchUnitId)));
       page.applyCopyDocuments(documents);
       toast.success(`${documents.length} source ${documents.length === 1 ? "record" : "records"} copied.`);
-    } catch {
-      toast.error("Could not load the selected source records. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load the selected source records. Please try again."));
     } finally {
       setIsApplying(false);
     }

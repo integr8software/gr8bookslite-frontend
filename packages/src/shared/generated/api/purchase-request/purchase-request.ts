@@ -29,8 +29,10 @@ import type {
   PurchaseRequestContainerResponseDto,
   PurchaseRequestControllerFindAllV1Params,
   PurchaseRequestControllerGetAuditTrailV1Params,
+  PurchaseRequestControllerGetRequestorContextV1Params,
   PurchaseRequestControllerRecordViewV1Params,
   PurchaseRequestListResponseDto,
+  PurchaseRequestRequestorContextResponseDto,
   PurchaseRequestTypesResponseDto,
   UpdatePurchaseRequestDto,
   UpdatePurchaseRequestStatusDto
@@ -295,6 +297,99 @@ export function usePurchaseRequestControllerFindPurchaseTypesV1<TData = Awaited<
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPurchaseRequestControllerFindPurchaseTypesV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get the default Requestor and override rule for a new purchase request
+ */
+export const purchaseRequestControllerGetRequestorContextV1 = (
+    params?: PurchaseRequestControllerGetRequestorContextV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<PurchaseRequestRequestorContextResponseDto>(
+      {url: `/api/v1/purchasing/purchase-request/requestor-context`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPurchaseRequestControllerGetRequestorContextV1QueryKey = (params?: PurchaseRequestControllerGetRequestorContextV1Params,) => {
+    return [
+    `/api/v1/purchasing/purchase-request/requestor-context`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPurchaseRequestControllerGetRequestorContextV1QueryOptions = <TData = Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError = unknown>(params?: PurchaseRequestControllerGetRequestorContextV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPurchaseRequestControllerGetRequestorContextV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>> = ({ signal }) => purchaseRequestControllerGetRequestorContextV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PurchaseRequestControllerGetRequestorContextV1QueryResult = NonNullable<Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>>
+export type PurchaseRequestControllerGetRequestorContextV1QueryError = unknown
+
+
+export function usePurchaseRequestControllerGetRequestorContextV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError = unknown>(
+ params: undefined |  PurchaseRequestControllerGetRequestorContextV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>,
+          TError,
+          Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchaseRequestControllerGetRequestorContextV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError = unknown>(
+ params?: PurchaseRequestControllerGetRequestorContextV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>,
+          TError,
+          Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchaseRequestControllerGetRequestorContextV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError = unknown>(
+ params?: PurchaseRequestControllerGetRequestorContextV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the default Requestor and override rule for a new purchase request
+ */
+
+export function usePurchaseRequestControllerGetRequestorContextV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError = unknown>(
+ params?: PurchaseRequestControllerGetRequestorContextV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetRequestorContextV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPurchaseRequestControllerGetRequestorContextV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

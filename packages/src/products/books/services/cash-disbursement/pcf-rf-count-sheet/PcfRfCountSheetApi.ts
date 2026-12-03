@@ -1,16 +1,14 @@
 "use client";
 
 import { currencyDenominationControllerListV1 } from "@gr8books/frontend/shared/generated/api/currency-denominations/currency-denominations";
-import { partyMaintenanceControllerFindOptionsV1 } from "@gr8books/frontend/shared/generated/api/party-maintenance/party-maintenance";
 import {
   pcfRfCountSheetControllerCreateV1,
   pcfRfCountSheetControllerDeleteV1,
   pcfRfCountSheetControllerFindAllV1,
   pcfRfCountSheetControllerFindDuplicatesV1,
+  pcfRfCountSheetControllerRetainExcessV1,
   pcfRfCountSheetControllerFindOneV1,
-  pcfRfCountSheetControllerFindOutstandingVouchersV1,
-  pcfRfCountSheetControllerFindUnreleasedChecksV1,
-  pcfRfCountSheetControllerGetCustodianDefaultV1,
+  pcfRfCountSheetControllerFindSourcesV1,
   pcfRfCountSheetControllerSuggestSheetNumberV1,
   pcfRfCountSheetControllerUpdateStatusV1,
   pcfRfCountSheetControllerUpdateV1,
@@ -24,7 +22,6 @@ import type {
 import { createPcfRfCountSheetPayload, mapPcfRfCountSheetRecord } from "@gr8books/frontend/products/books/data/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetData";
 import type {
   PcfRfCountSheetCheckItem,
-  PcfRfCountSheetCustodianOption,
   PcfRfCountSheetDuplicate,
   PcfRfCountSheetFormValues,
   PcfRfCountSheetFundType,
@@ -70,14 +67,19 @@ export async function updatePcfRfCountSheetStatus(id: string, status: UpdatePcfR
   return mapPcfRfCountSheetRecord(await pcfRfCountSheetControllerUpdateStatusV1(id, { status }));
 }
 
+/** Keeps recognized overage in the fund (authorized funding adjustment); 0 reverses it. Needs Fund Maintenance update permission. */
+export async function retainPcfRfCountSheetExcess(id: string, amount: number, remarks: string): Promise<PcfRfCountSheetRecord> {
+  return mapPcfRfCountSheetRecord(await pcfRfCountSheetControllerRetainExcessV1(id, { amount, ...(remarks.trim() ? { remarks: remarks.trim() } : {}) }));
+}
+
 /** Submitted sheets of the same fund type, custodian and date, for a warning. Saving is never blocked by them. */
 export async function fetchPcfRfCountSheetDuplicates(
   fundType: PcfRfCountSheetFundType,
-  custodianPartyId: string,
+  fundId: string,
   countDate: string,
   excludeId?: string,
 ): Promise<PcfRfCountSheetDuplicate[]> {
-  const response = await pcfRfCountSheetControllerFindDuplicatesV1({ fundType, custodianPartyId, countDate, ...(excludeId ? { excludeId } : {}) });
+  const response = await pcfRfCountSheetControllerFindDuplicatesV1({ fundType, fundId, countDate, ...(excludeId ? { excludeId } : {}) });
   return response.records;
 }
 
@@ -87,21 +89,29 @@ export async function fetchPcfRfSuggestedSheetNumber(fundType: PcfRfCountSheetFu
 }
 
 /** The employee party linked to the logged-in user, if any. */
-export async function fetchPcfRfCustodianDefault(): Promise<PcfRfCountSheetCustodianOption | null> {
-  const result = await pcfRfCountSheetControllerGetCustodianDefaultV1();
-  return result.partyId ? { value: result.partyId, name: result.partyName ?? "", label: result.partyCode ?? "" } : null;
-}
-
-export async function fetchPcfRfCustodianOptions(): Promise<PcfRfCountSheetCustodianOption[]> {
-  const response = await partyMaintenanceControllerFindOptionsV1(EmployeePartyType);
-  return response.parties.map((party) => ({ value: party.id, name: party.name, label: party.partyCodeNo }));
-}
-
-export async function fetchPcfRfUnreleasedChecks(custodianPartyId: string): Promise<{ records: PcfRfCountSheetCheckItem[]; total: number }> {
-  const response = await pcfRfCountSheetControllerFindUnreleasedChecksV1({ custodianPartyId });
+/** What the count reconciles for one fund at the Date and Time of Count: authorized amount, outstanding vouchers and checks. */
+export async function fetchPcfRfCountSheetSources(
+  fundId: string,
+  countDate: string,
+  countTime: string,
+): Promise<{
+  settlementAdjustmentAmount: number;
+  authorizedAmount: number;
+  currencyCode: string;
+  checks: PcfRfCountSheetCheckItem[];
+  vouchers: PcfRfCountSheetVoucherItem[];
+  unreleasedCheckTotal: number;
+  outstandingVoucherTotal: number;
+}> {
+  const response = await pcfRfCountSheetControllerFindSourcesV1({ fundId, countDate, countTime });
   return {
-    total: response.total,
-    records: response.records.map((check) => ({
+    settlementAdjustmentAmount: response.settlementAdjustmentAmount,
+    authorizedAmount: response.authorizedAmount,
+    currencyCode: response.currencyCode,
+    unreleasedCheckTotal: response.unreleasedCheckTotal,
+    outstandingVoucherTotal: response.outstandingVoucherTotal,
+    checks: response.checks.map((check) => ({
+      key: check.key,
       dvId: check.dvId,
       dvNo: check.dvNo,
       checkDate: check.date ?? null,
@@ -110,18 +120,12 @@ export async function fetchPcfRfUnreleasedChecks(custodianPartyId: string): Prom
       payee: check.payee,
       bankPayee: "",
       amount: check.amount,
+      status: check.status,
+      isOnHand: false,
+      releasedAt: check.releasedAt ?? null,
+      priorOnHandCount: check.priorOnHandCount,
     })),
-  };
-}
-
-export async function fetchPcfRfOutstandingVouchers(
-  fundType: PcfRfCountSheetFundType,
-  custodianPartyId: string,
-): Promise<{ records: PcfRfCountSheetVoucherItem[]; total: number }> {
-  const response = await pcfRfCountSheetControllerFindOutstandingVouchersV1({ fundType, custodianPartyId });
-  return {
-    total: response.total,
-    records: response.records.map((voucher) => ({
+    vouchers: response.vouchers.map((voucher) => ({
       sourceModule: voucher.sourceModule,
       sourceId: voucher.id,
       voucherNo: voucher.voucherNo,

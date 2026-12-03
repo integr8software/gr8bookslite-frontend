@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { AccountsPayableVoucherrefetchOnMount } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
@@ -27,6 +28,7 @@ import type {
   AccountsPayableVoucherStatistics,
   AccountsPayableVoucherStatus,
 } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type AccountsPayableVoucherStoreState = {
   records: AccountsPayableVoucherRecord[];
@@ -96,19 +98,24 @@ export function useAccountsPayableVoucherStore<TSelected = AccountsPayableVouche
     });
   }
 
+  const reloadVoucher = (id: string) => fetchAccountsPayableVoucher(id, { branchUnitId: activeBranchId ?? undefined });
+
   const addRecordMutation = useMutation({
-    mutationFn: (values: AccountsPayableVoucherFormValues) => createAccountsPayableVoucher(values, requireActiveBranchId(activeBranchId)),
+    // The saving user who is the current approver records that approval now.
+    mutationFn: async (values: AccountsPayableVoucherFormValues) =>
+      recordOwnApprovalAfterSave(await createAccountsPayableVoucher(values, requireActiveBranchId(activeBranchId)), "APV", reloadVoucher, activeBranchId),
     onSuccess: () => {
       refreshRecords();
       toast.success("Accounts payable voucher saved.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not save accounts payable voucher. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not save accounts payable voucher. Please try again."));
     },
   });
 
   const updateRecordMutation = useMutation({
-    mutationFn: (record: AccountsPayableVoucherRecord) => updateAccountsPayableVoucher(record, requireActiveBranchId(activeBranchId)),
+    mutationFn: async (record: AccountsPayableVoucherRecord) =>
+      recordOwnApprovalAfterSave(await updateAccountsPayableVoucher(record, requireActiveBranchId(activeBranchId)), "APV", reloadVoucher, activeBranchId),
     onSuccess: (record) => {
       refreshRecords();
       void queryClient.invalidateQueries({
@@ -117,7 +124,7 @@ export function useAccountsPayableVoucherStore<TSelected = AccountsPayableVouche
       toast.success("Accounts payable voucher updated.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update accounts payable voucher. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update accounts payable voucher. Please try again."));
     },
   });
 
@@ -132,7 +139,7 @@ export function useAccountsPayableVoucherStore<TSelected = AccountsPayableVouche
       toast.success(`Accounts payable voucher set ${record.status.toLowerCase()}.`);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update accounts payable voucher status. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update accounts payable voucher status. Please try again."));
     },
   });
 

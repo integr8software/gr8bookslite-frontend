@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { PcfRfCountSheetResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import {
   PcfRfCountSheetFundTypeLabels,
   PcfRfCountSheetModuleCode,
@@ -33,23 +34,24 @@ import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 export type PcfRfCountSheetStatusAction = "recall" | "reopen" | "cancel" | "uncancel";
 export type PcfRfCountSheetPendingAction = PcfRfCountSheetStatusAction | "approve" | "disapprove";
 
-const StatusActionTargets: Record<PcfRfCountSheetStatusAction, "DRAFT" | "CANCELLED" | "SAVED"> = {
-  recall: "DRAFT",
-  reopen: "DRAFT",
+const StatusActionTargets: Record<PcfRfCountSheetStatusAction, "DRAFT" | "CANCELLED"> = {
+  recall: PcfRfCountSheetResponseDtoStatus.DRAFT,
+  reopen: PcfRfCountSheetResponseDtoStatus.DRAFT,
   cancel: "CANCELLED",
-  uncancel: "SAVED",
+  uncancel: PcfRfCountSheetResponseDtoStatus.DRAFT,
 };
 
-export function getPcfRfCountSheetStatusActions(status: PcfRfCountSheetStatus, approvalEnabled: boolean): PcfRfCountSheetStatusAction[] {
+/** An approved sheet is final (cancel only); uncancel returns to Draft for re-approval. */
+export function getPcfRfCountSheetStatusActions(status: PcfRfCountSheetStatus, _approvalEnabled: boolean): PcfRfCountSheetStatusAction[] {
   switch (status) {
-    case "FOR_APPROVAL":
+    case PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL:
       return ["recall", "cancel"];
     case "DISAPPROVED":
       return ["recall", "cancel"];
-    case "SAVED":
-      return approvalEnabled ? ["cancel"] : ["reopen", "cancel"];
+    case "APPROVED":
+      return ["cancel"];
     case "CANCELLED":
-      return approvalEnabled ? [] : ["uncancel"];
+      return ["uncancel"];
     default:
       return [];
   }
@@ -70,7 +72,7 @@ export function usePcfRfCountSheetViewPage() {
     retry: false,
   });
   const record = recordQuery.data;
-  const approvalTransactionsQuery = useApprovalTransactionsForRecord(activeCompanyId, record?.status === "FOR_APPROVAL");
+  const approvalTransactionsQuery = useApprovalTransactionsForRecord(activeCompanyId, record?.status === PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL);
   const approvalTransaction = record
     ? approvalTransactionsQuery.data?.find(
         (transaction) =>
@@ -131,10 +133,13 @@ export function usePcfRfCountSheetViewPage() {
     isLoading: recordQuery.isLoading,
     error: recordQuery.error ? getApiErrorMessage(recordQuery.error, "Could not load this PCF/RF Count Sheet.") : null,
     canEdit: record ? isPcfRfCountSheetEditable(record.status) : false,
-    statusActions: record ? getPcfRfCountSheetStatusActions(record.status, hasApprovalSetup) : [],
+    // A sheet with settlement documents cannot be cancelled (the backend refuses it), so Cancel is not offered.
+    statusActions: record
+      ? getPcfRfCountSheetStatusActions(record.status, hasApprovalSetup).filter((action) => action !== "cancel" || !record.settlementDocuments.length)
+      : [],
     hasApprovalSetup,
     approvalTransaction,
-    canDecideApproval: Boolean(record?.status === "FOR_APPROVAL" && approvalTransaction?.canUpdateStatus),
+    canDecideApproval: Boolean(record?.status === PcfRfCountSheetResponseDtoStatus.FOR_APPROVAL && approvalTransaction?.canUpdateStatus),
     approvalHistory: approvalHistoryQuery.data ?? [],
     isApprovalHistoryLoading: approvalHistoryQuery.isFetching && !approvalHistoryQuery.data,
     approvalRemarks,

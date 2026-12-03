@@ -6,7 +6,7 @@ import type { TransactionAttachment } from "@gr8books/frontend/products/books/ty
 import type { usePettyCashReplenishmentActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentActionPage";
 import type { usePettyCashReplenishmentOverviewPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentOverviewPage";
 
-export type PettyCashReplenishmentStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
+export type PettyCashReplenishmentStatus = "Draft" | "For Approval" | "Approved" | "Disapproved" | "Cancelled" | "Closed";
 export type PettyCashReplenishmentFormStatus = "Open" | PettyCashReplenishmentStatus;
 export type PettyCashReplenishmentActionMode = "add" | "edit" | "view";
 export type PettyCashReplenishmentConfirmationAction =
@@ -198,6 +198,10 @@ export type PettyCashReplenishmentAccountingEntryTableProps = {
 };
 
 export type PettyCashReplenishmentFormValues = {
+  /** Fund this replenishment restores (decision 2026-11-28); its custodian is the party. */
+  fundId: string;
+  fundCode: string;
+  fundName: string;
   transactionNo: string;
   documentDate: string;
   status: PettyCashReplenishmentFormStatus;
@@ -219,6 +223,11 @@ export type PettyCashReplenishmentFormValues = {
 
 export type PettyCashReplenishmentRecord = {
   id: string;
+  fundId?: string;
+  fundCode?: string;
+  fundName?: string;
+  /** Set when the replenishment is fully paid and received. */
+  closedAt?: string | null;
   branchUnitId?: number | null;
   transactionNo: string;
   documentDate: string;

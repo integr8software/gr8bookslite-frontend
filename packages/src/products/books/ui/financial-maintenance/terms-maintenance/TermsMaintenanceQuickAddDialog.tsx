@@ -13,6 +13,7 @@ import type {
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 import { QuickAddDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/QuickAddDialog";
 import { validateTermsMaintenanceForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/terms-maintenance/TermsMaintenanceValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type TermsMaintenanceQuickAddDialogProps = {
   isOpen: boolean;
@@ -70,7 +71,7 @@ export function TermsMaintenanceQuickAddDialog({ isOpen, onClose, onSaved }: Ter
       onSaved(savedTerm);
       toast.success("Terms saved.");
     } catch (error) {
-      setError(getErrorMessage(error, "Could not save terms."));
+      setError(getApiErrorMessage(error, "Could not save terms."));
     } finally {
       setIsSaving(false);
     }
@@ -150,7 +151,4 @@ function normalizeWholeNumberText(value: string) {
 }
 function isWholeNumberText(value: string) {
   return /^\d+$/.test(value);
-}
-function getErrorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
 }

@@ -29,6 +29,7 @@ import {
   isSavedLayout,
 } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 import { createCustomizeReportCodeDataUrl } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
 const AccountsPayableVoucherModuleCode = "APV";
@@ -107,7 +108,7 @@ export async function openAccountsPayableVoucherCustomizedReportPdf(
     else window.location.href = url;
   } catch (error) {
     previewWindow?.close();
-    toast.error(error instanceof Error ? error.message : "Unable to generate customized APV preview.");
+    toast.error(getApiErrorMessage(error, "Unable to generate customized APV preview."));
   }
 }
 

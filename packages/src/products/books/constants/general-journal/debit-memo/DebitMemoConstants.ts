@@ -83,8 +83,9 @@ export function canEditDebitMemoStatus(status: DebitMemoStatus) {
   return status === "Draft" || status === "For Approval";
 }
 
+// Posted is final; undoing it needs Void or Reverse (not built yet).
 export function canApproveDebitMemoStatus(status: DebitMemoStatus) {
-  return status === "For Approval" || status === "Posted";
+  return status === "For Approval";
 }
 
 export function canDisapproveDebitMemoStatus(status: DebitMemoStatus) {

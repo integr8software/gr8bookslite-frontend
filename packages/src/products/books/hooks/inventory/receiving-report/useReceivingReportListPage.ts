@@ -22,6 +22,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/inventory/receiving-report/ReceivingReportTypes";
 import { parseIsoDate } from "@gr8books/frontend/shared/utils/date.util";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const columnHelper = createColumnHelper<ReceivingReportRecord>();
 
@@ -139,8 +140,8 @@ export function useReceivingReportListPage() {
         return nextRecords;
       });
       toast.success(`Receiving report ${status.toLowerCase()}.`);
-    } catch {
-      toast.error("Unable to update receiving report status.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Unable to update receiving report status."));
     }
   }
 

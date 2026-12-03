@@ -110,6 +110,7 @@ type ApiJournalVoucherListItem = {
 };
 
 type ApiJournalVoucher = ApiJournalVoucherListItem & {
+  pcfRfCountSheetId?: string | null;
   projectId?: string | null;
   projectCode?: string | null;
   projectName?: string | null;
@@ -247,18 +248,22 @@ export async function fetchJournalVoucherCopyFromCandidates(query: {
   partyName?: string | null;
   target: JournalVoucherCopyFromTarget;
 }): Promise<JournalVoucherCopyFromCandidate[]> {
-  const response = await journalVoucherControllerFindCopyFromCandidatesV1(
+  const fetchPage = (page: number) => journalVoucherControllerFindCopyFromCandidatesV1(
     cleanQueryParams({
       branchUnitId: query.branchUnitId,
       limit: 100,
-      page: 1,
+      page,
       partyCode: query.partyCode,
       partyName: query.partyName,
       target: query.target,
     }) as JournalVoucherControllerFindCopyFromCandidatesV1Params,
   );
-
-  return response.records;
+  // The backend drops fully used lines after paging, so read every page to list all available lines.
+  const firstPage = await fetchPage(1);
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(0, firstPage.pagination.totalPages - 1) }, (_, index) => fetchPage(index + 2)),
+  );
+  return [...firstPage.records, ...remainingPages.flatMap((page) => page.records)];
 }
 
 export async function createJournalVoucher(record: JournalVoucherRecord, branchUnitId?: number | null) {
@@ -310,6 +315,7 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
   const remarks = voucher.remarks ?? "";
 
   return {
+    pcfRfCountSheetId: voucher.pcfRfCountSheetId,
     branchUnitId: voucher.branchUnitId,
     createdBy: voucher.createdBy ?? null,
     createdAt: voucher.createdAt,
@@ -361,6 +367,7 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
   const remarks = cleanOptional(record.remarks);
 
   return {
+    pcfRfCountSheetId: record.pcfRfCountSheetId ?? null,
     branchUnitId: branchUnitId ?? record.branchUnitId ?? null,
     projectCode: cleanOptional(record.projectCode ?? ""),
     projectName: cleanOptional(record.projectName ?? ""),

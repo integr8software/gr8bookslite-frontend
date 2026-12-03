@@ -22,6 +22,8 @@ import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/
 import Link from "next/link";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { useDisbursementVoucherOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherOverviewApproval";
+import { useDisbursementVoucherCheckRelease } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherCheckRelease";
+import { DisbursementVoucherCheckActionDialog, getDisbursementVoucherCheckMenuItems } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/action/DisbursementVoucherCheckActionMenu";
 
 export function DisbursementVoucherRecordActions({
   hasApprovalSetup,
@@ -45,6 +47,11 @@ export function DisbursementVoucherRecordActions({
     referenceId: row.voucher?.id ?? transactionId,
     referenceNo: recordLabel,
   });
+  // Checks are loaded for posted DVs only; the backend decides which check actions apply.
+  const checkRelease = useDisbursementVoucherCheckRelease(
+    status === DisbursementVoucherStatuses.Posted ? row.voucher?.id : undefined,
+    row.voucher?.partyName || row.transaction.payee,
+  );
 
   const statusDialogCopy = dialogAction === "returnDraft"
     ? {
@@ -132,6 +139,8 @@ export function DisbursementVoucherRecordActions({
     });
   }
 
+  items.push(...getDisbursementVoucherCheckMenuItems(checkRelease));
+
   if (canDeleteDraftDisbursementVoucherStatus(status) && onDeleteRecord) {
     items.push({
       type: "button",
@@ -160,6 +169,7 @@ export function DisbursementVoucherRecordActions({
           />
         ) : null}
       </ModuleTableActions>
+      <DisbursementVoucherCheckActionDialog state={checkRelease} />
       {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen

@@ -21,7 +21,7 @@ import {
   renumberCreditMemoAccountingEntries,
   updateCreditMemoFromForm,
 } from "@gr8books/frontend/products/books/data/general-journal/credit-memo/CreditMemoData";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/project-maintenance/ProjectMaintenanceLookupData";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
 import {
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherResponsibilityCenterOptions,
@@ -31,7 +31,7 @@ import {
   useCreditMemoNumberSuggestion,
   useCreditMemoStore,
 } from "@gr8books/frontend/products/books/hooks/general-journal/credit-memo/useCreditMemo";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { fetchCreditDebitMaintenance } from "@gr8books/frontend/products/books/services/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceApi";
 import type { AccountsPayableVoucherLookupParty } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type {
@@ -46,6 +46,8 @@ import type {
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { isActiveStatus } from "@gr8books/frontend/shared/utils/status.util";
 import { validateCreditMemoForm } from "@gr8books/frontend/products/books/validations/general-journal/credit-memo/CreditMemoValidation";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
 export function useCreditMemoFormPage() {
   const router = useRouter();
@@ -57,6 +59,8 @@ export function useCreditMemoFormPage() {
   const numberSuggestionQuery = useCreditMemoNumberSuggestion(mode === "add");
   const existingRecord = detailQuery.data ?? store.findRecord(params.recordId);
   const isReadonly = mode === "view" || existingRecord?.status === "Posted";
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("CM", activeBranchId);
   const [values, setValues] = useState<CreditMemoFormValues>(() =>
     createCreditMemoFormValues(existingRecord),
   );
@@ -538,6 +542,7 @@ export function useCreditMemoFormPage() {
     isCancelDialogOpen,
     isMutating: false,
     isReadonly,
+    isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isSaveDialogOpen,
     memoTypeOptions,
     mode,

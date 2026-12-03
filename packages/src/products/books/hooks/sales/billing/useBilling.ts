@@ -58,6 +58,7 @@ import {
 } from "@gr8books/frontend/products/books/validations/sales/billing/BillingValidation";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type BillingStoreState = {
   isLoading: boolean;
@@ -101,7 +102,7 @@ export function useBillingStore<TSelected = BillingStoreState>(selector?: (state
       toast.success(`Billing marked as ${record.status}.`);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update Billing status. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update Billing status. Please try again."));
     },
   });
   const updateInvoiceStatus = (invoice: BillingRecord, status: BillingStatus) => {
@@ -226,7 +227,7 @@ export function useBillingActionForm(mode: BillingActionMode, recordId?: string,
       onSaved?.(record);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not save Billing. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not save Billing. Please try again."));
     },
   });
 
@@ -329,7 +330,7 @@ export function useBillingActionForm(mode: BillingActionMode, recordId?: string,
 
       return submittedRecord;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not submit Billing for approval. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not submit Billing for approval. Please try again."));
       return undefined;
     }
   }

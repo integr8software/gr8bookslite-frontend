@@ -9,7 +9,7 @@ import { useCashVoucherLinkedReferences } from "@gr8books/frontend/products/book
 
 export function CashVoucherReferenceSection({ values, recordId, number = 3 }: { values: CashVoucherFormValues; recordId?: string; number?: number }) {
   const rows = useCashVoucherReferenceRows(values);
-  return <CashVoucherLinkedReferenceTable sourceDocument={{ type: "CV", id: recordId }} referenceText={values.voucherReferenceNo} currentDocumentNo={values.voucherNo} isReimbursement={values.referenceModule === "Cash Advance Reimbursement"} rowNumberColumnWidth={48} collapsible rows={rows} number={number} matchDataEntrySizing />;
+  return <CashVoucherLinkedReferenceTable sourceDocument={{ type: "CV", id: recordId }} referenceText={values.voucherReferenceNo} currentDocumentNo={values.voucherNo} isReimbursement={values.sourceModule === "CASH_ADVANCE_REIMBURSEMENT"} rowNumberColumnWidth={48} collapsible rows={rows} number={number} matchDataEntrySizing />;
 }
 
 function CashVoucherLinkedReferenceTable({
@@ -21,7 +21,6 @@ function CashVoucherLinkedReferenceTable({
   receiptId,
   currentDocumentNo,
   rows,
-  emptyMessage = isReimbursement ? "No linked Journal Voucher." : "No linked Cash Advance references.",
   emptyState,
   ...props
 }: ComponentProps<typeof ModuleReferenceTable> & Omit<CashVoucherLinkedReferenceOptions, "rows">) {
@@ -53,9 +52,9 @@ function CashVoucherLinkedReferenceTable({
       {(!isLoading && !isError) || mergedRows.length > 0 ? (
         <ModuleReferenceTable
           {...props}
-          emptyState={mergedRows.length === 0 ? (emptyState ?? <p role="status">{emptyMessage}</p>) : undefined}
+          emptyState={mergedRows.length === 0 ? emptyState : undefined}
           rows={mergedRows}
-          showAmount={hasLinkedRows || props.showAmount}
+          showAmount={hasLinkedRows || props.showAmount || mergedRows.some((row) => row.amount)}
         />
       ) : null}
     </>

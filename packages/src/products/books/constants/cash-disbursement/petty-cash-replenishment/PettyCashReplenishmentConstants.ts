@@ -1,3 +1,4 @@
+import type { ColumnOrderState, SortingState } from "@tanstack/react-table";
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
   PettyCashReplenishmentActionMode,
@@ -22,8 +23,7 @@ export const PettyCashReplenishmentActionModes = {
 export const PettyCashReplenishmentStorageKey = "cash-disbursement-petty-cash-replenishment-records";
 export const PettyCashReplenishmentPaginationStorageKey = "cash-disbursement-petty-cash-replenishment-table";
 export const PettyCashReplenishmentDetailTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:detail-table-preferences-v3";
-export const PettyCashReplenishmentAccountingTablePreferencesStorageKey =
-  "gr8books:petty-cash-replenishment:accounting-table-preferences";
+export const PettyCashReplenishmentAccountingTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:accounting-table-preferences";
 export const PettyCashReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
@@ -78,7 +78,7 @@ export const PettyCashReplenishmentStatuses = {
   Draft: "Draft",
   ForApproval: "For Approval",
   Open: "Open",
-  Saved: "Saved",
+  Approved: "Approved",
 } as const satisfies Record<string, PettyCashReplenishmentFormStatus>;
 export const PettyCashReplenishmentConfirmationDialogTitles: Record<PettyCashReplenishmentConfirmationAction, string> = {
   save: "Save Petty Cash Replenishment?",
@@ -117,16 +117,21 @@ export function canDisapprovePettyCashReplenishment(status: PettyCashReplenishme
   return status === PettyCashReplenishmentStatuses.ForApproval;
 }
 
-export function canReturnToDraftPettyCashReplenishment(status: PettyCashReplenishmentStatus, hasApprovalSetup = true) {
-  return status === PettyCashReplenishmentStatuses.ForApproval || status === PettyCashReplenishmentStatuses.Disapproved || (!hasApprovalSetup && status === PettyCashReplenishmentStatuses.Saved);
+export function canReturnToDraftPettyCashReplenishment(status: PettyCashReplenishmentStatus, _hasApprovalSetup = true) {
+  return (
+    status === PettyCashReplenishmentStatuses.ForApproval ||
+    status === PettyCashReplenishmentStatuses.Disapproved
+  );
 }
 
-export function canUncancelPettyCashReplenishment(status: PettyCashReplenishmentStatus, hasApprovalSetup = true) {
-  return !hasApprovalSetup && status === PettyCashReplenishmentStatuses.Cancelled;
+// Uncancel always returns to Draft for re-approval, with or without an approval rule.
+export function canUncancelPettyCashReplenishment(status: PettyCashReplenishmentStatus, _hasApprovalSetup = true) {
+  return status === PettyCashReplenishmentStatuses.Cancelled;
 }
 
-export function canUndoApprovalPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
-  return status === PettyCashReplenishmentStatuses.Saved;
+// An approved document is final: it can only be cancelled.
+export function canUndoApprovalPettyCashReplenishment(_status: PettyCashReplenishmentStatus) {
+  return false;
 }
 
 export function canUndoDisapprovalPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
@@ -136,7 +141,7 @@ export function canUndoDisapprovalPettyCashReplenishment(status: PettyCashReplen
 export function canCancelPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
   return (
     status === PettyCashReplenishmentStatuses.ForApproval ||
-    status === PettyCashReplenishmentStatuses.Saved ||
+    status === PettyCashReplenishmentStatuses.Approved ||
     status === PettyCashReplenishmentStatuses.Disapproved
   );
 }
@@ -177,7 +182,7 @@ export function getPettyCashReplenishmentStatusDialogCopy(
     return {
       confirmLabel: "Uncancel",
       cancelLabel: "Keep Cancelled",
-      description: `This will restore ${recordLabel} to Saved status.`,
+      description: `This will return ${recordLabel} to Draft so it can be submitted for approval again.`,
       iconTone: "undo" as const,
       pendingLabel: "Uncancelling...",
       title: "Uncancel Petty Cash Replenishment?",
@@ -193,9 +198,10 @@ export function getPettyCashReplenishmentStatusDialogCopy(
     return {
       confirmLabel: "Return to Draft",
       cancelLabel,
-      description: currentStatus === PettyCashReplenishmentStatuses.Saved
-        ? "This saved transaction will return to Draft so you can edit it again."
-        : "This transaction will be withdrawn from approval so you can edit and submit it again.",
+      description:
+        currentStatus === PettyCashReplenishmentStatuses.Approved
+          ? "This saved transaction will return to Draft so you can edit it again."
+          : "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
       pendingLabel: "Returning to Draft...",
       title: "Return Petty Cash Replenishment to Draft?",
@@ -206,7 +212,7 @@ export function getPettyCashReplenishmentStatusDialogCopy(
   if (
     actionOrStatus === "undoApproval" ||
     actionOrStatus === "undoApprove" ||
-    (actionOrStatus === PettyCashReplenishmentStatuses.ForApproval && currentStatus === PettyCashReplenishmentStatuses.Saved)
+    (actionOrStatus === PettyCashReplenishmentStatuses.ForApproval && currentStatus === PettyCashReplenishmentStatuses.Approved)
   ) {
     return {
       confirmLabel: "Undo Approval",
@@ -235,7 +241,7 @@ export function getPettyCashReplenishmentStatusDialogCopy(
     };
   }
 
-  if (actionOrStatus === "approve" || actionOrStatus === PettyCashReplenishmentStatuses.Saved) {
+  if (actionOrStatus === "approve" || actionOrStatus === PettyCashReplenishmentStatuses.Approved) {
     return {
       confirmLabel: "Approve",
       cancelLabel: "Cancel",
@@ -271,16 +277,14 @@ export function getPettyCashReplenishmentStatusDialogCopy(
 }
 
 export const PettyCashReplenishmentRecordStatuses = [
-  PettyCashReplenishmentStatuses.Saved,
+  PettyCashReplenishmentStatuses.Approved,
   PettyCashReplenishmentStatuses.ForApproval,
   PettyCashReplenishmentStatuses.Draft,
   PettyCashReplenishmentStatuses.Disapproved,
   PettyCashReplenishmentStatuses.Cancelled,
 ] as const satisfies readonly PettyCashReplenishmentStatus[];
 
-export const EditablePettyCashReplenishmentStatuses: readonly PettyCashReplenishmentStatus[] = [
-  PettyCashReplenishmentStatuses.Draft,
-];
+export const EditablePettyCashReplenishmentStatuses: readonly PettyCashReplenishmentStatus[] = [PettyCashReplenishmentStatuses.Draft];
 
 export const PettyCashReplenishmentAllStatusFilter = "all";
 
@@ -288,7 +292,7 @@ export const PettyCashReplenishmentStatusFilterOptions = [
   { label: "All statuses", value: PettyCashReplenishmentAllStatusFilter },
   { label: "Draft", value: PettyCashReplenishmentStatuses.Draft },
   { label: "For Approval", value: PettyCashReplenishmentStatuses.ForApproval },
-  { label: "Saved", value: PettyCashReplenishmentStatuses.Saved },
+  { label: "Approved", value: PettyCashReplenishmentStatuses.Approved },
   { label: "Disapproved", value: PettyCashReplenishmentStatuses.Disapproved },
   { label: "Cancelled", value: PettyCashReplenishmentStatuses.Cancelled },
 ] as const;
@@ -377,3 +381,8 @@ export const PettyCashReplenishmentProtectedAccountingColumnIds = new Set<PettyC
 export function canEditPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
   return EditablePettyCashReplenishmentStatuses.includes(status);
 }
+
+export const PettyCashReplenishmentTablePreferencesStorageKey = "gr8booksneo:petty-cash-replenishment:table-preferences";
+export const PettyCashReplenishmentTablePreferencesModuleKey = "cash-disbursement:petty-cash-replenishment";
+export const PettyCashReplenishmentDefaultColumnOrder: ColumnOrderState = Object.keys(PettyCashReplenishmentColumnLabels);
+export const PettyCashReplenishmentDefaultSorting: SortingState = [];

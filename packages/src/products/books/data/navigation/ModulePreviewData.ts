@@ -341,24 +341,6 @@ export const ModulePreviewPages: Record<string, ModulePreviewData> = {
       "Should be strongly permissioned because it touches tenant data.",
     ],
   },
-  announcements: {
-    eyebrow: "Support & Maintenance",
-    title: "Announcements",
-    description:
-      "A communication area for release notices, outage advisories, planned maintenance, and tenant broadcasts.",
-    icon: Briefcase,
-    tone: "sky",
-    metrics: [
-      { label: "Published", value: "18" },
-      { label: "Drafts", value: "04" },
-      { label: "Scheduled", value: "02" },
-    ],
-    highlights: [
-      "Good for Super Admin publishing and company admin visibility.",
-      "Keeps platform notices out of operational dashboards.",
-      "Can later support audience targeting by plan or company.",
-    ],
-  },
   supportTickets: {
     eyebrow: "Support & Maintenance",
     title: "Support Tickets",

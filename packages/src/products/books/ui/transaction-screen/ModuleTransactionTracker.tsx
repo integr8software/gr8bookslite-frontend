@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { Banknote, BookOpen, ClipboardList, ListChecks, FileText, ReceiptText, ShoppingCart, Wallet, WalletCards, ChevronDown, ChevronRight, PackageCheck, FileCheck2, type LucideIcon } from "lucide-react";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
@@ -19,6 +22,8 @@ export type ModuleTransactionTrackerStep = {
   choices?: ModuleTransactionTrackerStep[];
   /** Every document of this step (for example several DRs on one SI or CR). Two or more show a count button and a popup list. */
   transactions?: ModuleTransactionTrackerTransaction[];
+  /** Clicking the choice step itself opens its menu, not only the chevron. */
+  openChoicesOnStepClick?: boolean;
 };
 
 type ModuleTransactionTrackerProps = {
@@ -44,6 +49,7 @@ const stepIcons: Record<string, LucideIcon> = {
   APV: FileText,
   PJ: BookOpen,
   NEXT: ListChecks,
+  RFP: FileText,
   PAY: Wallet,
   DV: WalletCards,
   CV: WalletCards,
@@ -68,6 +74,7 @@ export function ModuleTransactionTracker({
   onStepClick,
 }: ModuleTransactionTrackerProps) {
   const isFund = variant === "fund";
+  const [openChoiceStepCode, setOpenChoiceStepCode] = useState<string | null>(null);
   const viewOnlySteps = steps.map((step) => ({
     ...step,
     href: getViewOnlyHref(step.href ?? (step.references?.length === 1 ? step.references[0].href : undefined)),
@@ -124,7 +131,19 @@ export function ModuleTransactionTracker({
 
           return (
             <li key={step.code} className={`flex min-w-0 items-center gap-1 ${isFund && step.code === "DV/CV" ? "flex-[1.4]" : "flex-1"}`}>
-              {choiceItems.length > 0 ? (
+              {choiceItems.length > 0 && step.openChoicesOnStepClick ? (
+                <button
+                  type="button"
+                  aria-current={isCurrent ? "step" : undefined}
+                  aria-haspopup="menu"
+                  aria-expanded={openChoiceStepCode === step.code}
+                  className={`${stepClasses} cursor-pointer text-left transition hover:bg-skyblue/8`}
+                  style={activeShape ? { clipPath: activeShape } : undefined}
+                  onClick={() => setOpenChoiceStepCode(step.code)}
+                >
+                  {content}
+                </button>
+              ) : choiceItems.length > 0 ? (
                 <div
                   aria-current={isCurrent ? "step" : undefined}
                   className={stepClasses}
@@ -173,6 +192,12 @@ export function ModuleTransactionTracker({
                   icon={ChevronDown}
                   items={choiceItems}
                   label={`Choose ${step.label}`}
+                  {...(step.openChoicesOnStepClick
+                    ? {
+                        isOpen: openChoiceStepCode === step.code,
+                        onOpenChange: (isOpen: boolean) => setOpenChoiceStepCode(isOpen ? step.code : null),
+                      }
+                    : {})}
                 />
               ) : null}
               {(step.transactions?.length ?? 0) > 1 ? (

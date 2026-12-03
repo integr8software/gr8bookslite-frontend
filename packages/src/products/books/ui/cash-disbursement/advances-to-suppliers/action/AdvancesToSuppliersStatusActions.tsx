@@ -1,9 +1,7 @@
-import { Ban, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Undo2 } from "lucide-react";
 import {
   AdvancesToSuppliersStatuses,
-  canApproveAdvancesToSuppliers,
   canCancelAdvancesToSuppliers,
-  canDisapproveAdvancesToSuppliers,
   canReturnToDraftAdvancesToSuppliers,
   canUndoDisapprovalAdvancesToSuppliers,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
@@ -59,25 +57,7 @@ function createAdvancesToSuppliersStatusActionItems({
   const status = record?.status ?? AdvancesToSuppliersStatuses.Draft;
   const actions: ModuleActionMenuItem[] = [];
 
-  if (canApproveAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
-    actions.push({
-      type: "button",
-      icon: ThumbsUp,
-      label: "Approve",
-      onSelect: () => onRequestConfirmation("approve"),
-    });
-  }
-
-  if (canDisapproveAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
-    actions.push({
-      type: "button",
-      icon: ThumbsDown,
-      label: "Disapprove",
-      tone: "danger",
-      onSelect: () => onRequestConfirmation("disapprove"),
-    });
-  }
-
+  // Approve and Disapprove live in the approval audit section, which goes through the approval transaction.
   if (canReturnToDraftAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
     actions.push({
       type: "button",

@@ -23,6 +23,7 @@ import type {
   ResponsibilityCenterStoreOptions,
   ResponsibilityCenterTypeOption,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type ResponsibilityCenterStoreState = {
   centers: ResponsibilityCenter[];
@@ -130,7 +131,7 @@ export function useResponsibilityCenterStore<TSelected = ResponsibilityCenterSto
       toast.success("Responsibility center created.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not create responsibility center. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not create responsibility center. Please try again."));
     },
   });
 
@@ -144,7 +145,7 @@ export function useResponsibilityCenterStore<TSelected = ResponsibilityCenterSto
       toast.success("Responsibility center updated.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update responsibility center. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update responsibility center. Please try again."));
     },
   });
 
@@ -158,7 +159,7 @@ export function useResponsibilityCenterStore<TSelected = ResponsibilityCenterSto
       toast.success("Responsibility center status updated.");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Could not update responsibility center status. Please try again.");
+      toast.error(getApiErrorMessage(error, "Could not update responsibility center status. Please try again."));
     },
   });
 

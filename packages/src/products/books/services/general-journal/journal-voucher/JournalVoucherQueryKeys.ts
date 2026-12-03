@@ -10,8 +10,11 @@ export const JournalVoucherQueryKeys = {
   ) => ["cash-advance-workflow", "journal-source", activeCompanyId, activeBranchId, sourceKind, sourceId, sourceNo] as const,
   journalForPayment: (activeCompanyId: number | null, activeBranchId: number | null, paymentKind: string, voucherNo: string) =>
     ["cash-advance-workflow", "journal-for-payment", activeCompanyId, activeBranchId, paymentKind, voucherNo] as const,
+  /** Every Journal Voucher query of every company and branch. */
+  root: ["general-journal", "journal-voucher"] as const,
   all: (companyId?: number | null, branchUnitId?: number | null) =>
-    ["general-journal", "journal-voucher", companyId ?? "no-company", branchUnitId ?? "no-branch"] as const,
+    [...JournalVoucherQueryKeys.root, companyId ?? "no-company", branchUnitId ?? "no-branch"] as const,
+  transactionNumberPreview: (branchUnitId: number | null) => ["transaction-number-preview", "JV", branchUnitId] as const,
   lists: (companyId?: number | null, branchUnitId?: number | null) =>
     [...JournalVoucherQueryKeys.all(companyId, branchUnitId), "list"] as const,
   list: (companyId?: number | null, branchUnitId?: number | null) =>

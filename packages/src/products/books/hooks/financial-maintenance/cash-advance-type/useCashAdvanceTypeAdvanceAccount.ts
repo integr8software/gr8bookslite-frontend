@@ -15,6 +15,7 @@ import {
 import { ChartsOfAccountsQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/charts-of-accounts/ChartsOfAccountsQueryKeys";
 import type { CashAdvanceTypeDraft } from "@gr8books/frontend/products/books/types/financial-maintenance/cash-advance-type/CashAdvanceTypeTypes";
 import type { ChartAccountFormValues } from "@gr8books/frontend/products/books/types/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 /** Advance Account picker: the Cash Advance Type maps directly to a posting Chart of Accounts entry. */
 export function useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly }: {
@@ -80,7 +81,7 @@ export function useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly }
       }));
       toast.success("Account Title added.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save the account.");
+      toast.error(getApiErrorMessage(error, "Could not save the account."));
     } finally {
       setIsSaving(false);
     }

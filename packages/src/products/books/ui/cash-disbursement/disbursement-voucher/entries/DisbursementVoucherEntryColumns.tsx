@@ -1,5 +1,5 @@
 import { isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
-import { isCashAdvanceReimbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import { isCashAdvanceReimbursementEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 import { AccountingPartyFallbackValuePrefix } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { syncTaxDetailsAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -207,7 +207,7 @@ export function createDisbursementAccountingEntryColumns({
           inputId={context.fieldId}
           inputName={context.fieldName}
           value={entry.particulars ?? entry.remarks ?? ""}
-          isReadonly={isReadonly || isCashAdvanceReimbursementReference(entry.refId)}
+          isReadonly={isReadonly || isCashAdvanceReimbursementEntry(entry)}
           dialogTitle="Particulars"
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}
@@ -316,17 +316,11 @@ export function createDisbursementAccountingEntryColumns({
       id: "refId",
       width: columnWidths.refId,
       widthClassName: "w-[10rem]",
-      renderCell: (entry, _rowIndex, context) => isCashAdvanceReimbursementReference(entry.refId) ? (
+      renderCell: (entry, _rowIndex, context) => isCashAdvanceReimbursementEntry(entry) ? (
         <ModuleDataEntryReadonlyCell value={reimbursementJournalNo ? `JV:${reimbursementJournalNo}` : ""} />
       ) : (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={entry.refId ?? ""}
-          placeholder=""
-          onChange={(value) => onUpdateEntry(entry.id, "refId", value)}
-          readOnly={isReadonly || isPaymentVoucherSourceLockedEntry(entry)}
-        />
+        // Ref ID is the linked source number (derived from the line link); lines keep no typed reference text.
+        <ModuleDataEntryReadonlyCell value={entry.refId ?? ""} />
       ),
     },
     responsibilityCenterCode: {
@@ -538,6 +532,15 @@ export function createDisbursementExpenseEntryColumns({
       header: expenseColumnLabels.checkDate,
       id: "checkDate",
       width: expenseColumnWidths.checkDate,
+    },
+    // Gross Amount is computed from the entered Amount by the EWT treatment (equal under Inclusive, grossed up under Gross Up).
+    grossAmount: {
+      header: expenseColumnLabels.grossAmount,
+      id: "grossAmount",
+      preserveWidth: true,
+      width: expenseColumnWidths.grossAmount,
+      widthClassName: "w-[9rem]",
+      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.grossAmount)} />,
     },
     netAmount: {
       header: expenseColumnLabels.netAmount,

@@ -27,6 +27,7 @@ import {
   reverseGeocodeOsm,
   searchPlacesOsm,
 } from "@gr8books/frontend/shared/services/address/AddressGeocodingService";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export type AppAddressMapModalProps = {
   isOpen: boolean;
@@ -272,7 +273,7 @@ export function AppAddressMapModal({
       if (requestId !== searchRequestRef.current) return;
       console.error("Search error:", err);
       setShowDropdown(false);
-      toast.error("Failed to search location. Please check your internet connection.");
+      toast.error(getApiErrorMessage(err, "Failed to search location. Please check your internet connection."));
     } finally {
       if (requestId === searchRequestRef.current) setIsSearching(false);
     }

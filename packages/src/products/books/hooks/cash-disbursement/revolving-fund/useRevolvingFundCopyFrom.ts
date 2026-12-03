@@ -8,6 +8,7 @@ import { toRevolvingFundCopyRecord } from "@gr8books/frontend/products/books/dat
 import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
 import { fetchRevolvingFundCopyDocument, fetchRevolvingFundCopyDocuments } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundCopyFromService";
 import type { RevolvingFundActionPageState } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useRevolvingFundCopyFrom(page: RevolvingFundActionPageState) {
   const companyId = useAppStore((state) => state.activeCompanyId);
@@ -52,8 +53,8 @@ export function useRevolvingFundCopyFrom(page: RevolvingFundActionPageState) {
       const documents = await Promise.all(selected.map((document) => fetchRevolvingFundCopyDocument(document, branchUnitId)));
       page.applyCopyDocuments(documents);
       toast.success(`${documents.length} source ${documents.length === 1 ? "record" : "records"} copied.`);
-    } catch {
-      toast.error("Could not load the selected source records. Please try again.");
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not load the selected source records. Please try again."));
     } finally {
       setIsApplying(false);
     }

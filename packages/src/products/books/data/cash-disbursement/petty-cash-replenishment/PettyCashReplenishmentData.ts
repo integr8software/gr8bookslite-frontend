@@ -107,6 +107,9 @@ export function createPettyCashReplenishmentFormValues(
     const amount = formatPettyCashReplenishmentAmount(record.amount);
     return {
       transactionNo: record.transactionNo,
+      fundId: record.fundId ?? "",
+      fundCode: record.fundCode ?? "",
+      fundName: record.fundName ?? "",
       documentDate: record.documentDate,
       status: record.status,
       partyCode: record.partyCode,
@@ -144,6 +147,9 @@ export function createPettyCashReplenishmentFormValues(
     transactionNo,
     documentDate: todayDateValue(),
     status: PettyCashReplenishmentStatuses.Open,
+    fundId: "",
+    fundCode: "",
+    fundName: "",
     partyCode: "",
     partyName: "",
     responsibilityCenter: "",

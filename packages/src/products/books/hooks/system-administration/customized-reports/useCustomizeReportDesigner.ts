@@ -121,6 +121,7 @@ import {
   GetCustomizedReportLayout,
   SaveCustomizedReportLayout,
 } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportApi";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const CustomizeReportElementTypes = {
   Field: "field",
@@ -1996,7 +1997,7 @@ export function useCustomizeReportDesigner() {
         window.localStorage.setItem(getReportStorageKey(selectedReport.id, selectedReport.id === PettyCashReplenishmentReportId || selectedReport.id === SalesQuotationReportId ? activeBranchId : undefined), JSON.stringify(layout));
         toast.success(`${selectedReport.label} layout saved to the database.`);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Unable to save the report layout.");
+        toast.error(getApiErrorMessage(error, "Unable to save the report layout."));
       }
       return;
     }
@@ -2023,7 +2024,7 @@ export function useCustomizeReportDesigner() {
       try {
         await SaveCustomizedReportLayout(backendModuleCode, activeBranchId, defaultLayout);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : `Unable to reset the ${selectedReport.label} layout.`);
+        toast.error(getApiErrorMessage(error, `Unable to reset the ${selectedReport.label} layout.`));
         return;
       }
     }

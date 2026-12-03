@@ -28,9 +28,12 @@ import type {
   SalesApprovalHistoryResponseDto,
   SalesAuditTrailResponseDto,
   SalesInvoiceContainerResponseDto,
+  SalesInvoiceControllerGetNumberRegisterV1Params,
   SalesInvoiceListResponseDto,
+  SalesInvoiceNumberRegisterResponseDto,
   SaveSalesInvoiceDto,
-  SaveSalesInvoiceResponseDto
+  SaveSalesInvoiceResponseDto,
+  VoidSalesInvoiceDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/frontend/shared/services/api/OrvalApiClient';
@@ -211,6 +214,99 @@ export const useSalesInvoiceControllerCreateV1 = <TError = unknown,
       return useMutation(getSalesInvoiceControllerCreateV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary List issued and voided SI numbers for a branch, with gaps in the series
+ */
+export const salesInvoiceControllerGetNumberRegisterV1 = (
+    params: SalesInvoiceControllerGetNumberRegisterV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SalesInvoiceNumberRegisterResponseDto>(
+      {url: `/api/v1/sales/sales-invoice/number-register`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getSalesInvoiceControllerGetNumberRegisterV1QueryKey = (params?: SalesInvoiceControllerGetNumberRegisterV1Params,) => {
+    return [
+    `/api/v1/sales/sales-invoice/number-register`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSalesInvoiceControllerGetNumberRegisterV1QueryOptions = <TData = Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError = unknown>(params: SalesInvoiceControllerGetNumberRegisterV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSalesInvoiceControllerGetNumberRegisterV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>> = ({ signal }) => salesInvoiceControllerGetNumberRegisterV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SalesInvoiceControllerGetNumberRegisterV1QueryResult = NonNullable<Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>>
+export type SalesInvoiceControllerGetNumberRegisterV1QueryError = unknown
+
+
+export function useSalesInvoiceControllerGetNumberRegisterV1<TData = Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError = unknown>(
+ params: SalesInvoiceControllerGetNumberRegisterV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>,
+          TError,
+          Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSalesInvoiceControllerGetNumberRegisterV1<TData = Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError = unknown>(
+ params: SalesInvoiceControllerGetNumberRegisterV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>,
+          TError,
+          Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSalesInvoiceControllerGetNumberRegisterV1<TData = Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError = unknown>(
+ params: SalesInvoiceControllerGetNumberRegisterV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List issued and voided SI numbers for a branch, with gaps in the series
+ */
+
+export function useSalesInvoiceControllerGetNumberRegisterV1<TData = Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError = unknown>(
+ params: SalesInvoiceControllerGetNumberRegisterV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetNumberRegisterV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSalesInvoiceControllerGetNumberRegisterV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Get a sales invoice by ID
  */
 export const salesInvoiceControllerFindOneV1 = (
@@ -610,4 +706,68 @@ export const useSalesInvoiceControllerUpdateStatusV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getSalesInvoiceControllerUpdateStatusV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Void an issued sales invoice with a reason
+ */
+export const salesInvoiceControllerVoidInvoiceV1 = (
+    id: string,
+    voidSalesInvoiceDto: VoidSalesInvoiceDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveSalesInvoiceResponseDto>(
+      {url: `/api/v1/sales/sales-invoice/${id}/void`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: voidSalesInvoiceDto, signal
+    },
+      options);
+    }
+
+
+
+export const getSalesInvoiceControllerVoidInvoiceV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof salesInvoiceControllerVoidInvoiceV1>>, TError,{id: string;data: VoidSalesInvoiceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof salesInvoiceControllerVoidInvoiceV1>>, TError,{id: string;data: VoidSalesInvoiceDto}, TContext> => {
+
+const mutationKey = ['salesInvoiceControllerVoidInvoiceV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof salesInvoiceControllerVoidInvoiceV1>>, {id: string;data: VoidSalesInvoiceDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  salesInvoiceControllerVoidInvoiceV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SalesInvoiceControllerVoidInvoiceV1MutationResult = NonNullable<Awaited<ReturnType<typeof salesInvoiceControllerVoidInvoiceV1>>>
+    export type SalesInvoiceControllerVoidInvoiceV1MutationBody = VoidSalesInvoiceDto
+    export type SalesInvoiceControllerVoidInvoiceV1MutationError = unknown
+
+    /**
+ * @summary Void an issued sales invoice with a reason
+ */
+export const useSalesInvoiceControllerVoidInvoiceV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof salesInvoiceControllerVoidInvoiceV1>>, TError,{id: string;data: VoidSalesInvoiceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof salesInvoiceControllerVoidInvoiceV1>>,
+        TError,
+        {id: string;data: VoidSalesInvoiceDto},
+        TContext
+      > => {
+      return useMutation(getSalesInvoiceControllerVoidInvoiceV1MutationOptions(options), queryClient);
     }

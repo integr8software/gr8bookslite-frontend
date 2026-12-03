@@ -124,7 +124,7 @@ export function createPettyCashVoucherCustomizedPdfBlob(
   return RenderCustomizeReportPdf({
     template: getTemplate(layout),
     data: getReportData(values, layout, company, record, signatories),
-    fileName: `PCV-${values.transactionNo || record?.transactionNo || "preview"}`,
+    fileName: values.transactionNo || record?.transactionNo || "PCV-preview",
     page: { format: page.format, height: page.height, landscape: page.orientation === "landscape", width: page.width },
   });
 }

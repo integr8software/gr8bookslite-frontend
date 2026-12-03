@@ -25,6 +25,7 @@ export function DisbursementVoucherDetailsFields({
   errors,
   isExchangeRateLoading,
   isReadonly,
+  isTransactionNumberReadonly,
   onOpenPartyNameDrawer,
   onOpenPaymentTypeDrawer,
   onOpenProjectNameDrawer,
@@ -194,15 +195,15 @@ export function DisbursementVoucherDetailsFields({
       >
         {bankInformation ?? (
           <div className="transaction-form-columns grid min-w-0 content-start gap-2.5">
-            <div className="[&_input]:!bg-darknavy/[0.025]">
+            <div className={isTransactionNumberReadonly ? "[&_input]:!bg-darknavy/[0.025]" : undefined}>
               <TransactionTextField
                 compact
                 value={values.voucherNo}
-                isReadonly
+                isReadonly={isTransactionNumberReadonly}
                 isRequired
                 label="DV No."
                 error={errors.voucherNo}
-                onValueChange={() => undefined}
+                onValueChange={(value) => onUpdateField("voucherNo", value)}
               />
             </div>
             <div className={isReadonly ? "[&_input]:!bg-darknavy/[0.025]" : undefined}>

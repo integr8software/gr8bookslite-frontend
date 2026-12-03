@@ -281,8 +281,8 @@ export function useSalesQuotationActionPage() {
         router.push(`${SalesQuotationHref}/view/${nextRequest.id}`);
       }
       return nextRequest;
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Could not save the sales quotation. Please try again."));
+    } catch (caughtError) {
+      toast.error(getApiErrorMessage(caughtError, "Could not save the sales quotation. Please try again."));
       return undefined;
     } finally {
       isSubmittingRef.current = false;

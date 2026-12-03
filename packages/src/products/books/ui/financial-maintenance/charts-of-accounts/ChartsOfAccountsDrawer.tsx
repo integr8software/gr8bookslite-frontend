@@ -34,7 +34,7 @@ import { Button } from "@gr8books/frontend/products/books/ui/financial-maintenan
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { getModuleSavePendingLabel } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { AnimatedPendingLabel, AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
-import { getErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function ChartsOfAccountsDrawer({
   account,
@@ -149,7 +149,7 @@ function DrawerPanel({
           ...current,
           accountNumber: "",
         }));
-        setAccountCodeError(getErrorMessage(error, "Could not generate the next account code."));
+        setAccountCodeError(getApiErrorMessage(error, "Could not generate the next account code."));
       })
       .finally(() => {
         if (isCurrent) {

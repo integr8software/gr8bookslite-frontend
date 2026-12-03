@@ -22,14 +22,12 @@ import type {
   VehicleTypeStatistics,
   VehicleTypeStatus,
 } from "@gr8books/frontend/products/books/types/delivery-vehicle-management/vehicle-types/VehicleTypesTypes";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const EmptyPermissions: VehicleTypePermissions = { canView: false, canCreate: false, canUpdate: false, canExport: false };
 const ReservedRolePermissions: VehicleTypePermissions = { canView: true, canCreate: true, canUpdate: true, canExport: true };
 const EmptyStatistics: VehicleTypeStatistics = { totalVehicleTypes: 0, activeVehicleTypes: 0, inactiveVehicleTypes: 0 };
 
-function getErrorMessage(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
 
 export function useVehicleTypesStore() {
   const queryClient = useQueryClient();
@@ -50,7 +48,7 @@ export function useVehicleTypesStore() {
       invalidate();
       toast.success("Vehicle type created successfully.");
     },
-    onError: (error) => toast.error(getErrorMessage(error, "Could not create vehicle type. Please try again.")),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not create vehicle type. Please try again.")),
   });
   const updateMutation = useMutation({
     mutationFn: ({ id, values }: { id: string; values: VehicleTypeFormValues }) => updateVehicleType(id, values),
@@ -58,7 +56,7 @@ export function useVehicleTypesStore() {
       invalidate();
       toast.success("Vehicle type updated successfully.");
     },
-    onError: (error) => toast.error(getErrorMessage(error, "Could not update vehicle type. Please try again.")),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not update vehicle type. Please try again.")),
   });
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: VehicleTypeStatus }) => updateVehicleTypeStatus(id, status),
@@ -66,7 +64,7 @@ export function useVehicleTypesStore() {
       invalidate();
       toast.success(`Vehicle type ${saved.status === "Active" ? "activated" : "deactivated"} successfully.`);
     },
-    onError: (error) => toast.error(getErrorMessage(error, "Could not change vehicle type status. Please try again.")),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not change vehicle type status. Please try again.")),
   });
 
   return useMemo(() => {

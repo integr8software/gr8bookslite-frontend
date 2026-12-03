@@ -32,6 +32,8 @@ import type {
   PettyCashVoucherControllerRecordViewV1Params,
   PettyCashVoucherListResponseDto,
   PettyCashVoucherResponseDto,
+  ReleaseFundVoucherDto,
+  UndoFundVoucherReleaseDto,
   UpdatePettyCashVoucherDto,
   UpdatePettyCashVoucherStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -842,6 +844,134 @@ export const usePettyCashVoucherControllerRemoveV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getPettyCashVoucherControllerRemoveV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Release Cash: the custodian hands out the cash of an approved Petty Cash Voucher
+ */
+export const pettyCashVoucherControllerReleaseV1 = (
+    id: string,
+    releaseFundVoucherDto: ReleaseFundVoucherDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<PettyCashVoucherResponseDto>(
+      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}/release`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: releaseFundVoucherDto, signal
+    },
+      options);
+    }
+
+
+
+export const getPettyCashVoucherControllerReleaseV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerReleaseV1>>, TError,{id: string;data: ReleaseFundVoucherDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerReleaseV1>>, TError,{id: string;data: ReleaseFundVoucherDto}, TContext> => {
+
+const mutationKey = ['pettyCashVoucherControllerReleaseV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pettyCashVoucherControllerReleaseV1>>, {id: string;data: ReleaseFundVoucherDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  pettyCashVoucherControllerReleaseV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PettyCashVoucherControllerReleaseV1MutationResult = NonNullable<Awaited<ReturnType<typeof pettyCashVoucherControllerReleaseV1>>>
+    export type PettyCashVoucherControllerReleaseV1MutationBody = ReleaseFundVoucherDto
+    export type PettyCashVoucherControllerReleaseV1MutationError = unknown
+
+    /**
+ * @summary Release Cash: the custodian hands out the cash of an approved Petty Cash Voucher
+ */
+export const usePettyCashVoucherControllerReleaseV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerReleaseV1>>, TError,{id: string;data: ReleaseFundVoucherDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pettyCashVoucherControllerReleaseV1>>,
+        TError,
+        {id: string;data: ReleaseFundVoucherDto},
+        TContext
+      > => {
+      return useMutation(getPettyCashVoucherControllerReleaseV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Undo a Release Cash entered by mistake (blocked once replenished)
+ */
+export const pettyCashVoucherControllerUndoReleaseV1 = (
+    id: string,
+    undoFundVoucherReleaseDto: UndoFundVoucherReleaseDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<PettyCashVoucherResponseDto>(
+      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}/release/undo`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: undoFundVoucherReleaseDto, signal
+    },
+      options);
+    }
+
+
+
+export const getPettyCashVoucherControllerUndoReleaseV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerUndoReleaseV1>>, TError,{id: string;data: UndoFundVoucherReleaseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerUndoReleaseV1>>, TError,{id: string;data: UndoFundVoucherReleaseDto}, TContext> => {
+
+const mutationKey = ['pettyCashVoucherControllerUndoReleaseV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pettyCashVoucherControllerUndoReleaseV1>>, {id: string;data: UndoFundVoucherReleaseDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  pettyCashVoucherControllerUndoReleaseV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PettyCashVoucherControllerUndoReleaseV1MutationResult = NonNullable<Awaited<ReturnType<typeof pettyCashVoucherControllerUndoReleaseV1>>>
+    export type PettyCashVoucherControllerUndoReleaseV1MutationBody = UndoFundVoucherReleaseDto
+    export type PettyCashVoucherControllerUndoReleaseV1MutationError = unknown
+
+    /**
+ * @summary Undo a Release Cash entered by mistake (blocked once replenished)
+ */
+export const usePettyCashVoucherControllerUndoReleaseV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerUndoReleaseV1>>, TError,{id: string;data: UndoFundVoucherReleaseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pettyCashVoucherControllerUndoReleaseV1>>,
+        TError,
+        {id: string;data: UndoFundVoucherReleaseDto},
+        TContext
+      > => {
+      return useMutation(getPettyCashVoucherControllerUndoReleaseV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Update status of a Petty Cash Voucher

@@ -12,6 +12,7 @@ import {
   loadPettyCashReplenishmentLayout,
   openPettyCashReplenishmentCustomizedPdf,
 } from "@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/reports/PettyCashReplenishmentCustomizedReport";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function PettyCashReplenishmentReportPreview({
   isOpen,
@@ -36,7 +37,7 @@ export function PettyCashReplenishmentReportPreview({
       .then((nextLayout) => {
         if (!cancelled) setLayout(nextLayout);
       })
-      .catch((error) => toast.error(error instanceof Error ? error.message : "Unable to load the PCR report layout."));
+      .catch((error) => toast.error(getApiErrorMessage(error, "Unable to load the PCR report layout.")));
     return () => {
       cancelled = true;
     };
@@ -52,7 +53,7 @@ export function PettyCashReplenishmentReportPreview({
     try {
       await openPettyCashReplenishmentCustomizedPdf(page.values, layout, company, signatories);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to generate the PCR report PDF.");
+      toast.error(getApiErrorMessage(error, "Unable to generate the PCR report PDF."));
     }
   }
 

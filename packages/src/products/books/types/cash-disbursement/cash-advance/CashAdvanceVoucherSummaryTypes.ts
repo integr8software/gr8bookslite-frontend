@@ -1,9 +1,11 @@
+import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 import type { useCashAdvanceProcessTracker } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-advance/useCashAdvanceProcessTracker";
 
 export type CashAdvanceProcessState = ReturnType<typeof useCashAdvanceProcessTracker>;
 
 export type CashAdvanceVoucherSummaryEntry = {
-  cashAdvanceDetailId?: string;
+  source?: PaymentVoucherLineSource;
+  copiedFrom?: "Cash Advance" | "Cash Advance Reimbursement";
   refId?: string;
   debit: number;
   credit: number;

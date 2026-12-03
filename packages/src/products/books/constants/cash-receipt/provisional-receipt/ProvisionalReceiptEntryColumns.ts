@@ -38,7 +38,7 @@ export const ProvisionalReceiptCollectionDefaultVisibleColumnIds = [
 export const ProvisionalReceiptCollectionColumnLabels: Record<ProvisionalReceiptCollectionColumnId, string> = {
   collectionType: "Collection Type",
   grossReceipt: "Gross Amount",
-  netOfVat: "Net of VAT",
+  netOfVat: "Net of Value Added Tax",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   vatAmount: "VAT Amount",

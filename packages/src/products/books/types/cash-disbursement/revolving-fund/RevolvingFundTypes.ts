@@ -8,7 +8,7 @@ import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes"
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 
-export type RevolvingFundStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
+export type RevolvingFundStatus = "Draft" | "For Approval" | "Approved" | "Disapproved" | "Cancelled" | "Closed";
 export type RevolvingFundFormStatus = "Open" | RevolvingFundStatus;
 export type RevolvingFundActionMode = "add" | "edit" | "view";
 export type RevolvingFundActionTab = "details" | "attachments";
@@ -29,6 +29,8 @@ export type RevolvingFundActionPageState = ReturnType<typeof useRevolvingFundAct
 
 export type RevolvingFundActionHeaderProps = {
   canDecideApproval?: boolean;
+  /** Replenishment that already includes this voucher (blocks Undo Release). */
+  replenishmentNo?: string | null;
   copyFromRecords?: AppCopyFromRecord[];
   isCopyFromApplying?: boolean;
   isCopyFromLoading?: boolean;
@@ -187,10 +189,15 @@ export type RevolvingFundItem = {
 
 export type RevolvingFundItemColumnId = Exclude<
   keyof RevolvingFundItem,
-  "id" | "copyFromReference" | "partyId" | "disbursementTypeId" | "grossAmount" | "accountCode" | "accountTitle" | "vatTypeId" | "ewtTaxId"
+  "id" | "copyFromReference" | "partyId" | "disbursementTypeId" | "accountCode" | "accountTitle" | "vatTypeId" | "ewtTaxId"
 >;
 
 export type RevolvingFundFormValues = {
+  /** Fund the voucher is paid from (decision 2026-11-28); the custodian comes from the fund. */
+  fundId: string;
+  fundCode: string;
+  fundName: string;
+  custodianName: string;
   transactionNo: string;
   documentDate: string;
   status: RevolvingFundFormStatus;
@@ -227,6 +234,19 @@ export type RevolvingFundAccountingColumnId = Exclude<keyof RevolvingFundAccount
 
 export type RevolvingFundRecord = {
   id: string;
+  fundId?: string;
+  fundCode?: string;
+  fundName?: string;
+  custodianName?: string;
+  /** Release Cash: when the custodian handed out the cash. Only released vouchers reduce the fund. */
+  releasedAt?: string | null;
+  /** Fund opening voucher (decision 2026-12-01): APP_VOUCHER adopted, EXTERNAL historical; never released again. */
+  openingSource?: string | null;
+  externalReferenceNo?: string | null;
+  /** Fund accounting method (decision 2026-12-01): FLUCTUATING posts the journal on Release Cash. */
+  fundAccountingMethod?: string | null;
+  releaseJournal?: { jeno: string; status: string } | null;
+  closedAt?: string | null;
   transactionNo: string;
   documentDate: string;
   partyCode: string;

@@ -17,7 +17,7 @@ import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sale
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { useBillingMaintenanceOptions } from "@gr8books/frontend/products/books/hooks/sales/shared/useBillingMaintenanceOptions";
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
@@ -56,6 +56,7 @@ import { ReceiptText } from "lucide-react";
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
 import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function SalesInvoiceFormPage() {
   const params = useParams<{ recordId?: string }>();
@@ -339,8 +340,8 @@ export function SalesInvoiceFormPage() {
           formValues: invoiceForm.values,
           status: invoiceForm.values.status,
         }, linkedCollectionReceipt);
-      } catch {
-        toast.error("Could not update the linked Collection Receipt from this Sales Invoice.");
+      } catch (caughtError) {
+        toast.error(getApiErrorMessage(caughtError, "Could not update the linked Collection Receipt from this Sales Invoice."));
         return;
       }
       if (linkedCollectionReceipt?.status === CollectionReceiptStatuses.Draft) refreshCollectionReceipts();

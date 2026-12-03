@@ -28,6 +28,7 @@ import type {
 	MasterSystemOption,
 } from "@gr8books/frontend/platform/types/master/default-roles/MasterDefaultRoleTypes";
 import { validateMasterDefaultRoleForm } from "@gr8books/frontend/platform/validations/master/default-roles/MasterDefaultRoleValidation";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const InitialFormValues: MasterDefaultRoleFormValues = {
 	name: "",
@@ -257,7 +258,7 @@ export function useMasterDefaultRoleFormPage({
 			}
 			router.push(MasterDefaultRolesHref);
 		} catch (err) {
-			const msg = err instanceof Error ? err.message : "Failed to save default role.";
+			const msg = getApiErrorMessage(err, "Failed to save default role.");
 			toast.error(msg);
 		} finally {
 			setIsSaving(false);

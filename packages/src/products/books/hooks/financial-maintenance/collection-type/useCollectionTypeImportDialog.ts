@@ -33,6 +33,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-maintenance/collection-type/CollectionTypeTypes";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useCollectionTypeImportDialog({
   existingCollectionTypes,
@@ -132,7 +133,7 @@ export function useCollectionTypeImportDialog({
       if (rows.length === 0) throw new Error("No collection type rows were found.");
       appendRows(rows);
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Could not read the imported collection types.");
+      setImportError(getApiErrorMessage(error, "Could not read the imported collection types."));
     } finally {
       setIsParsing(false);
     }
@@ -309,7 +310,7 @@ export function useCollectionTypeImportDialog({
       setImportMode("all-rows");
       if (nextRows.length === 0) onClose();
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Collection types could not be imported.");
+      setImportError(getApiErrorMessage(error, "Collection types could not be imported."));
       releaseLock();
     } finally {
       setProgress(null);

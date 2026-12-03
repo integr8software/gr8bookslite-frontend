@@ -1,5 +1,6 @@
 "use client";
 
+import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentService";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import {
   getCoreRowModel,
@@ -79,6 +80,8 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
     void queryClient.invalidateQueries({
       queryKey: CashVoucherQueryKeys.all,
     });
+    // Voucher status changes close or reopen the Requests for Payment they pay.
+    void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
@@ -131,7 +134,7 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
         amount: getCashVoucherDisplayAmount(voucher, voucher.amount),
         currency: voucher.currency,
         exchangeRate: voucher.exchangeRate ?? "1.00",
-        paymentMethod: "Cash",
+        paymentMethod: voucher.paymentMethod,
         disbursementType: voucher.disbursementType || "Vendor Payment",
         status: voucher.status,
         costCenter: voucher.costCenter || "",

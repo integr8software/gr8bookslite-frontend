@@ -17,10 +17,11 @@ type RevolvingFundConfirmationOptions = {
   };
 };
 
-export function useRevolvingFundConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page }: RevolvingFundConfirmationOptions) {
+export function useRevolvingFundConfirmation({ approvalActions, approvalTransaction, page }: RevolvingFundConfirmationOptions) {
   async function execute(action: RevolvingFundConfirmationAction, remarks = "") {
     if (action === "save") {
-      const targetStatus = hasApprovalSetup ? RevolvingFundStatuses.ForApproval : RevolvingFundStatuses.Saved;
+      // The backend decides For Approval or Approved from the approval rule matching the amount.
+      const targetStatus = RevolvingFundStatuses.ForApproval;
       return page.save(targetStatus);
     }
     if (action === "draft") return page.save(RevolvingFundStatuses.Draft);
@@ -46,7 +47,7 @@ function getRevolvingFundConfirmationStatus(action: RevolvingFundConfirmationAct
     case "returnDraft":
       return RevolvingFundStatuses.Draft;
     case "uncancel":
-      return RevolvingFundStatuses.Saved;
+      return RevolvingFundStatuses.Draft;
     case "cancel":
       return RevolvingFundStatuses.Cancelled;
     default:

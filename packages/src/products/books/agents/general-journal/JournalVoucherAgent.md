@@ -129,3 +129,7 @@ Opening Add JV with a CV/DV source starts a fresh form and disables autosave rec
 VAT Type and ATC selections resolve stored IDs, source keys and unambiguous legacy codes to current dropdown option values. Saved selections remain visible while party options load or when a historical tax is unavailable. Do not infer a tax identity from a percentage or amount. Backend detail mapping uses the tax foreign-key identity before falling back to stored snapshots. Clearing Party Name still clears the tax defaults and WHT treatment.
 
 Regression verification can exercise the actual useModuleDraft hook with mocked storage and JV's draft policy, along with the existing tax data helpers, without restoring the removed JournalVoucherData.test.ts file. Live browser verification requires browser control enabled in Work settings.
+
+## Fund and Count Sheet links (2026-11-28)
+
+Fund Return (OR/AR/CR) and Count Sheet Settlement (OR/AR/CR/JV) reuse the existing Copy From dialogs. Preserve fund/Count Sheet IDs through draft, save, reload and edit; do not infer them from reference text. Fund and Count Sheet sources cannot be mixed with other transaction sources. Copy amounts account for live linked documents and are revalidated by the backend under the fund lock. Posting and cancellation refresh the fund and Count Sheet caches. See `packages/src/products/books/agents/financial-maintenance/fund-maintenance/README.md`.

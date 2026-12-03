@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import toast from "react-hot-toast";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -23,10 +24,12 @@ import {
 import {
   formatWorkspaceBillingCurrency,
   formatWorkspaceBillingDate,
+  formatWorkspaceBillingExactAmount,
   formatWorkspaceBillingRecordCategory,
 } from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingSubscriptionData";
 import { useWorkspaceBillingSubscriptionPage } from "@gr8books/frontend/platform/hooks/workspace/billing-and-subscription/useWorkspaceBillingSubscriptionPage";
 import type {
+  WorkspaceBillingAddOnCancellationTarget,
   WorkspaceBillingCompanyAccount,
   WorkspaceBillingCompanyTab,
   WorkspaceBillingInvoiceRecord,
@@ -35,6 +38,7 @@ import type {
   WorkspaceBillingRecordStatus,
 } from "@gr8books/frontend/platform/types/workspace/billing-and-subscription/WorkspaceBillingSubscriptionTypes";
 import { BillingMethodSelector } from "@gr8books/frontend/platform/ui/billing/BillingMethodSelector";
+import { WorkspaceBillingAddOnCancellationCard } from "@gr8books/frontend/platform/ui/workspace/billing-and-subscription/WorkspaceBillingAddOnCancellationCard";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -47,6 +51,7 @@ import {
   ModuleTableToolbar,
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import {
   BillingPaymentCardForm,
   EmptyTableRow,
@@ -123,7 +128,10 @@ export function WorkspaceBillingSubscriptionCompanyPage({ companyId }: { company
         selectedBillingMode={page.getSelectedBillingMode(account.id)}
         selectedPaymentMethod={selectedPaymentMethod}
         payments={page.getFilteredPayments(account.id)}
+        addOnPendingKeys={page.pendingAddOnKeys}
+        onCancelAddOn={(target, name) => page.cancelAddOn(account.id, target, name)}
         onCancelSubscription={() => page.cancelSubscription(account.id)}
+        onUndoAddOn={(target, name) => page.undoAddOnCancellation(account.id, target, name)}
         onPayNow={(options) => page.payCompany(account.id, options)}
         onPayAddOns={() => page.payCompanyAddOns(account.id)}
         onReactivateSubscription={() => page.reactivateSubscription(account.id)}
@@ -149,7 +157,14 @@ type PaymentExecutionOptions = {
   newCardValues?: BillingPaymentFormValues;
 };
 
-type ExpandedCompanyBillingProps = {
+
+type AddOnCancellationHandlers = {
+  addOnPendingKeys: ReadonlySet<string>;
+  onCancelAddOn: (target: WorkspaceBillingAddOnCancellationTarget, name: string) => Promise<void>;
+  onUndoAddOn: (target: WorkspaceBillingAddOnCancellationTarget, name: string) => Promise<void>;
+};
+
+type ExpandedCompanyBillingProps = AddOnCancellationHandlers & {
   activeTab: WorkspaceBillingCompanyTab;
   account: WorkspaceBillingCompanyAccount;
   invoices: WorkspaceBillingInvoiceRecord[];
@@ -180,6 +195,9 @@ type ExpandedCompanyBillingProps = {
 };
 
 export function ExpandedCompanyBilling({
+  addOnPendingKeys,
+  onCancelAddOn,
+  onUndoAddOn,
   activeTab,
   account,
   invoices,
@@ -263,6 +281,9 @@ export function ExpandedCompanyBilling({
       {activeTab === "subscription" ? (
         <CompanySubscriptionTab
           account={account}
+          addOnPendingKeys={addOnPendingKeys}
+          onCancelAddOn={onCancelAddOn}
+          onUndoAddOn={onUndoAddOn}
           isCancelled={isCancelled}
           paymentMethods={paymentMethods}
           selectedBillingMode={selectedBillingMode}
@@ -513,7 +534,6 @@ export function CompanyInvoicesTab({
               <th className="px-4 py-3">Issued Date</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Amount</th>
-              <th className="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-darknavy/10">
@@ -600,6 +620,12 @@ export function CompanyPaymentsTab({
                 <span className="text-xs font-semibold uppercase tracking-[0.08em] text-darknavy/45">Amount</span>
                 <span className="font-semibold text-darknavy">{formatWorkspaceBillingCurrency(payment.amount)}</span>
               </div>
+              {payment.refundedAmount > 0 ? (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold uppercase tracking-[0.08em] text-darknavy/45">Refunded</span>
+                  <span className="font-semibold text-darknavy">₱{formatWorkspaceBillingExactAmount(payment.refundedAmount)}</span>
+                </div>
+              ) : null}
             </article>
           ))
         ) : (
@@ -617,6 +643,8 @@ export function CompanyPaymentsTab({
               <th className="px-4 py-3">Payment Method</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Amount</th>
+              <th className="px-4 py-3 text-right">Refunded</th>
+              <th className="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-darknavy/10">
@@ -631,10 +659,13 @@ export function CompanyPaymentsTab({
                     <ModuleStatusBadge status={payment.status} />
                   </td>
                   <td className="px-4 py-3 text-right font-semibold text-darknavy">{formatWorkspaceBillingCurrency(payment.amount)}</td>
+                  <td className="px-4 py-3 text-right text-darknavy/65">
+                    {payment.refundedAmount > 0 ? `₱${formatWorkspaceBillingExactAmount(payment.refundedAmount)}` : ""}
+                  </td>
                 </tr>
               ))
             ) : (
-              <EmptyTableRow colSpan={6} message="No payments yet." />
+              <EmptyTableRow colSpan={7} message="No payments yet." />
             )}
           </tbody>
         </table>
@@ -645,6 +676,9 @@ export function CompanyPaymentsTab({
 
 export function CompanySubscriptionTab({
   account,
+  addOnPendingKeys,
+  onCancelAddOn,
+  onUndoAddOn,
   isCancelled,
   paymentMethods,
   selectedBillingMode,
@@ -655,7 +689,7 @@ export function CompanySubscriptionTab({
   onRenewSubscription,
   onSaveBillingMethod,
   onUnlinkPaymentMethod,
-}: {
+}: AddOnCancellationHandlers & {
   account: WorkspaceBillingCompanyAccount;
   isCancelled: boolean;
   paymentMethods: WorkspaceBillingPaymentMethodRecord[];
@@ -981,6 +1015,14 @@ export function CompanySubscriptionTab({
               </div>
             </section>
           ) : null}
+
+          <WorkspaceBillingAddOnCancellationCard
+            account={account}
+            isReadOnly={isCancelled}
+            pendingKeys={addOnPendingKeys}
+            onCancel={onCancelAddOn}
+            onUndo={onUndoAddOn}
+          />
 
           {/* 3. Cancel Subscription Section */}
           {!isExpired ? (

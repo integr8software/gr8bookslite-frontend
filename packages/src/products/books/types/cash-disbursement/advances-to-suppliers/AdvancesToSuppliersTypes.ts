@@ -38,6 +38,8 @@ export type AdvancesToSuppliersFormValues = {
   currency: string;
   exchangeRate: string;
   poReference: string;
+  /** Purchase Order copied by Copy From. */
+  purchaseOrderId?: string;
   totalPoAmount: string;
   advancePaymentType: AdvancesToSuppliersPaymentType;
   advancePaymentPercentage: string;
@@ -65,6 +67,7 @@ export type AdvancesToSuppliersRecord = {
   currency?: string;
   exchangeRate?: string;
   poReference: string;
+  purchaseOrderId?: string;
   totalPoAmount: number;
   advancePaymentType?: AdvancesToSuppliersPaymentType;
   advancePaymentPercentage: number;

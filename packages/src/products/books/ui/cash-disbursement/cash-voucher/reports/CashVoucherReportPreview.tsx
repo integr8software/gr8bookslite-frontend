@@ -1,4 +1,5 @@
 "use client";
+import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/PaymentVoucherSource";
 
 import { formatCurrency } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherData";
 import { getCashVoucherPurchaseRequestReference } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherReferenceData";
@@ -98,7 +99,7 @@ function CashVoucherReportDocument({ values }: { values: CashVoucherFormValues }
       <div className="mb-3 grid grid-cols-2 gap-3">
         <DetailsPanel title="PAYEE INFORMATION" rows={[
           ["Payee", values.partyName],
-          ["Reference Module", values.referenceModule],
+          ["Reference Module", getPaymentVoucherSourceModuleLabel(values.sourceModule)],
           ["Invoice Ref.", values.invoiceReferenceNo],
           ["Cost Center", values.costCenter || values.projectName],
         ]} />

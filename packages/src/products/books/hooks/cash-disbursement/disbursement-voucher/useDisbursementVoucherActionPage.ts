@@ -7,7 +7,7 @@ import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/book
 import { applyDisbursementVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAssistantPrefillData";
 import { createDisbursementVoucherAssistantExpenseLines } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAssistantPrefillData";
 
-import { isCashAdvanceReleaseEntry, isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
+import { isAmountEditableSourceEntry, isCashAdvanceReleaseEntry, isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -17,6 +17,7 @@ import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financia
 import {
   buildFundPaymentCopyFromRecords,
   findFundPaymentCandidate,
+  FundPaymentCopyPrefix,
   getFundSourcePurpose,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/FundPaymentCopyFromData";
 import type { FundReference } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
@@ -194,6 +195,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   // Process flow hand-off from a Request for Payment (`?sourceRfpId=&sourceRfpNo=`).
   const sourceRfpId = searchParams.get("sourceRfpId") ?? "";
   const sourcePcrId = searchParams.get("sourcePcrId") ?? "";
+  // Fund establishment/increase opened from the AI Assistant: Copy From Fund preselected.
+  const sourceFundId = searchParams.get("sourceFundId") ?? "";
   const sourcePcrNo = searchParams.get("sourcePcrNo") ?? (searchParams.get("assistantSourceCode") === "PCR" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
   const sourceRfrNo = searchParams.get("sourceRfrNo") ?? (searchParams.get("assistantSourceCode") === "RFR" ? searchParams.get("assistantSourceNo") ?? "" : "");
@@ -210,6 +213,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const autoCopiedApvIdRef = useRef<string | null>(null);
   const autoCopiedRfpIdRef = useRef<string | null>(null);
   const autoCopiedPcrIdRef = useRef<string | null>(null);
+  const autoCopiedFundIdRef = useRef<string | null>(null);
   const autoCopiedRfrIdRef = useRef<string | null>(null);
   const autoCopiedCaNoRef = useRef<string | null>(null);
   const { transactions, vouchers, isLoading: isVoucherListLoading } = useDisbursementVoucherStore();
@@ -475,7 +479,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     [journalVoucherCopyFromCandidatesQuery.data],
   );
   // Copy From Fund: a Pending fund is established, an Active fund increased (decision 2026-11-28).
-  const { funds: fundPaymentCandidates } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], branchUnitId: activeBranchId }, mode !== DisbursementVoucherActionModes.View);
+  const { funds: fundPaymentCandidates, isLoading: isFundPaymentCandidatesLoading } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], branchUnitId: activeBranchId }, mode !== DisbursementVoucherActionModes.View);
   const copyFromRecords = useMemo(
     () => [
       ...buildPaymentVoucherCopyFromRecords({
@@ -549,7 +553,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   // persist a draft: the copied data would otherwise be restored on a later plain "Add" after the
   // source was settled elsewhere.
   const isSourceDrivenAdd = mode === DisbursementVoucherActionModes.Add && Boolean(assistantPrefill || (
-    sourceApvId || sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo || sourceRfpId ||
+    sourceApvId || sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo || sourceRfpId || sourceFundId ||
     sourcePurchaseOrderId || sourcePurchaseRequestId
   ));
   const draft = useModuleDraft({
@@ -654,7 +658,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           ? "Cash Advance"
           : existingVoucher.cashAdvanceReimbursementId && Number(d.debit || 0) > 0
             ? "Cash Advance Reimbursement"
-            : undefined,
+            : existingVoucher.fundId && Number(d.debit || 0) > 0
+              ? "Fund"
+              : undefined,
         checkDate: (d.checkDate as string) || "",
         checkNo: (d.checkNo as string) || "",
         checkStatus: (d.checkStatus as string) || "",
@@ -1260,8 +1266,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       updates = {
         ...(updates.particulars !== undefined ? { particulars: updates.particulars } : {}),
         ...(updates.remarks !== undefined ? { remarks: updates.remarks } : {}),
-        // Copied Cash Advance release/reimbursement rows: Amount is editable too.
-        ...(isCashAdvanceSettlementEntry(sourceEntry) ? {
+        // Copied Cash Advance release/reimbursement and Fund rows: Amount is editable too.
+        ...(isAmountEditableSourceEntry(sourceEntry) ? {
           debit: updates.debit ?? sourceEntry.debit,
           credit: updates.credit ?? sourceEntry.credit,
           taxDetails: updates.taxDetails ?? sourceEntry.taxDetails,
@@ -1925,6 +1931,16 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     reimbursementCandidatesQuery.isFetchedAfterMount, reimbursementCandidatesQuery.isFetching, reimbursementCandidates, paymentTypeStore.isLoading, handleCopyFrom]);
 
   useEffect(() => {
+    if (mode !== DisbursementVoucherActionModes.Add || !sourceFundId || isFundPaymentCandidatesLoading || autoCopiedFundIdRef.current === sourceFundId) return;
+    autoCopiedFundIdRef.current = sourceFundId;
+    if (!fundPaymentCandidates.some((fund) => fund.id === sourceFundId)) {
+      toast.error("This fund can no longer be funded through a Disbursement Voucher.");
+      return;
+    }
+    handleCopyFrom([`${FundPaymentCopyPrefix}:${sourceFundId}`]);
+  }, [mode, sourceFundId, isFundPaymentCandidatesLoading, fundPaymentCandidates, handleCopyFrom]);
+
+  useEffect(() => {
     if (mode !== DisbursementVoucherActionModes.Add || !(sourcePcrId || sourcePcrNo) || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
     const source = pcrCopyFromCandidates.find((candidate) => sourcePcrId ? candidate.id === sourcePcrId : candidate.transactionNo.toLowerCase() === sourcePcrNo.toLowerCase());
     const sourceKey = sourcePcrId || sourcePcrNo;
@@ -2583,15 +2599,20 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const purpose = getFundSourcePurpose(fund);
     const particulars = `${purpose === "ESTABLISHMENT" ? "Establishment" : "Increase"} of ${fund.fundName}`;
     const entry = createBlankDisbursementLineEntry({
+      // The row carries the Fund Account Title: only Amount and Particulars stay editable.
+      copiedFrom: "Fund",
       accountCode: fund.fundAccount.code, accountName: fund.fundAccount.title,
       credit: 0, debit: 0, particulars, partyCode: fund.custodian.code, partyName: fund.custodian.name,
-      refId: fund.fundCode, remarks: particulars, responsibilityCenter: fund.responsibilityCenter.name, status: BalancedEntryStatus,
+      refId: fund.fundCode, remarks: particulars, responsibilityCenter: fund.responsibilityCenter.name, responsibilityCenterId: fund.responsibilityCenter.id, status: BalancedEntryStatus,
       taxDetails: { ...createTaxDetails(0, "0%"), refId: fund.fundCode }, taxRate: "0%", vatType: "",
     });
     setValues((current) => ({
       ...current, lineEntries: createAutomaticEntriesForPayment([entry], { paymentMethod: current.paymentMethod }),
       currency: fund.currencyCode, partyCode: fund.custodian.code, partyName: fund.custodian.name,
       sourceModule: "FUND", fundId: fund.id, fundSourcePurpose: purpose, remarks: particulars,
+      projectCode: current.projectCode || fund.project?.code || "",
+      projectName: current.projectName || fund.project?.name || "",
+      costCenter: current.projectCode || fund.project?.code || current.costCenter,
     }));
     toast.success(`Copied ${fund.fundCode}. Enter the amount to pay the custodian.`);
   }

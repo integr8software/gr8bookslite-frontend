@@ -116,8 +116,8 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
-    if (!isSuccessful) return;
-    if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
+    // Close on failure too: the error toast says what to fix; approval remarks are kept for a retry.
+    if (isSuccessful) if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
   const approvalHistoryQuery = useTransactionApprovalHistory("RF", page.record?.id);

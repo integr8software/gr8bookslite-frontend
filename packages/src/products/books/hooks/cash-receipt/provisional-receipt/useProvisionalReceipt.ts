@@ -343,7 +343,8 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
         } catch (caughtError) {
           setLoadedRecord(nextRecord);
           setValues(createProvisionalReceiptFormValuesFromRecord(nextRecord));
-          toast.error(getApiErrorMessage(caughtError, `${receiptLabel} was saved as a draft, but could not be sent for approval.`));
+          // Always say the draft was kept: it still holds its amount (e.g. a count sheet settlement) until corrected or cancelled.
+          toast.error(`${getApiErrorMessage(caughtError, "It could not be sent for approval.")} ${receiptLabel} was saved as a draft; correct or cancel it.`);
           // Leave the Add page: the draft exists, so staying there invites a second save of the same receipt.
           onSaved?.(nextRecord);
           return;

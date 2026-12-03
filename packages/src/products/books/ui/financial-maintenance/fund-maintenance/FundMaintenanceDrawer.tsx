@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { createFundDraft, isFundFundingLocked } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundMaintenanceData";
+import { createFundDraft, isFundFundingLocked, restoreFundDraft } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundMaintenanceData";
 import { saveFund, type Fund } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import type { FundDraft } from "@gr8books/frontend/products/books/types/financial-maintenance/fund-maintenance/FundMaintenanceTypes";
 import { FundMaintenanceFields } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundMaintenanceFields";
@@ -42,6 +42,7 @@ export function FundMaintenanceDrawer({
     branchId: null,
     enabled: !isReadonly,
     initialValues: initialDraft,
+    restoreValues: restoreFundDraft,
     key: createModuleDraftKey({ mode, moduleId: "financial-maintenance:fund-maintenance", recordId: record?.id }),
     setValues: setDraft,
     values: draft,
@@ -68,7 +69,8 @@ export function FundMaintenanceDrawer({
           classification: values.classification,
           fundName: values.fundName,
           fundAccountId: values.fundAccountId,
-          cashOverShortAccountId: values.cashOverShortAccountId || null,
+          cashOverAccountId: values.cashOverAccountId || null,
+          cashShortAccountId: values.cashShortAccountId || null,
           // Optional and editable after funding; an empty string clears it.
           projectId: values.projectId,
           remarks: values.remarks,

@@ -359,8 +359,9 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
 
   async function confirmSubmit() {
     if (pendingSaveAsDraft === null) return;
-    const saved = await submitReceipt(pendingSaveAsDraft);
-    if (saved) setPendingSaveAsDraft(null);
+    // Close on success and on error: the error toast explains what to fix, and a kept draft is already saved.
+    await submitReceipt(pendingSaveAsDraft);
+    setPendingSaveAsDraft(null);
   }
 
   async function submitReceipt(saveAsDraft = false) {
@@ -395,7 +396,8 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
           setInitialValues(nextValues);
           if (mode === CollectionReceiptAddMode) draft.suspend();
           else draft.clearDraft();
-          toast.error(getApiErrorMessage(caughtError, `${receiptLabel} was saved as a draft, but could not be sent for approval.`));
+          // Always say the draft was kept: it still holds its amount (e.g. a count sheet settlement) until corrected or cancelled.
+          toast.error(`${getApiErrorMessage(caughtError, "It could not be sent for approval.")} ${receiptLabel} was saved as a draft; correct or cancel it.`);
           // Leave the Add page: the draft exists, so staying there invites a second save of the same receipt.
           onSaved?.(nextRecord);
           return;

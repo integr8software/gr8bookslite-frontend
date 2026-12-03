@@ -65,6 +65,12 @@ export function RevolvingFundDetailsFields({
               // The Responsibility Center defaults from the fund and stays editable for the expense allocation.
               page.updateField("responsibilityCenter", fund.responsibilityCenter.name);
               page.updateField("responsibilityCenterCode", fund.responsibilityCenter.code);
+              // The fund's Project fills the voucher's Project Name; it stays editable.
+              if (fund.project) {
+                page.updateField("projectCode", fund.project.code);
+                page.updateField("projectName", fund.project.name);
+                page.updateField("projectId", fund.project.id);
+              }
               if (fund.currencyCode !== page.values.currency) void page.updateCurrency(fund.currencyCode);
             }}
           />

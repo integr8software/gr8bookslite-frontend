@@ -268,6 +268,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
       draft.clearDraft();
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(savedRecord.id) });
       const isSavedStatus = savedRecord?.status === RevolvingFundStatuses.Approved;
@@ -294,6 +295,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     },
     onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("RF", params.recordId) });
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(params.recordId) });

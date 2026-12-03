@@ -24,6 +24,8 @@ import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/
 import Link from "next/link";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { useCashVoucherOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherOverviewApproval";
+import { useCashVoucherCashRelease } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherCashRelease";
+import { CashVoucherCashReleaseDialog, getCashVoucherCashMenuItems } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherCashReleaseMenu";
 
 export function CashVoucherRecordActions({
   hasApprovalSetup,
@@ -47,6 +49,8 @@ export function CashVoucherRecordActions({
     referenceId: row.voucher?.id ?? transactionId,
     referenceNo: recordLabel,
   });
+  // The cash release is loaded for posted CVs only; the backend decides which actions apply (decision 2026-12-02).
+  const cashRelease = useCashVoucherCashRelease(row.voucher?.id, status === CashVoucherStatuses.Posted);
 
   const statusDialogCopy = dialogAction
     ? getCashVoucherStatusDialogCopy(dialogAction, recordLabel, status)
@@ -106,6 +110,8 @@ export function CashVoucherRecordActions({
     });
   }
 
+  items.push(...getCashVoucherCashMenuItems(cashRelease));
+
   if (canDeleteDraftCashVoucherStatus(status) && onDeleteRecord) {
     items.push({
       type: "button",
@@ -134,6 +140,7 @@ export function CashVoucherRecordActions({
           />
         ) : null}
       </ModuleTableActions>
+      <CashVoucherCashReleaseDialog state={cashRelease} />
       {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen

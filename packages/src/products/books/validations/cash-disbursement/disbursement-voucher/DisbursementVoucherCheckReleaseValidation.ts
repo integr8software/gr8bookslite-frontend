@@ -14,7 +14,7 @@ export type DisbursementVoucherCheckReleaseFormValues = {
 
 const releaseSchema = z.object({
   releasedAt: z.string().trim().min(1, "Enter the release date and time."),
-  releasedTo: z.string().trim().min(1, "Enter who received the check.").max(255, "Released To must be 255 characters or fewer."),
+  releasedTo: z.string().trim().min(1, "Enter who received the cash or check.").max(255, "Released To must be 255 characters or fewer."),
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 const clearSchema = z.object({

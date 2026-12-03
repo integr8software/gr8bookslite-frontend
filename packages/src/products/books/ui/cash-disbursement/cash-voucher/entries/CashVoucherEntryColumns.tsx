@@ -1,4 +1,4 @@
-import { isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
+import { isAmountEditableSourceEntry, isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 import { isCashAdvanceReimbursementEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 import { CashVoucherAccountingPartyFallbackValuePrefix } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import type { CashVoucherAccountingTableColumnId } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
@@ -323,7 +323,7 @@ export function createCashVoucherExpenseEntryColumns({
             value={entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount}
             placeholder=""
             isInvalid={isInvalid}
-            readOnly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isCashAdvanceSettlementEntry(entry))}
+            readOnly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isAmountEditableSourceEntry(entry))}
             onChange={(value) => {
               const numValue = parseMoneyNumberInput(value);
               const taxDetails = syncTaxDetailsAmount(entry.taxDetails, numValue, entry.taxRate);
@@ -531,7 +531,7 @@ export function createCashVoucherExpenseEntryColumns({
           inputId={context.fieldId}
           inputName={context.fieldName}
           value={entry.particulars ?? entry.remarks ?? ""}
-          isReadonly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isCashAdvanceSettlementEntry(entry))}
+          isReadonly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isAmountEditableSourceEntry(entry))}
           dialogTitle="Particulars"
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}

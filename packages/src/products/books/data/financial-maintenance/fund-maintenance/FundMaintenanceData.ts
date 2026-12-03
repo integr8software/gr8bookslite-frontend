@@ -14,12 +14,34 @@ export function createFundDraft(record: Fund | undefined, baseCurrencyCode: stri
     fundAccountId: record?.fundAccount.id ?? "",
     fundAccountCode: record?.fundAccount.code ?? "",
     fundAccountTitle: record?.fundAccount.title ?? "",
-    cashOverShortAccountId: record?.cashOverShortAccount?.id ?? "",
-    cashOverShortAccountTitle: record?.cashOverShortAccount ? `${record.cashOverShortAccount.code} - ${record.cashOverShortAccount.title}` : "",
+    cashOverAccountId: record?.cashOverAccount?.id ?? "",
+    cashOverAccountCode: record?.cashOverAccount?.code ?? "",
+    cashOverAccountTitle: record?.cashOverAccount?.title ?? "",
+    cashShortAccountId: record?.cashShortAccount?.id ?? "",
+    cashShortAccountCode: record?.cashShortAccount?.code ?? "",
+    cashShortAccountTitle: record?.cashShortAccount?.title ?? "",
     projectId: record?.project?.id ?? "",
     projectName: record?.project?.name ?? "",
     currencyCode: record?.currencyCode ?? baseCurrencyCode,
     remarks: record?.remarks ?? "",
+  };
+}
+
+/** Preserve drafts saved before the combined overage setting was renamed. */
+export function restoreFundDraft(saved: FundDraft & {
+  cashOverShortAccountId?: string;
+  cashOverShortAccountCode?: string;
+  cashOverShortAccountTitle?: string;
+}, current: FundDraft): FundDraft {
+  const { cashOverShortAccountId, cashOverShortAccountCode, cashOverShortAccountTitle, ...values } = saved;
+  const legacyCode = cashOverShortAccountCode ?? cashOverShortAccountTitle?.split(" - ")[0] ?? "";
+  const legacyTitle = cashOverShortAccountTitle?.startsWith(`${legacyCode} - `)
+    ? cashOverShortAccountTitle.slice(legacyCode.length + 3) : cashOverShortAccountTitle;
+  return {
+    ...current, ...values,
+    cashOverAccountId: values.cashOverAccountId ?? cashOverShortAccountId ?? current.cashOverAccountId,
+    cashOverAccountCode: values.cashOverAccountCode ?? (cashOverShortAccountId !== undefined ? legacyCode : current.cashOverAccountCode),
+    cashOverAccountTitle: values.cashOverAccountTitle ?? legacyTitle ?? current.cashOverAccountTitle,
   };
 }
 

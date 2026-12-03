@@ -133,8 +133,8 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
-    if (!isSuccessful) return;
-    if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
+    // Close on failure too: the error toast says what to fix; approval remarks are kept for a retry.
+    if (isSuccessful) if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
   const { approvalHistory, approvalTransaction, auditTrail } = usePettyCashVoucherApprovalAudit(page.record);
@@ -169,6 +169,10 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
     }
     if (savedPcv.status !== PettyCashVoucherStatuses.Approved) {
       toast.error("Save this Petty Cash Voucher before creating a replenishment.");
+      return;
+    }
+    if (!savedPcv.releasedAt) {
+      toast.error("Release Cash on this Petty Cash Voucher before creating a Petty Cash Replenishment.");
       return;
     }
     const existingPcrId = relatedPcr?.id ?? new URLSearchParams(window.location.search).get("workflowPcrId");

@@ -6,9 +6,9 @@ import { fetchCollectionReceiptCopyFromCandidates } from "@gr8books/frontend/pro
 
 const sourceCodes = {
   Billing: "billing",
-  "Billing invoice": "billing-invoice",
-  "Billing statement": "billing-statement",
-  "Statement of account": "billing-statement",
+  "Billing Invoice": "billing-invoice",
+  "Billing Statement": "billing-statement",
+  "Statement of Account": "billing-statement",
   "Sales Invoice": "sales-invoice",
   "Service Invoice": "service-invoice",
 } as const;

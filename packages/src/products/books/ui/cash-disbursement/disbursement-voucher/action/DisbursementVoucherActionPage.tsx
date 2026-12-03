@@ -20,6 +20,7 @@ import {
 import { useDisbursementVoucherActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherActionPage";
 import { useDisbursementVoucherApprovalAudit } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherApprovalAudit";
 import { useDisbursementVoucherReferenceRows } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherReferenceRows";
+import { useFundReferenceRow } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundReferenceRow";
 import type {
   DisbursementVoucherActionMode,
   DisbursementVoucherActionPageState,
@@ -303,6 +304,9 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       onView: () => router.push(`${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`),
     });
   }
+  // A fund establishment/increase links by fundId only (no reference text), so add its row here.
+  const fundReferenceRow = useFundReferenceRow(voucherAction.values.fundId, referenceRows);
+  if (fundReferenceRow) addLinkedReference(fundReferenceRow);
   const linkedReferences = useDisbursementVoucherLinkedReferences({
     sourceDocument: { type: "DV", id: voucherAction.existingVoucher?.id },
     referenceText: voucherAction.values.voucherReferenceNo,
@@ -333,7 +337,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     // Liquidation needs the release: every check on this DV must be released first.
     // A user who can release checks is asked to release them here, then continues to JV.
     const settlement = cashAdvanceProcess.source?.id ? (await cashAdvanceProcess.summary.refetch()).data : undefined;
-    if (settlement?.awaitingCheckReleaseDocuments?.some((document) => document.documentId === savedVoucher.id)) {
+    if (settlement?.awaitingCheckReleaseDocuments?.some((document) => document.type === "DV" && document.documentId === savedVoucher.id)) {
       if (await checkRelease.releaseAllForJournal(savedVoucher.id)) {
         router.push(nextHref);
         return;

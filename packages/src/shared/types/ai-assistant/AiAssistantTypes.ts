@@ -88,7 +88,13 @@ export type AiAssistantSuggestedChoice = {
     | "cash_advance_settlement"
     | "request_for_payment"
     | "journal_voucher"
-    | "cash_receipt";
+    | "cash_receipt"
+    | "petty_cash_voucher"
+    | "petty_cash_replenishment"
+    | "petty_cash_fund_status"
+    | "revolving_fund"
+    | "revolving_fund_replenishment"
+    | "revolving_fund_process";
   item?: AiAssistantPurchaseRequestItemPrefill;
   party?: {
     id: string;
@@ -113,7 +119,10 @@ export type AiAssistantSuggestedChoice = {
       | "request_for_payment"
       | "cash_voucher"
       | "disbursement_voucher"
-      | "journal_voucher";
+      | "journal_voucher"
+      | "petty_cash_voucher"
+      | "revolving_fund"
+      | "fund";
   };
 };
 
@@ -161,6 +170,18 @@ export type AiAssistantTransactionPrefill = {
   partyCode?: string;
   projectCode?: string;
   projectName?: string;
+  /** PCV/RF fund chosen in the chat; the voucher takes custodian, Responsibility Center and Project from it like the Fund Name dropdown. */
+  fund?: AiAssistantPettyCashFundPrefill;
+};
+
+export type AiAssistantPettyCashFundPrefill = {
+  id: string;
+  code: string;
+  name: string;
+  custodianName: string;
+  responsibilityCenterCode: string;
+  responsibilityCenterName: string;
+  project?: { id: string; code: string; name: string } | null;
 };
 
 export type AiAssistantTransactionAction = {
@@ -211,6 +232,7 @@ export type AiAssistantGuidedProgressFlow = {
   amount?: number;
   purpose?: string;
   receiptType?: string;
+  fundName?: string;
 };
 
 export type AiAssistantGuidedStageStatus = "done" | "current" | "todo";

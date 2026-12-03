@@ -51,6 +51,7 @@ export function CashVoucherActionHeader({
   onCancelSubmit,
   onConfirmSubmit,
   returnLink = CashVoucherLink,
+  viewActions,
 }: CashVoucherActionHeaderProps) {
   const [statusToConfirm, setStatusToConfirm] = useState<CashVoucherStatus | null>(null);
   const [reason, setReason] = useState("");
@@ -119,6 +120,7 @@ export function CashVoucherActionHeader({
                   onUpdateStatus={onUpdateStatus}
                   onPreview={onPreview}
                 />
+                {viewActions}
               </ModuleTransactionViewActions>
             ) : (
               <>

@@ -7161,8 +7161,22 @@ export interface FundMaintenanceResponseDto {
      * Credited when a count sheet overage is recognized
      * @nullable
      */
+  cashOverAccount: FundMaintenanceAccountResponseDto | null;
+  /**
+     * Expense account debited for shortage write-offs
+     * @nullable
+     */
+  cashShortAccount: FundMaintenanceAccountResponseDto | null;
+  /**
+     * Legacy alias for cashOverAccount
+     * @deprecated
+     * @nullable
+     */
   cashOverShortAccount: FundMaintenanceAccountResponseDto | null;
-  /** @nullable */
+  /**
+     * Copied to documents that pick the fund
+     * @nullable
+     */
   project: FundMaintenanceCodeNameResponseDto | null;
   remarks: string;
   /** @nullable */
@@ -7280,7 +7294,23 @@ export interface FundMaintenanceReferenceResponseDto {
      * Credited when a count sheet overage is recognized
      * @nullable
      */
+  cashOverAccount: FundMaintenanceAccountResponseDto | null;
+  /**
+     * Expense account debited for shortage write-offs
+     * @nullable
+     */
+  cashShortAccount: FundMaintenanceAccountResponseDto | null;
+  /**
+     * Legacy alias for cashOverAccount
+     * @deprecated
+     * @nullable
+     */
   cashOverShortAccount: FundMaintenanceAccountResponseDto | null;
+  /**
+     * Copied to documents that pick the fund
+     * @nullable
+     */
+  project: FundMaintenanceCodeNameResponseDto | null;
 }
 
 export interface FundMaintenanceOptionsResponseDto {
@@ -7666,7 +7696,18 @@ export interface CreateFundMaintenanceDto {
   /** Posting chart account debited when the fund is established */
   fundAccountId: string;
   /**
-     * Revenue or expense posting account credited when a count sheet overage is recognized; empty clears it
+     * Revenue posting account credited when a count sheet overage is recognized; empty clears it
+     * @nullable
+     */
+  cashOverAccountId?: string | null;
+  /**
+     * Expense posting account used for shortage write-offs; empty clears it
+     * @nullable
+     */
+  cashShortAccountId?: string | null;
+  /**
+     * Legacy alias for cashOverAccountId
+     * @deprecated
      * @nullable
      */
   cashOverShortAccountId?: string | null;
@@ -7717,7 +7758,18 @@ export interface UpdateFundMaintenanceDto {
   /** Posting chart account debited when the fund is established */
   fundAccountId?: string;
   /**
-     * Revenue or expense posting account credited when a count sheet overage is recognized; empty clears it
+     * Revenue posting account credited when a count sheet overage is recognized; empty clears it
+     * @nullable
+     */
+  cashOverAccountId?: string | null;
+  /**
+     * Expense posting account used for shortage write-offs; empty clears it
+     * @nullable
+     */
+  cashShortAccountId?: string | null;
+  /**
+     * Legacy alias for cashOverAccountId
+     * @deprecated
      * @nullable
      */
   cashOverShortAccountId?: string | null;
@@ -9922,6 +9974,31 @@ export interface ApprovalTransactionsResponseDto {
   canMonitorAll?: boolean;
   /** Completed approval transactions retained for history views. */
   historyTransactions?: ApprovalTransactionResponseDto[];
+}
+
+export interface ApprovalSubmissionApproverResponseDto {
+  userId: number;
+  sequence: number;
+  name: string;
+}
+
+export interface ApprovalSubmissionPreviewResponseDto {
+  requiresApproval: boolean;
+  isSequential: boolean;
+  approvers: ApprovalSubmissionApproverResponseDto[];
+  /** @nullable */
+  nextApprover: ApprovalSubmissionApproverResponseDto | null;
+  /** @nullable */
+  finalApprover: ApprovalSubmissionApproverResponseDto | null;
+  userIsApprover: boolean;
+  userIsNextApprover: boolean;
+  userIsFinalApprover: boolean;
+  /** The saving user is the next approver and can record the approval right after saving. */
+  canSelfApprove: boolean;
+  /** Saving completes the approval because the saving user is the only remaining approver. */
+  completesOnSave: boolean;
+  /** Cash Advance approval needs Approved Amounts entered in Approval Management. */
+  amountEntryRequired: boolean;
 }
 
 export interface ApprovalTransactionAuditEventResponseDto {
@@ -19262,6 +19339,109 @@ export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
 }
 
+export type BankDepositItemResponseDtoSourceType = typeof BankDepositItemResponseDtoSourceType[keyof typeof BankDepositItemResponseDtoSourceType];
+
+
+export const BankDepositItemResponseDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface BankDepositItemResponseDto {
+  sourceType: BankDepositItemResponseDtoSourceType;
+  sourceId: string;
+  sourceNo: string;
+  sourceAccountId: string;
+  sourceAccountCode: string;
+  sourceAccountTitle: string;
+  amount: number;
+}
+
+export type BankDepositResponseDtoStatus = typeof BankDepositResponseDtoStatus[keyof typeof BankDepositResponseDtoStatus];
+
+
+export const BankDepositResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  POSTED: 'POSTED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface BankDepositResponseDto {
+  id: string;
+  depositNo: string;
+  depositDate: string;
+  bankAccountId: string;
+  bankName: string;
+  bankAccountNo: string;
+  bankAccountCode: string;
+  bankAccountTitle: string;
+  /** @nullable */
+  depositSlipNo?: string | null;
+  currencyCode: string;
+  totalAmount: number;
+  /** @nullable */
+  remarks?: string | null;
+  status: BankDepositResponseDtoStatus;
+  branchUnitId: number;
+  createdAt: string;
+  items: BankDepositItemResponseDto[];
+}
+
+export type AvailableBankDepositReceiptResponseDtoSourceType = typeof AvailableBankDepositReceiptResponseDtoSourceType[keyof typeof AvailableBankDepositReceiptResponseDtoSourceType];
+
+
+export const AvailableBankDepositReceiptResponseDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface AvailableBankDepositReceiptResponseDto {
+  sourceType: AvailableBankDepositReceiptResponseDtoSourceType;
+  sourceId: string;
+  sourceNo: string;
+  date: string;
+  party: string;
+  currencyCode: string;
+  exchangeRate: number;
+  amount: number;
+  sourceAccountId: string;
+}
+
+export interface BankDepositBankResponseDto {
+  /** Bank account ID as a decimal string. */
+  id: string;
+  bankName: string;
+  accountNumber: string;
+  /** @nullable */
+  currencyCode?: string | null;
+}
+
+export type BankDepositSourceDtoSourceType = typeof BankDepositSourceDtoSourceType[keyof typeof BankDepositSourceDtoSourceType];
+
+
+export const BankDepositSourceDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface BankDepositSourceDto {
+  sourceType: BankDepositSourceDtoSourceType;
+  sourceId: string;
+}
+
+export interface CreateBankDepositDto {
+  /** @minimum 1 */
+  branchUnitId: number;
+  depositDate: string;
+  bankAccountId: string;
+  /** @maxLength 120 */
+  depositSlipNo?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  /** @minItems 1 */
+  sources: BankDepositSourceDto[];
+}
+
 export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
 
 
@@ -19999,6 +20179,74 @@ export interface CashVoucherDefaultAccountsResponseDto {
   creditAccount?: CashVoucherDefaultAccountDto;
 }
 
+export type CashVoucherCashReleaseDtoReleaseStatus = typeof CashVoucherCashReleaseDtoReleaseStatus[keyof typeof CashVoucherCashReleaseDtoReleaseStatus];
+
+
+export const CashVoucherCashReleaseDtoReleaseStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export type CashVoucherCashReleaseDtoAllowedStatusesItem = typeof CashVoucherCashReleaseDtoAllowedStatusesItem[keyof typeof CashVoucherCashReleaseDtoAllowedStatusesItem];
+
+
+export const CashVoucherCashReleaseDtoAllowedStatusesItem = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export interface CashVoucherCashReleaseDto {
+  cvId: string;
+  cvNo: string;
+  payee: string;
+  amount: number;
+  /** True when the CV is Posted or Closed and the user has Cash Voucher Update permission. */
+  canRelease: boolean;
+  releaseStatus: CashVoucherCashReleaseDtoReleaseStatus;
+  /** Statuses the cash can change to. */
+  allowedStatuses: CashVoucherCashReleaseDtoAllowedStatusesItem[];
+  /** @nullable */
+  releasedAt?: string | null;
+  /** @nullable */
+  releasedTo?: string | null;
+  /** @nullable */
+  releasedBy?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+  /** @nullable */
+  lastCorrectionReason?: string | null;
+}
+
+/**
+ * RELEASED records or corrects the cash release; UNRELEASED undoes it (correction, needs a reason).
+ */
+export type SetCashVoucherCashReleaseDtoStatus = typeof SetCashVoucherCashReleaseDtoStatus[keyof typeof SetCashVoucherCashReleaseDtoStatus];
+
+
+export const SetCashVoucherCashReleaseDtoStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export interface SetCashVoucherCashReleaseDto {
+  /** RELEASED records or corrects the cash release; UNRELEASED undoes it (correction, needs a reason). */
+  status: SetCashVoucherCashReleaseDtoStatus;
+  /** Release date and time (ISO; without an offset it is Manila time, a date alone means 00:00). Required when status is RELEASED. */
+  releasedAt?: string;
+  /**
+     * Person the cash was released to. Required when status is RELEASED.
+     * @maxLength 255
+     */
+  releasedTo?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  /**
+     * Required when changing or undoing a cash release.
+     * @maxLength 500
+     */
+  correctionReason?: string;
+}
+
 export interface CashVoucherSingleResponseDto {
   /** Cash Voucher Record */
   data: CashVoucherRecordResponseDto;
@@ -20668,42 +20916,58 @@ export interface UpdateCashVoucherStatusDto {
   reason?: string;
 }
 
-export type PaymentAndCheckReleaseRecordDtoReleaseStatus = typeof PaymentAndCheckReleaseRecordDtoReleaseStatus[keyof typeof PaymentAndCheckReleaseRecordDtoReleaseStatus];
+export type CashAndCheckReleaseRecordDtoVoucherType = typeof CashAndCheckReleaseRecordDtoVoucherType[keyof typeof CashAndCheckReleaseRecordDtoVoucherType];
 
 
-export const PaymentAndCheckReleaseRecordDtoReleaseStatus = {
+export const CashAndCheckReleaseRecordDtoVoucherType = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
+
+export type CashAndCheckReleaseRecordDtoReleaseStatus = typeof CashAndCheckReleaseRecordDtoReleaseStatus[keyof typeof CashAndCheckReleaseRecordDtoReleaseStatus];
+
+
+export const CashAndCheckReleaseRecordDtoReleaseStatus = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export type PaymentAndCheckReleaseRecordDtoAllowedStatusesItem = typeof PaymentAndCheckReleaseRecordDtoAllowedStatusesItem[keyof typeof PaymentAndCheckReleaseRecordDtoAllowedStatusesItem];
+export type CashAndCheckReleaseRecordDtoAllowedStatusesItem = typeof CashAndCheckReleaseRecordDtoAllowedStatusesItem[keyof typeof CashAndCheckReleaseRecordDtoAllowedStatusesItem];
 
 
-export const PaymentAndCheckReleaseRecordDtoAllowedStatusesItem = {
+export const CashAndCheckReleaseRecordDtoAllowedStatusesItem = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export interface PaymentAndCheckReleaseRecordDto {
-  /** Row key: DV ID and check number. */
+export interface CashAndCheckReleaseRecordDto {
+  /** Row key: CV:<id> for cash, DV:<id>:<check number> for a check. */
   id: string;
-  dvId: string;
-  dvNo: string;
-  dvStatus: string;
+  voucherType: CashAndCheckReleaseRecordDtoVoucherType;
+  voucherId: string;
+  voucherNo: string;
+  voucherStatus: string;
   /** @nullable */
   branchUnitId?: number | null;
+  /** Voucher document date (YYYY-MM-DD). */
+  documentDate: string;
+  /** Check number; empty for cash. */
   checkNo: string;
-  /** @nullable */
+  /**
+     * Check date; null for cash.
+     * @nullable
+     */
   checkDate?: string | null;
+  /** Bank name; empty for cash. */
   bankName: string;
   payee: string;
   amount: number;
-  releaseStatus: PaymentAndCheckReleaseRecordDtoReleaseStatus;
-  allowedStatuses: PaymentAndCheckReleaseRecordDtoAllowedStatusesItem[];
+  releaseStatus: CashAndCheckReleaseRecordDtoReleaseStatus;
+  allowedStatuses: CashAndCheckReleaseRecordDtoAllowedStatusesItem[];
   /** @nullable */
   releasedAt?: string | null;
   /** @nullable */
@@ -20716,70 +20980,79 @@ export interface PaymentAndCheckReleaseRecordDto {
   remarks?: string | null;
   /** @nullable */
   lastCorrectionReason?: string | null;
-  /** Cash Advances released or settled by this DV. */
+  /** Cash Advances released or settled by this voucher. */
   cashAdvanceNos: string[];
 }
 
-export interface PaymentAndCheckReleasePaginationDto {
+export interface CashAndCheckReleasePaginationDto {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
 }
 
-export interface PaymentAndCheckReleaseStatusCountsDto {
+export interface CashAndCheckReleaseStatusCountsDto {
   UNRELEASED: number;
   RELEASED: number;
   CLEARED: number;
   CANCELLED: number;
 }
 
-export interface PaymentAndCheckReleaseListResponseDto {
-  records: PaymentAndCheckReleaseRecordDto[];
-  pagination: PaymentAndCheckReleasePaginationDto;
-  /** Check counts per status for the current filters (ignoring the status filter). */
-  statusCounts: PaymentAndCheckReleaseStatusCountsDto;
+export interface CashAndCheckReleaseListResponseDto {
+  records: CashAndCheckReleaseRecordDto[];
+  pagination: CashAndCheckReleasePaginationDto;
+  /** Row counts per status for the current filters (ignoring the status filter). */
+  statusCounts: CashAndCheckReleaseStatusCountsDto;
 }
 
+export type SetCashAndCheckReleaseStatusDtoVoucherType = typeof SetCashAndCheckReleaseStatusDtoVoucherType[keyof typeof SetCashAndCheckReleaseStatusDtoVoucherType];
+
+
+export const SetCashAndCheckReleaseStatusDtoVoucherType = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
+
 /**
- * RELEASED records a release; CLEARED marks a released check as encashed; CANCELLED voids the check; UNRELEASED undoes a release (correction). CLEARED and CANCELLED are final.
+ * RELEASED records or corrects a release; UNRELEASED undoes it (correction). Checks only: CLEARED marks a released check as encashed; CANCELLED voids the check.
  */
-export type SetPaymentAndCheckReleaseStatusDtoStatus = typeof SetPaymentAndCheckReleaseStatusDtoStatus[keyof typeof SetPaymentAndCheckReleaseStatusDtoStatus];
+export type SetCashAndCheckReleaseStatusDtoStatus = typeof SetCashAndCheckReleaseStatusDtoStatus[keyof typeof SetCashAndCheckReleaseStatusDtoStatus];
 
 
-export const SetPaymentAndCheckReleaseStatusDtoStatus = {
+export const SetCashAndCheckReleaseStatusDtoStatus = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export interface SetPaymentAndCheckReleaseStatusDto {
+export interface SetCashAndCheckReleaseStatusDto {
+  voucherType: SetCashAndCheckReleaseStatusDtoVoucherType;
+  /** Cash Voucher or Disbursement Voucher ID. */
+  voucherId: string;
   /**
-     * Check number on this Disbursement Voucher.
+     * Check number on the Disbursement Voucher. Required for DV; ignored for CV.
      * @maxLength 80
      */
-  checkNo: string;
-  /** RELEASED records a release; CLEARED marks a released check as encashed; CANCELLED voids the check; UNRELEASED undoes a release (correction). CLEARED and CANCELLED are final. */
-  status: SetPaymentAndCheckReleaseStatusDtoStatus;
+  checkNo?: string;
+  /** RELEASED records or corrects a release; UNRELEASED undoes it (correction). Checks only: CLEARED marks a released check as encashed; CANCELLED voids the check. */
+  status: SetCashAndCheckReleaseStatusDtoStatus;
   /** Release date and time (ISO; without an offset it is Manila time, a date alone means 00:00). Required when status is RELEASED. */
   releasedAt?: string;
   /** Date and time the check cleared at the bank (same format). Required when status is CLEARED. */
   clearedAt?: string;
   /**
-     * Person the check was released to. Required when status is RELEASED.
+     * Person the cash or check was released to. Required when status is RELEASED.
      * @maxLength 255
      */
   releasedTo?: string;
   /** @maxLength 500 */
   remarks?: string;
   /**
-     * Required when undoing or cancelling a check that is already released, and when cancelling any check.
+     * Required when changing or undoing a release, and when cancelling a check.
      * @maxLength 500
      */
   correctionReason?: string;
-  /** Disbursement Voucher ID that issued the check. */
-  dvId: string;
 }
 
 export type DisbursementVoucherDetailResponseDtoAtcTreatment = typeof DisbursementVoucherDetailResponseDtoAtcTreatment[keyof typeof DisbursementVoucherDetailResponseDtoAtcTreatment];
@@ -24363,6 +24636,11 @@ export interface RevolvingFundCopyFromCandidateDto {
   expenseRecognized: boolean;
   /** Document date in YYYY-MM-DD format */
   documentDate: string;
+  /**
+     * Fund the voucher is paid from
+     * @nullable
+     */
+  fundId?: string | null;
   /**
      * Party primary key ID
      * @nullable
@@ -31539,6 +31817,20 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   desc: 'desc',
 } as const;
 
+export type BankDepositControllerListV1Params = {
+/**
+ * Active company branch ID.
+ */
+branchUnitId: number;
+};
+
+export type BankDepositControllerAvailableV1Params = {
+/**
+ * Active company branch ID.
+ */
+branchUnitId: number;
+};
+
 export type AdvancesToSuppliersControllerFindAllV1Params = {
 /**
  * @minimum 1
@@ -31821,7 +32113,7 @@ export type CashVoucherControllerRemoveV1200 = {
   message?: string;
 };
 
-export type PaymentAndCheckReleaseControllerFindAllV1Params = {
+export type CashAndCheckReleaseControllerFindAllV1Params = {
 /**
  * @minimum 1
  */
@@ -31832,44 +32124,57 @@ page?: number;
  */
 limit?: number;
 /**
- * Search check number, DV number, payee, bank or linked Cash Advance number.
+ * Search check number, voucher number, payee, bank, released to or linked Cash Advance number.
  */
 search?: string;
-status?: PaymentAndCheckReleaseControllerFindAllV1Status;
+status?: CashAndCheckReleaseControllerFindAllV1Status;
 /**
- * Bank name filter (contains).
+ * CV lists cash only; DV lists checks only.
+ */
+voucherType?: CashAndCheckReleaseControllerFindAllV1VoucherType;
+/**
+ * Bank name filter (contains). Cash rows have no bank.
  */
 bankName?: string;
 /**
- * Check date from (YYYY-MM-DD).
+ * Date from (YYYY-MM-DD): check date, or document date for cash.
  */
 startDate?: string;
 /**
- * Check date to (YYYY-MM-DD).
+ * Date to (YYYY-MM-DD): check date, or document date for cash.
  */
 endDate?: string;
 branchUnitId?: number;
-sortBy?: PaymentAndCheckReleaseControllerFindAllV1SortBy;
-sortOrder?: PaymentAndCheckReleaseControllerFindAllV1SortOrder;
+sortBy?: CashAndCheckReleaseControllerFindAllV1SortBy;
+sortOrder?: CashAndCheckReleaseControllerFindAllV1SortOrder;
 };
 
-export type PaymentAndCheckReleaseControllerFindAllV1Status = typeof PaymentAndCheckReleaseControllerFindAllV1Status[keyof typeof PaymentAndCheckReleaseControllerFindAllV1Status];
+export type CashAndCheckReleaseControllerFindAllV1Status = typeof CashAndCheckReleaseControllerFindAllV1Status[keyof typeof CashAndCheckReleaseControllerFindAllV1Status];
 
 
-export const PaymentAndCheckReleaseControllerFindAllV1Status = {
+export const CashAndCheckReleaseControllerFindAllV1Status = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export type PaymentAndCheckReleaseControllerFindAllV1SortBy = typeof PaymentAndCheckReleaseControllerFindAllV1SortBy[keyof typeof PaymentAndCheckReleaseControllerFindAllV1SortBy];
+export type CashAndCheckReleaseControllerFindAllV1VoucherType = typeof CashAndCheckReleaseControllerFindAllV1VoucherType[keyof typeof CashAndCheckReleaseControllerFindAllV1VoucherType];
 
 
-export const PaymentAndCheckReleaseControllerFindAllV1SortBy = {
+export const CashAndCheckReleaseControllerFindAllV1VoucherType = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
+
+export type CashAndCheckReleaseControllerFindAllV1SortBy = typeof CashAndCheckReleaseControllerFindAllV1SortBy[keyof typeof CashAndCheckReleaseControllerFindAllV1SortBy];
+
+
+export const CashAndCheckReleaseControllerFindAllV1SortBy = {
   checkDate: 'checkDate',
   checkNo: 'checkNo',
-  dvNo: 'dvNo',
+  voucherNo: 'voucherNo',
+  voucherType: 'voucherType',
   payee: 'payee',
   bankName: 'bankName',
   amount: 'amount',
@@ -31877,10 +32182,10 @@ export const PaymentAndCheckReleaseControllerFindAllV1SortBy = {
   releasedAt: 'releasedAt',
 } as const;
 
-export type PaymentAndCheckReleaseControllerFindAllV1SortOrder = typeof PaymentAndCheckReleaseControllerFindAllV1SortOrder[keyof typeof PaymentAndCheckReleaseControllerFindAllV1SortOrder];
+export type CashAndCheckReleaseControllerFindAllV1SortOrder = typeof CashAndCheckReleaseControllerFindAllV1SortOrder[keyof typeof CashAndCheckReleaseControllerFindAllV1SortOrder];
 
 
-export const PaymentAndCheckReleaseControllerFindAllV1SortOrder = {
+export const CashAndCheckReleaseControllerFindAllV1SortOrder = {
   asc: 'asc',
   desc: 'desc',
 } as const;

@@ -11,6 +11,7 @@ Each module owns its architecture, frontend/backend behavior, persistence, API, 
 | Petty Cash Replenishment (PCR) | [Module guide](petty-cash-replenishment/README.md) |
 | Revolving Fund (RF) | [Module guide](revolving-fund/README.md) |
 | Revolving Fund Replenishment (RFR) | [Module guide](revolving-fund-replenishment/README.md) |
+| Cash and Check Release (CCR) | [Module guide](cash-and-check-release.md) |
 | PCF/RF Count Sheet (PRCS) | [Module guide](pcf-rf-count-sheet/README.md) |
 | Request for Payment | [Module guide](request-for-payment/README.md) |
 

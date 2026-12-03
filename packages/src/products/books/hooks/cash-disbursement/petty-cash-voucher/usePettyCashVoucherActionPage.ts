@@ -270,6 +270,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
       draft.clearDraft();
       toast.success(`Petty Cash Voucher ${mode === PettyCashVoucherFormModes.Add ? "created" : "updated"} successfully.`);
       if (!navigate) return;
@@ -291,6 +292,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     },
     onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
       const finalStatus = updatedRecord.status ?? status;
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("PCV", params.recordId) });

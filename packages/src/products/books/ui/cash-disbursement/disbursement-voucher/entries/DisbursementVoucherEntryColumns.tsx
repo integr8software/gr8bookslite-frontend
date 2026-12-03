@@ -1,4 +1,4 @@
-import { isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
+import { isAmountEditableSourceEntry, isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 import { isCashAdvanceReimbursementEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCopyFromData";
 import { AccountingPartyFallbackValuePrefix } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
@@ -501,7 +501,7 @@ export function createDisbursementExpenseEntryColumns({
             value={entry.taxDetails.atcTreatment === "Gross Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount}
             placeholder=""
             isInvalid={isInvalid}
-            readOnly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isCashAdvanceSettlementEntry(entry))}
+            readOnly={isReadonly || (isPaymentVoucherSourceLockedEntry(entry) && !isAmountEditableSourceEntry(entry))}
             onChange={(value) => {
               const numValue = parseMoneyNumberInput(value);
               const taxDetails = syncTaxDetailsAmount(entry.taxDetails, numValue, entry.taxRate);

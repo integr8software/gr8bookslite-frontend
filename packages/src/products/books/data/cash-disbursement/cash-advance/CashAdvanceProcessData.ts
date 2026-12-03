@@ -53,7 +53,7 @@ export function createCashAdvanceLoadingSteps(documentType: CashAdvanceProcessDo
 
 /**
  * Approved amount still available to release: approved − released − cancelled releases − pending release vouchers
- * − posted DVs waiting for their checks to be released (not counted as released yet, but they hold the amount).
+ * − posted CVs and DVs waiting for their cash or checks to be released (not counted as released yet, but they hold the amount).
  */
 export function getCashAdvanceRemainingReleaseAmount(summary: SettlementSummary | undefined) {
   if (!summary) return 0;

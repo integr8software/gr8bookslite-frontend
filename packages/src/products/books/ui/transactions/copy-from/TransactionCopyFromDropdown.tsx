@@ -34,6 +34,7 @@ export function TransactionCopyFromDropdown({
   displayMode = "default",
   targetLabel = "voucher",
   sources,
+  sourceDisplay,
   onApply,
   onOpen,
   onSourceOpen,
@@ -55,7 +56,9 @@ export function TransactionCopyFromDropdown({
   displayMode?: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
   targetLabel?: string;
   sources: string[];
-  onApply: (recordIds: string[]) => Promise<unknown> | void;
+  /** Per-source dialog layout when one menu offers sources that display differently. */
+  sourceDisplay?: Record<string, { columnLabels?: AppCopyFromColumnLabels; displayMode?: "default" | "petty-cash-voucher" | "cash-advance-disbursement" }>;
+  onApply: (recordIds: string[], source: string) => Promise<unknown> | void;
   onOpen?: () => Promise<unknown> | void;
   onSourceOpen?: (source: string) => Promise<unknown> | void;
   onRefresh?: () => Promise<unknown> | void;
@@ -251,7 +254,7 @@ export function TransactionCopyFromDropdown({
     }
     setIsApplying(true);
     try {
-      await onApply(selectedIds);
+      await onApply(selectedIds, activeSource);
       closeDialog();
     } catch (caughtError) {
       toast.error(getApiErrorMessage(caughtError, "Could not copy the selected records. Please try again."));
@@ -321,7 +324,7 @@ export function TransactionCopyFromDropdown({
         </div>
       ) : null}
       <TransactionCopyFromDialog
-        columnLabels={columnLabels}
+        columnLabels={sourceDisplay?.[activeSource] ? sourceDisplay[activeSource].columnLabels : columnLabels}
         density={density}
         activePartyDisplayName={activePartyDisplayName}
         activeSource={activeSource}
@@ -337,7 +340,7 @@ export function TransactionCopyFromDropdown({
         selectionMode={selectionMode}
         showClearSelection={showClearSelection}
         selectedIds={selectedIds}
-        displayMode={displayMode}
+        displayMode={sourceDisplay?.[activeSource]?.displayMode ?? displayMode}
         targetLabel={targetLabel}
         onApply={applySelection}
         onRefresh={onRefresh ?? (onSourceOpen ? () => onSourceOpen(activeSource) : undefined)}

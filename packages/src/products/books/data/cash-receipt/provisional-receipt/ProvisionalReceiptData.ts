@@ -54,9 +54,9 @@ export const ProvisionalReceiptCopyFromRecords: ProvisionalReceiptCopyFromRecord
 
 export const ProvisionalReceiptCopySources = [
   "Sales invoice",
-  "Statement of account",
-  "Billing statement",
-  "Billing invoice",
+  "Statement of Account",
+  "Billing Statement",
+  "Billing Invoice",
   "Customer Order",
 ];
 

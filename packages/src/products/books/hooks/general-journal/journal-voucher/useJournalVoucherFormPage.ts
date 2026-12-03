@@ -1158,11 +1158,11 @@ export function useJournalVoucherFormPage() {
     fundCopyFrom,
     countSheetCopyRecords: fundCopyFrom.settlements.map(({ sheet, fund }) => {
       const amount = getCountSettlementAmounts(sheet).unresolved;
-      // An overage is recognized against the fund's Cash Over and Short account (decision 2026-12-02).
-      const missingOverShort = sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE && !fund.cashOverShortAccount;
-      return { id: sheet.id, source: FundSettlementCopySource, sourceNo: sheet.sheetNo, partyName: fund.custodian.name,
+      // An overage is recognized against the fund's Cash Over account (decision 2026-12-02).
+      const missingOverShort = sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE && !fund.cashOverAccount;
+      return { id: sheet.id, source: FundSettlementCopySource, sourceNo: sheet.sheetNo, documentDate: sheet.countDate, partyName: fund.custodian.name,
         currency: fund.currencyCode, amount: amount.toFixed(2), disabled: amount <= 0 || missingOverShort,
-        disabledReason: missingOverShort ? `Set the Cash Over and Short account of fund ${fund.fundCode} first.` : "The variance is already allocated to settlement documents." };
+        disabledReason: missingOverShort ? `Set the Cash Over account of fund ${fund.fundCode} first.` : "The variance is already allocated to settlement documents." };
     }),
     // The fund line of a count sheet settlement is system-made: editing its account would drop the fund side of the entry.
     isCountSheetFundDetail: (detail: { accountCode?: string | null }) => {
@@ -1176,9 +1176,9 @@ export function useJournalVoucherFormPage() {
       const { sheet, fund } = candidate;
       const amount = getCountSettlementAmounts(sheet).unresolved;
       if (amount <= 0) return;
-      const overShort = sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? fund.cashOverShortAccount : null;
-      if (sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE && !overShort) {
-        toast.error(`Set the Cash Over and Short account of fund ${fund.fundCode} first.`);
+      const varianceAccount = sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? fund.cashOverAccount : fund.cashShortAccount;
+      if (sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE && !varianceAccount) {
+        toast.error(`Set the Cash Over account of fund ${fund.fundCode} first.`);
         return;
       }
       if (mode === "add") draft.suspend();
@@ -1191,11 +1191,11 @@ export function useJournalVoucherFormPage() {
           partyCode: fund.custodian.code, partyName: fund.custodian.name, responsibilityCenter: fund.responsibilityCenter.name,
           debit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? amount : 0, credit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.SHORTAGE ? amount : 0,
           grossAmount: amount, netPayableAmount: amount, vatType: "", atc: "", vatPercent: 0, atcPercent: 0 }),
-          // Overage: Cr Cash Over and Short is prefilled; a shortage write-off account is the user's choice.
-          overShort
-            ? createJournalVoucherDetail({ accountCode: overShort.code, accountTitle: overShort.title, maintenanceTypeSource: CollectionMaintenanceTypeSource, atcTreatment: "None",
-                particulars: `Overage of ${sheet.sheetNo}`, referenceNo: sheet.sheetNo, partyCode: fund.custodian.code, partyName: fund.custodian.name,
-                responsibilityCenter: fund.responsibilityCenter.name, debit: 0, credit: amount, grossAmount: amount, netPayableAmount: amount,
+          // Prefill the separate variance account; existing funds without Cash Short keep manual selection.
+          varianceAccount
+            ? createJournalVoucherDetail({ accountCode: varianceAccount.code, accountTitle: varianceAccount.title, maintenanceTypeSource: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? CollectionMaintenanceTypeSource : "DISBURSEMENT", atcTreatment: "None",
+                particulars: `${sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? "Overage" : "Shortage"} of ${sheet.sheetNo}`, referenceNo: sheet.sheetNo, partyCode: fund.custodian.code, partyName: fund.custodian.name,
+                responsibilityCenter: fund.responsibilityCenter.name, debit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.SHORTAGE ? amount : 0, credit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? amount : 0, grossAmount: amount, netPayableAmount: amount,
                 vatType: "", atc: "", vatPercent: 0, atcPercent: 0 })
             : createJournalVoucherDetail()],
         lines: [],

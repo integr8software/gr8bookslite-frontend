@@ -79,6 +79,10 @@ import { getRevolvingFundViewLink } from "@gr8books/frontend/products/books/cons
 
 import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
 import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
+import { useCashVoucherCashRelease } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherCashRelease";
+import { CashVoucherCashReleaseDialog, getCashVoucherCashMenuItems } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherCashReleaseMenu";
+import { getJournalVoucherNotReleasedMessage } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
+import { ModuleActionMenu } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 
 export function CashVoucherActionPage() {
   return (
@@ -145,6 +149,13 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const hasCashAdvanceSummary = cashAdvanceProcess.sources.length > 0;
   const isCashAdvanceFlow = isCashAdvanceRelease || isReimbursement || hasCashAdvanceSummary;
   const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "CV", amount: voucherAction.totalDebit, documentLabel: "cash voucher" });
+  // Cash release is recorded on saved Posted or Closed vouchers (view mode), from the header action menu (decision 2026-12-02).
+  const savedStatus = voucherAction.existingVoucher?.status;
+  const cashRelease = useCashVoucherCashRelease(
+    voucherAction.existingVoucher?.id,
+    voucherAction.isReadonly && (savedStatus === CashVoucherStatuses.Posted || savedStatus === "Closed"),
+  );
+  const cashMenuItems = getCashVoucherCashMenuItems(cashRelease);
   async function handleCreateJournal() {
     if (voucherAction.isSubmitting) return;
     if (!voucherAction.isReadonly && !(await saveConfirmation.confirm())) return;
@@ -165,11 +176,36 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
       router.push(getCashVoucherViewLink(savedVoucher.id));
       return;
     }
+    // Liquidation needs the release: the cash on this CV must be released first (decision 2026-12-02).
+    // A user who can release the cash is asked to release it here, then continues to JV.
+    const settlement = cashAdvanceProcess.source?.id ? (await cashAdvanceProcess.summary.refetch()).data : undefined;
+    if (settlement?.awaitingCheckReleaseDocuments?.some((document) => document.type === "CV" && document.documentId === savedVoucher.id)) {
+      if (await cashRelease.releaseForJournal(savedVoucher.id)) {
+        router.push(nextHref);
+        return;
+      }
+      toast.error(getJournalVoucherNotReleasedMessage([savedVoucher.voucherNo]));
+      if (!voucherAction.isReadonly) router.replace(getCashVoucherViewLink(savedVoucher.id));
+      return;
+    }
     router.push(nextHref);
+  }
+
+  // A reimbursement CV is the last CA step, so its cash is released right after a posted save.
+  async function handleConfirmSubmit() {
+    if (!isReimbursement) {
+      await voucherAction.confirmCashVoucherSubmit();
+      return;
+    }
+    const savedVoucher = await voucherAction.confirmCashVoucherSubmit(undefined, false);
+    if (!savedVoucher) return;
+    if (savedVoucher.status === CashVoucherStatuses.Posted) await cashRelease.releaseForJournal(savedVoucher.id);
+    router.push(voucherAction.returnLink);
   }
   return (
     <>
       <WorkflowSaveConfirmDialog dialog={saveConfirmation.dialog} />
+      <CashVoucherCashReleaseDialog state={cashRelease} />
       <CashVoucherActionHeader
         hasApprovalSetup={voucherAction.hasApprovalSetup}
         approvalAmount={voucherAction.totalDebit}
@@ -187,7 +223,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
         onBack={voucherAction.saveDraft}
         onDiscard={voucherAction.discardDraft}
         onCancelSubmit={voucherAction.cancelCashVoucherSubmit}
-        onConfirmSubmit={voucherAction.confirmCashVoucherSubmit}
+        onConfirmSubmit={handleConfirmSubmit}
         onCopyFrom={voucherAction.handleCopyFrom}
         onCopyFromOpen={voucherAction.refreshCopyFromRecords}
         onCopyFromRefresh={voucherAction.refreshCopyFromRecords}
@@ -195,6 +231,9 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
         onSaveDraft={() => voucherAction.requestCashVoucherSubmit(CashVoucherStatuses.Draft)}
         onSubmit={() => voucherAction.requestCashVoucherSubmit(voucherAction.hasApprovalSetup ? CashVoucherStatuses.ForApproval : CashVoucherStatuses.Posted)}
         onUpdateStatus={voucherAction.handleUpdateStatus}
+        viewActions={cashMenuItems.length > 0 ? (
+          <ModuleActionMenu items={cashMenuItems} label={`More actions for cash voucher ${voucherAction.values.voucherNo}`} />
+        ) : null}
       />
       {isPettyCashFlow ? (
         <PettyCashWorkflowTracker

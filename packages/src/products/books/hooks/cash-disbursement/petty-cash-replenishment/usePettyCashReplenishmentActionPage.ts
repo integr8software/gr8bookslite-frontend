@@ -1,4 +1,5 @@
 "use client";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 
@@ -43,7 +44,6 @@ import { PettyCashReplenishmentQueryKeys } from "@gr8books/frontend/products/boo
 import { fetchPettyCashVoucherCopyFromCandidates } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import {
   buildCashDisbursementCopyRecordSet,
@@ -65,8 +65,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("PCR", activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const accessToken = useAppStore((state) => state.accessToken);
-  const authProfileQuery = useAuthProfileQuery({ accessToken });
   const { mode } = options;
   const isReadonly = mode === PettyCashReplenishmentActionModes.View;
 
@@ -137,16 +135,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     values,
   });
 
-  const activeParty = authProfileQuery.data?.activeCompanyId === activeCompanyId ? authProfileQuery.data?.activeParty : null;
-  useEffect(() => {
-    if (mode !== PettyCashReplenishmentActionModes.Add || !activeParty?.partyCode || !activeParty.partyName) return;
-    const applyDefault = (current: PettyCashReplenishmentFormValues) =>
-      current.partyCode || current.partyName
-        ? current
-        : { ...current, partyCode: activeParty.partyCode, partyName: activeParty.partyName };
-    setValues(applyDefault);
-    setInitialValues(applyDefault);
-  }, [mode, activeParty?.partyCode, activeParty?.partyName]);
+  // The custodian (party) comes from the selected or copied fund, never from the signed-in user.
 
   const totals = useMemo(() => calculatePettyCashReplenishmentTotals(values.entries), [values.entries]);
   const accountingEntries = useMemo(() => createPettyCashReplenishmentAccountingRows(values.entries), [values.entries]);
@@ -328,6 +317,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
       draft.suspend();
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("PCR", savedRecord.id) });
@@ -386,6 +376,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     },
     onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
       const finalStatus = updatedRecord.status ?? status;
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("PCR", params.recordId) });
@@ -412,10 +403,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
   async function resetAddValuesWithNextTransactionNo() {
     const nextValues = createPettyCashReplenishmentFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
-    if (activeParty?.partyCode && activeParty.partyName) {
-      nextValues.partyCode = activeParty.partyCode;
-      nextValues.partyName = activeParty.partyName;
-    }
 
     try {
       const nextNo = await fetchNextPettyCashReplenishmentNo(activeBranchId ?? undefined);
@@ -583,7 +570,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     if (autoCopiedPcvIdRef.current === sourceKey) return;
     autoCopiedPcvIdRef.current = sourceKey;
     if (!source) {
-      toast.error("This Petty Cash Voucher is no longer available for replenishment.");
+      toast.error("This Petty Cash Voucher cannot be replenished. Only approved Petty Cash Vouchers whose cash is released can be replenished: Release Cash on it first.");
       return;
     }
     if (!copiedPettyCashReferences.has(source.transactionNo)) {

@@ -192,7 +192,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         number={5}
         title="Cash Voucher Totals"
         rows={[
-          { label: "Subtotal (Gross Amount)", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "amount"), currency) },
+          { label: "Subtotal (Gross Amount)", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "grossAmount"), currency) },
           { label: "Net of Value Added Tax", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "netAmount"), currency) },
           { label: "Input Value Added Tax", value: formatCashVoucherSummaryMoney(getExpenseEntryColumnTotal(expenseRows, "vatAmount"), currency) },
           {

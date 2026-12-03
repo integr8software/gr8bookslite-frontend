@@ -93,7 +93,7 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
     mutationFn: (record: JournalVoucherRecord) => createJournalVoucher(record, activeBranchId),
     onSuccess: async () => {
       await invalidateJournalVoucherQueries();
-      toast.success("Journal voucher saved.");
+      toast.success("Journal Voucher saved.");
     },
     onError: (caughtError: unknown) => {
       toast.error(getApiErrorMessage(caughtError, "Could not save journal voucher. Please try again."));
@@ -104,7 +104,7 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
     mutationFn: (record: JournalVoucherRecord) => updateJournalVoucher(record, activeBranchId),
     onSuccess: async () => {
       await invalidateJournalVoucherQueries();
-      toast.success("Journal voucher updated.");
+      toast.success("Journal Voucher updated.");
     },
     onError: (caughtError: unknown) => {
       toast.error(getApiErrorMessage(caughtError, "Could not update journal voucher. Please try again."));
@@ -115,7 +115,7 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
     mutationFn: (input: { recordId: string; status: JournalVoucherStatus }) => updateJournalVoucherStatus(input),
     onSuccess: async () => {
       await invalidateJournalVoucherQueries();
-      toast.success("Journal voucher status updated.");
+      toast.success("Journal Voucher status updated.");
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, "Could not update journal voucher status. Please try again."));

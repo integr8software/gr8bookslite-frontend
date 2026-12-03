@@ -15,7 +15,7 @@ import {
   getDisbursementVoucherCheckSuccessMessage,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseData";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
-import { PaymentAndCheckReleaseQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/payment-and-check-release/PaymentAndCheckReleaseApi";
+import { CashAndCheckReleaseQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-and-check-release/CashAndCheckReleaseApi";
 import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
 import {
   validateDisbursementVoucherCheckRelease,
@@ -73,7 +73,7 @@ export function useDisbursementVoucherCheckRelease(dvId: string | undefined, def
       // Count sheets pull unreleased checks, Cash Advances wait for released checks, and the DV audit trail records the change.
       void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
-      void queryClient.invalidateQueries({ queryKey: PaymentAndCheckReleaseQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: CashAndCheckReleaseQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: WorkspaceAuditLogQueryKeys.records() });
       toast.success(getDisbursementVoucherCheckSuccessMessage(form.action, form.checkNo));
       setForm(null);

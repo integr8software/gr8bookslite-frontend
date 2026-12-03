@@ -190,8 +190,8 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
-    if (!isSuccessful) return;
-    if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
+    // Close on failure too: the error toast says what to fix; approval remarks are kept for a retry.
+    if (isSuccessful) if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
   if (page.isRecordLoading) return <TransactionActionPageSkeleton />;

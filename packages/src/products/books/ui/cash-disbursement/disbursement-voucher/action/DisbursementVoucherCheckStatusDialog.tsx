@@ -1,6 +1,7 @@
 "use client";
 
 import { Ban, CheckCheck, HandCoins, Pencil, Undo2 } from "lucide-react";
+import { getCashVoucherCashDialogCopy } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCashReleaseData";
 import {
   getDisbursementVoucherCheckDialogCopy,
   type DisbursementVoucherCheckAction,
@@ -33,14 +34,16 @@ type Props = {
   onCancel: () => void;
   onConfirm: () => void;
   onChange: <K extends keyof DisbursementVoucherCheckReleaseFormValues>(field: K, value: DisbursementVoucherCheckReleaseFormValues[K]) => void;
+  /** Set for the cash of a Cash Voucher (decision 2026-12-02): cash copy and the voucher number instead of the check number. */
+  cashVoucherNo?: string;
 };
 
 /**
- * Release, correct, clear, undo or cancel one Disbursement Voucher check.
+ * Release, correct, clear, undo or cancel one Disbursement Voucher check, or release, correct or undo the cash of a Cash Voucher.
  * Layout (decision 2026-11-30): title, check number, action icon, message, then the inputs.
  */
-export function DisbursementVoucherCheckStatusDialog({ form, isSaving, onCancel, onConfirm, onChange }: Props) {
-  const copy = getDisbursementVoucherCheckDialogCopy(form.action);
+export function DisbursementVoucherCheckStatusDialog({ form, isSaving, onCancel, onConfirm, onChange, cashVoucherNo }: Props) {
+  const copy = cashVoucherNo ? getCashVoucherCashDialogCopy(form.action) : getDisbursementVoucherCheckDialogCopy(form.action);
   const Icon = DisbursementVoucherCheckActionIcons[form.action];
   const needsRelease = form.action === "release" || form.action === "edit";
   const needsReason = form.action === "edit" || form.action === "undo" || form.action === "cancel";
@@ -50,7 +53,7 @@ export function DisbursementVoucherCheckStatusDialog({ form, isSaving, onCancel,
       isOpen
       iconTone={false}
       title={<span className="text-lg font-bold">{copy.title}</span>}
-      description={<span className="font-semibold text-darknavy/70">Check No. {form.checkNo}</span>}
+      description={<span className="font-semibold text-darknavy/70">{cashVoucherNo ? `Cash Voucher ${cashVoucherNo}` : `Check No. ${form.checkNo}`}</span>}
       tone={form.action === "undo" || form.action === "cancel" ? "warning" : "default"}
       confirmLabel={copy.confirmLabel}
       confirmIcon={<Icon />}

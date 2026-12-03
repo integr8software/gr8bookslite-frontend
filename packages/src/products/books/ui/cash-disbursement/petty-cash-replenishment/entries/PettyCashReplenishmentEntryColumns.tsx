@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { getPettyCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type {
   PettyCashReplenishmentAccountingEntryColumnsParams,
@@ -257,14 +258,14 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "debit",
       width: columnWidths.debit,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={Number(row.debit) === 0 ? "" : row.debit} />,
+      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={Number(row.debit) === 0 ? "" : formatAmount(Number(row.debit))} />,
     },
     credit: {
       header: columnLabels.credit,
       id: "credit",
       width: columnWidths.credit,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={Number(row.credit) === 0 ? "" : row.credit} />,
+      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={Number(row.credit) === 0 ? "" : formatAmount(Number(row.credit))} />,
     },
   };
 }

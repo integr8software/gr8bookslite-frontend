@@ -154,7 +154,7 @@ export type RequestForPaymentVoucherReference = {
   /** Voucher document date (YYYY-MM-DD). */
   documentDate: string;
   amount: number;
-  /** Posted Disbursement Voucher whose checks are not all released yet. */
+  /** Posted Cash Voucher whose cash, or posted Disbursement Voucher whose checks, are not all released yet. */
   awaitingCheckRelease: boolean;
 };
 

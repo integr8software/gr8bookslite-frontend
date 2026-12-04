@@ -80,7 +80,7 @@ export function CollectionReceiptActionHeader({
             <ModuleTransactionViewActions
               backHref={baseHref}
               onPreview={onPreview}
-              editHref={recordId && values.status === "Draft" ? `${baseHref}/edit/${recordId}` : undefined}
+              editHref={recordId && (values.status === "Draft" || values.status === "Posted") ? `${baseHref}/edit/${recordId}` : undefined}
             />
           ) : (
             <>

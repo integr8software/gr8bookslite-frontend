@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { AiAssistantSalesQuotationPrefillStorageKey } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import {
@@ -29,7 +30,6 @@ import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/
 import { getPurchaseTransactionNumberSetup } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
 import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
-import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const SalesQuotationAddMode = "add";
 
@@ -135,6 +135,8 @@ export function useSalesQuotationActionPage() {
       recordId: params.recordId,
     }),
     setValues,
+    // An edit draft saved for a different record under the same id (e.g. after a database reset) must not load.
+    shouldDiscard: mode !== SalesQuotationAddMode && existingRequest ? (draftValues) => draftValues.transNo !== existingRequest.transNo : undefined,
     values,
   });
 

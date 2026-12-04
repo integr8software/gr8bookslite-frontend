@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CollectionReceiptCopyFromRecord } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
 import { fetchCollectionReceiptCopyFromCandidates } from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
+import { compareNumberedSalesFlowSources } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
 
 const sourceCodes = {
   Billing: "billing",
@@ -34,10 +35,11 @@ export function useCollectionReceiptCopyFrom(branchUnitId?: number | null) {
     try {
       const records = await fetchCollectionReceiptCopyFromCandidates(sourceCode, requestedBranchId, filters);
       if (branchRef.current === requestedBranchId) {
-        setRecordsBySource((current) => ({
-          ...current,
-          [sourceCode]: [...new Map([...(current[sourceCode] ?? []), ...records].map((record) => [record.id, record])).values()],
-        }));
+        setRecordsBySource((current) => {
+          const merged = [...new Map([...(current[sourceCode] ?? []), ...records].map((record) => [record.id, record])).values()];
+          // SI FIFO order: invoice date, then SI number (natural), oldest first. Same rule as the backend.
+          return { ...current, [sourceCode]: sourceCode === "sales-invoice" ? merged.sort(compareNumberedSalesFlowSources) : merged };
+        });
       }
     } finally {
       setLoadingSource((current) => current === sourceCode ? null : current);

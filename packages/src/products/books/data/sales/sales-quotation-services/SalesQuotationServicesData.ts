@@ -41,6 +41,8 @@ export function mapServiceToQuotationOption(service: { id: string; serviceName: 
 export function createSalesQuotationServicesFormValues(): SalesQuotationServicesFormValues {
 	return {
 		...createSalesQuotationFormValues(),
+		// Service Quotation keeps VAT Ex as its default (the VAT Inc default is for the SQ to CV sales flow).
+		vatInclusiveMode: "VAT Ex",
 		contactNo: "",
 		contactPerson: "",
 		referenceNo: "",

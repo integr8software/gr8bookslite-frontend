@@ -730,3 +730,13 @@ export function applyRevolvingFundTransactionPrefill<T extends { items?: Array<R
   return { ...withFund, items: [{ ...item, ...(purpose ? { particulars: purpose } : {}),
     ...(amount ? { amount, ...calculateRevolvingFundItemTaxFields(amount) } : {}) }, ...withFund.items.slice(1)] } as T;
 }
+
+/** Release Cash needs Revolving Fund update access (backend RF UPDATE). Admin and Super Admin are checked by the caller. */
+export function hasRevolvingFundReleaseAccess(permissions: unknown[] | undefined) {
+  return (permissions ?? []).some((permission) => {
+    if (typeof permission === "string") return permission === "RF:update";
+    if (!permission || typeof permission !== "object") return false;
+    const record = permission as { action?: unknown; code?: unknown; permissionCode?: unknown };
+    return (record.code ?? record.permissionCode) === "RF" && record.action === "update";
+  });
+}

@@ -21,4 +21,6 @@ export type WorkflowSaveConfirmationDialogState = {
   message: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Set when the user may release the voucher's cash: saves, releases the cash and continues. */
+  onRelease?: () => void;
 };

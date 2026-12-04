@@ -14,6 +14,7 @@ export function WorkflowSaveConfirmDialog({ dialog }: { dialog: WorkflowSaveConf
       iconTone="save"
       onCancel={dialog.onCancel}
       onConfirm={dialog.onConfirm}
+      secondaryAction={dialog.onRelease ? { label: "Save and Release Cash", onClick: dialog.onRelease } : undefined}
     />
   );
 }

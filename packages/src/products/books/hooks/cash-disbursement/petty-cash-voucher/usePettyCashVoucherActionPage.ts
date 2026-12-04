@@ -27,6 +27,7 @@ import type {
   PettyCashVoucherFormErrors,
   PettyCashVoucherFormValues,
   PettyCashVoucherItem,
+  PettyCashVoucherRecord,
   PettyCashVoucherStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { validatePettyCashVoucherForm } from "@gr8books/frontend/products/books/validations/cash-disbursement/petty-cash-voucher/PettyCashVoucherValidation";
@@ -363,6 +364,21 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
   const canReleaseCash =
     effectiveRole === "ADMIN" || effectiveRole === "SUPER_ADMIN" || hasPettyCashVoucherReleaseAccess(GetAuthProfileAccess(authProfileQuery.data)?.permissions);
 
+  /** Releases the cash of a saved, approved voucher. Returns the released record, or undefined. */
+  async function releaseCashForSaved(saved: PettyCashVoucherRecord) {
+    try {
+      const released = await releasePettyCashVoucherCashApi(saved.id);
+      queryClient.setQueryData(PettyCashVoucherQueryKeys.record(saved.id), released);
+      await queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      toast.success("Cash released to the requestor.");
+      return released;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, `${saved.transactionNo} was saved, but its cash could not be released. Use Release Cash on the voucher.`));
+      return undefined;
+    }
+  }
+
   /**
    * Saves the voucher, then releases its cash when the save leaves it Approved. A voucher that still
    * needs approval stays unreleased; Release Cash is offered on it once approved.
@@ -373,15 +389,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     if (saved.status !== PettyCashVoucherStatuses.Approved) {
       toast(`${saved.transactionNo} needs approval first. Release Cash once it is approved.`);
     } else {
-      try {
-        const released = await releasePettyCashVoucherCashApi(saved.id);
-        queryClient.setQueryData(PettyCashVoucherQueryKeys.record(saved.id), released);
-        queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
-        queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
-        toast.success("Cash released to the requestor.");
-      } catch (error) {
-        toast.error(getApiErrorMessage(error, `${saved.transactionNo} was saved, but its cash could not be released. Use Release Cash on the voucher.`));
-      }
+      await releaseCashForSaved(saved);
     }
     router.replace(getPettyCashVoucherViewLink(saved.id));
     return true;
@@ -485,6 +493,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     updateStatus: handleUpdateStatus,
     cashRelease: handleCashRelease,
     canReleaseCash,
+    releaseCashForSaved,
     saveAndReleaseCash,
     isCashReleasePending: cashReleaseMutation.isPending,
     validate: (status?: PettyCashVoucherStatus) => {

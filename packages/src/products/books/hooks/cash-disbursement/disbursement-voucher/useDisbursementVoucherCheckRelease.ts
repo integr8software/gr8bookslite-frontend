@@ -4,6 +4,7 @@ import { toManilaDateTimeInputValue } from "@gr8books/frontend/shared/utils/date
 import { useCallback, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import { WorkspaceAuditLogQueryKeys } from "@gr8books/frontend/platform/services/workspace/audit-logs/WorkspaceAuditLogQueryKeys";
 import {
   DisbursementVoucherCheckReleaseQueryKeys,
@@ -74,6 +75,8 @@ export function useDisbursementVoucherCheckRelease(dvId: string | undefined, def
       void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAndCheckReleaseQueryKeys.all });
+      // Fund balances hold a released funding or replenishment check until it is cleared.
+      void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: WorkspaceAuditLogQueryKeys.records() });
       toast.success(getDisbursementVoucherCheckSuccessMessage(form.action, form.checkNo));
       setForm(null);

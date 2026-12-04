@@ -148,8 +148,10 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
       router.push(step.href);
       return;
     }
-    if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
-    const savedPcv = page.isReadonly
+    // Replenishment needs released cash, so a user who may release it can do both from the save dialog.
+    const choice = page.isReadonly ? "save" : await saveConfirmation.confirmChoice({ allowRelease: page.canReleaseCash });
+    if (!choice) return;
+    let savedPcv = page.isReadonly
       ? page.record
       : await page.saveForWorkflow(PettyCashVoucherStatuses.ForApproval);
     if (!savedPcv) return;
@@ -168,19 +170,21 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
       return;
     }
     // A voucher saved from the Add/Edit page leaves the form, so another click cannot save it again.
+    const savedPcvId = savedPcv.id;
     const leaveSavedForm = () => {
-      if (!page.isReadonly) router.replace(getPettyCashVoucherViewLink(savedPcv.id));
+      if (!page.isReadonly) router.replace(getPettyCashVoucherViewLink(savedPcvId));
     };
     if (savedPcv.status !== PettyCashVoucherStatuses.Approved) {
       toast.error("Save this Petty Cash Voucher before creating a replenishment.");
       leaveSavedForm();
       return;
     }
+    if (!savedPcv.releasedAt && choice === "release") savedPcv = (await page.releaseCashForSaved(savedPcv)) ?? savedPcv;
     if (!savedPcv.releasedAt) {
       toast.error(
         page.canReleaseCash
-          ? `${savedPcv.transactionNo} is saved. Use Release Cash on it before creating a Petty Cash Replenishment.`
-          : "Release Cash on this Petty Cash Voucher before creating a Petty Cash Replenishment.",
+          ? `${savedPcv.transactionNo} is saved, but its cash is not released yet. Use Release Cash on it before creating a Petty Cash Replenishment.`
+          : `${savedPcv.transactionNo} cannot be replenished until its cash is released. Ask a user with Release Cash access to release it first.`,
       );
       leaveSavedForm();
       return;

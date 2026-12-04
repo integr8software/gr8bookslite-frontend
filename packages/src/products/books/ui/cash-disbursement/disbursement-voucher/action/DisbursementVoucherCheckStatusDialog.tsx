@@ -6,7 +6,10 @@ import {
   getDisbursementVoucherCheckDialogCopy,
   type DisbursementVoucherCheckAction,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseData";
-import type { DisbursementVoucherCheckReleaseFormValues } from "@gr8books/frontend/products/books/validations/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseValidation";
+import {
+  nowInManila,
+  type DisbursementVoucherCheckReleaseFormValues,
+} from "@gr8books/frontend/products/books/validations/cash-disbursement/disbursement-voucher/DisbursementVoucherCheckReleaseValidation";
 import { TransactionField, TransactionFieldClassName } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
@@ -79,6 +82,7 @@ export function DisbursementVoucherCheckStatusDialog({ form, isSaving, onCancel,
                     type="datetime-local"
                     className={TransactionFieldClassName}
                     value={form.releasedAt}
+                    max={nowInManila()}
                     onChange={(event) => onChange("releasedAt", event.target.value)}
                   />
                 </TransactionField>
@@ -101,6 +105,7 @@ export function DisbursementVoucherCheckStatusDialog({ form, isSaving, onCancel,
                   className={TransactionFieldClassName}
                   value={form.clearedAt}
                   min={form.recordedReleasedAt ?? undefined}
+                  max={nowInManila()}
                   onChange={(event) => onChange("clearedAt", event.target.value)}
                 />
               </TransactionField>

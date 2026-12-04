@@ -1,7 +1,7 @@
 "use client";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
-import { applyRevolvingFundTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundData";
+import { applyRevolvingFundTransactionPrefill, hasRevolvingFundReleaseAccess } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundData";
 
 import { RevolvingFundActionModes, RevolvingFundStatuses } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,6 +22,7 @@ import type {
   RevolvingFundFormErrors,
   RevolvingFundFormValues,
   RevolvingFundItem,
+  RevolvingFundRecord,
   RevolvingFundStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import { validateRevolvingFundForm } from "@gr8books/frontend/products/books/validations/cash-disbursement/revolving-fund/RevolvingFundValidation";
@@ -43,6 +44,7 @@ import { releaseRevolvingFundCashApi, undoRevolvingFundCashReleaseApi } from "@g
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
+import { GetAuthProfileAccess, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 
@@ -365,6 +367,26 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     },
   });
 
+  // Release Cash needs Revolving Fund update access (backend RF UPDATE); Admin and Super Admin bypass it.
+  const effectiveRole = ResolveAuthProfileEffectiveRole(authProfileQuery.data);
+  const canReleaseCash =
+    effectiveRole === "ADMIN" || effectiveRole === "SUPER_ADMIN" || hasRevolvingFundReleaseAccess(GetAuthProfileAccess(authProfileQuery.data)?.permissions);
+
+  /** Releases the cash of a saved, approved voucher (workflow "Save and Release Cash"). Returns the released record, or undefined. */
+  async function releaseCashForSaved(saved: RevolvingFundRecord) {
+    try {
+      const released = await releaseRevolvingFundCashApi(saved.id);
+      queryClient.setQueryData(RevolvingFundQueryKeys.record(saved.id), released);
+      await queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+      toast.success("Cash released to the requestor.");
+      return released;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, `${saved.transactionNo} was saved, but its cash could not be released. Use Release Cash on the voucher.`));
+      return undefined;
+    }
+  }
+
   async function handleCashRelease(action: "release" | "undo", reason?: string) {
     try {
       await cashReleaseMutation.mutateAsync({ action, reason });
@@ -465,6 +487,8 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     updateItems,
     updateStatus: handleUpdateStatus,
     cashRelease: handleCashRelease,
+    canReleaseCash,
+    releaseCashForSaved,
     isCashReleasePending: cashReleaseMutation.isPending,
     validate: (status?: RevolvingFundStatus) => {
       const nextValues = status ? { ...values, status } : values;

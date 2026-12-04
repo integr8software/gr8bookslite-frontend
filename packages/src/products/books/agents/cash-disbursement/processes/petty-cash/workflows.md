@@ -86,3 +86,10 @@ Next steps are hidden when the user lacks the module's `create` permission (PCV,
 Known limits:
 - The PCV and PCR lists have no fund filter, so the chat filters the latest 100 per status on the client.
 - A fund in a non-base currency needs the PCV currency set on the form.
+
+## Workflow save dialog: Save and Release Cash (2026-12-04)
+
+- Clicking the replenishment step (PCV → PCR, RF → RFR) on an unsaved voucher opens the workflow save dialog. When the user may release cash (PCV/RF update access, or Admin/Super Admin), the dialog also offers **Save and Release Cash** (`useWorkflowSaveConfirmation().confirmChoice({ allowRelease })`, rendered through `AppDialog.secondaryAction`).
+- Save and Release Cash saves the voucher. If it is Approved, it releases the cash (`releaseCashForSaved`) and continues to the replenishment. If it still needs approval, the approval toast shows as before.
+- A voucher that is saved but not released stops on its view page with a message naming it and saying to Release Cash (or to ask a user with Release Cash access). The replenishment page no longer shows "no longer available": it names the voucher and states that only approved, released and not yet replenished vouchers can be replenished.
+- Revolving Fund mirrors Petty Cash here: `hasRevolvingFundReleaseAccess` (RF:update) matches `hasPettyCashVoucherReleaseAccess` (PCV:update).

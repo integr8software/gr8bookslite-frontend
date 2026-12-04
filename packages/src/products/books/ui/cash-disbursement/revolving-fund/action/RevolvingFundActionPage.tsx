@@ -132,8 +132,10 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "RF", amount: page.totals.disburseAmount, documentLabel: "revolving fund voucher", completedVerb: "approve" });
   async function handleTrackerStepClick(step: { code: string }) {
     if (step.code !== ModuleScopeRfr || page.isSubmitting) return;
-    if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
-    const savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
+    // Replenishment needs released cash, so a user who may release it can do both from the save dialog.
+    const choice = page.isReadonly ? "save" : await saveConfirmation.confirmChoice({ allowRelease: page.canReleaseCash });
+    if (!choice) return;
+    let savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
     if (!savedRf) return;
     const query = new URLSearchParams({ sourceRfId: savedRf.id, sourceRfNo: savedRf.transactionNo });
     const nextHref = `${RevolvingFundReplenishmentAddLink}?${query}`;
@@ -142,8 +144,23 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       showApprovalRequiredToast({ moduleCode: "RF", moduleLabel: "Revolving Fund", documentNo: savedRf.transactionNo, referenceId: savedRf.id, returnTo: nextHref, navigate: router.push });
       return;
     }
+    // A voucher saved from the Add/Edit page leaves the form, so another click cannot save it again.
+    const leaveSavedForm = (id: string) => {
+      if (!page.isReadonly) router.replace(getRevolvingFundViewLink(id));
+    };
     if (savedRf.status !== RevolvingFundStatuses.Approved) {
       toast.error("Save this Revolving Fund before creating a replenishment.");
+      leaveSavedForm(savedRf.id);
+      return;
+    }
+    if (!savedRf.releasedAt && choice === "release") savedRf = (await page.releaseCashForSaved(savedRf)) ?? savedRf;
+    if (!savedRf.releasedAt) {
+      toast.error(
+        page.canReleaseCash
+          ? `${savedRf.transactionNo} is saved, but its cash is not released yet. Use Release Cash on it before creating a Revolving Fund Replenishment.`
+          : `${savedRf.transactionNo} cannot be replenished until its cash is released. Ask a user with Release Cash access to release it first.`,
+      );
+      leaveSavedForm(savedRf.id);
       return;
     }
     const existingRfrId = relatedRfr?.id ?? new URLSearchParams(window.location.search).get("workflowRfrId");

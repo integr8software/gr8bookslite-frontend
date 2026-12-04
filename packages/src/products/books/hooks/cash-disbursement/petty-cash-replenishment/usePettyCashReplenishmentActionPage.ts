@@ -570,7 +570,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     if (autoCopiedPcvIdRef.current === sourceKey) return;
     autoCopiedPcvIdRef.current = sourceKey;
     if (!source) {
-      toast.error("This Petty Cash Voucher cannot be replenished. Only approved Petty Cash Vouchers whose cash is released can be replenished: Release Cash on it first.");
+      toast.error(`${sourcePcvNo || "This Petty Cash Voucher"} cannot be replenished yet. Only approved Petty Cash Vouchers whose cash is released and not yet replenished can be replenished: Release Cash on it first.`);
       return;
     }
     if (!copiedPettyCashReferences.has(source.transactionNo)) {

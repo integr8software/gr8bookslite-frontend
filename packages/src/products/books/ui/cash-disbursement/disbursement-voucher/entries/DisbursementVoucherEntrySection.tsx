@@ -22,7 +22,7 @@ import { DisbursementVoucherDetailEntryTable } from "@gr8books/frontend/products
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import {
   DisbursementVoucherTotalsCustomizationKey,
-  DisbursementVoucherTotalsNetDisbursementLabel,
+  DisbursementVoucherTotalsAmountForDisbursementLabel,
   DisbursementVoucherTotalsRowLabels,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { getDisbursementVoucherTotalsSummary } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -206,16 +206,16 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         number={5}
         title="Disbursement Voucher Totals"
         rows={[
+          { label: DisbursementVoucherTotalsRowLabels.grossAmount, value: formatDisbursementVoucherSummaryMoney(totalsSummary.grossAmount, currency) },
           { label: DisbursementVoucherTotalsRowLabels.netOfVat, value: formatDisbursementVoucherSummaryMoney(totalsSummary.netOfVat, currency) },
           { label: DisbursementVoucherTotalsRowLabels.vat, value: formatDisbursementVoucherSummaryMoney(totalsSummary.vatAmount, currency) },
-          { label: DisbursementVoucherTotalsRowLabels.grossAmount, value: formatDisbursementVoucherSummaryMoney(totalsSummary.grossAmount, currency) },
           // Withholding is a deduction, so it shows in parentheses.
           {
             label: DisbursementVoucherTotalsRowLabels.withholding,
             value: formatDisbursementVoucherSummaryMoney(totalsSummary.withholdingAmount, currency, true),
           },
         ]}
-        totalLabel={DisbursementVoucherTotalsNetDisbursementLabel}
+        totalLabel={DisbursementVoucherTotalsAmountForDisbursementLabel}
         totalValue={formatDisbursementVoucherSummaryMoney(totalsSummary.netDisbursement, currency)}
         className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
       />}

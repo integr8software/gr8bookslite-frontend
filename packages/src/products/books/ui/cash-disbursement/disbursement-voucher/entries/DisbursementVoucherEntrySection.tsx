@@ -11,6 +11,7 @@ import {
 
 import { useDisbursementVoucherEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherEntryLookups";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useFundDetail } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundReferenceRow";
 import type {
   VoucherDataEntryProps,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
@@ -21,7 +22,7 @@ import { DisbursementVoucherDetailEntryTable } from "@gr8books/frontend/products
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import {
   DisbursementVoucherTotalsCustomizationKey,
-  DisbursementVoucherTotalsNetDisbursementLabel,
+  DisbursementVoucherTotalsAmountForDisbursementLabel,
   DisbursementVoucherTotalsRowLabels,
 } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { getDisbursementVoucherTotalsSummary } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -42,6 +43,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     isMultiCheckNumber,
     isReadonly,
     isCashAdvanceFlow,
+    fundId,
     onAddEntries,
     onAddDisbursementType,
     onAddPartyName,
@@ -66,6 +68,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   } = props;
   const variance = Math.abs(totalDebit - totalCredit);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const fundName = useFundDetail(fundId)?.fundName;
   const isDebitMemo =
     paymentTypeRecord?.type === "Debit Memo" || (paymentMethod ?? "").trim().toLowerCase().includes("debit memo");
 
@@ -170,6 +173,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         sectionNumber={4 + sectionOffset}
         key={isCashAdvanceFlow ? "cash-advance" : "standard"}
         isCashAdvanceFlow={isCashAdvanceFlow}
+        fundName={fundName}
         accountingColumns={detailColumns}
         canAddDisbursementType={canAddDisbursementType}
         canAddResponsibilityCenter={canAddResponsibilityCenter}
@@ -202,16 +206,16 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         number={5}
         title="Disbursement Voucher Totals"
         rows={[
+          { label: DisbursementVoucherTotalsRowLabels.grossAmount, value: formatDisbursementVoucherSummaryMoney(totalsSummary.grossAmount, currency) },
           { label: DisbursementVoucherTotalsRowLabels.netOfVat, value: formatDisbursementVoucherSummaryMoney(totalsSummary.netOfVat, currency) },
           { label: DisbursementVoucherTotalsRowLabels.vat, value: formatDisbursementVoucherSummaryMoney(totalsSummary.vatAmount, currency) },
-          { label: DisbursementVoucherTotalsRowLabels.grossAmount, value: formatDisbursementVoucherSummaryMoney(totalsSummary.grossAmount, currency) },
           // Withholding is a deduction, so it shows in parentheses.
           {
             label: DisbursementVoucherTotalsRowLabels.withholding,
             value: formatDisbursementVoucherSummaryMoney(totalsSummary.withholdingAmount, currency, true),
           },
         ]}
-        totalLabel={DisbursementVoucherTotalsNetDisbursementLabel}
+        totalLabel={DisbursementVoucherTotalsAmountForDisbursementLabel}
         totalValue={formatDisbursementVoucherSummaryMoney(totalsSummary.netDisbursement, currency)}
         className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
       />}

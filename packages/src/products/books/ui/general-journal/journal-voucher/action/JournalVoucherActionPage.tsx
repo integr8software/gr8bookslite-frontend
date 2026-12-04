@@ -5,6 +5,8 @@ import {
   JournalVoucherTotalsPreferencesStorageKey,
   JournalVoucherTotalsRowOptions,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
+import { PcfRfCountSheetHref } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { buildJournalVoucherApprovalTimeline, buildJournalVoucherAuditTimeline, createJournalVoucherPaymentReferenceRows, getJournalVoucherDetailTotals, getJournalVoucherLiquidationPreview } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import { createJournalVoucherLiquidationSummary } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherLiquidationSummaryData";
 import { JournalVoucherLiquidationSummarySection } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/action/JournalVoucherLiquidationSummarySection";
@@ -107,7 +109,12 @@ function JournalVoucherActionInner() {
   const { paymentSource } = page;
   const cashAdvanceSource = useCashAdvanceWorkflowSource(paymentSource.data?.referenceNo ?? "", "", page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined);
   const cashAdvanceId = cashAdvanceSource.data?.id;
-  const referenceRows = createJournalVoucherPaymentReferenceRows(page.values.sourceDetails, paymentSource.data);
+  const countSheetNo = page.values.pcfRfCountSheetId ? page.values.sourceDetails.find((detail) => detail.referenceNo)?.referenceNo ?? "" : "";
+  // A count sheet settlement links by pcfRfCountSheetId; its sheet number is the copied lines' reference.
+  const referenceRows = [
+    ...createJournalVoucherPaymentReferenceRows(page.values.sourceDetails, paymentSource.data),
+    ...(countSheetNo ? [{ moduleRefNo: countSheetNo, sourceModule: FundSettlementCopySource, href: `${PcfRfCountSheetHref}/view/${page.values.pcfRfCountSheetId}` }] : []),
+  ];
   const cashAdvanceSettlement = useQuery({
     queryKey: CashAdvanceQueryKeys.settlement(cashAdvanceId ?? ""),
     queryFn: cashAdvanceId ? () => fetchCashAdvanceSettlement(cashAdvanceId) : skipToken,

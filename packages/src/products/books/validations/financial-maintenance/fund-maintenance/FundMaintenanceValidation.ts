@@ -10,7 +10,8 @@ export const FundFormSchema = z.object({
   responsibilityCenterId: z.string().trim().min(1, "Select a Responsibility Center."),
   fundAccountId: z.string().trim().min(1, "Select a Fund Account."),
   // Optional: needed only before an overage is recognized; empty clears it.
-  cashOverShortAccountId: z.string().trim().default(""),
+  cashOverAccountId: z.string().trim().default(""),
+  cashShortAccountId: z.string().trim().default(""),
   // Optional; defaults so a local draft saved before this field existed still validates.
   projectId: z.string().trim().default(""),
   currencyCode: z.string().trim().min(1, "Select a Currency."),

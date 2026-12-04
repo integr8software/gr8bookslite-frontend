@@ -20,6 +20,8 @@ import {
 import { useDisbursementVoucherActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherActionPage";
 import { useDisbursementVoucherApprovalAudit } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherApprovalAudit";
 import { useDisbursementVoucherReferenceRows } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherReferenceRows";
+import { useFundReferenceRow } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundReferenceRow";
+import { FundMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundMaintenanceDrawer";
 import type {
   DisbursementVoucherActionMode,
   DisbursementVoucherActionPageState,
@@ -303,12 +305,15 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       onView: () => router.push(`${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`),
     });
   }
+  // A fund establishment/increase links by fundId only (no reference text): add its row with the
+  // fund's creation date and a View that opens the fund.
+  const fundReference = useFundReferenceRow(voucherAction.values.fundId, referenceRows);
   const linkedReferences = useDisbursementVoucherLinkedReferences({
     sourceDocument: { type: "DV", id: voucherAction.existingVoucher?.id },
     referenceText: voucherAction.values.voucherReferenceNo,
     currentDocumentNo: voucherAction.values.voucherNo,
     isReimbursement,
-    rows: referenceRows,
+    rows: fundReference.rows,
   });
   async function handleCreateJournal() {
     if (voucherAction.isSubmitting) return;
@@ -333,7 +338,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     // Liquidation needs the release: every check on this DV must be released first.
     // A user who can release checks is asked to release them here, then continues to JV.
     const settlement = cashAdvanceProcess.source?.id ? (await cashAdvanceProcess.summary.refetch()).data : undefined;
-    if (settlement?.awaitingCheckReleaseDocuments?.some((document) => document.documentId === savedVoucher.id)) {
+    if (settlement?.awaitingCheckReleaseDocuments?.some((document) => document.type === "DV" && document.documentId === savedVoucher.id)) {
       if (await checkRelease.releaseAllForJournal(savedVoucher.id)) {
         router.push(nextHref);
         return;
@@ -542,9 +547,19 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         collapsible
         matchDataEntrySizing
       />
+      {fundReference.fund && fundReference.isDrawerOpen ? (
+        <FundMaintenanceDrawer
+          mode="view"
+          record={fundReference.fund}
+          branchUnitId={fundReference.fund.branchUnitId}
+          onClose={fundReference.closeDrawer}
+          onSaved={() => undefined}
+        />
+      ) : null}
       <DisbursementVoucherEntrySection
         sectionOffset={hasCashAdvanceSummary ? 1 : 0}
         isCashAdvanceFlow={isCashAdvanceFlow}
+        fundId={voucherAction.values.fundId}
         reimbursementJournalNo={linkedReferences.reimbursementJournalNo}
         reimbursementRemarks={isReimbursement && !voucherAction.isReadonly ? voucherAction.values.remarks : undefined}
         currency={voucherAction.values.currency}

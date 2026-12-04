@@ -79,6 +79,9 @@ export function TransactionCopyFromDialog({
   const [lastRefreshedAt, setLastRefreshedAt] = useState(() => new Date());
   const amountLabel = columnLabels?.amount ?? (displayMode === "petty-cash-voucher" ? "Gross Amount" : "Amount");
   const isCashAdvanceDisbursement = displayMode === "cash-advance-disbursement";
+  // The fund-voucher mode serves both PCR (Petty Cash Voucher) and RFR (Revolving Fund) copies.
+  const fundVoucherShort = activeSource === "Revolving Fund" ? "RF" : "PCV";
+  const fundVoucherName = activeSource === "Revolving Fund" ? "Revolving Fund Vouchers" : "Petty Cash Vouchers";
   const columns = useMemo<ColumnDef<AppCopyFromRecord>[]>(
     () => [
       {
@@ -146,13 +149,13 @@ export function TransactionCopyFromDialog({
       {
         accessorKey: "sourceNo",
         enableSorting: isCashAdvanceDisbursement,
-        header: columnLabels?.sourceNo ?? (displayMode === "petty-cash-voucher" ? "PCV No." : "Transaction No"),
+        header: columnLabels?.sourceNo ?? (displayMode === "petty-cash-voucher" ? `${fundVoucherShort} No.` : "Transaction No"),
         size: 150,
       },
       {
         accessorKey: "documentDate",
         enableSorting: isCashAdvanceDisbursement,
-        header: columnLabels?.documentDate ?? (displayMode === "petty-cash-voucher" ? "PCV Date" : "Transaction Date"),
+        header: columnLabels?.documentDate ?? (displayMode === "petty-cash-voucher" ? `${fundVoucherShort} Date` : "Transaction Date"),
         size: 190,
       },
       {
@@ -187,7 +190,7 @@ export function TransactionCopyFromDialog({
         meta: { className: "text-right [&>div]:justify-end" },
       }] satisfies ColumnDef<AppCopyFromRecord>[]),
     ],
-    [amountLabel, columnLabels, disabledIds, displayMode, isCashAdvanceDisbursement, onToggleBatch, onToggleRecord, selectedIds, selectionMode],
+    [amountLabel, columnLabels, disabledIds, displayMode, fundVoucherShort, isCashAdvanceDisbursement, onToggleBatch, onToggleRecord, selectedIds, selectionMode],
   );
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table is the shared table engine for module dialogs.
   const table = useReactTable({
@@ -230,17 +233,17 @@ export function TransactionCopyFromDialog({
       closeLabel="Close copy from dialog"
         description={
           displayMode === "petty-cash-voucher"
-            ? "Select eligible petty cash vouchers to include in this replenishment."
+            ? `Select eligible ${fundVoucherName.toLowerCase()} to include in this replenishment.`
             :
         selectionMode === "single"
           ? `Select one source transaction to copy into this ${targetLabel}.`
           : `Select one or more source transactions to copy into this ${targetLabel}.`
       }
-      footer={<AppCopyFromFooter displayMode={displayMode} isApplying={isApplying} selectedCount={selectedIds.length} onApply={onApply} />}
+      footer={<AppCopyFromFooter displayMode={displayMode} fundVoucherShort={fundVoucherShort} isApplying={isApplying} selectedCount={selectedIds.length} onApply={onApply} />}
       footerClassName="px-4 py-2.5"
       isOpen={isOpen}
       normalClassName="h-[calc(100dvh-2rem)] max-h-[42rem] max-w-[84rem]"
-      title={displayMode === "petty-cash-voucher" ? "Select Petty Cash Vouchers" : `Copy From ${activeSource}`}
+      title={displayMode === "petty-cash-voucher" ? `Select ${fundVoucherName}` : `Copy From ${activeSource}`}
       titleId="copy-from-dialog-title"
       onClose={onClose}
     >
@@ -279,7 +282,14 @@ export function TransactionCopyFromDialog({
       <ModuleTable
         density={density}
         enableColumnReorder={false}
-        emptyDescription={isLoading ? "Fetching available transactions." : "Try a different source number, party, amount, date, or remarks."}
+        emptyDescription={
+          isLoading
+            ? "Fetching available transactions."
+            : displayMode === "petty-cash-voucher"
+              // Only released cash can be replenished (decision 2026-11-28): say so, or an unreleased voucher looks lost.
+              ? "Only approved vouchers whose cash is released are listed. Release Cash on the voucher first."
+              : "Try a different source number, party, amount, date, or remarks."
+        }
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
         emptyTitle={isLoading ? "Loading transactions..." : "No transactions found"}
         maxHeightClassName="min-h-0 flex-1"
@@ -391,11 +401,13 @@ function AppCopyFromDialogActions({ lastRefreshedAt }: { lastRefreshedAt: Date }
 
 function AppCopyFromFooter({
   displayMode,
+  fundVoucherShort,
   isApplying,
   selectedCount,
   onApply,
 }: {
   displayMode: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
+  fundVoucherShort: string;
   isApplying: boolean;
   selectedCount: number;
   onApply: () => void;
@@ -403,7 +415,7 @@ function AppCopyFromFooter({
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="text-sm font-semibold text-darknavy/65">
-        {selectedCount} {displayMode === "petty-cash-voucher" ? "PCVs" : "records"} selected
+        {selectedCount} {displayMode === "petty-cash-voucher" ? `${fundVoucherShort}s` : "records"} selected
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <button

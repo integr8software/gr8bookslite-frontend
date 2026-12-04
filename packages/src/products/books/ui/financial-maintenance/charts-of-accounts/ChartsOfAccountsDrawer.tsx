@@ -43,6 +43,7 @@ export function ChartsOfAccountsDrawer({
   isSaving,
   mode = account ? "edit" : "add",
   parentAccount = null,
+  postingAccountType,
   saveResetToken = 0,
   onClose,
   onSave,
@@ -56,6 +57,7 @@ export function ChartsOfAccountsDrawer({
       isSaving={isSaving}
       mode={mode}
       parentAccount={parentAccount}
+      postingAccountType={postingAccountType}
       saveResetToken={saveResetToken}
       onClose={onClose}
       onSave={onSave}
@@ -70,11 +72,18 @@ function DrawerPanel({
   isSaving = false,
   mode = account ? "edit" : "add",
   parentAccount = null,
+  postingAccountType,
   saveResetToken = 0,
   onClose,
   onSave,
 }: ChartsOfAccountsDrawerProps) {
-  const initialValues = useMemo(() => getInitialFormValues(account, parentAccount), [account, parentAccount]);
+  const initialValues = useMemo(() => {
+    const values = getInitialFormValues(account, parentAccount);
+    // From a posting-account picker the only valid new account is a Specific one of the picker's type: prefill it.
+    return postingAccountType && !account && !parentAccount
+      ? { ...values, accountType: postingAccountType, normalBalance: getStandardNormalBalance(postingAccountType), statementSection: getStandardStatementSection(postingAccountType), accountLevel: SpecificAccountLevel, isPostingAccount: true }
+      : values;
+  }, [account, parentAccount, postingAccountType]);
   const [values, setValues] = useState<ChartAccountFormValues>(initialValues);
   const [submitted, setSubmitted] = useState(false);
   const [isAccountCodeLoading, setIsAccountCodeLoading] = useState(false);
@@ -229,8 +238,17 @@ function DrawerPanel({
     }));
   }
 
+  // A parent that cannot hold a posting (Specific) account is not a valid selection here: nothing is autofilled from it.
+  const isInvalidPostingParent = Boolean(postingAccountType && !account && values.parentId && !availableAccountLevels.includes(SpecificAccountLevel));
+
   function updateParentAccount(parentId: string | null) {
     const nextLevels = getAvailableAccountLevels(accounts, parentId);
+    if (postingAccountType && !account && parentId && !nextLevels.includes(SpecificAccountLevel)) {
+      setIsAccountCodeLoading(false);
+      setAccountCodeError("");
+      setValues((current) => ({ ...current, parentId, accountNumber: "" }));
+      return;
+    }
     const nextAccountLevel = currentAccountLevelOrDefault(values.accountLevel, nextLevels, !account);
     const isBankLinked = nextAccountLevel === SpecificAccountLevel && isCashInBankParent(accounts, parentId);
 
@@ -275,6 +293,7 @@ function DrawerPanel({
     }
 
     if (
+      isInvalidPostingParent ||
       isAccountCodeLoading ||
       isAccountInformationIncomplete({
         account,
@@ -352,12 +371,16 @@ function DrawerPanel({
             account={account}
             accounts={accounts}
             submitted={submitted}
-            availableAccountLevels={availableAccountLevels}
+            availableAccountLevels={isInvalidPostingParent ? [SpecificAccountLevel] : availableAccountLevels}
             isAccountCodeLoading={isAccountCodeLoading}
             accountCodeError={accountCodeError}
             accountNameError={accountNameError}
             isReadOnly={mode === "view"}
-            parentAccountError={submitted && !values.parentId ? "Required" : undefined}
+            parentAccountError={
+              isInvalidPostingParent
+                ? "Select a parent that can hold a posting (Specific) account."
+                : submitted && !values.parentId ? "Required" : undefined
+            }
             values={values}
             onFieldChange={updateField}
             onParentChange={updateParentAccount}

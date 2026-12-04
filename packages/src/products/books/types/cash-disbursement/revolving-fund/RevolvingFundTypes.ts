@@ -49,6 +49,9 @@ export type RevolvingFundActionHeaderProps = {
 };
 
 export type RevolvingFundDetailsFieldsProps = {
+  /** "Add Fund" in the Fund Name dropdown, for users who may add funds. */
+  canAddFund?: boolean;
+  onOpenFundDrawer?: () => void;
   canAddPartyName: boolean;
   canAddProjectName: boolean;
   canAddResponsibilityCenter: boolean;

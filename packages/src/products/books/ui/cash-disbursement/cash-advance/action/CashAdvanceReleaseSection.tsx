@@ -1,4 +1,4 @@
-import { PaymentAndCheckReleaseHref } from "@gr8books/frontend/products/books/constants/cash-disbursement/payment-and-check-release/PaymentAndCheckReleaseConstants";
+import { CashAndCheckReleaseHref } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-and-check-release/CashAndCheckReleaseConstants";
 import { getCashAdvanceCheckReleaseWarning } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceVoucherSummaryData";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -167,7 +167,7 @@ export function CashAdvanceSettlementActions({ summary, transactionNo, journalVo
           {summary.historicalWarning ? <p role="alert" className="mt-3 text-amber-700">{summary.historicalWarning}</p> : null}
           {checkReleaseWarning ? (
             <p role="status" className="mt-3 text-amber-700">
-              {checkReleaseWarning} <Link className="font-semibold text-skyblue hover:underline" href={PaymentAndCheckReleaseHref}>Open Payment / Check Release</Link>
+              {checkReleaseWarning} <Link className="font-semibold text-skyblue hover:underline" href={CashAndCheckReleaseHref}>Open Cash and Check Release</Link>
             </p>
           ) : null}
           {showRefundActions || showReimbursementActions ? <div className="flex w-full flex-wrap justify-end gap-2">

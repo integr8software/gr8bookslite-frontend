@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CashVoucherCashReleaseDto,
   CashVoucherControllerFindAllV1Params,
   CashVoucherControllerFindOneV1Params,
   CashVoucherControllerGetAuditTrailV1Params,
@@ -34,6 +35,7 @@ import type {
   CashVoucherListResponseDto,
   CashVoucherSingleResponseDto,
   CreateCashVoucherDto,
+  SetCashVoucherCashReleaseDto,
   UpdateCashVoucherDto,
   UpdateCashVoucherStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -501,6 +503,162 @@ export function useCashVoucherControllerGetAuditTrailV1<TData = Awaited<ReturnTy
 
 
 /**
+ * @summary Get the cash release of a cash voucher
+ */
+export const cashVoucherControllerGetCashReleaseV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<CashVoucherCashReleaseDto>(
+      {url: `/api/v1/cash-disbursement/cash-voucher/${id}/cash-release`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCashVoucherControllerGetCashReleaseV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-disbursement/cash-voucher/${id}/cash-release`
+    ] as const;
+    }
+
+
+export const getCashVoucherControllerGetCashReleaseV1QueryOptions = <TData = Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCashVoucherControllerGetCashReleaseV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>> = ({ signal }) => cashVoucherControllerGetCashReleaseV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CashVoucherControllerGetCashReleaseV1QueryResult = NonNullable<Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>>
+export type CashVoucherControllerGetCashReleaseV1QueryError = unknown
+
+
+export function useCashVoucherControllerGetCashReleaseV1<TData = Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>,
+          TError,
+          Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCashVoucherControllerGetCashReleaseV1<TData = Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>,
+          TError,
+          Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCashVoucherControllerGetCashReleaseV1<TData = Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the cash release of a cash voucher
+ */
+
+export function useCashVoucherControllerGetCashReleaseV1<TData = Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerGetCashReleaseV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCashVoucherControllerGetCashReleaseV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Release, correct or undo the cash release of a posted cash voucher. No journal entry is created.
+ */
+export const cashVoucherControllerSetCashReleaseV1 = (
+    id: string,
+    setCashVoucherCashReleaseDto: SetCashVoucherCashReleaseDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<CashVoucherCashReleaseDto>(
+      {url: `/api/v1/cash-disbursement/cash-voucher/${id}/cash-release`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: setCashVoucherCashReleaseDto, signal
+    },
+      options);
+    }
+
+
+
+export const getCashVoucherControllerSetCashReleaseV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashVoucherControllerSetCashReleaseV1>>, TError,{id: string;data: SetCashVoucherCashReleaseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof cashVoucherControllerSetCashReleaseV1>>, TError,{id: string;data: SetCashVoucherCashReleaseDto}, TContext> => {
+
+const mutationKey = ['cashVoucherControllerSetCashReleaseV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cashVoucherControllerSetCashReleaseV1>>, {id: string;data: SetCashVoucherCashReleaseDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  cashVoucherControllerSetCashReleaseV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CashVoucherControllerSetCashReleaseV1MutationResult = NonNullable<Awaited<ReturnType<typeof cashVoucherControllerSetCashReleaseV1>>>
+    export type CashVoucherControllerSetCashReleaseV1MutationBody = SetCashVoucherCashReleaseDto
+    export type CashVoucherControllerSetCashReleaseV1MutationError = unknown
+
+    /**
+ * @summary Release, correct or undo the cash release of a posted cash voucher. No journal entry is created.
+ */
+export const useCashVoucherControllerSetCashReleaseV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashVoucherControllerSetCashReleaseV1>>, TError,{id: string;data: SetCashVoucherCashReleaseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cashVoucherControllerSetCashReleaseV1>>,
+        TError,
+        {id: string;data: SetCashVoucherCashReleaseDto},
+        TContext
+      > => {
+      return useMutation(getCashVoucherControllerSetCashReleaseV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Record a cash voucher view
  */
 export const cashVoucherControllerRecordViewV1 = (

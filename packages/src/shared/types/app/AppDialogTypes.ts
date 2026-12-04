@@ -35,6 +35,8 @@ export type AppDialogProps = {
   isOpen: boolean;
   isPending?: boolean;
   pendingLabel?: string;
+  /** Optional second action beside the confirm button, such as "Save and Release Cash". */
+  secondaryAction?: { label: string; onClick: () => Promise<void> | void };
   showCancel?: boolean;
   statusIcon?: ReactNode;
   title: ReactNode;

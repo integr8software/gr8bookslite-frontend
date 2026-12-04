@@ -91,7 +91,7 @@ export function useBillingInvoiceStore<TSelected = BillingInvoiceStoreState>(sel
           : currentInvoice,
       ),
     );
-    toast.success(`Billing invoice marked as ${status}.`);
+    toast.success(`Billing Invoice marked as ${status}.`);
   }, []);
   const state = useMemo<BillingInvoiceStoreState>(
     () => ({
@@ -199,7 +199,7 @@ export function useBillingInvoiceActionForm(
           : await createBillingInvoice(valuesWithDefaultAccount);
       setLoadedRecord(nextRecord);
       void queryClient.invalidateQueries({ queryKey: BillingInvoiceQueryKeys.all() });
-      toast.success(asDraft ? "Billing invoice draft saved." : mode === "edit" ? "Billing invoice updated successfully." : "Billing invoice saved to the database.");
+      toast.success(asDraft ? "Billing Invoice draft saved." : mode === "edit" ? "Billing Invoice updated successfully." : "Billing Invoice saved to the database.");
       onSaved?.(nextRecord);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Unable to save billing invoice."));

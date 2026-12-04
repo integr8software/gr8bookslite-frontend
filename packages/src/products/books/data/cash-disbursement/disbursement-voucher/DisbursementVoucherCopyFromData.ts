@@ -12,7 +12,7 @@ import type { JournalVoucherCopyFromCandidate } from "@gr8books/frontend/product
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { RequestForPaymentVoucherCandidate } from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentVoucherSourceService";
 
-export type PaymentVoucherCopiedFrom = "Cash Advance" | "Cash Advance Reimbursement";
+export type PaymentVoucherCopiedFrom = "Cash Advance" | "Cash Advance Reimbursement" | "Fund";
 
 export const PaymentVoucherCopyPrefixes = {
   AccountsPayableVoucher: "APV",
@@ -55,8 +55,18 @@ export function isCashAdvanceSettlementEntry(entry: ReferencedVoucherEntry) {
   return isCashAdvanceReleaseEntry(entry) || isCashAdvanceReimbursementEntry(entry);
 }
 
+/** Copied Fund establishment/increase row (the voucher links the fund; the row carries the Fund Account Title). */
+export function isFundPaymentEntry(entry: ReferencedVoucherEntry) {
+  return entry.copiedFrom === "Fund";
+}
+
+/** Copied rows whose account is fixed but whose Amount stays editable: Cash Advance settlement and Fund payment rows. */
+export function isAmountEditableSourceEntry(entry: ReferencedVoucherEntry) {
+  return isCashAdvanceSettlementEntry(entry) || isFundPaymentEntry(entry);
+}
+
 export function isPaymentVoucherSourceLockedEntry(entry: ReferencedVoucherEntry) {
-  return isCashAdvanceSettlementEntry(entry) || Boolean(entry.source?.pettyCashReplenishmentId || entry.source?.revolvingFundReplenishmentId);
+  return isAmountEditableSourceEntry(entry) || Boolean(entry.source?.pettyCashReplenishmentId || entry.source?.revolvingFundReplenishmentId);
 }
 
 export function preservePaymentVoucherSourceEntries<TEntry extends ReferencedVoucherEntry>(
@@ -73,8 +83,8 @@ export function preservePaymentVoucherSourceEntries<TEntry extends ReferencedVou
       ...original,
       particulars: entry.particulars,
       remarks: entry.remarks,
-      // Copied Cash Advance release/reimbursement rows keep their edited Amount.
-      ...(isCashAdvanceSettlementEntry(original) ? { debit: entry.debit, credit: entry.credit, taxDetails: entry.taxDetails } : {}),
+      // Copied Cash Advance release/reimbursement and Fund rows keep their edited Amount.
+      ...(isAmountEditableSourceEntry(original) ? { debit: entry.debit, credit: entry.credit, taxDetails: entry.taxDetails } : {}),
     };
   });
   const nextIds = new Set(result.map((entry) => entry.id));

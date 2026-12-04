@@ -22,6 +22,7 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/s
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { VoucherReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
+import { FundPaymentCopySourceDisplay } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/FundPaymentCopyFromData";
 import { useCashVoucherOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherOverviewApproval";
 import { CashVoucherStatusActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherStatusActions";
 import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionViewActions";
@@ -51,6 +52,7 @@ export function CashVoucherActionHeader({
   onCancelSubmit,
   onConfirmSubmit,
   returnLink = CashVoucherLink,
+  viewActions,
 }: CashVoucherActionHeaderProps) {
   const [statusToConfirm, setStatusToConfirm] = useState<CashVoucherStatus | null>(null);
   const [reason, setReason] = useState("");
@@ -119,6 +121,7 @@ export function CashVoucherActionHeader({
                   onUpdateStatus={onUpdateStatus}
                   onPreview={onPreview}
                 />
+                {viewActions}
               </ModuleTransactionViewActions>
             ) : (
               <>
@@ -146,6 +149,7 @@ export function CashVoucherActionHeader({
                       records={copyFromRecords}
                       restrictToSameParty
                       sources={copyFromSources}
+                      sourceDisplay={FundPaymentCopySourceDisplay}
                       onApply={onCopyFrom}
                       onRefresh={onCopyFromRefresh}
                     />

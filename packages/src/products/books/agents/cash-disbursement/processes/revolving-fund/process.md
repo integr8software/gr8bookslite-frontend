@@ -4,7 +4,7 @@
 
 Account for revolving-fund expenditure, prepare/pay supported replenishment and reconcile physical count findings. This describes business work and completion evidence. System events and state are separate in [workflows.md](workflows.md); RF, RFR and PCF/RF Count Sheet own their technical contracts.
 
-Participants are requestor/custodian, expense encoder, configured approver, replenishment/payment preparer and counter/reviewer. These labels explain responsibilities; the code does not establish every duty/segregation. RF records expenditure evidence, not a persistent fund-balance engine. A fund-establishment/payment outside this chain needs its own authorization/accounting record; no automatic establishment or recurring fund reset was verified.
+Participants are requestor/custodian, expense encoder, configured approver, replenishment/payment preparer and counter/reviewer. These labels explain responsibilities; the code does not establish every duty/segregation. RF records expenditure evidence. Each RF and RFR belongs to a fund in Fund Maintenance (`fundId`). The fund balance (`GET fund-maintenance/:id/balance`, backend `FundBalanceService`) is computed from the fund's establishment and increase payments (CV/DV that copy the fund), approved Existing Fund openings, approved RF/RFR, fund returns (OR/AR/CR), and approved count sheet retentions. A new fund stays Pending until its establishment payment is received; only an Active fund pays new RFs. No recurring fund reset was verified.
 
 ## Start conditions and records
 

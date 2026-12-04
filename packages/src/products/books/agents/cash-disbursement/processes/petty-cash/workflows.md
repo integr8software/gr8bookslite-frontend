@@ -58,3 +58,38 @@ Returning a Saved PCV/PCR to Draft or restoring Cancelled to Saved requires appr
 PCV form state/handlers and PCR action hook own row editing, insert/duplicate/move/clear and derived totals. Data helpers own defaults/tax/accounting/report rows. Preview and customized report entries flatten supplier details and preserve source particulars with remarks fallback. PCR display gross total and report replenishment cash total have different purposes.
 
 After source/payment cancellation or status mutation, refresh source candidates and relevant module/approval/audit queries. Local draft attachments do not survive a server reload through the inspected API. Test reload, not just a successful local preview.
+
+## AI assistance
+
+The AI Assistant chat (`packages/src/shared/hooks/ai-assistant/useAiAssistantChat.ts`) guides the whole Petty Cash process with the same pattern as the Cash Advance flows. It only opens prefilled add pages or existing records. The user reviews and saves, and the server enforces every rule.
+
+| Chat choice | Steps | Result |
+| --- | --- | --- |
+| Petty Cash Voucher | Active PETTY_CASH fund, amount, particulars, confirm | PCV add form with the fund (custodian, Responsibility Center, Project), the first line's amount and the particulars |
+| Petty Cash Replenishment | Released PCV from the PCV Copy From candidates | PCR add form with `sourcePcvId`/`sourcePcvNo` |
+| Petty Cash Process | Any open PETTY_CASH fund (or "Set up a new fund" → Fund Maintenance) | Explanation and next steps from `describeFundProcess` with `PettyCashFundProcess` (`packages/src/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashAssistantFundData.ts`); see the table below |
+
+The Petty Cash Process flow builds its explanation from the fresh `GET fund-maintenance/:id/balance` and the fund's PCV/PCR documents. Each stage opens the page below.
+
+| Stage | Next step opened |
+| --- | --- |
+| Pending fund | CV/DV add with `?sourceFundId=` (Copy From Fund preselected), or Fund Maintenance for an existing-fund opening |
+| PCV approval / Release Cash | PCV view of each For Approval voucher, or of each approved voucher not yet released |
+| Replenish | PCR add copying a replenishable PCV of the fund |
+| PCR approval / payment | PCR view, or CV/DV add with `?sourcePcrId=&sourcePcrNo=` for an approved PCR that is not closed |
+| Count | Count Sheet add with `?fundType=PETTY_CASH&fundId=` (`&countPurpose=CLOSURE` while the fund is For Closure) |
+| Increase / return (decrease, closure) | CV/DV add with `?sourceFundId=`; OR/AR/CR add with `?sourceFundId=`, which copies the Fund Return (`useFundReturnDeepLink`) |
+| Close | Fund Maintenance, after the closure checklist is met |
+
+Next steps are hidden when the user lacks the module's `create` permission (PCV, PCR, CV, DV, PRCS, OR, AR, CR). Admin roles see all of them.
+
+Known limits:
+- The PCV and PCR lists have no fund filter, so the chat filters the latest 100 per status on the client.
+- A fund in a non-base currency needs the PCV currency set on the form.
+
+## Workflow save dialog: Save and Release Cash (2026-12-04)
+
+- Clicking the replenishment step (PCV → PCR, RF → RFR) on an unsaved voucher opens the workflow save dialog. When the user may release cash (PCV/RF update access, or Admin/Super Admin), the dialog also offers **Save and Release Cash** (`useWorkflowSaveConfirmation().confirmChoice({ allowRelease })`, rendered through `AppDialog.secondaryAction`).
+- Save and Release Cash saves the voucher. If it is Approved, it releases the cash (`releaseCashForSaved`) and continues to the replenishment. If it still needs approval, the approval toast shows as before.
+- A voucher that is saved but not released stops on its view page with a message naming it and saying to Release Cash (or to ask a user with Release Cash access). The replenishment page no longer shows "no longer available": it names the voucher and states that only approved, released and not yet replenished vouchers can be replenished.
+- Revolving Fund mirrors Petty Cash here: `hasRevolvingFundReleaseAccess` (RF:update) matches `hasPettyCashVoucherReleaseAccess` (PCV:update).

@@ -50,8 +50,6 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
   });
   const requestForPayment = useRequestForPaymentVoucherSource({ sourceModule: values.sourceModule, voucherReferenceNo: values.voucherReferenceNo }).data;
 
-  const fundRow = useFundReferenceRow(values.fundId, rows);
-
   const currentVoucherNo = values.voucherNo.trim().toUpperCase();
   const linkedRows = rows.flatMap((row, index) => {
     const reference = references[index];
@@ -87,5 +85,12 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
         : replenishment ? getPettyCashReplenishmentViewLink(replenishment.id) : undefined,
     };
   });
-  return fundRow ? [...linkedRows, fundRow] : linkedRows;
+  // A fund establishment/increase: fill its row's date and View, or add the row when only fundId is saved.
+  const fundReference = useFundReferenceRow(values.fundId, linkedRows);
+  return {
+    rows: fundReference.rows,
+    fund: fundReference.fund,
+    isFundDrawerOpen: fundReference.isDrawerOpen,
+    closeFundDrawer: fundReference.closeDrawer,
+  };
 }

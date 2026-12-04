@@ -97,7 +97,7 @@ export function useBillingStatementFormPage() {
       void queryClient.invalidateQueries({
         queryKey: BillingStatementQueryKeys.detail(activeCompanyId, activeBranchId, statement.id),
       });
-      toast.success(mode === "edit" ? "Billing statement updated." : "Billing statement created.");
+      toast.success(mode === "edit" ? "Billing Statement updated." : "Billing Statement created.");
       router.push(`${BillingStatementHref}/view/${statement.id}`);
     },
     onError: (error) => {

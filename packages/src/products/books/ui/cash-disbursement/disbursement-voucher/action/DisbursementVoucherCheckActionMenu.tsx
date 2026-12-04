@@ -15,7 +15,7 @@ type CheckReleaseState = ReturnType<typeof useDisbursementVoucherCheckRelease>;
 
 /**
  * Check release actions (Release, Correct, Clear, Undo, Cancel) as action-menu items, one per check and action.
- * Check status itself is shown in Payment & Check Release; the DV only offers the actions (decision 2026-11-30).
+ * Check status itself is shown in Cash and Check Release; the DV only offers the actions (decision 2026-11-30).
  */
 export function getDisbursementVoucherCheckMenuItems(state: CheckReleaseState): ModuleActionMenuItem[] {
   if (!state.canRelease) return [];

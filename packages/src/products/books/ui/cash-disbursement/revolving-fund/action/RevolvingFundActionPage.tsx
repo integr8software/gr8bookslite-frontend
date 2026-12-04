@@ -46,6 +46,9 @@ import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/fin
 import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
+import { FundMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundMaintenanceDrawer";
+import { useFundMaintenancePermissions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundMaintenancePermissions";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import { RevolvingFundActionHeader } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundActionHeader";
 import { RevolvingFundDetailsFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundDetailsFields";
 import { RevolvingFundFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundFileAttachmentFields";
@@ -102,6 +105,8 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const page = useRevolvingFundActionPage({ mode, onSaved: () => router.push(RevolvingFundLink) });
+  const [isFundDrawerOpen, setIsFundDrawerOpen] = useState(false);
+  const fundPermissions = useFundMaintenancePermissions(!page.isReadonly);
   const copyFrom = useRevolvingFundCopyFrom(page);
   const relatedRfrQuery = useRelatedRevolvingFundReplenishment(page.record?.id, activeCompanyId, activeBranchId);
   const relatedRfr = relatedRfrQuery.data?.data.find((record) => record.status !== RevolvingFundReplenishmentStatuses.Cancelled);
@@ -116,8 +121,8 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
-    if (!isSuccessful) return;
-    if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
+    // Close on failure too: the error toast says what to fix; approval remarks are kept for a retry.
+    if (isSuccessful) if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
   const approvalHistoryQuery = useTransactionApprovalHistory("RF", page.record?.id);
@@ -127,8 +132,10 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "RF", amount: page.totals.disburseAmount, documentLabel: "revolving fund voucher", completedVerb: "approve" });
   async function handleTrackerStepClick(step: { code: string }) {
     if (step.code !== ModuleScopeRfr || page.isSubmitting) return;
-    if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
-    const savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
+    // Replenishment needs released cash, so a user who may release it can do both from the save dialog.
+    const choice = page.isReadonly ? "save" : await saveConfirmation.confirmChoice({ allowRelease: page.canReleaseCash });
+    if (!choice) return;
+    let savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
     if (!savedRf) return;
     const query = new URLSearchParams({ sourceRfId: savedRf.id, sourceRfNo: savedRf.transactionNo });
     const nextHref = `${RevolvingFundReplenishmentAddLink}?${query}`;
@@ -137,8 +144,23 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       showApprovalRequiredToast({ moduleCode: "RF", moduleLabel: "Revolving Fund", documentNo: savedRf.transactionNo, referenceId: savedRf.id, returnTo: nextHref, navigate: router.push });
       return;
     }
+    // A voucher saved from the Add/Edit page leaves the form, so another click cannot save it again.
+    const leaveSavedForm = (id: string) => {
+      if (!page.isReadonly) router.replace(getRevolvingFundViewLink(id));
+    };
     if (savedRf.status !== RevolvingFundStatuses.Approved) {
       toast.error("Save this Revolving Fund before creating a replenishment.");
+      leaveSavedForm(savedRf.id);
+      return;
+    }
+    if (!savedRf.releasedAt && choice === "release") savedRf = (await page.releaseCashForSaved(savedRf)) ?? savedRf;
+    if (!savedRf.releasedAt) {
+      toast.error(
+        page.canReleaseCash
+          ? `${savedRf.transactionNo} is saved, but its cash is not released yet. Use Release Cash on it before creating a Revolving Fund Replenishment.`
+          : `${savedRf.transactionNo} cannot be replenished until its cash is released. Ask a user with Release Cash access to release it first.`,
+      );
+      leaveSavedForm(savedRf.id);
       return;
     }
     const existingRfrId = relatedRfr?.id ?? new URLSearchParams(window.location.search).get("workflowRfrId");
@@ -252,6 +274,8 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           onStepClick={handleTrackerStepClick}
         />
         <RevolvingFundDetailsFields
+          canAddFund={fundPermissions.canCreate}
+          onOpenFundDrawer={() => setIsFundDrawerOpen(true)}
           canAddPartyName={partyStore.permissions.canCreate}
           canAddProjectName={projectStore.permissions.canCreate}
           canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
@@ -396,6 +420,19 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         }}
         onSaved={handleCreateDisbursementType}
       />
+      {!page.isReadonly && isFundDrawerOpen ? (
+        <FundMaintenanceDrawer
+          mode="add"
+          defaultClassification="REVOLVING_FUND"
+          branchUnitId={activeBranchId}
+          onClose={() => setIsFundDrawerOpen(false)}
+          onSaved={() => {
+            // A new fund stays Pending until its establishment is paid, so it is not selected here (decision 2026-12-01).
+            setIsFundDrawerOpen(false);
+            void queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
+          }}
+        />
+      ) : null}
       <RevolvingFundReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}

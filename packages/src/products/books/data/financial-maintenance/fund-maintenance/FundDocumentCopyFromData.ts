@@ -37,14 +37,14 @@ export function getCountSettlementAmounts(sheet: PcfRfCountSheetRecord) {
 
 /**
  * Receipts copied from a count sheet (decision 2026-12-02):
- * - Overage recognition: Dr Fund / Cr the fund's Cash Over and Short account.
+ * - Overage recognition: Dr Fund / Cr the fund's Cash Over account.
  * - Shortage recovery (after a posted write-off): Dr Fund / Cr the write-off account, picked by the user.
  * - Excess return (after a posted recognition): Dr the receiving cash or bank / Cr Fund.
  */
 export function buildFundSettlementReceiptCopyRecords(sheet: PcfRfCountSheetRecord, fund: FundReference): OfficialReceiptCopyFromRecord[] {
   const amounts = getCountSettlementAmounts(sheet);
   const common = {
-    source: FundSettlementCopySource, sourceNo: sheet.sheetNo, fundId: null, fundReturnPurpose: null, pcfRfCountSheetId: sheet.id,
+    source: FundSettlementCopySource, sourceNo: sheet.sheetNo, documentDate: sheet.countDate, fundId: null, fundReturnPurpose: null, pcfRfCountSheetId: sheet.id,
     partyName: fund.custodian.name, partyCode: fund.custodian.code, currency: fund.currencyCode, responsibilityCenter: fund.responsibilityCenter.name,
   };
   if (sheet.countResult === "SHORTAGE") {
@@ -58,7 +58,7 @@ export function buildFundSettlementReceiptCopyRecords(sheet: PcfRfCountSheetReco
       disabledReason: amount <= 0 ? "Nothing to recover: post the shortage write-off (JV) first, or the written-off amount is already recovered." : undefined,
     }];
   }
-  const overShort = fund.cashOverShortAccount;
+  const overShort = fund.cashOverAccount;
   const recognize = amounts.unresolved;
   const returnable = amounts.restorable;
   return [
@@ -69,7 +69,7 @@ export function buildFundSettlementReceiptCopyRecords(sheet: PcfRfCountSheetReco
       remarks: `Overage recognition of ${sheet.sheetNo}.`,
       disabled: recognize <= 0 || !overShort,
       disabledReason: !overShort
-        ? `Set the Cash Over and Short account of fund ${fund.fundCode} first.`
+        ? `Set the Cash Over account of fund ${fund.fundCode} first.`
         : recognize <= 0 ? "The overage is already recognized." : undefined,
     },
     {

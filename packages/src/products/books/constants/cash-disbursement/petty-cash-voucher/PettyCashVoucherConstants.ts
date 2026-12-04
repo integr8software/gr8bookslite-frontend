@@ -85,6 +85,7 @@ export const PettyCashVoucherConfirmationDialogCopy: Record<PettyCashVoucherConf
   {
     save: { title: "Save Petty Cash Voucher?", confirmLabel: "Save and Submit" },
     draft: { title: "Save Petty Cash Voucher as Draft?", confirmLabel: "Save as Draft" },
+    saveRelease: { title: "Save and Release Cash?", confirmLabel: "Save and Release Cash" },
     approve: { title: "Approve Petty Cash Voucher?", confirmLabel: "Approve" },
     disapprove: { title: "Disapprove Petty Cash Voucher?", confirmLabel: "Disapprove" },
     returnDraft: { title: "Return Petty Cash Voucher to Draft?", confirmLabel: "Return to Draft" },

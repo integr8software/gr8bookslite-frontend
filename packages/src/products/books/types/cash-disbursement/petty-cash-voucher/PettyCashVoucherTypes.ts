@@ -29,6 +29,7 @@ export type PettyCashVoucherFormMode = "add" | "edit" | "view";
 export type PettyCashVoucherConfirmationAction =
   | "save"
   | "draft"
+  | "saveRelease"
   | "approve"
   | "disapprove"
   | "returnDraft"

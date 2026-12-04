@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { createFundDraft, isFundFundingLocked } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundMaintenanceData";
+import { createFundDraft, isFundFundingLocked, restoreFundDraft } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundMaintenanceData";
 import { saveFund, type Fund } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import type { FundDraft } from "@gr8books/frontend/products/books/types/financial-maintenance/fund-maintenance/FundMaintenanceTypes";
 import { FundMaintenanceFields } from "@gr8books/frontend/products/books/ui/financial-maintenance/fund-maintenance/FundMaintenanceFields";
@@ -20,6 +20,7 @@ export function FundMaintenanceDrawer({
   record,
   branchUnitId,
   canUpdate = false,
+  defaultClassification,
   onClose,
   onSaved,
 }: {
@@ -27,11 +28,13 @@ export function FundMaintenanceDrawer({
   record?: Fund;
   branchUnitId: number | null;
   canUpdate?: boolean;
+  /** Fund Type preset for a new fund (the screen it is added from). */
+  defaultClassification?: FundDraft["classification"];
   onClose: () => void;
   onSaved: (fund: Fund) => void;
 }) {
   const { baseCurrencyCode } = useTransactionCurrency();
-  const [initialDraft] = useState<FundDraft>(() => createFundDraft(record, baseCurrencyCode));
+  const [initialDraft] = useState<FundDraft>(() => createFundDraft(record, baseCurrencyCode, defaultClassification));
   const [draft, setDraft] = useState<FundDraft>(initialDraft);
   const [saving, setSaving] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -42,7 +45,13 @@ export function FundMaintenanceDrawer({
     branchId: null,
     enabled: !isReadonly,
     initialValues: initialDraft,
-    key: createModuleDraftKey({ mode, moduleId: "financial-maintenance:fund-maintenance", recordId: record?.id }),
+    restoreValues: restoreFundDraft,
+    // A preset Fund Type keeps its own draft, so a draft from another screen does not restore another type.
+    key: createModuleDraftKey({
+      mode,
+      moduleId: `financial-maintenance:fund-maintenance${defaultClassification ? `:${defaultClassification}` : ""}`,
+      recordId: record?.id,
+    }),
     setValues: setDraft,
     values: draft,
   });
@@ -68,7 +77,8 @@ export function FundMaintenanceDrawer({
           classification: values.classification,
           fundName: values.fundName,
           fundAccountId: values.fundAccountId,
-          cashOverShortAccountId: values.cashOverShortAccountId || null,
+          cashOverAccountId: values.cashOverAccountId || null,
+          cashShortAccountId: values.cashShortAccountId || null,
           // Optional and editable after funding; an empty string clears it.
           projectId: values.projectId,
           remarks: values.remarks,

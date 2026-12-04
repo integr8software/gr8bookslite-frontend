@@ -82,7 +82,7 @@ export function useBillingStatementStore<TSelected = BillingStatementStoreState>
           record.id,
         ),
       });
-      toast.success(`Billing statement marked as ${record.status}.`);
+      toast.success(`Billing Statement marked as ${record.status}.`);
     },
     onError: (error) => {
       toast.error(

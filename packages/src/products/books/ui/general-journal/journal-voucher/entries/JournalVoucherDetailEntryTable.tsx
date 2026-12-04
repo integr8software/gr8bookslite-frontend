@@ -57,8 +57,9 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
     ...detail,
     amount: getJournalVoucherEnteredAmount(detail),
     id: detail.id ?? `${detail.source}:${detail.voucherNo}:${index}`,
+    // A line with no maintenance type (count sheet fund/variance lines, saved records) shows its account title.
     transactionDetail: maintenanceTypes.find((type) => type.id === detail.maintenanceTypeId && type.source === detail.maintenanceTypeSource)?.name || detail.maintenanceTypeName ||
-      (detail.source !== "JV" || page.isCountSheetFundDetail(detail) ? detail.accountTitle || resolveJournalVoucherCopiedDisbursementType({ accountCode: detail.accountCode }, maintenanceTypes)?.name || "" : ""),
+      detail.accountTitle || (detail.source !== "JV" || page.isCountSheetFundDetail(detail) ? resolveJournalVoucherCopiedDisbursementType({ accountCode: detail.accountCode }, maintenanceTypes)?.name || "" : ""),
   })), [details, maintenanceTypes, page]);
   // Cash Advance liquidation records expenses, so only Disbursement Types are offered there.
   const transactionDetailOptions = useMemo<AppAdvancedDropdownOption[]>(() => maintenanceTypes
@@ -121,8 +122,11 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
               onChange={(value) => page.updateDetail(row.id, { [id]: value })}
             />
           );
+          // A prefilled account with no maintenance type (e.g. a count sheet's Cash Over/Short line) still shows its title.
+          const accountOnlyValue = !row.maintenanceTypeId && row.accountTitle ? `account:${row.accountCode ?? ""}` : "";
           if (id === "transactionDetail") return (
-            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={row.maintenanceTypeId ? `${row.maintenanceTypeSource}:${row.maintenanceTypeId}` : ""} options={transactionDetailOptions} searchPlaceholder={isCashAdvanceProcess ? "Search Disbursement Type" : "Search Account Name"} addAction={onAddDisbursementType ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) } : undefined} onChange={(value) => {
+            <ModuleDataEntryDropdownCell id={context.fieldId} name={context.fieldName} isInvalid={Boolean(fieldError)} title={fieldError} value={row.maintenanceTypeId ? `${row.maintenanceTypeSource}:${row.maintenanceTypeId}` : accountOnlyValue} options={accountOnlyValue ? [...transactionDetailOptions, { value: accountOnlyValue, name: row.accountTitle ?? "", label: row.accountCode ?? "" }] : transactionDetailOptions} searchPlaceholder={isCashAdvanceProcess ? "Search Disbursement Type" : "Search Account Name"} addAction={onAddDisbursementType ? { label: "Add Disbursement Type", onClick: () => onAddDisbursementType(row.id) } : undefined} onChange={(value) => {
+              if (value && value === accountOnlyValue) return;
               const selected = maintenanceTypes.find((type) => `${type.source}:${type.id}` === value);
               page.updateDetail(row.id, selected ? { maintenanceTypeId: selected.id, maintenanceTypeSource: selected.source, maintenanceTypeName: selected.name, accountCode: selected.accountCode, accountTitle: selected.accountTitle } : { maintenanceTypeId: "", maintenanceTypeSource: "", maintenanceTypeName: "", accountCode: "", accountTitle: "" });
             }} />

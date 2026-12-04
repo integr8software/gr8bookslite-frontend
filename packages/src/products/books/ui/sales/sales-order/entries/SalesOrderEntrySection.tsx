@@ -36,6 +36,8 @@ const DefaultVisibleSalesOrderColumnIds = [
   "netAmount",
 ];
 
+const SalesOrderDiscountColumnIds = ["discountMaintenanceId", "discountValue", "discountAmount"];
+
 type SalesOrderEntrySectionProps = {
   error?: string;
   isQuotationLinked: boolean;
@@ -95,6 +97,7 @@ export function SalesOrderEntrySection({
       getQuantityLimit: (rowId) => quantityLimits.get(rowId),
       onQuantityLimitExceeded: showQuantityLimitError,
       isDiscountLocked: !canEditDiscount,
+      isVatInclusiveLocked: true,
       onAddItem: canCreateItem && !isQuotationLinked ? (rowId) => setDrawer({ rowId, type: "item" }) : undefined,
       onAddDiscount: canCreateDiscount && canEditDiscount ? (rowId) => setDrawer({ rowId, type: "discount" }) : undefined,
     });
@@ -120,8 +123,14 @@ export function SalesOrderEntrySection({
         quantityColumn("deliveredQuantity", "Delivered Qty", deliveredQuantities),
       );
     }
+    // No line has a discount and none can be added here (read-only, locked or no discount right): hide the discount columns.
+    const hasDiscount = rows.some((row) => Boolean(row.discountMaintenanceId) || Number(row.discountAmount) > 0);
+    if (!hasDiscount && (isReadonly || !canEditDiscount)) {
+      return lineColumns.filter((column) => !SalesOrderDiscountColumnIds.includes(column.id));
+    }
     return lineColumns;
   }, [
+    rows,
     canCreateDiscount,
     canCreateItem,
     canEditDiscount,

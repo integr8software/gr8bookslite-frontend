@@ -110,7 +110,15 @@ function renderCollectionCell(
 ) {
   switch (columnId) {
     case "collectionType":
-      // A copied line without a Collection Type (e.g. a Cash Advance refund) shows its copied account.
+      // A copied line with its own account (e.g. a Cash Advance refund, labelled with its Cash Advance Type)
+      // is not a configured Collection Type, so it shows its copied label, else its account title.
+      if (
+        row.accountId &&
+        (row.collectionType || row.accountTitle) &&
+        !collectionTypeOptions.some((option) => option.value === row.collectionType)
+      ) {
+        return <ModuleDataEntryReadonlyCell value={row.collectionType || row.accountTitle} />;
+      }
       if (isReadonly && !row.collectionType && row.accountTitle) {
         return <ModuleDataEntryReadonlyCell value={row.accountTitle} />;
       }

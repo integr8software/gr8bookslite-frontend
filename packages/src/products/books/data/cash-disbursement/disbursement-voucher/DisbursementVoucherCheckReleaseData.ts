@@ -38,10 +38,10 @@ export const DisbursementVoucherCheckActionLabels: Record<DisbursementVoucherChe
   cancel: "Cancel Check",
 };
 
-/** Accessible name for a check action button, e.g. "Cancel check 000123". */
-export function getDisbursementVoucherCheckActionAriaLabel(action: DisbursementVoucherCheckAction, checkNo: string) {
+/** Accessible name for an action button, e.g. "Cancel check 000123" or "Release cash of CV000001". */
+export function getDisbursementVoucherCheckActionAriaLabel(action: DisbursementVoucherCheckAction, subject: string) {
   const verb = { release: "Release", edit: "Correct release of", clear: "Clear", undo: "Undo release of", cancel: "Cancel" }[action];
-  return `${verb} check ${checkNo}`;
+  return `${verb} ${subject}`;
 }
 
 /** Disbursement Voucher action-menu labels (decision 2026-11-30: no check number; the dialog shows it). */

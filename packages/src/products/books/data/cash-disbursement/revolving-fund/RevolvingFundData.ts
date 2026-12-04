@@ -16,6 +16,7 @@ import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes"
 import { resolvePartyDefaultEwtCode, resolvePartyDefaultVatType } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
 import type { PartyTaxDefaults } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
+import type { AiAssistantPettyCashFundPrefill } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
@@ -284,6 +285,9 @@ export function createRevolvingFundAccountingRows(
 
   const debitRows: RevolvingFundAccountingEntry[] = [];
   const creditRows: RevolvingFundAccountingEntry[] = [];
+  // One fund credit for the whole voucher, as the release journal posts it.
+  let fundCredit = 0;
+  let hasFundCredit = false;
 
   items.forEach((item, index) => {
     const grossAmount = parseMoneyNumberInput(item.grossAmount || item.amount);
@@ -323,7 +327,6 @@ export function createRevolvingFundAccountingRows(
     const expenseParticulars = lineParticulars || typeName;
     const vatParticulars = createRevolvingFundGeneratedTaxParticulars(item, remarks, vatAccount.accountTitle);
     const ewtParticulars = createRevolvingFundGeneratedTaxParticulars(item, remarks, ewtAccount.accountTitle);
-    const cashParticulars = lineParticulars || "Disburse Revolving Fund";
 
     // Debits
     debitRows.push({
@@ -364,17 +367,22 @@ export function createRevolvingFundAccountingRows(
       });
     }
 
+    fundCredit += disburseAmount;
+    hasFundCredit = true;
+  });
+
+  if (hasFundCredit) {
     creditRows.push({
-      id: `${item.id || index}-cash`,
+      id: "fund-accounting-cash",
       accountCode: cashAccountCode,
       accountTitle: cashAccountTitle,
       debit: "0.00",
-      credit: disburseAmount.toFixed(2),
+      credit: fundCredit.toFixed(2),
       partyCode: custodianCode,
       partyName: custodianName,
-      particulars: cashParticulars,
+      particulars: remarks.trim() || "Disburse Revolving Fund",
     });
-  });
+  }
 
   const accountingRows = [...debitRows, ...creditRows];
 
@@ -694,14 +702,41 @@ function normalizeRevolvingFundItem(
   };
 }
 
-/** AI assistant prefill for a new RF: the first item gets the purpose as particulars and the amount with its tax fields. */
+/**
+ * AI assistant prefill for a new RF: the fund chosen in the chat (same fields as the Fund Name dropdown), and the first
+ * item gets the purpose as particulars and the amount with its tax fields.
+ */
 export function applyRevolvingFundTransactionPrefill<T extends { items?: Array<Record<string, unknown>> }>(
   values: T,
-  _prefill: unknown,
+  prefill: { fund?: AiAssistantPettyCashFundPrefill },
   { purpose, amount }: { purpose?: string; amount?: string },
 ): T {
-  if (!values.items?.length) return values;
-  const item = values.items[0];
-  return { ...values, items: [{ ...item, ...(purpose ? { particulars: purpose } : {}),
-    ...(amount ? { amount, ...calculateRevolvingFundItemTaxFields(amount) } : {}) }, ...values.items.slice(1)] } as T;
+  const fund = prefill.fund;
+  // shortcut: the fund's currency is not applied (same as the PCV prefill); a non-base-currency fund needs the currency set in the form.
+  const withFund = fund
+    ? {
+        ...values,
+        fundId: fund.id,
+        fundCode: fund.code,
+        fundName: fund.name,
+        custodianName: fund.custodianName,
+        responsibilityCenter: fund.responsibilityCenterName,
+        responsibilityCenterCode: fund.responsibilityCenterCode,
+        ...(fund.project ? { projectId: fund.project.id, projectCode: fund.project.code, projectName: fund.project.name } : {}),
+      }
+    : values;
+  if (!withFund.items?.length) return withFund;
+  const item = withFund.items[0];
+  return { ...withFund, items: [{ ...item, ...(purpose ? { particulars: purpose } : {}),
+    ...(amount ? { amount, ...calculateRevolvingFundItemTaxFields(amount) } : {}) }, ...withFund.items.slice(1)] } as T;
+}
+
+/** Release Cash needs Revolving Fund update access (backend RF UPDATE). Admin and Super Admin are checked by the caller. */
+export function hasRevolvingFundReleaseAccess(permissions: unknown[] | undefined) {
+  return (permissions ?? []).some((permission) => {
+    if (typeof permission === "string") return permission === "RF:update";
+    if (!permission || typeof permission !== "object") return false;
+    const record = permission as { action?: unknown; code?: unknown; permissionCode?: unknown };
+    return (record.code ?? record.permissionCode) === "RF" && record.action === "update";
+  });
 }

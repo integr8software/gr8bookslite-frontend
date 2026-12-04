@@ -1,5 +1,6 @@
 "use client";
 
+import toast from "react-hot-toast";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import {
   FundAccountingMethodDescriptions,
@@ -11,6 +12,7 @@ import {
 } from "@gr8books/frontend/products/books/constants/financial-maintenance/fund-maintenance/FundMaintenanceConstants";
 import { applyFundCustodian } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundMaintenanceData";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { useChartAccountQuickAdd } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartAccountQuickAdd";
 import { useFundAccountTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundAccountTitle";
 import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import { useProjectMaintenanceLookup, useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
@@ -29,8 +31,8 @@ import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/A
 import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 
 /** Keeps a saved choice visible when the lookup no longer lists it (e.g. a center that became inactive). */
-function withSavedOption(options: { value: string; name: string; label?: string }[], value: string, name: string) {
-  return value && !options.some((option) => option.value === value) ? [{ value, name: name || "Selected" }, ...options] : options;
+function withSavedOption(options: { value: string; name: string; label?: string }[], value: string, name: string, label?: string) {
+  return value && !options.some((option) => option.value === value) ? [{ value, name: name || "Selected", label }, ...options] : options;
 }
 
 export function FundMaintenanceFields({
@@ -53,14 +55,47 @@ export function FundMaintenanceFields({
   const centers = useResponsibilityCenterLookup({ status: "ACTIVE" }, { enabled: !isLocked });
   const fundAccount = useFundAccountTitle({ draft, setDraft, isReadonly });
   const projects = useProjectMaintenanceLookup();
-  // Over and short is income or loss: only revenue and expense posting accounts qualify (the backend checks too).
+  // Overages are revenue; shortages are expenses (the backend checks both).
   const revenueAccounts = usePostingAccountLookup({ accountType: "REVENUE" }, { enabled: !isReadonly });
   const expenseAccounts = usePostingAccountLookup({ accountType: "EXPENSE" }, { enabled: !isReadonly });
-  const cashOverShortOptions = withSavedOption(
-    [...(revenueAccounts.data ?? []), ...(expenseAccounts.data ?? [])].map((account) => ({ value: account.accountId, name: account.accountTitle, label: account.accountCode })),
-    draft.cashOverShortAccountId ?? "",
-    draft.cashOverShortAccountTitle ?? "",
+  const cashOverOptions = withSavedOption(
+    (revenueAccounts.data ?? []).map((account) => ({ value: account.accountId, name: account.accountTitle, label: account.accountCode })),
+    draft.cashOverAccountId ?? "",
+    draft.cashOverAccountTitle ?? "",
+    draft.cashOverAccountCode,
   );
+  const cashOverQuickAdd = useChartAccountQuickAdd({
+    isReadonly,
+    onSaved: async (accountId) => {
+      const revenue = await revenueAccounts.refetch();
+      const account = revenue.data?.find((item) => item.accountId === accountId);
+      if (!account) {
+        toast.error("Account saved, but only active posting revenue accounts can be used as the Cash Over Account.");
+        return false;
+      }
+      setDraft((current) => ({ ...current, cashOverAccountId: account.accountId, cashOverAccountCode: account.accountCode, cashOverAccountTitle: account.accountTitle }));
+      return true;
+    },
+  });
+  const cashShortOptions = withSavedOption(
+    (expenseAccounts.data ?? []).map((account) => ({ value: account.accountId, name: account.accountTitle, label: account.accountCode })),
+    draft.cashShortAccountId ?? "",
+    draft.cashShortAccountTitle ?? "",
+    draft.cashShortAccountCode,
+  );
+  const cashShortQuickAdd = useChartAccountQuickAdd({
+    isReadonly,
+    onSaved: async (accountId) => {
+      const expense = await expenseAccounts.refetch();
+      const account = expense.data?.find((item) => item.accountId === accountId);
+      if (!account) {
+        toast.error("Account saved, but only active posting expense accounts can be used as the Cash Short Account.");
+        return false;
+      }
+      setDraft((current) => ({ ...current, cashShortAccountId: account.accountId, cashShortAccountCode: account.accountCode, cashShortAccountTitle: account.accountTitle }));
+      return true;
+    },
+  });
   const currency = useTransactionCurrency();
   const partyStore = usePartyManagementStore();
   const canAddCenter = useResponsibilityCenterStore((state) => state.permissions.canCreate);
@@ -78,6 +113,7 @@ export function FundMaintenanceFields({
   return (
     <>
     <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
+
       <FormField label="Fund Type" required>
         {mode === "add" ? (
           <select
@@ -105,27 +141,6 @@ export function FundMaintenanceFields({
           placeholder="Enter Fund Name"
           onChange={(event) => setDraft({ ...draft, fundName: event.target.value })}
         />
-      </FormField>
-      <FormField
-        label="Accounting Method"
-        required
-        className="sm:col-span-2"
-        helper={isFundingLocked ? FundAccountingMethodLockedHint : FundAccountingMethodDescriptions[draft.accountingMethod]}
-      >
-        {isLocked ? (
-          <input value={FundAccountingMethodLabels[draft.accountingMethod]} readOnly />
-        ) : (
-          <select
-            value={draft.accountingMethod}
-            onChange={(event) => setDraft({ ...draft, accountingMethod: event.target.value as FundAccountingMethod })}
-          >
-            {FundAccountingMethodOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.name}
-              </option>
-            ))}
-          </select>
-        )}
       </FormField>
       <FormField label="Custodian Name" required>
         <AppAdvancedDropdown
@@ -175,6 +190,31 @@ export function FundMaintenanceFields({
           }}
         />
       </FormField>
+      <FormField
+        label="Accounting Method"
+        required
+        labelHelp={FundAccountingMethodOptions.map((option) => (
+          <span key={option.value} className="mb-2 block last:mb-0">
+            <strong>{option.name}:</strong> {FundAccountingMethodDescriptions[option.value]}
+          </span>
+        ))}
+        helper={isFundingLocked ? FundAccountingMethodLockedHint : undefined}
+      >
+        {isLocked ? (
+          <input value={FundAccountingMethodLabels[draft.accountingMethod]} readOnly />
+        ) : (
+          <select
+            value={draft.accountingMethod}
+            onChange={(event) => setDraft({ ...draft, accountingMethod: event.target.value as FundAccountingMethod })}
+          >
+            {FundAccountingMethodOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </FormField>
       <FormField label="Fund Account Title" required>
         <AppAdvancedDropdown
           readOnly={isReadonly}
@@ -187,21 +227,35 @@ export function FundMaintenanceFields({
           onChange={fundAccount.selectAccount}
         />
       </FormField>
-      <FormField label="Fund Account Code">
-        <input value={draft.fundAccountCode ?? ""} placeholder="Auto-filled from Fund Account Title" readOnly />
-      </FormField>
-      <FormField label="Cash Over and Short Account">
+      <FormField label="Cash Over Account Title">
         <AppAdvancedDropdown
           readOnly={isReadonly}
-          value={draft.cashOverShortAccountId ?? ""}
-          options={cashOverShortOptions}
-          placeholder="Select the account credited by a recognized overage"
+          value={draft.cashOverAccountId ?? ""}
+          options={cashOverOptions}
+          placeholder="Select Cash Over Account Title"
           searchPlaceholder="Search account title or code"
-          emptyMessage={revenueAccounts.isError || expenseAccounts.isError ? "Unable to load accounts." : "No revenue or expense posting accounts found."}
+          emptyMessage={revenueAccounts.isError ? "Unable to load accounts." : "No revenue posting accounts found."}
+          addAction={cashOverQuickAdd.canAdd ? { label: "Add Account Title", onClick: cashOverQuickAdd.openDialog } : undefined}
           onChange={(value) => {
             const id = String(value || "");
-            const option = cashOverShortOptions.find((item) => item.value === id);
-            setDraft((current) => ({ ...current, cashOverShortAccountId: id, cashOverShortAccountTitle: option ? `${option.label ?? ""} - ${option.name}` : "" }));
+            const option = cashOverOptions.find((item) => item.value === id);
+            setDraft((current) => ({ ...current, cashOverAccountId: id, cashOverAccountCode: option?.label ?? "", cashOverAccountTitle: option?.name ?? "" }));
+          }}
+        />
+      </FormField>
+      <FormField label="Cash Short Account Title">
+        <AppAdvancedDropdown
+          readOnly={isReadonly}
+          value={draft.cashShortAccountId ?? ""}
+          options={cashShortOptions}
+          placeholder="Select Cash Short Account Title"
+          searchPlaceholder="Search account title or code"
+          emptyMessage={expenseAccounts.isError ? "Unable to load accounts." : "No expense posting accounts found."}
+          addAction={cashShortQuickAdd.canAdd ? { label: "Add Account Title", onClick: cashShortQuickAdd.openDialog } : undefined}
+          onChange={(value) => {
+            const id = String(value || "");
+            const option = cashShortOptions.find((item) => item.value === id);
+            setDraft((current) => ({ ...current, cashShortAccountId: id, cashShortAccountCode: option?.label ?? "", cashShortAccountTitle: option?.name ?? "" }));
           }}
         />
       </FormField>
@@ -288,11 +342,36 @@ export function FundMaintenanceFields({
         <ChartsOfAccountsDrawer
           account={null}
           accounts={fundAccount.accountTree}
+          postingAccountType="ASSET"
           isOpen
           isSaving={fundAccount.isSaving}
           mode="add"
           onClose={fundAccount.closeDialog}
           onSave={(values) => { void fundAccount.saveAccount(values); }}
+        />
+      )}
+      {cashOverQuickAdd.isDialogOpen && (
+        <ChartsOfAccountsDrawer
+          account={null}
+          accounts={cashOverQuickAdd.accountTree}
+          postingAccountType="REVENUE"
+          isOpen
+          isSaving={cashOverQuickAdd.isSaving}
+          mode="add"
+          onClose={cashOverQuickAdd.closeDialog}
+          onSave={(values) => { void cashOverQuickAdd.saveAccount(values); }}
+        />
+      )}
+      {cashShortQuickAdd.isDialogOpen && (
+        <ChartsOfAccountsDrawer
+          account={null}
+          accounts={cashShortQuickAdd.accountTree}
+          postingAccountType="EXPENSE"
+          isOpen
+          isSaving={cashShortQuickAdd.isSaving}
+          mode="add"
+          onClose={cashShortQuickAdd.closeDialog}
+          onSave={(values) => { void cashShortQuickAdd.saveAccount(values); }}
         />
       )}
     </>

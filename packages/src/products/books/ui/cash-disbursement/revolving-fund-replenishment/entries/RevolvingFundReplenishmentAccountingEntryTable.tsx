@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import {
   RevolvingFundReplenishmentAccountingColumnLabels,
   RevolvingFundReplenishmentAccountingColumnOrder,
@@ -164,8 +165,8 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryEndColumnId="credit"
-      summaryEndContent={<span className="text-sm font-semibold text-darknavy">Variance: {Math.abs(totalDebit - totalCredit).toFixed(2)}</span>}
-      summaryCells={{ debit: totalDebit.toFixed(2), credit: totalCredit.toFixed(2) }}
+      summaryEndContent={<span className="text-sm font-semibold text-darknavy">Variance: {formatAmount(Math.abs(totalDebit - totalCredit))}</span>}
+      summaryCells={{ debit: formatAmount(totalDebit), credit: formatAmount(totalCredit) }}
     />
   );
 }

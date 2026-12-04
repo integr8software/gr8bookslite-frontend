@@ -115,9 +115,9 @@ export function describeCashAdvanceSettlement(
     }
   } else if (summary.pendingReleaseDocuments.length) {
     const pending = summary.pendingReleaseDocuments[0];
-    lines.push(`Release ${pending.type} ${pending.number} is still ${pending.status.toLowerCase().replace(/_/g, " ")}. Post it (and release its checks for a DV) before liquidating.`);
+    lines.push(`Release ${pending.type} ${pending.number} is still ${pending.status.toLowerCase().replace(/_/g, " ")}. Post it and release its cash or checks before liquidating.`);
   } else if (summary.awaitingCheckReleaseDocuments?.length) {
-    lines.push("The release Disbursement Voucher is posted, but its checks are not all released yet. Release them in Payment / Check Release before liquidating.");
+    lines.push("The release voucher is posted, but its cash or checks are not all released yet. Release them in Cash and Check Release before liquidating.");
   } else {
     lines.push("Not released yet. Release the approved amount through a Cash Voucher or Disbursement Voucher first.");
     if (summary.permissions.canCreateCv) {

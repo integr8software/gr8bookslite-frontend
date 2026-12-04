@@ -54,9 +54,9 @@ export const AcknowledgementReceiptCopyFromRecords: AcknowledgementReceiptCopyFr
 
 export const AcknowledgementReceiptCopySources = [
   "Sales invoice",
-  "Statement of account",
-  "Billing statement",
-  "Billing invoice",
+  "Statement of Account",
+  "Billing Statement",
+  "Billing Invoice",
   "Customer Order",
 ];
 

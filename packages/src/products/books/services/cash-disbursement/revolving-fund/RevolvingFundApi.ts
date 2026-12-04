@@ -61,6 +61,8 @@ type RevolvingFundDetailExtras = {
 
 type RevolvingFundQueryParams = NonNullable<Parameters<typeof revolvingFundControllerFindAllV1>[0]>;
 export type RevolvingFundCopyFromCandidate = {
+  /** Fund the voucher is paid from; the replenishment takes its fund from it. */
+  fundId?: string | null;
   amount: number;
   grossAmount: number;
   ewtAmount: number;

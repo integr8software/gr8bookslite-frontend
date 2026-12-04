@@ -9,7 +9,7 @@ import {
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { useRevolvingFundEntryLookups } from "@gr8books/frontend/products/books/hooks/cash-disbursement/revolving-fund/useRevolvingFundEntryLookups";
 import type { RevolvingFundEntrySectionProps } from "@gr8books/frontend/products/books/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
-import { useFundCreditAccount, useFundVoucherAccountingTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundVoucherAccountingTitle";
+import { useVoucherFund, useFundVoucherAccountingTitle } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundVoucherAccountingTitle";
 import { RevolvingFundAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundAccountingEntryTable";
 import { RevolvingFundDetailEntryTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/entries/RevolvingFundDetailEntryTable";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
@@ -27,7 +27,8 @@ export function RevolvingFundEntrySection({
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
-  const fundAccount = useFundCreditAccount("REVOLVING_FUND", page.values.fundId);
+  const voucherFund = useVoucherFund("REVOLVING_FUND", page.values.fundId);
+  const fundAccount = voucherFund?.fundAccount;
   const accountingTitle = useFundVoucherAccountingTitle({
     classification: "REVOLVING_FUND",
     fundId: page.values.fundId,
@@ -64,16 +65,17 @@ export function RevolvingFundEntrySection({
         vatDefaultAccountOptions,
         ewtDefaultAccountOptions,
         page.values.remarks,
-        page.values.partyCode,
-        page.values.partyName,
+        // The release journal credits the fund under its custodian, not the requestor.
+        voucherFund?.custodian.code ?? "",
+        voucherFund?.custodian.name ?? page.values.custodianName,
       ),
     [
       fundAccount,
       page.values.accountCode,
       page.values.accountTitle,
       page.values.items,
-      page.values.partyCode,
-      page.values.partyName,
+      page.values.custodianName,
+      voucherFund,
       page.values.remarks,
       disbursementTypeOptions,
       ewtDefaultAccountOptions,

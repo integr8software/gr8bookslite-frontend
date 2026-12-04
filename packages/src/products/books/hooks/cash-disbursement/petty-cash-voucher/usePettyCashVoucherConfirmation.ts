@@ -13,6 +13,7 @@ type PettyCashVoucherConfirmationOptions = {
   hasApprovalSetup?: boolean;
   page: {
     save: (status: PettyCashVoucherStatus) => Promise<boolean>;
+    saveAndReleaseCash: () => Promise<boolean>;
     updateStatus: (status: PettyCashVoucherStatus, reason?: string) => Promise<boolean>;
   };
 };
@@ -24,6 +25,7 @@ export function usePettyCashVoucherConfirmation({ approvalActions, approvalTrans
       return page.save(PettyCashVoucherStatuses.ForApproval);
     }
     if (action === "draft") return page.save(PettyCashVoucherStatuses.Draft);
+    if (action === "saveRelease") return page.saveAndReleaseCash();
 
     if (action === "approve" || action === "disapprove") {
       return approvalTransaction?.canUpdateStatus ? approvalActions.decide(action, approvalTransaction.id, remarks) : false;

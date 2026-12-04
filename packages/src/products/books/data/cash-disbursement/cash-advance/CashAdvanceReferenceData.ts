@@ -42,8 +42,8 @@ function documentHref(document: Pick<SettlementSummary["documents"][number], "ty
 }
 
 /**
- * Linked documents plus release vouchers that do not count yet: pending (Draft / For Approval) and posted DVs
- * waiting for their checks to be released. Awaiting DVs already linked stay as their linked row.
+ * Linked documents plus release vouchers that do not count yet: pending (Draft / For Approval) and posted CVs/DVs
+ * waiting for their cash or checks to be released. Awaiting vouchers already linked stay as their linked row.
  */
 function getCashAdvanceProcessDocuments(summary: SettlementSummary) {
   const linked = new Set(summary.documents.map((document) => `${document.type}:${document.documentId}`));

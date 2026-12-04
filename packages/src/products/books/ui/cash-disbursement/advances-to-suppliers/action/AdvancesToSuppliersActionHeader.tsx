@@ -17,7 +17,6 @@ import type {
   AdvancesToSuppliersActionPageState,
   AdvancesToSuppliersConfirmationAction,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
-import { AdvancesToSuppliersActionHistory } from "@gr8books/frontend/products/books/ui/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersActionHistory";
 import { AdvancesToSuppliersStatusActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersStatusActions";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
@@ -89,7 +88,6 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
                 onRefresh={page.refreshCopyFromRecords}
               />
             ) : null}
-            {page.mode !== "add" ? <AdvancesToSuppliersActionHistory record={page.record ?? undefined} /> : null}
             {page.mode === "view" && page.record ? (
               <>
                 <AdvancesToSuppliersStatusActions

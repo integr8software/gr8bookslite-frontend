@@ -27,6 +27,7 @@ import type {
 import type {
   ApprovalManagementControllerGetSubmissionPreviewV1Params,
   ApprovalManagementModulesResponseDto,
+  ApprovalSubmissionPreviewResponseDto,
   ApprovalTransactionActionDto,
   ApprovalTransactionAuditTrailResponseDto,
   ApprovalTransactionResponseDto,
@@ -470,7 +471,7 @@ export const approvalManagementControllerGetSubmissionPreviewV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<ApprovalSubmissionPreviewResponseDto>(
       {url: `/api/v1/system-administration/approval-management/submission-preview`, method: 'GET',
         params, signal
     },

@@ -137,11 +137,10 @@ export function resolveSalesInvoiceLineCwt(
   return { ewtType: rate.toFixed(2), withEwt: rate > 0 ? "True" : "False" };
 }
 
-// ---- VAT resolution (company > customer > item; inclusive from SO line > customer > setting) ----
+// ---- VAT resolution (company > customer > item; inclusive from SO line > customer > item VAT type) ----
 
 export type SalesInvoiceVatContext = {
   vatRegistered: boolean;
-  pricesVatInclusive: boolean;
   // Customer Default Tax Treatment ("Inclusive" | "Gross Up" | "None").
   customerTreatment?: string;
   // Customer Output VAT tax (from defaultSalesOutputVatTaxSourceKey).
@@ -151,7 +150,7 @@ export type SalesInvoiceVatContext = {
   taxDefinitions: Pick<TaxDefinition, "id" | "name" | "percentage" | "treatment">[];
 };
 
-export const DefaultSalesInvoiceVatContext: SalesInvoiceVatContext = { vatRegistered: true, pricesVatInclusive: false, taxDefinitions: [] };
+export const DefaultSalesInvoiceVatContext: SalesInvoiceVatContext = { vatRegistered: true, taxDefinitions: [] };
 
 export type SalesInvoiceItemVatClass = { kind: "VATable" | "VAT Exempt" | "Zero Rated" | "None"; rate: number; inclusiveHint: boolean };
 
@@ -203,7 +202,7 @@ export function resolveSalesInvoiceLineVat(
   const rate = itemVatClass.kind === "VATable" ? itemVatClass.rate : customerRate > 0 ? customerRate : 12;
   const inclusive = salesOrderItem
     ? String(salesOrderItem.vatInclusive).toLowerCase() === "true"
-    : context.customerTreatment === "Inclusive" || itemVatClass.inclusiveHint || context.pricesVatInclusive;
+    : context.customerTreatment === "Inclusive" || itemVatClass.inclusiveHint;
   return { vatType: "VATable", vatable: "True", vatInc: inclusive ? "True" : "False", vatRate: rate.toFixed(2) };
 }
 

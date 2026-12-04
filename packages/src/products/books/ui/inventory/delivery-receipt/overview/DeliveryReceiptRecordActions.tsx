@@ -112,10 +112,12 @@ export function DeliveryReceiptRecordActions({
 	);
 }
 
+// Editing a posted DR sends it back to approval (the backend blocks it once a Sales Invoice uses it).
 function canEditDeliveryReceiptStatus(status: DeliveryReceiptStatus) {
 	return (
 		status === DeliveryReceiptStatuses.draft ||
-		status === DeliveryReceiptStatuses.forApproval
+		status === DeliveryReceiptStatuses.forApproval ||
+		status === DeliveryReceiptStatuses.posted
 	);
 }
 

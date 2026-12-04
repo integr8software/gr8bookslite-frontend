@@ -58,7 +58,7 @@ export function PettyCashVoucherActionHeader({
     moduleCode: "PCV", amount: page.totals.disburseAmount, enabled: confirmation === "save", documentLabel: "petty cash voucher", completedVerb: "approve",
   });
   const statusDialogCopy =
-    confirmation && confirmation !== "save" && confirmation !== "draft"
+    confirmation && confirmation !== "save" && confirmation !== "draft" && confirmation !== "saveRelease"
       ? getPettyCashVoucherStatusDialogCopy(
           confirmation,
           transactionNo,
@@ -92,7 +92,9 @@ export function PettyCashVoucherActionHeader({
           ? `This will save and submit ${transactionNo}.`
           : `This will save ${transactionNo}.`
         : `This will update ${transactionNo}.`)
-      : `This will save ${transactionNo} as draft.`);
+      : confirmation === "saveRelease"
+        ? `This will save ${transactionNo} and record that its cash was handed out now. The fund's cash on hand decreases. If the voucher needs approval, release the cash once it is approved.`
+        : `This will save ${transactionNo} as draft.`);
   const dialogConfirmLabel =
     statusDialogCopy?.confirmLabel ??
     (confirmation === "save"
@@ -237,6 +239,18 @@ export function PettyCashVoucherActionHeader({
                             if (page.validate(PettyCashVoucherStatuses.Draft)) onConfirmationChange("draft");
                           },
                         },
+                        // Release Cash right after saving, for users who may release (PCV update access).
+                        ...(page.canReleaseCash
+                          ? [
+                              {
+                                label: page.mode === "edit" ? "Update and Release Cash" : "Save and Release Cash",
+                                disabled: isCopyFromApplying || page.isCashReleasePending,
+                                onSelect: () => {
+                                  if (page.validate(PettyCashVoucherStatuses.ForApproval)) onConfirmationChange("saveRelease");
+                                },
+                              },
+                            ]
+                          : []),
                       ]
                     : []
                 }

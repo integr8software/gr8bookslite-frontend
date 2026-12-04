@@ -131,21 +131,6 @@ export function SalesInvoiceSettingsPanel({
             </label>
           ))}
         </fieldset>
-        <div className="mt-4">
-          <label className={ModuleSettingsChoiceLabelClassName}>
-            <input
-              type="checkbox"
-              className={ModuleSettingsChoiceInputClassName}
-              checked={settings.pricesVatInclusive}
-              disabled={!settings.vatRegistered}
-              onChange={(event) => setSettings({ ...settings, pricesVatInclusive: event.target.checked })}
-            />
-            <span className="min-w-0">Selling prices are VAT inclusive</span>
-          </label>
-        </div>
-        <p className="mt-2 text-xs text-darknavy/60">
-          Used when the customer&apos;s Default Tax Treatment is not &quot;Inclusive&quot;. Lines copied from a Sales Order keep their own setting.
-        </p>
       </div>
       <div className={card}>
         <h3 className="font-semibold">Line Discounts</h3>

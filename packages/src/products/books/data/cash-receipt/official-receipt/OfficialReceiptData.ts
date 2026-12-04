@@ -100,7 +100,7 @@ export const OfficialReceiptCopyFromRecords: OfficialReceiptCopyFromRecord[] = [
     partyCode: "PTY-0002",
     partyName: "Northline Retail Group",
     remarks: "Settlement for Statement of Account SOA-2026-0042",
-    source: "Statement of account",
+    source: "Statement of Account",
     sourceNo: "SOA-2026-0042",
   },
   {
@@ -115,7 +115,7 @@ export const OfficialReceiptCopyFromRecords: OfficialReceiptCopyFromRecord[] = [
     partyCode: "PTY-0003",
     partyName: "Bluecrest Trading",
     remarks: "Settlement for Statement of Account SOA-2026-0043",
-    source: "Statement of account",
+    source: "Statement of Account",
     sourceNo: "SOA-2026-0043",
   },
   {
@@ -130,7 +130,7 @@ export const OfficialReceiptCopyFromRecords: OfficialReceiptCopyFromRecord[] = [
     partyCode: "PTY-0005",
     partyName: "Harborview Logistics",
     remarks: "Collection for Billing Statement BS-2026-0010",
-    source: "Billing statement",
+    source: "Billing Statement",
     sourceNo: "BS-2026-0010",
   },
   {
@@ -145,7 +145,7 @@ export const OfficialReceiptCopyFromRecords: OfficialReceiptCopyFromRecord[] = [
     partyCode: "PTY-0004",
     partyName: "Mendoza and Lee Partners",
     remarks: "Collection for Billing Invoice BI-2026-0035",
-    source: "Billing invoice",
+    source: "Billing Invoice",
     sourceNo: "BI-2026-0035",
   },
   {
@@ -167,9 +167,9 @@ export const OfficialReceiptCopyFromRecords: OfficialReceiptCopyFromRecord[] = [
 
 export const OfficialReceiptCopySources = [
   "Sales invoice",
-  "Statement of account",
-  "Billing statement",
-  "Billing invoice",
+  "Statement of Account",
+  "Billing Statement",
+  "Billing Invoice",
   "Customer Order",
 ];
 

@@ -1,5 +1,6 @@
 import {
   calculateRevolvingFundItemTaxFields,
+  formatRevolvingFundAmount,
   getRevolvingFundSupplierAutoFill,
   isRevolvingFundCashEntry,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundData";
@@ -358,7 +359,9 @@ export function createRevolvingFundAccountingColumns(
             ? ""
             : id === "accountCode" && isRevolvingFundCashEntry(row)
               ? ""
-              : (row[id] ?? "")
+              : id === "debit" || id === "credit"
+                ? formatRevolvingFundAmount(Number(row[id]))
+                : (row[id] ?? "")
         }
       />
     ),

@@ -97,8 +97,8 @@ export function createCashAdvanceVoucherSummary(source: CashAdvanceProcessSource
 }
 
 /**
- * A Cash Advance released or reimbursed by check moves forward only when every check on the DV is released.
- * Returns the waiting message, or null when no posted DV is waiting for its checks.
+ * A Cash Advance released or reimbursed through a voucher moves forward only when the CV cash or every check on the DV is released.
+ * Returns the waiting message, or null when no posted voucher is waiting for its release.
  */
 export function getCashAdvanceCheckReleaseWarning(summary: Pick<SettlementSummary, "documents" | "awaitingCheckReleaseDocuments">): string | null {
   const numbers = [
@@ -106,5 +106,5 @@ export function getCashAdvanceCheckReleaseWarning(summary: Pick<SettlementSummar
     ...summary.documents.filter((document) => document.awaitingCheckRelease).map((document) => document.number),
   ].filter((number, index, all): number is string => Boolean(number) && all.indexOf(number) === index);
   if (!numbers.length) return null;
-  return `Waiting for check release: ${numbers.join(", ")}. Release all checks in Payment / Check Release before this Cash Advance moves forward.`;
+  return `Waiting for release: ${numbers.join(", ")}. Release the cash or all checks in Cash and Check Release before this Cash Advance moves forward.`;
 }

@@ -33,7 +33,8 @@ export const emptySalesQuotationItem: SalesQuotationItem = {
   discountPercent: 0,
   discountAmount: 0,
   vatable: "False",
-  vatInclusive: "False",
+  // Sales flow default (2026-11-26): VAT Inc. The user can still change it per line or with the SQ header VAT mode.
+  vatInclusive: "True",
   vatType: "",
   responsibilityCenter: "",
 };
@@ -82,7 +83,8 @@ export function createSalesQuotationFormValues(record?: SalesQuotationRecord): S
     transNo: "",
     prDate: new Date().toISOString().slice(0, 10),
     status: "Open",
-    vatInclusiveMode: "VAT Ex",
+    // Sales flow default (2026-11-26): new SQ / SO start as VAT Inc; the user can switch to VAT Ex.
+    vatInclusiveMode: "VAT Inc",
     currency: "PHP",
     exchangeRate: 1,
     bomNo: "",
@@ -320,7 +322,8 @@ export function getSalesQuotationItemUpdates(item: ItemRecord): Partial<SalesQuo
     uom: item.uom || "PC",
     itemPrice: item.sellingPrice,
     vatable: isSalesQuotationItemVatable(item.taxTreatment) ? "True" : "False",
-    vatInclusive: isSalesQuotationItemVatInclusive(item.taxTreatment) ? "True" : "False",
+    // Keep the line VAT Inc (default True) unless the item VAT type itself says Inclusive.
+    ...(isSalesQuotationItemVatInclusive(item.taxTreatment) ? { vatInclusive: "True" as const } : {}),
     responsibilityCenter: item.responsibilityCenter,
   };
 }

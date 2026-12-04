@@ -93,7 +93,7 @@ export function useBillingInvoiceStore<TSelected = BillingInvoiceStoreState>(sel
           : currentInvoice,
       ),
     );
-    toast.success(`Billing invoice marked as ${status}.`);
+    toast.success(`Billing Invoice marked as ${status}.`);
   }, []);
   const state = useMemo<BillingInvoiceStoreState>(
     () => ({

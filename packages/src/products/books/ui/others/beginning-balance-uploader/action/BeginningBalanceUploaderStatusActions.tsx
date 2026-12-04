@@ -96,8 +96,9 @@ function getStatusActionButtonClassName(
     return moduleStatusActionClassNames.approve;
   }
 
+  // Cancel uses the standard header button, as on the other transaction screens.
   if (action.label === "Cancel") {
-    return moduleStatusActionClassNames.cancel;
+    return moduleHeaderActionClassNames.secondary;
   }
 
   if (action.tone === "danger") {

@@ -5,7 +5,7 @@ export type CashAdvanceProcessState = ReturnType<typeof useCashAdvanceProcessTra
 
 export type CashAdvanceVoucherSummaryEntry = {
   source?: PaymentVoucherLineSource;
-  copiedFrom?: "Cash Advance" | "Cash Advance Reimbursement";
+  copiedFrom?: "Cash Advance" | "Cash Advance Reimbursement" | "Fund";
   refId?: string;
   debit: number;
   credit: number;

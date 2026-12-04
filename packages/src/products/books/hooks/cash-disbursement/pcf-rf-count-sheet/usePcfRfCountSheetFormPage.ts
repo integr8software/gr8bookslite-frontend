@@ -3,8 +3,9 @@ import { ApproveOwnApprovalStep } from "@gr8books/frontend/products/books/servic
 import { PcfRfCountSheetModuleCode } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { PcfRfCountSheetResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { useEmployeeLookup } from "@gr8books/frontend/products/books/hooks/party-management/usePartyLookup";
+import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundOptions";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -36,6 +37,7 @@ import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/serv
 import type { FundReference } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import type {
   PcfRfCountSheetFormErrors,
+  PcfRfCountPurpose,
   PcfRfCountSheetFormValues,
   PcfRfCountSheetFundType,
   PcfRfCountSheetPrintData,
@@ -45,6 +47,8 @@ import type {
 import { validatePcfRfCountSheetForm } from "@gr8books/frontend/products/books/validations/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetValidation";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
+
+const CountPurposes = ["REGULAR", "SURPRISE", "TURNOVER", "CLOSURE"] as const satisfies readonly PcfRfCountPurpose[];
 
 export function usePcfRfCountSheetFormPage() {
   const router = useRouter();
@@ -196,6 +200,28 @@ export function usePcfRfCountSheetFormPage() {
     }));
     setErrors((current) => ({ ...current, fundId: undefined }));
   }, []);
+
+  // Opened from the AI Assistant: the fund (and, for a closing fund, the Closure purpose) preselected once.
+  const requestedFundId = isEdit ? "" : searchParams.get("fundId") ?? "";
+  const requestedCountPurpose = searchParams.get("countPurpose");
+  const appliedFundIdRef = useRef("");
+  const { funds: requestedFunds, isLoading: isRequestedFundLoading } = useFundOptions(
+    { classification: initialFundType, statuses: ["ACTIVE", "SUSPENDED", "FOR_CLOSURE"] },
+    Boolean(requestedFundId),
+  );
+  useEffect(() => {
+    if (!requestedFundId || isRequestedFundLoading || appliedFundIdRef.current === requestedFundId) return;
+    appliedFundIdRef.current = requestedFundId;
+    const fund = requestedFunds.find((candidate) => candidate.id === requestedFundId);
+    if (!fund) {
+      toast.error("This fund can no longer be counted.");
+      return;
+    }
+    setFund(fund);
+    if (requestedCountPurpose && (CountPurposes as readonly string[]).includes(requestedCountPurpose)) {
+      setValues((current) => ({ ...current, countPurpose: requestedCountPurpose as PcfRfCountPurpose }));
+    }
+  }, [requestedFundId, requestedCountPurpose, isRequestedFundLoading, requestedFunds, setFund]);
 
   // Turnover: the incoming custodian is an active employee other than the fund custodian (the server enforces both).
   const employees = useEmployeeLookup({}, { enabled: values.countPurpose === "TURNOVER" && !isReadOnlyRecord });

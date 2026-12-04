@@ -72,7 +72,9 @@ export function filterOptions(
 
 	return options.reduce<AppAdvancedDropdownOption[]>((matches, option) => {
 		const children = option.children ? filterOptions(option.children, normalizedQuery) : undefined;
-		const isMatch = getSearchText(option).includes(normalizedQuery);
+		const searchText = getSearchText(option);
+		// Spacing in codes is not significant: "WC158" finds "WC 158".
+		const isMatch = searchText.includes(normalizedQuery) || searchText.replace(/\s+/g, "").includes(normalizedQuery.replace(/\s+/g, ""));
 
 		if (!isMatch && !children?.length) {
 			return matches;

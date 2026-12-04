@@ -90,6 +90,7 @@ import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books
 const JournalVoucherAddMode = "add";
 const EmployeeAdvanceSourceModule = "EMPLOYEE_ADVANCE";
 const CollectionMaintenanceTypeSource = "COLLECTION";
+const DisbursementMaintenanceTypeSource = "DISBURSEMENT";
 
 export function useJournalVoucherFormPage() {
   const hasApprovalSetup = useHasActiveApprovalWorkflow("JV");
@@ -1186,14 +1187,14 @@ export function useJournalVoucherFormPage() {
         pcfRfCountSheetId: sheet.id, cvId: null, dvId: null, currencyType: fund.currencyCode,
         remarks: `Settlement of ${sheet.sheetNo}`,
         sourceDetails: [createJournalVoucherDetail({ accountCode: fund.fundAccount.code, accountTitle: fund.fundAccount.title,
-          maintenanceTypeSource: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.SHORTAGE ? CollectionMaintenanceTypeSource : "DISBURSEMENT", atcTreatment: "None",
+          maintenanceTypeSource: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.SHORTAGE ? CollectionMaintenanceTypeSource : DisbursementMaintenanceTypeSource, atcTreatment: "None",
           particulars: `Settlement of ${sheet.sheetNo}`, referenceNo: sheet.sheetNo,
           partyCode: fund.custodian.code, partyName: fund.custodian.name, responsibilityCenter: fund.responsibilityCenter.name,
           debit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? amount : 0, credit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.SHORTAGE ? amount : 0,
           grossAmount: amount, netPayableAmount: amount, vatType: "", atc: "", vatPercent: 0, atcPercent: 0 }),
           // Prefill the separate variance account; existing funds without Cash Short keep manual selection.
           varianceAccount
-            ? createJournalVoucherDetail({ accountCode: varianceAccount.code, accountTitle: varianceAccount.title, maintenanceTypeSource: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? CollectionMaintenanceTypeSource : "DISBURSEMENT", atcTreatment: "None",
+            ? createJournalVoucherDetail({ accountCode: varianceAccount.code, accountTitle: varianceAccount.title, maintenanceTypeSource: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? CollectionMaintenanceTypeSource : DisbursementMaintenanceTypeSource, atcTreatment: "None",
                 particulars: `${sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? "Overage" : "Shortage"} of ${sheet.sheetNo}`, referenceNo: sheet.sheetNo, partyCode: fund.custodian.code, partyName: fund.custodian.name,
                 responsibilityCenter: fund.responsibilityCenter.name, debit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.SHORTAGE ? amount : 0, credit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? amount : 0, grossAmount: amount, netPayableAmount: amount,
                 vatType: "", atc: "", vatPercent: 0, atcPercent: 0 })
@@ -1305,7 +1306,7 @@ function syncJournalVoucherWithGeneratedTaxLines(
   const advanceLines = getJournalVoucherAdvanceClearingLines(detailValues, sourceLines);
   const getPayableAccount = (partyCode: string) => {
     const employee = taxAccountingContext.parties.find((party) => party.partyCodeNo === partyCode);
-    const payableType = taxAccountingContext.maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && type.id === employee?.employeePayableAccount);
+    const payableType = taxAccountingContext.maintenanceTypes.find((type) => type.source === DisbursementMaintenanceTypeSource && type.id === employee?.employeePayableAccount);
     // Same order as the backend settlement: the employee's payable type, then the Cash Advance settings account.
     const payableAccountId = payableType?.accountId ?? taxAccountingContext.employeePayableFallbackAccountId ?? undefined;
     return taxAccountingContext.accounts.find((account) => account.id === payableAccountId);

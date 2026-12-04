@@ -23,6 +23,8 @@ import {
   type CashAdvanceSettlementCandidate,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
 import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
 import {
@@ -698,7 +700,14 @@ export function useAiAssistantChat() {
   });
   // Released PCVs/RFs a replenishment can still copy (same list as the PCR/RFR form's Copy From).
   const pcvForPcrCandidatesQuery = useQuery({
-    queryKey: ["ai-assistant", "fund-voucher-copy-from", fundProcess.voucherCode, activeCompanyId, activeBranchId, sourceSearchText.trim()],
+    queryKey: [
+      ...(fundProcess === RevolvingFundProcess ? RevolvingFundQueryKeys.all : PettyCashVoucherQueryKeys.all),
+      "copy-from",
+      "ai-assistant",
+      activeCompanyId,
+      activeBranchId,
+      sourceSearchText.trim(),
+    ],
     queryFn: (): Promise<FundVoucherCandidate[]> =>
       (fundProcess === RevolvingFundProcess ? fetchRevolvingFundCopyFromCandidates : fetchPettyCashVoucherCopyFromCandidates)({
         branchUnitId: activeBranchId,

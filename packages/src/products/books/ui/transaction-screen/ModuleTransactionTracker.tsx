@@ -64,6 +64,7 @@ const stepIcons: Record<string, LucideIcon> = {
   DR: PackageCheck,
   SI: FileCheck2,
   SVI: FileCheck2,
+  BI: FileCheck2,
 };
 
 export function ModuleTransactionTracker({

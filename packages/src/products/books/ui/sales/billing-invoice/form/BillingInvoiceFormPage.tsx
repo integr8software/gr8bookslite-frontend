@@ -3,6 +3,7 @@
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { createBillingInvoicePartyDetails } from "@gr8books/frontend/products/books/data/sales/billing-invoice/BillingInvoiceData";
 import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
 import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
@@ -27,6 +28,20 @@ import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/t
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
+import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
+import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { CollectionReceiptHref, CollectionReceiptStatuses } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { useCollectionReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
+import {
+  createBillingInvoiceCollectionReceiptHref,
+  findBillingInvoiceCollectionReceipts,
+  getBillingInvoiceCollectedAmount,
+} from "@gr8books/frontend/products/books/data/sales/billing-invoice/BillingInvoiceCollectionData";
+import toast from "react-hot-toast";
+import { ReceiptText } from "lucide-react";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
 
 export function BillingInvoiceFormPage() {
   const params = useParams<{ recordId?: string }>();
@@ -42,6 +57,11 @@ export function BillingInvoiceFormPage() {
   const invoiceForm = useBillingInvoiceActionForm(mode, recordId, () => {
     router.push(BillingInvoiceHref);
   });
+  const collectionReceipts = useCollectionReceiptStore((state) => state.receipts);
+  const linkedCollectionReceipts = useMemo(
+    () => findBillingInvoiceCollectionReceipts(invoiceForm.values.transactionNo, collectionReceipts),
+    [collectionReceipts, invoiceForm.values.transactionNo],
+  );
   const projectOptions = useMemo(
     () => createProjectNameLookupOptions({ currentProjectName: invoiceForm.values.projectName, options: projectQuery.data ?? [] }),
     [invoiceForm.values.projectName, projectQuery.data],
@@ -72,6 +92,53 @@ export function BillingInvoiceFormPage() {
     return <BillingInvoiceNotFound />;
   }
 
+  function fillPartyDetails(partyCode: string, knownParty?: Parameters<typeof createBillingInvoicePartyDetails>[0]) {
+    const party = knownParty ?? (partyCode ? partyStore.records.find((record) => record.partyCodeNo === partyCode) : null);
+    const details = createBillingInvoicePartyDetails(party);
+    invoiceForm.updateField("address", details.address);
+    invoiceForm.updateField("contactPerson", details.contactPerson);
+    invoiceForm.updateField("contactNo", details.contactNo);
+  }
+
+  function handleTrackerStepClick(step: { code: string }) {
+    if (step.code !== "CR") return;
+    const transactionNo = invoiceForm.values.transactionNo;
+    // An unfinished receipt is continued before a new one is started.
+    const unfinishedReceipt = linkedCollectionReceipts.find(
+      (receipt) => receipt.status !== CollectionReceiptStatuses.Posted && receipt.status !== CollectionReceiptStatuses.Disapproved,
+    );
+    if (unfinishedReceipt) {
+      router.push(`${CollectionReceiptHref}/view/${unfinishedReceipt.id}`);
+      return;
+    }
+
+    if (invoiceForm.values.status === "Posted") {
+      const latestReceipt = linkedCollectionReceipts.at(-1);
+      const isFullyCollected =
+        getBillingInvoiceCollectedAmount(transactionNo, collectionReceipts) >= parseMoneyNumberInput(invoiceForm.values.grossAmount) - 0.005;
+      router.push(
+        latestReceipt && isFullyCollected
+          ? `${CollectionReceiptHref}/view/${latestReceipt.id}`
+          : createBillingInvoiceCollectionReceiptHref(recordId, transactionNo),
+      );
+      return;
+    }
+
+    if (invoiceForm.values.status === "Pending" && recordId) {
+      showApprovalRequiredToast({
+        moduleCode: "BI",
+        moduleLabel: "Billing Invoice",
+        documentNo: transactionNo,
+        referenceId: recordId,
+        returnTo: createBillingInvoiceCollectionReceiptHref(recordId, transactionNo),
+        navigate: router.push,
+      });
+      return;
+    }
+
+    toast.error("Post the Billing Invoice before preparing a Collection Receipt.");
+  }
+
   function updateLineEntries(lineEntries: BillingInvoiceLineEntry[]) {
     invoiceForm.updateLineEntries(lineEntries);
   }
@@ -90,12 +157,55 @@ export function BillingInvoiceFormPage() {
           values={invoiceForm.values}
           onSubmit={invoiceForm.submitInvoice}
         />
+        <ModuleTransactionTracker
+          currentStep="BI"
+          onStepClick={handleTrackerStepClick}
+          steps={[
+            {
+              code: "BI",
+              label: "Billing Invoice",
+              documentNo: invoiceForm.values.transactionNo,
+              href: recordId ? `${BillingInvoiceHref}/view/${recordId}` : undefined,
+            },
+            {
+              code: "RECEIPTS",
+              label: "Receipts",
+              documentNo: "Choose",
+              dropdownItems: [
+                ...linkedCollectionReceipts.map((receipt) => ({
+                  type: "link" as const,
+                  icon: ReceiptText,
+                  label: `Collection Receipt · ${receipt.receiptNo} (${receipt.status})`,
+                  href: `${CollectionReceiptHref}/view/${receipt.id}`,
+                })),
+                {
+                  type: "button" as const,
+                  icon: ReceiptText,
+                  label: "Create Collection Receipt",
+                  onSelect: () => handleTrackerStepClick({ code: "CR" }),
+                },
+                ...([
+                  ["Official Receipt", OfficialReceiptHref],
+                  ["Acknowledgement Receipt", AcknowledgementReceiptHref],
+                  ["Provisional Receipt", ProvisionalReceiptHref],
+                ] as const).map(([label, href]) => ({
+                  type: "link" as const,
+                  icon: ReceiptText,
+                  label: `Create ${label}`,
+                  href: `${href}/add`,
+                })),
+              ],
+            },
+          ]}
+        />
         <BillingInvoiceDetailsForm
           customerPartyOptions={customerPartyOptions}
           projectOptions={projectOptions}
           canAddParty={partyStore.permissions.canCreate}
           onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+          onPartySelect={fillPartyDetails}
           isReadonly={isReadonly}
+          isTransactionNoEditable={invoiceForm.isTransactionNoManual}
           responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
           termOptions={invoiceForm.termOptions}
           values={invoiceForm.values}
@@ -183,6 +293,7 @@ export function BillingInvoiceFormPage() {
         onCreateParty={(record) => {
           invoiceForm.updateField("name", getPartyDisplayName(record));
           invoiceForm.updateField("code", record.partyCodeNo);
+          fillPartyDetails(record.partyCodeNo, record);
           setIsPartyDrawerOpen(false);
         }}
       />

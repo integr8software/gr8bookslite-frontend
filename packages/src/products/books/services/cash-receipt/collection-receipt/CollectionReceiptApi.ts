@@ -72,6 +72,8 @@ export async function fetchCollectionReceiptCopyFromCandidates(
     { params: cleanQueryParams({ source, branchUnitId, ...filters, page: 1, limit: filters.sourceId ? 1 : 500 }) },
   );
 
+  const isInvoiceSource = source === "sales-invoice" || source === "service-invoice" || source === "billing-invoice";
+
   return response.data.records.map((record) => ({
     id: `${source}-${record.id}`,
     sourceRecordId: record.id,
@@ -89,9 +91,9 @@ export async function fetchCollectionReceiptCopyFromCandidates(
     grossReceipt: record.amount.toFixed(4),
     accountCode: record.accountCode,
     accountTitle: record.accountTitle,
-    collectionType: source === "sales-invoice" || source === "service-invoice" ? record.accountTitle : undefined,
-    currency: source === "sales-invoice" || source === "service-invoice" ? record.currency : undefined,
-    exchangeRate: source === "sales-invoice" || source === "service-invoice" ? String(record.exchangeRate) : undefined,
+    collectionType: isInvoiceSource ? record.accountTitle : undefined,
+    currency: isInvoiceSource ? record.currency : undefined,
+    exchangeRate: isInvoiceSource ? String(record.exchangeRate) : undefined,
     remarks: record.remarks ?? "",
   }));
 }

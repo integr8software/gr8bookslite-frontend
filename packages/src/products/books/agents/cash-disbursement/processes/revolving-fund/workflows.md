@@ -52,7 +52,7 @@ The AI Assistant chat (`packages/src/shared/hooks/ai-assistant/useAiAssistantCha
 
 | Chat choice | Steps | Result |
 | --- | --- | --- |
-| Revolving Fund | Active REVOLVING_FUND fund, amount, particulars, confirm | RF add form with the fund (custodian, Responsibility Center, Project), the first line's amount and the particulars (`applyRevolvingFundTransactionPrefill`) |
+| Revolving Fund | Active REVOLVING_FUND fund (or "Open the Revolving Fund Process" to set up or fund one: a new fund starts Pending), amount, particulars, confirm | RF add form with the fund (custodian, Responsibility Center, Project), the first line's amount and the particulars (`applyRevolvingFundTransactionPrefill`) |
 | Revolving Fund Replenishment | Released RF from the RF Copy From candidates | RFR add form with `sourceRfId`/`sourceRfNo` |
 | Revolving Fund Process | Any open REVOLVING_FUND fund (or "Set up a new fund" → Fund Maintenance) | Explanation and next steps from `describeFundProcess` with `RevolvingFundProcess` (`packages/src/products/books/data/cash-disbursement/revolving-fund/RevolvingFundAssistantFundData.ts`) |
 
@@ -60,5 +60,7 @@ The process flow reads the fresh `GET fund-maintenance/:id/balance` (the backend
 - RFR payments open CV/DV with `?sourceRfrId=&sourceRfrNo=`.
 - The count sheet opens with `?fundType=REVOLVING_FUND`.
 - Permissions are checked on RF and RFR instead of PCV and PCR.
+
+Chat text for this process uses the Revolving Fund names from `RevolvingFundProcess` (revolving fund, RF, RFR), never Petty Cash names. A typed "revolving fund replenishment for RF000001" (or "from RF000001") goes to the backend draft, which links RF000001 as the source (`gr8bookslite-backend/src/books/ai-assistant/ai-assistant.service.ts`, "for" counts only when a document number follows); the RFR page then copies it, or says it has nothing to replenish.
 
 Known limits: the RF and RFR lists have no fund filter, so the chat filters the latest 100 per status on the client. A fund in a non-base currency needs the RF currency set on the form.

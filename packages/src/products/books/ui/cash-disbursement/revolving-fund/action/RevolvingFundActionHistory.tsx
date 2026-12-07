@@ -21,7 +21,7 @@ export function RevolvingFundActionHistory({ record }: { record?: RevolvingFundR
         History
       </button>
       <ModuleHistoryDialog
-        description="Status changes and major revolving fund fund events."
+        description="Status changes and major revolving fund events."
         history={createRevolvingFundHistory(record)}
         isOpen={isOpen}
         title="Revolving Fund History"

@@ -1,7 +1,8 @@
 import { FundMaintenanceHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/fund-maintenance/FundMaintenanceConstants";
+import { CashAndCheckReleaseHref } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-and-check-release/CashAndCheckReleaseConstants";
 import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
-import { PcfRfCountSheetAddHref } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import { PcfRfCountSheetAddHref, PcfRfCountSheetHref } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import {
   getPettyCashReplenishmentViewLink,
   PettyCashReplenishmentAddLink,
@@ -12,6 +13,7 @@ import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/co
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
 import type { FundBalance, FundReference } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import { FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 
 /**
@@ -69,6 +71,10 @@ export type PettyCashAssistantFundDocuments = {
   replenishmentsForApproval: PettyCashAssistantDocument[];
   /** Approved PCRs not yet fully paid and received. */
   replenishmentsToPay: PettyCashAssistantDocument[];
+  /** Approved count sheets of the fund whose shortage or overage is not settled by posted documents yet. */
+  unsettledCountSheets: Array<PettyCashAssistantDocument & { countResult: string | null; overShortAmount: number }>;
+  /** Count sheets whose shortage was written off and is not recovered yet: the amount a recovery receipt can still copy. */
+  recoverableShortages: Array<PettyCashAssistantDocument & { amount: number }>;
 };
 
 export type PettyCashAssistantPermissions = {
@@ -113,6 +119,12 @@ export function describeFundProcess(
     href: FundMaintenanceHref,
     reply: `I’ll open Fund Maintenance. Open ${fund.fundCode} there for its balance, history, turnover and closure.`,
   };
+  const openCashAndCheckRelease: PettyCashAssistantAction = {
+    label: "Open Cash and Check Release",
+    value: "__open_ccr__",
+    href: CashAndCheckReleaseHref,
+    reply: `I’ll open Cash and Check Release. Release the posted voucher’s cash or check to ${fund.custodian.name}.`,
+  };
   const fundingActions = (purpose: "Fund" | "Increase") => [
     ...(permissions.canCreateCv
       ? [{
@@ -131,16 +143,15 @@ export function describeFundProcess(
         }]
       : []),
   ];
-  const returnActions = (purpose: string) =>
-    (
+  const receiptModules = (
       [
         ["OR", "Official Receipt", OfficialReceiptHref, permissions.canCreateOr],
         ["AR", "Acknowledgement Receipt", AcknowledgementReceiptHref, permissions.canCreateAr],
         ["CR", "Collection Receipt", CollectionReceiptHref, permissions.canCreateCr],
       ] as const
-    )
-      .filter(([, , , allowed]) => allowed)
-      .map(([code, label, href]) => ({
+  ).filter(([, , , allowed]) => allowed);
+  const returnActions = (purpose: string) =>
+    receiptModules.map(([code, label, href]) => ({
         label: `${purpose} through ${label}`,
         value: `__return_${code.toLowerCase()}__`,
         href: `${href}/add?${fundQuery}`,
@@ -164,7 +175,8 @@ export function describeFundProcess(
   if (fund.status === "PENDING") {
     lines.push(`${name}, custodian ${fund.custodian.name}, is Pending: it is not funded yet, so no voucher can use it.`);
     if (balance.pendingFundingAmount > 0) {
-      lines.push(`A funding payment of ${money(balance.pendingFundingAmount)} is in progress. Post it and release its cash or check in Cash and Check Release; the fund becomes Active when it is received.`);
+      lines.push(`A funding payment of ${money(balance.pendingFundingAmount)} is in progress. Once its voucher is posted, release its cash or check in Cash and Check Release; the fund becomes Active when it is received.`);
+      actions.push(openCashAndCheckRelease);
     } else {
       lines.push("Fund it with a Cash or Disbursement Voucher that copies the fund. If the fund already operated before setup, record its opening in Fund Maintenance (Fund Setup tab) instead.");
       actions.push(...fundingActions("Fund"));
@@ -212,7 +224,9 @@ export function describeFundProcess(
   }
   if (balance.pendingReplenishmentAmount > 0) {
     lines.push(
-      `${money(balance.pendingReplenishmentAmount)} is in a replenishment that is not received yet. Pay the approved ${process.replenishmentCode} with a Cash or Disbursement Voucher that copies it, then release the cash or check.`,
+      documents.replenishmentsToPay.length
+        ? `${money(balance.pendingReplenishmentAmount)} is in a replenishment that is not received yet. Pay the approved ${process.replenishmentCode} with a Cash or Disbursement Voucher that copies it, then release the cash or check.`
+        : `${money(balance.pendingReplenishmentAmount)} is in a replenishment that is paid but not received yet. Release the voucher’s cash or check in Cash and Check Release.`,
     );
   }
   for (const replenishment of documents.replenishmentsToPay.slice(0, ShownDocumentLimit)) {
@@ -237,11 +251,50 @@ export function describeFundProcess(
       });
     }
   }
+  // Paid but not received: release the voucher's cash or check. An unpaid approved replenishment has nothing to release yet.
+  if (balance.pendingFundingAmount > 0 || (balance.pendingReplenishmentAmount > 0 && !documents.replenishmentsToPay.length)) {
+    actions.push(openCashAndCheckRelease);
+  }
   if (balance.unencashedCheckAmount > 0) {
     lines.push(`${money(balance.unencashedCheckAmount)} in released funding or replenishment checks is not encashed yet, so it is not spendable.`);
   }
 
   // 5. Count, size changes and closure.
+  for (const sheet of documents.unsettledCountSheets) {
+    const variance = sheet.countResult === "SHORTAGE" ? "a shortage" : "an overage";
+    lines.push(
+      `${sheet.transactionNo} counted ${variance} of ${money(Math.abs(sheet.overShortAmount))} that is not settled yet. Open it to see what settles it; the fund cannot close while it is unsettled.`,
+    );
+    // The Journal Voucher that recognizes an overage credits the fund's Cash Over account; its Copy From stays disabled without one.
+    if (sheet.countResult === "OVERAGE" && !fund.cashOverAccount) {
+      lines.push(`Set the Cash Over account of ${fund.fundCode} in Fund Maintenance first: the Journal Voucher that recognizes the overage credits it.`);
+    }
+  }
+  actions.push(
+    ...documents.unsettledCountSheets.slice(0, ShownDocumentLimit).map((sheet) => ({
+      label: `Settle ${sheet.transactionNo}`,
+      value: `__open_count_sheet_${sheet.id}__`,
+      href: `${PcfRfCountSheetHref}/view/${sheet.id}`,
+      reply: `I’ll open ${sheet.transactionNo}. Its Discrepancy Settlement section shows what is recognized, returned or kept, and what is still pending.`,
+    })),
+  );
+  // Recovery is a suggestion only: a written-off shortage is already settled (decision 2026-12-04).
+  const recoverable = documents.recoverableShortages[0];
+  for (const sheet of documents.recoverableShortages) {
+    lines.push(
+      `${money(sheet.amount)} of the ${sheet.transactionNo} shortage is written off. Optional: if ${fund.custodian.name} repays it, record a receipt copied from ${sheet.transactionNo} to restore the fund.`,
+    );
+  }
+  if (recoverable) {
+    actions.push(
+      ...receiptModules.map(([code, label, href]) => ({
+          label: `Recover ${recoverable.transactionNo} through ${label}`,
+          value: `__recover_${code.toLowerCase()}_${recoverable.id}__`,
+          href: `${href}/add`,
+          reply: `I’ll open ${code === "CR" ? "a" : "an"} ${label}. Use Copy From → ${FundSettlementCopySource} and choose ${recoverable.transactionNo}, then select the account the shortage was written off to.`,
+        })),
+    );
+  }
   if (balance.excessCashAmount > 0) {
     lines.push(`${money(balance.excessCashAmount)} of counted overage waits to be returned or retained on its count sheet.`);
   }

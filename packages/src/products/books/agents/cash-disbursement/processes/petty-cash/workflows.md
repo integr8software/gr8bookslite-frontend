@@ -65,7 +65,7 @@ The AI Assistant chat (`packages/src/shared/hooks/ai-assistant/useAiAssistantCha
 
 | Chat choice | Steps | Result |
 | --- | --- | --- |
-| Petty Cash Voucher | Active PETTY_CASH fund, amount, particulars, confirm | PCV add form with the fund (custodian, Responsibility Center, Project), the first line's amount and the particulars |
+| Petty Cash Voucher | Active PETTY_CASH fund (or "Open the Petty Cash Process" to set up or fund one: a new fund starts Pending), amount, particulars, confirm | PCV add form with the fund (custodian, Responsibility Center, Project), the first line's amount and the particulars |
 | Petty Cash Replenishment | Released PCV from the PCV Copy From candidates | PCR add form with `sourcePcvId`/`sourcePcvNo` |
 | Petty Cash Process | Any open PETTY_CASH fund (or "Set up a new fund" → Fund Maintenance) | Explanation and next steps from `describeFundProcess` with `PettyCashFundProcess` (`packages/src/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashAssistantFundData.ts`); see the table below |
 

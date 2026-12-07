@@ -25,10 +25,10 @@ export function RevolvingFundTableToolbar({
       <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)]">
         <div className="sm:col-span-2 2xl:col-span-1">
           <ModuleTableSearch
-            label="Search revolving fund funds"
+            label="Search revolving funds"
             value={page.query}
             onChange={page.setQuery}
-            placeholder="Search by fund no. or remarks"
+            placeholder="Search by RF no. or remarks"
           />
         </div>
         <DateRangePicker label="Date Range" value={page.dateRange} onChange={page.setDateRange} />

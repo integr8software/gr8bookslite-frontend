@@ -586,7 +586,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     if (autoCopiedRfIdRef.current === sourceKey) return;
     autoCopiedRfIdRef.current = sourceKey;
     if (!source) {
-      toast.error(`${sourceRfNo} cannot be replenished yet. Only approved Revolving Fund vouchers whose cash is released and not yet replenished can be replenished: Release Cash on it first.`);
+      toast.error(`${sourceRfNo} has nothing to replenish. Only approved Revolving Fund vouchers whose cash is released and not yet fully replenished can be copied: release its cash first, or check whether another replenishment already covers it.`);
       return;
     }
     copyFromRevolvingFund([`${PaymentVoucherCopyPrefixes.RevolvingFund}:${source.id}`]);

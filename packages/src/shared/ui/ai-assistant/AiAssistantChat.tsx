@@ -199,10 +199,13 @@ export function AiAssistantChat() {
     sourcePickerChoices,
     sourcePickerCompanyUnavailable,
     sourcePickerError,
+    sourcePickerFundLabel,
+    sourcePickerFundSetupHint,
     sourcePickerLoading,
     sourcePickerNoMatches,
     sourcePickerSearchPlaceholder,
     sourcePickerSearchText,
+    sourcePickerVoucherCode,
     setSourcePickerSearchText,
     messages,
     messagesContainerRef,
@@ -387,7 +390,27 @@ export function AiAssistantChat() {
                   className="app-theme-field min-h-9 w-full rounded-md border px-3 text-xs outline-none transition focus:border-skyblue focus:ring-2 focus:ring-skyblue/20"
                 />
                 <p className="text-[11px] text-[color-mix(in_srgb,var(--foreground)_58%,transparent)]" aria-live="polite">
-                  {sourcePickerLoading
+                  {sourcePickerFundLabel
+                    ? sourcePickerLoading
+                      ? `Loading ${sourcePickerFundLabel}s…`
+                      : sourcePickerCompanyUnavailable
+                        ? `Select a company to browse ${sourcePickerFundLabel}s.`
+                        : sourcePickerError
+                          ? `Could not load ${sourcePickerFundLabel}s. You can ${sourcePickerFundSetupHint} instead.`
+                          : sourcePickerNoMatches
+                            ? `No matching ${sourcePickerFundLabel}s. Search by code, name or custodian, or ${sourcePickerFundSetupHint}.`
+                            : `Showing up to 3 matching ${sourcePickerFundLabel}s. Search to narrow the list.`
+                    : sourcePickerVoucherCode
+                    ? sourcePickerLoading
+                      ? `Loading released ${sourcePickerVoucherCode}s…`
+                      : sourcePickerCompanyUnavailable
+                        ? `Select a company to browse released ${sourcePickerVoucherCode}s.`
+                        : sourcePickerError
+                          ? `Could not load released ${sourcePickerVoucherCode}s.`
+                          : sourcePickerNoMatches
+                            ? `No released ${sourcePickerVoucherCode}s left to replenish. Search by ${sourcePickerVoucherCode} number or payee, or release a voucher’s cash first.`
+                            : `Showing up to 3 released ${sourcePickerVoucherCode}s. Search to narrow the list.`
+                    : sourcePickerLoading
                     ? "Loading source documents…"
                     : sourcePickerCompanyUnavailable
                       ? "Select a company to browse source documents."
@@ -398,7 +421,7 @@ export function AiAssistantChat() {
                           : "Showing up to 3 matching source documents. Search to narrow the list."}
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Source document choices">
-                  {[...sourcePickerChoices, ...suggestedChoices].slice(0, 4).map((choice) => (
+                  {[...sourcePickerChoices, ...suggestedChoices].map((choice) => (
                     <button
                       key={`${choice.value}-${choice.label}`}
                       type="button"
@@ -549,7 +572,7 @@ export function AiAssistantChat() {
               </div>
             ) : suggestedChoices.length > 0 ? (
               <div className="flex flex-wrap gap-2 pl-1" role="group" aria-label="Suggested replies">
-                {suggestedChoices.slice(0, 8).map((choice) => (
+                {suggestedChoices.map((choice) => (
                   <button
                     key={`${choice.value}-${choice.label}`}
                     type="button"

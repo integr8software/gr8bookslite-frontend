@@ -27,7 +27,7 @@ export function RevolvingFundOverviewPage() {
         variant="panel"
         title="Revolving Fund"
         titleAs="h1"
-        description="Manage revolving fund fund parties, balances, detailed transactions, and accounting entries."
+        description="Manage revolving fund parties, balances, detailed transactions, and accounting entries."
         eyebrow={
           <>
             <Home className="h-3.5 w-3.5" aria-hidden="true" />

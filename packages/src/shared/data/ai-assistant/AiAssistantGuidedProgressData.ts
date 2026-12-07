@@ -308,13 +308,125 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
       },
     ],
   },
+  petty_cash_voucher: {
+    title: "Petty Cash Voucher (PCV)",
+    stages: [
+      {
+        key: "fund",
+        label: "Fund",
+        hint: "Choose the petty cash fund; it sets the custodian.",
+        steps: ["select_pc_fund"],
+        getValue: (flow) => flow.fundName ?? "",
+      },
+      {
+        key: "amount",
+        label: "Amount",
+        hint: "Enter the expense amount.",
+        steps: ["pcv_amount"],
+        getValue: (flow) => (flow.amount ? formatCurrency(flow.amount) : ""),
+      },
+      {
+        key: "purpose",
+        label: "Particulars",
+        hint: "Describe the expense, or skip.",
+        steps: ["pcv_purpose"],
+        getValue: (flow) => flow.purpose ?? "",
+      },
+      { key: "review", label: "Review", hint: "Check the details and open the PCV form.", steps: ["petty_cash_voucher_confirm"] },
+    ],
+  },
+  petty_cash_replenishment: {
+    title: "Petty Cash Replenishment (PCR)",
+    stages: [
+      {
+        key: "source",
+        label: "Petty Cash Voucher",
+        hint: "Choose a released PCV to replenish.",
+        steps: ["select_pcv_for_pcr"],
+      },
+    ],
+  },
+  petty_cash_fund_status: {
+    title: "Petty Cash Process",
+    stages: [
+      {
+        key: "fund",
+        label: "Fund",
+        hint: "Choose the petty cash fund, or set up a new one.",
+        steps: ["select_pc_fund"],
+        getValue: (flow) => flow.fundName ?? "",
+      },
+      {
+        key: "next",
+        label: "Next step",
+        hint: "Fund, spend, release, replenish, pay, count, return or close.",
+        steps: ["pc_fund_action"],
+      },
+    ],
+  },
+  revolving_fund: {
+    title: "Revolving Fund (RF)",
+    stages: [
+      {
+        key: "fund",
+        label: "Fund",
+        hint: "Choose the revolving fund; it sets the custodian.",
+        steps: ["select_pc_fund"],
+        getValue: (flow) => flow.fundName ?? "",
+      },
+      {
+        key: "amount",
+        label: "Amount",
+        hint: "Enter the expense amount.",
+        steps: ["pcv_amount"],
+        getValue: (flow) => (flow.amount ? formatCurrency(flow.amount) : ""),
+      },
+      {
+        key: "purpose",
+        label: "Particulars",
+        hint: "Describe the expense, or skip.",
+        steps: ["pcv_purpose"],
+        getValue: (flow) => flow.purpose ?? "",
+      },
+      { key: "review", label: "Review", hint: "Check the details and open the RF form.", steps: ["petty_cash_voucher_confirm"] },
+    ],
+  },
+  revolving_fund_replenishment: {
+    title: "Revolving Fund Replenishment (RFR)",
+    stages: [
+      {
+        key: "source",
+        label: "Revolving Fund",
+        hint: "Choose a released RF to replenish.",
+        steps: ["select_pcv_for_pcr"],
+      },
+    ],
+  },
+  revolving_fund_process: {
+    title: "Revolving Fund Process",
+    stages: [
+      {
+        key: "fund",
+        label: "Fund",
+        hint: "Choose the revolving fund, or set up a new one.",
+        steps: ["select_pc_fund"],
+        getValue: (flow) => flow.fundName ?? "",
+      },
+      {
+        key: "next",
+        label: "Next step",
+        hint: "Fund, spend, release, replenish, pay, count, return or close.",
+        steps: ["pc_fund_action"],
+      },
+    ],
+  },
 };
 
 /** Skipped label for a finished optional stage that has no answer. */
 export const AiAssistantGuidedSkippedValue = "Skipped";
 
 /**
- * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA, CA Settlement, RFP or JV).
+ * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA, CA Settlement, RFP, JV, PCV, PCR, Petty Cash Process, RF, RFR or Revolving Fund Process).
  * Stages before the current one are done, the stage holding the current step is current,
  * and the rest are still to do. Returns null for a flow the tracker doesn't cover.
  */

@@ -19,6 +19,7 @@ import { ModuleDraftDiscardAction } from "@gr8books/frontend/shared/ui/modules/a
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { VoucherReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
+import { FundPaymentCopySourceDisplay } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/FundPaymentCopyFromData";
 import { ModuleTransactionViewActions } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionViewActions";
 
 export function DisbursementVoucherActionHeader({
@@ -124,6 +125,7 @@ export function DisbursementVoucherActionHeader({
                     records={copyFromRecords}
                     restrictToSameParty
                     sources={copyFromSources}
+                    sourceDisplay={FundPaymentCopySourceDisplay}
                     onApply={onCopyFrom}
                     onRefresh={onCopyFromRefresh}
                   />

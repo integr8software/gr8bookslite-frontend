@@ -10,6 +10,7 @@ import type {
   PettyCashVoucherRecord,
   PettyCashVoucherStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import type { AiAssistantPettyCashFundPrefill } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
@@ -217,27 +218,6 @@ export function sortPettyCashVoucherAccountingEntries(rows: PettyCashVoucherAcco
   return [...debits, ...credits];
 }
 
-export function combinePettyCashVoucherCashAccountingEntries(rows: PettyCashVoucherAccountingEntry[]): PettyCashVoucherAccountingEntry[] {
-  const cashRows = rows.filter((row) => row.accountTitle === PettyCashVoucherCashAccountTitle);
-  const nonCashRows = rows.filter((row) => row.accountTitle !== PettyCashVoucherCashAccountTitle);
-
-  if (cashRows.length === 0) {
-    return rows;
-  }
-
-  if (cashRows.length === 1) {
-    return [...nonCashRows, cashRows[0]];
-  }
-
-  const combinedCashRow: PettyCashVoucherAccountingEntry = {
-    ...cashRows[0],
-    id: "pcf-accounting-cash",
-    credit: cashRows.reduce((total, row) => total + parseMoneyNumberInput(row.credit), 0).toFixed(2),
-    particulars: "Disburse Petty Cash Fund",
-  };
-  return [...nonCashRows, combinedCashRow];
-}
-
 export function getPettyCashVoucherGeneratedLineParticulars(item: PettyCashVoucherItem, headerRemarks = ""): string {
   return item.particulars.trim() || headerRemarks.trim();
 }
@@ -267,6 +247,9 @@ export function createPettyCashVoucherAccountingRows(
 
   const debitRows: PettyCashVoucherAccountingEntry[] = [];
   const creditRows: PettyCashVoucherAccountingEntry[] = [];
+  // One fund credit for the whole voucher, as the release journal posts it.
+  let fundCredit = 0;
+  let hasFundCredit = false;
 
   items.forEach((item, index) => {
     const grossAmount = parseMoneyNumberInput(item.grossAmount || item.amount);
@@ -302,7 +285,6 @@ export function createPettyCashVoucherAccountingRows(
     const expenseParticulars = lineParticulars || typeName;
     const vatParticulars = createPettyCashVoucherGeneratedTaxParticulars(item, remarks, vatAccount.accountTitle);
     const ewtParticulars = createPettyCashVoucherGeneratedTaxParticulars(item, remarks, ewtAccount.accountTitle);
-    const cashParticulars = lineParticulars || "Disburse Petty Cash Fund";
 
     // Debits
     debitRows.push({
@@ -346,18 +328,22 @@ export function createPettyCashVoucherAccountingRows(
       });
     }
 
+    fundCredit += disburseAmount;
+    hasFundCredit = true;
+  });
+
+  if (hasFundCredit) {
     creditRows.push({
-      id: `${item.id || index}-cash`,
-      sourceItemId: item.id,
+      id: "fund-accounting-cash",
       accountCode: cashAccountCode,
       accountTitle: cashAccountTitle,
       debit: "0.00",
-      credit: disburseAmount.toFixed(2),
+      credit: fundCredit.toFixed(2),
       partyCode: custodianCode,
       partyName: custodianName,
-      particulars: cashParticulars,
+      particulars: remarks.trim() || "Disburse Petty Cash Fund",
     });
-  });
+  }
 
   const accountingRows = [...debitRows, ...creditRows];
 
@@ -668,11 +654,36 @@ export function getPettyCashReplenishmentReference(referenceText: string) {
 /** AI assistant prefill for a new PCV: the first item gets the purpose as particulars and the amount with its tax fields. */
 export function applyPettyCashVoucherTransactionPrefill<T extends { items?: Array<Record<string, unknown>> }>(
   values: T,
-  _prefill: unknown,
+  prefill: { fund?: AiAssistantPettyCashFundPrefill },
   { purpose, amount }: { purpose?: string; amount?: string },
 ): T {
-  if (!values.items?.length) return values;
-  const item = values.items[0];
-  return { ...values, items: [{ ...item, ...(purpose ? { particulars: purpose } : {}),
-    ...(amount ? { amount, ...calculateDisbursementLineTaxFields(amount) } : {}) }, ...values.items.slice(1)] } as T;
+  const fund = prefill.fund;
+  // Same fields as choosing the fund in the Fund Name dropdown.
+  // shortcut: the fund's currency is not applied; a non-base-currency fund needs the currency set in the form.
+  const withFund = fund
+    ? {
+        ...values,
+        fundId: fund.id,
+        fundCode: fund.code,
+        fundName: fund.name,
+        custodianName: fund.custodianName,
+        responsibilityCenter: fund.responsibilityCenterName,
+        responsibilityCenterCode: fund.responsibilityCenterCode,
+        ...(fund.project ? { projectId: fund.project.id, projectCode: fund.project.code, projectName: fund.project.name } : {}),
+      }
+    : values;
+  if (!withFund.items?.length) return withFund;
+  const item = withFund.items[0];
+  return { ...withFund, items: [{ ...item, ...(purpose ? { particulars: purpose } : {}),
+    ...(amount ? { amount, ...calculateDisbursementLineTaxFields(amount) } : {}) }, ...withFund.items.slice(1)] } as T;
+}
+
+/** Release Cash needs Petty Cash Voucher update access (`PCV:update`), the permission the backend checks. */
+export function hasPettyCashVoucherReleaseAccess(permissions: unknown[] | undefined) {
+  return (permissions ?? []).some((permission) => {
+    if (typeof permission === "string") return permission === "PCV:update";
+    if (!permission || typeof permission !== "object") return false;
+    const record = permission as { action?: unknown; code?: unknown; permissionCode?: unknown };
+    return (record.code ?? record.permissionCode) === "PCV" && record.action === "update";
+  });
 }

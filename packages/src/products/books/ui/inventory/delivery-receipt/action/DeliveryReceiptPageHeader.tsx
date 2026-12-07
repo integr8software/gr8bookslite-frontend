@@ -87,6 +87,7 @@ function DeliveryReceiptHeaderActions({
 					<TransactionCopyFromDropdown
 						records={copyFromRecords}
 						sources={["Sales Order", "Pick List"]}
+						restrictToSameParty
 						onApply={onCopyFrom}
 					/>
 					<div className="flex lg:hidden">

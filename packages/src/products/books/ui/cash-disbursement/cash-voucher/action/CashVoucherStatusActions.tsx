@@ -18,7 +18,6 @@ import type { VoucherReportPreviewFormat } from "@gr8books/frontend/shared/types
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { VoucherReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
-import { CashVoucherActionHistory } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/action/CashVoucherActionHistory";
 
 export function CashVoucherStatusActions({
   canDecideApproval,
@@ -49,12 +48,10 @@ export function CashVoucherStatusActions({
     <>
       <div className="flex items-center gap-2 lg:hidden">
         {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
-        <CashVoucherActionHistory transaction={transaction} voucher={voucher} />
         <ModuleActionMenu items={actions} label="Cash Voucher Actions" />
       </div>
       <div className="hidden flex-wrap gap-2 lg:flex">
         {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
-        <CashVoucherActionHistory transaction={transaction} voucher={voucher} />
         {actions.map((action) => {
           if (action.type === "button") {
             return <HeaderActionButton key={action.label} action={action} />;
@@ -161,8 +158,9 @@ function getStatusActionButtonClassName(action: Extract<ModuleActionMenuItem, { 
     return moduleStatusActionClassNames.disapprove;
   }
 
+  // Cancel uses the standard header button, as on the other transaction screens.
   if (action.label === "Cancel") {
-    return moduleStatusActionClassNames.cancel;
+    return moduleHeaderActionClassNames.secondary;
   }
 
   if (action.label === "Return to Draft" || action.label === "Undo Disapproval") {

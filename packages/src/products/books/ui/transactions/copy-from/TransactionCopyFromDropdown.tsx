@@ -34,6 +34,7 @@ export function TransactionCopyFromDropdown({
   displayMode = "default",
   targetLabel = "voucher",
   sources,
+  sourceDisplay,
   onApply,
   onOpen,
   onSourceOpen,
@@ -55,7 +56,17 @@ export function TransactionCopyFromDropdown({
   displayMode?: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
   targetLabel?: string;
   sources: string[];
-  onApply: (recordIds: string[]) => Promise<unknown> | void;
+  /** Per-source dialog layout when one menu offers sources that display differently. */
+  sourceDisplay?: Record<
+    string,
+    {
+      columnLabels?: AppCopyFromColumnLabels;
+      displayMode?: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
+      /** A source whose records are copied one at a time (radio buttons), e.g. Fund. */
+      selectionMode?: "multiple" | "single";
+    }
+  >;
+  onApply: (recordIds: string[], source: string) => Promise<unknown> | void;
   onOpen?: () => Promise<unknown> | void;
   onSourceOpen?: (source: string) => Promise<unknown> | void;
   onRefresh?: () => Promise<unknown> | void;
@@ -82,6 +93,7 @@ export function TransactionCopyFromDropdown({
       : availableSources;
   }, [availableSources, enableSourceSearch, sourceQuery]);
   const isDialogOpen = activeSource !== "";
+  const activeSelectionMode = sourceDisplay?.[activeSource]?.selectionMode ?? selectionMode;
   const sourceRecords = useMemo(
     () => records.filter((record) => availableSourceSet.has(record.source) && record.source === activeSource),
     [activeSource, availableSourceSet, records],
@@ -201,7 +213,7 @@ export function TransactionCopyFromDropdown({
     }
 
     setSelectedIds((currentIds) => {
-      if (selectionMode === "single") {
+      if (activeSelectionMode === "single") {
         return currentIds.includes(recordId) ? [] : [recordId];
       }
 
@@ -251,7 +263,7 @@ export function TransactionCopyFromDropdown({
     }
     setIsApplying(true);
     try {
-      await onApply(selectedIds);
+      await onApply(selectedIds, activeSource);
       closeDialog();
     } catch (caughtError) {
       toast.error(getApiErrorMessage(caughtError, "Could not copy the selected records. Please try again."));
@@ -321,7 +333,7 @@ export function TransactionCopyFromDropdown({
         </div>
       ) : null}
       <TransactionCopyFromDialog
-        columnLabels={columnLabels}
+        columnLabels={sourceDisplay?.[activeSource] ? sourceDisplay[activeSource].columnLabels : columnLabels}
         density={density}
         activePartyDisplayName={activePartyDisplayName}
         activeSource={activeSource}
@@ -334,10 +346,10 @@ export function TransactionCopyFromDropdown({
         isLoading={isLoading}
         lockedPartyName={lockedPartyName}
         pagination={pagination}
-        selectionMode={selectionMode}
+        selectionMode={activeSelectionMode}
         showClearSelection={showClearSelection}
         selectedIds={selectedIds}
-        displayMode={displayMode}
+        displayMode={sourceDisplay?.[activeSource]?.displayMode ?? displayMode}
         targetLabel={targetLabel}
         onApply={applySelection}
         onRefresh={onRefresh ?? (onSourceOpen ? () => onSourceOpen(activeSource) : undefined)}

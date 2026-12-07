@@ -45,3 +45,20 @@ Return Saved to Draft/restoration require approval disabled and usage checks. De
 A stale candidate must be reloaded; save-time canonical validation and payment-source validation should reject newly exhausted amounts. Currency equality does not enforce exchange-rate equality in the RF/RFR validators inspected. Attachments are form state through these write APIs and reload as empty.
 
 Use the process verification record at `packages/src/products/books/agents/cash-disbursement/processes/testing.md` for multi-supplier RF, mixed-party RFR, raw/prefixed references, cross-CV/DV reservations, cancellation, permission/branch and count-filter regressions.
+
+## AI assistance
+
+The AI Assistant chat (`packages/src/shared/hooks/ai-assistant/useAiAssistantChat.ts`) guides the Revolving Fund process with the same flow, steps and rules as the Petty Cash process. See the AI assistance section of `packages/src/products/books/agents/cash-disbursement/processes/petty-cash/workflows.md`. The chat only opens prefilled add pages or existing records. The user reviews and saves, and the server enforces every rule.
+
+| Chat choice | Steps | Result |
+| --- | --- | --- |
+| Revolving Fund | Active REVOLVING_FUND fund, amount, particulars, confirm | RF add form with the fund (custodian, Responsibility Center, Project), the first line's amount and the particulars (`applyRevolvingFundTransactionPrefill`) |
+| Revolving Fund Replenishment | Released RF from the RF Copy From candidates | RFR add form with `sourceRfId`/`sourceRfNo` |
+| Revolving Fund Process | Any open REVOLVING_FUND fund (or "Set up a new fund" → Fund Maintenance) | Explanation and next steps from `describeFundProcess` with `RevolvingFundProcess` (`packages/src/products/books/data/cash-disbursement/revolving-fund/RevolvingFundAssistantFundData.ts`) |
+
+The process flow reads the fresh `GET fund-maintenance/:id/balance` (the backend `FundBalanceService` counts RF/RFR for a REVOLVING_FUND fund) and the fund's RF/RFR documents. Its next steps are the same as Petty Cash's, with these differences:
+- RFR payments open CV/DV with `?sourceRfrId=&sourceRfrNo=`.
+- The count sheet opens with `?fundType=REVOLVING_FUND`.
+- Permissions are checked on RF and RFR instead of PCV and PCR.
+
+Known limits: the RF and RFR lists have no fund filter, so the chat filters the latest 100 per status on the client. A fund in a non-base currency needs the RF currency set on the form.

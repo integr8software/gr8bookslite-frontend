@@ -1,4 +1,5 @@
 "use client";
+import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 
@@ -44,7 +45,6 @@ import { RevolvingFundReplenishmentQueryKeys } from "@gr8books/frontend/products
 import { fetchRevolvingFundCopyFromCandidates } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
 import {
   buildCashDisbursementCopyRecordSet,
@@ -55,6 +55,7 @@ import {
 import { generateDocumentRangeRemarks } from "@gr8books/frontend/shared/utils/document-range.util";
 import { useTransactionNumberInputMode } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundOptions";
 
 const ModuleScopeRfr = "RFR";
 
@@ -78,8 +79,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("RFR", activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const accessToken = useAppStore((state) => state.accessToken);
-  const authProfileQuery = useAuthProfileQuery({ accessToken });
   const isReadonly = mode === RevolvingFundReplenishmentActionModes.View;
 
   const recordQuery = useQuery({
@@ -144,16 +143,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     values,
   });
 
-  const activeParty = authProfileQuery.data?.activeCompanyId === activeCompanyId ? authProfileQuery.data?.activeParty : null;
-  useEffect(() => {
-    if (mode !== RevolvingFundReplenishmentActionModes.Add || !activeParty?.partyCode || !activeParty.partyName) return;
-    const applyDefault = (current: RevolvingFundReplenishmentFormValues) =>
-      current.partyCode || current.partyName
-        ? current
-        : { ...current, partyCode: activeParty.partyCode, partyName: activeParty.partyName };
-    setValues(applyDefault);
-    setInitialValues(applyDefault);
-  }, [mode, activeParty?.partyCode, activeParty?.partyName]);
+  // The custodian (party) comes from the selected or copied fund, never from the signed-in user.
 
   const totals = useMemo(() => calculateRevolvingFundReplenishmentTotals(values.entries), [values.entries]);
   const accountingEntries = useMemo(() => createRevolvingFundReplenishmentAccountingRows(values.entries), [values.entries]);
@@ -178,6 +168,10 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     enabled: activeCompanyId !== null && mode === RevolvingFundReplenishmentActionModes.Add && Boolean(sourceRfNo),
   });
   const revolvingFundCandidates = useMemo(() => revolvingFundCandidatesQuery.data ?? [], [revolvingFundCandidatesQuery.data]);
+  const { funds: replenishableFunds } = useFundOptions(
+    { classification: "REVOLVING_FUND", branchUnitId: activeBranchId, statuses: ["ACTIVE", "FOR_CLOSURE"] },
+    mode === RevolvingFundReplenishmentActionModes.Add,
+  );
   const copiedRevolvingFundReferences = useMemo(
     () => new Set(values.entries.map((entry) => entry.revolvingFundNo.trim()).filter(Boolean)),
     [values.entries],
@@ -332,6 +326,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     },
     onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
       draft.suspend();
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory(ModuleScopeRfr, savedRecord.id) });
@@ -394,6 +389,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     },
     onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("RFR", params.recordId) });
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.auditTrail(params.recordId) });
@@ -426,10 +422,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
 
   async function resetAddValuesWithNextTransactionNo() {
     const nextValues = createRevolvingFundReplenishmentFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
-    if (activeParty?.partyCode && activeParty.partyName) {
-      nextValues.partyCode = activeParty.partyCode;
-      nextValues.partyName = activeParty.partyName;
-    }
 
     try {
       const nextNo = await fetchNextRevolvingFundReplenishmentNo(activeBranchId ?? undefined);
@@ -487,6 +479,17 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       toast.error(selectionError);
       return;
     }
+    // A replenishment restores one fund (decision 2026-11-28).
+    const sourceFundId = selectedSources[0].fundId ?? "";
+    if (selectedSources.some((source) => (source.fundId ?? "") !== sourceFundId)) {
+      toast.error("All selected Revolving Fund records must belong to the same Revolving Fund.");
+      return;
+    }
+    if (values.fundId && sourceFundId && sourceFundId !== values.fundId) {
+      toast.error("The selected Revolving Fund records belong to a different Revolving Fund.");
+      return;
+    }
+    const sourceFund = values.fundId ? null : replenishableFunds.find((fund) => fund.id === sourceFundId);
 
     const copiedEntries = selectedVouchers.map((record) => {
       const availableAmount = Number(record.availableAmount ?? record.disburseAmount ?? record.amount ?? 0);
@@ -558,9 +561,21 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         remarks: generateDocumentRangeRemarks(nextEntries.map((entry) => entry.revolvingFundNo)),
         responsibilityCenter: current.responsibilityCenter,
         responsibilityCenterCode: current.responsibilityCenterCode,
+        // Fill the fund the same way picking it in Fund Name does.
+        ...(sourceFund
+          ? {
+              fundId: sourceFund.id,
+              fundCode: sourceFund.fundCode,
+              fundName: sourceFund.fundName,
+              partyCode: sourceFund.custodian.code,
+              partyName: sourceFund.custodian.name,
+              responsibilityCenter: sourceFund.responsibilityCenter.name,
+              responsibilityCenterCode: sourceFund.responsibilityCenter.code,
+            }
+          : {}),
       };
     });
-    setErrors((current) => ({ ...current, entries: undefined }));
+    setErrors((current) => ({ ...current, entries: undefined, ...(sourceFund ? { fundId: undefined, partyName: undefined } : {}) }));
     toast.success(`Copied ${selectedSources.length} Revolving Fund record${selectedSources.length > 1 ? "s" : ""}.`);
   }
 
@@ -571,7 +586,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     if (autoCopiedRfIdRef.current === sourceKey) return;
     autoCopiedRfIdRef.current = sourceKey;
     if (!source) {
-      toast.error("This Revolving Fund is no longer available for replenishment.");
+      toast.error(`${sourceRfNo} cannot be replenished yet. Only approved Revolving Fund vouchers whose cash is released and not yet replenished can be replenished: Release Cash on it first.`);
       return;
     }
     copyFromRevolvingFund([`${PaymentVoucherCopyPrefixes.RevolvingFund}:${source.id}`]);

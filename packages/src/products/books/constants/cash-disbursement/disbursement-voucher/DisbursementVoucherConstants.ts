@@ -358,15 +358,16 @@ export function getDisbursementVoucherStatusDialogCopy(
   };
 }
 
-// Disbursement Voucher Totals rows. Labels double as keys in saved column settings.
+// Disbursement Voucher Totals rows, in display order and worded like Cash Voucher Totals.
+// Labels double as keys in saved column settings.
 export const DisbursementVoucherTotalsRowLabels = {
+  grossAmount: "Subtotal (Gross Amount)",
   netOfVat: "Net of Value Added Tax",
-  vat: "Value Added Tax",
-  grossAmount: "Gross Amount",
+  vat: "Input Value Added Tax",
   withholding: "Less: Expanded Withholding Tax",
 } as const;
 
-export const DisbursementVoucherTotalsNetDisbursementLabel = "Net Disbursement";
+export const DisbursementVoucherTotalsAmountForDisbursementLabel = "Amount for Disbursement";
 
 // Bumped when the totals rows changed; old saved settings list labels that no longer exist.
-export const DisbursementVoucherTotalsCustomizationKey = "disbursement-voucher:visible-totals:v3";
+export const DisbursementVoucherTotalsCustomizationKey = "disbursement-voucher:visible-totals:v4";

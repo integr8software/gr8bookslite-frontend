@@ -7,6 +7,7 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import type { useCashVoucherPreviewTable } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import type { useCashVoucherActionPage } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucherActionPage";
 import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import type { ReactNode } from "react";
 
 export type CashVoucherStatus = "Open" | "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
 
@@ -220,7 +221,7 @@ export type CashVoucherTransactionRecord = {
 
 export type CashVoucherLineEntry = {
   id: string;
-  copiedFrom?: "Cash Advance" | "Cash Advance Reimbursement";
+  copiedFrom?: "Cash Advance" | "Cash Advance Reimbursement" | "Fund";
   /** Available Cash Advance amount when copied (release or reimbursement); the row Amount cannot exceed it. */
   cashAdvanceAvailableAmount?: number;
   sourceDocumentId?: string;
@@ -440,6 +441,8 @@ export type CashVoucherActionHeaderProps = {
   mode: CashVoucherFormMode;
   isSubmitting?: boolean;
   returnLink?: string;
+  /** Extra view-mode header actions, such as the cash release menu. */
+  viewActions?: ReactNode;
   transaction?: CashVoucherTransactionRecord;
   voucher?: CashVoucherRecord;
   pendingSubmitStatus: CashVoucherStatus | null;

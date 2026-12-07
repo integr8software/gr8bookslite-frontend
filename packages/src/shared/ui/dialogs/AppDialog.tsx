@@ -56,6 +56,7 @@ export function AppDialog({
   isOpen,
   isPending = false,
   pendingLabel,
+  secondaryAction,
   showCancel = true,
   statusIcon,
   title,
@@ -100,6 +101,19 @@ export function AppDialog({
       setIsConfirming(false);
     }
   }, [canConfirm, isConfirmPending, onConfirm]);
+
+  const handleSecondary = useCallback(async () => {
+    if (!secondaryAction || isConfirmPending || confirmingRef.current) return;
+    confirmingRef.current = true;
+    setConfirmationValue("");
+    setIsConfirming(true);
+    try {
+      await secondaryAction.onClick();
+    } finally {
+      confirmingRef.current = false;
+      setIsConfirming(false);
+    }
+  }, [isConfirmPending, secondaryAction]);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -212,7 +226,7 @@ export function AppDialog({
           </label>
         ) : null}
         {content ? <div className="mt-5">{content}</div> : null}
-        <div className="mt-5 flex justify-center gap-2">
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
           <button
             ref={confirmButtonRef}
             type="button"
@@ -241,6 +255,16 @@ export function AppDialog({
               </>
             )}
           </button>
+          {secondaryAction ? (
+            <button
+              type="button"
+              onClick={() => void handleSecondary()}
+              disabled={isConfirmPending}
+              className={getConfirmButtonClassName({ isDisabled: false, isPending: isConfirmPending, tone })}
+            >
+              {secondaryAction.label}
+            </button>
+          ) : null}
           {showCancel ? (
             <button
               type="button"

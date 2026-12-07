@@ -23,12 +23,41 @@ import {
   type CashAdvanceSettlementCandidate,
 } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
 import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
 import {
   describeCashAdvanceSettlement,
   type CashAdvanceAssistantSettlementAction,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAssistantSettlementData";
+import {
+  describeFundProcess,
+  NewFundVoucherActionValue,
+  PettyCashFundProcess,
+  type FundProcessConfig,
+  type PettyCashAssistantAction,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashAssistantFundData";
+import { RevolvingFundProcess } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundAssistantFundData";
+import {
+  fetchRevolvingFundCopyFromCandidates,
+  fetchRevolvingFundList,
+} from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
+import { fetchRevolvingFundReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
+import { RevolvingFundAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import {
+  fetchFundBalance,
+  fetchFundOptions,
+  FundMaintenanceQueryKeys,
+  type FundReference,
+} from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+import {
+  fetchPettyCashVoucherCopyFromCandidates,
+  fetchPettyCashVoucherList,
+} from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
+import { fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
+import { FundMaintenanceHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/fund-maintenance/FundMaintenanceConstants";
+import { PettyCashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type { CashAdvanceRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { fetchDisbursementVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
 import { fetchCashAdvanceTypes, type CashAdvanceType } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-type/CashAdvanceTypeApi";
@@ -39,6 +68,7 @@ import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/servi
 import { isJournalVoucherPaymentSourceAvailable } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import {
   CashAdvanceTypeResponseDtoStatus,
+  type FundMaintenanceControllerFindOptionsV1StatusesItem,
   PartyAccountingAccountOptionResponseDtoStatus,
   ResponsibilityCenterClassificationResponseDtoStatus,
   ResponsibilityCenterTypeResponseDtoStatus,
@@ -180,7 +210,7 @@ import {
 } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
 import { ChartsOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
-import { ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
+import { GetAuthProfileAccess, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import {
   createAssistantApvLineDraft,
   formatAssistantApvAmount,
@@ -223,7 +253,7 @@ import type {
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const QuickStartChoices: AiAssistantSuggestedChoice[] = [
-  { label: "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA Settlement", value: "prepare_purchase_documents", document: "choose_purchase_document" },
+  { label: "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA Settlement / Petty Cash / Revolving Fund Process", value: "prepare_purchase_documents", document: "choose_purchase_document" },
   { label: "Open Purchase Request", value: "Open Purchase Request" },
   { label: "Open Disbursement Voucher", value: "Open Disbursement Voucher" },
 ];
@@ -240,6 +270,12 @@ const GuidedDocuments = {
   RequestForPayment: "request_for_payment",
   JournalVoucher: "journal_voucher",
   CashReceipt: "cash_receipt",
+  PettyCashVoucher: "petty_cash_voucher",
+  PettyCashReplenishment: "petty_cash_replenishment",
+  PettyCashFundStatus: "petty_cash_fund_status",
+  RevolvingFund: "revolving_fund",
+  RevolvingFundReplenishment: "revolving_fund_replenishment",
+  RevolvingFundProcess: "revolving_fund_process",
 } as const;
 
 const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
@@ -258,6 +294,20 @@ const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
   { label: "Request for Payment", value: "prepare_request_for_payment", document: GuidedDocuments.RequestForPayment },
   { label: "Journal Voucher", value: "prepare_journal_voucher", document: GuidedDocuments.JournalVoucher },
   { label: "Cash Receipt (AR / CR / OR)", value: "prepare_cash_receipt", document: GuidedDocuments.CashReceipt },
+  { label: "Petty Cash Voucher", value: "prepare_petty_cash_voucher", document: GuidedDocuments.PettyCashVoucher },
+  { label: "Petty Cash Replenishment", value: "prepare_petty_cash_replenishment", document: GuidedDocuments.PettyCashReplenishment },
+  {
+    label: "Petty Cash Process (Fund / Spend / Replenish / Pay / Count / Close)",
+    value: "check_petty_cash_fund",
+    document: GuidedDocuments.PettyCashFundStatus,
+  },
+  { label: "Revolving Fund", value: "prepare_revolving_fund", document: GuidedDocuments.RevolvingFund },
+  { label: "Revolving Fund Replenishment", value: "prepare_revolving_fund_replenishment", document: GuidedDocuments.RevolvingFundReplenishment },
+  {
+    label: "Revolving Fund Process (Fund / Spend / Replenish / Pay / Count / Close)",
+    value: "check_revolving_fund",
+    document: GuidedDocuments.RevolvingFundProcess,
+  },
 ];
 
 const GuidedSteps = {
@@ -303,6 +353,12 @@ const GuidedSteps = {
   CrType: "cr_type",
   CrSourceChoice: "cr_source_choice",
   SelectJvSettlement: "select_jv_settlement",
+  SelectPcFund: "select_pc_fund",
+  PcvAmount: "pcv_amount",
+  PcvPurpose: "pcv_purpose",
+  PettyCashVoucherConfirm: "petty_cash_voucher_confirm",
+  SelectPcvForPcr: "select_pcv_for_pcr",
+  PcFundAction: "pc_fund_action",
 } as const;
 
 type RequestedItem = { name: string; quantity?: number };
@@ -353,6 +409,11 @@ type GuidedFlow = {
   settlementCaNo?: string;
   settlementMessage?: string;
   settlementActions?: CashAdvanceAssistantSettlementAction[];
+  /** Petty cash or revolving fund: the chosen fund, where it stands, and the next steps the chat can open. */
+  fund?: FundReference;
+  fundName?: string;
+  pcMessage?: string;
+  pcActions?: PettyCashAssistantAction[];
 };
 
 type GuidedSourceRecord = NonNullable<AiAssistantSuggestedChoice["record"]>;
@@ -466,6 +527,12 @@ export function useAiAssistantChat() {
   const isJvSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectJvSourceVoucher;
   const jvSourceKind = guidedFlow?.jvSourceKind ?? "CV";
   const isCaSettlementPickerActive = guidedFlow?.step === GuidedSteps.SelectCaToSettle;
+  const isPcFundPickerActive = guidedFlow?.step === GuidedSteps.SelectPcFund;
+  const isPcvForPcrPickerActive = guidedFlow?.step === GuidedSteps.SelectPcvForPcr;
+  const fundProcess = getFundProcess(guidedFlow?.document);
+  // A new PCV/RF needs an active fund; the fund status covers every fund that is not closed.
+  const pcFundStatuses: FundMaintenanceControllerFindOptionsV1StatusesItem[] =
+    guidedFlow && isFundVoucherDocument(guidedFlow.document) ? ["ACTIVE"] : ["PENDING", "ACTIVE", "SUSPENDED", "FOR_CLOSURE"];
   const cashAdvanceSourceTarget = guidedFlow?.document === GuidedDocuments.CashVoucher ? "cash-voucher" : DisbursementVoucherCopyFromTarget;
   const isPaymentMethodPickerActive =
     (guidedFlow?.document === GuidedDocuments.DisbursementVoucher || guidedFlow?.document === GuidedDocuments.RequestForPayment) &&
@@ -618,6 +685,35 @@ export function useAiAssistantChat() {
     queryFn: async () =>
       (await fetchCashAdvanceList({ status: "POSTED", page: 1, limit: 50, search: sourceSearchText.trim() || undefined })).data,
     enabled: isCaSettlementPickerActive && activeCompanyId !== null,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const fundsQuery = useQuery({
+    queryKey: [
+      ...FundMaintenanceQueryKeys.options(activeCompanyId, { classification: fundProcess.fundType, branchUnitId: activeBranchId, statuses: pcFundStatuses }),
+      "ai-assistant",
+    ],
+    queryFn: () => fetchFundOptions({ classification: fundProcess.fundType, branchUnitId: activeBranchId, statuses: pcFundStatuses }),
+    enabled: isPcFundPickerActive && activeCompanyId !== null,
+    staleTime: 30_000,
+    retry: false,
+  });
+  // Released PCVs/RFs a replenishment can still copy (same list as the PCR/RFR form's Copy From).
+  const pcvForPcrCandidatesQuery = useQuery({
+    queryKey: [
+      ...(fundProcess === RevolvingFundProcess ? RevolvingFundQueryKeys.all : PettyCashVoucherQueryKeys.all),
+      "copy-from",
+      "ai-assistant",
+      activeCompanyId,
+      activeBranchId,
+      sourceSearchText.trim(),
+    ],
+    queryFn: (): Promise<FundVoucherCandidate[]> =>
+      (fundProcess === RevolvingFundProcess ? fetchRevolvingFundCopyFromCandidates : fetchPettyCashVoucherCopyFromCandidates)({
+        branchUnitId: activeBranchId,
+        search: sourceSearchText.trim() || undefined,
+      }),
+    enabled: isPcvForPcrPickerActive && activeCompanyId !== null,
     staleTime: 30_000,
     retry: false,
   });
@@ -798,6 +894,21 @@ export function useAiAssistantChat() {
   const canCreateDisbursementType = Boolean(disbursementTypeListQuery.data?.permissions.canCreate);
   const disbursementTypePermissions = disbursementTypeListQuery.data?.permissions;
   const canCreateResponsibilityCenter = canCreateChartAccount || Boolean(responsibilityCenterQuery.data?.permissions.canCreate);
+  // Hides fund process next steps the user can't take; the forms and the server still enforce access.
+  const fundPermissions = useMemo(() => {
+    const permissions = GetAuthProfileAccess(authProfileQuery.data)?.permissions;
+    const can = (moduleCode: string) => canCreateChartAccount || hasAssistantModulePermission(permissions, moduleCode, "create");
+    return {
+      canCreateVoucher: can(fundProcess.voucherCode),
+      canCreateReplenishment: can(fundProcess.replenishmentCode),
+      canCreateCv: can("CV"),
+      canCreateDv: can("DV"),
+      canCreateCountSheet: can("PRCS"),
+      canCreateOr: can("OR"),
+      canCreateAr: can("AR"),
+      canCreateCr: can("CR"),
+    };
+  }, [authProfileQuery.data, canCreateChartAccount, fundProcess]);
   const responsibilityCenterClassificationOptions = (responsibilityCenterClassificationsQuery.data ?? []).filter(
     (classification) => classification.status === ResponsibilityCenterClassificationResponseDtoStatus.ACTIVE,
   );
@@ -886,6 +997,21 @@ export function useAiAssistantChat() {
       return (settlementCashAdvancesQuery.data ?? []).slice(0, 4).map(createCashAdvanceSettlementChoice);
     }
 
+    if (isPcFundPickerActive) {
+      const search = sourceSearchText.trim().toLocaleLowerCase();
+      return (fundsQuery.data ?? [])
+        .filter((fund) => !search || [fund.fundCode, fund.fundName, fund.custodian.name].some((value) => value.toLocaleLowerCase().includes(search)))
+        .slice(0, 4)
+        .map(createFundChoice);
+    }
+
+    if (isPcvForPcrPickerActive) {
+      return (pcvForPcrCandidatesQuery.data ?? [])
+        .filter((candidate) => candidate.availableAmount > 0)
+        .slice(0, 4)
+        .map((candidate) => createFundVoucherSourceChoice(candidate, getFundVoucherDocument(fundProcess)));
+    }
+
     if (isRequestForPaymentSourcePickerActive) {
       return (sourceRequestForPaymentCandidatesQuery.data ?? [])
         .filter((candidate) => Number(candidate.availableAmount) > 0)
@@ -917,6 +1043,11 @@ export function useAiAssistantChat() {
     sourceRequestForPaymentCandidatesQuery.data,
     isCaSettlementPickerActive,
     settlementCashAdvancesQuery.data,
+    isPcFundPickerActive,
+    fundsQuery.data,
+    isPcvForPcrPickerActive,
+    pcvForPcrCandidatesQuery.data,
+    fundProcess,
     sourceCashAdvanceCandidatesQuery.data,
     jvSourceVouchersQuery.data,
     isPurchaseOrderSourcePickerActive,
@@ -1634,6 +1765,8 @@ export function useAiAssistantChat() {
       previousFlow.step === GuidedSteps.SelectCashAdvance ||
       previousFlow.step === GuidedSteps.SelectRequestForPayment ||
       previousFlow.step === GuidedSteps.SelectCaToSettle ||
+      previousFlow.step === GuidedSteps.SelectPcFund ||
+      previousFlow.step === GuidedSteps.SelectPcvForPcr ||
       previousFlow.step === GuidedSteps.SelectJvSourceVoucher ||
       previousFlow.step === GuidedSteps.SelectJvSettlement
     ) {
@@ -1664,6 +1797,10 @@ export function useAiAssistantChat() {
                   ? { document, step: GuidedSteps.CrType }
                   : document === GuidedDocuments.CashAdvanceSettlement
                   ? { document, step: GuidedSteps.SelectCaToSettle }
+                  : document === GuidedDocuments.PettyCashReplenishment || document === GuidedDocuments.RevolvingFundReplenishment
+                  ? { document, step: GuidedSteps.SelectPcvForPcr }
+                  : isFundProcessDocument(document)
+                  ? { document, step: GuidedSteps.SelectPcFund }
                   : { document, step: GuidedSteps.DvSourceChoice };
     const assistantMessage = getGuidedQuestion(nextFlow);
     const progressTitle = getAssistantGuidedProgress(nextFlow)?.title;
@@ -1764,6 +1901,11 @@ export function useAiAssistantChat() {
 
     if (activeFlow.document === GuidedDocuments.CashAdvanceSettlement) {
       void handleCashAdvanceSettlementGuidedResponse(activeFlow, normalized, matchingSource, appendAssistant);
+      return;
+    }
+
+    if (isFundProcessDocument(activeFlow.document)) {
+      void handleFundGuidedResponse(activeFlow, value, normalized, matchingSource, appendAssistant);
       return;
     }
 
@@ -2710,6 +2852,229 @@ export function useAiAssistantChat() {
       if (chatSession !== chatSessionRef.current) return;
       appendAssistant(getApiErrorMessage(error, `Unable to load the settlement of ${cashAdvance.transNo}.`), getGuidedQuestion(flow).choices);
     }
+  }
+
+  /**
+   * Petty Cash and Revolving Fund processes, same pattern as the Cash Advance flows: a PCV/RF draft paid from a fund, a
+   * PCR/RFR copying a released voucher, or a fund's status from the server fund balance with the next steps. The chat
+   * only opens forms; the user saves.
+   */
+  async function handleFundGuidedResponse(
+    flow: GuidedFlow,
+    value: string,
+    normalized: string,
+    source: GuidedSourceRecord | undefined,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    const typed = value.trim();
+    const process = getFundProcess(flow.document);
+    const voucherDocument = getFundVoucherDocument(process);
+    let nextFlow: GuidedFlow;
+
+    switch (flow.step) {
+      case GuidedSteps.SelectPcFund: {
+        if (normalized === "__new_fund__") {
+          setGuidedFlow(null);
+          appendAssistant(
+            `I’ll open Fund Maintenance. Add the fund with its custodian, Responsibility Center and fund account. It starts Pending; come back to the ${process.processLabel} and I’ll prepare the funding voucher.`,
+          );
+          window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+          router.push(FundMaintenanceHref);
+          return;
+        }
+        const fund = source?.kind === "fund" ? fundsQuery.data?.find((candidate) => candidate.id === source.id) : undefined;
+        if (!fund) {
+          appendAssistant(`Choose a ${process.fundLabel} from the results. Search by fund code, name or custodian.`, getGuidedQuestion(flow).choices);
+          return;
+        }
+        setSourceSearchText("");
+        if (!isFundVoucherDocument(flow.document)) {
+          await showFundStatus(flow, process, fund, appendAssistant);
+          return;
+        }
+        nextFlow = { ...flow, fund, fundName: fund.fundName, step: GuidedSteps.PcvAmount };
+        break;
+      }
+      case GuidedSteps.PcvAmount: {
+        const amount = parseAssistantAmount(typed);
+        if (amount === null) {
+          appendAssistant("Type an amount greater than zero, for example 450 or 1,120.50.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        nextFlow = { ...flow, amount, step: GuidedSteps.PcvPurpose };
+        break;
+      }
+      case GuidedSteps.PcvPurpose: {
+        const isSkip = normalized === "__skip_purpose__" || normalized === "skip";
+        if (!isSkip && (!typed || typed.startsWith("__"))) {
+          appendAssistant("Type what the expense was for, or skip it.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        nextFlow = { ...flow, purpose: isSkip ? undefined : typed.slice(0, 500), step: GuidedSteps.PettyCashVoucherConfirm };
+        break;
+      }
+      case GuidedSteps.PettyCashVoucherConfirm:
+        if (normalized === "__prepare__") {
+          openFundVoucherDraft(flow, process, appendAssistant);
+          return;
+        }
+        if (normalized === "__restart__") {
+          startGuidedSession(voucherDocument, `Start a new ${process.voucherLabel}`);
+          return;
+        }
+        appendAssistant("Choose whether to open the form, start over, or cancel.", getGuidedQuestion(flow).choices);
+        return;
+      case GuidedSteps.SelectPcvForPcr: {
+        if (source?.kind !== voucherDocument) {
+          appendAssistant(
+            `Choose a released ${process.voucherLabel} from the results. Search by ${process.voucherCode} number.`,
+            getGuidedQuestion(flow).choices,
+          );
+          return;
+        }
+        setGuidedFlow(null);
+        appendAssistant(
+          `I’ll prepare a ${process.replenishmentLabel} that copies ${source.transactionNo}. Add the fund’s other released vouchers with Copy From, then review and save. Once it is approved, pay it through a Cash Voucher or Disbursement Voucher that copies the ${process.replenishmentCode}.`,
+        );
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(
+          `${process.replenishmentAddLink}?${new URLSearchParams({
+            [process.voucherSourceKeys[0]]: source.id,
+            [process.voucherSourceKeys[1]]: source.transactionNo,
+            assistantRequest: String(Date.now()),
+          })}`,
+        );
+        return;
+      }
+      case GuidedSteps.PcFundAction: {
+        if (normalized === "__choose_other_fund__") {
+          setSourceSearchText("");
+          nextFlow = { document: flow.document, step: GuidedSteps.SelectPcFund };
+          break;
+        }
+        const action = flow.pcActions?.find((candidate) => candidate.value.toLocaleLowerCase() === normalized);
+        if (!action) {
+          appendAssistant("Choose one of the options below, or choose another fund.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        // A new voucher continues in the chat with this fund already chosen.
+        if (action.value === NewFundVoucherActionValue && flow.fund) {
+          nextFlow = { document: voucherDocument, step: GuidedSteps.PcvAmount, fund: flow.fund, fundName: flow.fund.fundName };
+          break;
+        }
+        setGuidedFlow(null);
+        appendAssistant(action.reply);
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(action.href);
+        return;
+      }
+      default:
+        return;
+    }
+
+    setGuidedFlow(nextFlow);
+    const nextPrompt = getGuidedQuestion(nextFlow);
+    appendAssistant(nextPrompt.message, nextPrompt.choices);
+  }
+
+  /** Reads the fund balance fresh (it changes as vouchers release and replenishments are received) and offers the next steps. */
+  async function showFundStatus(
+    flow: GuidedFlow,
+    process: FundProcessConfig,
+    fund: FundReference,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    const chatSession = chatSessionRef.current;
+    try {
+      const branchUnitId = activeBranchId ?? undefined;
+      const isFunded = fund.status !== "PENDING";
+      const isRevolving = process === RevolvingFundProcess;
+      const fetchVouchers = isRevolving ? fetchRevolvingFundList : fetchPettyCashVoucherList;
+      const fetchReplenishments = isRevolving ? fetchRevolvingFundReplenishmentList : fetchPettyCashReplenishmentList;
+      // shortcut: PCV/PCR and RF/RFR lists have no fund filter, so the latest 100 per status are filtered here; add a server fundId filter if funds outgrow it.
+      const [balance, replenishable, pcvsForApproval, approvedPcvs, pcrsForApproval, approvedPcrs] = await Promise.all([
+        queryClient.fetchQuery({
+          queryKey: FundMaintenanceQueryKeys.balance(activeCompanyId, fund.id),
+          queryFn: () => fetchFundBalance(fund.id),
+          staleTime: 0,
+        }),
+        isFunded && fundPermissions.canCreateReplenishment
+          ? (isRevolving ? fetchRevolvingFundCopyFromCandidates : fetchPettyCashVoucherCopyFromCandidates)({
+              branchUnitId: activeBranchId,
+              fundId: fund.id,
+              limit: 10,
+            })
+          : Promise.resolve([]),
+        isFunded ? fetchVouchers({ status: "For Approval", branchUnitId, limit: 100 }) : null,
+        isFunded ? fetchVouchers({ status: "Approved", branchUnitId, limit: 100 }) : null,
+        isFunded ? fetchReplenishments({ status: "For Approval", branchUnitId, limit: 100 }) : null,
+        isFunded ? fetchReplenishments({ status: "Approved", branchUnitId, limit: 100 }) : null,
+      ]);
+      if (chatSession !== chatSessionRef.current) return;
+      type FundDocumentRow = {
+        id: string;
+        transactionNo: string;
+        fundId?: string;
+        releasedAt?: string | null;
+        openingSource?: string | null;
+        closedAt?: string | null;
+      };
+      const ofFund = (records: FundDocumentRow[] | undefined, keep: (record: FundDocumentRow) => boolean = () => true) =>
+        (records ?? []).filter((record) => record.fundId === fund.id && keep(record)).map(({ id, transactionNo }) => ({ id, transactionNo }));
+      const { message, actions } = describeFundProcess(
+        process,
+        fund,
+        balance,
+        {
+          replenishableVouchers: replenishable
+            .filter((voucher) => voucher.availableAmount > 0)
+            .map((voucher) => ({ id: voucher.id, transactionNo: voucher.transactionNo, availableAmount: voucher.availableAmount })),
+          vouchersForApproval: ofFund(pcvsForApproval?.data),
+          // Opening vouchers are never released again.
+          vouchersToRelease: ofFund(approvedPcvs?.data, (voucher) => !voucher.releasedAt && !voucher.openingSource),
+          replenishmentsForApproval: ofFund(pcrsForApproval?.data),
+          replenishmentsToPay: ofFund(approvedPcrs?.data, (replenishment) => !replenishment.closedAt),
+        },
+        fundPermissions,
+      );
+      const nextFlow: GuidedFlow = { ...flow, fund, fundName: fund.fundName, step: GuidedSteps.PcFundAction, pcMessage: message, pcActions: actions };
+      setGuidedFlow(nextFlow);
+      appendAssistant(message, getGuidedQuestion(nextFlow).choices);
+    } catch (error) {
+      if (chatSession !== chatSessionRef.current) return;
+      appendAssistant(getApiErrorMessage(error, `Unable to load the balance of ${fund.fundName}.`), getGuidedQuestion(flow).choices);
+    }
+  }
+
+  function openFundVoucherDraft(
+    flow: GuidedFlow,
+    process: FundProcessConfig,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    const fund = flow.fund;
+    if (!fund) {
+      appendAssistant(`Choose the ${process.fundLabel} first.`);
+      return;
+    }
+    SaveAiAssistantTransactionPrefill(process.voucherCode, {
+      amount: flow.amount,
+      purpose: flow.purpose,
+      fund: {
+        id: fund.id,
+        code: fund.fundCode,
+        name: fund.fundName,
+        custodianName: fund.custodian.name,
+        responsibilityCenterCode: fund.responsibilityCenter.code,
+        responsibilityCenterName: fund.responsibilityCenter.name,
+        project: fund.project,
+      },
+    });
+    setGuidedFlow(null);
+    appendAssistant(
+      `I’ll open the ${process.voucherLabel} form with these details. Choose the Requestor, add the supplier and tax on the line, then save. Once it is approved and its cash released, I can prepare the replenishment.`,
+    );
+    window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+    router.push(`${process === RevolvingFundProcess ? RevolvingFundAddLink : PettyCashVoucherAddLink}?assistant=1&assistantRequest=${Date.now()}`);
   }
 
   /** AR/CR/OR: pick the receipt type, then copy a JV's Cash Advance refund or start blank. */
@@ -3814,6 +4179,8 @@ export function useAiAssistantChat() {
       isCashAdvanceSourcePickerActive ||
       isRequestForPaymentSourcePickerActive ||
       isCaSettlementPickerActive ||
+      isPcFundPickerActive ||
+      isPcvForPcrPickerActive ||
       isJvSourcePickerActive ||
       isJvSettlementPickerActive,
     sourcePickerChoices,
@@ -3828,6 +4195,10 @@ export function useAiAssistantChat() {
       ? "Search approved RFPs by number or payee"
       : isCaSettlementPickerActive
       ? "Search posted Cash Advances by CA number or employee"
+      : isPcFundPickerActive
+      ? "Search petty cash funds by code, name or custodian"
+      : isPcvForPcrPickerActive
+      ? "Search released PCVs by number"
       : isJvSourcePickerActive
       ? `Search posted ${jvSourceKind}s by voucher number or payee`
       : isJvSettlementPickerActive
@@ -3843,6 +4214,10 @@ export function useAiAssistantChat() {
       ? sourceRequestForPaymentCandidatesQuery.isLoading
       : isCaSettlementPickerActive
       ? settlementCashAdvancesQuery.isLoading
+      : isPcFundPickerActive
+      ? fundsQuery.isLoading
+      : isPcvForPcrPickerActive
+      ? pcvForPcrCandidatesQuery.isLoading
       : isJvSourcePickerActive
       ? jvSourceVouchersQuery.isLoading
       : isJvSettlementPickerActive
@@ -3858,6 +4233,10 @@ export function useAiAssistantChat() {
       ? Boolean(sourceRequestForPaymentCandidatesQuery.error)
       : isCaSettlementPickerActive
       ? Boolean(settlementCashAdvancesQuery.error)
+      : isPcFundPickerActive
+      ? Boolean(fundsQuery.error)
+      : isPcvForPcrPickerActive
+      ? Boolean(pcvForPcrCandidatesQuery.error)
       : isJvSourcePickerActive
       ? Boolean(jvSourceVouchersQuery.error)
       : isJvSettlementPickerActive
@@ -4145,6 +4524,54 @@ function getGuidedQuestion(flow: GuidedFlow) {
         message: "How much is the Cash Advance? Type the amount.",
         choices: [],
       };
+    case GuidedSteps.SelectPcFund: {
+      const { fundLabel } = getFundProcess(flow.document);
+      return {
+        message: isFundVoucherDocument(flow.document)
+          ? `Which ${fundLabel} pays this expense? The voucher takes the fund’s custodian, Responsibility Center and Project. Search by fund code, name or custodian.`
+          : `Which ${fundLabel}? I’ll show where it is in the process (funding, vouchers, release, replenishment, payment, count, closure) and open the next step. Search by fund code, name or custodian.`,
+        choices: isFundVoucherDocument(flow.document) ? [] : [{ label: "Set up a new fund", value: "__new_fund__" }],
+      };
+    }
+    case GuidedSteps.PcvAmount:
+      return {
+        message: `How much is the expense paid from ${flow.fundName ?? "the fund"}? Type the gross amount on the receipt.`,
+        choices: [],
+      };
+    case GuidedSteps.PcvPurpose:
+      return {
+        message: "What was it for? Type short particulars, or skip and fill them in on the form.",
+        choices: [{ label: "Skip particulars", value: "__skip_purpose__" }],
+      };
+    case GuidedSteps.PettyCashVoucherConfirm:
+      return {
+        message: formatAssistantGuidedSummary({
+          heading: `Here’s your ${getFundProcess(flow.document).voucherLabel}:`,
+          details: [
+            ["Fund", flow.fund ? `${flow.fund.fundName} (${flow.fund.fundCode})` : undefined],
+            ["Custodian", flow.fund?.custodian.name],
+            ["Amount", flow.amount ? formatCurrency(flow.amount) : undefined],
+            ["Particulars", flow.purpose],
+          ],
+          question: `Should I open the ${getFundProcess(flow.document).voucherLabel} form?`,
+        }),
+        choices: getConfirmChoices(),
+      };
+    case GuidedSteps.SelectPcvForPcr: {
+      const process = getFundProcess(flow.document);
+      return {
+        message: `Which released ${process.voucherLabel} should the replenishment start from? I’ll open the ${process.replenishmentCode} with it copied; add the fund’s other vouchers there with Copy From. Search by ${process.voucherCode} number.`,
+        choices: [],
+      };
+    }
+    case GuidedSteps.PcFundAction:
+      return {
+        message: flow.pcMessage ?? "Choose the next step.",
+        choices: [
+          ...(flow.pcActions ?? []).map((action) => ({ label: action.label, value: action.value })),
+          { label: "Choose another fund", value: "__choose_other_fund__" },
+        ],
+      };
     case GuidedSteps.CaPurpose:
       return {
         message: "What is the advance for? Type a short purpose, or skip it and fill it in on the form.",
@@ -4284,6 +4711,12 @@ function getGuidedDocumentShortLabel(document: GuidedDocument | undefined) {
   if (document === GuidedDocuments.CashVoucher) return "CV";
   if (document === GuidedDocuments.CashAdvance) return "CA";
   if (document === GuidedDocuments.CashAdvanceSettlement) return "CA Settlement";
+  if (document === GuidedDocuments.PettyCashVoucher) return "PCV";
+  if (document === GuidedDocuments.PettyCashReplenishment) return "PCR";
+  if (document === GuidedDocuments.PettyCashFundStatus) return "Petty Cash Process";
+  if (document === GuidedDocuments.RevolvingFund) return "RF";
+  if (document === GuidedDocuments.RevolvingFundReplenishment) return "RFR";
+  if (document === GuidedDocuments.RevolvingFundProcess) return "Revolving Fund Process";
   if (document === GuidedDocuments.RequestForPayment) return "RFP";
   if (document === GuidedDocuments.JournalVoucher) return "JV";
   if (document === GuidedDocuments.CashReceipt) return "Receipt";
@@ -4305,6 +4738,12 @@ function getGuidedDocumentLabel(document: GuidedDocument) {
   if (document === GuidedDocuments.PurchaseJournal) return "Purchase Journal";
   if (document === GuidedDocuments.CashAdvance) return "Cash Advance";
   if (document === GuidedDocuments.CashAdvanceSettlement) return "Cash Advance Settlement";
+  if (document === GuidedDocuments.PettyCashVoucher) return "Petty Cash Voucher";
+  if (document === GuidedDocuments.PettyCashReplenishment) return "Petty Cash Replenishment";
+  if (document === GuidedDocuments.PettyCashFundStatus) return "Petty Cash Process";
+  if (document === GuidedDocuments.RevolvingFund) return "Revolving Fund";
+  if (document === GuidedDocuments.RevolvingFundReplenishment) return "Revolving Fund Replenishment";
+  if (document === GuidedDocuments.RevolvingFundProcess) return "Revolving Fund Process";
   if (document === GuidedDocuments.RequestForPayment) return "Request for Payment";
   if (document === GuidedDocuments.JournalVoucher) return "Journal Voucher";
   if (document === GuidedDocuments.CashReceipt) return "Cash Receipt";
@@ -4430,6 +4869,16 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
       return { ...flow, step: GuidedSteps.DvPayee };
     case GuidedSteps.CaAmount:
       return { ...flow, step: GuidedSteps.CaType };
+    case GuidedSteps.SelectPcFund:
+    case GuidedSteps.SelectPcvForPcr:
+      return null;
+    case GuidedSteps.PcvAmount:
+    case GuidedSteps.PcFundAction:
+      return { document: flow.document, step: GuidedSteps.SelectPcFund };
+    case GuidedSteps.PcvPurpose:
+      return { ...flow, step: GuidedSteps.PcvAmount };
+    case GuidedSteps.PettyCashVoucherConfirm:
+      return { ...flow, step: GuidedSteps.PcvPurpose };
     case GuidedSteps.CaPurpose:
       return { ...flow, step: GuidedSteps.CaAmount };
     case GuidedSteps.CashAdvanceConfirm:
@@ -4686,6 +5135,66 @@ function createCashAdvanceSettlementChoice(record: CashAdvanceRecord): AiAssista
     value: record.transNo,
     record: { id: record.id, transactionNo: record.transNo, kind: GuidedDocuments.CashAdvance },
   };
+}
+
+function createFundChoice(fund: FundReference): AiAssistantSuggestedChoice {
+  return {
+    label: [fund.fundCode, fund.fundName, fund.custodian.name, fund.status === "ACTIVE" ? "" : fund.status.replace(/_/g, " ")].filter(Boolean).join(" · "),
+    value: fund.fundCode,
+    record: { id: fund.id, transactionNo: fund.fundCode, kind: "fund" },
+  };
+}
+
+/** The PCV/RF Copy From candidate fields the chat shows. */
+type FundVoucherCandidate = { id: string; transactionNo: string; partyName: string; currency: string; availableAmount: number };
+
+function createFundVoucherSourceChoice(
+  candidate: FundVoucherCandidate,
+  kind: typeof GuidedDocuments.PettyCashVoucher | typeof GuidedDocuments.RevolvingFund,
+): AiAssistantSuggestedChoice {
+  return {
+    label: `${candidate.transactionNo} · ${candidate.partyName} · ${candidate.currency || "PHP"} ${formatSourceAmount(candidate.availableAmount)}`,
+    value: candidate.transactionNo,
+    record: { id: candidate.id, transactionNo: candidate.transactionNo, kind },
+  };
+}
+
+function isFundProcessDocument(document: GuidedDocument) {
+  return (
+    document === GuidedDocuments.PettyCashVoucher ||
+    document === GuidedDocuments.PettyCashReplenishment ||
+    document === GuidedDocuments.PettyCashFundStatus ||
+    document === GuidedDocuments.RevolvingFund ||
+    document === GuidedDocuments.RevolvingFundReplenishment ||
+    document === GuidedDocuments.RevolvingFundProcess
+  );
+}
+
+/** PCV or RF: the flows that prepare a voucher paid from a fund. */
+function isFundVoucherDocument(document: GuidedDocument) {
+  return document === GuidedDocuments.PettyCashVoucher || document === GuidedDocuments.RevolvingFund;
+}
+
+function getFundProcess(document: GuidedDocument | undefined): FundProcessConfig {
+  return document === GuidedDocuments.RevolvingFund ||
+    document === GuidedDocuments.RevolvingFundReplenishment ||
+    document === GuidedDocuments.RevolvingFundProcess
+    ? RevolvingFundProcess
+    : PettyCashFundProcess;
+}
+
+function getFundVoucherDocument(process: FundProcessConfig) {
+  return process === RevolvingFundProcess ? GuidedDocuments.RevolvingFund : GuidedDocuments.PettyCashVoucher;
+}
+
+/** Same permission shapes as the Cash Advance Type access check: "PCV:create" or { code, action }. */
+function hasAssistantModulePermission(permissions: unknown[] | undefined, moduleCode: string, action: string) {
+  return (permissions ?? []).some((permission) => {
+    if (typeof permission === "string") return permission === `${moduleCode}:${action}`;
+    if (!permission || typeof permission !== "object") return false;
+    const record = permission as { action?: unknown; code?: unknown; permissionCode?: unknown };
+    return (record.code ?? record.permissionCode) === moduleCode && record.action === action;
+  });
 }
 
 function createRequestForPaymentSourceChoice(candidate: RequestForPaymentVoucherCandidate): AiAssistantSuggestedChoice {

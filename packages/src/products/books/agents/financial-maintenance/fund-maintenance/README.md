@@ -45,11 +45,13 @@ The view drawer includes Balance, History, Custodian History and Count Sheets. H
 
 ## Accounting method (decision 2026-12-01)
 
-- **Fund form:** Fund Maintenance has an `Accounting Method *` select (Imprest default, Fluctuating) on its own row after Fund Name.
-  - The helper text describes the selected method.
+- **Fund form layout (2026-12-02):** two columns in this row order: Fund Type / Fund Code; full-width Fund Name; Custodian Name / Responsibility Center; Accounting Method / Fund Account Title; Cash Over Account Title / Cash Short Account Title; Project Name / Currency; full-width Remarks. Fields stack on small screens. Account codes remain in lookup options and draft state, without separate code inputs.
+  - `Accounting Method *` offers Imprest (default) and Fluctuating.
+  - A (?) help icon beside the label describes both Imprest and Fluctuating on hover or keyboard focus.
   - Once the fund leaves Pending, the field is read-only with "Locked once the fund is established or opened."
   - The server also rejects a change on a Pending fund that has a live opening or establishment payment, and that message is shown.
   - There is no change-method action.
+- **Cash Over / Cash Short (2026-12-02):** separate account title pickers. Cash Over selects active posting revenue accounts; Cash Short selects active posting expense accounts. Selection, clearing and quick-add update each account's title and code independently. Saved accounts remain visible when absent from the lookup. Cash Over prefills overage recognition; Cash Short prefills shortage write-off JVs. Existing funds without Cash Short retain manual write-off selection. Recovery receipts still select the original write-off account, which may differ from today's setting.
 - **PCV/RF accounting section title** (`useFundVoucherAccountingTitle`, `getFundVoucherAccountingTitle`):
   - Imprest: "Accounting Entries (Memo Only)".
   - Fluctuating before release: "Accounting Entries (Preview · posts on Release Cash)".

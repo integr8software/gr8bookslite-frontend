@@ -46,6 +46,9 @@ export type DeliveryReceiptLineEntry = {
 	description: string;
 	serialNo: string;
 	quantity: string;
+	/** Sales Order this line delivers. A DR can deliver many SOs; the balance is kept per SO. */
+	sourceSalesOrderId?: string;
+	sourceSalesOrderNo?: string;
 	sourceSalesOrderEntryId?: string;
 	salesOrderQuantity?: string;
 	/** Display only: qty of this SO line on other non-cancelled DRs. */

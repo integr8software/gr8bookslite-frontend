@@ -47,9 +47,6 @@ const DefaultVisibleSalesQuotationColumnIds = [
   "quantity",
   "itemPrice",
   "grossAmount",
-  "discountMaintenanceId",
-  "discountValue",
-  "discountAmount",
   "vatAmount",
   "netAmount",
 ];
@@ -61,9 +58,6 @@ const SummaryVisibleSalesQuotationColumnIds = [
   "quantity",
   "itemPrice",
   "grossAmount",
-  "discountMaintenanceId",
-  "discountValue",
-  "discountAmount",
   "netOfVatAmount",
   "vatAmount",
   "grossWithVatAmount",
@@ -82,6 +76,9 @@ const DefaultSalesQuotationColumnWidths: Record<string, number> = {
   discountValue: 140,
   netAmount: 110,
 };
+
+/** Discount columns stay hidden until a line has a discount (or the user shows them from Column). */
+const SalesQuotationDiscountColumnIds = ["discountMaintenanceId", "discountValue", "discountAmount"];
 
 /** Services Maintenance records have no item code, barcode, or category, so those inventory columns are dropped. */
 const ServiceSourceHiddenColumnIds = ["itemCode", "barcode", "itemCategory"];
@@ -119,6 +116,10 @@ export function SalesQuotationEntrySection({
       ? [...new Set([...current, "ewtRate", "ewtAmount"])]
       : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"));
   }, [cwtEnabled]);
+  const hasDiscount = rows.some((row) => Boolean(row.discountMaintenanceId) || Number(row.discountAmount) > 0);
+  useEffect(() => {
+    if (hasDiscount) setVisibleColumnIds((current) => [...new Set([...current, ...SalesQuotationDiscountColumnIds])]);
+  }, [hasDiscount]);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesQuotationItem>) => {
       onRowsChange(rows.map((row) => {
@@ -144,6 +145,7 @@ export function SalesQuotationEntrySection({
     () => {
       const lineColumns = createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, true, {
         isDiscountLocked: discountReadonly,
+        isVatInclusiveLocked: !isServiceSource,
         addItemLabel: isServiceSource ? "Add Service" : undefined,
         itemPlaceholder: isServiceSource ? "Select service" : undefined,
         itemSearchPlaceholder: isServiceSource ? "Search service name" : undefined,
@@ -263,6 +265,7 @@ export function SalesQuotationEntrySection({
           { id: "excel", label: "Excel", onSelect: () => undefined },
           { id: "pdf", label: "PDF", onSelect: () => undefined },
         ]}
+        fitColumnsToContainer
         isDraggable
         isReadonly={isReadonly}
         rows={rows}
@@ -289,7 +292,7 @@ export function SalesQuotationEntrySection({
         onRemoveRow={removeRow}
         onResetColumns={() => {
           onCwtEnabledChange(false);
-          setVisibleColumnIds(defaultVisibleColumnIds);
+          setVisibleColumnIds(hasDiscount ? [...defaultVisibleColumnIds, ...SalesQuotationDiscountColumnIds] : defaultVisibleColumnIds);
         }}
         onToggleColumnVisibility={toggleColumnVisibility}
         onUpdateColumnHeader={() => undefined}

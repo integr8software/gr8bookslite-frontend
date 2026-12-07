@@ -5,6 +5,8 @@ import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/
 export const FundPaymentCopyPrefix = "FUND";
 /** Copy From menu entry of fund payments (Cash and Disbursement Voucher). */
 export const FundPaymentCopySource = "Fund";
+/** A voucher pays one fund, so the Fund source picks a single record (radio buttons). */
+export const FundPaymentCopySourceDisplay = { [FundPaymentCopySource]: { selectionMode: "single" as const } };
 export type FundSourcePurpose = "ESTABLISHMENT" | "INCREASE";
 
 export const getFundSourcePurpose = (fund: Pick<FundReference, "status">): FundSourcePurpose =>

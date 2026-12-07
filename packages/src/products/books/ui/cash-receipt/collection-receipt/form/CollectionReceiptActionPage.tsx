@@ -1,5 +1,6 @@
 "use client";
 import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDocumentCopyFrom";
+import { useFundReturnDeepLink } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundReturnDeepLink";
 import { useFundDebitSettlement } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDebitSettlement";
 import { FundReturnCopySource, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
 
@@ -28,6 +29,7 @@ import { calculateSalesInvoiceTotals } from "@gr8books/frontend/products/books/d
 
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { BillingHref } from "@gr8books/frontend/products/books/constants/sales/billing/BillingConstants";
+import { BillingInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/billing-invoice/BillingInvoiceConstants";
 import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { SalesInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/sales-invoice/SalesInvoiceConstants";
 import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
@@ -166,6 +168,7 @@ function CollectionReceiptActionInner<TReceipt>({
       storageKey,
     },
   );
+  useFundReturnDeepLink(mode === "add", fundCopyFrom, receiptForm.applyCopyFrom);
   useEffect(() => {
     if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || !refundCandidatesQuery.isFetchedAfterMount || refundCandidatesQuery.isFetching || autoCopiedRefundRef.current === sourceCaNo) return;
     if (receiptForm.restoredLocalDraftRef.current || receiptForm.values.cashAdvanceRefundNo?.toLowerCase() === sourceCaNo.toLowerCase()) {
@@ -383,7 +386,7 @@ function CollectionReceiptActionInner<TReceipt>({
           collapsible
           rows={referenceNumbers.flatMap((referenceNo) => {
             const record = selectedSourceRecords.find((candidate) => candidate.sourceNo === referenceNo);
-            if (!record) return [{ moduleRefNo: referenceNo, sourceModule: sourceKey === "sales invoice" ? "Sales Invoice" : sourceKey === "service invoice" ? "Service Invoice" : "Billing" }];
+            if (!record) return [{ moduleRefNo: referenceNo, sourceModule: sourceKey === "sales invoice" ? "Sales Invoice" : sourceKey === "service invoice" ? "Service Invoice" : sourceKey === "billing invoice" ? "Billing Invoice" : "Billing" }];
             return [
               ...(["Sales Invoice", "Service Invoice"].includes(record.source) ? (record.sourceReferences ?? []).map((reference) => ({
                 moduleRefNo: reference.moduleRefNo, sourceModule: reference.sourceModule,
@@ -391,7 +394,7 @@ function CollectionReceiptActionInner<TReceipt>({
               })) : []),
               {
                 moduleRefNo: record.sourceNo, sourceModule: record.source, referenceDate: record.documentDate,
-                href: record.sourceRecordId ? `${record.source === "Sales Invoice" ? SalesInvoiceHref : record.source === "Service Invoice" ? ServiceInvoiceHref : BillingHref}/view/${record.sourceRecordId}` : undefined,
+                href: record.sourceRecordId ? `${record.source === "Sales Invoice" ? SalesInvoiceHref : record.source === "Service Invoice" ? ServiceInvoiceHref : record.source === "Billing Invoice" ? BillingInvoiceHref : BillingHref}/view/${record.sourceRecordId}` : undefined,
               },
             ];
           })}
@@ -458,8 +461,8 @@ function CollectionReceiptActionInner<TReceipt>({
       <AppDialog
         isOpen={receiptForm.pendingSaveAsDraft !== null}
         isPending={receiptForm.isSubmitting}
-        title={receiptForm.pendingSaveAsDraft ? "Save receipt as draft?" : mode === "edit" ? "Save changes?" : "Save receipt?"}
-        description={receiptForm.pendingSaveAsDraft ? "Save this receipt in Draft status?" : "Save this receipt and submit it through the configured approval workflow? If no approval is required, it will be posted."}
+        title={receiptForm.pendingSaveAsDraft ? `Save ${receiptLabel} as Draft?` : mode === "edit" ? "Save changes?" : `Save ${receiptLabel}?`}
+        description={receiptForm.pendingSaveAsDraft ? "Save this receipt in Draft status?" : "It is submitted for approval, or posted when no approval is required."}
         confirmLabel={receiptForm.pendingSaveAsDraft ? "Save as Draft" : mode === "edit" ? "Update" : "Save"}
         pendingLabel="Saving..."
         iconTone="question"

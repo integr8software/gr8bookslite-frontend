@@ -156,6 +156,8 @@ export type ChartsOfAccountsDrawerProps = {
   isSaving?: boolean;
   mode?: ChartsOfAccountsDrawerMode;
   parentAccount?: ChartAccount | null;
+  /** Opened from a posting-account picker: the new account must be a posting (Specific) account of this type. */
+  postingAccountType?: AccountType;
   saveResetToken?: number;
   onClose: () => void;
   onSave: (values: ChartAccountFormValues) => void;

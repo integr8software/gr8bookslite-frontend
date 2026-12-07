@@ -20,6 +20,8 @@ import { formatExchangeRateDisplay, formatExchangeRateInput } from "@gr8books/fr
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 
 export function RevolvingFundDetailsFields({
+  canAddFund = false,
+  onOpenFundDrawer,
   canAddPartyName,
   canAddProjectName,
   canAddResponsibilityCenter,
@@ -56,6 +58,7 @@ export function RevolvingFundDetailsFields({
             currency={page.values.currency}
             isReadonly={page.isReadonly}
             error={page.errors.fundId}
+            addFundAction={canAddFund && onOpenFundDrawer ? { label: "Add Fund", onClick: onOpenFundDrawer } : undefined}
             onSelect={(fund) => {
               page.updateField("fundId", fund?.id ?? "");
               page.updateField("fundCode", fund?.fundCode ?? "");
@@ -65,6 +68,12 @@ export function RevolvingFundDetailsFields({
               // The Responsibility Center defaults from the fund and stays editable for the expense allocation.
               page.updateField("responsibilityCenter", fund.responsibilityCenter.name);
               page.updateField("responsibilityCenterCode", fund.responsibilityCenter.code);
+              // The fund's Project fills the voucher's Project Name; it stays editable.
+              if (fund.project) {
+                page.updateField("projectCode", fund.project.code);
+                page.updateField("projectName", fund.project.name);
+                page.updateField("projectId", fund.project.id);
+              }
               if (fund.currencyCode !== page.values.currency) void page.updateCurrency(fund.currencyCode);
             }}
           />

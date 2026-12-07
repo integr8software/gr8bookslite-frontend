@@ -8,7 +8,7 @@ import { applyCashVoucherTransactionPrefill } from "@gr8books/frontend/products/
 import { applyCashVoucherAssistantPrefill } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherAssistantPrefillData";
 import { TakeAiAssistantCashVoucherPrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 
-import { isCashAdvanceReleaseEntry, isCashAdvanceSettlementEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
+import { isAmountEditableSourceEntry, isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherCopyFromData";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -18,6 +18,7 @@ import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financia
 import {
   buildFundPaymentCopyFromRecords,
   findFundPaymentCandidate,
+  FundPaymentCopyPrefix,
   getFundSourcePurpose,
 } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/FundPaymentCopyFromData";
 import type { FundReference } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
@@ -189,6 +190,8 @@ export function useCashVoucherActionPage() {
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
   const sourcePcrId = searchParams.get("sourcePcrId") ?? "";
+  // Fund establishment/increase opened from the AI Assistant: Copy From Fund preselected.
+  const sourceFundId = searchParams.get("sourceFundId") ?? "";
   const sourcePcrNo = searchParams.get("sourcePcrNo") ?? (searchParams.get("assistantSourceCode") === "PCR" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
   const sourceRfrNo = searchParams.get("sourceRfrNo") ?? (searchParams.get("assistantSourceCode") === "RFR" ? searchParams.get("assistantSourceNo") ?? "" : "");
@@ -202,6 +205,7 @@ export function useCashVoucherActionPage() {
   const autoCopiedApvIdRef = useRef<string | null>(null);
   const autoCopiedRfpIdRef = useRef<string | null>(null);
   const autoCopiedPcrIdRef = useRef<string | null>(null);
+  const autoCopiedFundIdRef = useRef<string | null>(null);
   const autoCopiedRfrIdRef = useRef<string | null>(null);
   const autoCopiedCaNoRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
@@ -499,7 +503,7 @@ export function useCashVoucherActionPage() {
     [values.lineEntries, values.cashAdvanceReimbursementId],
   );
   // Copy From Fund: a Pending fund is established, an Active fund increased (decision 2026-11-28).
-  const { funds: fundPaymentCandidates } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], branchUnitId: activeBranchId }, mode !== CashVoucherFormModes.View);
+  const { funds: fundPaymentCandidates, isLoading: isFundPaymentCandidatesLoading } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], branchUnitId: activeBranchId }, mode !== CashVoucherFormModes.View);
   const copyFromRecords = useMemo(
     () => [
       ...buildPaymentVoucherCopyFromRecords({
@@ -595,7 +599,9 @@ export function useCashVoucherActionPage() {
           ? "Cash Advance"
           : existingVoucher.cashAdvanceReimbursementId && Number(d.debit || 0) > 0
             ? "Cash Advance Reimbursement"
-            : undefined,
+            : existingVoucher.fundId && Number(d.debit || 0) > 0
+              ? "Fund"
+              : undefined,
         checkDate: (d.checkDate as string) || "",
         checkNo: (d.checkNo as string) || "",
         checkStatus: (d.checkStatus as string) || "",
@@ -746,7 +752,7 @@ export function useCashVoucherActionPage() {
   // Source-driven Add pages never persist a draft, so copied settlement data cannot be restored
   // later on a plain "Add" after the source was settled elsewhere.
   const isSourceDrivenAdd =
-    mode === CashVoucherFormModes.Add && Boolean(sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo || sourceRfpId);
+    mode === CashVoucherFormModes.Add && Boolean(sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo || sourceRfpId || sourceFundId);
   const draft = useModuleDraft({
     enabled: !isReadonly && !isSourceDrivenAdd,
     // Legacy Add drafts that captured copied source data (e.g. a CA reimbursement) are dropped: the
@@ -1030,8 +1036,8 @@ export function useCashVoucherActionPage() {
   function handleUpdateEntryFields(entryId: string, updates: Partial<CashVoucherLineEntry>) {
     const sourceEntry = values.lineEntries.find((entry) => entry.id === entryId);
     if (sourceEntry && isPaymentVoucherSourceLockedEntry(sourceEntry)) {
-      // Copied Cash Advance release/reimbursement rows: only Amount and Particulars are editable.
-      if (!isCashAdvanceSettlementEntry(sourceEntry)) return;
+      // Copied Cash Advance release/reimbursement and Fund rows: only Amount and Particulars are editable.
+      if (!isAmountEditableSourceEntry(sourceEntry)) return;
       updates = {
         debit: updates.debit ?? sourceEntry.debit,
         credit: updates.credit ?? sourceEntry.credit,
@@ -1539,6 +1545,16 @@ export function useCashVoucherActionPage() {
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.CashAdvanceReimbursement}:${source.id}`]);
   }, [mode, sourceCaNo, sourceJvId, isReimbursementFlow, reimbursementCandidatesQuery.isSuccess,
     reimbursementCandidatesQuery.isFetchedAfterMount, reimbursementCandidatesQuery.isFetching, reimbursementCandidates, handleCopyFrom]);
+
+  useEffect(() => {
+    if (mode !== CashVoucherFormModes.Add || !sourceFundId || isFundPaymentCandidatesLoading || autoCopiedFundIdRef.current === sourceFundId) return;
+    autoCopiedFundIdRef.current = sourceFundId;
+    if (!fundPaymentCandidates.some((fund) => fund.id === sourceFundId)) {
+      toast.error("This fund can no longer be funded through a Cash Voucher.");
+      return;
+    }
+    handleCopyFrom([`${FundPaymentCopyPrefix}:${sourceFundId}`]);
+  }, [mode, sourceFundId, isFundPaymentCandidatesLoading, fundPaymentCandidates, handleCopyFrom]);
 
   useEffect(() => {
     if (mode !== CashVoucherFormModes.Add || !(sourcePcrId || sourcePcrNo) || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
@@ -2075,15 +2091,20 @@ export function useCashVoucherActionPage() {
     const purpose = getFundSourcePurpose(fund);
     const particulars = `${purpose === "ESTABLISHMENT" ? "Establishment" : "Increase"} of ${fund.fundName}`;
     const entry = createBlankCashVoucherLineEntry({
+      // The row carries the Fund Account Title: only Amount and Particulars stay editable.
+      copiedFrom: "Fund",
       accountCode: fund.fundAccount.code, accountName: fund.fundAccount.title,
       credit: 0, debit: 0, particulars, partyCode: fund.custodian.code, partyName: fund.custodian.name,
-      refId: fund.fundCode, remarks: particulars, responsibilityCenter: fund.responsibilityCenter.name, status: BalancedEntryStatus,
+      refId: fund.fundCode, remarks: particulars, responsibilityCenter: fund.responsibilityCenter.name, responsibilityCenterId: fund.responsibilityCenter.id, status: BalancedEntryStatus,
       taxDetails: { ...createTaxDetails(0, "0%"), refId: fund.fundCode }, taxRate: "0%", vatType: "",
     });
     setValues((current) => ({
       ...current, ...mergeCopiedEntries(current, [entry]),
       currency: fund.currencyCode, partyCode: fund.custodian.code, partyName: fund.custodian.name,
       sourceModule: "FUND", fundId: fund.id, fundSourcePurpose: purpose, remarks: particulars,
+      projectCode: current.projectCode || fund.project?.code || "",
+      projectName: current.projectName || fund.project?.name || "",
+      costCenter: current.projectCode || fund.project?.code || current.costCenter,
     }));
     toast.success(`Copied ${fund.fundCode}. Enter the amount to pay the custodian.`);
   }

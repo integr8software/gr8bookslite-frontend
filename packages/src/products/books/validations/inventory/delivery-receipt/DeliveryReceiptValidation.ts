@@ -94,6 +94,38 @@ export function validateDeliveryReceiptSalesOrderBalance(
 	return { isValid: true };
 }
 
+/**
+ * Multi-SO DR (2026-11-26): only the newest Sales Order on a DR may stay partial. Every older SO on the DR
+ * must be fully delivered by other non-cancelled DRs plus this DR. Orders must be sorted oldest first and
+ * rows must already carry their sourceSalesOrderEntryId. Same rule as the backend.
+ */
+export function validateDeliveryReceiptNewestSalesOrderPartial(
+	rows: Pick<DeliveryReceiptLineEntry, "quantity" | "sourceSalesOrderEntryId">[],
+	ordersOldestFirst: { transNo: string; items: { id: string; itemCode: string; quantity: number }[] }[],
+	previouslyDeliveredQuantityByLineId: Record<string, number>,
+): DeliveryReceiptValidationResult {
+	if (ordersOldestFirst.length < 2) return { isValid: true };
+	const currentByLineId = new Map<string, number>();
+	for (const row of rows) {
+		if (!row.sourceSalesOrderEntryId) continue;
+		currentByLineId.set(row.sourceSalesOrderEntryId, (currentByLineId.get(row.sourceSalesOrderEntryId) ?? 0) + parseMoneyNumberInput(row.quantity));
+	}
+	const newest = ordersOldestFirst[ordersOldestFirst.length - 1];
+	for (const order of ordersOldestFirst.slice(0, -1)) {
+		const open = order.items.find(
+			(item) =>
+				Number(item.quantity) - (previouslyDeliveredQuantityByLineId[item.id] ?? 0) - (currentByLineId.get(item.id) ?? 0) > SalesOrderBalanceTolerance,
+		);
+		if (open) {
+			return {
+				isValid: false,
+				message: `Deliver the full remaining qty of older Sales Order ${order.transNo} (${open.itemCode || "item"}). Only the newest Sales Order on this Delivery Receipt (${newest.transNo}) can be partial.`,
+			};
+		}
+	}
+	return { isValid: true };
+}
+
 function formatBalanceQuantity(value: number) {
 	return (Math.round(value * 1e6) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 });
 }

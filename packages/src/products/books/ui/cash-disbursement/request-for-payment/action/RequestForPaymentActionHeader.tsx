@@ -19,7 +19,6 @@ import type {
 } from "@gr8books/frontend/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import type { useRequestForPaymentCopyFrom } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentCopyFrom";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
-import { RequestForPaymentActionHistory } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentActionHistory";
 import { useRequestForPaymentOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentOverviewApproval";
 import { RequestForPaymentStatusActions } from "@gr8books/frontend/products/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentStatusActions";
 import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
@@ -97,7 +96,6 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
                 onRefresh={copyFrom.refresh}
               />
             ) : null}
-            {page.mode !== "add" ? <RequestForPaymentActionHistory record={page.record} /> : null}
             {page.mode === "view" && page.record ? (
               <>
                 <RequestForPaymentStatusActions

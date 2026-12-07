@@ -875,7 +875,7 @@ export function useAccountsPayableVoucherFormPage() {
       ),
     );
     setErrors({});
-    toast.success("Journal voucher details copied to the APV.");
+    toast.success("Journal Voucher details copied to the APV.");
   }
 
   function updateExpenseLine(lineId: string, field: AccountsPayableVoucherExpenseLineField, value: string | number) {

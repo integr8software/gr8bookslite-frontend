@@ -39,6 +39,25 @@ export function validateBillingInvoiceForm(
 		};
 	}
 
+	const journalRows = values.accountEntries.filter(
+		(entry) => parseMoneyNumberInput(entry.debit) > 0 || parseMoneyNumberInput(entry.credit) > 0,
+	);
+	const rowWithoutAccount = journalRows.find((entry) => !entry.accountCode.trim());
+	if (rowWithoutAccount) {
+		return {
+			isValid: false,
+			message: `Select a chart account for the ${rowWithoutAccount.accountTitle || "accounting entry"} row.`,
+		};
+	}
+
+	const totals = journalRows.reduce(
+		(sum, entry) => ({ debit: sum.debit + parseMoneyNumberInput(entry.debit), credit: sum.credit + parseMoneyNumberInput(entry.credit) }),
+		{ debit: 0, credit: 0 },
+	);
+	if (journalRows.length < 2 || Math.abs(totals.debit - totals.credit) > 0.005) {
+		return { isValid: false, message: "Accounting entries must have at least two rows and balance." };
+	}
+
 	return { isValid: true };
 }
 

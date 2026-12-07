@@ -79,7 +79,7 @@ export function createRequestForPaymentTrackerSteps(input: {
         `${PayingVoucherLabels[voucher.type]} ${voucher.transactionNo}`,
         `${record.currency} ${formatRequestForPaymentAmount(voucher.amount)}`,
         formatVoucherStatus(voucher.status),
-        ...(voucher.awaitingCheckRelease ? ["Awaiting check release"] : []),
+        ...(voucher.awaitingCheckRelease ? [voucher.type === "CV" ? "Awaiting cash release" : "Awaiting check release"] : []),
       ].join(" · "),
       href: PayingVoucherViewLinks[voucher.type](voucher.id),
     }));

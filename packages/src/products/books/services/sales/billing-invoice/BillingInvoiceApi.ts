@@ -1,5 +1,5 @@
-import { billingControllerCreateV1, billingControllerFindAllV1, billingControllerFindOneV1, billingControllerUpdateV1 } from "@gr8books/frontend/shared/generated/api/billing/billing";
-import type { BillingDetailResponseDto, BillingJournalEntryResponseDto, CreateBillingDto, BillingResponseDto, UpdateBillingDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { billingInvoiceControllerCreateV1, billingInvoiceControllerFindAllV1, billingInvoiceControllerFindOneV1, billingInvoiceControllerSuggestTransactionNumberV1, billingInvoiceControllerUpdateV1 } from "@gr8books/frontend/shared/generated/api/billing-invoice/billing-invoice";
+import type { BillingInvoiceDetailResponseDto, BillingInvoiceJournalEntryResponseDto, CreateBillingInvoiceDto, SalesBillingInvoiceResponseDto, UpdateBillingInvoiceDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { BillingInvoiceAccountEntry, BillingInvoiceFormValues, BillingInvoiceLineEntry, BillingInvoiceRecord, BillingInvoiceStatus } from "@gr8books/frontend/products/books/types/sales/billing-invoice/BillingInvoiceTypes";
 import { createBlankBillingInvoiceAccountEntry, createBlankBillingInvoiceLineEntry } from "@gr8books/frontend/products/books/data/sales/billing-invoice/BillingInvoiceData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
@@ -14,8 +14,8 @@ function boolean(value: string) {
 	return value.toLowerCase() === "true";
 }
 
-function mapStatus(status: BillingResponseDto["status"]): BillingInvoiceStatus {
-	const statusMap: Record<BillingResponseDto["status"], BillingInvoiceStatus> = {
+function mapStatus(status: SalesBillingInvoiceResponseDto["status"]): BillingInvoiceStatus {
+	const statusMap: Record<SalesBillingInvoiceResponseDto["status"], BillingInvoiceStatus> = {
 		DRAFT: "Draft",
 		FOR_APPROVAL: "Pending",
 		DISAPPROVED: "Disapproved",
@@ -25,7 +25,7 @@ function mapStatus(status: BillingResponseDto["status"]): BillingInvoiceStatus {
 	return statusMap[status];
 }
 
-function mapLineEntry(detail: BillingDetailResponseDto): BillingInvoiceLineEntry {
+function mapLineEntry(detail: BillingInvoiceDetailResponseDto): BillingInvoiceLineEntry {
 	return createBlankBillingInvoiceLineEntry({
 		id: detail.id,
 		description: detail.description,
@@ -50,7 +50,7 @@ function mapLineEntry(detail: BillingDetailResponseDto): BillingInvoiceLineEntry
 	});
 }
 
-function mapAccountEntry(entry: BillingJournalEntryResponseDto): BillingInvoiceAccountEntry {
+function mapAccountEntry(entry: BillingInvoiceJournalEntryResponseDto): BillingInvoiceAccountEntry {
 	return createBlankBillingInvoiceAccountEntry({
 		id: entry.id,
 		accountCode: entry.accountCode,
@@ -67,7 +67,7 @@ function mapAccountEntry(entry: BillingJournalEntryResponseDto): BillingInvoiceA
 	});
 }
 
-function mapBillingInvoice(invoice: BillingResponseDto): BillingInvoiceRecord {
+function mapBillingInvoice(invoice: SalesBillingInvoiceResponseDto): BillingInvoiceRecord {
 	return {
 		id: invoice.id,
 		amount: invoice.grossAmount,
@@ -81,7 +81,7 @@ function mapBillingInvoice(invoice: BillingResponseDto): BillingInvoiceRecord {
 	};
 }
 
-function mapBillingInvoiceWithDetails(invoice: BillingResponseDto): BillingInvoiceRecord {
+function mapBillingInvoiceWithDetails(invoice: SalesBillingInvoiceResponseDto): BillingInvoiceRecord {
 	const lineEntries = invoice.details?.length
 		? invoice.details.map(mapLineEntry)
 		: [createBlankBillingInvoiceLineEntry()];
@@ -91,7 +91,7 @@ function mapBillingInvoiceWithDetails(invoice: BillingResponseDto): BillingInvoi
 		: [createBlankBillingInvoiceAccountEntry(), createBlankBillingInvoiceAccountEntry()];
 
 	const formValues: BillingInvoiceFormValues = {
-		attachments: (invoice as BillingResponseDto & { attachments?: BillingInvoiceFormValues["attachments"] }).attachments ?? [],
+		attachments: (invoice.attachments ?? []) as unknown as BillingInvoiceFormValues["attachments"],
 		transactionNo: invoice.transactionNo,
 		documentDate: invoice.documentDate,
 		dueDate: invoice.dueDate,
@@ -169,16 +169,18 @@ export async function fetchBillingInvoices(): Promise<BillingInvoiceRecord[]> {
 }
 
 export async function fetchBillingInvoicesForBranch(branchUnitId?: number | null): Promise<BillingInvoiceRecord[]> {
-	const response = await billingControllerFindAllV1({ branchUnitId: branchUnitId ?? undefined, limit: 500, page: 1 });
+	const response = await billingInvoiceControllerFindAllV1({ branchUnitId: branchUnitId ?? undefined, limit: 500, page: 1 });
 	return response.invoices.map(mapBillingInvoice);
 }
 
 export async function fetchBillingInvoice(id: string): Promise<BillingInvoiceRecord> {
-	const response = await billingControllerFindOneV1(id);
+	const response = await billingInvoiceControllerFindOneV1(id);
 	return mapBillingInvoiceWithDetails(response.invoice);
 }
 
-function toBillingInvoicePayload(values: BillingInvoiceFormValues): CreateBillingDto & UpdateBillingDto {
+type BillingInvoicePayload = CreateBillingInvoiceDto & UpdateBillingInvoiceDto & { submitForApproval?: boolean };
+
+function toBillingInvoicePayload(values: BillingInvoiceFormValues, submitForApproval: boolean): BillingInvoicePayload {
 	const exchangeRate = parseMoneyNumberInput(values.exchangeRate) || 1;
 	const accountEntriesWithValues = values.accountEntries.filter(
 		(entry) => parseMoneyNumberInput(entry.debit) > 0 || parseMoneyNumberInput(entry.credit) > 0,
@@ -195,7 +197,12 @@ function toBillingInvoicePayload(values: BillingInvoiceFormValues): CreateBillin
 		: calculatedAccountEntries
 	).filter((entry) => parseMoneyNumberInput(entry.debit) > 0 || parseMoneyNumberInput(entry.credit) > 0);
 
+	const receivableEntry =
+		submittedAccountEntries.find((entry) => entry.id === "accounts-receivable") ??
+		submittedAccountEntries.find((entry) => parseMoneyNumberInput(entry.debit) > 0);
+
 	return {
+		submitForApproval,
 		transactionNo: optional(values.transactionNo),
 		documentDate: values.documentDate,
 		dueDate: values.dueDate,
@@ -219,8 +226,8 @@ function toBillingInvoicePayload(values: BillingInvoiceFormValues): CreateBillin
 		discountAmount: parseMoneyNumberInput(values.discountAmount),
 		grossAmount: parseMoneyNumberInput(values.grossAmount),
 		terms: optional(values.terms),
-		receivableAccountCode: submittedAccountEntries[0]?.accountCode || "AR-TRADE",
-		receivableAccountTitle: submittedAccountEntries[0]?.accountTitle || "Accounts Receivable - Trade",
+		receivableAccountCode: receivableEntry?.accountCode.trim() ?? "",
+		receivableAccountTitle: receivableEntry?.accountTitle.trim() ?? "",
 		remarks: optional(values.remarks),
 		details: values.lineEntries.map((line, index) => ({
 			lineNumber: index + 1,
@@ -259,20 +266,26 @@ function toBillingInvoicePayload(values: BillingInvoiceFormValues): CreateBillin
 			atcCode: optional(entry.atcCode),
 			responsibilityCenter: optional(entry.responsibilityCenter),
 			refNo: optional(entry.refNo),
-			referenceType: "BILL",
+			referenceType: "BI",
 		})),
 		attachments: values.attachments,
-	} as CreateBillingDto & UpdateBillingDto;
+	} as BillingInvoicePayload;
 }
 
-export async function createBillingInvoice(values: BillingInvoiceFormValues): Promise<BillingInvoiceRecord> {
-	const payload = toBillingInvoicePayload(values);
-	const response = await billingControllerCreateV1(payload);
+/** Save as Draft keeps the invoice Draft; Save submits it to Approval Management (For Approval). */
+export async function createBillingInvoice(values: BillingInvoiceFormValues, submitForApproval = false): Promise<BillingInvoiceRecord> {
+	const payload = toBillingInvoicePayload(values, submitForApproval);
+	const response = await billingInvoiceControllerCreateV1(payload);
 	return mapBillingInvoiceWithDetails(response.invoice);
 }
 
-export async function updateBillingInvoice(id: string, values: BillingInvoiceFormValues): Promise<BillingInvoiceRecord> {
-	const payload = toBillingInvoicePayload(values);
-	const response = await billingControllerUpdateV1(id, payload);
+export async function updateBillingInvoice(id: string, values: BillingInvoiceFormValues, submitForApproval = false): Promise<BillingInvoiceRecord> {
+	const payload = toBillingInvoicePayload(values, submitForApproval);
+	const response = await billingInvoiceControllerUpdateV1(id, payload);
 	return mapBillingInvoiceWithDetails(response.invoice);
+}
+
+/** Next Billing Invoice number from the BI transaction number setup, and whether it is typed manually. */
+export async function fetchBillingInvoiceNumberSuggestion(branchUnitId?: number | null) {
+	return billingInvoiceControllerSuggestTransactionNumberV1({ branchUnitId: branchUnitId ?? undefined });
 }

@@ -22,7 +22,7 @@ import { useSalesInvoiceStore } from "@gr8books/frontend/products/books/hooks/sa
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
-import { compareSalesFlowSources, earlierOpenSource } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
+import { compareSalesFlowSources } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
 import { formatSalesQuotationMoney, getSalesQuotationTotals } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
@@ -43,7 +43,19 @@ import {
   resolveDeliveryReceiptPartyAddresses,
   SalesOrderReservingDeliveryReceiptStatuses,
 } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
-import { validateDeliveryReceiptSalesOrderBalance } from "@gr8books/frontend/products/books/validations/inventory/delivery-receipt/DeliveryReceiptValidation";
+import {
+  validateDeliveryReceiptNewestSalesOrderPartial,
+  validateDeliveryReceiptSalesOrderBalance,
+} from "@gr8books/frontend/products/books/validations/inventory/delivery-receipt/DeliveryReceiptValidation";
+import {
+  findDeliveryReceiptSalesOrders,
+  newestDeliveryReceiptSalesOrder,
+  resolveDeliveryLineSalesOrder,
+} from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptSalesOrderData";
+import {
+  findDeliveryReceiptsForSalesOrders,
+  toDeliveryReceiptTrackerTransactions,
+} from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptTrackerData";
 import { ReceiptText } from "lucide-react";
 import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
@@ -106,10 +118,10 @@ export function DeliveryReceiptActionPage() {
   } = useDeliveryReceiptPageLookups(receiptForm.values);
   const copySalesOrderRef = useRef(receiptForm.copyFromSources);
   const copyFromRecords = useMemo<AppCopyFromRecord[]>(() => {
+    // Multi-SO DR: every approved SO with open qty is listed. Applying enforces FIFO: older open SOs of the
+    // customer must be copied together (only the newest SO on the DR may stay partial).
     const salesOrderRecords = salesOrders
-      .filter((order) => order.status === SalesOrderApprovedStatus && order.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0) + 0.000001) &&
-        !earlierOpenSource(salesOrders, order, (candidate) => candidate.status === SalesOrderApprovedStatus &&
-          candidate.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0) + 0.000001)))
+      .filter((order) => order.status === SalesOrderApprovedStatus && order.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0) + 0.000001))
       .sort(compareSalesFlowSources)
       .map((order) => ({
         documentDate: order.prDate,
@@ -120,11 +132,18 @@ export function DeliveryReceiptActionPage() {
       }));
     return salesOrderRecords;
   }, [salesOrders]);
-  const referencedOrder = useMemo(
-    () => salesOrders.find((order) => order.transNo === receiptForm.values.soNo),
+  // A DR can deliver many SOs (soNo "SO-1, SO-2", oldest first). referencedOrder = newest SO (DR header SO).
+  const referencedOrders = useMemo(
+    () => findDeliveryReceiptSalesOrders(receiptForm.values.soNo, salesOrders),
     [receiptForm.values.soNo, salesOrders],
   );
-  const sourceOrderDiscount = referencedOrder ? getSalesQuotationTotals({ items: referencedOrder.items }).discountAmount : 0;
+  const referencedOrder = useMemo(() => newestDeliveryReceiptSalesOrder(referencedOrders), [referencedOrders]);
+  // Every DR of the same SO(s), this DR included: the DR workflow step lists them all.
+  const deliveryReceiptTransactions = useMemo(
+    () => toDeliveryReceiptTrackerTransactions(findDeliveryReceiptsForSalesOrders(receiptForm.receipts, referencedOrders.map((order) => order.transNo))),
+    [receiptForm.receipts, referencedOrders],
+  );
+  const sourceOrderDiscount = referencedOrders.reduce((total, order) => total + getSalesQuotationTotals({ items: order.items }).discountAmount, 0);
   const referencedQuotation = useMemo(
     () => salesQuotations.find((quotation) => quotation.transNo === referencedOrder?.referenceNo),
     [referencedOrder?.referenceNo, salesQuotations],
@@ -143,52 +162,59 @@ export function DeliveryReceiptActionPage() {
       .reduce((sum, item) => sum + parseMoneyNumberInput(item.quantity), 0);
     return parseMoneyNumberInput(line.quantity) > invoiced + 0.000001;
   });
+  // SO entry ids are unique across SOs, so one map covers every SO on the DR.
   const orderedQuantityByLineId = useMemo(
-    () => Object.fromEntries((referencedOrder?.items ?? []).map((item) => [item.id, item.quantity])),
-    [referencedOrder],
+    () => Object.fromEntries(referencedOrders.flatMap((order) => order.items.map((item) => [item.id, item.quantity]))),
+    [referencedOrders],
   );
   const previouslyDeliveredQuantityByLineId = useMemo(() => {
     const totals: Record<string, number> = {};
-    const orderItems = referencedOrder?.items ?? [];
-    if (!referencedOrder || orderItems.length === 0) return totals;
+    if (referencedOrders.length === 0) return totals;
+    const referencedOrderIds = new Set(referencedOrders.map((order) => order.id));
 
     for (const receipt of receiptForm.receipts) {
       if (
         receipt.id === recordId ||
         // Every non-cancelled DR reserves SO qty, drafts included (same rule as the backend balance check).
-        !SalesOrderReservingDeliveryReceiptStatuses.includes(String(receipt.status)) ||
-        (receipt.formValues?.soNo || receipt.referenceNo) !== referencedOrder.transNo
+        !SalesOrderReservingDeliveryReceiptStatuses.includes(String(receipt.status))
       ) {
         continue;
       }
+      const receiptOrders = findDeliveryReceiptSalesOrders(receipt.formValues?.soNo || receipt.referenceNo, salesOrders);
+      if (!receiptOrders.some((order) => referencedOrderIds.has(order.id))) continue;
 
       const usedFallbackLineIds = new Set<string>();
       for (const line of receipt.formValues?.lineEntries ?? []) {
-        const orderLine = findSalesOrderLineForDelivery(line, orderItems, usedFallbackLineIds);
+        const lineOrder = resolveDeliveryLineSalesOrder(line, receiptOrders);
+        if (!lineOrder || !referencedOrderIds.has(lineOrder.id)) continue;
+        const orderLine = findSalesOrderLineForDelivery(line, lineOrder.items, usedFallbackLineIds);
         if (!orderLine) continue;
         totals[orderLine.id] = (totals[orderLine.id] ?? 0) + parseMoneyNumberInput(line.quantity);
       }
     }
 
     return totals;
-  }, [receiptForm.receipts, recordId, referencedOrder]);
+  }, [receiptForm.receipts, recordId, referencedOrders, salesOrders]);
   // Accounting-Only DR (2026-11-20): no warehouse stock lookup; rows only carry SO quantity controls.
   const deliveryRows = useMemo(() => {
     const lines = receiptForm.values.lineEntries;
-    if (!referencedOrder) return lines;
+    if (referencedOrders.length === 0) return lines;
 
     const usedFallbackLineIds = new Set<string>();
     return lines.map((line) => {
-      const orderLine = findSalesOrderLineForDelivery(line, referencedOrder.items, usedFallbackLineIds);
-      if (!orderLine) return { ...line, salesOrderQuantity: "", remainingQuantity: "" };
+      const lineOrder = resolveDeliveryLineSalesOrder(line, referencedOrders);
+      const orderLine = lineOrder ? findSalesOrderLineForDelivery(line, lineOrder.items, usedFallbackLineIds) : undefined;
+      if (!lineOrder || !orderLine) return { ...line, salesOrderQuantity: "", remainingQuantity: "" };
 
       return {
         ...line,
+        sourceSalesOrderId: lineOrder.id,
+        sourceSalesOrderNo: lineOrder.transNo,
         sourceSalesOrderEntryId: orderLine.id,
         salesOrderQuantity: String(orderLine.quantity),
       };
     });
-  }, [receiptForm.values.lineEntries, referencedOrder]);
+  }, [receiptForm.values.lineEntries, referencedOrders]);
   const deliveryQuantityTotals = useMemo(() => {
     const currentDeliveredByLineId = new Map<string, number>();
     for (const line of deliveryRows) {
@@ -223,10 +249,14 @@ export function DeliveryReceiptActionPage() {
 
     return { totalOrdered, totalRemaining, totalCurrentRemaining, totalPreviouslyDelivered, totalThisDelivery, isOverDelivered };
   }, [deliveryRows, orderedQuantityByLineId, previouslyDeliveredQuantityByLineId]);
-  const submitReceipt = () =>
-    receiptForm.submitReceipt(
-      validateDeliveryReceiptSalesOrderBalance(deliveryRows, orderedQuantityByLineId, previouslyDeliveredQuantityByLineId),
+  const submitReceipt = () => {
+    const balance = validateDeliveryReceiptSalesOrderBalance(deliveryRows, orderedQuantityByLineId, previouslyDeliveredQuantityByLineId);
+    return receiptForm.submitReceipt(
+      balance.isValid
+        ? validateDeliveryReceiptNewestSalesOrderPartial(deliveryRows, referencedOrders, previouslyDeliveredQuantityByLineId)
+        : balance,
     );
+  };
   const approvalAuditActivity = useModuleApprovalAuditActivity("DR", "Delivery Receipt", recordId);
 
   function selectParty(partyCode: string) {
@@ -356,6 +386,7 @@ export function DeliveryReceiptActionPage() {
               label: "Delivery Receipt",
               documentNo: receiptForm.values.transactionNo,
               href: recordId ? `${DeliveryReceiptHref}/view/${recordId}` : undefined,
+              transactions: deliveryReceiptTransactions,
             },
             {
               code: "SI",
@@ -437,16 +468,17 @@ export function DeliveryReceiptActionPage() {
                   },
                 ]
               : []),
-            ...(receiptForm.values.soNo
-              ? [
-                  {
-                    moduleRefNo: receiptForm.values.soNo,
-                    sourceModule: "Sales Order",
-                    referenceDate: formatReferenceDate(referencedOrder?.prDate),
-                    onView: referencedOrder ? () => router.push(`${SalesOrderHref}/view/${referencedOrder.id}`) : undefined,
-                  },
-                ]
-              : []),
+            // One row per Sales Order on the DR (a DR can deliver many SOs).
+            ...(referencedOrders.length
+              ? referencedOrders.map((order) => ({
+                  moduleRefNo: order.transNo,
+                  sourceModule: "Sales Order",
+                  referenceDate: formatReferenceDate(order.prDate),
+                  onView: () => router.push(`${SalesOrderHref}/view/${order.id}`),
+                }))
+              : receiptForm.values.soNo
+                ? [{ moduleRefNo: receiptForm.values.soNo, sourceModule: "Sales Order", referenceDate: undefined, onView: undefined }]
+                : []),
             ...(receiptForm.values.plNo.trim()
               ? [
                   {

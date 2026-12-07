@@ -16,6 +16,8 @@ export type VoucherDataEntryProps = {
   sectionOffset?: number;
   reimbursementReference?: string;
   isCashAdvanceFlow?: boolean;
+  /** Fund establishment/increase payment: the line's Disbursement Type shows this fund's name. */
+  fundId?: string | null;
   currency: string;
   canAddDisbursementType: boolean;
   canAddPartyName: boolean;
@@ -69,6 +71,8 @@ export type CashVoucherAccountingEntryColumnsParams = {
 export type CashVoucherExpenseEntryColumnsParams = {
   /** Cash Advance release/reimbursement rows: Disbursement Type is optional and shows only a real type. */
   isCashAdvanceFlow?: boolean;
+  /** Fund establishment/increase payment: Disbursement Type is read-only and shows the Fund Name (display only, not saved). */
+  fundName?: string;
   accountingColumns: Record<CashVoucherAccountingTableColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
   canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;
@@ -110,6 +114,7 @@ export type CashVoucherAccountingEntryTableProps = {
 export type CashVoucherDetailEntryTableProps = {
   sectionNumber?: number;
   isCashAdvanceFlow?: boolean;
+  fundName?: string;
   accountingColumns: Record<CashVoucherAccountingTableColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
   canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;

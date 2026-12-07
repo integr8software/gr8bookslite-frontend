@@ -11,12 +11,15 @@ export function createBillingInvoiceServiceDetailColumns(
 	isReadonly: boolean,
 	onUpdateEntry: BillingInvoiceLineEntryUpdater,
 ): ModuleDataEntryColumn<BillingInvoiceLineEntry>[] {
-	return createServiceInvoiceServiceDetailColumns(
-		isReadonly,
-		(rowId, updates) =>
-			onUpdateEntry(
-				rowId,
-				updates as unknown as Partial<BillingInvoiceLineEntry>,
-			),
+	const updateEntry = (rowId: string, updates: object) =>
+		onUpdateEntry(rowId, updates as Partial<BillingInvoiceLineEntry>);
+	const columns = createServiceInvoiceServiceDetailColumns(isReadonly, updateEntry);
+	// Billing Invoice prices are always VAT inclusive, so the VAT Inc cell is shown read-only.
+	const lockedVatInclusiveColumn = createServiceInvoiceServiceDetailColumns(true, updateEntry).find(
+		(column) => column.id === "vatInclusive",
+	);
+
+	return columns.map((column) =>
+		column.id === "vatInclusive" && lockedVatInclusiveColumn ? lockedVatInclusiveColumn : column,
 	) as unknown as ModuleDataEntryColumn<BillingInvoiceLineEntry>[];
 }

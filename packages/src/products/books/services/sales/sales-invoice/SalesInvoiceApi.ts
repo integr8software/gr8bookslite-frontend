@@ -69,6 +69,29 @@ export async function voidSalesInvoice(id: string, reason: string) {
   return mapSalesInvoice(response.invoice);
 }
 
+export type SalesInvoiceReceiptBalance = {
+  id: string;
+  transactionNo: string;
+  status: string;
+  branchUnitId: number;
+  invoiceDate: string;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  remarks: string;
+  accountCode: string;
+  accountTitle: string;
+  totalAmount: number;
+  collectedAmount: number;
+  remainingAmount: number;
+};
+
+/** Unpaid balance an Official, Acknowledgement or Provisional Receipt can still collect, shared with Collection Receipts. */
+export async function fetchSalesInvoiceReceiptBalance(id: string) {
+  return OrvalApiClient<SalesInvoiceReceiptBalance>({ url: `/sales/sales-invoice/${encodeURIComponent(id)}/receipt-balance`, method: "GET" });
+}
+
 export async function fetchSalesInvoiceNumberRegister(branchUnitId: number) {
   return OrvalApiClient<SalesInvoiceNumberRegister>({
     url: "/sales/sales-invoice/number-register",

@@ -54,6 +54,7 @@ import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { ReceiptText } from "lucide-react";
 import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { SalesInvoiceReceiptSource } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useSalesInvoiceReceiptCopy";
 import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
 import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -68,11 +69,31 @@ export function SalesInvoiceFormPage() {
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
-  const continueToCollectionReceiptRef = useRef(false);
+  // The receipt to open once the Save started from the Receipts step finishes: CR, or an OR/AR/PR receipt module.
+  const continueToReceiptRef = useRef<null | { kind: "CR" } | { kind: "RECEIPT"; href: string }>(null);
   const { receipts: collectionReceipts, isLoading: collectionReceiptsAreLoading, refreshRecords: refreshCollectionReceipts } = useCollectionReceiptStore();
   const invoiceForm = useSalesInvoiceActionForm(mode, recordId, (savedInvoice) => {
-    if (continueToCollectionReceiptRef.current) {
-      continueToCollectionReceiptRef.current = false;
+    const continueTo = continueToReceiptRef.current;
+    if (continueTo?.kind === "RECEIPT") {
+      continueToReceiptRef.current = null;
+      const nextStepHref = getInvoiceReceiptHref(continueTo.href, savedInvoice.id, savedInvoice.invoiceNo);
+      if (savedInvoice.status === "Posted") {
+        router.push(nextStepHref);
+        return;
+      }
+      showApprovalRequiredToast({
+        moduleCode: "SI",
+        moduleLabel: "Sales Invoice",
+        documentNo: savedInvoice.invoiceNo,
+        referenceId: savedInvoice.id,
+        returnTo: nextStepHref,
+        navigate: router.push,
+      });
+      if (mode === "add") router.replace(`${SalesInvoiceHref}/view/${savedInvoice.id}`);
+      return;
+    }
+    if (continueTo?.kind === "CR") {
+      continueToReceiptRef.current = null;
       const linkedReceipt = findCollectionReceiptForInvoice(savedInvoice, collectionReceipts);
       void resolveCollectionReceiptWorkflowHref(savedInvoice, linkedReceipt).then((nextStepHref) => {
         if (linkedReceipt?.status === CollectionReceiptStatuses.Draft) refreshCollectionReceipts();
@@ -324,6 +345,31 @@ export function SalesInvoiceFormPage() {
     invoiceForm.updateField("accountEntries", accountEntries);
   }
 
+  /** SQ > SO > DR > SI > OR/AR/PR: open the receipt for this invoice's unpaid balance, like the Collection Receipt step. */
+  async function openInvoiceReceipt(receiptHref: string) {
+    if (!isReadonly || !recordId) {
+      // Add or edit: save and submit the invoice first (same as the CR step), then open the receipt or ask for approval.
+      if (collectionReceiptsAreLoading) return;
+      continueToReceiptRef.current = { kind: "RECEIPT", href: receiptHref };
+      await invoiceForm.submitInvoice();
+      continueToReceiptRef.current = null;
+      return;
+    }
+    const receiptAddHref = getInvoiceReceiptHref(receiptHref, recordId, invoiceForm.values.transNo);
+    if (invoiceForm.values.status === "Posted") {
+      router.push(receiptAddHref);
+      return;
+    }
+    showApprovalRequiredToast({
+      moduleCode: "SI",
+      moduleLabel: "Sales Invoice",
+      documentNo: invoiceForm.values.transNo,
+      referenceId: recordId,
+      returnTo: receiptAddHref,
+      navigate: router.push,
+    });
+  }
+
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code !== "CR") {
       if (step.href) router.push(step.href);
@@ -361,9 +407,9 @@ export function SalesInvoiceFormPage() {
     }
 
     if (collectionReceiptsAreLoading) return;
-    continueToCollectionReceiptRef.current = true;
+    continueToReceiptRef.current = { kind: "CR" };
     await invoiceForm.submitInvoice();
-    continueToCollectionReceiptRef.current = false;
+    continueToReceiptRef.current = null;
   }
 
   return (
@@ -427,16 +473,24 @@ export function SalesInvoiceFormPage() {
                       label: "Create Collection Receipt",
                       onSelect: () => { void handleTrackerStepClick({ code: "CR" }); },
                     },
-                ...([
-                  ["Official Receipt", OfficialReceiptHref],
-                  ["Acknowledgement Receipt", AcknowledgementReceiptHref],
-                  ["Provisional Receipt", ProvisionalReceiptHref],
-                ] as const).map(([label, href]) => ({
-                  type: "link" as const,
+                {
+                  type: "button" as const,
                   icon: ReceiptText,
-                  label: `Create ${label}`,
-                  href: `${href}/add`,
-                })),
+                  label: "Create Official Receipt",
+                  onSelect: () => { void openInvoiceReceipt(OfficialReceiptHref); },
+                },
+                {
+                  type: "button" as const,
+                  icon: ReceiptText,
+                  label: "Create Acknowledgement Receipt",
+                  onSelect: () => { void openInvoiceReceipt(AcknowledgementReceiptHref); },
+                },
+                {
+                  type: "button" as const,
+                  icon: ReceiptText,
+                  label: "Create Provisional Receipt",
+                  onSelect: () => { void openInvoiceReceipt(ProvisionalReceiptHref); },
+                },
               ],
             },
           ]}
@@ -637,6 +691,11 @@ async function resolveCollectionReceiptWorkflowHref(
     );
   }
   return href;
+}
+
+/** SQ > SO > DR > SI > OR/AR/PR: the receipt add page prefilled from this invoice's unpaid balance. */
+function getInvoiceReceiptHref(receiptHref: string, invoiceId: string, invoiceNo: string) {
+  return `${receiptHref}/add?${new URLSearchParams({ source: SalesInvoiceReceiptSource, sourceId: invoiceId, sourceNo: invoiceNo })}`;
 }
 
 function getCollectionReceiptHref(invoiceId: string, invoiceNo: string) {

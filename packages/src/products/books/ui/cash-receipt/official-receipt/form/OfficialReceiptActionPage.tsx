@@ -20,6 +20,8 @@ import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services
 import { JournalVoucherCopyFromSource } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useServiceInvoiceReceiptCopy } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useServiceInvoiceReceiptCopy";
+import { useReceiptSalesInvoiceReferenceRows } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useReceiptSalesInvoiceReferenceRows";
+import { getSalesInvoiceReceiptCopyError, SalesInvoiceReceiptCopyLabel, SalesInvoiceReceiptSource, useSalesInvoiceReceiptCopy } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useSalesInvoiceReceiptCopy";
 import { ReceiptWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/ReceiptWorkflowTracker";
 import {
   useOfficialReceiptCurrency,
@@ -106,6 +108,10 @@ function OfficialReceiptActionInner<TReceipt>({
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const sourceServiceInvoiceId = mode === "add" && searchParams.get("source") === "service-invoice" ? searchParams.get("sourceId") : null;
   const serviceInvoiceSource = useServiceInvoiceReceiptCopy(sourceServiceInvoiceId, mode === "add");
+  // SQ > SO > DR > SI > OR/AR/PR: the Sales Invoice page opens this receipt for one invoice.
+  const sourceSalesInvoiceId = mode === "add" && searchParams.get("source") === SalesInvoiceReceiptSource ? searchParams.get("sourceId") : null;
+  const salesInvoiceSource = useSalesInvoiceReceiptCopy(sourceSalesInvoiceId, mode === "add");
+  const appliedSalesInvoiceRef = useRef<string | null>(null);
   const refundCandidatesQuery = useQuery({
     queryKey: CashAdvanceQueryKeys.settlementCandidates("REFUND", activeCompanyId, activeBranchId, "OR"),
     queryFn: () => fetchCashAdvanceSettlementCandidates("REFUND", activeBranchId, "OR"),
@@ -117,8 +123,8 @@ function OfficialReceiptActionInner<TReceipt>({
     const cashPaymentType = getCashPaymentType(paymentTypeRecords);
     return (refundCandidatesQuery.data ?? []).map((candidate) => mapCashAdvanceRefundCopyRecord(candidate, cashPaymentType));
   }, [paymentTypeRecords, refundCandidatesQuery.data]);
-  const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...fundCopyFrom.records, ...refundCopyRecords, ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : [])];
-  const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), FundReturnCopySource, FundSettlementCopySource, "Cash Advance Refund", ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : [])];
+  const availableCopyFromRecords = [...(copyFromRecords ?? []).filter((record) => record.source !== JournalVoucherCopyFromSource), ...fundCopyFrom.records, ...refundCopyRecords, ...(serviceInvoiceSource.copyRecord ? [serviceInvoiceSource.copyRecord] : []), ...(salesInvoiceSource.copyRecord ? [salesInvoiceSource.copyRecord] : [])];
+  const copyFromSourcesWithSettlement = [...(copyFromSources ?? []).filter((source) => source !== JournalVoucherCopyFromSource), FundReturnCopySource, FundSettlementCopySource, "Cash Advance Refund", ...(serviceInvoiceSource.copyRecord ? ["Service Invoice"] : []), ...(salesInvoiceSource.copyRecord ? [SalesInvoiceReceiptCopyLabel] : [])];
   // Add mode has no recordId until navigation; without the saved id the refetched CA settlement counts this receipt twice (flashes Over-Returned).
   const [savedReceiptId, setSavedReceiptId] = useState<string>();
   const receiptForm = useOfficialReceiptActionForm(
@@ -151,6 +157,15 @@ function OfficialReceiptActionInner<TReceipt>({
     }
     else toast.error(serviceInvoiceSource.isUnposted ? "Post the Service Invoice before preparing a receipt." : "Could not load the Service Invoice.");
   }, [sourceServiceInvoiceId, serviceInvoiceSource.copyRecord, serviceInvoiceSource.isFetched, serviceInvoiceSource.isUnposted, receiptForm.applyCopyFrom, receiptForm.updateField]);
+  // SQ > SO > DR > SI rows when this receipt collects a Sales Invoice (the same Reference Information as a Collection Receipt).
+  const salesInvoiceReferenceRows = useReceiptSalesInvoiceReferenceRows(receiptForm.values.referenceNo, sourceSalesInvoiceId);
+  useEffect(() => {
+    if (!sourceSalesInvoiceId || !salesInvoiceSource.isFetched || appliedSalesInvoiceRef.current === sourceSalesInvoiceId) return;
+    appliedSalesInvoiceRef.current = sourceSalesInvoiceId;
+    // The copied line keeps the SI number as its reference: the backend balance guard and the workflow tracker read it.
+    if (salesInvoiceSource.copyRecord) receiptForm.applyCopyFrom([salesInvoiceSource.copyRecord.id]);
+    else toast.error(getSalesInvoiceReceiptCopyError(salesInvoiceSource));
+  }, [sourceSalesInvoiceId, salesInvoiceSource, receiptForm.applyCopyFrom]);
   useEffect(() => {
     if (mode !== "add" || !sourceCaNo || !refundCandidatesQuery.isSuccess || !refundCandidatesQuery.isFetchedAfterMount || refundCandidatesQuery.isFetching || autoCopiedRefundRef.current === sourceCaNo) return;
     if (receiptForm.restoredLocalDraftRef.current || receiptForm.values.cashAdvanceRefundNo?.toLowerCase() === sourceCaNo.toLowerCase()) {
@@ -243,8 +258,8 @@ function OfficialReceiptActionInner<TReceipt>({
           documentId={recordId}
           receiptNo={receiptForm.values.receiptNo}
           copiedSources={isReadonly || !receiptForm.values.cashAdvanceRefundId ? undefined : [{ id: receiptForm.values.cashAdvanceRefundId, no: receiptForm.values.cashAdvanceRefundNo, role: "REFUND" }]}
-          fallback={<ReceiptWorkflowTracker code="OR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
-        /> : <ReceiptWorkflowTracker code="OR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} />}
+          fallback={<ReceiptWorkflowTracker code="OR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} sourceSalesInvoiceId={sourceSalesInvoiceId} />}
+        /> : <ReceiptWorkflowTracker code="OR" label={receiptLabel} receiptNo={receiptForm.values.receiptNo} recordId={recordId} baseHref={baseHref} referenceNo={receiptForm.values.referenceNo} sourceSalesInvoiceId={sourceSalesInvoiceId} />}
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <TransactionSection number={1} title={receiptForm.values.fundId || receiptForm.values.pcfRfCountSheetId ? "Payer Information" : "Customer Information"} collapsible>
             <OfficialReceiptDetailsForm
@@ -298,7 +313,9 @@ function OfficialReceiptActionInner<TReceipt>({
           number={3 + caSectionOffset}
           collapsible
           rows={
-            receiptForm.values.referenceNo.trim()
+            salesInvoiceReferenceRows.length > 0
+              ? salesInvoiceReferenceRows
+              : receiptForm.values.referenceNo.trim()
               ? [
                   {
                     moduleRefNo: receiptForm.values.referenceNo,

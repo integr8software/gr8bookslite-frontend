@@ -2,7 +2,6 @@ import type { SpotlightTourStep } from "@gr8books/frontend/shared/types/tour/Spo
 
 export const WorkspaceSpotlightTutorialAccountWindowDays = 14;
 
-export const WorkspaceSpotlightTutorialStorageVersion = "v1";
 export const WorkspaceSpotlightTutorialOpenEvent =
   "gr8booksneo:workspace-spotlight-open";
 

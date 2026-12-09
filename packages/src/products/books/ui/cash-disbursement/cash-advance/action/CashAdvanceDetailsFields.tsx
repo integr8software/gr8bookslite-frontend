@@ -202,7 +202,7 @@ export function CashAdvanceDetailsFields({
               ? selectedCashAdvanceType.termUnit === "HOURS"
                 ? selectedCashAdvanceType.term / 24
                 : selectedCashAdvanceType.term
-              : (dueSettings?.defaultLiquidationDueDays ?? 7),
+              : Math.ceil((dueSettings?.defaultLiquidationHours ?? 48) / 24),
           hasLiquidationTerm
             ? liquidationTermDatemode
             : selectedCashAdvanceType?.termUnit === "MONTH" || selectedCashAdvanceType?.termUnit === "YEAR"
@@ -541,7 +541,8 @@ export function CashAdvanceDetailsFields({
                   const nextDueDate = values.documentDate
                     ? calculateCashAdvanceLiquidationDueDate(
                         values.documentDate,
-                        term ? Number(term.period) : dueSettings.defaultLiquidationDueDays,
+                        // Date-only preview: the backend default is elapsed hours, rounded up to whole days here.
+                        term ? Number(term.period) : Math.ceil(dueSettings.defaultLiquidationHours / 24),
                         term?.datemode.toUpperCase() ?? DefaultTermUnit,
                       )
                     : "";

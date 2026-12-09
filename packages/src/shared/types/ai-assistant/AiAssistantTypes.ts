@@ -76,6 +76,8 @@ export type AiAssistantDvLineDraft = {
 export type AiAssistantSuggestedChoice = {
   label: string;
   value: string;
+  /** Page the choice opens directly, for replies that are not a guided flow. */
+  href?: string;
   document?:
     | "choose_purchase_document"
     | "purchase_request"
@@ -86,9 +88,13 @@ export type AiAssistantSuggestedChoice = {
     | "cash_voucher"
     | "cash_advance"
     | "cash_advance_settlement"
+    | "cash_advance_process"
     | "request_for_payment"
     | "journal_voucher"
-    | "cash_receipt"
+    | "acknowledgement_receipt"
+    | "collection_receipt"
+    | "official_receipt"
+    | "provisional_receipt"
     | "petty_cash_voucher"
     | "petty_cash_replenishment"
     | "petty_cash_fund_status"
@@ -120,6 +126,7 @@ export type AiAssistantSuggestedChoice = {
       | "cash_voucher"
       | "disbursement_voucher"
       | "journal_voucher"
+      | "provisional_receipt"
       | "petty_cash_voucher"
       | "revolving_fund"
       | "fund";
@@ -172,6 +179,8 @@ export type AiAssistantTransactionPrefill = {
   projectName?: string;
   /** PCV/RF fund chosen in the chat; the voucher takes custodian, Responsibility Center and Project from it like the Fund Name dropdown. */
   fund?: AiAssistantPettyCashFundPrefill;
+  /** Set when the chat prefills changes into an existing record's edit page (a Draft Provisional Receipt). */
+  recordId?: string;
 };
 
 export type AiAssistantPettyCashFundPrefill = {
@@ -231,8 +240,9 @@ export type AiAssistantGuidedProgressFlow = {
   cashAdvanceTypeName?: string;
   amount?: number;
   purpose?: string;
-  receiptType?: string;
   fundName?: string;
+  /** Draft receipt the chat is updating. */
+  receiptRecordNo?: string;
 };
 
 export type AiAssistantGuidedStageStatus = "done" | "current" | "todo";

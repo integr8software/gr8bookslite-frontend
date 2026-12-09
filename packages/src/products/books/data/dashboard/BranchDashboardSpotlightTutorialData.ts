@@ -1,10 +1,9 @@
 import type { SpotlightTourStep } from "@gr8books/frontend/shared/types/tour/SpotlightTourTypes";
 
-export const BranchDashboardSpotlightTutorialStorageVersion = "v1";
 export const BranchDashboardSpotlightTutorialOpenEvent =
   "gr8booksneo:branch-dashboard-spotlight-open";
 export const BranchDashboardSpotlightTutorialStorageKey =
-  `gr8booksneo.spotlightTutorial.${BranchDashboardSpotlightTutorialStorageVersion}./dashboard`;
+  `gr8booksneo.spotlightTutorial./dashboard`;
 
 export const BranchDashboardSpotlightTutorialSteps = [
   {

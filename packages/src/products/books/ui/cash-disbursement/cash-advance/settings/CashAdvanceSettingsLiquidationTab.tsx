@@ -60,7 +60,7 @@ export function CashAdvanceSettingsLiquidationTab({ settings, update }: Props) {
           onChange={(value) => update("useBusinessHours", value)}
         />
       </div>
-      <p className="mt-2 text-xs text-darknavy/60">Business-hours calculation is a saved setting; it does not change due dates yet.</p>
+      <p className="mt-2 text-xs text-darknavy/60">Business-hours calculation is a saved setting; it does not change due dates until a company Business Hours setting is available.</p>
     </div>
   );
 }

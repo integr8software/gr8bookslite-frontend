@@ -743,17 +743,22 @@ export function getCashAdvanceReference(referenceText: string) {
 }
 
 /**
- * AI assistant prefill for a new OR, CR or AR: the first line gets the purpose as particulars and the amount as gross
- * receipt, when the chat did not pick a source document to copy.
+ * AI assistant prefill for a new OR, CR, AR or PVR, when the chat did not pick a source document to copy: the customer
+ * chosen in the chat goes on the header and every line (like the form's customer field), and the first line gets the
+ * purpose as particulars and the amount as gross receipt.
  */
 export function applyReceiptTransactionPrefill<T extends { lineEntries?: Array<Record<string, unknown>> }>(
   values: T,
-  prefill: { sourceReferenceNo?: string },
+  prefill: { sourceReferenceNo?: string; partyName?: string; partyCode?: string },
   { purpose, amount }: { purpose?: string; amount?: string },
 ): T {
   if (!values.lineEntries?.length || prefill.sourceReferenceNo) return values;
-  const entry = values.lineEntries[0];
-  return { ...values, lineEntries: [{ ...entry,
+  const customer = prefill.partyName && prefill.partyCode ? { customerName: prefill.partyName, partyCode: prefill.partyCode } : null;
+  const lineEntries = customer
+    ? values.lineEntries.map((line) => ({ ...line, ...customer, partyName: customer.customerName }))
+    : values.lineEntries;
+  const entry = lineEntries[0];
+  return { ...values, ...(customer ?? {}), lineEntries: [{ ...entry,
     ...(purpose ? { particulars: purpose } : {}),
-    ...(amount ? { grossReceipt: Number(amount).toFixed(4) } : {}) }, ...values.lineEntries.slice(1)] } as T;
+    ...(amount ? { grossReceipt: Number(amount).toFixed(4) } : {}) }, ...lineEntries.slice(1)] } as T;
 }

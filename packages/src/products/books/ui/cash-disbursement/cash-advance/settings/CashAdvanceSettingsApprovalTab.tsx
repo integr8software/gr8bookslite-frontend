@@ -61,7 +61,7 @@ export function CashAdvanceSettingsApprovalTab({ settings, update }: Props) {
             onChange={(value) => update("overdueAlertsEnabled", value)}
           />
         </div>
-        <p className="mt-2 text-xs text-darknavy/60">Email and app delivery are future behavior. These settings do not send notifications yet.</p>
+        <p className="mt-2 text-xs text-darknavy/60">In-app notifications are sent once per Cash Advance by a daily check at 8:00 AM (Manila). Reminders go to the requester; overdue alerts go to the Cash Advance approvers. Email delivery is not available yet.</p>
       </div>
     </>
   );

@@ -13,9 +13,14 @@ import { createRequestForPaymentVoucherQuery } from "@gr8books/frontend/products
 import { createRequestForPaymentAssistantDisbursementTypeOptions } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentAssistantPrefillData";
 import { fetchDisbursementTypeLookupOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeLookupApi";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptAssistant } from "@gr8books/frontend/products/books/data/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptAssistantData";
+import { CollectionReceiptAssistant } from "@gr8books/frontend/products/books/data/cash-receipt/collection-receipt/CollectionReceiptAssistantData";
+import { OfficialReceiptAssistant } from "@gr8books/frontend/products/books/data/cash-receipt/official-receipt/OfficialReceiptAssistantData";
+import { ProvisionalReceiptAssistant } from "@gr8books/frontend/products/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptAssistantData";
+import { fetchProvisionalReceipts, mapApiProvisionalReceipt } from "@gr8books/frontend/products/books/services/cash-receipt/provisional-receipt/ProvisionalReceiptApi";
+import { ProvisionalReceiptQueryKeys } from "@gr8books/frontend/products/books/services/cash-receipt/provisional-receipt/ProvisionalReceiptQueryKeys";
+import type { CashReceiptAssistantConfig } from "@gr8books/frontend/products/books/types/cash-receipt/CashReceiptAssistantTypes";
+import type { ProvisionalReceiptRecord } from "@gr8books/frontend/products/books/types/cash-receipt/provisional-receipt/ProvisionalReceiptTypes";
 import {
   fetchCashAdvanceCopyFromCandidates,
   fetchCashAdvanceSettlementCandidates,
@@ -253,11 +258,18 @@ import type {
   ProjectMaintenanceLookupOption,
 } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import {
+  describeCashAdvanceSettings,
+  parseCashAdvanceSettingsIntent,
+  type CashAdvanceAssistantSettingsTopic,
+} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAssistantSettingsData";
+import { describeCashAdvanceProcess, parseCashAdvanceProcessIntent } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAssistantProcessData";
+import { CashAdvanceSettingsPermissionCode } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceSettingsConstants";
+import { fetchCashAdvanceSettingsLayers } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettingsApi";
+import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
 
 const QuickStartChoices: AiAssistantSuggestedChoice[] = [
-  { label: "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA Settlement / Petty Cash / Revolving Fund Process", value: "prepare_purchase_documents", document: "choose_purchase_document" },
-  { label: "Open Purchase Request", value: "Open Purchase Request" },
-  { label: "Open Disbursement Voucher", value: "Open Disbursement Voucher" },
+  { label: "List of Transactions", value: "prepare_purchase_documents", document: "choose_purchase_document" },
 ];
 
 const GuidedDocuments = {
@@ -271,7 +283,10 @@ const GuidedDocuments = {
   CashAdvanceSettlement: "cash_advance_settlement",
   RequestForPayment: "request_for_payment",
   JournalVoucher: "journal_voucher",
-  CashReceipt: "cash_receipt",
+  AcknowledgementReceipt: AcknowledgementReceiptAssistant.document,
+  CollectionReceipt: CollectionReceiptAssistant.document,
+  OfficialReceipt: OfficialReceiptAssistant.document,
+  ProvisionalReceipt: ProvisionalReceiptAssistant.document,
   PettyCashVoucher: "petty_cash_voucher",
   PettyCashReplenishment: "petty_cash_replenishment",
   PettyCashFundStatus: "petty_cash_fund_status",
@@ -280,6 +295,33 @@ const GuidedDocuments = {
   RevolvingFundProcess: "revolving_fund_process",
 } as const;
 
+// Variants (settlement type, receipt type, fund steps) are asked after the click, so labels stay module names only.
+const TransactionGroupChoices: Record<string, AiAssistantSuggestedChoice[]> = {
+  cash_advance_group: [
+    { label: "Cash Advance", value: "prepare_cash_advance", document: GuidedDocuments.CashAdvance },
+    { label: "Cash Advance Settlement", value: "prepare_cash_advance_settlement", document: GuidedDocuments.CashAdvanceSettlement },
+    // A direct reply, not a guided flow: handled in selectSuggestedChoice before startGuidedSession.
+    { label: "Cash Advance Process", value: "check_cash_advance_process", document: "cash_advance_process" },
+  ],
+  petty_cash_group: [
+    { label: "Petty Cash Voucher", value: "prepare_petty_cash_voucher", document: GuidedDocuments.PettyCashVoucher },
+    { label: "Petty Cash Replenishment", value: "prepare_petty_cash_replenishment", document: GuidedDocuments.PettyCashReplenishment },
+    { label: "Petty Cash Process", value: "check_petty_cash_fund", document: GuidedDocuments.PettyCashFundStatus },
+  ],
+  // Each receipt is its own module (products/books/data/cash-receipt/<receipt>/*AssistantData.ts).
+  cash_receipt_group: [
+    { label: "Acknowledgement Receipt", value: "prepare_acknowledgement_receipt", document: GuidedDocuments.AcknowledgementReceipt },
+    { label: "Collection Receipt", value: "prepare_collection_receipt", document: GuidedDocuments.CollectionReceipt },
+    { label: "Official Receipt", value: "prepare_official_receipt", document: GuidedDocuments.OfficialReceipt },
+    { label: "Provisional Receipt", value: "prepare_provisional_receipt", document: GuidedDocuments.ProvisionalReceipt },
+  ],
+  revolving_fund_group: [
+    { label: "Revolving Fund", value: "prepare_revolving_fund", document: GuidedDocuments.RevolvingFund },
+    { label: "Revolving Fund Replenishment", value: "prepare_revolving_fund_replenishment", document: GuidedDocuments.RevolvingFundReplenishment },
+    { label: "Revolving Fund Process", value: "check_revolving_fund", document: GuidedDocuments.RevolvingFundProcess },
+  ],
+};
+
 const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
   { label: "Purchase Request", value: "prepare_purchase_request", document: GuidedDocuments.PurchaseRequest },
   { label: "Purchase Order", value: "prepare_purchase_order", document: GuidedDocuments.PurchaseOrder },
@@ -287,29 +329,12 @@ const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
   { label: "Disbursement Voucher", value: "prepare_disbursement_voucher", document: GuidedDocuments.DisbursementVoucher },
   { label: "Purchase Journal", value: "prepare_purchase_journal", document: GuidedDocuments.PurchaseJournal },
   { label: "Cash Voucher", value: "prepare_cash_voucher", document: GuidedDocuments.CashVoucher },
-  { label: "Cash Advance", value: "prepare_cash_advance", document: GuidedDocuments.CashAdvance },
-  {
-    label: "Cash Advance Settlement (Exact / Return Fund / Reimbursement)",
-    value: "prepare_cash_advance_settlement",
-    document: GuidedDocuments.CashAdvanceSettlement,
-  },
+  { label: "Cash Advance", value: "cash_advance_group", document: "choose_purchase_document" },
   { label: "Request for Payment", value: "prepare_request_for_payment", document: GuidedDocuments.RequestForPayment },
   { label: "Journal Voucher", value: "prepare_journal_voucher", document: GuidedDocuments.JournalVoucher },
-  { label: "Cash Receipt (AR / CR / OR)", value: "prepare_cash_receipt", document: GuidedDocuments.CashReceipt },
-  { label: "Petty Cash Voucher", value: "prepare_petty_cash_voucher", document: GuidedDocuments.PettyCashVoucher },
-  { label: "Petty Cash Replenishment", value: "prepare_petty_cash_replenishment", document: GuidedDocuments.PettyCashReplenishment },
-  {
-    label: "Petty Cash Process (Fund / Spend / Replenish / Pay / Count / Close)",
-    value: "check_petty_cash_fund",
-    document: GuidedDocuments.PettyCashFundStatus,
-  },
-  { label: "Revolving Fund", value: "prepare_revolving_fund", document: GuidedDocuments.RevolvingFund },
-  { label: "Revolving Fund Replenishment", value: "prepare_revolving_fund_replenishment", document: GuidedDocuments.RevolvingFundReplenishment },
-  {
-    label: "Revolving Fund Process (Fund / Spend / Replenish / Pay / Count / Close)",
-    value: "check_revolving_fund",
-    document: GuidedDocuments.RevolvingFundProcess,
-  },
+  { label: "Cash Receipt", value: "cash_receipt_group", document: "choose_purchase_document" },
+  { label: "Petty Cash", value: "petty_cash_group", document: "choose_purchase_document" },
+  { label: "Revolving Fund", value: "revolving_fund_group", document: "choose_purchase_document" },
 ];
 
 const GuidedSteps = {
@@ -352,9 +377,12 @@ const GuidedSteps = {
   CashAdvanceConfirm: "cash_advance_confirm",
   JvSourceChoice: "jv_source_choice",
   SelectJvSourceVoucher: "select_jv_source_voucher",
-  CrType: "cr_type",
   CrSourceChoice: "cr_source_choice",
   SelectJvSettlement: "select_jv_settlement",
+  SelectReceiptDraft: "select_receipt_draft",
+  ReceiptAmount: "receipt_amount",
+  ReceiptPurpose: "receipt_purpose",
+  ReceiptConfirm: "receipt_confirm",
   SelectPcFund: "select_pc_fund",
   PcvAmount: "pcv_amount",
   PcvPurpose: "pcv_purpose",
@@ -404,7 +432,9 @@ type GuidedFlow = {
   cashAdvancePaymentMethod?: string;
   amount?: number;
   purpose?: string;
-  receiptType?: GuidedReceiptType;
+  /** Receipt update: the Draft receipt the chat prefills changes into. Customer, amount and purpose left unset keep their values. */
+  receiptRecordId?: string;
+  receiptRecordNo?: string;
   /** Liquidation JV source: a posted Cash Voucher or Disbursement Voucher release. */
   jvSourceKind?: "CV" | "DV";
   /** CA settlement: the chosen Cash Advance, where it stands, and the next steps the chat can open. */
@@ -428,6 +458,7 @@ export function useAiAssistantChat() {
   const pathname = usePathname();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const savedScrollTopRef = useRef(0);
@@ -513,20 +544,26 @@ export function useAiAssistantChat() {
   const isResponsibilityCenterPickerActive = guidedFlow?.step === GuidedSteps.ResponsibilityCenter;
   // The CA's Advance Recipient uses the payee picker, limited to employees.
   const isDvPartyPickerActive =
-    (isDvLikeDocument(guidedFlow?.document) || guidedFlow?.document === GuidedDocuments.CashAdvance) && guidedFlow?.step === GuidedSteps.DvPayee;
-  const payeePartyType = guidedFlow?.document === GuidedDocuments.CashAdvance ? "EMPLOYEE" : "ALL";
+    (isDvLikeDocument(guidedFlow?.document) || guidedFlow?.document === GuidedDocuments.CashAdvance || isCashReceiptDocument(guidedFlow?.document)) &&
+    guidedFlow?.step === GuidedSteps.DvPayee;
+  // A receipt's customer uses the same picker, limited to customers.
+  const payeePartyType =
+    guidedFlow?.document === GuidedDocuments.CashAdvance ? "EMPLOYEE" : isCashReceiptDocument(guidedFlow?.document) ? "CUSTOMER" : "ALL";
   const isCaTypePickerActive = guidedFlow?.document === GuidedDocuments.CashAdvance && guidedFlow.step === GuidedSteps.CaType;
   const isCashAdvanceSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectCashAdvance;
   // A liquidation JV's settlement: a reimbursement for a DV/CV, or a refund (return fund) for a receipt.
   const isJvSettlementPickerActive = guidedFlow?.step === GuidedSteps.SelectJvSettlement;
-  const jvSettlementPurpose = guidedFlow?.document === GuidedDocuments.CashReceipt ? "REFUND" : "REIMBURSEMENT";
+  const settlementReceipt = getCashReceiptAssistant(guidedFlow?.document);
+  const jvSettlementPurpose = settlementReceipt ? "REFUND" : "REIMBURSEMENT";
+  // PVR never copies a CA return (its config has no JV step).
   const jvSettlementDocumentType =
-    guidedFlow?.document === GuidedDocuments.CashReceipt
-      ? guidedFlow.receiptType ?? "OR"
+    settlementReceipt && settlementReceipt.code !== "PVR"
+      ? settlementReceipt.code
       : guidedFlow?.document === GuidedDocuments.CashVoucher
       ? "CV"
       : "DV";
   const isJvSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectJvSourceVoucher;
+  const isReceiptDraftPickerActive = guidedFlow?.step === GuidedSteps.SelectReceiptDraft;
   const jvSourceKind = guidedFlow?.jvSourceKind ?? "CV";
   const isCaSettlementPickerActive = guidedFlow?.step === GuidedSteps.SelectCaToSettle;
   const isPcFundPickerActive = guidedFlow?.step === GuidedSteps.SelectPcFund;
@@ -650,6 +687,18 @@ export function useAiAssistantChat() {
     queryFn: () => fetchCashAdvanceSettlementCandidates(jvSettlementPurpose, activeBranchId, jvSettlementDocumentType),
     enabled: isJvSettlementPickerActive && activeCompanyId !== null && activeBranchId !== null,
     staleTime: 30_000,
+    retry: false,
+  });
+  // Draft Provisional Receipts: the only status the backend lets the user edit.
+  const receiptDraftsQuery = useQuery({
+    queryKey: [...ProvisionalReceiptQueryKeys.all, "ai-assistant-drafts", activeCompanyId, activeBranchId, sourceSearchText.trim()],
+    queryFn: async () =>
+      (
+        await fetchProvisionalReceipts({ status: "Draft", branchUnitId: activeBranchId, limit: 50, search: sourceSearchText.trim() || undefined })
+      ).receipts.map(mapApiProvisionalReceipt),
+    enabled: isReceiptDraftPickerActive && activeCompanyId !== null,
+    // A Draft saved or submitted from the form the chat opened must not be offered again.
+    staleTime: 0,
     retry: false,
   });
   // Posted Cash Vouchers a Journal Voucher can still copy (same availability rule as the JV's Copy From).
@@ -1035,8 +1084,14 @@ export function useAiAssistantChat() {
         .map(createJvSettlementChoice);
     }
 
+    if (isReceiptDraftPickerActive) {
+      return (receiptDraftsQuery.data ?? []).slice(0, 4).map(createReceiptDraftChoice);
+    }
+
     return [];
   }, [
+    isReceiptDraftPickerActive,
+    receiptDraftsQuery.data,
     isJvSettlementPickerActive,
     jvSettlementCandidatesQuery.data,
     isApvSourcePickerActive,
@@ -1191,6 +1246,8 @@ export function useAiAssistantChat() {
   const guidedLookupSearchPlaceholder = isDvPartyPickerActive
     ? payeePartyType === "EMPLOYEE"
       ? "Search employees by name or code"
+      : payeePartyType === "CUSTOMER"
+      ? "Search customers by name or code"
       : "Search Parties by name or code"
     : isCaTypePickerActive
       ? "Search Cash Advance Types"
@@ -1643,6 +1700,65 @@ export function useAiAssistantChat() {
     return true;
   }
 
+  /** Direct read-only reply with link choices; the chat never stays in a guided flow for these. */
+  async function replyWithCashAdvanceData(
+    userLabel: string,
+    load: () => Promise<{ message: string; choices: AiAssistantSuggestedChoice[] }>,
+    fallbackError: string,
+  ) {
+    setMessages((current) => [...current, { role: "user", content: userLabel }]);
+    setSuggestedChoices([]);
+    setInput("");
+    setIsSending(true);
+    const chatSession = chatSessionRef.current;
+    try {
+      const reply = await load();
+      if (chatSession !== chatSessionRef.current) return;
+      setMessages((current) => [...current, { role: "assistant", content: reply.message }]);
+      setSuggestedChoices(reply.choices.length ? reply.choices : QuickStartChoices);
+    } catch (error) {
+      if (chatSession !== chatSessionRef.current) return;
+      setMessages((current) => [...current, { role: "assistant", content: getApiErrorMessage(error, fallbackError) }]);
+      setSuggestedChoices(QuickStartChoices);
+    } finally {
+      if (chatSession === chatSessionRef.current) setIsSending(false);
+    }
+  }
+
+  /** Text intent only (never a menu choice), for users who can manage Cash Advance Settings. */
+  async function showCashAdvanceSettings(userLabel: string, topic: CashAdvanceAssistantSettingsTopic | null) {
+    const permissions = GetAuthProfileAccess(authProfileQuery.data)?.permissions;
+    if (!canCreateChartAccount && !hasAssistantModulePermission(permissions, CashAdvanceSettingsPermissionCode, "update")) {
+      setMessages((current) => [
+        ...current,
+        { role: "user", content: userLabel },
+        { role: "assistant", content: "You do not have permission to view Cash Advance Settings." },
+      ]);
+      setSuggestedChoices(QuickStartChoices);
+      setInput("");
+      return;
+    }
+    await replyWithCashAdvanceData(
+      userLabel,
+      async () => describeCashAdvanceSettings(await fetchCashAdvanceSettingsLayers(activeBranchId), topic, activeBranchName ? `branch ${activeBranchName}` : "the company"),
+      "Unable to load Cash Advance Settings.",
+    );
+  }
+
+  async function showCashAdvanceProcess(userLabel: string) {
+    const permissions = GetAuthProfileAccess(authProfileQuery.data)?.permissions;
+    const can = (moduleCode: string) => canCreateChartAccount || hasAssistantModulePermission(permissions, moduleCode, "create");
+    await replyWithCashAdvanceData(
+      userLabel,
+      async () =>
+        describeCashAdvanceProcess((await fetchModuleSettings(activeBranchId)).cashAdvance, {
+          canCreateCashAdvance: can("CA"),
+          canSettle: can("OR") || can("CR") || can("AR") || can("CV") || can("DV"),
+        }),
+      "Unable to load the Cash Advance Process.",
+    );
+  }
+
   async function submitMessageText(message: string) {
     const nextInput = message.trim();
 
@@ -1652,6 +1768,18 @@ export function useAiAssistantChat() {
 
     if (!guidedFlow && applyPreferenceIntent(nextInput)) {
       return;
+    }
+
+    if (!guidedFlow) {
+      const settingsIntent = parseCashAdvanceSettingsIntent(nextInput);
+      if (settingsIntent) {
+        void showCashAdvanceSettings(nextInput, settingsIntent.topic);
+        return;
+      }
+      if (parseCashAdvanceProcessIntent(nextInput)) {
+        void showCashAdvanceProcess(nextInput);
+        return;
+      }
     }
 
     if (!guidedFlow) {
@@ -1714,13 +1842,29 @@ export function useAiAssistantChat() {
   }
 
   function selectSuggestedChoice(choice: AiAssistantSuggestedChoice) {
+    if (choice.href) {
+      router.push(choice.href);
+      return;
+    }
+
+    if (choice.document === "cash_advance_process") {
+      void showCashAdvanceProcess(choice.label);
+      return;
+    }
+
     if (choice.document === "choose_purchase_document") {
+      const groupChoices = TransactionGroupChoices[choice.value];
       setMessages((current) => [
         ...current,
         { role: "user", content: choice.label },
-        { role: "assistant", content: "Which draft should I prepare?" },
+        {
+          role: "assistant",
+          content: groupChoices
+            ? `Which ${choice.label} transaction would you like to prepare?`
+            : "Which transaction would you like to prepare?",
+        },
       ]);
-      setSuggestedChoices(PurchaseDocumentChoices);
+      setSuggestedChoices(groupChoices ?? PurchaseDocumentChoices);
       return;
     }
 
@@ -1751,7 +1895,7 @@ export function useAiAssistantChat() {
       { role: "user", content: "Go back" },
       {
         role: "assistant",
-        content: previousFlow ? getGuidedQuestion(previousFlow).message : "Which draft should I prepare?",
+        content: previousFlow ? getGuidedQuestion(previousFlow).message : "Which transaction would you like to prepare?",
       },
     ]);
 
@@ -1779,7 +1923,8 @@ export function useAiAssistantChat() {
       previousFlow.step === GuidedSteps.SelectPcFund ||
       previousFlow.step === GuidedSteps.SelectPcvForPcr ||
       previousFlow.step === GuidedSteps.SelectJvSourceVoucher ||
-      previousFlow.step === GuidedSteps.SelectJvSettlement
+      previousFlow.step === GuidedSteps.SelectJvSettlement ||
+      previousFlow.step === GuidedSteps.SelectReceiptDraft
     ) {
       setSourceSearchText("");
     }
@@ -1804,8 +1949,8 @@ export function useAiAssistantChat() {
               ? { document, step: GuidedSteps.DvPayee }
               : document === GuidedDocuments.JournalVoucher
                 ? { document, step: GuidedSteps.JvSourceChoice }
-                : document === GuidedDocuments.CashReceipt
-                  ? { document, step: GuidedSteps.CrType }
+                : isCashReceiptDocument(document)
+                  ? { document, step: GuidedSteps.CrSourceChoice }
                   : document === GuidedDocuments.CashAdvanceSettlement
                   ? { document, step: GuidedSteps.SelectCaToSettle }
                   : document === GuidedDocuments.PettyCashReplenishment || document === GuidedDocuments.RevolvingFundReplenishment
@@ -1929,8 +2074,8 @@ export function useAiAssistantChat() {
       return;
     }
 
-    if (activeFlow.document === GuidedDocuments.CashReceipt) {
-      handleCashReceiptGuidedResponse(activeFlow, normalized, appendAssistant);
+    if (isCashReceiptDocument(activeFlow.document)) {
+      handleCashReceiptGuidedResponse(activeFlow, value, normalized, matchingSource, matchingParty, appendAssistant);
       return;
     }
 
@@ -3164,30 +3309,117 @@ export function useAiAssistantChat() {
     router.push(`${process === RevolvingFundProcess ? RevolvingFundAddLink : PettyCashVoucherAddLink}?assistant=1&assistantRequest=${Date.now()}`);
   }
 
-  /** AR/CR/OR: pick the receipt type, then copy a JV's Cash Advance refund or start blank. */
+  /**
+   * AR, CR, OR and PVR, one module each (its config says what it offers): enter the customer, amount and purpose,
+   * copy a liquidation JV's Cash Advance return, start blank, or (PVR) prefill changes into a Draft.
+   */
   function handleCashReceiptGuidedResponse(
     flow: GuidedFlow,
+    value: string,
     normalized: string,
+    source: GuidedSourceRecord | undefined,
+    selectedParty: GuidedParty | undefined,
     appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
   ) {
+    const receipt = getCashReceiptAssistant(flow.document);
+    if (!receipt) return;
+    const typed = value.trim();
+    const isUpdate = Boolean(flow.receiptRecordId);
     let nextFlow: GuidedFlow;
-    if (flow.step === GuidedSteps.CrType) {
-      const receiptType = GuidedReceiptTypes.find((type) => normalized === `__receipt_${type.toLowerCase()}__`);
-      if (!receiptType) {
-        appendAssistant("Choose the receipt type: Acknowledgement Receipt, Collection Receipt or Official Receipt.", getGuidedQuestion(flow).choices);
+
+    switch (flow.step) {
+      case GuidedSteps.CrSourceChoice:
+        if (normalized === "__receipt_details__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { document: flow.document, step: GuidedSteps.DvPayee };
+          break;
+        }
+        if (normalized === "__blank_receipt__") {
+          openCashReceipt(flow, null, appendAssistant);
+          return;
+        }
+        if (normalized === "__choose_jv__" && receipt.canCopyCashAdvanceRefund) {
+          setSourceSearchText("");
+          nextFlow = { document: flow.document, step: GuidedSteps.SelectJvSettlement };
+          break;
+        }
+        if (normalized === "__update_draft__" && receipt.canUpdateDraft) {
+          setSourceSearchText("");
+          nextFlow = { document: flow.document, step: GuidedSteps.SelectReceiptDraft };
+          break;
+        }
+        appendAssistant(`Choose how to start the ${receipt.label}.`, getGuidedQuestion(flow).choices);
         return;
+      case GuidedSteps.SelectReceiptDraft:
+        if (source?.kind !== receipt.document) {
+          appendAssistant(`Choose a Draft ${receipt.label} from the results. Search by number or customer.`, getGuidedQuestion(flow).choices);
+          return;
+        }
+        setSourceSearchText("");
+        setGuidedLookupSearchText("");
+        nextFlow = { document: flow.document, step: GuidedSteps.DvPayee, receiptRecordId: source.id, receiptRecordNo: source.transactionNo };
+        break;
+      case GuidedSteps.DvPayee: {
+        if (isUpdate && normalized === "__keep_current__") {
+          setGuidedLookupSearchText("");
+          nextFlow = { ...flow, partyId: undefined, partyCode: undefined, partyName: undefined, step: GuidedSteps.ReceiptAmount };
+          break;
+        }
+        if (!selectedParty) {
+          if (typed && !typed.startsWith("__")) {
+            openMissingPartyForm(typed);
+            appendAssistant(`“${typed}” isn’t an active customer yet. Fill in the form below to add it to Party Management.`);
+            return;
+          }
+          appendAssistant("Choose an active customer from the suggestions. Search by name or code.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedLookupSearchText("");
+        nextFlow = { ...flow, partyId: selectedParty.id, partyCode: selectedParty.code, partyName: selectedParty.name, step: GuidedSteps.ReceiptAmount };
+        break;
       }
-      nextFlow = { ...flow, receiptType, step: GuidedSteps.CrSourceChoice };
-    } else if (normalized === "__blank_receipt__") {
-      openCashReceipt(flow, null, appendAssistant);
-      return;
-    } else if (normalized === "__choose_jv__") {
-      setSourceSearchText("");
-      nextFlow = { ...flow, step: GuidedSteps.SelectJvSettlement };
-    } else {
-      appendAssistant("Copy from a Journal Voucher with a Cash Advance return, or start a blank receipt.", getGuidedQuestion(flow).choices);
-      return;
+      case GuidedSteps.ReceiptAmount: {
+        if (isUpdate && normalized === "__keep_current__") {
+          nextFlow = { ...flow, amount: undefined, step: GuidedSteps.ReceiptPurpose };
+          break;
+        }
+        const amount = parseAssistantAmount(typed);
+        if (amount === null) {
+          appendAssistant("Type an amount greater than zero, for example 2500 or 2,500.50.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        nextFlow = { ...flow, amount, step: GuidedSteps.ReceiptPurpose };
+        break;
+      }
+      case GuidedSteps.ReceiptPurpose: {
+        const isSkip = normalized === "__skip_purpose__" || normalized === "skip";
+        if (!isSkip && (!typed || typed.startsWith("__"))) {
+          appendAssistant(`Type what the payment is for, or ${isUpdate ? "keep the current purpose" : "skip it"}.`, getGuidedQuestion(flow).choices);
+          return;
+        }
+        nextFlow = { ...flow, purpose: isSkip ? undefined : typed.slice(0, 500), step: GuidedSteps.ReceiptConfirm };
+        break;
+      }
+      case GuidedSteps.ReceiptConfirm:
+        if (normalized === "__prepare__") {
+          openCashReceiptDetails(flow, receipt, appendAssistant);
+          return;
+        }
+        if (normalized === "__restart__") {
+          startGuidedSession(flow.document, `Start a new ${receipt.label}`);
+          return;
+        }
+        if (normalized !== "__cancel__") {
+          appendAssistant("Choose whether to open the form, start over, or cancel.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedFlow(null);
+        appendAssistant("Canceled. You can start another draft or ask me a question.", QuickStartChoices);
+        return;
+      default:
+        return;
     }
+
     const nextPrompt = getGuidedQuestion(nextFlow);
     setGuidedFlow(nextFlow);
     appendAssistant(nextPrompt.message, nextPrompt.choices);
@@ -3199,8 +3431,9 @@ export function useAiAssistantChat() {
     source: CashAdvanceSettlementCandidate | null,
     appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
   ) {
-    const receiptType = flow.receiptType ?? "OR";
-    const label = GuidedReceiptLabels[receiptType];
+    const receipt = getCashReceiptAssistant(flow.document);
+    if (!receipt) return;
+    const label = receipt.label;
     const query = source ? `?${new URLSearchParams({ sourceCaNo: source.transactionNo, settlement: "refund" })}` : "";
     setGuidedFlow(null);
     appendAssistant(
@@ -3209,7 +3442,31 @@ export function useAiAssistantChat() {
         : `I’ll open a blank ${label}. Fill in the details in the form before saving.`,
     );
     window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
-    router.push(`${GuidedReceiptHrefs[receiptType]}/add${query}`);
+    router.push(`${receipt.href}/add${query}`);
+  }
+
+  /** Hands the chat's customer, amount and purpose to the receipt form: a new receipt's add page, or a Draft's edit page. */
+  function openCashReceiptDetails(
+    flow: GuidedFlow,
+    receipt: CashReceiptAssistantConfig,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    SaveAiAssistantTransactionPrefill(receipt.code, {
+      partyName: flow.partyName,
+      partyCode: flow.partyCode,
+      amount: flow.amount,
+      purpose: flow.purpose,
+      recordId: flow.receiptRecordId,
+    });
+    setGuidedFlow(null);
+    appendAssistant(
+      flow.receiptRecordId
+        ? `I’ll open ${flow.receiptRecordNo} with your changes. Review them in the form, then save.`
+        : `I’ll open the ${receipt.label} form with these details. Check the payment details and the line, then save.`,
+    );
+    window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+    const query = new URLSearchParams({ assistant: "1", assistantRequest: String(Date.now()) });
+    router.push(`${receipt.href}/${flow.receiptRecordId ? `edit/${flow.receiptRecordId}` : "add"}?${query.toString()}`);
   }
 
   /** A liquidation JV's settlement: the DV/CV copies the reimbursement, a receipt copies the refund. */
@@ -3219,7 +3476,8 @@ export function useAiAssistantChat() {
     source: GuidedSourceRecord | undefined,
     appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
   ) {
-    const isReceipt = flow.document === GuidedDocuments.CashReceipt;
+    const receipt = getCashReceiptAssistant(flow.document);
+    const isReceipt = Boolean(receipt);
     if (normalized === "__blank_receipt__" && isReceipt) {
       openCashReceipt(flow, null, appendAssistant);
       return;
@@ -3236,7 +3494,7 @@ export function useAiAssistantChat() {
       source?.kind === GuidedDocuments.JournalVoucher ? jvSettlementCandidatesQuery.data?.find((item) => item.id === source.id) : undefined;
     if (!candidate) {
       appendAssistant(
-        `Choose a Cash Advance from the results, or start a blank ${isReceipt ? GuidedReceiptLabels[flow.receiptType ?? "OR"] : getGuidedDocumentLabel(flow.document)}.`,
+        `Choose a Cash Advance from the results, or start a blank ${receipt ? receipt.label : getGuidedDocumentLabel(flow.document)}.`,
         getGuidedQuestion(flow).choices,
       );
       return;
@@ -3556,11 +3814,12 @@ export function useAiAssistantChat() {
     // A Cash Advance recipient defaults to an individual Employee, with the typed name split into
     // first and last name; the user can still change both. Other drafts default to a vendor company.
     const isEmployee = guidedFlow?.document === GuidedDocuments.CashAdvance;
+    const isCustomer = isCashReceiptDocument(guidedFlow?.document);
     const nameParts = name.trim().split(/\s+/).filter(Boolean);
     setMissingPartyName(name);
     setMissingPartyCode(partyCodeAutoGenerated ? partyCodePreview : "");
     setMissingPartyClassification(isEmployee ? "Individual" : "Non-Individual");
-    setMissingPartyType(isEmployee ? "Employee" : "Vendor");
+    setMissingPartyType(isEmployee ? "Employee" : isCustomer ? "Customer" : "Vendor");
     setMissingPartyEmployeePayableChoice(undefined);
     setMissingPartyFirstName(isEmployee ? (nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : (nameParts[0] ?? "")) : "");
     setMissingPartyLastName(isEmployee && nameParts.length > 1 ? nameParts[nameParts.length - 1] : "");
@@ -3938,7 +4197,8 @@ export function useAiAssistantChat() {
       if (!activeFlow) return;
 
       const isDvPayee =
-        (isDvLikeDocument(activeFlow.document) || activeFlow.document === GuidedDocuments.CashAdvance) && activeFlow.step === GuidedSteps.DvPayee;
+        (isDvLikeDocument(activeFlow.document) || activeFlow.document === GuidedDocuments.CashAdvance || isCashReceiptDocument(activeFlow.document)) &&
+        activeFlow.step === GuidedSteps.DvPayee;
       const nextFlow: GuidedFlow = isDvPayee
         ? {
             ...activeFlow,
@@ -4059,8 +4319,10 @@ export function useAiAssistantChat() {
             ? "Or type your own project..."
             : isResponsibilityCenterPickerActive
               ? "Search or type a Responsibility Center..."
-            : guidedFlow?.step === GuidedSteps.CaAmount
+            : guidedFlow?.step === GuidedSteps.CaAmount || guidedFlow?.step === GuidedSteps.ReceiptAmount
               ? "Type the amount, for example 2500..."
+            : guidedFlow?.step === GuidedSteps.ReceiptPurpose
+              ? "Type what the payment is for..."
             : guidedFlow?.step === GuidedSteps.CaPurpose
               ? "Type the purpose of the advance..."
             : guidedFlow?.step === GuidedSteps.ProjectCustom
@@ -4269,7 +4531,8 @@ export function useAiAssistantChat() {
       isPcFundPickerActive ||
       isPcvForPcrPickerActive ||
       isJvSourcePickerActive ||
-      isJvSettlementPickerActive,
+      isJvSettlementPickerActive ||
+      isReceiptDraftPickerActive,
     sourcePickerChoices,
     sourcePickerSearchText: sourceSearchText,
     sourcePickerSearchPlaceholder: isPurchaseRequestSourcePickerActive
@@ -4290,6 +4553,8 @@ export function useAiAssistantChat() {
       ? `Search posted ${jvSourceKind}s by voucher number or payee`
       : isJvSettlementPickerActive
       ? "Search by CA number, JV number or employee"
+      : isReceiptDraftPickerActive
+      ? "Search Draft receipts by number or customer"
       : "Search APVs by voucher number or supplier",
     sourcePickerLoading: isPurchaseRequestSourcePickerActive
       ? sourcePurchaseRequestsQuery.isLoading || sourcePurchaseOrdersQuery.isLoading
@@ -4309,6 +4574,8 @@ export function useAiAssistantChat() {
       ? jvSourceVouchersQuery.isLoading
       : isJvSettlementPickerActive
       ? jvSettlementCandidatesQuery.isLoading
+      : isReceiptDraftPickerActive
+      ? receiptDraftsQuery.isLoading
       : isApvSourcePickerActive && sourceApvCandidatesQuery.isLoading,
     sourcePickerError: isPurchaseRequestSourcePickerActive
       ? Boolean(sourcePurchaseRequestsQuery.error)
@@ -4328,6 +4595,8 @@ export function useAiAssistantChat() {
       ? Boolean(jvSourceVouchersQuery.error)
       : isJvSettlementPickerActive
       ? Boolean(jvSettlementCandidatesQuery.error)
+      : isReceiptDraftPickerActive
+      ? Boolean(receiptDraftsQuery.error)
       : isApvSourcePickerActive && Boolean(sourceApvCandidatesQuery.error),
     sourcePickerCompanyUnavailable: activeCompanyId === null,
     sourcePickerNoMatches: !sourcePickerChoices.length,
@@ -4362,8 +4631,8 @@ function getGuidedQuestion(flow: GuidedFlow) {
       return {
         message: "Copy a closed Purchase Request into a Purchase Order, or start a blank Purchase Order?",
         choices: [
-          { label: "Copy from PR", value: "__choose_pr__" },
           { label: "Start blank PO", value: "__blank_po__" },
+          { label: "Copy from PR", value: "__choose_pr__" },
         ],
       };
     case GuidedSteps.SelectPurchaseRequest:
@@ -4509,8 +4778,8 @@ function getGuidedQuestion(flow: GuidedFlow) {
         message:
           "Choose a closed Purchase Order to prefill the APV with its supplier, expense lines, amounts, currency, terms, and references. Or start a blank APV and enter the expense lines here.",
         choices: [
-          { label: "Choose Purchase Order", value: "__choose_po__" },
           { label: "Start blank APV", value: "__blank_apv__" },
+          { label: "Copy from PO", value: "__choose_po__" },
         ],
       };
     case GuidedSteps.ApvLines:
@@ -4531,21 +4800,21 @@ function getGuidedQuestion(flow: GuidedFlow) {
             message:
               "Would you like to pay an approved Request for Payment, release an approved Cash Advance, reimburse an employee from a liquidation JV, or start a blank Cash Voucher?",
             choices: [
+              { label: "Start blank CV", value: "__blank_dv__" },
               { label: "Copy from Request for Payment", value: "__choose_rfp__" },
               { label: "Copy from Cash Advance", value: "__choose_ca__" },
               { label: "Copy from JV (CA reimbursement)", value: "__choose_jv__" },
-              { label: "Start blank CV", value: "__blank_dv__" },
             ],
           }
         : {
             message:
               "Would you like to prepare the DV from an Accounts Payable Voucher, pay an approved Request for Payment, release an approved Cash Advance, reimburse an employee from a liquidation JV, or start a blank Disbursement Voucher?",
             choices: [
+              { label: "Start blank DV", value: "__blank_dv__" },
               { label: "Copy from APV", value: "__choose_apv__" },
               { label: "Copy from Request for Payment", value: "__choose_rfp__" },
               { label: "Copy from Cash Advance", value: "__choose_ca__" },
               { label: "Copy from JV (CA reimbursement)", value: "__choose_jv__" },
-              { label: "Start blank DV", value: "__blank_dv__" },
             ],
           };
     case GuidedSteps.SelectRequestForPayment:
@@ -4558,39 +4827,78 @@ function getGuidedQuestion(flow: GuidedFlow) {
         message: `Choose an approved Cash Advance that still has an amount to release. I’ll copy its employee, advance account and amount into the ${getGuidedDocumentShortLabel(flow.document)}. Search by CA number or employee.`,
         choices: [{ label: `Start blank ${getGuidedDocumentShortLabel(flow.document)}`, value: "__blank_dv__" }],
       };
-    case GuidedSteps.CrType:
-      return {
-        message: "Which receipt would you like to prepare?",
-        choices: GuidedReceiptTypes.map((type) => ({ label: GuidedReceiptLabels[type], value: `__receipt_${type.toLowerCase()}__` })),
-      };
     case GuidedSteps.CrSourceChoice: {
-      const label = GuidedReceiptLabels[flow.receiptType ?? "OR"];
+      const receipt = getCashReceiptAssistant(flow.document);
+      if (!receipt) return { message: "Choose a receipt.", choices: [] };
       return {
-        message: `Would you like to copy the ${label} from a liquidation JV where the employee returns part of a Cash Advance, or start a blank ${label}?`,
+        message: receipt.canUpdateDraft
+          ? `Would you like to prepare a new ${receipt.label} or update one still in Draft? I’ll ask for the customer, amount and purpose, then open the form for you to check and save.`
+          : `How would you like to start the ${receipt.label}? I can ask for the customer, amount and purpose, copy it from a liquidation JV where the employee returns part of a Cash Advance, or open a blank form.`,
         choices: [
-          { label: "Copy from JV (CA return)", value: "__choose_jv__" },
-          { label: `Start blank ${flow.receiptType ?? "OR"}`, value: "__blank_receipt__" },
+          { label: receipt.canUpdateDraft ? `New ${receipt.label}` : "Enter customer and amount", value: "__receipt_details__" },
+          ...(receipt.canCopyCashAdvanceRefund ? [{ label: "Copy from JV (CA return)", value: "__choose_jv__" }] : []),
+          ...(receipt.canUpdateDraft ? [{ label: `Update a Draft ${receipt.code}`, value: "__update_draft__" }] : []),
+          { label: `Start blank ${receipt.code}`, value: "__blank_receipt__" },
         ],
       };
     }
-    case GuidedSteps.SelectJvSettlement:
-      return flow.document === GuidedDocuments.CashReceipt
+    case GuidedSteps.SelectJvSettlement: {
+      const receipt = getCashReceiptAssistant(flow.document);
+      return receipt
         ? {
-            message: `Choose the Cash Advance whose liquidation JV left an amount for the employee to return. I’ll open the ${GuidedReceiptLabels[flow.receiptType ?? "OR"]} with the refund copied. Search by CA number, JV number or employee.`,
-            choices: [{ label: `Start blank ${flow.receiptType ?? "OR"}`, value: "__blank_receipt__" }],
+            message: `Choose the Cash Advance whose liquidation JV left an amount for the employee to return. I’ll open the ${receipt.label} with the refund copied. Search by CA number, JV number or employee.`,
+            choices: [{ label: `Start blank ${receipt.code}`, value: "__blank_receipt__" }],
           }
         : {
             message: `Choose the Cash Advance whose liquidation JV left an amount to reimburse to the employee. I’ll open the ${getGuidedDocumentShortLabel(flow.document)} with the reimbursement copied. Search by CA number, JV number or employee.`,
             choices: [{ label: `Start blank ${getGuidedDocumentShortLabel(flow.document)}`, value: "__blank_dv__" }],
           };
+    }
+    case GuidedSteps.SelectReceiptDraft:
+      return {
+        message: `Which Draft ${getGuidedDocumentLabel(flow.document)} should I update? Only Draft receipts can be edited. Search by number or customer.`,
+        choices: [],
+      };
+    case GuidedSteps.ReceiptAmount:
+      return flow.receiptRecordId
+        ? {
+            message: `What is the new amount for ${flow.receiptRecordNo}? Type it, or keep the current amount.`,
+            choices: [{ label: "Keep current amount", value: "__keep_current__" }],
+          }
+        : { message: "How much was received? Type the amount.", choices: [] };
+    case GuidedSteps.ReceiptPurpose:
+      return flow.receiptRecordId
+        ? {
+            message: "What is the payment for? Type the new purpose, or keep the current one.",
+            choices: [{ label: "Keep current purpose", value: "__skip_purpose__" }],
+          }
+        : {
+            message: "What is the payment for? Type a short purpose for the remarks and the line’s particulars, or skip it and fill it in on the form.",
+            choices: [{ label: "Skip purpose", value: "__skip_purpose__" }],
+          };
+    case GuidedSteps.ReceiptConfirm: {
+      const label = getGuidedDocumentLabel(flow.document);
+      return {
+        message: formatAssistantGuidedSummary({
+          heading: flow.receiptRecordId ? `Here are the changes to ${flow.receiptRecordNo}:` : `Here’s your ${label}:`,
+          details: [
+            ["Customer", flow.partyName],
+            ["Amount", flow.amount ? formatCurrency(flow.amount) : undefined],
+            ["Purpose", flow.purpose],
+          ],
+          question: flow.receiptRecordId ? `Should I open ${flow.receiptRecordNo} with these changes?` : `Should I open the ${label} form?`,
+        }),
+        choices: getConfirmChoices(),
+      };
+    }
     case GuidedSteps.JvSourceChoice:
       return {
         message:
           "Would you like to copy the Journal Voucher from a posted Cash Voucher or Disbursement Voucher (for example to liquidate a Cash Advance release), or start a blank Journal Voucher?",
         choices: [
+          { label: "Start blank JV", value: "__blank_jv__" },
           { label: "Copy from Cash Voucher", value: "__choose_cv__" },
           { label: "Copy from Disbursement Voucher", value: "__choose_dv__" },
-          { label: "Start blank JV", value: "__blank_jv__" },
         ],
       };
     case GuidedSteps.SelectJvSourceVoucher:
@@ -4699,6 +5007,17 @@ function getGuidedQuestion(flow: GuidedFlow) {
         choices: [{ label: "Start blank DV", value: "__blank_dv__" }],
       };
     case GuidedSteps.DvPayee:
+      if (isCashReceiptDocument(flow.document)) {
+        return flow.receiptRecordId
+          ? {
+              message: `Who is the customer on ${flow.receiptRecordNo}? Choose a different active customer, or keep the current one.`,
+              choices: [{ label: "Keep current customer", value: "__keep_current__" }],
+            }
+          : {
+              message: `Who is the customer? Choose the active customer for this ${getGuidedDocumentLabel(flow.document)}. Search by name or code.`,
+              choices: [],
+            };
+      }
       return {
         message:
           flow.document === GuidedDocuments.CashAdvance
@@ -4788,6 +5107,7 @@ function getStepAfterVendor(document: GuidedDocument): GuidedStep {
 /** Step after the DV/CV payee: a CV is always Cash, so it skips the Payment Method. */
 function getStepAfterPayee(document: GuidedDocument): GuidedStep {
   if (document === GuidedDocuments.CashAdvance) return GuidedSteps.CaType;
+  if (isCashReceiptDocument(document)) return GuidedSteps.ReceiptAmount;
   return document === GuidedDocuments.CashVoucher ? GuidedSteps.Project : GuidedSteps.DvPaymentMethod;
 }
 
@@ -4819,7 +5139,8 @@ function getGuidedDocumentShortLabel(document: GuidedDocument | undefined) {
   if (document === GuidedDocuments.RevolvingFundProcess) return "Revolving Fund Process";
   if (document === GuidedDocuments.RequestForPayment) return "RFP";
   if (document === GuidedDocuments.JournalVoucher) return "JV";
-  if (document === GuidedDocuments.CashReceipt) return "Receipt";
+  const receipt = getCashReceiptAssistant(document);
+  if (receipt) return receipt.code;
   if (document === GuidedDocuments.PurchaseJournal) return "PJ";
   if (document === GuidedDocuments.AccountsPayableVoucher) return "APV";
   return "DV";
@@ -4846,7 +5167,8 @@ function getGuidedDocumentLabel(document: GuidedDocument) {
   if (document === GuidedDocuments.RevolvingFundProcess) return "Revolving Fund Process";
   if (document === GuidedDocuments.RequestForPayment) return "Request for Payment";
   if (document === GuidedDocuments.JournalVoucher) return "Journal Voucher";
-  if (document === GuidedDocuments.CashReceipt) return "Cash Receipt";
+  const receipt = getCashReceiptAssistant(document);
+  if (receipt) return receipt.label;
   if (document === GuidedDocuments.CashVoucher) return "Cash Voucher";
   if (document === GuidedDocuments.AccountsPayableVoucher) return "Accounts Payable Voucher";
   if (document === GuidedDocuments.DisbursementVoucher) return "Disbursement Voucher";
@@ -4946,6 +5268,9 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.SelectApv:
       return { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.DvPayee:
+      if (isCashReceiptDocument(flow.document)) {
+        return { document: flow.document, step: flow.receiptRecordId ? GuidedSteps.SelectReceiptDraft : GuidedSteps.CrSourceChoice };
+      }
       return flow.document === GuidedDocuments.CashAdvance || flow.document === GuidedDocuments.RequestForPayment
         ? null
         : { ...flow, step: GuidedSteps.DvSourceChoice };
@@ -4954,15 +5279,21 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.SelectCashAdvance:
       return { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.JvSourceChoice:
-    case GuidedSteps.CrType:
+    case GuidedSteps.CrSourceChoice:
     case GuidedSteps.SelectCaToSettle:
       return null;
     case GuidedSteps.CaSettlementAction:
       return { document: flow.document, step: GuidedSteps.SelectCaToSettle };
-    case GuidedSteps.CrSourceChoice:
-      return { ...flow, step: GuidedSteps.CrType };
     case GuidedSteps.SelectJvSettlement:
-      return { ...flow, step: flow.document === GuidedDocuments.CashReceipt ? GuidedSteps.CrSourceChoice : GuidedSteps.DvSourceChoice };
+      return { ...flow, step: isCashReceiptDocument(flow.document) ? GuidedSteps.CrSourceChoice : GuidedSteps.DvSourceChoice };
+    case GuidedSteps.SelectReceiptDraft:
+      return { document: flow.document, step: GuidedSteps.CrSourceChoice };
+    case GuidedSteps.ReceiptAmount:
+      return { ...flow, step: GuidedSteps.DvPayee };
+    case GuidedSteps.ReceiptPurpose:
+      return { ...flow, step: GuidedSteps.ReceiptAmount };
+    case GuidedSteps.ReceiptConfirm:
+      return { ...flow, step: GuidedSteps.ReceiptPurpose };
     case GuidedSteps.SelectJvSourceVoucher:
       return { ...flow, step: GuidedSteps.JvSourceChoice };
     case GuidedSteps.CaType:
@@ -5353,18 +5684,30 @@ function createRequestForPaymentSourceChoice(candidate: RequestForPaymentVoucher
   };
 }
 
-const GuidedReceiptTypes = ["AR", "CR", "OR"] as const;
-type GuidedReceiptType = (typeof GuidedReceiptTypes)[number];
-const GuidedReceiptLabels: Record<GuidedReceiptType, string> = {
-  AR: "Acknowledgement Receipt",
-  CR: "Collection Receipt",
-  OR: "Official Receipt",
-};
-const GuidedReceiptHrefs: Record<GuidedReceiptType, string> = {
-  AR: AcknowledgementReceiptHref,
-  CR: CollectionReceiptHref,
-  OR: OfficialReceiptHref,
-};
+const CashReceiptAssistants: readonly CashReceiptAssistantConfig[] = [
+  AcknowledgementReceiptAssistant,
+  CollectionReceiptAssistant,
+  OfficialReceiptAssistant,
+  ProvisionalReceiptAssistant,
+];
+
+/** The receipt module behind a guided document, or undefined for any other document. */
+function getCashReceiptAssistant(document: string | undefined): CashReceiptAssistantConfig | undefined {
+  return CashReceiptAssistants.find((receipt) => receipt.document === document);
+}
+
+function isCashReceiptDocument(document: string | undefined) {
+  return Boolean(getCashReceiptAssistant(document));
+}
+
+function createReceiptDraftChoice(record: ProvisionalReceiptRecord): AiAssistantSuggestedChoice {
+  const number = record.transactionNo || record.receiptNo;
+  return {
+    label: `${number} · ${record.customerName || "No customer"} · ${record.formValues?.currency || "PHP"} ${formatSourceAmount(record.amount)}`,
+    value: number,
+    record: { id: record.id, transactionNo: number, kind: "provisional_receipt" },
+  };
+}
 
 function createJvSettlementChoice(candidate: CashAdvanceSettlementCandidate): AiAssistantSuggestedChoice {
   const jv = candidate.journalVoucherNo ? `JV ${candidate.journalVoucherNo} · ` : "";

@@ -83,7 +83,7 @@ export function CashAdvanceSettingsSettlementTab({ settings, update, isBranchSco
           checked={settings.autoSalaryDeduction}
           onChange={(value) => update("autoSalaryDeduction", value)}
         />
-        <p className="mt-2 text-xs text-darknavy/60">Saved for future payroll integration; no salary is deducted by this setting yet.</p>
+        <p className="mt-2 text-xs text-darknavy/60">Takes effect once Payroll is available; no salary is deducted by this setting yet.</p>
       </div>
     </>
   );

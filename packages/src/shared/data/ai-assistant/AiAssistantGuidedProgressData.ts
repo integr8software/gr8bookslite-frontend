@@ -54,6 +54,32 @@ const ResponsibilityCenterStage: StageDefinition = {
   getValue: getResponsibilityCenterValue,
 };
 
+/** AR, CR, OR and PVR: choose how to start, then customer, amount and purpose; a Draft update keeps any skipped field. */
+function createCashReceiptProgress(title: string, startHint: string): { title: string; stages: readonly StageDefinition[] } {
+  return {
+    title,
+    stages: [
+      {
+        key: "start",
+        label: "Start",
+        hint: startHint,
+        steps: ["cr_source_choice", "select_jv_settlement", "select_receipt_draft"],
+        getValue: (flow) => (flow.receiptRecordNo ? `Update ${flow.receiptRecordNo}` : "New"),
+      },
+      { key: "customer", label: "Customer", hint: "Choose the customer.", steps: ["dv_payee"], getValue: (flow) => flow.partyName ?? "" },
+      {
+        key: "amount",
+        label: "Amount",
+        hint: "Enter the amount received.",
+        steps: ["receipt_amount"],
+        getValue: (flow) => (flow.amount ? formatCurrency(flow.amount) : ""),
+      },
+      { key: "purpose", label: "Purpose", hint: "Describe what the payment is for, or skip.", steps: ["receipt_purpose"], getValue: (flow) => flow.purpose ?? "" },
+      { key: "review", label: "Review", hint: "Check the details and open the form.", steps: ["receipt_confirm"] },
+    ],
+  };
+}
+
 const StagesByDocument: Record<string, { title: string; stages: readonly StageDefinition[] }> = {
   purchase_request: {
     title: "Purchase Request (PR)",
@@ -290,24 +316,10 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
       },
     ],
   },
-  cash_receipt: {
-    title: "Cash Receipt",
-    stages: [
-      {
-        key: "type",
-        label: "Receipt type",
-        hint: "Acknowledgement, Collection or Official Receipt.",
-        steps: ["cr_type"],
-        getValue: (flow) => flow.receiptType ?? "",
-      },
-      {
-        key: "source",
-        label: "Source",
-        hint: "Copy a JV's Cash Advance return or start blank.",
-        steps: ["cr_source_choice", "select_jv_settlement"],
-      },
-    ],
-  },
+  acknowledgement_receipt: createCashReceiptProgress("Acknowledgement Receipt (AR)", "Enter the details, copy a JV's Cash Advance return, or start blank."),
+  collection_receipt: createCashReceiptProgress("Collection Receipt (CR)", "Enter the details, copy a JV's Cash Advance return, or start blank."),
+  official_receipt: createCashReceiptProgress("Official Receipt (OR)", "Enter the details, copy a JV's Cash Advance return, or start blank."),
+  provisional_receipt: createCashReceiptProgress("Provisional Receipt (PVR)", "Prepare a new receipt or update a Draft."),
   petty_cash_voucher: {
     title: "Petty Cash Voucher (PCV)",
     stages: [
@@ -426,7 +438,7 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
 export const AiAssistantGuidedSkippedValue = "Skipped";
 
 /**
- * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA, CA Settlement, RFP, JV, PCV, PCR, Petty Cash Process, RF, RFR or Revolving Fund Process).
+ * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA, CA Settlement, RFP, JV, AR, CR, OR, PVR, PCV, PCR, Petty Cash Process, RF, RFR or Revolving Fund Process).
  * Stages before the current one are done, the stage holding the current step is current,
  * and the rest are still to do. Returns null for a flow the tracker doesn't cover.
  */

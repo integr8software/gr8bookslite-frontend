@@ -18,7 +18,9 @@ export function getCashAdvanceSettlementActionState(summary?: SettlementSummary)
     (summary.allowMultipleRefundDestinations || !summary.refundDocumentType || summary.refundDocumentType === type));
   const refundPermissions = { AR: summary?.permissions.canCreateAr, CR: summary?.permissions.canCreateCr, OR: summary?.permissions.canCreateOr };
   const showRefundActions = Boolean(needsRefund && !pendingRefund && !summary?.classificationWarning);
+  // Reimbursement disabled in Cash Advance Settings (snapshot-first): offer no CV/DV the save would reject.
   const showReimbursementActions = Boolean(needsReimbursement && !pendingReimbursement && !summary?.classificationWarning &&
+    summary?.allowExcessReimbursement !== false &&
     summary?.reimbursementJournalId && (summary.permissions.canCreateReimbursementCash || summary.permissions.canCreateReimbursementCheck));
 
   return {

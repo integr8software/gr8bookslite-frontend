@@ -6,6 +6,7 @@ import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/consta
 import type { CashAdvanceReturnSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { validateCashAdvancePartialReturn } from "@gr8books/frontend/products/books/validations/cash-disbursement/cash-advance/CashAdvanceReturnValidation";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
 // Layout and colors follow CashAdvanceVoucherSummarySection (DV/CV) and the JV liquidation summary.
@@ -94,6 +95,8 @@ function getStatusNotes(summary: CashAdvanceReturnSummary) {
     return [{ ok: false, text: `This receipt returns ${formatAmount(summary.overReturned)} more than the unliquidated Cash Advance balance.` }];
   }
   if (summary.state === "Partially Settled") {
+    const partialReturnError = validateCashAdvancePartialReturn(summary);
+    if (partialReturnError) return [{ ok: false, text: partialReturnError }];
     return [
       { ok: false, text: `${formatAmount(summary.remaining)} of this Cash Advance is still unliquidated after this receipt.` },
       { ok: false, text: "This Cash Advance stays open until the remaining balance is liquidated or returned." },

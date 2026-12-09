@@ -267,10 +267,18 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA S
 - The DV and CV source step adds "Copy from JV (CA reimbursement)" (`__choose_jv__`).
   - The picker lists `fetchCashAdvanceSettlementCandidates("REIMBURSEMENT", branch, "DV" | "CV")` with an available amount.
   - Choosing one opens the DV/CV with `sourceCaNo`, `sourceJvId` and `settlement=reimbursement`, the same as the JV's "Reimbursement" settlement option.
-- The menu adds "Cash Receipt (AR / CR / OR)". It asks the receipt type, then "Copy from JV (CA return)" or "Start blank".
-  - The picker lists `fetchCashAdvanceSettlementCandidates("REFUND", branch, type)`.
+- The receipts' "Copy from JV (CA return)" (AR, CR and OR; see "Cash Receipt modules" below):
+  - The picker lists `fetchCashAdvanceSettlementCandidates("REFUND", branch, code)`.
   - Choosing one opens the receipt with `sourceCaNo` and `settlement=refund`, the same as the JV's "Return Fund". The receipt's own auto-copy fills it.
 - A candidate with `blockedReason` stays in the list but the chat explains the reason instead of opening the form.
+
+## Cash Receipt modules: AR, CR, OR, PVR (decision 2026-12-07)
+
+- The menu item "Cash Receipt" is a group (`cash_receipt_group`) listing Acknowledgement Receipt, Collection Receipt, Official Receipt and Provisional Receipt. Each is its own guided document with its own module file: `products/books/data/cash-receipt/<receipt>/<Receipt>AssistantData.ts` exports its `CashReceiptAssistantConfig` (code, label, href, `canCopyCashAdvanceRefund`, `canUpdateDraft`). The hook's engine (`handleCashReceiptGuidedResponse`) reads the config; there is no receipt-type step.
+- AR, CR and OR start with "Enter customer and amount", "Copy from JV (CA return)" or "Start blank".
+- PVR works on its own records only (no Copy From another module). It starts with "New Provisional Receipt", "Update a Draft PVR" or "Start blank".
+- Enter details: customer (the payee picker limited to `CUSTOMER`, with the Add Party form defaulting to Customer), amount, purpose (skippable), then review. "Prepare draft" saves `SaveAiAssistantTransactionPrefill(code, { partyName, partyCode, amount, purpose })` and opens `/add?assistant=1&assistantRequest=`. The form applies it through `useCashProcessAssistantPrefill` and `applyReceiptTransactionPrefill`: the customer goes on the header and every line, the purpose on the remarks and the first line's particulars, the amount on the first line's gross receipt.
+- Update a Draft PVR: the picker lists Draft PVRs (`fetchProvisionalReceipts({ status: "Draft" })`, the only status the backend lets the user edit). Customer, amount and purpose each offer "Keep current". The prefill carries `recordId` and opens `/edit/<id>?assistant=1&assistantRequest=`. `useProvisionalReceiptActionForm` applies it after the record loads, only when `recordId` matches and the record is still Draft (`applyProvisionalReceiptAssistantEditPrefill`). The amount changes only when the receipt has one line; otherwise a toast says it was not changed. The user saves the form.
 
 ## Request for Payment chain: RFP → CV/DV
 
@@ -294,6 +302,12 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA S
 - The DV and CV source steps offer "Copy from Request for Payment" (`__choose_rfp__`).
 - The picker lists `fetchRequestForPaymentVoucherCandidates` with the CV or DV voucher type: approved requests with an available amount, as the form's Copy From. The backend applies the voucher-type rule (Payment Method classification and Allow Partial Payments).
 - Choosing one opens the voucher with `?sourceRfpId=&sourceRfpNo=` (`createRequestForPaymentVoucherQuery`), the same hand-off as the RFP's process tracker. The voucher form's existing auto-copy fills it.
+
+## Cash Advance Settings and Cash Advance Process (decision 2026-12-07)
+
+- **Cash Advance Settings** is a text intent only (`parseCashAdvanceSettingsIntent`, e.g. "cash advance settings", "CA liquidation settings"). It is never a menu choice. Only users with `CA_SETTINGS:update` or Admin/Super Admin get an answer; others get "You do not have permission to view Cash Advance Settings." with no data fetched. The reply comes from `fetchCashAdvanceSettingsLayers(activeBranchId)` through `describeCashAdvanceSettings` (`products/books/data/cash-disbursement/cash-advance/CashAdvanceAssistantSettingsData.ts`). It is read-only, shows each value's source (system default, company or branch), and links to the tab (`/settings?tab=<Tab>&branchUnitId=`).
+- **Cash Advance Process** is a menu choice ("Cash Advance Process (Request / Approve / Release / Liquidate / Settle / Close)") and a text intent ("cash advance process", "how does CA work"). `describeCashAdvanceProcess` (`CashAdvanceAssistantProcessData.ts`) explains each step from the effective `fetchModuleSettings(activeBranchId).cashAdvance`. Its choices are permission-filtered.
+- Both are direct replies, not guided flows. A choice with `href` opens that page.
 
 ## Cash Advance Settlement: Exact, Return Fund, Reimbursement
 

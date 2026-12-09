@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import {
   WorkspaceSpotlightTutorialAccountWindowDays,
   WorkspaceSpotlightTutorialOpenEvent,
-  WorkspaceSpotlightTutorialStorageVersion,
 } from "@gr8books/frontend/platform/data/workspace/dashboard/WorkspaceSpotlightTutorialData";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -31,7 +30,7 @@ export function useWorkspaceSpotlightTutorial() {
       return null;
     }
 
-    return `${SpotlightStoragePrefix}.${WorkspaceSpotlightTutorialStorageVersion}.${userId}`;
+    return `${SpotlightStoragePrefix}.${userId}`;
   }, [authProfile?.user.id]);
   const shouldCheckTutorial =
     pathname === "/workspace/dashboard" &&

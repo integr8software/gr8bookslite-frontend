@@ -26,10 +26,13 @@ import { CashAdvanceSettingsApprovalTab } from "@gr8books/frontend/products/book
 export function CashAdvanceSettingsPanel({
   branches,
   initialBranchUnitId = null,
+  initialTab = null,
   showTitle = true,
 }: {
   branches: ModuleSettingsBranchResponseDto[];
   initialBranchUnitId?: number | null;
+  /** Tab to open first, e.g. from an AI Assistant link (`?tab=Limits`); unknown or hidden tabs are ignored. */
+  initialTab?: string | null;
   /** False when the host page already shows the Cash Advance Settings header. */
   showTitle?: boolean;
 }) {
@@ -38,7 +41,7 @@ export function CashAdvanceSettingsPanel({
     initialBranchUnitId && branches.some((branch) => branch.id === initialBranchUnitId) ? initialBranchUnitId : null,
   );
   const typeAccess = useCashAdvanceMaintenanceAccess();
-  const [selectedTab, setTab] = useState<CashAdvanceSettingsTab | null>(null);
+  const [selectedTab, setTab] = useState<CashAdvanceSettingsTab | null>(CashAdvanceSettingsTabs.find((item) => item === initialTab) ?? null);
   const form = useCashAdvanceSettings(branchUnitId, access.canManage);
   const tabs = typeAccess.canView ? CashAdvanceSettingsTabs : CashAdvanceSettingsTabs.filter((item) => item !== "Cash Advance Type");
   // Cash Advance Type opens first when the user may view it; otherwise Limits.

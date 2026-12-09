@@ -1,7 +1,7 @@
 import type { CashAdvanceRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { CashAdvanceReturnSummary, SettlementSummary } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 
-type ReturnSettlement = Pick<SettlementSummary, "id" | "transactionNo" | "documentDate" | "currencyCode" | "amounts" | "documents">;
+type ReturnSettlement = Pick<SettlementSummary, "id" | "transactionNo" | "documentDate" | "currencyCode" | "amounts" | "documents" | "allowPartialReturns">;
 type ReturnCashAdvance = Pick<CashAdvanceRecord, "id" | "transNo" | "partyName" | "documentDate">;
 
 const refundDocumentTypes = new Set(["AR", "CR", "OR"]);
@@ -43,6 +43,7 @@ export function createCashAdvanceReturnSummary(input: {
     currentReturn,
     remaining,
     overReturned,
+    allowPartialReturns: settlement.allowPartialReturns ?? true,
     state: overReturned > 0 ? "Over-Returned" : remaining > 0 ? "Partially Settled" : "Fully Settled",
   };
 }

@@ -1,10 +1,9 @@
 import { UserRoleHref } from "@gr8books/frontend/products/books/constants/user-management/UserManagementConstants";
 import type { SpotlightTourStep } from "@gr8books/frontend/shared/types/tour/SpotlightTourTypes";
 
-export const UserRoleSpotlightTutorialStorageVersion = "v1";
 export const UserRoleSpotlightTutorialOpenEvent =
   "gr8booksneo:user-role-spotlight-open";
-export const UserRoleSpotlightTutorialStorageKey = `gr8booksneo.spotlightTutorial.${UserRoleSpotlightTutorialStorageVersion}.${UserRoleHref}`;
+export const UserRoleSpotlightTutorialStorageKey = `gr8booksneo.spotlightTutorial.${UserRoleHref}`;
 
 export const UserRoleSpotlightTutorialSteps = [
   {

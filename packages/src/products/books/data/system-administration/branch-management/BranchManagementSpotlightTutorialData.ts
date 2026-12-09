@@ -1,11 +1,10 @@
 import { BranchManagementHref } from "@gr8books/frontend/products/books/constants/system-administration/branch-manager/BranchManagementConstants";
 import type { SpotlightTourStep } from "@gr8books/frontend/shared/types/tour/SpotlightTourTypes";
 
-export const BranchManagementSpotlightTutorialStorageVersion = "v1";
 export const BranchManagementSpotlightTutorialOpenEvent =
   "gr8booksneo:branch-management-spotlight-open";
 export const BranchManagementSpotlightTutorialStorageKey =
-  `gr8booksneo.spotlightTutorial.${BranchManagementSpotlightTutorialStorageVersion}.${BranchManagementHref}`;
+  `gr8booksneo.spotlightTutorial.${BranchManagementHref}`;
 
 export const BranchManagementSpotlightTutorialSteps = [
   {

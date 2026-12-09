@@ -31,6 +31,8 @@ export function ReceiptModuleWorkflowTracker({
   baseHref: string;
   sourceSteps?: ModuleTransactionTrackerStep[];
 }) {
+  // A receipt with no source document is not part of a process: show no flow.
+  if (!sourceSteps.length) return null;
   return (
     <ModuleTransactionTracker
       currentStep="RECEIPTS"

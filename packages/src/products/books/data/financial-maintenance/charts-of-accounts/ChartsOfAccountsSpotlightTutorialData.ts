@@ -2,9 +2,8 @@ import { ChartsOfAccountsHref } from "@gr8books/frontend/products/books/constant
 import type { SpotlightTourStep } from "@gr8books/frontend/shared/types/tour/SpotlightTourTypes";
 import { createMaintenanceAddDrawerSpotlightTutorialSteps } from "@gr8books/frontend/shared/data/tour/SpotlightTutorialData";
 
-export const ChartsOfAccountsSpotlightTutorialStorageVersion = "v1";
 export const ChartsOfAccountsSpotlightTutorialOpenEvent = "gr8booksneo:charts-of-accounts-spotlight-open";
-export const ChartsOfAccountsSpotlightTutorialStorageKey = `gr8booksneo.spotlightTutorial.${ChartsOfAccountsSpotlightTutorialStorageVersion}.${ChartsOfAccountsHref}`;
+export const ChartsOfAccountsSpotlightTutorialStorageKey = `gr8booksneo.spotlightTutorial.${ChartsOfAccountsHref}`;
 
 export const ChartsOfAccountsSpotlightTutorialSteps = [
   {

@@ -19,6 +19,10 @@ export type SettlementSummary = {
   documentDate?: string | null;
   currencyCode: string;
   allowMultipleRefundDestinations: boolean;
+  /** Snapshot-first settlement policy; false blocks refunds smaller than the remaining balance. */
+  allowPartialReturns?: boolean;
+  /** Snapshot-first settlement policy; false blocks every reimbursement CV/DV. */
+  allowExcessReimbursement?: boolean;
   allowedRefundDocumentTypes: CashAdvanceRefundDocumentType[];
   refundDocumentType: "AR" | "CR" | "OR" | null;
   requestStatus: string;
@@ -114,5 +118,6 @@ export type CashAdvanceReturnSummary = {
   currentReturn: number;
   remaining: number;
   overReturned: number;
+  allowPartialReturns: boolean;
   state: CashAdvanceReturnState;
 };

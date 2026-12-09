@@ -10,7 +10,7 @@ The CA Type supplies the liquidation requirement and due date basis and term. Wh
 
 The two Financial Maintenance pages use module headers, table actions, and view/edit drawers. Cash Advance Type has an add drawer. Employee limits belong to existing active employee Party records, so Add Employee opens Party Management. Both pages accept reviewed Excel, CSV, TSV, or pasted imports. Cash Advance Type import creates types and resolves liquidation terms and payment methods by name or ID. Employee limit import matches existing Employee Codes and updates limits; a blank limit clears the override. Imports use the existing per-record APIs, so a server error can leave earlier rows saved; the dialog reports how many succeeded and the page refreshes.
 
-Salary deduction, deadline notifications, overdue notifications, and business-hours calculation are saved as future settings; they have no operational effect yet. The legacy `liquidationDueDate` remains date-only; `liquidationDueAt` carries the exact deadline for hour-based terms described below.
+Liquidation reminders (`reminderEnabled`, `reminderDaysBefore`) and overdue alerts (`overdueAlertsEnabled`) send in-app notifications from the backend daily job (8:00 AM Manila). Salary deduction (`autoSalaryDeduction`) takes effect once Payroll is available. Business-hours calculation (`useBusinessHours`) stays inactive: FUTURE (decided 2026-12-07) add a global Business Hours setting (work days, hours, holidays) in Settings, then use it here. The legacy `liquidationDueDate` remains date-only; `liquidationDueAt` carries the exact deadline for hour-based terms described below.
 
 Owner: `gr8bookslite-backend/src/books/cash-disbursement/cash-advance/settings/cash-advance-settings.service.ts` (`DefaultCashAdvanceSettings`, `getCashAdvanceSettings`, `saveCashAdvanceSettings`) and `settings/dto/save-cash-advance-settings.dto.ts`.
 
@@ -20,7 +20,7 @@ Owner: `gr8bookslite-backend/src/books/cash-disbursement/cash-advance/settings/c
 | `autoCloseEnabled` | true | Reconciled CA closes after relevant posted/linked settlement, JV and remainder-cancellation events |
 | `journalVoucherReleaseMode` | COMBINED | Copy all eligible same-CA releases to one JV; SEPARATE restricts a JV to one release |
 | `dueOffset`, `dueOffsetUnit` | 24, HOURS | Date Needed bounded from CA document date by configured offset |
-| `defaultLiquidationDueDays` | 7 | Fallback due date when no applicable liquidation term |
+| `defaultLiquidationHours` | 48 | Elapsed-hour liquidation term when the Cash Advance Type has no term (legacy `defaultLiquidationDueDays` is only read as days x 24 when hours are missing). The form's date-only preview rounds the hours up to whole days |
 | `allowLiquidationTermOverride` | false | Allows active selected liquidation term override |
 | `defaultLimit` | null | Company Default Employee Limit: used when an employee has no limit; never a type limit |
 | `overLimitSubmission` | BLOCK | Allow Cash Advance Submission Above Limit: BLOCK rejects submission above either limit; ALLOW_WITH_WARNING requires submitter and approver acknowledgement |

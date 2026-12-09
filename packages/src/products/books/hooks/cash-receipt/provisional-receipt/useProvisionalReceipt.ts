@@ -11,6 +11,14 @@ import {
   type PaginationState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
+import { useSearchParams } from "next/navigation";
+import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
+import { applyReceiptTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-receipt/official-receipt/OfficialReceiptData";
+import {
+  applyProvisionalReceiptAssistantEditPrefill,
+  ProvisionalReceiptAssistant,
+} from "@gr8books/frontend/products/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptAssistantData";
+import { TakeAiAssistantTransactionPrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { getPurchaseTransactionNumberSetup } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
@@ -193,6 +201,9 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
   const [loadedRecord, setLoadedRecord] = useState<ProvisionalReceiptRecord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [values, setValues] = useState<ProvisionalReceiptFormValues>(() => createProvisionalReceiptFormValues());
+  const searchParams = useSearchParams();
+  // Set when the AI Assistant opened this Draft with changes to prefill; a new value re-applies them.
+  const assistantEditRequest = mode === "edit" && searchParams.get("assistant") === "1" ? searchParams.get("assistantRequest") ?? "" : null;
 
   useEffect(() => {
     if (mode !== "add") return;
@@ -238,7 +249,16 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
         if (!isMounted) return;
         setIsNotFound(false);
         setLoadedRecord(record);
-        setValues(createProvisionalReceiptFormValuesFromRecord(record));
+        const recordValues = createProvisionalReceiptFormValuesFromRecord(record);
+        // Taken only after the load, so a cancelled load (StrictMode) leaves the prefill for the next one.
+        const prefill = assistantEditRequest !== null ? TakeAiAssistantTransactionPrefill(ProvisionalReceiptAssistant.code) : null;
+        if (prefill?.recordId === recordId && record.status === "Draft") {
+          const result = applyProvisionalReceiptAssistantEditPrefill(recordValues, prefill);
+          setValues(result.values);
+          if (result.amountSkipped) toast(`The amount was not changed: this ${receiptLabel} has more than one line. Change it on the line.`);
+          return;
+        }
+        setValues(recordValues);
       })
       .catch(() => {
         if (isMounted) {
@@ -250,7 +270,10 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
     return () => {
       isMounted = false;
     };
-  }, [api, mode, receiptLabel, recordId]);
+  }, [api, assistantEditRequest, mode, receiptLabel, recordId]);
+
+  // A new PVR from the AI Assistant: customer, purpose and amount.
+  useCashProcessAssistantPrefill(ProvisionalReceiptAssistant.code, mode === "add", setValues, applyReceiptTransactionPrefill);
 
   function updateField<Key extends keyof ProvisionalReceiptFormValues>(key: Key, value: ProvisionalReceiptFormValues[Key]) {
     if (key === "receiptNo" && mode === "add" && isTransactionNumberReadonly) return;

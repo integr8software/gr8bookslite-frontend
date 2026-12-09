@@ -59,6 +59,7 @@ export function CashAdvanceSettingsPage() {
               showTitle={false}
               branches={scopeQuery.data.branches}
               initialBranchUnitId={Number.isSafeInteger(requestedBranch) && requestedBranch > 0 ? requestedBranch : null}
+              initialTab={searchParams.get("tab")}
             />
           </>
         )}

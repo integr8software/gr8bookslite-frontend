@@ -1,8 +1,6 @@
 import {
   AiAssistantChatMessagesStorageKey,
   AiAssistantChatOpenStorageKey,
-  AiAssistantChatStorageVersion,
-  AiAssistantChatStorageVersionKey,
   AiAssistantCashAdvancePrefillStorageKey,
   AiAssistantCashVoucherPrefillStorageKey,
   AiAssistantDisbursementVoucherPrefillStorageKey,
@@ -44,11 +42,6 @@ export function LoadAiAssistantChatMessages() {
   }
 
   try {
-    if (!IsAiAssistantStorageCurrent()) {
-      ResetAiAssistantStoredMessages();
-      return AiAssistantInitialMessages;
-    }
-
     const stored = window.localStorage.getItem(AiAssistantChatMessagesStorageKey);
 
     if (!stored) {
@@ -74,7 +67,6 @@ export function SaveAiAssistantChatMessages(messages: AiAssistantChatMessage[]) 
     return;
   }
 
-  window.localStorage.setItem(AiAssistantChatStorageVersionKey, AiAssistantChatStorageVersion);
   window.localStorage.setItem(AiAssistantChatMessagesStorageKey, JSON.stringify(messages.slice(-AiAssistantMaxStoredMessages)));
 }
 
@@ -254,7 +246,6 @@ export function ClearAiAssistantStorage() {
 
   window.localStorage.removeItem(AiAssistantChatMessagesStorageKey);
   window.localStorage.removeItem(AiAssistantChatOpenStorageKey);
-  window.localStorage.removeItem(AiAssistantChatStorageVersionKey);
   window.localStorage.removeItem(AiAssistantPurchaseRequestPrefillStorageKey);
   window.sessionStorage.removeItem(AiAssistantTransactionPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantPurchaseOrderPrefillStorageKey);
@@ -272,10 +263,6 @@ function IsValidAiAssistantMessage(message: AiAssistantChatMessage): message is 
   );
 }
 
-function IsAiAssistantStorageCurrent() {
-  return window.localStorage.getItem(AiAssistantChatStorageVersionKey) === AiAssistantChatStorageVersion;
-}
-
 function IsTermsMaintenanceAssistantAction(action: AiAssistantTermsMaintenanceAction): action is AiAssistantTermsMaintenanceAction {
   return (
     action?.type === "terms_maintenance" &&
@@ -286,9 +273,4 @@ function IsTermsMaintenanceAssistantAction(action: AiAssistantTermsMaintenanceAc
 
 function IsAiAssistantLauncherCorner(corner: string | null): corner is AiAssistantLauncherCornerType {
   return Object.values(AiAssistantLauncherCorner).some((value) => value === corner);
-}
-
-function ResetAiAssistantStoredMessages() {
-  window.localStorage.setItem(AiAssistantChatStorageVersionKey, AiAssistantChatStorageVersion);
-  window.localStorage.removeItem(AiAssistantChatMessagesStorageKey);
 }

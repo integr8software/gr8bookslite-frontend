@@ -121,3 +121,13 @@ Regression: none automated for the factories. `SalesInvoiceFactories.test.ts` wa
 - Adjusted Balance = SI net amount − posted CMs + posted DMs. Draft and For Approval memos are listed but do not change the balance.
 - "Create Credit Memo" / "Create Debit Memo" (shown on saved invoices when the user can create memos) open `/add?source=sales-invoice&siNo=<SI No>&partyCode=<customer>`. `useCreditMemoFormPage` / `useDebitMemoFormPage` set Reference No and select the customer once.
 - Test: none automated (frontend factory test removed 2026-11-23).
+
+## Receipts after the Sales Invoice: CR, OR, AR or PR (2026-12-07)
+
+The sales flow is SQ > SO > DR > SI > receipt, and the receipt can be a Collection Receipt, Official Receipt, Acknowledgement Receipt or Provisional Receipt. OR, AR and PR collect the invoice the same way the CR does. They do not copy from the Sales Quotation directly.
+
+- The SI workflow tracker's Receipts dropdown opens OR, AR and PR at `/add?source=sales-invoice&sourceId=<id>&sourceNo=<transNo>`. In add or edit mode, the item saves and submits the SI first, the same as the CR step (`continueToReceiptRef`). It then opens the receipt if the SI is Posted, or shows `showApprovalRequiredToast` (module `SI`) with the receipt as `returnTo`. In view mode, a Posted SI opens the receipt; any other status shows the approval toast.
+- `useSalesInvoiceReceiptCopy` (`packages/src/products/books/hooks/cash-receipt/official-receipt/`) reads `GET /sales/sales-invoice/:id/receipt-balance`. It builds one copy record with the unpaid balance, the customer, the currency and the receivable account. Each receipt page applies that record once in add mode.
+- The copied line keeps the SI number in `referenceNo`. `ReceiptWorkflowTracker` then shows SQ > SO > DR > SI > Receipts. In add mode it uses `sourceSalesInvoiceId` from the URL until Copy From fills `referenceNo`.
+- CR, OR, AR and PR share one SI balance, which the backend enforces. Rules: `gr8bookslite-backend` `docs/modules/sales/sales-invoice-receipts.md`.
+- Reference Information on OR, AR and PR lists the SI chain (Sales Quotation, Sales Order, Delivery Receipt(s), Sales Invoice) with dates and View links, the same as the Collection Receipt. It uses `useReceiptSalesInvoiceReferenceRows`, and the rows are built by `buildReceiptSalesInvoiceReferenceRows` (`packages/src/products/books/data/cash-receipt/official-receipt/ReceiptSalesInvoiceReferenceData.ts`). Other references keep the single-row fallback.

@@ -27,8 +27,8 @@ import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { fetchServicesMaintenanceOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/services-maintenance/ServicesMaintenanceApi";
-import { ServicesMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/services-maintenance/ServicesMaintenanceQueryKeys";
+import { fetchServicesOptions } from "@gr8books/frontend/products/books/services/financial-setup/services/ServicesApi";
+import { ServicesQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/services/ServicesQueryKeys";
 import type {
   CanvassFormItem,
   CanvassFormAccountingEntry,
@@ -52,8 +52,8 @@ export function useCanvassFormActionPage() {
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const companyId = authProfileQuery.data?.activeCompanyId ?? null;
   const serviceOptionsQuery = useQuery({
-    queryKey: ServicesMaintenanceQueryKeys.options(companyId, "Purchases"),
-    queryFn: () => fetchServicesMaintenanceOptions("Purchases"),
+    queryKey: ServicesQueryKeys.options(companyId, "Purchases"),
+    queryFn: () => fetchServicesOptions("Purchases"),
     enabled: Boolean(companyId),
     retry: false,
   });

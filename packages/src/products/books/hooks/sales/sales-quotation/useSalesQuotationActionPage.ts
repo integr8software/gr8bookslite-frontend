@@ -28,7 +28,7 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { getPurchaseTransactionNumberSetup } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 
 const SalesQuotationAddMode = "add";
@@ -48,7 +48,7 @@ export function useSalesQuotationActionPage() {
     () => existingRequest ? createSalesQuotationFormValues(existingRequest) : undefined,
     [existingRequest],
   );
-  const parties = usePartyManagementStore((state) => state.records);
+  const parties = usePartiesStore((state) => state.records);
   const cwtTaxGroups = useTaxDefaultAccountOptionGroups("sales-cwt");
   const salesQuotationNumberSetup = useMemo(
     () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "SQ", activeBranchId),

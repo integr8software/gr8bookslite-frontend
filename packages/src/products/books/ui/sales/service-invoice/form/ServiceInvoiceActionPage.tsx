@@ -5,23 +5,23 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { ReceiptText } from "lucide-react";
-import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
+import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/parties/PartiesApi";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
 import { useBillingMaintenanceOptions } from "@gr8books/frontend/products/books/hooks/sales/shared/useBillingMaintenanceOptions";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
 import { ServiceInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/service-invoice/ServiceInvoiceConstants";
 import { SalesQuotationServicesApprovedStatus, SalesQuotationServicesHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation-services/SalesQuotationServicesConstants";
 import { fetchSalesQuotationServices, fetchSalesQuotationServicesById } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesApi";
 import { SalesQuotationServicesQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesQueryKeys";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/provisional-receipt/ProvisionalReceiptConstants";
 import { useServiceInvoiceLinkedReceipts } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoiceLinkedReceipts";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useServiceInvoiceActionForm } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoice";
@@ -57,8 +57,8 @@ function ServiceInvoiceActionContent() {
   const appliedQuotationId = useRef<string | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
-  const partyStore = usePartyManagementStore();
-  const partyQuery = useQuery({ queryKey: PartyManagementQueryKeys.customerOptions("sales-service-invoice"), queryFn: () => fetchPartyOptions("Customer") });
+  const partyStore = usePartiesStore();
+  const partyQuery = useQuery({ queryKey: PartiesQueryKeys.customerOptions("sales-service-invoice"), queryFn: () => fetchPartyOptions("Customer") });
   const projectQuery = useProjectMaintenanceLookup();
   const { responsibilityCenterOptions, termOptions } = useBillingMaintenanceOptions({
     responsibilityCenterFallbackOptions: EmptyLookupOptions,
@@ -305,7 +305,7 @@ function ServiceInvoiceActionContent() {
         onClose={() => setIsReportPreviewOpen(false)}
         onGeneratePdf={() => openServiceInvoicePdf(invoiceForm.values)}
       />
-      <PartyManagementDrawer
+      <PartiesDrawer
         isOpen={!isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}

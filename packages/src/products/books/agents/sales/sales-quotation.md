@@ -26,4 +26,4 @@ The backend owns validation, document numbering, line calculations, and audit hi
 
 The backend writes the create, update, and delete audit events. The frontend must not send a second activity event after a successful Sales Quotation API call.
 
-Active Sales discount types can be selected on item lines. Users with Discount Maintenance permissions can create or edit a type in the line's drawer; saving refreshes the options and applies the saved type to that line without submitting or resetting the quotation.
+Active Sales discount types can be selected on item lines. Users with Discounts permissions can create or edit a type in the line's drawer; saving refreshes the options and applies the saved type to that line without submitting or resetting the quotation.

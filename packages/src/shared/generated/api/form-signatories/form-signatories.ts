@@ -66,7 +66,7 @@ export const formSignatoriesControllerFindAllV1 = (
 
 
       return OrvalApiClient<FormSignatorySetupsResponseDto>(
-      {url: `/api/v1/maintenance/form-signatories`, method: 'GET', signal
+      {url: `/api/v1/system-administration/form-signatory`, method: 'GET', signal
     },
       options);
     }
@@ -76,7 +76,7 @@ export const formSignatoriesControllerFindAllV1 = (
 
 export const getFormSignatoriesControllerFindAllV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/form-signatories`
+    `/api/v1/system-administration/form-signatory`
     ] as const;
     }
 
@@ -158,7 +158,7 @@ export const formSignatoriesControllerSaveV1 = (
 
 
       return OrvalApiClient<SaveFormSignatoryResponseDto>(
-      {url: `/api/v1/maintenance/form-signatories`, method: 'POST',
+      {url: `/api/v1/system-administration/form-signatory`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: saveFormSignatoryDto, signal
     },
@@ -221,7 +221,7 @@ export const formSignatoriesControllerFindOptionsV1 = (
 
 
       return OrvalApiClient<FormSignatoryOptionsResponseDto>(
-      {url: `/api/v1/maintenance/form-signatories/options`, method: 'GET', signal
+      {url: `/api/v1/system-administration/form-signatory/options`, method: 'GET', signal
     },
       options);
     }
@@ -231,7 +231,7 @@ export const formSignatoriesControllerFindOptionsV1 = (
 
 export const getFormSignatoriesControllerFindOptionsV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/form-signatories/options`
+    `/api/v1/system-administration/form-signatory/options`
     ] as const;
     }
 
@@ -313,7 +313,7 @@ export const formSignatoriesControllerFindBootstrapV1 = (
 
 
       return OrvalApiClient<FormSignatoryBootstrapResponseDto>(
-      {url: `/api/v1/maintenance/form-signatories/bootstrap`, method: 'GET', signal
+      {url: `/api/v1/system-administration/form-signatory/bootstrap`, method: 'GET', signal
     },
       options);
     }
@@ -323,7 +323,7 @@ export const formSignatoriesControllerFindBootstrapV1 = (
 
 export const getFormSignatoriesControllerFindBootstrapV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/form-signatories/bootstrap`
+    `/api/v1/system-administration/form-signatory/bootstrap`
     ] as const;
     }
 
@@ -405,7 +405,7 @@ export const formSignatoriesControllerResolveV1 = (
 
 
       return OrvalApiClient<FormSignatorySetupContainerResponseDto>(
-      {url: `/api/v1/maintenance/form-signatories/resolve`, method: 'GET',
+      {url: `/api/v1/system-administration/form-signatory/resolve`, method: 'GET',
         params, signal
     },
       options);
@@ -416,7 +416,7 @@ export const formSignatoriesControllerResolveV1 = (
 
 export const getFormSignatoriesControllerResolveV1QueryKey = (params?: FormSignatoriesControllerResolveV1Params,) => {
     return [
-    `/api/v1/maintenance/form-signatories/resolve`, ...(params ? [params] : [])
+    `/api/v1/system-administration/form-signatory/resolve`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -498,7 +498,7 @@ export const formSignatoriesControllerFindOneV1 = (
 
 
       return OrvalApiClient<FormSignatorySetupContainerResponseDto>(
-      {url: `/api/v1/maintenance/form-signatories/${setupId}`, method: 'GET', signal
+      {url: `/api/v1/system-administration/form-signatory/${setupId}`, method: 'GET', signal
     },
       options);
     }
@@ -508,7 +508,7 @@ export const formSignatoriesControllerFindOneV1 = (
 
 export const getFormSignatoriesControllerFindOneV1QueryKey = (setupId: number,) => {
     return [
-    `/api/v1/maintenance/form-signatories/${setupId}`
+    `/api/v1/system-administration/form-signatory/${setupId}`
     ] as const;
     }
 
@@ -591,7 +591,7 @@ export const formSignatoriesControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveFormSignatoryResponseDto>(
-      {url: `/api/v1/maintenance/form-signatories/${setupId}`, method: 'PATCH',
+      {url: `/api/v1/system-administration/form-signatory/${setupId}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: saveFormSignatoryDto, signal
     },

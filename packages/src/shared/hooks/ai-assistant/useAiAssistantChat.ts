@@ -1,74 +1,74 @@
 "use client";
 
 import { PurchaseJournalHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-journal/PurchaseJournalConstants";
-import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
-import { CashAdvanceAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
-import { RequestForPaymentAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
+import { CashAdvanceAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-advance/CashAdvanceConstants";
+import { RequestForPaymentAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants";
 import {
   fetchRequestForPaymentVoucherCandidates,
   RequestForPaymentVoucherSourceQueryKeys,
   type RequestForPaymentVoucherCandidate,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentVoucherSourceService";
-import { createRequestForPaymentVoucherQuery } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentProcessData";
-import { createRequestForPaymentAssistantDisbursementTypeOptions } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentAssistantPrefillData";
-import { fetchDisbursementTypeLookupOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeLookupApi";
+} from "@gr8books/frontend/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentVoucherSourceService";
+import { createRequestForPaymentVoucherQuery } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentProcessData";
+import { createRequestForPaymentAssistantDisbursementTypeOptions } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentAssistantPrefillData";
+import { fetchDisbursementTypeLookupOptions } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeLookupApi";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/official-receipt/OfficialReceiptConstants";
 import {
   fetchCashAdvanceCopyFromCandidates,
   fetchCashAdvanceSettlementCandidates,
   type CashAdvanceCopyFromCandidate,
   type CashAdvanceSettlementCandidate,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
-import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
-import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
-import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
-import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
-import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
+} from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceApi";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceQueryKeys";
+import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/revolving-fund/RevolvingFundQueryKeys";
+import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceApi";
+import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceSettlementApi";
 import {
   describeCashAdvanceSettlement,
   type CashAdvanceAssistantSettlementAction,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAssistantSettlementData";
+} from "@gr8books/frontend/products/books/data/cash-disbursements/cash-advance/CashAdvanceAssistantSettlementData";
 import {
   describeFundProcess,
   NewFundVoucherActionValue,
   PettyCashFundProcess,
   type FundProcessConfig,
   type PettyCashAssistantAction,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashAssistantFundData";
-import { RevolvingFundProcess } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundAssistantFundData";
+} from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-voucher/PettyCashAssistantFundData";
+import { RevolvingFundProcess } from "@gr8books/frontend/products/books/data/cash-disbursements/revolving-fund/RevolvingFundAssistantFundData";
 import {
   fetchRevolvingFundCopyFromCandidates,
   fetchRevolvingFundList,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
-import { fetchRevolvingFundReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
-import { RevolvingFundAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
+} from "@gr8books/frontend/products/books/services/cash-disbursements/revolving-fund/RevolvingFundApi";
+import { fetchRevolvingFundReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
+import { RevolvingFundAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/revolving-fund/RevolvingFundConstants";
 import {
   fetchFundBalance,
   fetchFundOptions,
-  FundMaintenanceQueryKeys,
+  FundsQueryKeys,
   type FundReference,
-} from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+} from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
 import {
   fetchPettyCashVoucherCopyFromCandidates,
   fetchPettyCashVoucherList,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
-import { fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
-import { FundMaintenanceHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/fund-maintenance/FundMaintenanceConstants";
-import { PettyCashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
-import type { CashAdvanceRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
-import { fetchDisbursementVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
-import { fetchCashAdvanceTypes, type CashAdvanceType } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-type/CashAdvanceTypeApi";
-import { useCashAdvanceMaintenanceAccess } from "@gr8books/frontend/products/books/hooks/financial-maintenance/useCashAdvanceMaintenanceAccess";
-import { fetchCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
+} from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-voucher/PettyCashVoucherApi";
+import { fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentApi";
+import { FundsHref } from "@gr8books/frontend/products/books/constants/financial-setup/funds/FundsConstants";
+import { PettyCashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/petty-cash-voucher/PettyCashVoucherConstants";
+import type { CashAdvanceRecord } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-advance/CashAdvanceTypes";
+import { fetchDisbursementVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherApi";
+import { fetchCashAdvanceTypes, type CashAdvanceType } from "@gr8books/frontend/products/books/services/financial-setup/cash-advance-types/CashAdvanceTypeApi";
+import { useCashAdvanceMaintenanceAccess } from "@gr8books/frontend/products/books/hooks/financial-setup/useCashAdvanceMaintenanceAccess";
+import { fetchCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-voucher/CashVoucherApi";
 import { fetchJournalVoucherPaymentSourceUsage } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { isJournalVoucherPaymentSourceAvailable } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import {
   CashAdvanceTypeResponseDtoStatus,
-  type FundMaintenanceControllerFindOptionsV1StatusesItem,
+  type FundsControllerFindOptionsV1StatusesItem,
   PartyAccountingAccountOptionResponseDtoStatus,
   ResponsibilityCenterClassificationResponseDtoStatus,
   ResponsibilityCenterTypeResponseDtoStatus,
@@ -112,7 +112,7 @@ import { SendAiAssistantMessage } from "@gr8books/frontend/shared/services/ai-as
 import {
   DisbursementVoucherAddLink,
   DisbursementVoucherCopyFromTarget,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/disbursement-voucher/DisbursementVoucherConstants";
 import { AccountsPayableVoucherHref } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import {
   PurchaseOrderHref,
@@ -126,30 +126,30 @@ import {
   ItemActiveStatus,
   ItemTypeOptions,
 } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
-import { PaymentTypeStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/payment-type/PaymentTypeConstants";
-import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
-import { ResponsibilityCenterStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/responsibility-center/ResponsibilityCenterConstants";
+import { PaymentTypeStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/payment-methods/PaymentTypeConstants";
+import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
+import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/project-maintenance/ProjectMaintenanceConstants";
+import { ResponsibilityCenterStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/responsibility-centers/ResponsibilityCenterConstants";
 import {
   fetchPartyLookupOptions,
   fetchVendorLookupOptions,
-} from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+} from "@gr8books/frontend/products/books/services/parties/PartyLookupApi";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import {
   PartyInformationInitialFormValues,
   applyPartyDefaultAccountingAccounts,
   createPartyInformationRecord,
   getPartyDisplayName,
-} from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { fetchPartyManagementAccountingOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
-import { PartyEntityTypeOptions } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+} from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { fetchPartiesAccountingOptions } from "@gr8books/frontend/products/books/services/parties/PartiesApi";
+import { PartyEntityTypeOptions } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import {
-  getPartyManagementNumberSetup,
+  getPartiesNumberSetup,
   getNextPartyCodePreview,
   isPartyCodeAutoGenerated,
-} from "@gr8books/frontend/products/books/services/party-management/PartyManagementNumbering";
+} from "@gr8books/frontend/products/books/services/parties/PartiesNumbering";
 import { ItemInitialFormValues, createItemRecord } from "@gr8books/frontend/products/books/data/item-management/items/ItemManagementData";
 import { ItemCategoryHref, ItemsHref } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import {
@@ -172,23 +172,23 @@ import {
   getNextItemCodePreview,
   isItemCodeAutoGenerated,
 } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementNumbering";
-import { fetchPaymentTypes } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeApi";
-import { PaymentTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeQueryKeys";
+import { fetchPaymentTypes } from "@gr8books/frontend/products/books/services/financial-setup/payment-methods/PaymentTypeApi";
+import { PaymentTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/payment-methods/PaymentTypeQueryKeys";
 import {
   createResponsibilityCenter,
   fetchResponsibilityCenterClassifications,
   fetchResponsibilityCenterTypes,
   fetchResponsibilityCenters,
-} from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterApi";
-import { ResponsibilityCenterInitialFormValues } from "@gr8books/frontend/products/books/data/financial-maintenance/responsibility-center/ResponsibilityCenterData";
-import { validateResponsibilityCenterForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/responsibility-center/ResponsibilityCenterValidation";
-import { ResponsibilityCenterQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterQueryKeys";
+} from "@gr8books/frontend/products/books/services/financial-setup/responsibility-centers/ResponsibilityCenterApi";
+import { ResponsibilityCenterInitialFormValues } from "@gr8books/frontend/products/books/data/financial-setup/responsibility-centers/ResponsibilityCenterData";
+import { validateResponsibilityCenterForm } from "@gr8books/frontend/products/books/validations/financial-setup/responsibility-centers/ResponsibilityCenterValidation";
+import { ResponsibilityCenterQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/responsibility-centers/ResponsibilityCenterQueryKeys";
 import { fetchJournalVoucherMaintenanceTypes } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
-import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
-import { createPaymentVoucherMaintenanceTypeAccountOptions } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherMaintenanceTypeData";
-import { fetchDisbursementTypes } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeApi";
-import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
-import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeTypes";
+import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherQueryKeys";
+import { createPaymentVoucherMaintenanceTypeAccountOptions } from "@gr8books/frontend/products/books/data/cash-disbursements/disbursement-voucher/DisbursementVoucherMaintenanceTypeData";
+import { fetchDisbursementTypes } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeApi";
+import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeQueryKeys";
+import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
 import {
   applyAssistantDvDisbursementType,
@@ -203,12 +203,12 @@ import { validateAssistantDvLineDrafts } from "@gr8books/frontend/shared/validat
 import type {
   ResponsibilityCenter,
   ResponsibilityCenterFormValues,
-} from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+} from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 import {
   fetchAccountsPayableVoucherCopyFromCandidates,
   fetchAccountsPayableVoucherPostingAccountOptions,
 } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
-import { ChartsOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
+import { ChartOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { GetAuthProfileAccess, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import {
@@ -228,10 +228,10 @@ import { fetchPurchaseRequests } from "@gr8books/frontend/products/books/service
 import { getPurchaseOrderUsedSourceNos } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import { PurchaseRequestQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-request/PurchaseRequestQueryKeys";
 import type { PurchaseRequestRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
-import { createProject, fetchProjectOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/project-maintenance/ProjectMaintenanceApi";
-import { ProjectMaintenanceInitialFormValues } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceData";
-import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/project-maintenance/ProjectMaintenanceValidation";
-import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/project-maintenance/ProjectMaintenanceQueryKeys";
+import { createProject, fetchProjectOptions } from "@gr8books/frontend/products/books/services/financial-setup/project-maintenance/ProjectMaintenanceApi";
+import { ProjectMaintenanceInitialFormValues } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceData";
+import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/financial-setup/project-maintenance/ProjectMaintenanceValidation";
+import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/project-maintenance/ProjectMaintenanceQueryKeys";
 import type { PurchaseOrderRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type {
@@ -242,14 +242,14 @@ import type {
   AiAssistantSuggestedChoice,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/party-management/PartyLookupTypes";
-import type { PartyInformationFormValues, PartyType } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/parties/PartyLookupTypes";
+import type { PartyInformationFormValues, PartyType } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import type { ItemFormValues, ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
+import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-setup/payment-methods/PaymentTypeTypes";
 import type {
   ProjectMaintenanceFormValues,
   ProjectMaintenanceLookupOption,
-} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+} from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const QuickStartChoices: AiAssistantSuggestedChoice[] = [
@@ -482,7 +482,7 @@ export function useAiAssistantChat() {
   const [dvLinesError, setDvLinesError] = useState("");
   // Line waiting for a Disbursement Type created from the chat; null when the drawer is closed.
   const [dvTypeDrawerLineKey, setDvTypeDrawerLineKey] = useState<string | null>(null);
-  const partyManagement = usePartyManagementStore();
+  const parties = usePartiesStore();
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const itemNumberSetup = useMemo(
     () => getItemNumberSetup(transactionNumberSetup.setups, activeBranchId),
@@ -490,7 +490,7 @@ export function useAiAssistantChat() {
   );
   const itemCodeAutoGenerated = isItemCodeAutoGenerated(itemNumberSetup);
   const partyNumberSetup = useMemo(
-    () => getPartyManagementNumberSetup(transactionNumberSetup.setups, activeBranchId),
+    () => getPartiesNumberSetup(transactionNumberSetup.setups, activeBranchId),
     [activeBranchId, transactionNumberSetup.setups],
   );
   const partyCodeAutoGenerated = isPartyCodeAutoGenerated(partyNumberSetup);
@@ -531,7 +531,7 @@ export function useAiAssistantChat() {
   const isPcvForPcrPickerActive = guidedFlow?.step === GuidedSteps.SelectPcvForPcr;
   const fundProcess = getFundProcess(guidedFlow?.document);
   // A new PCV/RF needs an active fund; the fund status covers every fund that is not closed.
-  const pcFundStatuses: FundMaintenanceControllerFindOptionsV1StatusesItem[] =
+  const pcFundStatuses: FundsControllerFindOptionsV1StatusesItem[] =
     guidedFlow && isFundVoucherDocument(guidedFlow.document) ? ["ACTIVE"] : ["PENDING", "ACTIVE", "SUSPENDED", "FOR_CLOSURE"];
   const cashAdvanceSourceTarget = guidedFlow?.document === GuidedDocuments.CashVoucher ? "cash-voucher" : DisbursementVoucherCopyFromTarget;
   const isPaymentMethodPickerActive =
@@ -690,7 +690,7 @@ export function useAiAssistantChat() {
   });
   const fundsQuery = useQuery({
     queryKey: [
-      ...FundMaintenanceQueryKeys.options(activeCompanyId, { classification: fundProcess.fundType, branchUnitId: activeBranchId, statuses: pcFundStatuses }),
+      ...FundsQueryKeys.options(activeCompanyId, { classification: fundProcess.fundType, branchUnitId: activeBranchId, statuses: pcFundStatuses }),
       "ai-assistant",
     ],
     queryFn: () => fetchFundOptions({ classification: fundProcess.fundType, branchUnitId: activeBranchId, statuses: pcFundStatuses }),
@@ -717,10 +717,10 @@ export function useAiAssistantChat() {
     staleTime: 30_000,
     retry: false,
   });
-  // Same default accounts as Party Management's drawer, so a party added in the chat gets its required accounts.
+  // Same default accounts as Parties's drawer, so a party added in the chat gets its required accounts.
   const partyAccountingOptionsQuery = useQuery({
-    queryKey: PartyManagementQueryKeys.accountingOptions(),
-    queryFn: fetchPartyManagementAccountingOptions,
+    queryKey: PartiesQueryKeys.accountingOptions(),
+    queryFn: fetchPartiesAccountingOptions,
     enabled: isMissingPartyFormActive && activeCompanyId !== null,
     retry: false,
     staleTime: 5 * 60 * 1000,
@@ -750,7 +750,7 @@ export function useAiAssistantChat() {
   );
   const vendorLookupQuery = useQuery({
     queryKey: [
-      ...PartyManagementQueryKeys.lookups({
+      ...PartiesQueryKeys.lookups({
         detail: "complete",
         partyType: "VENDOR",
         search: guidedLookupSearchText.trim(),
@@ -764,7 +764,7 @@ export function useAiAssistantChat() {
   });
   const dvPartyLookupQuery = useQuery({
     queryKey: [
-      ...PartyManagementQueryKeys.lookups({
+      ...PartiesQueryKeys.lookups({
         detail: "complete",
         partyType: payeePartyType,
         search: guidedLookupSearchText.trim(),
@@ -2580,7 +2580,7 @@ export function useAiAssistantChat() {
         if (!party) {
           if (typed && !typed.startsWith("__")) {
             openMissingPartyForm(typed);
-            appendAssistant(`“${typed}” isn’t an active employee yet. Fill in the form below to add it to Party Management.`);
+            appendAssistant(`“${typed}” isn’t an active employee yet. Fill in the form below to add it to Parties.`);
             return;
           }
           appendAssistant("Choose an active employee from the suggestions. Search by name or code.");
@@ -2876,10 +2876,10 @@ export function useAiAssistantChat() {
         if (normalized === "__new_fund__") {
           setGuidedFlow(null);
           appendAssistant(
-            `I’ll open Fund Maintenance. Add the fund with its custodian, Responsibility Center and fund account. It starts Pending; come back to the ${process.processLabel} and I’ll prepare the funding voucher.`,
+            `I’ll open Funds. Add the fund with its custodian, Responsibility Center and fund account. It starts Pending; come back to the ${process.processLabel} and I’ll prepare the funding voucher.`,
           );
           window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
-          router.push(FundMaintenanceHref);
+          router.push(FundsHref);
           return;
         }
         const fund = source?.kind === "fund" ? fundsQuery.data?.find((candidate) => candidate.id === source.id) : undefined;
@@ -2994,7 +2994,7 @@ export function useAiAssistantChat() {
       // shortcut: PCV/PCR and RF/RFR lists have no fund filter, so the latest 100 per status are filtered here; add a server fundId filter if funds outgrow it.
       const [balance, replenishable, pcvsForApproval, approvedPcvs, pcrsForApproval, approvedPcrs] = await Promise.all([
         queryClient.fetchQuery({
-          queryKey: FundMaintenanceQueryKeys.balance(activeCompanyId, fund.id),
+          queryKey: FundsQueryKeys.balance(activeCompanyId, fund.id),
           queryFn: () => fetchFundBalance(fund.id),
           staleTime: 0,
         }),
@@ -3290,7 +3290,7 @@ export function useAiAssistantChat() {
         if (!party) {
           if (value.trim() && !value.trim().startsWith("__")) {
             openMissingPartyForm(value.trim());
-            appendAssistant(`“${value.trim()}” isn’t an active Party yet. Fill in the form below to add it to Party Management.`);
+            appendAssistant(`“${value.trim()}” isn’t an active Party yet. Fill in the form below to add it to Parties.`);
             return;
           }
           appendAssistant("Choose an active Party from the suggestions. Search by its name or code.");
@@ -3495,7 +3495,7 @@ export function useAiAssistantChat() {
     try {
       vendors = await queryClient.fetchQuery({
         queryKey: [
-          ...PartyManagementQueryKeys.lookups({ detail: "complete", partyType: "VENDOR", search: typedName }),
+          ...PartiesQueryKeys.lookups({ detail: "complete", partyType: "VENDOR", search: typedName }),
           activeCompanyId,
         ],
         queryFn: () => fetchVendorLookupOptions({ search: typedName }),
@@ -3523,11 +3523,11 @@ export function useAiAssistantChat() {
       setGuidedLookupSearchText("");
       setGuidedFlow(nextFlow);
       const nextPrompt = getGuidedQuestion(nextFlow);
-      appendAssistant(`I selected ${vendorParty.name} from Party Management. ${nextPrompt.message}`, nextPrompt.choices);
+      appendAssistant(`I selected ${vendorParty.name} from Parties. ${nextPrompt.message}`, nextPrompt.choices);
       return;
     }
 
-    // New supplier: show the in-chat Party form. Saving it creates the Vendor in Party Management.
+    // New supplier: show the in-chat Party form. Saving it creates the Vendor in Parties.
     if (
       flow.document === GuidedDocuments.PurchaseOrder ||
       flow.document === GuidedDocuments.AccountsPayableVoucher ||
@@ -3536,14 +3536,14 @@ export function useAiAssistantChat() {
       setGuidedFlow({ ...flow, supplierId: undefined, supplierCode: undefined, supplierName: typedName, step: GuidedSteps.PurchaseOrderSupplierCustom });
       openMissingPartyForm(typedName);
       appendAssistant(
-        `“${typedName}” isn’t an active Vendor yet. Fill in the form below to add it to Party Management. ${getGuidedDocumentLabel(flow.document)} needs an active Vendor.`,
+        `“${typedName}” isn’t an active Vendor yet. Fill in the form below to add it to Parties. ${getGuidedDocumentLabel(flow.document)} needs an active Vendor.`,
       );
       return;
     }
     setGuidedFlow({ ...flow, supplierId: undefined, supplierCode: undefined, supplierName: typedName, step: GuidedSteps.SupplierCustom });
     openMissingPartyForm(typedName);
     appendAssistant(
-      `“${typedName}” isn’t an active Vendor yet. Fill in the form below to add it to Party Management, or use it as a supplier suggestion only.`,
+      `“${typedName}” isn’t an active Vendor yet. Fill in the form below to add it to Parties, or use it as a supplier suggestion only.`,
       [
         { label: "Use as suggestion only", value: "__use_supplier_suggestion__" },
         { label: "Skip supplier", value: "__skip_supplier__" },
@@ -3809,7 +3809,7 @@ export function useAiAssistantChat() {
       setMissingPartyError("Enter a party code because party numbering is set to manual.");
       return;
     }
-    if (!partyManagement.permissions.canCreate) {
+    if (!parties.permissions.canCreate) {
       setMissingPartyError("You do not have permission to create Party records.");
       return;
     }
@@ -3832,13 +3832,13 @@ export function useAiAssistantChat() {
         defaultTaxTreatment: missingPartyType === "Vendor" ? "Inclusive" : "None",
         employeePayableAccount: missingPartyType === "Employee" ? missingPartyEmployeePayableAccount : "",
       };
-      // Fill the party type's other required accounts from the company defaults, like Party Management does.
+      // Fill the party type's other required accounts from the company defaults, like Parties does.
       const accountingAccounts = applyPartyDefaultAccountingAccounts(
         formValues,
         [missingPartyType],
         partyAccountingOptionsQuery.data?.defaultAccounts,
       );
-      const createdParty = await partyManagement.addRecord(createPartyInformationRecord({ ...formValues, ...accountingAccounts }));
+      const createdParty = await parties.addRecord(createPartyInformationRecord({ ...formValues, ...accountingAccounts }));
       if (chatSession !== chatSessionRef.current) return;
       const party: GuidedParty = {
         id: createdParty.id,
@@ -3875,8 +3875,8 @@ export function useAiAssistantChat() {
       const nextPrompt = getGuidedQuestion(nextFlow);
       setMessages((current) => [
         ...current,
-        { role: "user", content: `Add ${party.name} to Party Management` },
-        { role: "assistant", content: `${party.name} was added to Party Management and selected for this draft. ${nextPrompt.message}` },
+        { role: "user", content: `Add ${party.name} to Parties` },
+        { role: "assistant", content: `${party.name} was added to Parties and selected for this draft. ${nextPrompt.message}` },
       ]);
       setSuggestedChoices(nextPrompt.choices);
     } catch (error) {
@@ -4041,7 +4041,7 @@ export function useAiAssistantChat() {
     openDisbursementTypeDrawer: (lineKey: string) => setDvTypeDrawerLineKey(lineKey),
     closeDisbursementTypeDrawer: () => setDvTypeDrawerLineKey(null),
     handleDisbursementTypeSaved,
-    chartOfAccountsHref: ChartsOfAccountsHref,
+    chartOfAccountsHref: ChartOfAccountsHref,
     guidedLookupChoices,
     guidedLookupSearchText,
     guidedLookupSearchPlaceholder,
@@ -4143,8 +4143,8 @@ export function useAiAssistantChat() {
     missingPartyEntityType,
     setMissingPartyEntityType,
     partyEntityTypeOptions: PartyEntityTypeOptions.filter((option) => option.classificationScope === missingPartyClassification),
-    partyRegistrationCanCreate: partyManagement.permissions.canCreate,
-    partyRegistrationBusy: isCreatingParty || partyManagement.isMutating,
+    partyRegistrationCanCreate: parties.permissions.canCreate,
+    partyRegistrationBusy: isCreatingParty || parties.isMutating,
     partyRegistrationError: missingPartyError,
     partyRegistrationCodeRequired: partyNumberSetup?.inputMode === "Manual",
     partyRegistrationCodePreview: partyCodePreview,
@@ -4350,7 +4350,7 @@ function getGuidedQuestion(flow: GuidedFlow) {
       };
     case GuidedSteps.SupplierCustom:
       return {
-        message: "Type the supplier name. If it isn’t in Party Management yet, I’ll show a form to add it.",
+        message: "Type the supplier name. If it isn’t in Parties yet, I’ll show a form to add it.",
         choices: [{ label: "Skip supplier", value: "__skip_supplier__" }],
       };
     case GuidedSteps.ProjectCustom:
@@ -4365,7 +4365,7 @@ function getGuidedQuestion(flow: GuidedFlow) {
       };
     case GuidedSteps.PurchaseOrderSupplierCustom:
       return {
-        message: "Type the Vendor name. If it isn’t in Party Management yet, I’ll show a form to add it.",
+        message: "Type the Vendor name. If it isn’t in Parties yet, I’ll show a form to add it.",
         choices: [],
       };
     case GuidedSteps.Project:

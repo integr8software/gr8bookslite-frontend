@@ -14,7 +14,7 @@ import type {
   TaxListQuery,
 } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import { getAtcPartyClassification, normalizeAtcCode } from "@gr8books/frontend/shared/data/tax/AtcCode";
-import type { PartyAtcCodeOption, PartyClassification } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { PartyAtcCodeOption, PartyClassification } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import { formatPercentage } from "@gr8books/frontend/shared/utils/percentage.util";
 
 const AtcDropdownLimit = 1000;

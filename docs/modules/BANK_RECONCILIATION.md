@@ -1,8 +1,8 @@
 # Bank Reconciliation Module Architecture & Implementation Specification
 
 > **Module**: Bank Reconciliation (`BR`)  
-> **Domain**: Cash Receipt (`cash-receipt`)  
-> **Route Base**: `/cash-receipt/bank-reconciliation`  
+> **Domain**: Cash Receipt (`cash-receipts`)  
+> **Route Base**: `/cash-receipts/bank-reconciliation`  
 > **Standards Compliance**: [`FRONTEND_MAP.md`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/FRONTEND_MAP.md), [`QA_ANALYSIS_GUIDE.md`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/QA_ANALYSIS_GUIDE.md), and [`AGENTS.md`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/AGENTS.md)
 
 ---
@@ -93,7 +93,7 @@ flowchart TD
 ### Section 2: Select Bank
 | Field Label | Property Name | Type | Component | Required | Behavior / Notes |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| **Bank: \*** | `bankId` / `bankName` | `string` | [`AppAdvancedDropdown`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/app/src/shared/ui/advanced-dropdown/AppAdvancedDropdown.tsx) + `Refresh` Button | **Yes** | Searchable bank master selection sourcing active banks from `bank-masterfile`. Automatically populates `accountCode`, `accountTitle`, and triggers unreconciled check and deposit retrieval. |
+| **Bank: \*** | `bankId` / `bankName` | `string` | [`AppAdvancedDropdown`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/app/src/shared/ui/advanced-dropdown/AppAdvancedDropdown.tsx) + `Refresh` Button | **Yes** | Searchable bank master selection sourcing active banks from `bank-accounts`. Automatically populates `accountCode`, `accountTitle`, and triggers unreconciled check and deposit retrieval. |
 | **Account Code:** | `accountCode` | `string` | Readonly `TextField` | Yes | General ledger account code (e.g., `11101300`). |
 | **Account Title:** | `accountTitle` | `string` | Readonly `TextField` | Yes | General ledger account title (e.g., `Cash In Bank - BDO 00-115000-2717`). |
 
@@ -217,7 +217,7 @@ $$\text{Zero Variance Guaranteed} \iff \text{Variance} = 0.00$$
 gr8bookslite-frontend/
 ├── app/
 │   ├── (modules)/
-│   │   └── cash-receipt/
+│   │   └── cash-receipts/
 │   │       └── bank-reconciliation/
 │   │           ├── page.tsx                           # Root route -> renders <BankReconciliationListPage />
 │   │           ├── add/
@@ -229,22 +229,22 @@ gr8bookslite-frontend/
 │   │               └── [recordId]/
 │   │                   └── page.tsx                   # View route -> renders <BankReconciliationFormPage />
 │   └── src/
-│       ├── constants/modules/cash-receipt/bank-reconciliation/
+│       ├── constants/modules/cash-receipts/bank-reconciliation/
 │       │   └── BankReconciliationConstants.ts         # Tab keys, table columns, template options, copy
-│       ├── types/modules/cash-receipt/bank-reconciliation/
+│       ├── types/modules/cash-receipts/bank-reconciliation/
 │       │   └── BankReconciliationTypes.ts             # Domain models, checking items, match results
-│       ├── validations/modules/cash-receipt/bank-reconciliation/
+│       ├── validations/modules/cash-receipts/bank-reconciliation/
 │       │   └── BankReconciliationValidation.ts        # Zod validation schema
-│       ├── data/modules/cash-receipt/bank-reconciliation/
+│       ├── data/modules/cash-receipts/bank-reconciliation/
 │       │   └── BankReconciliationData.ts              # Balance computation & Smart Matching heuristics
-│       ├── services/modules/cash-receipt/bank-reconciliation/
+│       ├── services/modules/cash-receipts/bank-reconciliation/
 │       │   ├── BankReconciliationApi.ts               # Statement file parser & reconciliation CRUD
-│       │   └── BankReconciliationQueryKeys.ts         # Query keys scoped to ["cash-receipt", "bank-reconciliation"]
-│       ├── hooks/modules/cash-receipt/bank-reconciliation/
+│       │   └── BankReconciliationQueryKeys.ts         # Query keys scoped to ["cash-receipts", "bank-reconciliation"]
+│       ├── hooks/modules/cash-receipts/bank-reconciliation/
 │       │   ├── useBankReconciliation.ts               # CRUD state hooks
 │       │   ├── useBankReconciliationListPage.ts       # Table filters, pagination, metrics
 │       │   └── useBankReconciliationFormPage.ts       # Form state, Smart Match trigger, clear/unclear handlers
-│       └── ui/modules/cash-receipt/bank-reconciliation/
+│       └── ui/modules/cash-receipts/bank-reconciliation/
 │           ├── BankReconciliationListPage.tsx         # List page view
 │           ├── BankReconciliationTableRow.tsx         # List row rendering
 │           ├── BankReconciliationRecordActions.tsx    # List action menu (View, Edit, Approve, Cancel)
@@ -262,7 +262,7 @@ gr8bookslite-frontend/
 - [x] **Smart Bank Recon Ready**: Full specification for statement parsing, automated clearing, and moving records to Tab 3.
 - [x] **No Anti-Patterns**: Zero legacy `Main.tsx`, `Action.tsx`, or `index.ts` files.
 - [x] **Direct Route Imports**: Route files directly import `BankReconciliationListPage` and `BankReconciliationFormPage`.
-- [x] **Bank Master Advanced Dropdown**: Integrated with `bank-masterfile` via [`AppAdvancedDropdown`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/app/src/shared/ui/advanced-dropdown/AppAdvancedDropdown.tsx) and live `Refresh` button.
+- [x] **Bank Master Advanced Dropdown**: Integrated with `bank-accounts` via [`AppAdvancedDropdown`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/app/src/shared/ui/advanced-dropdown/AppAdvancedDropdown.tsx) and live `Refresh` button.
 - [x] **Exact 3-Tab Checking Layout**:
   - `Deposit in Transit` with `Clear` action and search.
   - `Outstanding Checks` with `Clear` action, `CheckNo` column, and search.

@@ -10,7 +10,7 @@ import {
 } from "@gr8books/frontend/products/books/data/item-management/item-promotions/ItemPromotionsData";
 import { MockItems } from "@gr8books/frontend/products/books/data/item-management/items/ItemManagementData";
 import { ItemPromotionsHref } from "@gr8books/frontend/products/books/constants/item-management/item-promotions/ItemPromotionsConstants";
-import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
+import { useDiscountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/discounts/useDiscounts";
 import { useItemBundles } from "@gr8books/frontend/products/books/hooks/item-management/item-bundles/useItemBundles";
 import { useItemPromotions } from "@gr8books/frontend/products/books/hooks/item-management/item-promotions/useItemPromotions";
 import type {
@@ -30,7 +30,7 @@ export function useItemPromotionsFormPage() {
 	const pathname = usePathname();
 	const params = useParams<{ recordId?: string }>();
 	const { bundles } = useItemBundles();
-	const { discounts } = useDiscountMaintenanceStore();
+	const { discounts } = useDiscountsStore();
 	const { addPromotion, promotions, updatePromotion } = useItemPromotions();
 	const mode = getItemPromotionMode(pathname);
 	const isReadonly = mode === "view";

@@ -74,7 +74,7 @@ export const PrimaryButtonClassName =
 export const ReportToolbarSelectClassName =
   "h-9 rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100";
 
-export const DefaultCustomizeReportModuleId = "cash-disbursement-disbursement-voucher";
+export const DefaultCustomizeReportModuleId = "cash-disbursements-disbursement-voucher";
 
 export const CustomizeReportModuleCategories = [
   "Cash Receipt",

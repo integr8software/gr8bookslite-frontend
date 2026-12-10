@@ -69,7 +69,7 @@ export const unitOfMeasurementControllerFindAllV1 = (
 
 
       return OrvalApiClient<UnitOfMeasurementListResponseDto>(
-      {url: `/api/v1/maintenance/unit-of-measurement`, method: 'GET',
+      {url: `/api/v1/item-management/unit-of-measurement`, method: 'GET',
         params, signal
     },
       options);
@@ -80,7 +80,7 @@ export const unitOfMeasurementControllerFindAllV1 = (
 
 export const getUnitOfMeasurementControllerFindAllV1QueryKey = (params?: UnitOfMeasurementControllerFindAllV1Params,) => {
     return [
-    `/api/v1/maintenance/unit-of-measurement`, ...(params ? [params] : [])
+    `/api/v1/item-management/unit-of-measurement`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -162,7 +162,7 @@ export const unitOfMeasurementControllerCreateV1 = (
 
 
       return OrvalApiClient<SaveUnitOfMeasurementResponseDto>(
-      {url: `/api/v1/maintenance/unit-of-measurement`, method: 'POST',
+      {url: `/api/v1/item-management/unit-of-measurement`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createUnitOfMeasurementDto, signal
     },
@@ -225,7 +225,7 @@ export const unitOfMeasurementControllerFindOptionsV1 = (
 
 
       return OrvalApiClient<UnitOfMeasurementOptionsResponseDto>(
-      {url: `/api/v1/maintenance/unit-of-measurement/options`, method: 'GET',
+      {url: `/api/v1/item-management/unit-of-measurement/options`, method: 'GET',
         params, signal
     },
       options);
@@ -236,7 +236,7 @@ export const unitOfMeasurementControllerFindOptionsV1 = (
 
 export const getUnitOfMeasurementControllerFindOptionsV1QueryKey = (params?: UnitOfMeasurementControllerFindOptionsV1Params,) => {
     return [
-    `/api/v1/maintenance/unit-of-measurement/options`, ...(params ? [params] : [])
+    `/api/v1/item-management/unit-of-measurement/options`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -318,7 +318,7 @@ export const unitOfMeasurementControllerFindOneV1 = (
 
 
       return OrvalApiClient<UnitOfMeasurementContainerResponseDto>(
-      {url: `/api/v1/maintenance/unit-of-measurement/${id}`, method: 'GET', signal
+      {url: `/api/v1/item-management/unit-of-measurement/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -328,7 +328,7 @@ export const unitOfMeasurementControllerFindOneV1 = (
 
 export const getUnitOfMeasurementControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/maintenance/unit-of-measurement/${id}`
+    `/api/v1/item-management/unit-of-measurement/${id}`
     ] as const;
     }
 
@@ -411,7 +411,7 @@ export const unitOfMeasurementControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveUnitOfMeasurementResponseDto>(
-      {url: `/api/v1/maintenance/unit-of-measurement/${id}`, method: 'PATCH',
+      {url: `/api/v1/item-management/unit-of-measurement/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateUnitOfMeasurementDto, signal
     },
@@ -474,7 +474,7 @@ export const unitOfMeasurementControllerImportUnitsV1 = (
 
 
       return OrvalApiClient<ImportUnitOfMeasurementsResponseDto>(
-      {url: `/api/v1/maintenance/unit-of-measurement/import`, method: 'POST',
+      {url: `/api/v1/item-management/unit-of-measurement/import`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: importUnitOfMeasurementsDto, signal
     },

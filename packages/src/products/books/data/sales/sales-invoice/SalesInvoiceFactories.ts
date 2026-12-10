@@ -13,9 +13,9 @@ import type {
   SalesInvoiceRecord,
 } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import type { ItemRecord, ItemSetupRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import type { TaxDefaultAccountOption } from "@gr8books/frontend/shared/types/tax/TaxTypes";
-import type { TermsMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import type { PaymentTerms } from "@gr8books/frontend/products/books/types/financial-setup/payment-terms/PaymentTermsTypes";
 import type { DeliveryReceiptLineEntry } from "@gr8books/frontend/products/books/types/inventory/delivery-receipt/DeliveryReceiptTypes";
 import type { TaxDefinition } from "@gr8books/frontend/shared/types/tax/TaxDefinitionTypes";
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
@@ -26,7 +26,7 @@ import { calculateAccountsPayableVoucherDueDate } from "@gr8books/frontend/produ
 // The DR due date (Delivery Date + terms) is only an estimate and is not copied to the SI.
 export function calculateSalesInvoiceDueDate(
   values: Pick<SalesInvoiceFormValues, "documentDate" | "terms">,
-  terms: Pick<TermsMaintenance, "name" | "datemode" | "period">[],
+  terms: Pick<PaymentTerms, "name" | "datemode" | "period">[],
 ) {
   const term = terms.find((record) => record.name === values.terms) ?? null;
   return calculateAccountsPayableVoucherDueDate(values.documentDate, term);
@@ -42,7 +42,7 @@ export function resolveSalesInvoiceDefaultTerms(
     receiptTerms?: string | null;
     partyTermName?: string | null;
   },
-  terms: Pick<TermsMaintenance, "name" | "status">[],
+  terms: Pick<PaymentTerms, "name" | "status">[],
 ) {
   const activeTermNames = new Set(terms.filter((term) => term.status === "Active").map((term) => term.name));
   const candidate = receiptTerms?.trim() || partyTermName?.trim() || "";
@@ -486,7 +486,7 @@ export function findPostingAccountByTitle(accounts: SalesInvoiceAccount[], title
  * Builds the SI account context from configured setup:
  * - Output VAT / CWT: Tax Maintenance default accounts (`output-sales`, `sales-cwt`), else posting `Output VAT`.
  * - Sales: the item's primary category effective Sales account, else posting `VAT Sales` for VATable lines.
- * - Sales Discount: the line's Discount Maintenance account; otherwise left for the user to pick.
+ * - Sales Discount: the line's Discounts account; otherwise left for the user to pick.
  */
 export function createSalesInvoiceAccountContext({
   items,

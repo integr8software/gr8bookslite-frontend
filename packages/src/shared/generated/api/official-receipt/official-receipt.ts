@@ -69,7 +69,7 @@ export const officialReceiptControllerFindAllV1 = (
 
 
       return OrvalApiClient<OfficialReceiptListResponseDto>(
-      {url: `/api/v1/cash-receipt/official-receipt`, method: 'GET',
+      {url: `/api/v1/cash-receipts/official-receipt`, method: 'GET',
         params, signal
     },
       options);
@@ -80,7 +80,7 @@ export const officialReceiptControllerFindAllV1 = (
 
 export const getOfficialReceiptControllerFindAllV1QueryKey = (params?: OfficialReceiptControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-receipt/official-receipt`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/official-receipt`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -162,7 +162,7 @@ export const officialReceiptControllerCreateV1 = (
 
 
       return OrvalApiClient<SaveOfficialReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/official-receipt`, method: 'POST',
+      {url: `/api/v1/cash-receipts/official-receipt`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createOfficialReceiptDto, signal
     },
@@ -226,7 +226,7 @@ export const officialReceiptControllerFindOneV1 = (
 
 
       return OrvalApiClient<OfficialReceiptContainerResponseDto>(
-      {url: `/api/v1/cash-receipt/official-receipt/${id}`, method: 'GET',
+      {url: `/api/v1/cash-receipts/official-receipt/${id}`, method: 'GET',
         params, signal
     },
       options);
@@ -238,7 +238,7 @@ export const officialReceiptControllerFindOneV1 = (
 export const getOfficialReceiptControllerFindOneV1QueryKey = (id: string,
     params?: OfficialReceiptControllerFindOneV1Params,) => {
     return [
-    `/api/v1/cash-receipt/official-receipt/${id}`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/official-receipt/${id}`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -326,7 +326,7 @@ export const officialReceiptControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveOfficialReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/official-receipt/${id}`, method: 'PATCH',
+      {url: `/api/v1/cash-receipts/official-receipt/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateOfficialReceiptDto, signal
     },
@@ -389,7 +389,7 @@ export const officialReceiptControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<SalesApprovalHistoryResponseDto>(
-      {url: `/api/v1/cash-receipt/official-receipt/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-receipts/official-receipt/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -399,7 +399,7 @@ export const officialReceiptControllerGetApprovalHistoryV1 = (
 
 export const getOfficialReceiptControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-receipt/official-receipt/${id}/approval-history`
+    `/api/v1/cash-receipts/official-receipt/${id}/approval-history`
     ] as const;
     }
 
@@ -481,7 +481,7 @@ export const officialReceiptControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<SalesAuditTrailResponseDto>(
-      {url: `/api/v1/cash-receipt/official-receipt/${id}/audit-trail`, method: 'GET', signal
+      {url: `/api/v1/cash-receipts/official-receipt/${id}/audit-trail`, method: 'GET', signal
     },
       options);
     }
@@ -491,7 +491,7 @@ export const officialReceiptControllerGetAuditTrailV1 = (
 
 export const getOfficialReceiptControllerGetAuditTrailV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-receipt/official-receipt/${id}/audit-trail`
+    `/api/v1/cash-receipts/official-receipt/${id}/audit-trail`
     ] as const;
     }
 
@@ -574,7 +574,7 @@ export const officialReceiptControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<SaveOfficialReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/official-receipt/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-receipts/official-receipt/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateOfficialReceiptStatusDto, signal
     },

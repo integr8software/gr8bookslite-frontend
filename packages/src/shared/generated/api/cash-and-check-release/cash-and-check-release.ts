@@ -63,7 +63,7 @@ export const cashAndCheckReleaseControllerFindAllV1 = (
 
 
       return OrvalApiClient<CashAndCheckReleaseListResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-and-check-release`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/cash-and-check-release`, method: 'GET',
         params, signal
     },
       options);
@@ -74,7 +74,7 @@ export const cashAndCheckReleaseControllerFindAllV1 = (
 
 export const getCashAndCheckReleaseControllerFindAllV1QueryKey = (params?: CashAndCheckReleaseControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/cash-and-check-release`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/cash-and-check-release`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -156,7 +156,7 @@ export const cashAndCheckReleaseControllerSetStatusV1 = (
 
 
       return OrvalApiClient<CashAndCheckReleaseRecordDto>(
-      {url: `/api/v1/cash-disbursement/cash-and-check-release/status`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/cash-and-check-release/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: setCashAndCheckReleaseStatusDto, signal
     },

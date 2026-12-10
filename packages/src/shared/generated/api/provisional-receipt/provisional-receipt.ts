@@ -69,7 +69,7 @@ export const provisionalReceiptControllerFindAllV1 = (
 
 
       return OrvalApiClient<ProvisionalReceiptListResponseDto>(
-      {url: `/api/v1/cash-receipt/provisional-receipt`, method: 'GET',
+      {url: `/api/v1/cash-receipts/provisional-receipt`, method: 'GET',
         params, signal
     },
       options);
@@ -80,7 +80,7 @@ export const provisionalReceiptControllerFindAllV1 = (
 
 export const getProvisionalReceiptControllerFindAllV1QueryKey = (params?: ProvisionalReceiptControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-receipt/provisional-receipt`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/provisional-receipt`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -162,7 +162,7 @@ export const provisionalReceiptControllerCreateV1 = (
 
 
       return OrvalApiClient<SaveProvisionalReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/provisional-receipt`, method: 'POST',
+      {url: `/api/v1/cash-receipts/provisional-receipt`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createProvisionalReceiptDto, signal
     },
@@ -226,7 +226,7 @@ export const provisionalReceiptControllerFindOneV1 = (
 
 
       return OrvalApiClient<ProvisionalReceiptContainerResponseDto>(
-      {url: `/api/v1/cash-receipt/provisional-receipt/${id}`, method: 'GET',
+      {url: `/api/v1/cash-receipts/provisional-receipt/${id}`, method: 'GET',
         params, signal
     },
       options);
@@ -238,7 +238,7 @@ export const provisionalReceiptControllerFindOneV1 = (
 export const getProvisionalReceiptControllerFindOneV1QueryKey = (id: string,
     params?: ProvisionalReceiptControllerFindOneV1Params,) => {
     return [
-    `/api/v1/cash-receipt/provisional-receipt/${id}`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/provisional-receipt/${id}`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -326,7 +326,7 @@ export const provisionalReceiptControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveProvisionalReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/provisional-receipt/${id}`, method: 'PATCH',
+      {url: `/api/v1/cash-receipts/provisional-receipt/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateProvisionalReceiptDto, signal
     },
@@ -389,7 +389,7 @@ export const provisionalReceiptControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<SalesApprovalHistoryResponseDto>(
-      {url: `/api/v1/cash-receipt/provisional-receipt/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-receipts/provisional-receipt/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -399,7 +399,7 @@ export const provisionalReceiptControllerGetApprovalHistoryV1 = (
 
 export const getProvisionalReceiptControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-receipt/provisional-receipt/${id}/approval-history`
+    `/api/v1/cash-receipts/provisional-receipt/${id}/approval-history`
     ] as const;
     }
 
@@ -481,7 +481,7 @@ export const provisionalReceiptControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<SalesAuditTrailResponseDto>(
-      {url: `/api/v1/cash-receipt/provisional-receipt/${id}/audit-trail`, method: 'GET', signal
+      {url: `/api/v1/cash-receipts/provisional-receipt/${id}/audit-trail`, method: 'GET', signal
     },
       options);
     }
@@ -491,7 +491,7 @@ export const provisionalReceiptControllerGetAuditTrailV1 = (
 
 export const getProvisionalReceiptControllerGetAuditTrailV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-receipt/provisional-receipt/${id}/audit-trail`
+    `/api/v1/cash-receipts/provisional-receipt/${id}/audit-trail`
     ] as const;
     }
 
@@ -574,7 +574,7 @@ export const provisionalReceiptControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<SaveProvisionalReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/provisional-receipt/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-receipts/provisional-receipt/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateProvisionalReceiptStatusDto, signal
     },

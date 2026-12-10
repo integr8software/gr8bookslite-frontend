@@ -97,8 +97,8 @@ Transactional features are usually inside these module domains:
 - `app/books/sales/<feature>/`
 - `app/books/purchasing/<feature>/`
 - `app/books/inventory/<feature>/`
-- `app/books/cash-receipt/<feature>/`
-- `app/books/cash-disbursement/<feature>/`
+- `app/books/cash-receipts/<feature>/`
+- `app/books/cash-disbursements/<feature>/`
 - `app/books/accounts-payable/<feature>/`
 - `app/books/general-journal/<feature>/`
 
@@ -254,8 +254,8 @@ Transactional features are usually inside these module domains:
 - `app/books/sales/<feature>/`
 - `app/books/purchasing/<feature>/`
 - `app/books/inventory/<feature>/`
-- `app/books/cash-receipt/<feature>/`
-- `app/books/cash-disbursement/<feature>/`
+- `app/books/cash-receipts/<feature>/`
+- `app/books/cash-disbursements/<feature>/`
 - `app/books/accounts-payable/<feature>/`
 - `app/books/general-journal/<feature>/`
 
@@ -700,16 +700,16 @@ Terms
   Reuse the actual maintenance drawer component for the lookup:
 
 ```txt
-Party Name -> PartyManagementDrawer
+Party Name -> PartiesDrawer
 Payment Type -> PaymentTypeDrawer
-Bank -> BankMasterfileDrawer
+Bank -> BankAccountsDrawer
 Responsibility Center -> ResponsibilityCenterDrawer
 Project Name -> ResponsibilityCenterDrawer
 Expenses -> DefaultAccountDrawer
 Collection -> DefaultAccountDrawer
-Services -> ServicesMaintenanceDrawer
-Discount -> DiscountMaintenanceDrawer
-Terms -> TermsMaintenanceDrawer
+Services -> ServicesDrawer
+Discount -> DiscountsDrawer
+Terms -> PaymentTermsDrawer
 ```
 
 Keep drawer open state in the transaction action page and pass an
@@ -743,8 +743,8 @@ must not be used to create maintenance records.
   become available to every mounted consumer without a full browser refresh.
   Use the shared React Query cache and invalidate the relevant option query when
   the source mutation succeeds. Chart of Accounts changes must also refresh
-  dependent account lookups used by Default Account, Services Maintenance,
-  Party Management, and Tax Definition forms.
+  dependent account lookups used by Default Account, Services,
+  Parties, and Tax Definition forms.
 - All `AppAdvancedDropdown` options are sorted by display `name`, using `label`
   and then the stable `value` only as deterministic tie-breakers. Nested option
   groups follow the same ordering recursively.
@@ -1603,7 +1603,7 @@ Visibility and Refresh each occupy one quarter. From the `md` breakpoint
 upward, restore the standard maintenance-style utility widths with
 `minmax(0,1fr) 3.25rem 3.25rem`: Status uses the remaining space while Column
 Visibility and Refresh stay 52px wide. This matches the established
-Terms Maintenance control sizing and the former two-button `w-[7rem]` group.
+Payment Terms control sizing and the former two-button `w-[7rem]` group.
 In the single-row `2xl` layout, use a `21.5rem` options group so Status retains
 a comfortable `14rem` width after the two utility buttons and gaps.
 Status must never cover or displace the Column Visibility button.
@@ -1712,7 +1712,7 @@ feature-local amount, balance, or currency formatter functions.
 
 For status cells, use the shared `ModuleStatusBadge` from
 `app/src/shared/ui/modules/feedback/ModuleStatusBadge.tsx`, matching the
-`terms-maintenance` list badge style. Do not create feature-local status badge
+`payment-terms` list badge style. Do not create feature-local status badge
 color maps unless the transaction has a documented, approved status palette
 exception.
 

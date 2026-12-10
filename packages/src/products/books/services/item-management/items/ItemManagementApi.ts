@@ -1,4 +1,4 @@
-import { responsibilityCenterControllerFindOptionsV1 } from "@gr8books/frontend/shared/generated/api/responsibility-center/responsibility-center";
+import { responsibilityCentersControllerFindOptionsV1 } from "@gr8books/frontend/shared/generated/api/responsibility-centers/responsibility-centers";
 import { unitOfMeasurementControllerFindOptionsV1 } from "@gr8books/frontend/shared/generated/api/unit-of-measurement/unit-of-measurement";
 import axios from "axios";
 import {
@@ -155,7 +155,7 @@ export function itemSaveError(error: unknown) {
 }
 
 export async function fetchItemReferenceOptions() {
-  const [centers, units] = await Promise.all([responsibilityCenterControllerFindOptionsV1(), unitOfMeasurementControllerFindOptionsV1()]);
+  const [centers, units] = await Promise.all([responsibilityCentersControllerFindOptionsV1(), unitOfMeasurementControllerFindOptionsV1()]);
   return {
     centers: centers.responsibilityCenters.map((center) => ({ name: center.name, value: center.id, description: center.code })),
     units: units.units.map((unit) => ({ name: unit.name, value: unit.id, description: unit.symbol })),
@@ -177,7 +177,7 @@ export async function importItems(
     importedCount: number;
     failure: { row: number; message: string } | null;
   }>({
-    url: "/maintenance/items/import",
+    url: "/item-management/items/import",
     method: "POST",
     data: {
       branchUnitId,

@@ -67,7 +67,7 @@ export const vehicleTypeControllerFindAllV1 = (
 
 
       return OrvalApiClient<VehicleTypeListResponseDto>(
-      {url: `/api/v1/maintenance/vehicle-types`, method: 'GET',
+      {url: `/api/v1/delivery-vehicle-management/vehicle-types`, method: 'GET',
         params, signal
     },
       options);
@@ -78,7 +78,7 @@ export const vehicleTypeControllerFindAllV1 = (
 
 export const getVehicleTypeControllerFindAllV1QueryKey = (params?: VehicleTypeControllerFindAllV1Params,) => {
     return [
-    `/api/v1/maintenance/vehicle-types`, ...(params ? [params] : [])
+    `/api/v1/delivery-vehicle-management/vehicle-types`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -160,7 +160,7 @@ export const vehicleTypeControllerCreateV1 = (
 
 
       return OrvalApiClient<SaveVehicleTypeResponseDto>(
-      {url: `/api/v1/maintenance/vehicle-types`, method: 'POST',
+      {url: `/api/v1/delivery-vehicle-management/vehicle-types`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createVehicleTypeDto, signal
     },
@@ -223,7 +223,7 @@ export const vehicleTypeControllerFindOptionsV1 = (
 
 
       return OrvalApiClient<VehicleTypeOptionsResponseDto>(
-      {url: `/api/v1/maintenance/vehicle-types/options`, method: 'GET', signal
+      {url: `/api/v1/delivery-vehicle-management/vehicle-types/options`, method: 'GET', signal
     },
       options);
     }
@@ -233,7 +233,7 @@ export const vehicleTypeControllerFindOptionsV1 = (
 
 export const getVehicleTypeControllerFindOptionsV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/vehicle-types/options`
+    `/api/v1/delivery-vehicle-management/vehicle-types/options`
     ] as const;
     }
 
@@ -315,7 +315,7 @@ export const vehicleTypeControllerFindOneV1 = (
 
 
       return OrvalApiClient<VehicleTypeContainerResponseDto>(
-      {url: `/api/v1/maintenance/vehicle-types/${id}`, method: 'GET', signal
+      {url: `/api/v1/delivery-vehicle-management/vehicle-types/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -325,7 +325,7 @@ export const vehicleTypeControllerFindOneV1 = (
 
 export const getVehicleTypeControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/maintenance/vehicle-types/${id}`
+    `/api/v1/delivery-vehicle-management/vehicle-types/${id}`
     ] as const;
     }
 
@@ -408,7 +408,7 @@ export const vehicleTypeControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveVehicleTypeResponseDto>(
-      {url: `/api/v1/maintenance/vehicle-types/${id}`, method: 'PATCH',
+      {url: `/api/v1/delivery-vehicle-management/vehicle-types/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateVehicleTypeDto, signal
     },
@@ -472,7 +472,7 @@ export const vehicleTypeControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<SaveVehicleTypeResponseDto>(
-      {url: `/api/v1/maintenance/vehicle-types/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/delivery-vehicle-management/vehicle-types/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateVehicleTypeStatusDto, signal
     },

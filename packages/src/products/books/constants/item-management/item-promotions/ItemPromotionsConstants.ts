@@ -43,8 +43,8 @@ export const ItemPromotionsTableColumns: Array<
 	{ key: "item", label: "Item", className: "w-[14%]" },
 	{ key: "valueLabel", label: "Value", className: "w-[9%]" },
 	{
-		key: "discountMaintenanceRule",
-		label: "Discount Maintenance",
+		key: "discountsRule",
+		label: "Discounts",
 		className: "w-[14%]",
 	},
 	{ key: "validity", label: "Validity", className: "w-[16%]" },

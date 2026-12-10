@@ -8,7 +8,7 @@ import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sale
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { createSalesOrderFormValues, createSalesOrderRecord } from "@gr8books/frontend/products/books/data/sales/sales-order/SalesOrderData";
 import { createSalesQuotationFormValues, createSalesQuotationId, recalculateSalesQuotationItem } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { useSalesOrderStore } from "@gr8books/frontend/products/books/hooks/sales/sales-order/useSalesOrder";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
@@ -31,7 +31,7 @@ export function useSalesOrderActionPage() {
   const isReadonly = mode === "view";
   const { addOrder, canCreateDiscount, canEditDiscount, isFetching: ordersAreFetching, isLoading: ordersAreLoading, orders, updateOrder } = useSalesOrderStore();
   const { isFetching: quotationsAreFetching, requests: quotations } = useSalesQuotationStore();
-  const parties = usePartyManagementStore((state) => state.records);
+  const parties = usePartiesStore((state) => state.records);
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const [sourceSalesQuotationId, setSourceSalesQuotationId] = useState<string | null>(null);

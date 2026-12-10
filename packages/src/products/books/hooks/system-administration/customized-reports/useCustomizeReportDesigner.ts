@@ -10,26 +10,26 @@ import {
 } from "react";
 import toast from "react-hot-toast";
 import { useQuery } from "@tanstack/react-query";
-import { createPettyCashReplenishmentFormValues } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
+import { createPettyCashReplenishmentFormValues } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentData";
 import { createSalesQuotationReportData } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/SalesQuotationReportData";
 import { SalesQuotationStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/SalesQuotationStandardDocumentPreset";
 import { createPettyCashReplenishmentReportData } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { fetchSalesQuotations } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationApi";
 import { SalesQuotationQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationQueryKeys";
-import { fetchPettyCashReplenishmentById, fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
-import { PettyCashReplenishmentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentQueryKeys";
-import { fetchPettyCashVoucherById, fetchPettyCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
-import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { fetchPettyCashReplenishmentById, fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentApi";
+import { PettyCashReplenishmentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentQueryKeys";
+import { fetchPettyCashVoucherById, fetchPettyCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-voucher/PettyCashVoucherApi";
+import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-voucher/PettyCashVoucherQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
-import { usePartyLookup } from "@gr8books/frontend/products/books/hooks/party-management/usePartyLookup";
+import { usePartyLookup } from "@gr8books/frontend/products/books/hooks/parties/usePartyLookup";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
-import { createDisbursementVoucherFormValues } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
-import { fetchDisbursementVoucherById, fetchDisbursementVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
+import { createDisbursementVoucherFormValues } from "@gr8books/frontend/products/books/data/cash-disbursements/disbursement-voucher/DisbursementVoucherData";
+import { fetchDisbursementVoucherById, fetchDisbursementVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherApi";
 import { CustomizeReportQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportQueryKeys";
-import { createDisbursementVoucherCustomizeReportData } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherCustomizedReport";
+import { createDisbursementVoucherCustomizeReportData } from "@gr8books/frontend/products/books/ui/cash-disbursements/disbursement-voucher/reports/DisbursementVoucherCustomizedReport";
 import {
   AccountsPayableVoucherStandardDocumentPreset,
   getAccountsPayableVoucherPostTableTemplate,
@@ -41,7 +41,7 @@ import {
   createPcfRfCountSheetSampleReportData,
   getPcfRfCountSheetReportFundType,
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PcfRfCountSheetStandardDocumentPreset";
-import { PcfRfCountSheetReports } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import { PcfRfCountSheetReports } from "@gr8books/frontend/products/books/constants/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { DisbursementVoucherStandardDocumentPreset, getDisbursementVoucherTableSetup } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import {
   DefaultCustomizeReportModuleId,
@@ -71,9 +71,9 @@ import {
   migratePurchaseRequestCustomizeReportFields,
   isPcfRfCountSheetReportId,
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportData";
-import { normalizeCashAdvanceLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
-import { normalizePettyCashVoucherLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
-import { normalizePettyCashReplenishmentLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
+import { normalizeCashAdvanceLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-advance/CashAdvanceStandardDocumentPreset";
+import { normalizePettyCashVoucherLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
+import { normalizePettyCashReplenishmentLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
 import { useCustomizeReportPdfPreview } from "@gr8books/frontend/products/books/hooks/system-administration/customized-reports/useCustomizeReportPdfPreview";
 import { createCustomizeReportCodeDataUrl } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 import type {
@@ -133,23 +133,23 @@ const CustomizeReportTableElementId = "items-table";
 const PurchaseRequestReportId = "purchasing-purchase-request";
 const PurchaseOrderReportId = "purchasing-purchase-order";
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
-const PettyCashVoucherReportId = "cash-disbursement-petty-cash-voucher";
-const PettyCashReplenishmentReportId = "cash-disbursement-petty-cash-replenishment";
-const DisbursementVoucherReportId = "cash-disbursement-disbursement-voucher";
+const PettyCashVoucherReportId = "cash-disbursements-petty-cash-voucher";
+const PettyCashReplenishmentReportId = "cash-disbursements-petty-cash-replenishment";
+const DisbursementVoucherReportId = "cash-disbursements-disbursement-voucher";
 const SalesQuotationReportId = "sales-sales-quotation";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
   [SalesQuotationReportId]: "SQ",
   [DisbursementVoucherReportId]: "DV",
   "accounts-payable-accounts-payable-voucher": "APV",
-  "cash-disbursement-cash-voucher": "CV",
-  "cash-disbursement-cash-advance": "CA",
-  "cash-disbursement-petty-cash-voucher": "PCV",
-  "cash-disbursement-petty-cash-replenishment": "PCR",
+  "cash-disbursements-cash-voucher": "CV",
+  "cash-disbursements-cash-advance": "CA",
+  "cash-disbursements-petty-cash-voucher": "PCV",
+  "cash-disbursements-petty-cash-replenishment": "PCR",
   ...Object.fromEntries(Object.values(PcfRfCountSheetReports).map((report) => [report.reportId, report.layoutCode])),
-  "cash-disbursement-revolving-fund": "RF",
-  "cash-disbursement-revolving-fund-replenishment": "RFR",
-  "cash-disbursement-request-for-payment": "RFP",
-  "cash-disbursement-advances-to-suppliers": "ATS",
+  "cash-disbursements-revolving-fund": "RF",
+  "cash-disbursements-revolving-fund-replenishment": "RFR",
+  "cash-disbursements-request-for-payment": "RFP",
+  "cash-disbursements-advances-to-suppliers": "ATS",
   "purchasing-purchase-request": "PR",
   "purchasing-purchase-order": "PO",
 };
@@ -320,16 +320,16 @@ export function useCustomizeReportDesigner() {
   }
 
   function normalizeLayoutForSelectedReport(layout: CustomizeReportLayout): CustomizeReportLayout {
-    if (selectedReportId === "cash-disbursement-cash-advance") {
+    if (selectedReportId === "cash-disbursements-cash-advance") {
       return normalizeCashAdvanceLayout(layout);
     }
-    if (selectedReportId === "cash-disbursement-petty-cash-replenishment") {
+    if (selectedReportId === "cash-disbursements-petty-cash-replenishment") {
       return normalizePettyCashReplenishmentLayout(layout);
     }
-    if (selectedReportId === "cash-disbursement-revolving-fund") {
+    if (selectedReportId === "cash-disbursements-revolving-fund") {
       return normalizePettyCashVoucherLayout(layout, false);
     }
-    if (selectedReportId === "cash-disbursement-revolving-fund-replenishment") {
+    if (selectedReportId === "cash-disbursements-revolving-fund-replenishment") {
       return normalizePettyCashReplenishmentLayout(layout);
     }
     if (selectedReportId === PurchaseRequestReportId) {
@@ -357,7 +357,7 @@ export function useCustomizeReportDesigner() {
       };
     }
 
-    if (selectedReportId !== "cash-disbursement-petty-cash-voucher" || !layout.tableSetup) {
+    if (selectedReportId !== "cash-disbursements-petty-cash-voucher" || !layout.tableSetup) {
       return layout;
     }
 
@@ -841,7 +841,7 @@ export function useCustomizeReportDesigner() {
       };
     }
 
-    if (selectedReport?.id === "cash-disbursement-petty-cash-replenishment") {
+    if (selectedReport?.id === "cash-disbursements-petty-cash-replenishment") {
       return {
         ...data,
         companyLogo: companyLogoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",

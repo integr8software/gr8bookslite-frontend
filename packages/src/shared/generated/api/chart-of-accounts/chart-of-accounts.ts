@@ -73,7 +73,7 @@ export const chartOfAccountsControllerFindAllV1 = (
 
 
       return OrvalApiClient<ChartAccountListResponseDto>(
-      {url: `/api/v1/maintenance/chart-of-accounts`, method: 'GET',
+      {url: `/api/v1/financial-setup/chart-of-accounts`, method: 'GET',
         params, signal
     },
       options);
@@ -84,7 +84,7 @@ export const chartOfAccountsControllerFindAllV1 = (
 
 export const getChartOfAccountsControllerFindAllV1QueryKey = (params?: ChartOfAccountsControllerFindAllV1Params,) => {
     return [
-    `/api/v1/maintenance/chart-of-accounts`, ...(params ? [params] : [])
+    `/api/v1/financial-setup/chart-of-accounts`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -166,7 +166,7 @@ export const chartOfAccountsControllerCreateV1 = (
 
 
       return OrvalApiClient<ChartAccountSaveResponseDto>(
-      {url: `/api/v1/maintenance/chart-of-accounts`, method: 'POST',
+      {url: `/api/v1/financial-setup/chart-of-accounts`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createChartAccountDto, signal
     },
@@ -229,7 +229,7 @@ export const chartOfAccountsControllerFindOptionsV1 = (
 
 
       return OrvalApiClient<ChartAccountOptionsResponseDto>(
-      {url: `/api/v1/maintenance/chart-of-accounts/options`, method: 'GET',
+      {url: `/api/v1/financial-setup/chart-of-accounts/options`, method: 'GET',
         params, signal
     },
       options);
@@ -240,7 +240,7 @@ export const chartOfAccountsControllerFindOptionsV1 = (
 
 export const getChartOfAccountsControllerFindOptionsV1QueryKey = (params?: ChartOfAccountsControllerFindOptionsV1Params,) => {
     return [
-    `/api/v1/maintenance/chart-of-accounts/options`, ...(params ? [params] : [])
+    `/api/v1/financial-setup/chart-of-accounts/options`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -322,7 +322,7 @@ export const chartOfAccountsControllerFindPostingAccountsV1 = (
 
 
       return OrvalApiClient<ChartAccountOptionsResponseDto>(
-      {url: `/api/v1/maintenance/chart-of-accounts/options/posting-accounts`, method: 'GET',
+      {url: `/api/v1/financial-setup/chart-of-accounts/options/posting-accounts`, method: 'GET',
         params, signal
     },
       options);
@@ -333,7 +333,7 @@ export const chartOfAccountsControllerFindPostingAccountsV1 = (
 
 export const getChartOfAccountsControllerFindPostingAccountsV1QueryKey = (params?: ChartOfAccountsControllerFindPostingAccountsV1Params,) => {
     return [
-    `/api/v1/maintenance/chart-of-accounts/options/posting-accounts`, ...(params ? [params] : [])
+    `/api/v1/financial-setup/chart-of-accounts/options/posting-accounts`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -415,7 +415,7 @@ export const chartOfAccountsControllerFindAllAccountsV1 = (
 
 
       return OrvalApiClient<ChartAccountOptionsResponseDto>(
-      {url: `/api/v1/maintenance/chart-of-accounts/options/all-accounts`, method: 'GET',
+      {url: `/api/v1/financial-setup/chart-of-accounts/options/all-accounts`, method: 'GET',
         params, signal
     },
       options);
@@ -426,7 +426,7 @@ export const chartOfAccountsControllerFindAllAccountsV1 = (
 
 export const getChartOfAccountsControllerFindAllAccountsV1QueryKey = (params?: ChartOfAccountsControllerFindAllAccountsV1Params,) => {
     return [
-    `/api/v1/maintenance/chart-of-accounts/options/all-accounts`, ...(params ? [params] : [])
+    `/api/v1/financial-setup/chart-of-accounts/options/all-accounts`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -508,7 +508,7 @@ export const chartOfAccountsControllerFindTreeV1 = (
 
 
       return OrvalApiClient<ChartAccountTreeResponseDto>(
-      {url: `/api/v1/maintenance/chart-of-accounts/tree`, method: 'GET', signal
+      {url: `/api/v1/financial-setup/chart-of-accounts/tree`, method: 'GET', signal
     },
       options);
     }
@@ -518,7 +518,7 @@ export const chartOfAccountsControllerFindTreeV1 = (
 
 export const getChartOfAccountsControllerFindTreeV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/chart-of-accounts/tree`
+    `/api/v1/financial-setup/chart-of-accounts/tree`
     ] as const;
     }
 
@@ -600,7 +600,7 @@ export const chartOfAccountsControllerFindNextCodeV1 = (
 
 
       return OrvalApiClient<ChartAccountNextCodeResponseDto>(
-      {url: `/api/v1/maintenance/chart-of-accounts/next-code`, method: 'GET',
+      {url: `/api/v1/financial-setup/chart-of-accounts/next-code`, method: 'GET',
         params, signal
     },
       options);
@@ -611,7 +611,7 @@ export const chartOfAccountsControllerFindNextCodeV1 = (
 
 export const getChartOfAccountsControllerFindNextCodeV1QueryKey = (params?: ChartOfAccountsControllerFindNextCodeV1Params,) => {
     return [
-    `/api/v1/maintenance/chart-of-accounts/next-code`, ...(params ? [params] : [])
+    `/api/v1/financial-setup/chart-of-accounts/next-code`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -693,7 +693,7 @@ export const chartOfAccountsControllerFindOneV1 = (
 
 
       return OrvalApiClient<ChartAccountContainerResponseDto>(
-      {url: `/api/v1/maintenance/chart-of-accounts/${id}`, method: 'GET', signal
+      {url: `/api/v1/financial-setup/chart-of-accounts/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -703,7 +703,7 @@ export const chartOfAccountsControllerFindOneV1 = (
 
 export const getChartOfAccountsControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/maintenance/chart-of-accounts/${id}`
+    `/api/v1/financial-setup/chart-of-accounts/${id}`
     ] as const;
     }
 
@@ -786,7 +786,7 @@ export const chartOfAccountsControllerUpdateV1 = (
 
 
       return OrvalApiClient<ChartAccountSaveResponseDto>(
-      {url: `/api/v1/maintenance/chart-of-accounts/${id}`, method: 'PATCH',
+      {url: `/api/v1/financial-setup/chart-of-accounts/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateChartAccountDto, signal
     },
@@ -850,7 +850,7 @@ export const chartOfAccountsControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<ChartAccountSaveResponseDto>(
-      {url: `/api/v1/maintenance/chart-of-accounts/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/financial-setup/chart-of-accounts/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateChartAccountStatusDto, signal
     },

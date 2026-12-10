@@ -12,7 +12,7 @@ This is a frontend design and implementation brief. The Recurring Transactions s
 
 ## Implementation status
 
-The frontend now has the four primary tabs, Purchase Request style headers and numbered form sections, read-only view mode, template filtering and CSV export, local status confirmations, and a schedule preview based on frequency, interval, dates, and weekend movement. Generated Transactions and Execution History use empty table states until live data sources exist. The existing Financial Maintenance route remains the canonical route; the proposed Accounting navigation requires a separate coordinated route and module catalog migration. The backend currently exposes no recurring execution API, so document generation, approval, period locking, and durable audit records are not implemented.
+The frontend now has the four primary tabs, Purchase Request style headers and numbered form sections, read-only view mode, template filtering and CSV export, local status confirmations, and a schedule preview based on frequency, interval, dates, and weekend movement. Generated Transactions and Execution History use empty table states until live data sources exist. The existing Financial Setup route remains the canonical route; the proposed Accounting navigation requires a separate coordinated route and module catalog migration. The backend currently exposes no recurring execution API, so document generation, approval, period locking, and durable audit records are not implemented.
 
 ## Purchase Request design language
 
@@ -32,7 +32,7 @@ Use the repository's `darknavy`, `offwhite`, `skyblue`, `coralpink`, and `citron
 
 ## Navigation and screens
 
-The four primary tabs are **Dashboard**, **Recurring Templates**, **Generated Transactions**, and **Execution History**. The selected tab should be reflected in the URL so refresh and back/forward navigation preserve it. The existing Financial Maintenance route is `/books/financial-maintenance/recurring-transactions`; moving it to Accounting is a separate navigation and route migration. If the route changes, update the route constant, module catalog, sidebar mapping, help references, and a compatibility redirect together.
+The four primary tabs are **Dashboard**, **Recurring Templates**, **Generated Transactions**, and **Execution History**. The selected tab should be reflected in the URL so refresh and back/forward navigation preserve it. The existing Financial Setup route is `/books/financial-setup/recurring-transactions`; moving it to Accounting is a separate navigation and route migration. If the route changes, update the route constant, module catalog, sidebar mapping, help references, and a compatibility redirect together.
 
 | Tab | Main content | Primary actions |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ The current preview uses `Billing Invoice` and `Cash Receipt` labels and support
 
 ## Frontend structure and integration
 
-Current code lives under `app/books/financial-maintenance/recurring-transactions/` and `packages/books/src/{ui,hooks,data,types,constants,services,validations}/financial-maintenance/recurring-transactions/`. Preserve thin routes and the product-first separation required by `AGENTS.md`. When implementing the four-tab design, prefer focused `Dashboard`, `TemplateList`, `GeneratedTransactions`, and `ExecutionHistory` components and hooks under the owning feature. Keep table columns, option lists, and hrefs in constants; API access in services; Zod and cross-field validation in validations; and UI state in hooks.
+Current code lives under `app/books/financial-setup/recurring-transactions/` and `packages/books/src/{ui,hooks,data,types,constants,services,validations}/financial-setup/recurring-transactions/`. Preserve thin routes and the product-first separation required by `AGENTS.md`. When implementing the four-tab design, prefer focused `Dashboard`, `TemplateList`, `GeneratedTransactions`, and `ExecutionHistory` components and hooks under the owning feature. Keep table columns, option lists, and hrefs in constants; API access in services; Zod and cross-field validation in validations; and UI state in hooks.
 
 The current `RecurringTransactionsService.ts` stores templates in `localStorage`, and the existing list contains sample scheduled/generated/exception rows. Replace these with backend data before claiming live generation, posting, approval, duplicate prevention, period locking, or audit history. The generated-document view should link to the normal transaction route and show the originating template ID and scheduled period. Export the filtered template list as CSV with the visible column names; escape values and avoid exporting hidden sensitive fields.
 

@@ -69,7 +69,7 @@ export const pettyCashReplenishmentControllerFindAllV1 = (
 
 
       return OrvalApiClient<PettyCashReplenishmentListResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment`, method: 'GET',
         params, signal
     },
       options);
@@ -80,7 +80,7 @@ export const pettyCashReplenishmentControllerFindAllV1 = (
 
 export const getPettyCashReplenishmentControllerFindAllV1QueryKey = (params?: PettyCashReplenishmentControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/petty-cash-replenishment`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/petty-cash-replenishment`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -162,7 +162,7 @@ export const pettyCashReplenishmentControllerCreateV1 = (
 
 
       return OrvalApiClient<PettyCashReplenishmentResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createPettyCashReplenishmentDto, signal
     },
@@ -225,7 +225,7 @@ export const pettyCashReplenishmentControllerFindCopyFromCandidatesV1 = (
 
 
       return OrvalApiClient<PettyCashReplenishmentCopyFromCandidatesResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment/copy-from/candidates`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment/copy-from/candidates`, method: 'GET',
         params, signal
     },
       options);
@@ -236,7 +236,7 @@ export const pettyCashReplenishmentControllerFindCopyFromCandidatesV1 = (
 
 export const getPettyCashReplenishmentControllerFindCopyFromCandidatesV1QueryKey = (params?: PettyCashReplenishmentControllerFindCopyFromCandidatesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/petty-cash-replenishment/copy-from/candidates`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/petty-cash-replenishment/copy-from/candidates`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -318,7 +318,7 @@ export const pettyCashReplenishmentControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -328,7 +328,7 @@ export const pettyCashReplenishmentControllerGetApprovalHistoryV1 = (
 
 export const getPettyCashReplenishmentControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/petty-cash-replenishment/${id}/approval-history`
+    `/api/v1/cash-disbursements/petty-cash-replenishment/${id}/approval-history`
     ] as const;
     }
 
@@ -411,7 +411,7 @@ export const pettyCashReplenishmentControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment/${id}/audit-trail`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment/${id}/audit-trail`, method: 'GET',
         params, signal
     },
       options);
@@ -423,7 +423,7 @@ export const pettyCashReplenishmentControllerGetAuditTrailV1 = (
 export const getPettyCashReplenishmentControllerGetAuditTrailV1QueryKey = (id: string,
     params?: PettyCashReplenishmentControllerGetAuditTrailV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/petty-cash-replenishment/${id}/audit-trail`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/petty-cash-replenishment/${id}/audit-trail`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -511,7 +511,7 @@ export const pettyCashReplenishmentControllerRecordViewV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment/${id}/view`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment/${id}/view`, method: 'POST',
         params, signal
     },
       options);
@@ -573,7 +573,7 @@ export const pettyCashReplenishmentControllerFindOneV1 = (
 
 
       return OrvalApiClient<PettyCashReplenishmentResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment/${id}`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -583,7 +583,7 @@ export const pettyCashReplenishmentControllerFindOneV1 = (
 
 export const getPettyCashReplenishmentControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/petty-cash-replenishment/${id}`
+    `/api/v1/cash-disbursements/petty-cash-replenishment/${id}`
     ] as const;
     }
 
@@ -666,7 +666,7 @@ export const pettyCashReplenishmentControllerUpdatePutV1 = (
 
 
       return OrvalApiClient<PettyCashReplenishmentResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment/${id}`, method: 'PUT',
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment/${id}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updatePettyCashReplenishmentDto, signal
     },
@@ -730,7 +730,7 @@ export const pettyCashReplenishmentControllerUpdateV1 = (
 
 
       return OrvalApiClient<PettyCashReplenishmentResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment/${id}`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updatePettyCashReplenishmentDto, signal
     },
@@ -793,7 +793,7 @@ export const pettyCashReplenishmentControllerRemoveV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment/${id}`, method: 'DELETE', signal
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment/${id}`, method: 'DELETE', signal
     },
       options);
     }
@@ -855,7 +855,7 @@ export const pettyCashReplenishmentControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<PettyCashReplenishmentResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-replenishment/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/petty-cash-replenishment/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updatePettyCashReplenishmentStatusDto, signal
     },

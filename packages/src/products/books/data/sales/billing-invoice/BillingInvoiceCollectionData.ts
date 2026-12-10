@@ -1,5 +1,5 @@
-import { CollectionReceiptHref, CollectionReceiptStatuses } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import type { CollectionReceiptRecord } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
+import { CollectionReceiptHref, CollectionReceiptStatuses } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import type { CollectionReceiptRecord } from "@gr8books/frontend/products/books/types/cash-receipts/collection-receipt/CollectionReceiptTypes";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 /** Copy From link that opens a new Collection Receipt prefilled from a posted Billing Invoice. */

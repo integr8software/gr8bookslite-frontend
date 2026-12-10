@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { createBlankSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import { recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
-import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
+import { useDiscountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/discounts/useDiscounts";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { SalesInvoiceLineItem } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import type { SalesInvoiceReceiptLineBalance, SalesInvoiceVatContext } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
@@ -41,7 +41,7 @@ export function SalesInvoiceItemEntryTable({
   vatContext,
 }: SalesInvoiceItemEntryTableProps) {
   const sellableItems = useItemManagementStore(selectSellableItems);
-  const discountOptions = useDiscountMaintenanceStore((state) => state.discounts);
+  const discountOptions = useDiscountsStore((state) => state.discounts);
   const [visibleColumnIds, setVisibleColumnIds] = useState(() => new Set(SalesInvoiceDefaultItemColumnIds));
   // Column groups stay hidden while every line is empty for them, and show once a line has a value.
   const hasDiscount = rows.some((row) => Boolean(row.discountMaintenanceId) || Number(row.discount) > 0);

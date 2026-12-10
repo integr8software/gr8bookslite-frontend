@@ -1,9 +1,9 @@
 "use client";
 
-import { useCollectionReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
-import { useOfficialReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useOfficialReceipt";
-import { useAcknowledgementReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipt/acknowledgement-receipt/useAcknowledgementReceipt";
-import { useProvisionalReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipt/provisional-receipt/useProvisionalReceipt";
+import { useCollectionReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipts/collection-receipt/useCollectionReceipt";
+import { useOfficialReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipts/official-receipt/useOfficialReceipt";
+import { useAcknowledgementReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipts/acknowledgement-receipt/useAcknowledgementReceipt";
+import { useProvisionalReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipts/provisional-receipt/useProvisionalReceipt";
 
 export function useServiceInvoiceLinkedReceipts(invoiceNo: string) {
   const collectionReceipts = useCollectionReceiptStore((state) => state.receipts);

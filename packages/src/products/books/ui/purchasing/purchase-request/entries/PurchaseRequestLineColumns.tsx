@@ -1,6 +1,6 @@
 import { PurchaseRequestUomOptions } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
 import type { PurchaseRequestItem } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
-import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { ServiceMaintenanceOptionResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";

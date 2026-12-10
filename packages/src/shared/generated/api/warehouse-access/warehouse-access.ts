@@ -68,7 +68,7 @@ export const warehouseAccessControllerFindAllV1 = (
 
 
       return OrvalApiClient<WarehouseAccessListResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-access`, method: 'GET',
+      {url: `/api/v1/warehouse-management/warehouse-access`, method: 'GET',
         params, signal
     },
       options);
@@ -79,7 +79,7 @@ export const warehouseAccessControllerFindAllV1 = (
 
 export const getWarehouseAccessControllerFindAllV1QueryKey = (params?: WarehouseAccessControllerFindAllV1Params,) => {
     return [
-    `/api/v1/maintenance/warehouse-access`, ...(params ? [params] : [])
+    `/api/v1/warehouse-management/warehouse-access`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -161,7 +161,7 @@ export const warehouseAccessControllerCreateV1 = (
 
 
       return OrvalApiClient<CreateWarehouseAccessResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-access`, method: 'POST',
+      {url: `/api/v1/warehouse-management/warehouse-access`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createWarehouseAccessDto, signal
     },
@@ -224,7 +224,7 @@ export const warehouseAccessControllerFindDirectoryUsersV1 = (
 
 
       return OrvalApiClient<WarehouseAccessDirectoryResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-access/directory/users`, method: 'GET',
+      {url: `/api/v1/warehouse-management/warehouse-access/directory/users`, method: 'GET',
         params, signal
     },
       options);
@@ -235,7 +235,7 @@ export const warehouseAccessControllerFindDirectoryUsersV1 = (
 
 export const getWarehouseAccessControllerFindDirectoryUsersV1QueryKey = (params?: WarehouseAccessControllerFindDirectoryUsersV1Params,) => {
     return [
-    `/api/v1/maintenance/warehouse-access/directory/users`, ...(params ? [params] : [])
+    `/api/v1/warehouse-management/warehouse-access/directory/users`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -317,7 +317,7 @@ export const warehouseAccessControllerFindOneV1 = (
 
 
       return OrvalApiClient<WarehouseAccessContainerResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-access/${id}`, method: 'GET', signal
+      {url: `/api/v1/warehouse-management/warehouse-access/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -327,7 +327,7 @@ export const warehouseAccessControllerFindOneV1 = (
 
 export const getWarehouseAccessControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/maintenance/warehouse-access/${id}`
+    `/api/v1/warehouse-management/warehouse-access/${id}`
     ] as const;
     }
 
@@ -410,7 +410,7 @@ export const warehouseAccessControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveWarehouseAccessResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-access/${id}`, method: 'PATCH',
+      {url: `/api/v1/warehouse-management/warehouse-access/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateWarehouseAccessDto, signal
     },
@@ -473,7 +473,7 @@ export const warehouseAccessControllerRevokeV1 = (
 
 
       return OrvalApiClient<SaveWarehouseAccessResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-access/${id}`, method: 'DELETE', signal
+      {url: `/api/v1/warehouse-management/warehouse-access/${id}`, method: 'DELETE', signal
     },
       options);
     }

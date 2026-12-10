@@ -2,9 +2,9 @@
 
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { TransactionNumberSetupQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberSetupQueryKeys";
-import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
-import { FundMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
-import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceQueryKeys";
+import { FundsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
+import { PcfRfCountSheetQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetQueryKeys";
 import { WorkspaceAuditLogQueryKeys } from "@gr8books/frontend/platform/services/workspace/audit-logs/WorkspaceAuditLogQueryKeys";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
 
@@ -77,7 +77,7 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
         queryKey: JournalVoucherQueryKeys.all(activeCompanyId, activeBranchId),
       }),
       queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all }),
-      queryClient.invalidateQueries({ queryKey: FundMaintenanceQueryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: FundsQueryKeys.all }),
       queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all }),
       queryClient.invalidateQueries({ queryKey: TransactionNumberSetupQueryKeys.setups() }),
       queryClient.invalidateQueries({ queryKey: WorkspaceAuditLogQueryKeys.records() }),

@@ -7,7 +7,7 @@ import type {
 import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 
 export const TransactionTypeHref =
-	"/maintenance/inventory-transaction-type";
+	"/item-management/inventory-transaction-type";
 
 export const TransactionTypeParentLabel = "Maintenance";
 

@@ -15,7 +15,7 @@ import {
 } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
@@ -386,7 +386,7 @@ const SalesQuotationEntryColumnConfigs = [
   column("Gross Amount", "grossAmount", AmountColumnKind, 150, "w-[9.5rem]"),
   column("CWT Rate (%)", "ewtRate", AmountColumnKind, 130, "w-[8.125rem]"),
   column("CWT Amount", "ewtAmount", AmountColumnKind, 130, "w-[8.125rem]"),
-  column("Discount Maintenance", "discountMaintenanceId", TextColumnKind, 190, "w-[12rem]"),
+  column("Discounts", "discountMaintenanceId", TextColumnKind, 190, "w-[12rem]"),
   column("Discount Type", "discountValueType", SelectColumnKind, 125, "w-[8rem]"),
   column("Discount % / Amount", "discountPercent", AmountColumnKind, 135, "w-[8.5rem]"),
   column("Discount Amount", "discountAmount", AmountColumnKind, 115, "w-[7.25rem]"),

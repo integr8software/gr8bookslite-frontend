@@ -67,7 +67,7 @@ export const warehouseMaintenanceControllerFindAllV1 = (
 
 
       return OrvalApiClient<WarehouseListResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-maintenance`, method: 'GET',
+      {url: `/api/v1/warehouse-management/warehouses`, method: 'GET',
         params, signal
     },
       options);
@@ -78,7 +78,7 @@ export const warehouseMaintenanceControllerFindAllV1 = (
 
 export const getWarehouseMaintenanceControllerFindAllV1QueryKey = (params?: WarehouseMaintenanceControllerFindAllV1Params,) => {
     return [
-    `/api/v1/maintenance/warehouse-maintenance`, ...(params ? [params] : [])
+    `/api/v1/warehouse-management/warehouses`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -160,7 +160,7 @@ export const warehouseMaintenanceControllerCreateV1 = (
 
 
       return OrvalApiClient<SaveWarehouseResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-maintenance`, method: 'POST',
+      {url: `/api/v1/warehouse-management/warehouses`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createWarehouseDto, signal
     },
@@ -223,7 +223,7 @@ export const warehouseMaintenanceControllerFindOptionsV1 = (
 
 
       return OrvalApiClient<WarehouseOptionsResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-maintenance/options`, method: 'GET',
+      {url: `/api/v1/warehouse-management/warehouses/options`, method: 'GET',
         params, signal
     },
       options);
@@ -234,7 +234,7 @@ export const warehouseMaintenanceControllerFindOptionsV1 = (
 
 export const getWarehouseMaintenanceControllerFindOptionsV1QueryKey = (params?: WarehouseMaintenanceControllerFindOptionsV1Params,) => {
     return [
-    `/api/v1/maintenance/warehouse-maintenance/options`, ...(params ? [params] : [])
+    `/api/v1/warehouse-management/warehouses/options`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -316,7 +316,7 @@ export const warehouseMaintenanceControllerFindOneV1 = (
 
 
       return OrvalApiClient<WarehouseContainerResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-maintenance/${id}`, method: 'GET', signal
+      {url: `/api/v1/warehouse-management/warehouses/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -326,7 +326,7 @@ export const warehouseMaintenanceControllerFindOneV1 = (
 
 export const getWarehouseMaintenanceControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/maintenance/warehouse-maintenance/${id}`
+    `/api/v1/warehouse-management/warehouses/${id}`
     ] as const;
     }
 
@@ -409,7 +409,7 @@ export const warehouseMaintenanceControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveWarehouseResponseDto>(
-      {url: `/api/v1/maintenance/warehouse-maintenance/${id}`, method: 'PATCH',
+      {url: `/api/v1/warehouse-management/warehouses/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateWarehouseDto, signal
     },

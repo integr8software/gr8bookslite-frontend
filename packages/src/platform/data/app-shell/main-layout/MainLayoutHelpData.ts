@@ -4,36 +4,36 @@ import { ModuleHelpArticles } from "@gr8books/frontend/shared/data/help/ModuleHe
 import type { ModuleHelpArticle } from "@gr8books/frontend/shared/types/module/ModuleHelpTypes";
 
 const AccountingPaths = [
-  "/books/financial-maintenance",
-  "/books/cash-receipt",
-  "/books/cash-disbursement",
+  "/books/financial-setup",
+  "/books/cash-receipts",
+  "/books/cash-disbursements",
   "/books/accounts-payable",
   "/books/general-journal",
   "/books/sales",
   "/books/purchasing",
-  "/books/reports/financial-reports",
-  "/books/reports/accounting-books-journals",
-  "/books/reports/receivables-collections",
-  "/books/reports/payables-disbursements",
+  "/books/reports-and-analytics/financial-reports",
+  "/books/reports-and-analytics/accounting-books-journals",
+  "/books/reports-and-analytics/receivables-collections",
+  "/books/reports-and-analytics/payables-disbursements",
 ];
 
 const InventoryPaths = [
   "/books/item-management",
   "/books/warehouse-management",
   "/books/inventory",
-  "/books/reports/inventory-reports",
+  "/books/reports-and-analytics/inventory-reports",
 ];
 
 const ModuleSteps: Record<string, string[]> = {
-  "/books/cash-receipt/official-receipt": [
+  "/books/cash-receipts/official-receipt": [
     "Select the customer and payment details, then enter the amount and related invoice or reference before saving the receipt.",
     "Review the receipt status and reference in collection and receivable reports.",
   ],
-  "/books/cash-receipt/collection-receipt": [
+  "/books/cash-receipts/collection-receipt": [
     "Record the customer, collection date, payment method, and amount with the related billing reference.",
     "Review the collection status before checking customer balances and cash reports.",
   ],
-  "/books/cash-disbursement/cash-voucher": [
+  "/books/cash-disbursements/cash-voucher": [
     "Enter the payee, cash purpose, amount, and supporting details before saving the voucher.",
     "Check its review status and include the payment in cash monitoring and disbursement reports.",
   ],
@@ -41,7 +41,7 @@ const ModuleSteps: Record<string, string[]> = {
     "Review the supplier and payable details, enter the obligation and supporting lines, then save the voucher for the available review or approval steps.",
     "Use the voucher list and payable reports to follow outstanding amounts before recording payment in Cash Disbursement.",
   ],
-  "/books/cash-disbursement/disbursement-voucher": [
+  "/books/cash-disbursements/disbursement-voucher": [
     "Choose the payee and payment type, enter the amount and accounting details, then save the voucher for review.",
     "Check the voucher status and payment reference before using it in cash and payable reporting.",
   ],
@@ -105,11 +105,11 @@ const ModuleSteps: Record<string, string[]> = {
     "Select a warehouse and review item availability, balances, and recorded movements.",
     "Use the underlying receipt, issue, transfer, and count documents to investigate differences.",
   ],
-  "/books/reports/financial-reports": [
+  "/books/reports-and-analytics/financial-reports": [
     "Select the financial statement and reporting period you need to review.",
     "Check that source documents and manual journals have reached the expected status before relying on the totals.",
   ],
-  "/books/reports/inventory-reports": [
+  "/books/reports-and-analytics/inventory-reports": [
     "Select the report and filters for the warehouse, item, and period you need to review.",
     "Compare balances and movements with the underlying receiving, issue, transfer, and count documents.",
   ],

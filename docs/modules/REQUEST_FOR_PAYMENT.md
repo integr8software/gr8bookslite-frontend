@@ -1,18 +1,18 @@
-> **Superseded (25 November 2026).** See `packages/src/products/books/agents/cash-disbursement/request-for-payment/README.md`.
+> **Superseded (25 November 2026).** See `packages/src/products/books/agents/cash-disbursements/request-for-payment/README.md`.
 
 # Request for Payment Module Architecture & Implementation Specification
 
 > **Module**: Request for Payment (`RFP`)  
-> **Domain**: Cash Disbursement (`cash-disbursement`)  
-> **Route Base**: `/cash-disbursement/request-for-payment`  
+> **Domain**: Cash Disbursement (`cash-disbursements`)  
+> **Route Base**: `/cash-disbursements/request-for-payment`  
 > **Standards Compliance**: [`FRONTEND_MAP.md`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/FRONTEND_MAP.md), [`FRONTEND_TRANSACTION_MAP.md`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/FRONTEND_TRANSACTION_MAP.md), [`FRONTEND_UTILITY.md`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/FRONTEND_UTILITY.md), [`QA_ANALYSIS_GUIDE.md`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/QA_ANALYSIS_GUIDE.md), and [`AGENTS.md`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/AGENTS.md)  
-> **Reference Implementation Pattern**: [`petty-cash-fund`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/app/src/products/books/ui/cash-disbursement/petty-cash-fund)
+> **Reference Implementation Pattern**: [`petty-cash-fund`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/app/src/products/books/ui/cash-disbursements/petty-cash-fund)
 
 ---
 
 ## 1. Executive Summary & Multi-Request Processing Overview
 
-The **Request for Payment (RFP)** module under `cash-disbursement` serves as a non-accounting requisition and approval document for internal disbursements and vendor payment requests. Because this is a requisition document, **it does not generate or contain accounting journal entries (debits/credits)**. Accounting entries are recorded subsequently upon conversion into a **Disbursement Voucher (`DV`)** or **Accounts Payable Voucher (`APV`)**.
+The **Request for Payment (RFP)** module under `cash-disbursements` serves as a non-accounting requisition and approval document for internal disbursements and vendor payment requests. Because this is a requisition document, **it does not generate or contain accounting journal entries (debits/credits)**. Accounting entries are recorded subsequently upon conversion into a **Disbursement Voucher (`DV`)** or **Accounts Payable Voucher (`APV`)**.
 
 This document establishes the architecture and complete implementation blueprint for the RFP module, designed to strictly mirror the transactional architecture established by **Petty Cash Fund (`petty-cash-fund`)** and the canonical guidelines in `FRONTEND_MAP.md`, `FRONTEND_TRANSACTION_MAP.md`, and `FRONTEND_UTILITY.md`.
 
@@ -60,7 +60,7 @@ This document establishes the architecture and complete implementation blueprint
 
 ```mermaid
 graph TD
-  Route[Next.js App Router: app/modules/cash-disbursement/request-for-payment] --> ActionPage[RequestForPaymentActionPage / OverviewPage]
+  Route[Next.js App Router: app/modules/cash-disbursements/request-for-payment] --> ActionPage[RequestForPaymentActionPage / OverviewPage]
   ActionPage --> Hook[useRequestForPaymentActionPage / useRequestForPaymentOverviewPage]
   
   Hook --> Service[RequestForPaymentService]
@@ -73,7 +73,7 @@ graph TD
 
   Service --> ApiClient[shared ApiClient]
   Service --> LocalStorage[Storage Fallback]
-  ApiClient --> Backend[Nest Backend API: cash-disbursement/request-for-payment]
+  ApiClient --> Backend[Nest Backend API: cash-disbursements/request-for-payment]
 
   ActionPage --> HeaderUi[RequestForPaymentActionHeader]
   ActionPage --> DetailsUi[RequestForPaymentDetailsFields]
@@ -101,13 +101,13 @@ stateDiagram-v2
 
 ## 4. Frontend File & Layer Structure
 
-Following the modern transaction pattern (`action/`, `entries/`, `overview/`, `reports/`) used in `cash-disbursement/petty-cash-fund` and specified in `FRONTEND_TRANSACTION_MAP.md`:
+Following the modern transaction pattern (`action/`, `entries/`, `overview/`, `reports/`) used in `cash-disbursements/petty-cash-fund` and specified in `FRONTEND_TRANSACTION_MAP.md`:
 
 ```txt
 gr8bookslite-frontend/
 ├── app/
 │   └── (modules)/
-│       └── cash-disbursement/
+│       └── cash-disbursements/
 │           └── request-for-payment/
 │               ├── page.tsx                                # Overview route -> <RequestForPaymentOverviewPage />
 │               ├── add/
@@ -120,26 +120,26 @@ gr8bookslite-frontend/
 │                       └── page.tsx                        # View route -> <RequestForPaymentActionPage mode="view" />
 │
 └── app/src/
-    ├── constants/modules/cash-disbursement/request-for-payment/
+    ├── constants/modules/cash-disbursements/request-for-payment/
     │   └── RequestForPaymentConstants.ts                   # Route links, storage keys, columns, status options, dropdown options
     │
-    ├── data/modules/cash-disbursement/request-for-payment/
+    ├── data/modules/cash-disbursements/request-for-payment/
     │   └── RequestForPaymentData.ts                        # Seed data, copy-from records, blank item factory, form initializers, totals
     │
-    ├── types/modules/cash-disbursement/request-for-payment/
+    ├── types/modules/cash-disbursements/request-for-payment/
     │   └── RequestForPaymentTypes.ts                       # Domain types, form values, items, state types, status enums
     │
-    ├── validations/modules/cash-disbursement/request-for-payment/
+    ├── validations/modules/cash-disbursements/request-for-payment/
     │   └── RequestForPaymentValidation.ts                  # Zod validation schema and form validator function
     │
-    ├── services/modules/cash-disbursement/request-for-payment/
+    ├── services/modules/cash-disbursements/request-for-payment/
     │   └── RequestForPaymentService.ts                     # CRUD operations, query keys, sequence generator, API client integration
     │
-    ├── hooks/modules/cash-disbursement/request-for-payment/
+    ├── hooks/modules/cash-disbursements/request-for-payment/
     │   ├── useRequestForPaymentActionPage.ts               # Action page orchestration, draft autosave, currency, item management
     │   └── useRequestForPaymentOverviewPage.ts             # Table state, filtering (DateRange, AmountRange), search, statistics
     │
-    └── ui/modules/cash-disbursement/request-for-payment/
+    └── ui/modules/cash-disbursements/request-for-payment/
         ├── action/
         │   ├── RequestForPaymentActionPage.tsx             # Action orchestrator with drawers, header, tabs, and print preview
         │   ├── RequestForPaymentActionHeader.tsx           # Title, back button, status badge, action buttons, dialogs
@@ -169,12 +169,12 @@ gr8bookslite-frontend/
 
 ## 5. TypeScript Domain Types Specification
 
-File: `app/src/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes.ts`
+File: `app/src/products/books/types/cash-disbursements/request-for-payment/RequestForPaymentTypes.ts`
 
 ```typescript
 import type { TransactionAttachment } from "@/app/src/products/books/types/transaction-setup/TransactionAttachmentTypes";
-import type { useRequestForPaymentActionPage } from "@/app/src/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentActionPage";
-import type { useRequestForPaymentOverviewPage } from "@/app/src/products/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentOverviewPage";
+import type { useRequestForPaymentActionPage } from "@/app/src/products/books/hooks/cash-disbursements/request-for-payment/useRequestForPaymentActionPage";
+import type { useRequestForPaymentOverviewPage } from "@/app/src/products/books/hooks/cash-disbursements/request-for-payment/useRequestForPaymentOverviewPage";
 
 export type RequestForPaymentStatus =
   | "Draft"
@@ -272,7 +272,7 @@ export type RequestForPaymentUpdateStatusHandler = (
 
 ## 6. Constants & Configuration Specifications
 
-File: `app/src/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants.ts`
+File: `app/src/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants.ts`
 
 ```typescript
 import { getModuleRoute } from "@/app/src/shared/data/modules/ModuleCatalogData";
@@ -281,7 +281,7 @@ import type {
   RequestForPaymentConfirmationAction,
   RequestForPaymentItemColumnId,
   RequestForPaymentStatus,
-} from "@/app/src/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
+} from "@/app/src/products/books/types/cash-disbursements/request-for-payment/RequestForPaymentTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 // Route Links via Module Catalog
@@ -291,10 +291,10 @@ export const getRequestForPaymentEditLink = (recordId: string) => `${RequestForP
 export const getRequestForPaymentViewLink = (recordId: string) => `${RequestForPaymentLink}/view/${recordId}`;
 
 // Storage & Module Keys
-export const RequestForPaymentStorageKey = "cash-disbursement-request-for-payment-records";
-export const RequestForPaymentPaginationStorageKey = "cash-disbursement-request-for-payment-table";
+export const RequestForPaymentStorageKey = "cash-disbursements-request-for-payment-records";
+export const RequestForPaymentPaginationStorageKey = "cash-disbursements-request-for-payment-table";
 export const RequestForPaymentTransactionPrefix = "RFP";
-export const RequestForPaymentBackendModuleKey = "cash-disbursement:request-for-payment";
+export const RequestForPaymentBackendModuleKey = "cash-disbursements:request-for-payment";
 
 // Copy From Source Types
 export const RequestForPaymentCopyFromSources = ["Purchase Order", "Billing Invoice", "Expense Claim"] as const;
@@ -450,7 +450,7 @@ export function canEditRequestForPayment(status: RequestForPaymentStatus): boole
 
 ## 7. Data Layer & Mappers Specification
 
-File: `app/src/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentData.ts`
+File: `app/src/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentData.ts`
 
 ### Utility & Standards Compliance Rules:
 1. **Never create local formatters**: Always import pure formatters from `FRONTEND_UTILITY.md`:
@@ -471,14 +471,14 @@ File: `app/src/products/books/data/cash-disbursement/request-for-payment/Request
 
 ## 8. Validation Layer Specification (Zod)
 
-File: `app/src/products/books/validations/cash-disbursement/request-for-payment/RequestForPaymentValidation.ts`
+File: `app/src/products/books/validations/cash-disbursements/request-for-payment/RequestForPaymentValidation.ts`
 
 ```typescript
 import { z } from "zod";
 import type {
   RequestForPaymentFormErrors,
   RequestForPaymentFormValues,
-} from "@/app/src/products/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
+} from "@/app/src/products/books/types/cash-disbursements/request-for-payment/RequestForPaymentTypes";
 import { parseAmount } from "@/app/src/shared/utils/number.util";
 
 const schema = z.object({
@@ -522,9 +522,9 @@ export function validateRequestForPaymentForm(values: RequestForPaymentFormValue
 
 ## 9. Services Layer Specification
 
-File: `app/src/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentService.ts`
+File: `app/src/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentService.ts`
 
-- **Query Keys**: `["cash-disbursement", "request-for-payment"]`
+- **Query Keys**: `["cash-disbursements", "request-for-payment"]`
 - **CRUD Operations**:
   - `getRequestForPaymentRecords()`: Reads records from localStorage with fallback to `RequestForPaymentSeedRecords`.
   - `getRequestForPaymentRecordById(id)`: Fetches a single record by its UUID.
@@ -542,7 +542,7 @@ File: `app/src/products/books/services/cash-disbursement/request-for-payment/Req
 Manages the complete lifecycle of the Action Screen:
 - Reads route mode (`add`, `edit`, `view`) and loads the record.
 - Integrates `useTransactionCurrency` for live currency codes and FX rates.
-- Manages draft auto-saving via `useModuleDraft` with key `createModuleDraftKey({ mode, moduleId: "cash-disbursement:request-for-payment", recordId })`.
+- Manages draft auto-saving via `useModuleDraft` with key `createModuleDraftKey({ mode, moduleId: "cash-disbursements:request-for-payment", recordId })`.
 - Handles submit locking via `acquireModuleActionLock` to prevent double submissions.
 - Provides item operations: `addItem`, `updateItem`, `removeItem`, `reorderItems`.
 - Calculates real-time totals with `useMemo(() => calculateRequestForPaymentTotals(values.items), [values.items])`.
@@ -563,9 +563,9 @@ Manages the list overview and TanStack table state:
 
 ## 11. UI Component Hierarchy & Specifications
 
-### Action Page Hierarchy (`app/src/products/books/ui/cash-disbursement/request-for-payment/action/`)
+### Action Page Hierarchy (`app/src/products/books/ui/cash-disbursements/request-for-payment/action/`)
 1. **`RequestForPaymentActionPage.tsx`**: Orchestrator containing drawers:
-   - `PartyManagementDrawer`: Creates or searches parties/payees.
+   - `PartiesDrawer`: Creates or searches parties/payees.
    - `ResponsibilityCenterDrawer`: Selects department/cost center.
    - `ProjectDrawer`: Attaches projects.
    - Embeds `RequestForPaymentActionHeader`, `ModuleTabs` (`details` vs `attachments`), `RequestForPaymentDetailsFields`, `RequestForPaymentEntrySection`, and `RequestForPaymentReportPreview`.
@@ -578,7 +578,7 @@ Manages the list overview and TanStack table state:
 4. **`RequestForPaymentFileAttachmentFields.tsx`**: File dropzone using `TransactionAttachmentDropzone`.
 5. **`RequestForPaymentNotFound.tsx`**: Clean 404 fallback card with return-to-overview button.
 
-### Entries Hierarchy (`app/src/products/books/ui/cash-disbursement/request-for-payment/entries/`)
+### Entries Hierarchy (`app/src/products/books/ui/cash-disbursements/request-for-payment/entries/`)
 1. **`RequestForPaymentEntrySection.tsx`**: Wrapper holding `RequestForPaymentDetailEntryTable`.
 2. **`RequestForPaymentDetailEntryTable.tsx`**: Multi-item editable grid using `ModuleDataEntry`:
    - Interactive reordering, column sizing, column picker modal.
@@ -586,13 +586,13 @@ Manages the list overview and TanStack table state:
    - Sticky bottom footer displaying line item count and Grand Total.
 3. **`RequestForPaymentEntryColumns.tsx`**: Factory creating cell renderers for `Date`, `Ref Type` (`AppAdvancedDropdown`), `Ref Number`, `Particulars`, `Responsibility Center`, and `Amount` (`formatAmount`).
 
-### Overview Hierarchy (`app/src/products/books/ui/cash-disbursement/request-for-payment/overview/`)
+### Overview Hierarchy (`app/src/products/books/ui/cash-disbursements/request-for-payment/overview/`)
 1. **`RequestForPaymentOverviewPage.tsx`**: List view with `ModuleHeader`, KPI statistic cards, toolbar, `ModuleTable`, and pagination.
 2. **`RequestForPaymentTableToolbar.tsx`**: Filter bar with search input, status dropdown, `DateRangePicker`, `AmountRangePicker`, and spotlight tutorial attributes.
 3. **`RequestForPaymentTableCell.tsx`**: Cell formatters for status badges, dates (`formatDate`), and amounts (`formatCurrency`).
 4. **`RequestForPaymentRecordActions.tsx`**: Row action dropdown (`View`, `Edit`, `Print`, `Approve`, `Disapprove`, `Cancel`, `Convert to DV`).
 
-### Reports Hierarchy (`app/src/products/books/ui/cash-disbursement/request-for-payment/reports/`)
+### Reports Hierarchy (`app/src/products/books/ui/cash-disbursements/request-for-payment/reports/`)
 1. **`RequestForPaymentPdf.ts`**: pdfmake definition rendering company header, payee details, request item breakdown, totals, and signatories.
 2. **`RequestForPaymentReportPreview.tsx`**: Modal displaying live PDF preview with zoom and download controls.
 
@@ -635,6 +635,6 @@ Manages the list overview and TanStack table state:
    - Implement `overview/` components (Page, Toolbar, TableCell, RecordActions).
    - Implement `reports/` components (Pdf definition and ReportPreview dialog).
 6. **Layer 6: Route Wiring**
-   - Wire up `page.tsx`, `add/page.tsx`, `edit/[recordId]/page.tsx`, and `view/[recordId]/page.tsx` under `app/books/cash-disbursement/request-for-payment/`.
+   - Wire up `page.tsx`, `add/page.tsx`, `edit/[recordId]/page.tsx`, and `view/[recordId]/page.tsx` under `app/books/cash-disbursements/request-for-payment/`.
 7. **Layer 7: Verification**
    - Execute `npm run lint` and `npm run build` to guarantee zero compile errors or TypeScript warnings.

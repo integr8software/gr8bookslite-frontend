@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-advance/CashAdvanceConstants";
 
 const dueOffsetMessage = "Enter a whole-number Date Needed offset from 1 to 8760.";
 const liquidationHoursMessage = "Enter whole-number default liquidation hours from 1 to 8760.";

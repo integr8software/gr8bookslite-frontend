@@ -81,7 +81,7 @@ Accounting Entries columns:
 
 Combo box sources:
 
-- Party Name comes from Party Maintenance.
+- Party Name comes from Parties.
 - Responsibility Center comes from Maintenance > Responsibility Center `name`.
 - Account Title and Credit Account come from the chart of accounts.
 

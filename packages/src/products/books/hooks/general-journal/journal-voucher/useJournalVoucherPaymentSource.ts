@@ -1,11 +1,11 @@
 "use client";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { useQuery } from "@tanstack/react-query";
-import { fetchCashVoucherById, fetchCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
+import { fetchCashVoucherById, fetchCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-voucher/CashVoucherApi";
 import {
   fetchDisbursementVoucherById,
   fetchDisbursementVoucherList,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
+} from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherApi";
 export function useJournalVoucherPaymentSource(
   activeCompanyId: number | null,
   activeBranchId: number | null,

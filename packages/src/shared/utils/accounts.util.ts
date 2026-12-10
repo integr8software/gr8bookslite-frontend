@@ -1,4 +1,4 @@
-import type { AccountLevel } from "@gr8books/frontend/products/books/types/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
+import type { AccountLevel } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 
 export const AccountLevelLabels: Record<AccountLevel, string> = {
   MAJOR: "Major Account",

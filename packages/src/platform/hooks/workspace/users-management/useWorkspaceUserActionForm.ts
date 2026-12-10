@@ -18,7 +18,7 @@ import {
 } from "@gr8books/frontend/platform/services/billing/AddOnBillingApi";
 import { WorkspaceCompanyQueryKeys } from "@gr8books/frontend/platform/services/workspace/companies/WorkspaceCompanyQueryKeys";
 import { WorkspaceUserQueryKeys } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserQueryKeys";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import type {
 	AddOnCompanyQuote,
 	AddOnQuote,
@@ -474,7 +474,7 @@ export function useWorkspaceUserActionForm(
 						queryKey: WorkspaceCompanyQueryKeys.companies(),
 					});
 					void queryClient.invalidateQueries({
-						queryKey: PartyManagementQueryKeys.all(),
+						queryKey: PartiesQueryKeys.all(),
 					});
 					void queryClient.invalidateQueries({
 						queryKey: WorkspaceCompanyQueryKeys.managementSummaries(),

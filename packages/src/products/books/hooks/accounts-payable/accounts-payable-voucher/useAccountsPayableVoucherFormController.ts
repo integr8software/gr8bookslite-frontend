@@ -10,11 +10,11 @@ import {
 import {
   DisbursementVoucherAddLink,
   getDisbursementVoucherViewLink,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/disbursement-voucher/DisbursementVoucherConstants";
 import {
   CashVoucherAddLink,
   getCashVoucherViewLink,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
 import { PurchaseOrderHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
 import { PurchaseRequestHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
@@ -36,7 +36,7 @@ import {
   mergePayableAccountOptions,
   shouldApplyPartyDefaultsToLineParty,
 } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherFormData";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
 import {
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherPayableAccountOptions,
@@ -44,11 +44,11 @@ import {
   useAccountsPayableVoucherTermOptions,
 } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
 import { useAccountsPayableVoucherFormPage } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucherFormPage";
-import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
-import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
-import { useTermsMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenance";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
+import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursements/disbursement-voucher/useDisbursementVoucher";
+import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursements/cash-voucher/useCashVoucher";
+import { usePaymentTermsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/usePaymentTerms";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
 import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequest";
 import { useTransactionAuditTrail } from "@gr8books/frontend/shared/hooks/audit-logs/useTransactionAuditTrail";
 import { useRecordApprovalTimeline } from "@gr8books/frontend/shared/hooks/approval-management/useTransactionApprovalHistory";
@@ -56,9 +56,9 @@ import { useTaxes } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 import type { PurchaseOrderTermScheduleContext } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import type { AccountsPayableVoucherPartyAddTarget } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableTypes";
 import type { AccountsPayableVoucherLookupParty } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
-import type { TermsMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
-import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+import type { PaymentTerms } from "@gr8books/frontend/products/books/types/financial-setup/payment-terms/PaymentTermsTypes";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
+import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
@@ -77,8 +77,8 @@ export function useAccountsPayableVoucherFormController() {
   const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const cashVouchers = useCashVoucherStore((state) => state.vouchers);
   const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
-  const partyStore = usePartyManagementStore();
-  const termsMaintenanceStore = useTermsMaintenanceStore();
+  const partyStore = usePartiesStore();
+  const paymentTermsStore = usePaymentTermsStore();
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
   const payableAccountOptionsQuery = useAccountsPayableVoucherPayableAccountOptions();
   const projectOptionsQuery = useProjectMaintenanceLookup();
@@ -400,7 +400,7 @@ export function useAccountsPayableVoucherFormController() {
     setIsProjectNameDialogOpen(false);
   }
 
-  function handleCreateTerm(term: TermsMaintenance) {
+  function handleCreateTerm(term: PaymentTerms) {
     page.updateHeaderField("termId", term.id);
     page.updateHeaderField("terms", term.name);
     page.updateHeaderField(
@@ -505,7 +505,7 @@ export function useAccountsPayableVoucherFormController() {
     audit,
     approval,
     partyStore,
-    canCreateTerms: termsMaintenanceStore.permissions.canCreate,
+    canCreateTerms: paymentTermsStore.permissions.canCreate,
     isPayableAccountLoading: payableAccountOptionsQuery.isLoading,
     isResponsibilityCenterLoading: responsibilityCenterOptionsQuery.isLoading,
     partyAddTarget,

@@ -1,5 +1,5 @@
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import type { ItemBundleRecord } from "@gr8books/frontend/products/books/types/item-management/item-bundles/ItemBundlesTypes";
 import type { ItemPromotionFormValues, ItemPromotionListRecord, ItemPromotionRecord } from "@gr8books/frontend/products/books/types/item-management/item-promotions/ItemPromotionsTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
@@ -85,7 +85,7 @@ export function createItemPromotionListRecords({
 
 		return {
 			...promotion,
-			discountMaintenanceRule: discount
+			discountsRule: discount
 				? `Linked: ${discount.name}`
 				: "No discount rule",
 			item: item?.name ?? bundle?.name ?? "No item selected",

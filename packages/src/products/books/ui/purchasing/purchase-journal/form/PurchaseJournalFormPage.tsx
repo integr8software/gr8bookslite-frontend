@@ -9,20 +9,20 @@ import {
   PurchaseJournalModuleCode,
   PurchaseJournalModuleLabel,
 } from "@gr8books/frontend/products/books/constants/purchasing/purchase-journal/PurchaseJournalConstants";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
-import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
+import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-setup/responsibility-centers/useResponsibilityCenter";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { usePurchaseJournalFormPage } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-journal/usePurchaseJournalFormPage";
-import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
-import type { PartyAddress, PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
+import type { PartyAddress, PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import type {
   PurchaseJournalAccountingEntry,
   PurchaseJournalFormValues,
   PurchaseJournalStatus,
 } from "@gr8books/frontend/products/books/types/purchasing/purchase-journal/PurchaseJournalTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
 import { PurchaseJournalDetailsFields } from "@gr8books/frontend/products/books/ui/purchasing/purchase-journal/form/PurchaseJournalDetailsFields";
 import { PurchaseJournalFormHeader } from "@gr8books/frontend/products/books/ui/purchasing/purchase-journal/form/PurchaseJournalFormHeader";
 import {
@@ -51,7 +51,7 @@ export function PurchaseJournalFormPage() {
 
 function PurchaseJournalFormPageInner() {
   const page = usePurchaseJournalFormPage();
-  const partyStore = usePartyManagementStore();
+  const partyStore = usePartiesStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const postingAccountsQuery = usePostingAccountLookup();
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
@@ -214,7 +214,7 @@ function PurchaseJournalFormPageInner() {
         onCancel={() => setPendingAction(null)}
         onConfirm={confirmPendingAction}
       />
-      <PartyManagementDrawer
+      <PartiesDrawer
         isOpen={!page.isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}

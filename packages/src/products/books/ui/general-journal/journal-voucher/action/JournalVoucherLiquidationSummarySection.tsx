@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-advance/CashAdvanceConstants";
 import {
   getJournalVoucherOverLiquidationWarning,
   getJournalVoucherUnderLiquidationWarning,

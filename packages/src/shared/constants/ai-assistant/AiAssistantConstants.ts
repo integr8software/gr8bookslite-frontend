@@ -13,9 +13,9 @@ export const AiAssistantRequestForPaymentPrefillStorageKey = "gr8books.aiAssista
 
 export const AiAssistantSalesQuotationPrefillStorageKey = "gr8books.aiAssistant.salesQuotationPrefill";
 
-export const AiAssistantTermsMaintenancePendingActionStorageKey = "gr8books.aiAssistant.TermsMaintenancePendingAction";
+export const AiAssistantPaymentTermsPendingActionStorageKey = "gr8books.aiAssistant.PaymentTermsPendingAction";
 
-export const AiAssistantTermsMaintenanceActionEvent = "gr8books:ai-assistant:terms-maintenance-action";
+export const AiAssistantPaymentTermsActionEvent = "gr8books:ai-assistant:payment-terms-action";
 
 export const AiAssistantChatMessagesStorageKey = "gr8books.aiAssistant.chatMessages";
 
@@ -38,7 +38,7 @@ export const AiAssistantSubtitle = "Guide, explain, open modules";
 export const AiAssistantWelcomeMessage =
   "Hi, I'm Neo AI. I can guide you through a Purchase Request, Purchase Order, Accounts Payable Voucher, or Disbursement Voucher, explain modules, and open the right page. How can I help?";
 
-export const AiAssistantInputPlaceholder = "Ask: Open Charts of Accounts";
+export const AiAssistantInputPlaceholder = "Ask: Open Chart of Accounts";
 
 export const AiAssistantFallbackErrorMessage =
   "Neo AI can't process this at the moment, but I can still help you find and understand modules. Try asking me to open or explain a module.";

@@ -23,7 +23,7 @@ import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
 import { compareSalesFlowSources } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import { formatSalesQuotationMoney, getSalesQuotationTotals } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
@@ -57,10 +57,10 @@ import {
   toDeliveryReceiptTrackerTransactions,
 } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptTrackerData";
 import { ReceiptText } from "lucide-react";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/provisional-receipt/ProvisionalReceiptConstants";
 
 export function DeliveryReceiptActionPage() {
   const params = useParams<{ recordId?: string }>();

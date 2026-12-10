@@ -1168,13 +1168,13 @@ select.app-select-control:not(:disabled) {
   color: var(--input-text-muted) !important;
 }
 
-.charts-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] {
+.chart-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] {
   background-color: #ffffff !important;
   border-color: var(--input-border) !important;
   color: #000000 !important;
 }
 
-.charts-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] * {
+.chart-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] * {
   color: #000000 !important;
 }
 

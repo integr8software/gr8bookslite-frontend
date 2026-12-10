@@ -1,16 +1,16 @@
 "use client";
 
-import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceQueryKeys";
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { fetchCashAdvanceById, fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
+import { fetchCashAdvanceById, fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceApi";
 import {
   fetchCashAdvanceVoucherSource,
   fetchCashAdvanceSettlement,
   fetchCashAdvanceReceiptSource,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
+} from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceSettlementApi";
 import { getCashAdvanceReference } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
-import { createCashAdvanceReferenceRows, sortCashAdvanceReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceReferenceData";
+import { createCashAdvanceReferenceRows, sortCashAdvanceReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-advance/CashAdvanceReferenceData";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 import { type JournalVoucherLinkedReferenceOptions } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 

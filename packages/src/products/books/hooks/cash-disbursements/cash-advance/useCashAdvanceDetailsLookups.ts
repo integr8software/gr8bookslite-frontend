@@ -1,0 +1,81 @@
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  fetchCashAdvanceAdvanceAccountOptions,
+  fetchCashAdvancePartyOptions,
+} from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceApi";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
+import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-methods/usePaymentType";
+import { createCashAdvancePaymentTypeOptions } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-advance/CashAdvanceData";
+import type { CashAdvanceFormValues } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-advance/CashAdvanceTypes";
+import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
+
+const CashAdvanceLookupQuerySegment = "cash-disbursements";
+const CashAdvanceLookupModuleSegment = "cash-advance";
+
+export function useCashAdvanceDetailsLookups(values: CashAdvanceFormValues) {
+  const paymentTypeStore = usePaymentTypeStore();
+  const partyQuery = useQuery({
+    queryKey: PartiesQueryKeys.cashAdvancePartyOptions(),
+    queryFn: fetchCashAdvancePartyOptions,
+  });
+  const disbursementTypeQuery = useQuery({
+    queryKey: [CashAdvanceLookupQuerySegment, CashAdvanceLookupModuleSegment, "advance-account-options"],
+    queryFn: fetchCashAdvanceAdvanceAccountOptions,
+  });
+
+  const partyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const options: AppAdvancedDropdownOption[] = (partyQuery.data ?? []).map((party) => ({
+      ...party,
+      label: party.partyCode || party.label || party.name,
+      value: party.partyCode || party.label || party.name,
+    }));
+
+    if (values.partyCode && !options.some((option) => option.value === values.partyCode)) {
+      options.unshift({
+        name: values.partyName || values.partyCode,
+        label: values.partyCode,
+        value: values.partyCode,
+        partyCode: values.partyCode,
+        partyName: values.partyName,
+      });
+    }
+
+    return options;
+  }, [partyQuery.data, values.partyCode, values.partyName]);
+
+  const accountOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const options: AppAdvancedDropdownOption[] = (disbursementTypeQuery.data ?? []).map((account) => ({
+      ...account,
+      label: account.accountCode,
+      value: account.accountId,
+    }));
+
+    if (values.accountCode && !options.some((option) => option.accountCode === values.accountCode)) {
+      options.unshift({
+        name: values.accountTitle || values.accountCode,
+        label: values.accountCode,
+        value: values.disbursementTypeId || values.accountCode,
+        accountCode: values.accountCode,
+        accountTitle: values.accountTitle,
+      });
+    }
+
+    return options;
+  }, [disbursementTypeQuery.data, values.accountCode, values.accountTitle, values.disbursementTypeId]);
+
+  const paymentTypeOptions = useMemo(
+    () => createCashAdvancePaymentTypeOptions(paymentTypeStore.paymentTypes, values.paymentMethod),
+    [paymentTypeStore.paymentTypes, values.paymentMethod],
+  );
+
+  return {
+    accountOptions,
+    isAccountLookupLoading: disbursementTypeQuery.isLoading,
+    isPartyLookupLoading: partyQuery.isLoading,
+    isPaymentTypeLookupLoading: paymentTypeStore.isLoading,
+    partyOptions,
+    paymentTypeOptions,
+    refreshPaymentTypes: paymentTypeStore.refreshPaymentTypes,
+  };
+}

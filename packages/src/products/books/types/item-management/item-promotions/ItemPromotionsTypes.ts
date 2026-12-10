@@ -27,7 +27,7 @@ export type ItemPromotionRecord = {
 };
 
 export type ItemPromotionListRecord = ItemPromotionRecord & {
-	discountMaintenanceRule: string;
+	discountsRule: string;
 	item: string;
 	validity: string;
 	valueLabel: string;
@@ -46,7 +46,7 @@ export type ItemPromotionTableColumnKey =
 	| "type"
 	| "item"
 	| "valueLabel"
-	| "discountMaintenanceRule"
+	| "discountsRule"
 	| "validity"
 	| "status"
 	| "createdBy"

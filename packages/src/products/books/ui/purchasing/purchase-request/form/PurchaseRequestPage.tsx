@@ -19,35 +19,35 @@ import {
   AccountsPayableVoucherHref,
   AccountsPayableVoucherModuleCode,
 } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
-import { getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
-import { getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
-import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
+import { getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/disbursement-voucher/DisbursementVoucherConstants";
+import { getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
+import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursements/cash-voucher/useCashVoucher";
 import { isCopyablePurchaseRequest } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import { getPurchaseRequestEditLockReason } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";
 import { isDiscardablePurchaseOrder } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
-import { ResponsibilityCenterInitialFormValues } from "@gr8books/frontend/products/books/data/financial-maintenance/responsibility-center/ResponsibilityCenterData";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { getDefaultPartyPurchaseType } from "@gr8books/frontend/products/books/data/party-management/PartyPurchaseTypeData";
-import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
-import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
+import { ResponsibilityCenterInitialFormValues } from "@gr8books/frontend/products/books/data/financial-setup/responsibility-centers/ResponsibilityCenterData";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { getDefaultPartyPurchaseType } from "@gr8books/frontend/products/books/data/parties/PartyPurchaseTypeData";
+import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
+import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-setup/responsibility-centers/useResponsibilityCenter";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
-import type { PartyAddress, PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
+import type { PartyAddress, PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import type { PurchaseRequestFormValues } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
-import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+import type { ProjectMaintenance } from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { usePurchaseRequestFormPage } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequestFormPage";
 import { usePurchaseOrderStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-order/usePurchaseOrder";
 import { useAccountsPayableVoucherStore } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
-import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
+import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursements/disbursement-voucher/useDisbursementVoucher";
 import { usePurchaseRequestApprovalHistory } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequestApprovalHistory";
 import { usePurchaseRequestSupportQueries } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequestSupportQueries";
-import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
+import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/project-maintenance/ProjectMaintenanceDrawer";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
 import { PurchaseRequestDetailsForm } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/form/PurchaseRequestFieldContent";
 import { PurchaseRequestFormHeader } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/form/PurchaseRequestPageHeader";
 import { PurchaseRequestEntrySection, PurchaseRequestTotalsSummary } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/entries/PurchaseRequestEntrySection";
@@ -173,7 +173,7 @@ function PurchaseRequestActionPageInner() {
   }, [relatedApv, relatedCv, relatedDv, relatedPurchaseOrder, router]);
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const partyStore = usePartyManagementStore();
+  const partyStore = usePartiesStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const projectOptionsQuery = useProjectMaintenanceLookup();
   const approvalHistoryQuery = usePurchaseRequestApprovalHistory(
@@ -673,7 +673,7 @@ function PurchaseRequestActionPageInner() {
           setIsDiscardDialogOpen(false);
         }}
       />
-      <PartyManagementDrawer
+      <PartiesDrawer
         isOpen={!page.isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}

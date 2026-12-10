@@ -20,8 +20,8 @@ import {
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherResponsibilityCenterOptions,
 } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
-import { useDisbursementTypeLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
-import type { DisbursementTypeLookupOption } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeLookupTypes";
+import { useDisbursementTypeLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/disbursement-types/useDisbursementTypeLookup";
+import type { DisbursementTypeLookupOption } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeLookupTypes";
 import type { useAccountsPayableVoucherFormPage } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucherFormPage";
 import { useTaxes } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 import type { AccountsPayableVoucherDataEntryPanelProps } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableTypes";

@@ -22,7 +22,7 @@ Document sequence: **Cash Advance → release Cash Voucher → liquidation Journ
 
 1. Select a test company and branch with an open accounting period. Use the same company, branch, currency and exchange rate on every document. If 6 November 2026 is outside the open period, use an allowed date consistently.
 2. Ensure the preparer can create and view Cash Advance, Cash Voucher and Journal Voucher records. Have the configured approvers available. Saving a draft or sending a document for approval does not prove that cash has been released or that liquidation has posted.
-3. Open **Party Management**. Reuse a suitable test employee, or add **UAT Ben Santos**, select the **Employee** party type, complete required fields and make the record Active.
+3. Open **Parties**. Reuse a suitable test employee, or add **UAT Ben Santos**, select the **Employee** party type, complete required fields and make the record Active.
 4. In the employee's **Accounting Information**, configure:
 
    | Field | Value to select |
@@ -34,7 +34,7 @@ Document sequence: **Cash Advance → release Cash Voucher → liquidation Journ
    | Default Responsibility Center | Existing test center, if required |
 
 5. Save the employee. Ensure there is no conflicting open Cash Advance under the company's policy. A limit of 20,000.00 alone does not guarantee availability when other advances exist.
-6. Select or create an active test expense party named **UAT Field Services Supplier**, completing the required Party Management fields. Use existing expense selections for Transport, Meals and Supplies that map to their intended posting accounts. Select an existing **Cash** payment method and its configured cash posting account.
+6. Select or create an active test expense party named **UAT Field Services Supplier**, completing the required Parties fields. Use existing expense selections for Transport, Meals and Supplies that map to their intended posting accounts. Select an existing **Cash** payment method and its configured cash posting account.
 7. Prepare three sample expense receipts, clearly marked as UAT samples:
 
    | Expense | Amount (PHP) | Sample receipt reference | Particulars |
@@ -162,7 +162,7 @@ The current summary's **Additional Reimbursement** row describes the total exces
 | CA cannot be saved/submitted | Employee selection, available limit, concurrent-request policy, required details and allowed Date Needed window |
 | CA missing from release Copy From | Approval completed, approved amount 10,000.00, same company/branch and no existing voucher reserving the release |
 | Release CV missing from JV Copy From | CV posted, correct source/company/branch and no other JV reserving or consuming this release |
-| Missing/blank Employee Payable account in JV | Employee's Default Employee Payable Account in Party Management |
+| Missing/blank Employee Payable account in JV | Employee's Default Employee Payable Account in Parties |
 | JV fails to balance | Exactly three expense rows totaling 12,500.00, zero taxes and preserved copied advance credit of 10,000.00 |
 | Reimburse through CV is unavailable | JV posted, positive reimbursement outstanding, CV create permission and no pending reimbursement voucher or classification warning |
 | Settlement does not change after saving | Draft/pending documents are not effective; verify posting, posted journal and source link, then refresh |

@@ -39,8 +39,8 @@ import {
   getNextPurchaseTransactionNumberPreview,
   getPurchaseTransactionNumberSetup,
 } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
-import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/parties/PartiesApi";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import type {
   BillingActionMode,
   BillingAccountingEntry,
@@ -182,7 +182,7 @@ export function useBillingActionForm(mode: BillingActionMode, recordId?: string,
   const customerPartyOptionsQuery = useQuery({
     enabled: activeCompanyId !== null,
     queryFn: () => fetchPartyOptions("Customer"),
-    queryKey: PartyManagementQueryKeys.customerOptions("sales-billing"),
+    queryKey: PartiesQueryKeys.customerOptions("sales-billing"),
     retry: false,
   });
   const customerPartyOptions = useMemo(

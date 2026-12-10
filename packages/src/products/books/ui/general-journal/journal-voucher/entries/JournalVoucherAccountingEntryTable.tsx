@@ -14,11 +14,11 @@ import {
   formatJournalVoucherAmount,
   isJournalVoucherGeneratedTaxLine,
 } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import { useJournalVoucherLookups } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucher";
 import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-setup/responsibility-centers/useResponsibilityCenter";
 import type {
   JournalVoucherLine,
   JournalVoucherLineColumnId,
@@ -26,8 +26,8 @@ import type {
   JournalVoucherLookupParty,
   JournalVoucherLookupTax,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
-import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
+import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
 import {
@@ -56,12 +56,12 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
   const [visibleColumnIds, setVisibleColumnIds] = useState<JournalVoucherLineColumnId[]>([...JournalVoucherLineDefaultVisibleColumnIds]);
   const [columnLabels, setColumnLabels] = useState<Record<JournalVoucherLineColumnId, string>>({ ...JournalVoucherLineColumnLabels });
   const [columnWidths, setColumnWidths] = useState<Record<JournalVoucherLineColumnId, number>>({ ...JournalVoucherLineColumnWidths });
-  const partyManagementRecords = usePartyManagementStore((state) => state.records);
+  const partiesRecords = usePartiesStore((state) => state.records);
   const responsibilityCenters = useResponsibilityCenterStore((state) => state.centers);
   const journalVoucherLookups = useJournalVoucherLookups();
   const partyRecords = useMemo(
-    () => mergeJournalVoucherPartyRecords(journalVoucherLookups.data?.parties ?? [], partyManagementRecords),
-    [journalVoucherLookups.data?.parties, partyManagementRecords],
+    () => mergeJournalVoucherPartyRecords(journalVoucherLookups.data?.parties ?? [], partiesRecords),
+    [journalVoucherLookups.data?.parties, partiesRecords],
   );
   const taxCodes = useMemo(() => journalVoucherLookups.data?.taxCodes ?? [], [journalVoucherLookups.data?.taxCodes]);
   const chartAccounts = useMemo(
@@ -716,21 +716,21 @@ function findPartyRecordByCode(partyRecords: JournalVoucherLookupParty[], partyC
   return partyRecords.find((party) => party.partyCodeNo.trim().toLowerCase() === normalizedPartyCode);
 }
 
-function mergeJournalVoucherPartyRecords(lookupParties: JournalVoucherLookupParty[], partyManagementRecords: PartyInformationRecord[]) {
+function mergeJournalVoucherPartyRecords(lookupParties: JournalVoucherLookupParty[], partiesRecords: PartyInformationRecord[]) {
   const partiesByCode = new Map<string, JournalVoucherLookupParty>();
 
   lookupParties.forEach((party) => {
     partiesByCode.set(party.partyCodeNo.trim().toLowerCase(), party);
   });
 
-  partyManagementRecords.forEach((party) => {
-    partiesByCode.set(party.partyCodeNo.trim().toLowerCase(), mapPartyManagementRecordToJournalVoucherParty(party));
+  partiesRecords.forEach((party) => {
+    partiesByCode.set(party.partyCodeNo.trim().toLowerCase(), mapPartiesRecordToJournalVoucherParty(party));
   });
 
   return Array.from(partiesByCode.values());
 }
 
-function mapPartyManagementRecordToJournalVoucherParty(party: PartyInformationRecord): JournalVoucherLookupParty {
+function mapPartiesRecordToJournalVoucherParty(party: PartyInformationRecord): JournalVoucherLookupParty {
   return {
     defaultPurchaseEwtTaxSourceKey: party.defaultPurchaseEwtTaxSourceKey,
     defaultPurchaseInputVatTaxSourceKey: party.defaultPurchaseInputVatTaxSourceKey,

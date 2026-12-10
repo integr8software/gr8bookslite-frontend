@@ -65,7 +65,7 @@ export const bankDepositControllerListV1 = (
 
 
       return OrvalApiClient<BankDepositResponseDto[]>(
-      {url: `/api/v1/cash-receipt/bank-deposit`, method: 'GET',
+      {url: `/api/v1/cash-receipts/bank-deposit`, method: 'GET',
         params, signal
     },
       options);
@@ -76,7 +76,7 @@ export const bankDepositControllerListV1 = (
 
 export const getBankDepositControllerListV1QueryKey = (params?: BankDepositControllerListV1Params,) => {
     return [
-    `/api/v1/cash-receipt/bank-deposit`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/bank-deposit`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -158,7 +158,7 @@ export const bankDepositControllerCreateV1 = (
 
 
       return OrvalApiClient<BankDepositResponseDto>(
-      {url: `/api/v1/cash-receipt/bank-deposit`, method: 'POST',
+      {url: `/api/v1/cash-receipts/bank-deposit`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createBankDepositDto, signal
     },
@@ -221,7 +221,7 @@ export const bankDepositControllerAvailableV1 = (
 
 
       return OrvalApiClient<AvailableBankDepositReceiptResponseDto[]>(
-      {url: `/api/v1/cash-receipt/bank-deposit/available-receipts`, method: 'GET',
+      {url: `/api/v1/cash-receipts/bank-deposit/available-receipts`, method: 'GET',
         params, signal
     },
       options);
@@ -232,7 +232,7 @@ export const bankDepositControllerAvailableV1 = (
 
 export const getBankDepositControllerAvailableV1QueryKey = (params?: BankDepositControllerAvailableV1Params,) => {
     return [
-    `/api/v1/cash-receipt/bank-deposit/available-receipts`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/bank-deposit/available-receipts`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -314,7 +314,7 @@ export const bankDepositControllerBanksV1 = (
 
 
       return OrvalApiClient<BankDepositBankResponseDto[]>(
-      {url: `/api/v1/cash-receipt/bank-deposit/banks`, method: 'GET', signal
+      {url: `/api/v1/cash-receipts/bank-deposit/banks`, method: 'GET', signal
     },
       options);
     }
@@ -324,7 +324,7 @@ export const bankDepositControllerBanksV1 = (
 
 export const getBankDepositControllerBanksV1QueryKey = () => {
     return [
-    `/api/v1/cash-receipt/bank-deposit/banks`
+    `/api/v1/cash-receipts/bank-deposit/banks`
     ] as const;
     }
 
@@ -406,7 +406,7 @@ export const bankDepositControllerOneV1 = (
 
 
       return OrvalApiClient<BankDepositResponseDto>(
-      {url: `/api/v1/cash-receipt/bank-deposit/${id}`, method: 'GET', signal
+      {url: `/api/v1/cash-receipts/bank-deposit/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -416,7 +416,7 @@ export const bankDepositControllerOneV1 = (
 
 export const getBankDepositControllerOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-receipt/bank-deposit/${id}`
+    `/api/v1/cash-receipts/bank-deposit/${id}`
     ] as const;
     }
 
@@ -498,7 +498,7 @@ export const bankDepositControllerPostV1 = (
 
 
       return OrvalApiClient<BankDepositResponseDto>(
-      {url: `/api/v1/cash-receipt/bank-deposit/${id}/post`, method: 'PATCH', signal
+      {url: `/api/v1/cash-receipts/bank-deposit/${id}/post`, method: 'PATCH', signal
     },
       options);
     }
@@ -559,7 +559,7 @@ export const bankDepositControllerCancelV1 = (
 
 
       return OrvalApiClient<BankDepositResponseDto>(
-      {url: `/api/v1/cash-receipt/bank-deposit/${id}/cancel`, method: 'PATCH', signal
+      {url: `/api/v1/cash-receipts/bank-deposit/${id}/cancel`, method: 'PATCH', signal
     },
       options);
     }

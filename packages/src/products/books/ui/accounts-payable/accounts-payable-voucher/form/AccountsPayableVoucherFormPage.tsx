@@ -8,11 +8,11 @@ import {
 import {
   DisbursementVoucherAddLink,
   getDisbursementVoucherViewLink,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/disbursement-voucher/DisbursementVoucherConstants";
 import {
   CashVoucherAddLink,
   getCashVoucherViewLink,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
 import { PurchaseOrderHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
 import { PurchaseRequestHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
 import { useAccountsPayableVoucherFormController } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucherFormController";
@@ -23,9 +23,9 @@ import { AccountsPayableVoucherInvoiceInformationSection } from "@gr8books/front
 import { AccountsPayableVoucherSupplierInformationSection } from "@gr8books/frontend/products/books/ui/accounts-payable/accounts-payable-voucher/form/AccountsPayableVoucherSupplierInformationSection";
 import { AccountsPayableVoucherNotFound } from "@gr8books/frontend/products/books/ui/accounts-payable/accounts-payable-voucher/overview/AccountsPayableVoucherNotFound";
 import { AccountsPayableVoucherReportPreview } from "@gr8books/frontend/products/books/ui/accounts-payable/accounts-payable-voucher/reports/AccountsPayableVoucherReportPreview";
-import { TermsMaintenanceQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceQuickAddDialog";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
+import { PaymentTermsQuickAddDialog } from "@gr8books/frontend/products/books/ui/financial-setup/payment-terms/PaymentTermsQuickAddDialog";
+import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/project-maintenance/ProjectMaintenanceDrawer";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
@@ -281,7 +281,7 @@ export function AccountsPayableVoucherFormPage() {
         onClose={() => setIsReportPreviewOpen(false)}
       />
 
-      <PartyManagementDrawer
+      <PartiesDrawer
         isOpen={!page.isReadonly && partyAddTarget !== null}
         isPending={partyStore.isMutating}
         records={partyStore.records}
@@ -291,7 +291,7 @@ export function AccountsPayableVoucherFormPage() {
         onCreateParty={handleCreateParty}
       />
 
-      <TermsMaintenanceQuickAddDialog
+      <PaymentTermsQuickAddDialog
         isOpen={!page.isReadonly && isTermsDialogOpen}
         onClose={() => setIsTermsDialogOpen(false)}
         onSaved={handleCreateTerm}

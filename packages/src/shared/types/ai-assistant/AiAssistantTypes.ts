@@ -2,7 +2,7 @@ import type {
   AiAssistantChatMessageDto,
   AiAssistantChatResponseDto,
   AiAssistantPurchaseRequestPrefillDto,
-  AiAssistantTermsMaintenanceActionDto,
+  AiAssistantPaymentTermsActionDto,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 
 export type AiAssistantChatMessage = AiAssistantChatMessageDto;
@@ -138,7 +138,7 @@ export type AiAssistantSalesQuotationPrefill = {
   }>;
 };
 
-export type AiAssistantTermsMaintenanceAction = AiAssistantTermsMaintenanceActionDto;
+export type AiAssistantPaymentTermsAction = AiAssistantPaymentTermsActionDto;
 
 /** One APV expense line collected in the chat: Account / Allocation, Particulars and Gross Amount. */
 export type AiAssistantApvLine = {

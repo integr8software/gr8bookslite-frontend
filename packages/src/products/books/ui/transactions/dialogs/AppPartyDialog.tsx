@@ -8,7 +8,7 @@ import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import {
   PartyDefaultNationality,
   PartyTypeOptions,
-} from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
+} from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
 import {
   PartyInformationInitialFormValues,
   applyPartyDefaultAccountingAccounts,
@@ -18,13 +18,13 @@ import {
   getPartyTypesFromSelection,
   getPartyDisplayName,
   normalizePartyTypesForClassification,
-} from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+} from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import {
   type PartyDefaultAccountingAccountIds,
-  usePartyManagementAccountOptions,
-} from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagementAccountOptions";
-import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
+  usePartiesAccountOptions,
+} from "@gr8books/frontend/products/books/hooks/parties/usePartiesAccountOptions";
+import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/useTermDropdownOptions";
 import { usePartyTaxDefaultOptions } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 import type {
   PartyAddress,
@@ -32,13 +32,13 @@ import type {
   PartyInformationFormValues,
   PartyInformationRecord,
   PartyType,
-} from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
-import { PartyInformationDetailsFields } from "@gr8books/frontend/products/books/ui/party-management/forms/PartyInformationDetailsFields";
+} from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
+import { PartyInformationDetailsFields } from "@gr8books/frontend/products/books/ui/parties/forms/PartyInformationDetailsFields";
 import {
   PartyInformationRequiredFieldsToastMessage,
   validatePartyInformationForm,
   validateTin,
-} from "@gr8books/frontend/products/books/validations/party-management/PartyManagementValidation";
+} from "@gr8books/frontend/products/books/validations/parties/PartiesValidation";
 import type { AddressAutocompleteDetails, AddressAutocompleteItem } from "@gr8books/frontend/shared/types/address/AddressTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 
@@ -76,7 +76,7 @@ const PartyTypeCardCopy: Record<PartyType, { description: string; title: string 
 };
 
 export function AppPartyDialog({ isOpen, suggestedPartyType = "Vendor", onClose, onSelect }: AppPartyDialogProps) {
-  const records = usePartyManagementStore((state) => state.records);
+  const records = usePartiesStore((state) => state.records);
 
   if (!isOpen) {
     return null;
@@ -104,8 +104,8 @@ function AppPartyDialogContent({
   onClose: () => void;
   onSelect: (record: PartyInformationRecord) => void;
 }) {
-  const addRecord = usePartyManagementStore((state) => state.addRecord);
-  const partyAccountOptions = usePartyManagementAccountOptions();
+  const addRecord = usePartiesStore((state) => state.addRecord);
+  const partyAccountOptions = usePartiesAccountOptions();
   const termDropdown = useTermDropdownOptions();
   const [partyType, setPartyType] = useState<PartyType>(suggestedPartyType);
   const [values, setValues] = useState<PartyInformationFormValues>(() =>

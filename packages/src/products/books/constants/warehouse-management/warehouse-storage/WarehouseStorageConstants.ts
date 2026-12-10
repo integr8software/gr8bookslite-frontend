@@ -2,7 +2,7 @@ import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigat
 
 export const WarehouseStorageHref = MODULE_ROUTE_MAP.WS;
 
-export const WarehouseStorageApiPath = "/maintenance/warehouse-storage";
+export const WarehouseStorageApiPath = "/warehouse-management/warehouse-storage";
 
 export const WarehouseStorageTitle = "Warehouse Storage";
 

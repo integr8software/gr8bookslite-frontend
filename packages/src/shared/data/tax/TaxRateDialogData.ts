@@ -1,7 +1,7 @@
-import { createTaxDetails } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import { createTaxDetails } from "@gr8books/frontend/products/books/data/cash-disbursements/disbursement-voucher/DisbursementVoucherData";
 import { createEwtOptions as createSharedEwtOptions, createVatOptions as createSharedVatOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
-import type { DisbursementTaxDetails } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import type { DisbursementTaxDetails } from "@gr8books/frontend/products/books/types/cash-disbursements/disbursement-voucher/DisbursementVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 export function getVatPercentFromRate(taxRate: string) {

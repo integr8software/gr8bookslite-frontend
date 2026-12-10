@@ -158,7 +158,7 @@ export function useModuleFieldConfig(moduleCode: string) {
 ```
 
 ### Step 2: Use in Module Forms & Drawers
-In target module form components (e.g., `ChartsOfAccountsAccountFields.tsx` or `AccountsPayableVoucherForm.tsx`):
+In target module form components (e.g., `ChartOfAccountsAccountFields.tsx` or `AccountsPayableVoucherForm.tsx`):
 
 ```tsx
 import { useModuleFieldConfig } from "@/packages/src/shared/hooks/modules/useModuleFieldConfig";

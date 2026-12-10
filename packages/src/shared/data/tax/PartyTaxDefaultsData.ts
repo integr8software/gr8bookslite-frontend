@@ -1,6 +1,6 @@
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
-import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/party-management/PartyLookupTypes";
+import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/parties/PartyLookupTypes";
 
 const InputVatTaxType = "INPUT VAT";
 const ExpandedWithholdingTaxType = "EWT";

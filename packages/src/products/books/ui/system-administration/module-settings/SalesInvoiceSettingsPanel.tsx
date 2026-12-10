@@ -148,7 +148,7 @@ export function SalesInvoiceSettingsPanel({
             <span className="min-w-0">Allow manual line discounts</span>
           </label>
           <p className="mt-1 text-xs text-darknavy/60">
-            When off, a discount can only be picked from Discount Maintenance, and discounts copied from a Sales Order are locked.
+            When off, a discount can only be picked from Discounts, and discounts copied from a Sales Order are locked.
           </p>
         </div>
         <label className="mt-4 grid max-w-xs gap-1 text-sm" htmlFor="sales-invoice-max-line-discount">

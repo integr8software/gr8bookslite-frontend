@@ -17,7 +17,7 @@ export const UnitOfMeasurementDescription =
 	"Maintain units used by item records, purchasing, sales, and inventory quantities.";
 export const UnitOfMeasurementParentLabel = "Maintenance";
 export const UnitOfMeasurementDrawerFormId = "unit-of-measurement-drawer-form";
-export const UnitOfMeasurementApiPath = "/maintenance/unit-of-measurement";
+export const UnitOfMeasurementApiPath = "/item-management/unit-of-measurement";
 export const UnitOfMeasurementPaginationStorageKey =
 	"maintenance.unit-of-measurement";
 export const UnitOfMeasurementTablePreferencesStorageKey =

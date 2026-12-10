@@ -9,10 +9,10 @@ import { PurchaseOrderHref } from "@gr8books/frontend/products/books/constants/p
 import { usePurchaseOrderFormPage } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-order/usePurchaseOrderFormPage";
 import { usePurchaseOrderApprovalHistory } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-order/usePurchaseOrderApprovalHistory";
 import type { PurchaseOrderApprovalHistory } from "@gr8books/frontend/products/books/services/purchasing/purchase-order/PurchaseOrderApi";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { formatPurchaseTypesFromSelection } from "@gr8books/frontend/products/books/data/party-management/PartyPurchaseTypeData";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { formatPurchaseTypesFromSelection } from "@gr8books/frontend/products/books/data/parties/PartyPurchaseTypeData";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import {
   formatPartyAddress,
@@ -23,7 +23,7 @@ import {
   hasPartyTaxInformation,
   recalculatePurchaseOrderItem,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
-import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
+import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/useTermDropdownOptions";
 import { useAlphanumericTaxCodes } from "@gr8books/frontend/shared/hooks/tax/useAlphanumericTaxCodeOptions";
 import { getPartyDefaultEwtCode } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
 import { getEwtPercentFromCode } from "@gr8books/frontend/shared/data/tax/TaxData";
@@ -40,9 +40,9 @@ import {
   AccountsPayableVoucherHref,
   AccountsPayableVoucherModuleCode,
 } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
-import { getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
-import { getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
-import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
+import { getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/disbursement-voucher/DisbursementVoucherConstants";
+import { getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
+import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursements/cash-voucher/useCashVoucher";
 import { PurchaseRequestHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
 import {
   PurchaseJournalHref,
@@ -52,12 +52,12 @@ import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/t
 import type { ModuleApprovalTimelineItem } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { PurchaseOrderFileAttachmentFields } from "@gr8books/frontend/products/books/ui/purchasing/purchase-order/action/PurchaseOrderFileAttachmentFields";
 import { applyPurchaseOrderOcr } from "@gr8books/frontend/products/books/services/ocr/mappers/PurchaseOrderOcrMapper";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
-import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
+import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
 import { useTransactionAuditTrail } from "@gr8books/frontend/shared/hooks/audit-logs/useTransactionAuditTrail";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useAccountsPayableVoucherStore } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
-import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
+import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursements/disbursement-voucher/useDisbursementVoucher";
 
 export function PurchaseOrderActionPage() {
   return (
@@ -240,7 +240,7 @@ function PurchaseOrderActionPageInner() {
     if (step.href) pushTrackerHref(step.href);
   }
   const audit = useTransactionAuditTrail("Purchase Order", page.existingOrder?.id);
-  const partyStore = usePartyManagementStore();
+  const partyStore = usePartiesStore();
   const projectOptionsQuery = useProjectMaintenanceLookup();
   const termDropdown = useTermDropdownOptions();
   const taxCodesQuery = useAlphanumericTaxCodes();

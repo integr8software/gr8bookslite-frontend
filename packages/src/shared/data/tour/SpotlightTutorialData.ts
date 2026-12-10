@@ -1,5 +1,5 @@
 import type { SpotlightTourStep } from "@gr8books/frontend/shared/types/tour/SpotlightTourTypes";
-import { ChartsOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
+import { ChartOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
 
 export const MaintenanceSpotlightTutorialOpenEvent = "gr8booksneo:maintenance-spotlight-open";
 
@@ -20,21 +20,21 @@ type MaintenanceSpotlightTutorialConfig = {
 
 export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightTutorialConfig[] = [
   {
-    href: "/books/financial-maintenance/discount-maintenance",
+    href: "/books/financial-setup/discounts",
     addMode: "drawer",
-    label: "Discount Maintenance",
+    label: "Discounts",
   },
   {
-    href: "/books/financial-maintenance/responsibility-center",
+    href: "/books/financial-setup/responsibility-centers",
     addMode: "drawer",
     label: "Responsibility Center",
   },
   {
-    href: "/books/financial-maintenance/terms-maintenance",
+    href: "/books/financial-setup/payment-terms",
     addMode: "drawer",
     includeImportStep: true,
     includeRecordActionSteps: true,
-    label: "Terms Maintenance",
+    label: "Payment Terms",
   },
   {
     href: "/books/item-management/inventory-transaction-type",
@@ -42,7 +42,7 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
     label: "Inventory Transaction Type",
   },
   {
-    href: "/books/financial-maintenance/payment-type",
+    href: "/books/financial-setup/payment-methods",
     addMode: "drawer",
     label: "Payment Type",
   },
@@ -62,9 +62,9 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
     label: "Item Category",
   },
   {
-    href: "/books/party-management",
+    href: "/books/parties",
     addMode: "route",
-    label: "Party Management",
+    label: "Parties",
   },
   {
     href: "/books/warehouse-management/warehouses",
@@ -113,72 +113,72 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
     label: "Warehouse Inventory Stock",
   },
   {
-    href: "/books/cash-disbursement/cash-voucher",
+    href: "/books/cash-disbursements/cash-voucher",
     addMode: "none",
     label: "Cash Voucher",
   },
   {
-    href: "/books/cash-disbursement/disbursement-voucher",
+    href: "/books/cash-disbursements/disbursement-voucher",
     addMode: "none",
     label: "Disbursement Voucher",
   },
   {
-    href: "/books/cash-disbursement/cash-advance",
+    href: "/books/cash-disbursements/cash-advance",
     addMode: "none",
     label: "Cash Advance",
   },
   {
-    href: "/books/cash-disbursement/cash-advance-multiple-entry",
+    href: "/books/cash-disbursements/cash-advance-multiple-entry",
     addMode: "none",
     label: "Cash Advance Multiple Entry",
   },
   {
-    href: "/books/cash-disbursement/petty-cash-voucher",
+    href: "/books/cash-disbursements/petty-cash-voucher",
     addMode: "none",
     label: "Petty Cash Voucher",
   },
   {
-    href: "/books/cash-disbursement/petty-cash-replenishment",
+    href: "/books/cash-disbursements/petty-cash-replenishment",
     addMode: "none",
     label: "Petty Cash Replenishment",
   },
   {
-    href: "/books/cash-disbursement/revolving-fund",
+    href: "/books/cash-disbursements/revolving-fund",
     addMode: "none",
     label: "Revolving Fund",
   },
   {
-    href: "/books/cash-disbursement/revolving-fund-replenishment",
+    href: "/books/cash-disbursements/revolving-fund-replenishment",
     addMode: "none",
     label: "Revolving Replenishment",
   },
   {
-    href: "/books/cash-disbursement/advances-to-suppliers",
+    href: "/books/cash-disbursements/advances-to-suppliers",
     addMode: "none",
     label: "Advances to Suppliers",
   },
   {
-    href: "/books/cash-disbursement/request-for-payment",
+    href: "/books/cash-disbursements/request-for-payment",
     addMode: "none",
     label: "Request for payment",
   },
   {
-    href: "/books/cash-receipt/official-receipt",
+    href: "/books/cash-receipts/official-receipt",
     addMode: "none",
     label: "Official Receipt",
   },
   {
-    href: "/books/cash-receipt/acknowledgement-receipt",
+    href: "/books/cash-receipts/acknowledgement-receipt",
     addMode: "none",
     label: "Acknowledgement Receipt",
   },
   {
-    href: "/books/cash-receipt/collection-receipt",
+    href: "/books/cash-receipts/collection-receipt",
     addMode: "none",
     label: "Collection Receipt",
   },
   {
-    href: "/books/cash-receipt/provisional-receipt",
+    href: "/books/cash-receipts/provisional-receipt",
     addMode: "none",
     label: "Provisional Receipt",
   },
@@ -219,7 +219,7 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
     label: "Multi-Currency Setup",
   },
   {
-    href: "/books/others/beginning-balance-uploader",
+    href: "/books/other-transactions/beginning-balance-uploader",
     addMode: "none",
     label: "Beginning Balance Uploader",
   },
@@ -228,7 +228,7 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
 export const MaintenanceAddSpotlightTutorialConfigs: readonly MaintenanceSpotlightTutorialConfig[] = [
   ...MaintenanceSpotlightTutorialConfigs.filter((config) => config.addMode !== "none"),
   {
-    href: ChartsOfAccountsHref,
+    href: ChartOfAccountsHref,
     addMode: "route",
     label: "Chart of Accounts",
   },

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { CanvassFormHref } from "@gr8books/frontend/products/books/constants/purchasing/canvass-form/CanvassFormConstants";
 import { useCanvassFormActionPage } from "@gr8books/frontend/products/books/hooks/purchasing/canvass-form/useCanvassFormActionPage";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import { CanvassFormDetailsForm } from "@gr8books/frontend/products/books/ui/purchasing/canvass-form/form/CanvassFormFieldContent";
 import { CanvassFormEntrySection } from "@gr8books/frontend/products/books/ui/purchasing/canvass-form/entries/CanvassFormEntrySection";
 import { CanvassFormAccountingEntrySection } from "@gr8books/frontend/products/books/ui/purchasing/canvass-form/entries/CanvassFormAccountingEntrySection";
@@ -27,7 +27,7 @@ export function CanvassFormActionPage() {
 
 function CanvassFormActionPageInner() {
   const page = useCanvassFormActionPage();
-  const partyStore = usePartyManagementStore();
+  const partyStore = usePartiesStore();
   const supplierOptions = useMemo(
     () =>
       partyStore.records

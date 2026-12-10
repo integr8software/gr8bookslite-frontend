@@ -14,7 +14,7 @@ import type {
   ApprovalStageRecord,
 } from "@gr8books/frontend/products/books/types/approval-management/ApprovalManagementTypes";
 import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
-import type { CashAdvanceRowApproval } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
+import type { CashAdvanceRowApproval } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-advance/CashAdvanceTypes";
 import type { ApprovalSubmissionPreview } from "@gr8books/frontend/products/books/types/approval-management/ApprovalSubmissionTypes";
 
 type ApprovalManagementModulesResponse = {

@@ -1,7 +1,7 @@
 import { createPurchaseRequestId, emptyPurchaseRequestItem } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { getDefaultPartyPurchaseType } from "@gr8books/frontend/products/books/data/party-management/PartyPurchaseTypeData";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { getDefaultPartyPurchaseType } from "@gr8books/frontend/products/books/data/parties/PartyPurchaseTypeData";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import type {
   PurchaseRequestFormValues,
   PurchaseRequestItem,

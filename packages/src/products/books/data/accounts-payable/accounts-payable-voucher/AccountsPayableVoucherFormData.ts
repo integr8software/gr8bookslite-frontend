@@ -1,4 +1,4 @@
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 
 import type {
   AccountsPayableVoucherLookupAccount,
@@ -6,8 +6,8 @@ import type {
   AccountsPayableVoucherLookupResponsibilityCenter,
   AccountsPayableVoucherLookupTerm,
 } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
-import type { TermsMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { PaymentTerms } from "@gr8books/frontend/products/books/types/financial-setup/payment-terms/PaymentTermsTypes";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import type { Tax } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import { type AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@gr8books/frontend/shared/data/tax/TaxData";
@@ -210,7 +210,7 @@ export function createLookupTermOptions(terms: AccountsPayableVoucherLookupTerm[
 
 export function mapLookupTermToMaintenanceTerm(
   term?: AccountsPayableVoucherLookupTerm,
-): Pick<TermsMaintenance, "termType" | "datemode" | "period"> | null {
+): Pick<PaymentTerms, "termType" | "datemode" | "period"> | null {
   if (!term) {
     return null;
   }

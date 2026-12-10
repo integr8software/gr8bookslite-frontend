@@ -11,7 +11,7 @@ import {
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { CreditDebitMaintenanceQueryKeys } from "@gr8books/frontend/products/books/constants/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceConstants";
+import { CreditDebitTypesQueryKeys } from "@gr8books/frontend/products/books/constants/financial-setup/credit-debit-types/CreditDebitTypesConstants";
 import { CreditMemoHref } from "@gr8books/frontend/products/books/constants/general-journal/credit-memo/CreditMemoConstants";
 import {
   createCreditMemoAccountingEntry,
@@ -21,7 +21,7 @@ import {
   renumberCreditMemoAccountingEntries,
   updateCreditMemoFromForm,
 } from "@gr8books/frontend/products/books/data/general-journal/credit-memo/CreditMemoData";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
 import {
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherResponsibilityCenterOptions,
@@ -31,8 +31,8 @@ import {
   useCreditMemoNumberSuggestion,
   useCreditMemoStore,
 } from "@gr8books/frontend/products/books/hooks/general-journal/credit-memo/useCreditMemo";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
-import { fetchCreditDebitMaintenance } from "@gr8books/frontend/products/books/services/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceApi";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
+import { fetchCreditDebitTypeOptions } from "@gr8books/frontend/products/books/services/financial-setup/credit-debit-types/CreditDebitTypesApi";
 import type { AccountsPayableVoucherLookupParty } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type {
   ModuleDataEntryClearAction,
@@ -119,13 +119,13 @@ export function useCreditMemoFormPage() {
   }, [values.projectCode, values.projectName, projectRecords]);
 
   const memoTypesQuery = useQuery({
-    queryKey: CreditDebitMaintenanceQueryKeys.byKind("Credit"),
-    queryFn: fetchCreditDebitMaintenance,
+    queryKey: CreditDebitTypesQueryKeys.byKind("Credit"),
+    queryFn: fetchCreditDebitTypeOptions,
     staleTime: 5 * 60 * 1000,
   });
 
   const memoTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const records = memoTypesQuery.data?.records ?? [];
+    const records = memoTypesQuery.data ?? [];
     const creditRecords = records.filter(
       (r) => r.memoKind === "Credit" && r.status === "Active",
     );

@@ -10,7 +10,7 @@
 | Output VAT | Tax Maintenance default account (`output-sales`) | Posting account titled `Output VAT` |
 | Creditable Withholding Tax | Tax Maintenance default account (`sales-cwt`) | Title match |
 | Sales | Item primary category effective Sales account | Posting `VAT Sales` for VATable lines; otherwise blank |
-| Sales Discount | The line's Discount Maintenance account (`discountMaintenanceId`, copied from the SO line) | Blank, for the user to pick |
+| Sales Discount | The line's Discounts account (`discountMaintenanceId`, copied from the SO line) | Blank, for the user to pick |
 
 - Lines with different Sales or Discount accounts produce one entry per account (`sales:<code>`, `sales-discount:<code>`). The largest entry absorbs rounding, so the entries stay balanced.
 - A code already on the same entry, picked by the user or resolved earlier, is kept. Configured accounts fill only blank codes.
@@ -31,7 +31,7 @@ Regression: none automated for the factories. `SalesInvoiceFactories.test.ts` wa
 
 - Rule (2026-11-23): Due Date = SI Date + payment terms. Example: 17 Nov 2026 + 120 Days = 17 Mar 2027. Month and Year terms clamp to the month end.
 - Frontend: `calculateSalesInvoiceDueDate` recalculates on SI Date, Terms, customer and DR copy. The Due Date field is read-only while Terms is set (helper text "SI Date + terms") and editable only when Terms is blank.
-- Backend: `SalesInvoiceService.resolveHeaderReferences` recomputes `due_date` from `invoiceDate` and the matched term with `calculateTermDueDate` (`gr8bookslite-backend` `src/books/maintenance/terms-maintenance/terms-due-date.util.ts`). Without a matched term it keeps the submitted due date.
+- Backend: `SalesInvoiceService.resolveHeaderReferences` recomputes `due_date` from `invoiceDate` and the matched term with `calculateTermDueDate` (`gr8bookslite-backend` `src/books/financial-setup/payment-terms/terms-due-date.util.ts`). Without a matched term it keeps the submitted due date.
 - Tests: backend `sales-invoice.service.spec.ts` and `terms-due-date.util.spec.ts`.
 
 ## DR Qty / Unserved DR Qty
@@ -85,8 +85,8 @@ Regression: none automated for the factories. `SalesInvoiceFactories.test.ts` wa
 ## Line discounts
 
 - 2026-11-23. Line fields: `discountMaintenanceId`, `discountValueType` ("Percentage" | "Fixed"; older lines count as Fixed), `discountRate` (%), `discount` (amount). Percentage computes the amount as gross × rate (capped at gross) in `getSalesInvoiceItemAmounts`; net, VAT, totals and accounting entries recompute from it.
-- Grid columns: Discount (Discount Maintenance, Sales), Disc. Type, Disc. Rate %, Disc. Amount (`discountColumns` in `ui/sales/sales-invoice/entries/SalesInvoiceEntryColumns.tsx`).
-- Controls (Module Settings > Sales Invoice): "Allow manual line discounts" (off means only the Discount Maintenance pick is editable, and DR-copied lines keep the SO discount read-only) and "Max line discount %" (0 = no limit). `validateSalesInvoiceDiscounts` runs on every save; the backend `assertDiscountsAllowed` checks the same. Lines unchanged from the saved invoice are accepted.
+- Grid columns: Discount (Discounts, Sales), Disc. Type, Disc. Rate %, Disc. Amount (`discountColumns` in `ui/sales/sales-invoice/entries/SalesInvoiceEntryColumns.tsx`).
+- Controls (Module Settings > Sales Invoice): "Allow manual line discounts" (off means only the Discounts pick is editable, and DR-copied lines keep the SO discount read-only) and "Max line discount %" (0 = no limit). `validateSalesInvoiceDiscounts` runs on every save; the backend `assertDiscountsAllowed` checks the same. Lines unchanged from the saved invoice are accepted.
 - Copy From DR keeps a percentage SO discount as Percentage with the same rate; a fixed one is prorated.
 - Tests: `SalesInvoiceValidation.test.ts`, backend `sales-invoice.service.spec.ts`.
 

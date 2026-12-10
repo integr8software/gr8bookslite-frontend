@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import {
   formatPurchaseTypesFromSelection,
   parsePurchaseTypesToSelection,
-} from "@gr8books/frontend/products/books/data/party-management/PartyPurchaseTypeData";
+} from "@gr8books/frontend/products/books/data/parties/PartyPurchaseTypeData";
 import { CalendarClock } from "lucide-react";
 import {
   PurchaseOrderCurrencyOptions,
@@ -10,7 +10,7 @@ import {
   PurchaseOrderTypeOptions,
 } from "@gr8books/frontend/products/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
 import { generateDefaultPaymentSchedule, getPurchaseOrderTotals } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
-import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
+import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/useTermDropdownOptions";
 import type {
   PurchaseOrderFieldUpdater,
   PurchaseOrderFormValues,

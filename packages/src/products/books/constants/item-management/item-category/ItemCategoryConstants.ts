@@ -10,7 +10,7 @@ import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modul
 
 export const ItemCategoryHref = MODULE_ROUTE_MAP.IC;
 
-export const ItemCategoryApiPath = "/maintenance/item-categories";
+export const ItemCategoryApiPath = "/item-management/item-category";
 
 export const ItemCategoryPaginationStorageKey =
 	"maintenance.item-category";

@@ -1,4 +1,4 @@
-import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@gr8books/frontend/products/books/data/party-management/PartyPurchaseTypeData";
+import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@gr8books/frontend/products/books/data/parties/PartyPurchaseTypeData";
 import {
   purchaseOrderControllerCreateV1,
   purchaseOrderControllerFindAllV1,

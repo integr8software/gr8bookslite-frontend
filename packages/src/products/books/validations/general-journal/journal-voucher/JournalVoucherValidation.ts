@@ -91,7 +91,7 @@ export function validateJournalVoucherForm(
 
   for (const line of values.lines) {
     if (line.id.startsWith(JournalVoucherEmployeePayableLineId) && !line.accountCode) {
-      errors.lines = "Configure the employee's Employee Payable Account in Party Management before posting excess liquidation.";
+      errors.lines = "Configure the employee's Employee Payable Account in Parties before posting excess liquidation.";
     }
     const lineResult = journalVoucherLineSchema.safeParse(line);
     const hasDebit = Number(line.debit || 0) > 0;

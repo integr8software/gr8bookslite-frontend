@@ -82,6 +82,7 @@ function BankMasterfileDrawerPanel({
           onCurrencyChange={(value) => page.handleFieldChange("currencyCode", value)}
           onDefaultChange={(value) => page.handleFieldChange("isDefault", value)}
           onInputChange={page.handleInputChange}
+          onTextFieldChange={page.handleFieldChange}
           onStatusChange={(value) => page.handleFieldChange("status", value)}
         />
       </form>

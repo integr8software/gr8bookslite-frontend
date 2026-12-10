@@ -3,6 +3,11 @@ import {
   BankMasterfileAccountTypeOptions,
   BankMasterfileStatusOptions,
 } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
+import { BankOtherMaxDigits } from "@gr8books/frontend/products/books/constants/financial-maintenance/bank-masterfile/BankAccountFormatConstants";
+import {
+  findBankAccountFormat,
+  getBankAccountDigits,
+} from "@gr8books/frontend/products/books/data/financial-maintenance/bank-masterfile/BankAccountFormatData";
 import type {
   BankImportCellErrors,
   BankImportColumnId,
@@ -122,6 +127,20 @@ function addBankMasterfileIssues(
 ) {
   if (values.status === "Active" && !values.accountNumber.trim()) {
     addIssue(ctx, "accountNumber", messages.accountNumberRequiredMessage);
+  }
+
+  const accountNumber = values.accountNumber.trim();
+  if (accountNumber) {
+    const bankFormat = findBankAccountFormat(values.bankName);
+    const digitCount = getBankAccountDigits(accountNumber).length;
+
+    if (!/^[\d-]+$/.test(accountNumber)) {
+      addIssue(ctx, "accountNumber", "Account number can only contain digits and dashes.");
+    } else if (bankFormat && digitCount !== bankFormat.digits) {
+      addIssue(ctx, "accountNumber", `${bankFormat.name} account numbers must have ${bankFormat.digits} digits.`);
+    } else if (!bankFormat && digitCount > BankOtherMaxDigits) {
+      addIssue(ctx, "accountNumber", `Account number must have ${BankOtherMaxDigits} digits or fewer.`);
+    }
   }
 
   if (values.seriesDigits.trim() && !isPositiveInteger(values.seriesDigits)) {

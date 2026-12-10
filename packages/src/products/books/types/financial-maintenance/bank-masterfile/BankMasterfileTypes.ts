@@ -137,6 +137,7 @@ export type BankMasterfileFieldsProps = {
   onCurrencyChange: (value: string) => void;
   onDefaultChange: (value: boolean) => void;
   onInputChange: ChangeEventHandler<HTMLInputElement | HTMLSelectElement>;
+  onTextFieldChange: (field: "accountNumber" | "bankName", value: string) => void;
   onStatusChange: (value: BankMasterfileFormValues["status"]) => void;
 };
 

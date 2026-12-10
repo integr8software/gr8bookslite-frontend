@@ -91,7 +91,7 @@ function ItemVariationsCellContent({
           <ModuleTableActionButton variant="edit" label={`Edit ${record.name}`} onClick={() => onEdit(record)} />
           <ModuleTableActionButton
             variant={record.status === "Active" ? "inactive" : "active"}
-            label={record.status === "Active" ? `Set ${record.name} inactive` : `Set ${record.name} active`}
+            label={record.status === "Active" ? `Deactivate ${record.name}` : `Activate ${record.name}`}
             onClick={() => onToggleStatus(record)}
           />
         </ModuleTableActions>

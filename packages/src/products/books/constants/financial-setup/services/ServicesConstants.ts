@@ -69,7 +69,7 @@ export const ServicesExportColumns: ModuleTableExportColumn<Services>[] = Servic
 
 export const ServicesActionCopy = {
   add: {
-    title: "Add Service",
+    title: "New Service",
     description: "Create a service and resolve its revenue account setup.",
   },
   edit: {

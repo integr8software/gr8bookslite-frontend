@@ -98,7 +98,6 @@ function DisbursementTypeDrawerPanel({
       onCancel={handleCancel}
       onClose={handleClose}
       savingLabel={getModuleSavePendingLabel(mode)}
-      submitLabel={mode === "edit" ? "Update Disbursement Type" : "Save Disbursement Type"}
       title={copy.title}
     >
       <form id={DisbursementTypeDrawerFormId} onSubmit={page.handleSubmit} className="grid gap-2 px-6 py-5">

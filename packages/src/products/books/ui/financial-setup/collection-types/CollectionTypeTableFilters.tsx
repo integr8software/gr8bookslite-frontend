@@ -50,7 +50,7 @@ export function CollectionTypeTableFilters({
               label="Search collection types"
               value={searchTerm}
               onChange={handleSearchTermChange}
-              placeholder="Search by name, description, type, status, or account"
+              placeholder="Search Collection Types"
             />
           </div>
           <ModuleTableFilterSelect

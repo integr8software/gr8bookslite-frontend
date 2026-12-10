@@ -138,7 +138,7 @@ export const CollectionTypeImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
 
 export const CollectionTypeActionCopy = {
   add: {
-    title: "Add Collection Type",
+    title: "New Collection Type",
     description: "Create a reusable template and generate its linked Chart of Accounts records.",
   },
   edit: {

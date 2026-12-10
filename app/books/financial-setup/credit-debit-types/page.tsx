@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { CreditDebitTypesListPage } from "@gr8books/frontend/products/books/ui/financial-setup/credit-debit-types/CreditDebitTypesListPage";
 
-export const metadata: Metadata = { title: "Credit & Debit Types", description: "Maintain credit and debit memo types, purposes, and default accounts." };
+const PageTitle = "Credit & Debit Types";
 
-export default function Page() { return <CreditDebitTypesListPage />; }
+export const metadata: Metadata = {
+  title: `${PageTitle} | ${AppName}`,
+  description: `${PageTitle} page for ${AppName}.`,
+};
+
+export default function MaintenanceCreditDebitTypesPage() {
+  return <CreditDebitTypesListPage />;
+}

@@ -56,7 +56,7 @@ function UserRoleFormPageInner() {
             ? "View User Role"
             : page.mode === "edit"
               ? "Edit User Role"
-              : "Add User Role"
+              : "New User Role"
         }
         description="Maintain access roles and permissions."
         eyebrow={
@@ -188,7 +188,7 @@ function SaveConfirmDialog({
           ? `This will update the selected ${noun} with your latest changes.`
           : `This will create a new ${noun} using the details you entered.`
       }
-      confirmLabel={isEditMode ? "Save Changes" : "Save"}
+      confirmLabel="Save"
       pendingLabel={pendingLabel}
       iconTone="question"
       tone="default"
@@ -220,10 +220,10 @@ function StatusConfirmDialog({
     <AppDialog
       isOpen={isOpen}
       isPending={isPending}
-      title={`Set ${noun} as ${nextStatus.toLowerCase()}?`}
+      title={`${nextStatus === "Inactive" ? "Deactivate" : "Activate"} ${noun}?`}
       description={`This will mark ${entityName ?? `the selected ${noun}`} as ${nextStatus.toLowerCase()}.`}
       confirmLabel={
-        nextStatus === "Inactive" ? "Set as Inactive" : "Set as Active"
+        nextStatus === "Inactive" ? "Deactivate" : "Activate"
       }
       tone={nextStatus === "Inactive" ? "deactivate" : "activate"}
       onCancel={onCancel}

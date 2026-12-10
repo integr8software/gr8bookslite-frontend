@@ -138,7 +138,7 @@ export function FundsDrawer({
             </button>
             {!isReadonly && (
               <button type="button" disabled={saving} onClick={requestSave} className={`${moduleHeaderActionClassNames.primary} module-settings-save-button`}>
-                {saving ? (isEdit ? "Updating..." : "Saving...") : isEdit ? "Update Fund" : "Save Fund"}
+                {saving ? (isEdit ? "Updating..." : "Saving...") : "Save"}
               </button>
             )}
           </div>

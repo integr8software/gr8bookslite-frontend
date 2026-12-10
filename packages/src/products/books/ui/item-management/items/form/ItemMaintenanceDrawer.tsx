@@ -63,7 +63,7 @@ export function ItemMaintenanceDrawer({ onClose, onCreated, requiredItemType }: 
       maxWidthClassName="max-w-5xl"
       onBeforeSaveConfirm={validateBeforeSave}
       onClose={onClose}
-      title="Add Item"
+      title="New Item"
     >
       <form id={formId} onSubmit={page.handleSubmit} className="item-maintenance-drawer grid min-w-0 max-w-full gap-5 px-6 py-5">
         <ModuleTabs activeTab={activeTab} ariaLabel="Item information sections" tabs={tabs} onTabChange={setActiveTab} />

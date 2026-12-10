@@ -126,15 +126,15 @@ export const PaymentTermsStatusOptions = [
 
 export const PaymentTermsActionCopy = {
   add: {
-    title: "Add Payment Terms",
+    title: "New Payment Term",
     description: "Create a new term schedule for period reporting and financial tracking.",
   },
   edit: {
-    title: "Edit Payment Terms",
+    title: "Edit Payment Term",
     description: "Update the term settings used for payment and reporting cycles.",
   },
   view: {
-    title: "View Payment Terms",
+    title: "View Payment Term",
     description: "Review the configured term details before making changes.",
   },
 } as const;

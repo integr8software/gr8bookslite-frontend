@@ -81,7 +81,7 @@ export function PartiesDrawer({
   onUpdateParty,
   records,
   suggestedPartyType,
-  title = "Add Party",
+  title = "New Party",
 }: PartiesDrawerProps) {
   const initialValues = useMemo<PartyInformationFormValues>(
     () => editRecord ? createPartyInformationFormValues(editRecord) : createPartyDrawerInitialValues(records, suggestedPartyType),
@@ -622,7 +622,6 @@ export function PartiesDrawer({
       onBeforeSaveConfirm={validateBeforeSubmit}
       onCancel={handleCancel}
       onClose={handleClose}
-      submitLabel={editRecord ? "Save Employee" : "Save Party"}
       title={title}
     >
       <form id={PartiesDrawerFormId} onSubmit={handleSubmit} className="px-6 py-5">

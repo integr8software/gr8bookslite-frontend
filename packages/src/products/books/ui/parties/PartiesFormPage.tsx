@@ -159,9 +159,9 @@ function PartiesFormPageInner() {
       <AppDialog
         isOpen={page.isStatusDialogOpen}
         isPending={page.isMutating}
-        title={`Set party as ${page.nextStatus.toLowerCase()}?`}
+        title={page.nextStatus === "Inactive" ? "Deactivate party?" : "Activate party?"}
         description={`This will mark ${partyName ?? "the selected party"} as ${page.nextStatus.toLowerCase()}.`}
-        confirmLabel={page.nextStatus === "Inactive" ? "Set as Inactive" : "Set as Active"}
+        confirmLabel={page.nextStatus === "Inactive" ? "Deactivate" : "Activate"}
         tone={page.nextStatus === "Inactive" ? "deactivate" : "activate"}
         onCancel={() => page.setIsStatusDialogOpen(false)}
         onConfirm={page.handleConfirmStatusChange}

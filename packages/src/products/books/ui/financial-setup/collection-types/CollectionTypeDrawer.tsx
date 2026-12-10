@@ -90,7 +90,6 @@ function CollectionTypeDrawerPanel({
       onCancel={handleCancel}
       onClose={handleClose}
       savingLabel={getModuleSavePendingLabel(mode)}
-      submitLabel={mode === "edit" ? "Update Collection Type" : "Save Collection Type"}
       title={copy.title}
     >
       <form id={CollectionTypeDrawerFormId} onSubmit={page.handleSubmit} className="grid gap-2 px-6 py-5">

@@ -100,7 +100,7 @@ export function ResponsibilityCenterTableFilters({
               label="Search responsibility centers"
               value={query}
               onChange={onQueryChange}
-              placeholder="Search by code, name, type, parent, or status"
+              placeholder="Search Responsibility Centers"
             />
           </div>
           <ModuleTableFilterSelect

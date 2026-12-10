@@ -52,7 +52,7 @@ export function ItemVariationsListPage() {
               onClick={page.openAddDrawer}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Variation
+              New Item Variation
             </button>
           ) : null
         }
@@ -107,7 +107,7 @@ export function ItemVariationsListPage() {
             <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,16rem)]">
               <ModuleTableSearch
                 label="Search Item Variations"
-                placeholder="Search variations"
+                placeholder="Search Item Variations"
                 value={page.query}
                 onChange={page.setQuery}
               />

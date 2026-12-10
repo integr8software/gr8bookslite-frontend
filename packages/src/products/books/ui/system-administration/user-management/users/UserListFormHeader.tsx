@@ -96,7 +96,7 @@ export function UserListFormHeader({
           {!isReadonly ? (
             <button type="submit" form="users-form" className={saveClassName}>
               <Save className="h-4 w-4" aria-hidden="true" />
-              Save User
+              Save
             </button>
           ) : null}
         </>

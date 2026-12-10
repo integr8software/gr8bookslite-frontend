@@ -17,7 +17,7 @@ export const PaymentTypeApiPath = "/financial-setup/payment-methods";
 
 export const PaymentTypeParentLabel = "Accounting master data";
 
-export const PaymentTypeTitle = "Payment Type";
+export const PaymentTypeTitle = "Payment Methods";
 
 export const PaymentTypeDescription = "Maintain payment type names, categories, and active status for cash disbursement workflows.";
 

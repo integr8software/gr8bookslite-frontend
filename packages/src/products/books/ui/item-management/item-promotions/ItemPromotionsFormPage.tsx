@@ -63,7 +63,7 @@ export function ItemPromotionsFormPage() {
                 className={moduleHeaderActionClassNames.primary}
               >
                 <Save className="h-4 w-4" aria-hidden="true" />
-                Save Promotion
+                Save
               </button>
             ) : null}
           </>

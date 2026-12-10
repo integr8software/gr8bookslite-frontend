@@ -80,7 +80,7 @@ export function ItemCategoryListPage() {
 			<ModuleHeader
 				variant="panel"
 				titleAs="h1"
-				title="Item Category"
+				title="Item Categories"
 				description={ItemCategoryConfigDescription}
 				eyebrow={
 					<>
@@ -96,7 +96,7 @@ export function ItemCategoryListPage() {
 							className={moduleHeaderActionClassNames.primary}
 						>
 							<Plus className="h-4 w-4" aria-hidden="true" />
-							Add Category
+							New Item Category
 						</button>
 					) : null
 				}
@@ -133,8 +133,8 @@ export function ItemCategoryListPage() {
 				isPending={page.isMutating}
 				title={
 					page.pendingStatusRow?.record.status === ItemCategoryActiveStatus
-						? "Set category inactive?"
-						: "Reactivate category?"
+						? "Deactivate item category?"
+						: "Activate item category?"
 				}
 				description={
 					page.pendingStatusRow?.record.status === ItemCategoryActiveStatus
@@ -143,8 +143,8 @@ export function ItemCategoryListPage() {
 				}
 				confirmLabel={
 					page.pendingStatusRow?.record.status === ItemCategoryActiveStatus
-						? "Set Inactive"
-						: "Reactivate"
+						? "Deactivate"
+						: "Activate"
 				}
 				tone={
 					page.pendingStatusRow?.record.status === ItemCategoryActiveStatus

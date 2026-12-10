@@ -38,7 +38,7 @@ export function ItemPromotionsTable({
 					<div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
 						<ModuleTableSearch
 							label="Search item promotions"
-							placeholder="Search by promotion, type, item, value, or status"
+							placeholder="Search Item Promotions"
 							value={page.query}
 							onChange={page.handleQueryChange}
 						/>

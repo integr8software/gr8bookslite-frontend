@@ -15,15 +15,15 @@ import { ModuleDrawer, getModuleSavePendingLabel } from "@gr8books/frontend/shar
 const PaymentTypeActionCopy = {
   add: {
     description: "Create a payment type and choose how the voucher should collect payment details.",
-    title: "Add Payment Type",
+    title: "New Payment Method",
   },
   edit: {
     description: "Update the payment type name, category, and active status.",
-    title: "Edit Payment Type",
+    title: "Edit Payment Method",
   },
   view: {
     description: "Review the payment type setup.",
-    title: "View Payment Type",
+    title: "View Payment Method",
   },
 } satisfies Record<PaymentTypeActionMode, { description: string; title: string }>;
 
@@ -70,7 +70,6 @@ function PaymentTypeDrawerPanel({ isOpen, mode, onClose, paymentType }: PaymentT
       onCancel={handleCancel}
       onClose={handleClose}
       savingLabel={getModuleSavePendingLabel(mode)}
-      submitLabel={mode === "edit" ? "Update Payment Type" : "Save Payment Type"}
       title={copy.title}
     >
       <form id={PaymentTypeDrawerFormId} onSubmit={page.handleSubmit} className="px-6 py-5">

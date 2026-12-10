@@ -110,7 +110,7 @@ export function ChartOfAccountsFilters({
               label="Search accounts"
               value={searchQuery}
               onChange={onSearchChange}
-              placeholder="Search account code or name..."
+              placeholder="Search Accounts"
             />
           </div>
           <ModuleTableFilterSelect

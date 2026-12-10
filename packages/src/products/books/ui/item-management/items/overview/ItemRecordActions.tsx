@@ -24,7 +24,7 @@ export function ItemRecordActions({ item, onStatusChange }: ItemRecordActionsPro
           { type: "link", label: "Edit", href: `${ItemsHref}/edit/${item.id}`, icon: Edit3 },
           {
             type: "button",
-            label: item.status === ItemActiveStatus ? "Set inactive" : "Reactivate",
+            label: item.status === ItemActiveStatus ? "Deactivate" : "Activate",
             icon: item.status === ItemActiveStatus ? CircleOff : CheckCircle2,
             tone: item.status === ItemActiveStatus ? "danger" : "default",
             onSelect: () => onStatusChange(item),

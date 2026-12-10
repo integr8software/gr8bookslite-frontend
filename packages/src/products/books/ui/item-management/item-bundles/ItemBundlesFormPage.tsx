@@ -65,7 +65,7 @@ export function ItemBundlesFormPage() {
                 className={moduleHeaderActionClassNames.primary}
               >
                 <Save className="h-4 w-4" aria-hidden="true" />
-                Save Bundle
+                Save
               </button>
             ) : null}
           </>

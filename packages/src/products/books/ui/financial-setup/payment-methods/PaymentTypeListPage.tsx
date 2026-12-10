@@ -73,13 +73,13 @@ export function PaymentTypeListPage() {
       <AppDialog
         isOpen={Boolean(page.pendingStatusPaymentType)}
         isPending={page.isMutating}
-        title={page.pendingStatusPaymentType?.status === "Active" ? "Set payment type inactive?" : "Reactivate payment type?"}
+        title={page.pendingStatusPaymentType?.status === "Active" ? "Deactivate payment method?" : "Activate payment method?"}
         description={
           page.pendingStatusPaymentType?.status === "Active"
             ? `${page.pendingStatusPaymentType.paymentType} will remain in history and references, but will no longer be active for normal selection.`
             : `${page.pendingStatusPaymentType?.paymentType ?? "This payment type"} will be available for selection again.`
         }
-        confirmLabel={page.pendingStatusPaymentType?.status === "Active" ? "Set Inactive" : "Reactivate"}
+        confirmLabel={page.pendingStatusPaymentType?.status === "Active" ? "Deactivate" : "Activate"}
         tone={page.pendingStatusPaymentType?.status === "Active" ? "deactivate" : "activate"}
         onCancel={() => page.setPendingStatusPaymentType(null)}
         onConfirm={page.confirmPaymentTypeStatusChange}

@@ -90,7 +90,6 @@ export function DeliveryVehicleModuleRecordDialog({ config, mode, record, onClos
       onBeforeSaveConfirm={validateBeforeSubmit}
       onClose={onClose}
       savingLabel={getModuleSavePendingLabel(mode)}
-      submitLabel={mode === "edit" ? `Update ${config.noun}` : `Save ${config.noun}`}
       title={title}
     >
       <form id={formId} onSubmit={submit} className="grid gap-6 p-6">

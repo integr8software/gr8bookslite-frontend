@@ -123,7 +123,6 @@ function ServicesDrawerPanel({
         onCancel={handleCancel}
         onClose={handleClose}
         savingLabel={getModuleSavePendingLabel(mode)}
-        submitLabel={mode === "edit" ? "Update Service" : "Save Service"}
         title={copy.title}
       >
         <form id={ServicesDrawerFormId} onSubmit={page.handleSubmit} className="grid gap-2 px-6 py-5">

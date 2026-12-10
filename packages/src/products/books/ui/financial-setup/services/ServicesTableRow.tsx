@@ -42,7 +42,7 @@ function ServicesCellContent({
   onViewService,
 }: ServicesCellContentProps) {
   const nextStatus = service.status === ServicesStatuses.Active ? ServicesStatuses.Inactive : ServicesStatuses.Active;
-  const statusActionLabel = service.status === ServicesStatuses.Active ? "Inactivate" : "Activate";
+  const statusActionLabel = service.status === ServicesStatuses.Active ? "Deactivate" : "Activate";
 
   switch (columnId) {
     case "serviceName":

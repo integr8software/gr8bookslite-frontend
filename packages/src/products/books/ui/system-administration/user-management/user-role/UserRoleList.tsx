@@ -34,7 +34,7 @@ export function UserRoleList({ baseHref, isLoading, lastSyncedAt, query, statusF
       tableTitle="User roles"
       toolbar={<ModuleTableToolbar className="!grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!p-3 lg:!grid-cols-[minmax(0,1fr)_auto]">
         <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(15rem,2fr)_minmax(11rem,1fr)]">
-          <ModuleTableSearch label="Search user roles" value={query} onChange={onQueryChange} placeholder="Search user roles..." />
+          <ModuleTableSearch label="Search user roles" value={query} onChange={onQueryChange} placeholder="Search User Roles" />
           <ModuleTableFilterSelect label="Status" value={statusFilter} options={["All", "Active", "Inactive"].map((value) => ({ label: value, value }))} onChange={onStatusFilterChange} />
         </div>
         <div className="lg:w-12">

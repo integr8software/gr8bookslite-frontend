@@ -253,7 +253,7 @@ export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefini
 
 export const ResponsibilityCenterActionCopy = {
   add: {
-    title: "Add Responsibility Center",
+    title: "New Responsibility Center",
     description: "Create an organizational unit for accountability, budgeting, and financial reporting.",
   },
   edit: {

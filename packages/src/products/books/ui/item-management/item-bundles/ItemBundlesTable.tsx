@@ -30,7 +30,7 @@ export function ItemBundlesTable({ page }: { page: ItemBundlesListPageState }) {
 				<ModuleTableToolbar>
 					<ModuleTableSearch
 						label="Search item bundles"
-						placeholder="Search by bundle, code, component, or status"
+						placeholder="Search Item Bundles"
 						value={page.query}
 						onChange={page.handleQueryChange}
 					/>
